@@ -1,0 +1,6 @@
+[
+  {"owner": "Linh", "due": "2026-12-18", "quote": "I will send the revised quote to the client by Friday", "speaker": "Linh", "time": 0},
+  {"owner": "Marco", "due": "2026-12-15", "quote": "I'll fix the login bug tomorrow", "speaker": "Marco", "time": 9},
+  {"owner": "Thu", "due": "2026-12-16", "quote": "can you book the meeting room for the demo in two days", "speaker": "Linh", "time": 18},
+  {"owner": "Linh", "due": "2026-12-30", "quote": "update the privacy page before December 30", "speaker": "Marco", "time": 33}
+]

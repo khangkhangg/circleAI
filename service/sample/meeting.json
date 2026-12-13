@@ -1,0 +1,11 @@
+{
+  "meeting_date": "2026-12-14",
+  "segments": [
+    {"speaker": "Linh", "start": 0, "end": 9, "text": "Thanks all. I will send the revised quote to the client by Friday."},
+    {"speaker": "Marco", "start": 9, "end": 18, "text": "I'll fix the login bug tomorrow, it is blocking the demo."},
+    {"speaker": "Linh", "start": 18, "end": 27, "text": "Thu, can you book the meeting room for the demo in two days?"},
+    {"speaker": "Thu", "start": 27, "end": 33, "text": "Yes, I'll book it."},
+    {"speaker": "Marco", "start": 33, "end": 44, "text": "Someone should update the privacy page before December 30."},
+    {"speaker": "Linh", "start": 44, "end": 52, "text": "I'll take that one. Also the coffee machine is broken again."}
+  ]
+}

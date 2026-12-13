@@ -1,0 +1,7 @@
+{"tasks": [
+  {"title": "Send revised quote", "owner": "Linh", "date_words": "by Friday", "quote": "I will send the revised quote to the client by Friday", "speaker": "Linh", "time": 2},
+  {"title": "Fix login bug", "owner": "Marco", "date_words": null, "quote": "I'll fix the login bug tomorrow", "speaker": "Marco", "time": 10},
+  {"title": "Book meeting room", "owner": "Linh", "date_words": "in two days", "quote": "book the meeting room for the demo in two days", "speaker": "Linh", "time": 20},
+  {"title": "Repair coffee machine", "owner": "Linh", "date_words": null, "quote": "the coffee machine is broken again", "speaker": "Linh", "time": 48},
+  {"title": "Email the lawyer", "owner": "Marco", "date_words": null, "quote": "I will email the lawyer", "speaker": "Marco", "time": 34}
+]}

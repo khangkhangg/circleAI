@@ -1,0 +1,43 @@
+import json
+
+from . import dates, quotes
+from .proposals import Proposal
+
+KINDS = {"tasks": ("task", "title"), "date_changes": ("date_change", "target")}
+
+
+def propose(segments, meeting_date, reply):
+    """Turn a model reply into (proposals, rejected), where rejected holds (item, reason)."""
+    data = json.loads(reply)
+    if not isinstance(data, dict) or not all(isinstance(data.get(key, []), list) for key in KINDS):
+        raise ValueError("reply is not an object with task lists")
+    proposals, rejected = [], []
+    for key, (kind, name) in KINDS.items():
+        for item in data.get(key, []):
+            try:
+                proposals.append(_one(kind, name, item, segments, meeting_date))
+            except ValueError as error:
+                rejected.append((item, str(error)))
+    return proposals, rejected
+
+
+def _one(kind, name, item, segments, meeting_date):
+    if not (isinstance(item, dict)
+            and all(isinstance(item.get(k), str) and item[k].strip() for k in (name, "quote", "speaker"))
+            and isinstance(item.get("time"), (int, float))
+            and all(isinstance(item.get(k), (str, type(None))) for k in ("owner", "date_words"))):
+        raise ValueError("malformed item")
+    if not quotes.find_segment(item["quote"], item["speaker"], item["time"], segments):
+        raise ValueError("quote not in transcript")
+    said = item.get("date_words")
+    # date words outside the quote have no proof, so they are not used
+    due = dates.resolve(said, meeting_date) if said and quotes.contains(item["quote"], said) else None
+    if kind == "date_change" and not due:
+        raise ValueError("no resolvable date in quote")
+    return Proposal(kind=kind, quote=item["quote"], speaker=item["speaker"], time=item["time"],
+                    owner=item.get("owner"), date_words=said, due=due, **{name: item[name]})
+
+
+def process(audio, meeting_date, transcriber, model):
+    segments = transcriber.transcribe(audio)
+    return propose(segments, meeting_date, model.extract(segments))
