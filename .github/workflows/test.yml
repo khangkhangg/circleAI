@@ -64,3 +64,20 @@ jobs:
         with:
           name: server-arm64
           path: base/target/release/orbit
+  preview:
+    needs: [screens, server-arm]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: tar -czf screens.tar.gz -C screens .
+      - run: gzip -c server-arm64/orbit > orbit-arm64.gz
+      # the Pi downloads these without a GitHub sign-in
+      - run: |
+          gh release view preview >/dev/null 2>&1 || gh release create preview --prerelease --target "$GITHUB_SHA" --title "Preview builds" --notes "Latest test build from main. Not for real use."
+          gh release upload preview screens.tar.gz orbit-arm64.gz --clobber
