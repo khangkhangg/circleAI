@@ -19,10 +19,14 @@
         var viewportMeta = document.querySelector('meta[name="viewport"]')
         if (viewportMeta) viewportMeta.content += ', maximum-scale=1'
       }
-      // CircleAI has 1 look, lib/theme.tsx sets the same values
+      // Apply the stored appearance before first paint (default: light, the CircleAI look) to avoid a light flash. lib/theme.tsx owns it later.
+      var theme = localStorage.getItem('theme')
       var root = document.documentElement
-      root.toggleAttribute('data-flat', true)
-      root.dataset.font = 'inter'
+      root.classList.toggle('dark', theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark')
+      root.toggleAttribute('data-flat', localStorage.getItem('orbit:style') !== '3d')
+      root.toggleAttribute('data-floating', localStorage.getItem('orbit:nav-style') === 'floating')
+      root.dataset.font = localStorage.getItem('orbit:font') || 'inter'
+      root.dataset.textSize = localStorage.getItem('orbit:text-size') || 'default'
     </script>
   </head>
   <body>

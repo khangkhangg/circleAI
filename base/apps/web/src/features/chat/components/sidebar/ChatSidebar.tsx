@@ -1,3 +1,4 @@
+import { useDisabledFeatures } from '@/lib/features'
 import { useState, type ComponentType, type PointerEvent } from 'react'
 import { toast } from 'sonner'
 import { Add, Brush, ChevronDown, ChevronRight, DirectInbox, Edit, Hashtag, Layer, MoreH, Trash } from 'reicon-react'
@@ -225,6 +226,7 @@ export function ChatSidebar() {
     return badge.bold || badge.count > 0
   }
   const unjoined = unjoinedChannelCount(conversations.data ?? [])
+  const disabled = useDisabledFeatures()
   const built = conversations.data && currentUserId ? buildSidebarSections(conversations.data, categories ?? [], states ?? []) : []
 
   // Channel order and categories are shared, so only a chat admin drags them.
@@ -374,7 +376,7 @@ export function ChatSidebar() {
             </Button>
           </div>
         ) : null}
-        {sections.map((section) => {
+        {sections.filter((section) => section.kind !== 'dms' || !disabled.includes('dms')).map((section) => {
           const sectionCollapsed = collapsed.has(section.key)
           const { rows, hidden } = visibleRows(section, { collapsed: sectionCollapsed, showAllDms, activeId, isUnread })
           const onAdd =

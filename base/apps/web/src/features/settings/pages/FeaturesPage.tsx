@@ -1,0 +1,29 @@
+import { toast } from 'sonner'
+import { Navigate } from 'react-router'
+import { SettingsCard } from '@/components/common/SettingsCard'
+import { Switch } from '@/components/ui/switch'
+import { useSetDisabledFeatures } from '@/features/workspaces/api'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { FEATURES } from '@/lib/features'
+
+export function FeaturesPage() {
+  const { workspace } = useWorkspace()
+  const save = useSetDisabledFeatures(workspace.id)
+  const disabled = save.isPending ? save.variables : workspace.disabled_features ?? []
+  if (!workspace.permissions.includes('workspace.update')) return <Navigate to="/settings" replace />
+  const set = (key: string, on: boolean) => save.mutate(on ? disabled.filter((item) => item !== key) : [...disabled, key], { onError: () => toast.error('Could not change the features.') })
+  return (
+    <SettingsCard title="Features" description="Turn parts of the app on or off for everyone in this workspace.">
+      <ul>
+        {FEATURES.map((feature) => (
+          <li key={feature.key}>
+            <label className="flex min-h-control items-center justify-between gap-4 py-2">
+              <span>{feature.label}<span className="block text-sm text-muted-foreground">{feature.description}</span></span>
+              <Switch checked={!disabled.includes(feature.key)} onCheckedChange={(on) => set(feature.key, on)} />
+            </label>
+          </li>
+        ))}
+      </ul>
+    </SettingsCard>
+  )
+}

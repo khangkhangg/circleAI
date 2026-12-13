@@ -22,7 +22,7 @@ export function isDisabledProductPath(pathname: string) {
 }
 
 /** Where a guest lands: guests are only in some chat channels. */
-export const guestHomePath = '/profile'
+export const guestHomePath = '/chat'
 
 /**
  * What a guest may open: Chat, the account settings that matter for chat (not Agentic, Keyboard shortcuts or
@@ -30,19 +30,10 @@ export const guestHomePath = '/profile'
  * user itself). Every other page sends it to `guestHomePath`.
  */
 export function guestMayOpen(pathname: string) {
-  return /^\/admin(\/|$)/.test(pathname) || /^\/profile(\/(general|security|sessions|blocked|appearance|notifications))?\/?$/.test(pathname)
+  return /^\/(chat|admin)(\/|$)/.test(pathname) || /^\/profile(\/(general|security|sessions|blocked|appearance|notifications))?\/?$/.test(pathname)
 }
 
 /** Below `/chat` (a conversation, a thread, Unreads, Threads): a full screen on a phone, so the dock is hidden. */
 export function isChatConversationPath(pathname: string) {
   return /^\/chat\/[^/]/.test(pathname)
 }
-
-/** Orbit features that no CircleAI board shows. Their links are left out and their addresses redirect. */
-const HIDDEN = ['/chat', '/dm', '/mail', '/views', '/pages', '/admin', '/tasks-trash', '/docs/trash', '/profile/appearance', '/tasks/pulls',
-  '/settings/emoji', '/settings/stickers', '/settings/reports', '/settings/github', '/settings/webhooks', '/settings/custom-pages', '/settings/mail',
-  '/profile/agentic', '/profile/notifications', '/profile/shortcuts', '/profile/blocked', '/profile/storage', '/profile/github',
-  '/tasks?view=current_week', '/tasks?view=my_week', '/tasks?view=overdue', '/tasks?view=due_soon']
-// the docs list shows teamspaces and trash, so only single docs open
-export const isHidden = (to: string) => to === '/docs' || HIDDEN.some((path) => to === path || to.startsWith(`${path}/`))
-export const isHiddenCommand = (id: string) => /^(theme\.|chat\.|mail\.|pull\.|nav\.(chat|mail|trash|views|week|overdue|docs)$)/.test(id)

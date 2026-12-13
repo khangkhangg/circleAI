@@ -1,5 +1,5 @@
+import { isDisabledCommand, useDisabledFeatures } from '@/lib/features'
 import { useState } from 'react'
-import { isHiddenCommand } from '@/app/shell/productNavigation'
 import { Link } from 'react-router'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -13,11 +13,11 @@ const GROUPS: Group[] = ['General', 'Navigation', 'List', 'Task', 'Pull requests
 interface Row { title: string; group: Group; keys: string[]; ids: string[] }
 
 /** One row per action: commands that do the same thing (J and the down arrow) share a row. */
-function shortcutRows(bindings: Bindings, mail: boolean): Row[] {
+function shortcutRows(bindings: Bindings, mail: boolean, disabled: readonly string[]): Row[] {
   const rows = new Map<string, Row>()
   for (const command of COMMANDS as readonly Command[]) {
     const keys = bindings[command.id]
-    if (!keys || isHiddenCommand(command.id) || (!mail && isMailCommand(command.id))) continue
+    if (!keys || isDisabledCommand(command.id, disabled) || (!mail && isMailCommand(command.id))) continue
     const key = `${command.group}:${command.context}:${command.title}`
     const row = rows.get(key) ?? { title: command.title, group: command.group, keys: [], ids: [] }
     rows.set(key, { ...row, keys: [...row.keys, keys], ids: [...row.ids, command.id] })
@@ -51,13 +51,14 @@ function Rows({ label, rows }: { label: string; rows: Row[] }) {
 /** Every shortcut with its current keys. A rare visit, so it opens with the dialog's normal motion. */
 export function ShortcutHelpDialog({ onClose, mailEnabled: mail = false }: { onClose: () => void; /** Mail is on for the server: its shortcuts are listed. */ mailEnabled?: boolean }) {
   const bindings = useBindings()
+  const disabled = useDisabledFeatures()
   const [query, setQuery] = useState('')
   // what the page in view can do, read once: the dialog itself must not change the list
   const available = useAvailableCommands()
   const [onPage] = useState(() => new Set(available().filter((command) => command.context !== 'global').map((command) => command.id)))
 
   const needle = query.trim().toLowerCase()
-  const rows = shortcutRows(bindings, mail).filter((row) => !needle || row.title.toLowerCase().includes(needle) || row.keys.some((keys) => keys.toLowerCase().includes(needle)))
+  const rows = shortcutRows(bindings, mail, disabled).filter((row) => !needle || row.title.toLowerCase().includes(needle) || row.keys.some((keys) => keys.toLowerCase().includes(needle)))
   const pageRows = rows.filter((row) => row.ids.some((id) => onPage.has(id)))
 
   return (

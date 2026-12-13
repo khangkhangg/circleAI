@@ -38,7 +38,7 @@ import type { CommandId, Group } from '@/shortcuts/commands'
 import { ShortcutKeys } from '@/shortcuts/Shortcut'
 import { useAvailableCommands, useBindings, useRunCommand } from '@/shortcuts/useCommand'
 import { useMailEnabled } from '@/features/mail/enabled'
-import { chatEnabled, docsHidden, isHidden } from './productNavigation'
+import { chatEnabled, docsHidden } from './productNavigation'
 import { namesDestination, paletteArea, sectionOrder, type PaletteArea, type PaletteSection } from './paletteOrder'
 
 const COMMAND_ICON: Record<Group, LucideIcon> = { General: Settings, Navigation: Home, List: SquareCheck, Task: SquareCheck, 'Pull requests': FileText, Docs: FileText, Chat: MessageSquare, Mail }
@@ -214,7 +214,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       go({ id: 'nav_appearance', icon: Settings, title: 'Go to Appearance', to: '/profile/appearance', keywords: 'appearance theme dark light system custom colors flat 3d floating navigation style' }),
       go({ id: 'nav_shortcuts', icon: Settings, title: 'Go to Keyboard shortcuts', to: '/profile/shortcuts', keywords: 'keyboard shortcuts keys hotkeys customize' }),
     ]
-    return entries.filter((entry) => entry.to !== '/' && !isHidden(entry.to ?? '') && !(docsHidden && entry.to?.startsWith('/docs')))
+    return docsHidden ? entries.filter((entry) => !entry.to?.startsWith('/docs')) : entries
   }, [mailEnabled])
 
   const sections = useMemo(() => {

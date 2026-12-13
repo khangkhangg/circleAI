@@ -18,6 +18,8 @@ export interface TaskReference {
   identifier: string
   title: string
   projectName: string
+  assigneeId?: string
+  dueAt?: string | null
   /** Undefined while the project's statuses are unknown. */
   status: TaskStatusDef | undefined
   /** In-app path (`/tasks/ENG-12`). */
@@ -95,6 +97,8 @@ async function loadReferences(queryClient: QueryClient, workspaceId: string, sea
     identifier,
     title,
     projectName: project?.name ?? '',
+    assigneeId: task.assignee_ids[0],
+    dueAt: task.due_at,
     status: statuses.find((status) => status.id === task.status_id),
     path: taskPath({ id: task.id, number: task.number, projectKey: project?.key }),
   }))

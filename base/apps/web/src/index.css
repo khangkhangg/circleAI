@@ -706,6 +706,14 @@ html .bn-mobile-formatting-toolbar {
   --row-h: 40px;
   --icon: 16px;
   --panel-w: 440px;
+  --palette-columns: 16px 1fr auto;
+}
+/* dark values for Orbit's Appearance setting; no board draws dark, so the pairs are only contrast checked */
+:root.dark {
+  --bg: #161614; --surface: #1F1F1D; --sunken: #111110; --hover: #2A2A27; --selected: #1E2A47;
+  --text: #EDEDE8; --text-2: #ABABA3; --text-off: #6F6F68; --border: #33332F; --border-strong: #6F6F68;
+  --accent: #8FAAF0; --accent-hover: #A8BDF4; --on-accent: #111110; --ok: #6FCF9B; --ok-tint: #14301F;
+  --warn: #E8B265; --warn-tint: #36260C; --danger: #F2938B; --danger-tint: #3B1614;
 }
 
 /* touch screens, and the iPad widths that the boards draw with 44 px controls */

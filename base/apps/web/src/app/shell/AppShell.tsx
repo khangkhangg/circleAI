@@ -13,13 +13,20 @@ import { useHasUnreadNotifications } from '@/features/inbox/api'
 import { startPushWorker } from '@/features/realtime/push'
 import { preloadPageEditorWhenIdle } from '@/features/docs/editor/loadPageEditor'
 import { useUnreadFavicon } from '@/lib/favicon'
-import { chatEnabled, isHidden } from './productNavigation'
+import { chatEnabled } from './productNavigation'
+import { isDisabledPath, useDisabledFeatures } from '@/lib/features'
+import { useMailEnabled } from '@/features/mail/enabled'
+import { orbitLinks } from '@/features/circleai/shell/orbitLinks'
+import { ActivityBell } from './ActivityBell'
+import { SettingsAreaLinks } from './SidebarNav'
+import { settingsAreaOf } from '@/features/settings/settingsNav'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { useWorkspace, WorkspaceContext } from '@/features/workspaces/workspaceContext'
 import { useIsGuest } from '@/features/workspaces/permissions'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
-import { CommandPalette } from './CommandPalette'
+import { Palette } from '@/features/circleai/palette/Palette'
+import { useSidebarData } from '@/features/circleai/shell/sidebarData'
 import { ConnectionBanner } from './ConnectionBanner'
 import { ReadOnlyBanner } from './ReadOnlyBanner'
 import { UserMenu } from './UserMenu'
@@ -43,10 +50,11 @@ export function AppShell() {
 /** Shortcuts exist only here, with the user's own keys; the sign-in pages have none. */
 function WorkspaceShell() {
   const { overrides } = useShortcutBindings()
+  const disabled = useDisabledFeatures()
   return (
     <ShortcutProvider overrides={overrides}>
       {/* mail shares the live socket: app/ wires its handlers, so chat does not import mail */}
-      <ChatProvider enabled={chatEnabled} onMailEvent={emitMailEvent} onResync={resyncMail}>
+      <ChatProvider enabled={chatEnabled && !disabled.includes('chat')} onMailEvent={emitMailEvent} onResync={resyncMail}>
         <Shell />
       </ChatProvider>
     </ShortcutProvider>
@@ -73,13 +81,19 @@ function Shell() {
       <NewTaskProvider>
         <Frame live={live} onSearch={() => setPaletteOpen(true)} />
         {/* a guest has nothing the palette searches (tasks, docs) */}
-        {paletteOpen && !guest ? <CommandPalette onClose={() => setPaletteOpen(false)} /> : null}
+        {paletteOpen && !guest ? <ShellPalette onClose={() => setPaletteOpen(false)} /> : null}
         {helpOpen ? <ShortcutHelpDialog onClose={() => setHelpOpen(false)} /> : null}
         <NavigationCommands />
         <SequenceHint />
       </NewTaskProvider>
     </ProfilePopoverProvider>
   )
+}
+
+// inside NewTaskProvider, so New task can open its dialog
+function ShellPalette({ onClose }: { onClose: () => void }) {
+  const openNewTask = useOpenNewTask()
+  return <Palette onClose={onClose} onNewTask={() => openNewTask()} />
 }
 
 function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>; onSearch: () => void }) {
@@ -90,8 +104,13 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const user = useCurrentUser().data
   const projects = orderProjects(useProjects(workspace.id).data ?? [], useProjectOrder(workspace.id).data ?? [])
   const [creating, setCreating] = useState(false)
+  const disabled = useDisabledFeatures()
+  const mail = useMailEnabled()
+  const data = useSidebarData(workspace.id, user?.id ?? '', projects.map((item) => item.id), workspace.role === 'guest')
 
-  if (isHidden(pathname) || isHidden(`${pathname}${search}`)) return <Navigate to="/my-tasks" replace />
+  if (isDisabledPath(pathname, disabled)) return <Navigate to="/my-tasks" replace />
+  const area = settingsAreaOf(pathname)
+
 
   const activeProject = pathname.match(/^\/(?:tasks\/)?projects\/([^/]+)/)?.[1] ?? new URLSearchParams(search).get('project') ?? undefined
   const project = projects.find((item) => item.id === activeProject)
@@ -106,13 +125,16 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           role: workspace.role,
           workspace: workspace.name,
           user: user?.display_name ?? '',
-          // shortcut: no doc tree or waiting counts, Orbit pages have no project (add with the service data in U06 and U14)
-          projects: projects.map(({ id, name }) => ({ id, name, docs: [] })),
+          inbox: data.inbox,
+          myTasks: data.myTasks,
+          projects: projects.map(({ id, name }) => ({ id, name, docs: data.docs[id] })),
           activeProject: project?.id,
           onSearch,
           onNewProject: () => setCreating(true),
           workspaceMenu: <WorkspaceSwitcher />,
           accountMenu: <UserMenu />,
+          links: orbitLinks(disabled, mail),
+          bell: disabled.includes('bell') ? null : <ActivityBell unread={Boolean(data.inbox)} />,
         }}
         panelOpen={/^\/tasks\/[^/]+$/.test(pathname)}
         header={
@@ -129,7 +151,12 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
         <ConnectionBanner live={live} />
         <ReadOnlyBanner />
         <ErrorBoundary resetKey={pathname}>
-          <Outlet />
+          {area ? (
+            <div className="flex min-h-0 flex-1">
+              <nav aria-label="Settings" className="w-56 shrink-0 overflow-y-auto border-r border-border p-2 max-md:hidden"><SettingsAreaLinks area={area} /></nav>
+              <div className="flex min-w-0 flex-1 flex-col"><Outlet /></div>
+            </div>
+          ) : <Outlet />}
         </ErrorBoundary>
       </ShellFrame>
       {creating ? <NewProjectModal onClose={() => setCreating(false)} onCreated={(created) => { setCreating(false); navigate(`/projects/${created.id}/home`) }} /> : null}

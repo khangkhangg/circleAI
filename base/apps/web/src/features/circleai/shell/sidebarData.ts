@@ -1,0 +1,31 @@
+import { useQueries } from '@tanstack/react-query'
+import { useLatestNotifications } from '@/features/inbox/api'
+import { usePageTree } from '@/features/docs/api/pages'
+import { useTeamspaces } from '@/features/docs/api/teamspaces'
+import { childrenOf, pageTitle, type TreePage } from '@/features/docs/pageTree'
+import { statusesQuery } from '@/features/tasks/api/projects'
+import { useTasks } from '@/features/tasks/api/tasks'
+import { isClosedCategory } from '@/features/tasks/taskMeta'
+import type { Doc } from './model'
+
+export function docTree(pages: (TreePage & { title: string })[], teamspaceId: string, parentId: string | null = null): Doc[] {
+  return childrenOf(pages, parentId)
+    .filter((page) => page.teamspace_id === teamspaceId)
+    .map((page) => ({ id: page.id, title: pageTitle(page), docs: docTree(pages, teamspaceId, page.id) }))
+}
+
+/** The sidebar's Inbox and My tasks counts and each project's doc tree. A guest gets none of them. */
+export function useSidebarData(workspaceId: string, userId: string, projectIds: string[], guest: boolean) {
+  // shortcut: counts Orbit's unread notifications, count CircleAI proposals when the Inbox is built (U06)
+  const unread = useLatestNotifications(workspaceId, { unread: true, limit: 100 }).data?.items.length
+  const mine = useTasks(workspaceId, { assignee_id: userId }, { exhaustive: true, enabled: !guest && userId !== '' }).data?.pages.flatMap((page) => page.items) ?? []
+  const statuses = useQueries({ queries: [...new Set(mine.map((task) => task.project_id))].map((id) => statusesQuery(workspaceId, id)) }).flatMap((query) => query.data ?? [])
+  const open = mine.filter((task) => !isClosedCategory(statuses.find((status) => status.id === task.status_id)?.category))
+  const teamspaces = useTeamspaces(workspaceId, !guest).data ?? []
+  const pages = usePageTree(workspaceId, !guest).data ?? []
+  const docs = Object.fromEntries(projectIds.map((id) => {
+    const teamspace = teamspaces.find((item) => item.project_id === id)
+    return [id, teamspace ? docTree(pages, teamspace.id) : []]
+  }))
+  return { inbox: unread, myTasks: open.length, docs }
+}

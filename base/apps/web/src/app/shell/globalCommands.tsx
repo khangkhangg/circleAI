@@ -1,9 +1,11 @@
+import { isDisabledCommand, useDisabledFeatures } from '@/lib/features'
 import { useNavigate } from 'react-router'
+import { useTheme } from '@/lib/themeContext'
 import type { CommandId } from '@/shortcuts/commands'
 import { useCommand } from '@/shortcuts/useCommand'
 import { useIsGuest } from '@/features/workspaces/permissions'
 import { useMailEnabled } from '@/features/mail/enabled'
-import { chatEnabled, docsHidden, guestMayOpen, isHidden } from './productNavigation'
+import { chatEnabled, docsHidden, guestMayOpen } from './productNavigation'
 
 /** Where each navigation command goes. */
 export const NAVIGATION: ReadonlyArray<{ id: CommandId; to: string }> = [
@@ -31,15 +33,19 @@ function NavigationCommand({ id, to }: { id: CommandId; to: string }) {
 export function NavigationCommands() {
   const guest = useIsGuest()
   const mail = useMailEnabled()
-  return NAVIGATION.filter(({ id, to }) => !isHidden(to) && !(docsHidden && id === 'nav.docs') && !(id === 'nav.chat' && !chatEnabled) && !(id === 'nav.mail' && !mail) && !(guest && !guestMayOpen(to))).map((entry) => <NavigationCommand key={entry.id} {...entry} />)
+  const disabled = useDisabledFeatures()
+  return NAVIGATION.filter(({ id, to }) => !isDisabledCommand(id, disabled) && !(docsHidden && id === 'nav.docs') && !(id === 'nav.chat' && !chatEnabled) && !(id === 'nav.mail' && !mail) && !(guest && !guestMayOpen(to))).map((entry) => <NavigationCommand key={entry.id} {...entry} />)
 }
 
 /** The commands that work on every page of the app shell. */
 export function useGlobalCommands({ openPalette, openHelp }: { openPalette: () => void; openHelp: () => void }) {
   const navigate = useNavigate()
+  const { toggleTheme } = useTheme()
+  const disabled = useDisabledFeatures()
   // a guest has no workspace settings
   const guest = useIsGuest()
   useCommand('search.open', openPalette)
   useCommand('help.open', openHelp)
   useCommand('settings.open', () => navigate(guest ? '/profile' : '/settings'))
+  useCommand('theme.toggle', toggleTheme, { available: () => !disabled.includes('themes') })
 }

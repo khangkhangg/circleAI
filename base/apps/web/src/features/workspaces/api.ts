@@ -502,3 +502,13 @@ async function forgetWorkspace(queryClient: QueryClient, workspaceId: string) {
     window.localStorage.removeItem('orbit:selected_workspace')
   }
 }
+
+export function useSetDisabledFeatures(workspaceId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (disabled: string[]) => {
+      await apiClient.put<unknown, unknown, true>({ url: `/api/v1/workspaces/${workspaceId}/features`, body: { disabled }, headers: { 'Content-Type': 'application/json' }, throwOnError: true })
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.workspaces }),
+  })
+}

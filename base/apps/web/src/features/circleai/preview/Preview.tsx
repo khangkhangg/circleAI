@@ -5,6 +5,7 @@ import { CloseIcon, PlusIcon } from '../shell/icons'
 import { projectLinks, type Project, type Role } from '../shell/model'
 import { ShellFrame } from '../shell/ShellFrame'
 import { Actions, Inputs } from './Components'
+import { PaletteSample } from './PaletteSample'
 
 // sample data from design-debate/design/FACTS.md, for checking the boards only
 const doc = (title: string, docs?: Project['docs']) => ({ id: title, title, docs })
@@ -29,6 +30,8 @@ function Shell() {
   const panel = query.has('panel')
   const links = projectLinks(role, PORTAL.id)
   return (
+    <>
+    {query.has('palette') ? <PaletteSample /> : null}
     <ShellFrame
       sidebar={{
         role,
@@ -62,6 +65,7 @@ function Shell() {
         ) : null
       }
     />
+    </>
   )
 }
 

@@ -43,6 +43,7 @@ const AREAS: Record<SettingsAreaName, SettingsArea> = {
         label: 'Workspace',
         items: [
           { to: '/settings', label: 'General', icon: Settings, end: true },
+        { to: '/settings/features', label: 'Features', icon: ShieldCheck, permission: 'workspace.update' },
           { to: '/settings/members', label: 'Members', icon: Users },
           { to: '/settings/roles', label: 'Roles', icon: UserTag, permission: 'roles.manage' },
           { to: '/settings/billing', label: 'Billing', icon: Card, cloud: true },
@@ -79,9 +80,8 @@ const AREAS: Record<SettingsAreaName, SettingsArea> = {
         items: [
           { to: '/settings/file-storage', label: 'File storage', icon: CloudConnection },
           { to: '/settings/github', label: 'GitHub', icon: Link2 },
-          { to: '/settings/agentic', label: 'Agentic', icon: RobotIcon },
-          // every member but a guest may create a personal export token there
-          { to: '/settings/api-tokens', label: 'API tokens', icon: Key, permission: 'workspace.export_personal' },
+          // MCP setup, API tokens (every member but a guest may create a personal export token) and connected apps
+          { to: '/settings/api', label: 'API & MCP', icon: Key },
           { to: '/settings/webhooks', label: 'Webhooks', icon: Global, permission: 'integrations.manage' },
           { to: '/settings/custom-pages', label: 'Custom pages', icon: Monitor, permission: 'workspace.update' },
         ],

@@ -151,8 +151,7 @@ test('empty search shows enabled navigation and Escape closes the palette', asyn
   const input = await view.findByPlaceholderText(PLACEHOLDER)
   expect(view.getByRole('option', { name: /Go to Tasks/ })).toBeTruthy()
   expect(view.getByRole('option', { name: /Go to Settings/ })).toBeTruthy()
-  // Mail is on no CircleAI board
-  expect(view.queryByRole('option', { name: /Go to Mail/ })).toBeNull()
+  expect(view.getByRole('option', { name: /Go to Mail/ })).toBeTruthy()
   fireEvent.keyDown(input, { key: 'Escape' })
   expect(closed).toBe(1)
 })
@@ -184,10 +183,13 @@ test('Enter opens the highlighted navigation result', async () => {
   expect(view.getByTestId('location').textContent).toBe('/settings')
 })
 
-test('the palette offers no Go to Docs, because no board shows the docs list', async () => {
-  const view = setup()
+test('docs are reachable from the palette', async () => {
+  let closed = 0
+  const view = setup(() => { closed += 1 })
   await view.findByPlaceholderText(PLACEHOLDER)
-  expect(view.queryByRole('option', { name: /Go to Docs/ })).toBeNull()
+  fireEvent.click(view.getByRole('option', { name: /Go to Docs/ }))
+  expect(closed).toBe(1)
+  expect(view.getByTestId('location').textContent).toBe('/docs')
 })
 
 test('page search runs only for a non-empty query and opens the page', async () => {

@@ -4,6 +4,22 @@ Run on 2026-12-13 on this PC, with Orbit at commit `484b74f` in `design-debate\r
 
 **Orbit passes S0.** Steps 1 to 6 and 9 of `PLAN.md` section 3 work. Paca was not tried, because Orbit passed.
 
+## Move to Orbit v0.6.0 (Go server), 2026-12-13
+
+`base\` is now Orbit release `v0.6.0` with our changes merged in. The S0 checks below ran again with `spike\run.ps1` and passed. The sections after this one describe the old Rust server.
+
+| Check | Result |
+| --- | --- |
+| Web build (`bun run build`) | Passes, 53 s |
+| Linux arm64 server build | Passes (cross-built here, 66 MB) |
+| Windows server build | Fails: the upstream code calls `syscall.Flock` and `syscall.Stat_t`, which Windows does not have |
+| Sign-up, sign-in, sample project through API tokens, `task.updated` webhook with a valid signature | Pass |
+| Private page: author 200, workspace owner and other member 404 | Same as before |
+| Guest GET calls | 31 returned 200, the same count as before |
+| Server start and memory after the calls | 0.6 s, 98 MB working set |
+
+For the run on this PC, a copy of the server in `design-debate\run\port\winbuild` has the 3 file-lock calls removed, so it does not stop a second server from opening the same database. Use it for local checks only. `base\` is not changed for it. The build used Go 1.27.0, which the Go 1.26.11 in `design-debate\run\tools` downloaded into `design-debate\run\tools\gopath`.
+
 ## Build
 
 The build ran with `CARGO_PROFILE_DEV_DEBUG=0` and `-j 2`. No Orbit file or Cargo profile needed a change.

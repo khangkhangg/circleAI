@@ -1,11 +1,23 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { customThemeVariables, customThemeScheme, setCustomTheme, useCustomTheme } from '@/lib/customTheme'
-import { ThemeContext, type Appearance, type Theme } from './themeContext'
+import { FONTS, TEXT_SIZES, ThemeContext, type Appearance, type Theme } from './themeContext'
+
+/** The stored value when it is one of `values`, else `fallback`. */
+function storedChoice<T extends string>(key: string, values: readonly T[], fallback: T): T {
+  const value = localStorage.getItem(key)
+  return values.find((choice) => choice === value) ?? fallback
+}
 
 // index.html reads the same keys before the first paint.
 function storedAppearance(): Appearance {
-  // CircleAI has 1 look: light, flat, Inter. Stored choices from the base app are not read.
-  return { theme: 'light', style: 'flat', navStyle: 'default', font: 'inter', textSize: 'default' }
+  const theme = localStorage.getItem('theme')
+  return {
+    theme: theme === 'dark' || theme === 'system' ? theme : 'light',
+    style: localStorage.getItem('orbit:style') === '3d' ? '3d' : 'flat',
+    navStyle: localStorage.getItem('orbit:nav-style') === 'floating' ? 'floating' : 'default',
+    font: storedChoice('orbit:font', FONTS, 'inter'),
+    textSize: storedChoice('orbit:text-size', TEXT_SIZES, 'default'),
+  }
 }
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')

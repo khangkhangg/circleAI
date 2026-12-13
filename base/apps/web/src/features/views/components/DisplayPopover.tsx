@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import { useCommand, useShortcutLabel } from '@/shortcuts/useCommand'
 import { useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Diamonds, Setting4 } from 'reicon-react'
@@ -9,7 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tip } from '@/components/common/Tip'
 import type { TaskField } from '@orbit/api/generated/types.gen'
 import { hidesTaskKey } from '@orbit/api/taskProperties'
-import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
 import { storesValues } from '@/features/tasks/fieldsLib'
 import { emptyFilter, PROJECT_GROUPS, TASK_PROPERTIES, viewStatesEqual, type DisplayOptions, type GroupBy, type Layout, type OrderBy, type ShowCompleted, type SubIssuesMode, type TaskProperty } from '../viewState'
 import { GROUP_LABEL, LAYOUTS, TIMELINE_PROPERTIES } from '../displayMeta'
@@ -121,7 +122,8 @@ export function DisplayPopover({ display, defaultDisplay, onChange, projectPage 
   })
   const setGroup = (group_by: GroupBy) =>
     onChange(group_by === 'none' || group_by === display.sub_group_by ? { group_by, sub_group_by: 'none' } : { group_by })
-  const { workspace } = useWorkspace()
+  // no useWorkspace(): the popover also renders without a workspace, as its tests do
+  const workspace = useContext(WorkspaceContext)?.workspace
   // the built-in properties the workspace hides (Settings, Task fields) are not offered
   const offered = <T extends string>(key: T) => !hidesTaskKey(workspace, key)
   const groups = GROUP_ORDER.filter((group) => (projectPage || !PROJECT_GROUPS.includes(group)) && offered(group))

@@ -19,6 +19,9 @@ export interface SidebarProps {
   // the app passes its own menus in place of the plain buttons
   workspaceMenu?: ReactNode
   accountMenu?: ReactNode
+  // Orbit's own features that the workspace has on
+  links?: { to: string; label: string; icon: ReactNode }[]
+  bell?: ReactNode
 }
 
 export const focusRing = 'outline-none focus-visible:shadow-focus'
@@ -26,7 +29,7 @@ const row = cn('mx-2 flex h-control shrink-0 items-center gap-2 rounded-md px-2 
 // shortcut: fixed text, read it from the live settings when the data page is built (U12)
 export const PRIVACY = 'Local models, no data leaves this server'
 
-export function Sidebar({ role, workspace, user, projects, activeProject, inbox, myTasks, onSearch, onRecord, onCollapse, onNewProject, workspaceMenu, accountMenu }: SidebarProps) {
+export function Sidebar({ role, workspace, user, projects, activeProject, inbox, myTasks, onSearch, onRecord, onCollapse, onNewProject, workspaceMenu, accountMenu, links, bell }: SidebarProps) {
   const guest = role === 'guest'
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const isOpen = (id: string, fallback: boolean) => toggled[id] ?? fallback
@@ -67,6 +70,7 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
             </button>
           ))
         )}
+        {guest ? null : bell}
         <button type="button" aria-label="Collapse sidebar" onClick={onCollapse} className={cn('ml-auto inline-flex size-control shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover', focusRing)}>
           <PanelIcon />
         </button>
@@ -89,6 +93,10 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
         <TasksIcon />
         My tasks{myTasks ? <span className="ml-auto tabular-nums">{myTasks}</span> : null}
       </Link>
+
+      {guest ? null : links?.map((link) => (
+        <Link key={link.to} {...at(link.to)}>{link.icon}{link.label}</Link>
+      ))}
 
       <div className="min-h-0 overflow-y-auto">
         <div className="px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground">{guest ? 'Project' : 'Projects'}</div>

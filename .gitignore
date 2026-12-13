@@ -11,3 +11,4 @@ node_modules/
 base/target/
 base/apps/web/dist/
 *.sqlite
+/docs/build/shots-pi/

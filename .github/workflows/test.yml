@@ -58,12 +58,18 @@ jobs:
         working-directory: base
       - run: bun run build
         working-directory: base/apps/web
-      - run: cargo build --locked --release -p orbit-server
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: base/go.mod
+          cache-dependency-path: base/go.sum
+      - run: go test ./server/internal/workspaces/
+        working-directory: base
+      - run: CGO_ENABLED=0 go build -trimpath -tags webdist -ldflags "-s -w -X main.version=$(bash scripts/version.sh)" -o orbit ./server/cmd/orbit
         working-directory: base
       - uses: actions/upload-artifact@v4
         with:
           name: server-arm64
-          path: base/target/release/orbit
+          path: base/orbit
   preview:
     needs: [screens, server-arm]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

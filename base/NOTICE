@@ -1,3 +1,3 @@
-This folder is a modified copy of Orbit at commit 484b74f, used under the Apache License 2.0 in LICENSE.
-The CircleAI authors changed files in apps/web and packages/editor, and the name in emails sent by apps/server. Compare with Orbit at that commit to see each change.
+This folder is a modified copy of Orbit release v0.6.0, used under the Apache License 2.0 in LICENSE.
+The CircleAI authors changed files in apps/web and packages/editor, and the name in emails sent by server. Compare with Orbit at that release to see each change.
 The licence gives no right to use Orbit's name or logo.

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 const src = join(import.meta.dir, '../..')
 const css = readFileSync(join(src, 'index.css'), 'utf8')
 const root = css.slice(css.indexOf('/* CircleAI tokens */'))
-const hex = (name: string) => root.match(new RegExp(`--${name}: (#[0-9A-F]{6})`))![1]
+const hex = (name: string, from = root) => from.match(new RegExp(`--${name}: (#[0-9A-F]{6})`))![1]
 
 function luminance(colour: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
@@ -22,7 +22,9 @@ describe('design tokens', () => {
     const grounds = ['bg', 'sunken', 'hover', 'selected', 'surface']
     const pairs = ['text', 'text-2', 'accent'].flatMap((ink) => grounds.map((ground) => [ink, ground]))
     pairs.push(['ok', 'ok-tint'], ['warn', 'warn-tint'], ['danger', 'danger-tint'], ['on-accent', 'accent'], ['on-accent', 'accent-hover'], ['on-accent', 'danger'])
-    for (const [ink, ground] of pairs) expect(contrast(hex(ink), hex(ground)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    for (const from of [root, root.slice(root.indexOf(':root.dark'))]) {
+      for (const [ink, ground] of pairs) expect(contrast(hex(ink, from), hex(ground, from)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   test('controls are 44 px on touch', () => {

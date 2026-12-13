@@ -1,3 +1,4 @@
+import { WorkspaceContext, type WorkspaceContextValue } from '@/features/workspaces/workspaceContext'
 import { expect, test } from 'bun:test'
 import userEvent from '@testing-library/user-event'
 import { useEffect, useState } from 'react'
@@ -35,4 +36,11 @@ test('the commands of the page in view come first', () => {
 test('a command without a key is not listed', () => {
   const view = render(<MemoryRouter><ShortcutHelpDialog onClose={() => {}} /></MemoryRouter>)
   expect(view.queryByText('Create page')).toBeNull()
+})
+
+test('lists no command of a feature the workspace turned off', () => {
+  const workspace = { disabled_features: ['themes'] } as unknown as WorkspaceContextValue['workspace']
+  const view = render(<WorkspaceContext value={{ workspace } as WorkspaceContextValue}><MemoryRouter><ShortcutHelpDialog onClose={() => {}} /></MemoryRouter></WorkspaceContext>)
+  expect(view.queryByText('Change theme')).toBeNull()
+  expect(view.getByText('Log time')).toBeTruthy()
 })
