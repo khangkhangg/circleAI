@@ -4,7 +4,11 @@ jobs:
   service:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot read this SHA-256 repository
+      - run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth 1 https://github.com/${{ github.repository }} ${{ github.sha }}
+          git checkout -q FETCH_HEAD
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -13,9 +17,50 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot read this SHA-256 repository
+      - run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth 1 https://github.com/${{ github.repository }} ${{ github.sha }}
+          git checkout -q FETCH_HEAD
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
         working-directory: base
       - run: bun run test && bun run lint && bun run build
         working-directory: base/apps/web
+  screens:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot read this SHA-256 repository
+      - run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth 1 https://github.com/${{ github.repository }} ${{ github.sha }}
+          git checkout -q FETCH_HEAD
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+        working-directory: base
+      # development mode keeps the /preview routes
+      - run: NODE_ENV=development bun run build
+        working-directory: base/apps/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: base/apps/web/dist
+  server-arm:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      # actions/checkout cannot read this SHA-256 repository
+      - run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth 1 https://github.com/${{ github.repository }} ${{ github.sha }}
+          git checkout -q FETCH_HEAD
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+        working-directory: base
+      - run: bun run build
+        working-directory: base/apps/web
+      - run: cargo build --locked --release -p orbit-server
+        working-directory: base
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-arm64
+          path: base/target/release/orbit
