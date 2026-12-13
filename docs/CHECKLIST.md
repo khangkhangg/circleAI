@@ -58,6 +58,8 @@ Tick an item only after you have seen it pass. Details are in `PLAN.md`, and IDs
 
 ## For every unit
 
+- [ ] Screens use design tokens only: no arbitrary Tailwind values or hex colours
+
 - Tests are written first and seen to fail
 - Tests for this unit and earlier units pass
 - Reads pass `can_read`, tested with a guest and a 1:1 outsider

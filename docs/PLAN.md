@@ -131,6 +131,8 @@ The result is K12 in `docs\spike\llm.md`. A pass mark is OPEN, and the lead sets
 
 ## 5. Layout and rules for every unit
 
+**Styling: Tailwind driven by design tokens (owner, 2026-12-13).** Keep Orbit's Tailwind 4. Colours, type, spacing, radius and shadow come from the tokens in `design-debate/design/DESIGN-SYSTEM.md`, defined once in the web app's `src/index.css` `@theme`. Tailwind's default palette and scales are switched off, and a check fails on arbitrary values such as `text-[13px]` or a hex colour in a component. The token move belongs to U02.
+
 `C:\Projects\CircleAI` is not a git repository yet, so U01 creates it.
 
 ```
