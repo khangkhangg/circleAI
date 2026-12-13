@@ -10,6 +10,7 @@ import { clock } from '../notes/upload'
 import { useProposal } from './api'
 import { Decision } from './Decision'
 import { Proof } from './Proof'
+import { Talk } from './Talk'
 import { firstName, saidAbout, shortDay } from './words'
 
 /** TaskPage-proposed: a task that does not exist in Orbit until a person accepts it. */
@@ -51,6 +52,7 @@ export function ProposalPage({ sampleId }: { sampleId?: string }) {
           <section className="flex flex-col gap-2">
             <h2 className="text-xl font-semibold">Comments and activity</h2>
             <p className="flex flex-wrap items-center gap-2"><AiBadge />AI proposed this task{item.note ? ` from ${item.note.title}` : ''}{item.created_at ? <span className="text-sm text-muted-foreground">{shortDay(item.created_at)}</span> : null}</p>
+            {item.reads ? <Talk id={item.id} comments={item.comments ?? []} /> : null}
           </section>
         </div>
         <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-72 lg:border-l lg:border-border lg:pl-6">

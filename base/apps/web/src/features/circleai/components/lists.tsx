@@ -88,7 +88,7 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
           </span>
         ) : null}
       </span>
-      <span className="flex min-w-0 items-center gap-2 max-md:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate">{task.owner}</span></> : null}</span>
+      <span className="flex min-w-0 items-center gap-2 max-md:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate max-xl:sr-only">{task.owner}</span></> : null}</span>
       <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">{task.due}{task.overdue ? <StatusBadge kind="overdue">{task.overdue}</StatusBadge> : null}</span>
     </div>
   )

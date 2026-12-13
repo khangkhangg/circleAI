@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Item } from '../inbox/api'
 import { ai } from '../work/api'
 
 export type NoteType = 'meeting' | 'one_to_one' | 'voice_memo'
@@ -15,6 +16,8 @@ export interface Note extends NoteSummary {
   lines: Line[]
   voices: Record<string, { name: string; person_id: string | null; confirmed_by: string }>
   suggested: string[]
+  summary?: string | null
+  items?: Item[]
 }
 export interface Said { note_id: string; seq: number; speaker: string; start: number; text: string; title: string }
 

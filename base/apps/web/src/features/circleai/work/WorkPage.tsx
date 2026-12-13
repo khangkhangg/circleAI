@@ -1,17 +1,24 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { ViewSwitch } from '../components/labels'
-import { FeatureRow } from '../components/work'
+import { ConditionChip, DisplayPanel, FeatureRow } from '../components/work'
 import { GroupHeader, TableHeader, TaskRow } from '../components/lists'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { PlusIcon } from '../shell/icons'
+import { ItemPage } from './ItemPage'
 import { StatusMenu, useWork } from './useWork'
-import { buildWork, overdueDays, shortDate, statusOf } from './work'
+import { buildWork, overdueDays, PANEL, shortDate, shownRow, statusOf, type Completed } from './work'
 
 const WORK_GRID = 'grid-cols-(--work-columns)'
+const COMPLETED: [Completed, string][] = [['all', 'All'], ['week', 'Past week'], ['month', 'Past month'], ['none', 'None']]
+const FIELDS = { status: 'Status', owner: 'Owner', milestone: 'Milestone' } as const
+type Field = keyof typeof FIELDS
+
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function AddRow({ label, onAdd, start = false }: { label: string; onAdd: (title: string) => void; start?: boolean }) {
@@ -32,12 +39,29 @@ export function WorkPage() {
   const work = useWork(projectId)
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
   const [adding, setAdding] = useState<string>()
+  const [params, setParams] = useSearchParams()
+  const [filter, setFilter] = useState<Partial<Record<Field, string>>>({})
+  const [display, setDisplay] = useState(false)
+  const [completed, setCompleted] = useState<Completed>('week')
+  const [emptyGroups, setEmptyGroups] = useState(true)
+  const [hidden, setHidden] = useState<string[]>([])
   const today = new Date().toLocaleDateString('en-CA')
   const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
   const current = groups.find((group) => group.milestone && group.done < group.total) ?? groups[0]
   const open = (id: string, byDefault: boolean) => byDefault !== toggled.has(id)
   const toggle = (id: string) => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })
-  const show = (task: TaskRecord) => navigate(`/work/${projectId}/${task.id}`)
+  const picked = params.get('task')
+  const show = (task: TaskRecord) => setParams({ task: task.id })
+  const choices: Record<Field, [string, string][]> = {
+    status: work.statuses.map((status) => [status.id, status.name]),
+    owner: work.members.map((member) => [member.id, member.name]),
+    milestone: work.milestones.map((milestone) => [milestone.id, milestone.name]),
+  }
+  const filtered = Object.keys(filter).length > 0
+  const matches = (task: TaskRecord) => (!filter.status || task.status_id === filter.status)
+    && (!filter.owner || task.assignee_ids.includes(filter.owner))
+  const listed = (task: TaskRecord) => shownRow(task, completed, work.statuses, today) && matches(task)
+  const shows = (name: string) => !hidden.includes(name)
   const guest = work.workspace.role === 'guest'
 
   const row = (task: TaskRecord, indent: boolean) => {
@@ -46,7 +70,7 @@ export function WorkPage() {
     return (
       <TaskRow key={task.id} grid={WORK_GRID} indent={indent} onOpen={() => show(task)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
-        task={{ title: task.title, status, owner: work.nameOf(task), due: shortDate(task.due_at), overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
+        task={{ title: task.title, status, owner: shows('Owner') ? work.nameOf(task) : undefined, due: shows('Due') ? shortDate(task.due_at) : '', overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows('Sub-tasks') && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
     )
   }
 
@@ -61,8 +85,13 @@ export function WorkPage() {
       <div role="table" aria-label="Work">
         <TableHeader className={WORK_GRID} columns={['', 'Name', 'Owner', 'Due', 'Progress']} />
         {groups.map((group) => {
+          const features = group.features.filter((feature) => !filtered || feature.children.some(listed))
+          const alone = group.tasks.filter(listed)
+          const empty = !features.length && !alone.length
+          if (filtered && (empty || (filter.milestone && group.milestone?.id !== filter.milestone))) return null
+          if (empty && !emptyGroups) return null
           const id = group.milestone?.id ?? 'none'
-          const groupOpen = open(id, group === current)
+          const groupOpen = filtered || open(id, group === current)
           const parts = [group.features.length ? count(group.features.length, 'feature') : '', group.tasks.length ? count(group.tasks.length, 'task') : '', group.blocked ? `${group.blocked} blocked` : ''].filter(Boolean).join(', ')
           return (
             <div key={id} role="rowgroup">
@@ -70,19 +99,19 @@ export function WorkPage() {
                 due={shortDate(group.milestone?.target_at)} done={group.done} total={group.total} onAdd={guest ? undefined : () => { setAdding(id); if (!groupOpen) toggle(id) }} />
               {groupOpen ? (
                 <>
-                  {group.features.map((feature) => {
-                    const isOpen = open(feature.task.id, feature.badge === 'at-risk')
+                  {features.map((feature) => {
+                    const isOpen = filtered || open(feature.task.id, feature.badge === 'at-risk')
                     return (
                       <div key={feature.task.id}>
                         <FeatureRow dueCell grid={WORK_GRID} open={isOpen} onToggle={() => toggle(feature.task.id)} onOpen={() => show(feature.task)}
                           onAdd={guest ? undefined : () => { setAdding(feature.task.id); if (!isOpen) toggle(feature.task.id) }}
-                          feature={{ name: feature.task.title, owner: work.nameOf(feature.task), done: feature.done, total: feature.total, badge: feature.badge === 'not-started' || feature.badge === 'started' ? undefined : feature.badge, reason: feature.reason }} />
-                        {isOpen ? feature.children.filter((task) => statusOf(task, work.statuses) !== 'done').map((task) => row(task, true)) : null}
+                          feature={{ name: feature.task.title, owner: shows('Owner') ? work.nameOf(feature.task) : undefined, done: feature.done, total: feature.total, badge: feature.badge === 'not-started' || feature.badge === 'started' ? undefined : feature.badge, reason: feature.reason }} />
+                        {isOpen ? feature.children.filter(listed).map((task) => row(task, true)) : null}
                         {adding === feature.task.id ? <AddRow start label="New task" onAdd={(title) => { setAdding(undefined); void work.add(title, { parent_task_id: feature.task.id }) }} /> : null}
                       </div>
                     )
                   })}
-                  {group.tasks.map((task) => row(task, false))}
+                  {alone.map((task) => row(task, false))}
                   {adding === id ? <AddRow start label="New task" onAdd={(title) => { setAdding(undefined); void work.add(title, { milestone_id: group.milestone?.id }) }} /> : null}
                   {guest ? null : <div><AddRow label="New feature" onAdd={(title) => void work.add(title, { milestone_id: group.milestone?.id }, true)} /></div>}
                 </>
@@ -94,14 +123,49 @@ export function WorkPage() {
     )
   }
 
+  const nothing = filtered && !groups.some((group) => (!filter.milestone || group.milestone?.id === filter.milestone)
+    && (group.tasks.some(listed) || group.features.some((feature) => feature.children.some(listed))))
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-8">
-      <div className="flex py-2">
+    <div className="flex min-h-0 flex-1">
+    <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-8')}>
+      <div className="flex flex-wrap items-center gap-2 py-2">
         <ViewSwitch views={[{ id: 'list', label: 'List' }, { id: 'board', label: 'Board' }, { id: 'timeline', label: 'Timeline' }]} value="list"
           onChange={(view) => view !== 'list' && navigate(`/tasks?project=${projectId}`)} />
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline">Filter</Button>} />
+          <DropdownMenuContent>
+            {(Object.keys(FIELDS) as Field[]).map((field) => (
+              <DropdownMenuSub key={field}>
+                <DropdownMenuSubTrigger>{FIELDS[field]}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>{choices[field].map(([id, name]) => <DropdownMenuItem key={id} onClick={() => setFilter((old) => ({ ...old, [field]: id }))}>{name}</DropdownMenuItem>)}</DropdownMenuSubContent>
+              </DropdownMenuSub>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button variant="outline" aria-expanded={display} onClick={() => setDisplay(!display)}>Display</Button>
       </div>
+      {filtered ? (
+        <div className="flex flex-wrap gap-2 pb-2">
+          {(Object.keys(filter) as Field[]).map((field) => <ConditionChip key={field} field={FIELDS[field]} value={choices[field].find(([id]) => id === filter[field])?.[1] ?? ''} onRemove={() => setFilter(({ [field]: _, ...rest }) => rest)} />)}
+        </div>
+      ) : null}
+      {display ? (
+        <div className="pb-2">
+          <DisplayPanel rows={[{ label: 'Completed tasks', value: COMPLETED.find(([id]) => id === completed)![1] }]}
+            // shortcut: a press moves to the next value, use a menu when a second setting has values
+            onRow={() => setCompleted(COMPLETED[(COMPLETED.findIndex(([id]) => id === completed) + 1) % COMPLETED.length]![0])}
+            emptyGroups={emptyGroups} onEmptyGroups={setEmptyGroups}
+            properties={['Owner', 'Due', 'Sub-tasks'].map((name): [string, boolean] => [name, shows(name)])}
+            onProperty={(name) => setHidden((old) => (old.includes(name) ? old.filter((item) => item !== name) : [...old, name]))} />
+        </div>
+      ) : null}
+      {work.addError ? <Banner tone="error">{work.addError}</Banner> : null}
       {work.featureError ? <Banner tone="warning">Features cannot load. {work.featureError}.</Banner> : null}
       {body()}
+      {nothing ? <EmptyState title="No work matches these filters." action={<Button variant="outline" onClick={() => setFilter({})}>Clear filters</Button>} /> : null}
+    </div>
+    {picked ? <div className={cn('flex min-h-0 bg-surface', PANEL)}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams({}) }} /></div> : null}
     </div>
   )
 }

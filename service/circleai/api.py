@@ -1,9 +1,11 @@
 """HTTP API of the service. Sign-in belongs to the base app, so its session cookie is checked there."""
 import functools
 import json
+import mimetypes
 import os
 import re
 import threading
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -45,7 +47,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if not route:
                 raise Refused(404, "Not found")
-            self.send(200, self.route(method, route[1], route[2]))
+            result = self.route(method, route[1], route[2])
+            if isinstance(result, tuple):
+                self.send_audio(*result)
+            else:
+                self.send(200, result)
         except Refused as error:
             self.send(error.status, {"error": error.message})
         except urllib.error.HTTPError as error:
@@ -54,6 +60,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send(status, {"error": {401: "Sign in first", 403: "No access", 404: "Not found"}.get(status, "The base app failed")})
         except OSError:
             self.send(502, {"error": "The base app cannot be reached"})
+        except Exception:
+            traceback.print_exc()
+            self.send(500, {"error": "CircleAI could not finish that. Try again."})
 
     def route(self, method, workspace_id, path):
         user = self.orbit("/api/v1/auth/me")
@@ -81,16 +90,16 @@ class Handler(BaseHTTPRequestHandler):
                 mark(self.db(), workspace_id, task["id"], task["project_id"], reader.user_id)
             return {"ok": True}
         if path == "inbox" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
-            return self.inbox_route(method, path, reader)
+            return self.inbox_route(method, path, reader, user)
         return self.note_route(method, path, reader, user)
 
-    def inbox_route(self, method, path, reader):
+    def inbox_route(self, method, path, reader, user):
         db, is_open = self.db(), functools.cache(self.project_open)
         if method == "GET" and path == "inbox":
             return inbox.listing(db, reader, is_open, self.orbit, self.query.get("tab") == "applied")
         if method == "GET" and (match := re.fullmatch(r"tasks/([\w-]+)/proof", path)):
             return inbox.of_task(db, reader, match[1], is_open, self.orbit)
-        match = re.fullmatch(r"proposals/([\w-]+)(?:/(accept|decline|restore|undo))?", path)
+        match = re.fullmatch(r"proposals/([\w-]+)(?:/(accept|decline|restore|undo|comments))?", path)
         if match and method == "GET" and not match[2]:
             return inbox.one(db, reader, match[1], is_open)
         if not match or method != "POST" or not match[2]:
@@ -98,6 +107,9 @@ class Handler(BaseHTTPRequestHandler):
         body = self.json_body()
         if match[2] == "accept":
             inbox.accept(db, reader, match[1], body, is_open, self.orbit)
+        elif match[2] == "comments":
+            author = user.get("name") or user.get("display_name") or "Someone"
+            inbox.comment(db, reader, match[1], author, body.get("body"), is_open)
         elif match[2] == "decline":
             inbox.decline(db, reader, match[1], body.get("reason"), is_open)
         elif match[2] == "restore":
@@ -127,11 +139,13 @@ class Handler(BaseHTTPRequestHandler):
                 if notes.queue(db, record, chunks if isinstance(chunks, int) and 0 < chunks < 100_000 else 0):
                     self.start_job(record["note_id"])
                 return {"note_id": record["note_id"]}
-        if match := re.fullmatch(r"notes/([\w-]+)(?:/(retry|names|me|kind|lines/(\d+)))?", path):
+        if match := re.fullmatch(r"notes/([\w-]+)(?:/(retry|names|me|kind|audio|lines/(\d+)))?", path):
             note = notes.readable(db, reader, match[1], is_open)
             action = match[2]
             if method == "GET" and not action:
-                return notes.view(db, reader, note)
+                return {**notes.view(db, reader, note), "items": inbox.of_note(db, reader, note["id"], is_open)}
+            if method == "GET" and action == "audio":
+                return notes.audio(db, files, note["id"])
             if method == "POST" and action == "retry":
                 notes.retry(db, note["id"])
                 self.start_job(note["id"])
@@ -219,6 +233,38 @@ class Handler(BaseHTTPRequestHandler):
             text = r.read()
         return json.loads(text) if text else None
 
+    def send_audio(self, name, parts):
+        sizes = [part.stat().st_size for part in parts]
+        total = sum(sizes)
+        start, end = 0, total - 1
+        asked = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
+        if asked and (asked[1] or asked[2]):
+            if asked[1]:
+                start, end = int(asked[1]), min(int(asked[2] or end), end)
+            else:
+                start = max(total - int(asked[2]), 0)
+        if start > end:
+            return self.send(416, {"error": "No such part of the recording"})
+        # the file name is the uploader's, so only sound and video types are passed on
+        kind = mimetypes.guess_type(name)[0] or ""
+        self.send_response(206 if asked else 200)
+        self.send_header("Content-Type", kind if kind.startswith(("audio/", "video/")) else "application/octet-stream")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "private, no-store")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        if asked:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
+        self.end_headers()
+        offset = 0
+        for part, size in zip(parts, sizes):
+            first, last = max(start - offset, 0), min(end - offset + 1, size)
+            if first < last:
+                with part.open("rb") as source:
+                    source.seek(first)
+                    self.wfile.write(source.read(last - first))
+            offset += size
+
     def send(self, status, body):
         data = json.dumps(body).encode()
         self.send_response(status)
@@ -245,6 +291,7 @@ def server(orbit_url, port, db_path=None, files=None, transcriber=None, inline=F
     httpd.inline = inline
     startup = connect(db_path)
     startup.execute("UPDATE jobs SET state = 'failed', error = 'The server restarted' WHERE state IN ('queued', 'running')")
+    inbox.backfill(startup, httpd.extractor)
     startup.close()
     return httpd
 

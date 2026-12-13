@@ -41,7 +41,19 @@ def _one(kind, name, item, segments, meeting_date):
 def sample_extractor(sample, reply):
     """Stand-in until a language model is chosen: fixed items for the sample transcript and nothing for any other."""
     def extractor(segments):
-        return reply if segments == sample else "{}"
+        if [(s.start, s.text) for s in segments] != [(s.start, s.text) for s in sample]:
+            return "{}"
+        # an older note holds labels such as "Speaker 1" in place of the sample's names
+        names = {}
+        for old, new in zip(sample, segments):
+            names.setdefault(old.speaker, new.speaker)
+        data = json.loads(reply)
+        for found in data.get("tasks", []) + data.get("date_changes", []):
+            for key in ("owner", "speaker"):
+                if found.get(key):
+                    found[key] = names.get(found[key], found[key])
+        return json.dumps(data)
+
     extractor.sample = True
     return extractor
 

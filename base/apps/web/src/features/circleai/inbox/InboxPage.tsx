@@ -20,14 +20,14 @@ import { focusRing } from '../shell/Sidebar'
 import { clock } from '../notes/upload'
 import { Comments } from '../work/ItemPage'
 import { useWork } from '../work/useWork'
-import { shortDate, statusOf } from '../work/work'
+import { PANEL, shortDate, statusOf } from '../work/work'
 import { useDecide, useInbox, useProposal, useTaskProof, type Edit, type Item } from './api'
 import { Decision } from './Decision'
 import { Proof } from './Proof'
-import { dayTime, daysBetween, firstName, restoreUntil, saidAbout, sentence, shortDay } from './words'
+import { Talk } from './Talk'
+import { dayTime, daysBetween, firstName, inPlace, restoreNote, saidAbout, sentence, shortDay } from './words'
 
 const TABS = ['decide', 'mentions', 'applied'] as const
-const PANEL = 'w-panel shrink-0 border-l border-border max-panel:fixed max-panel:inset-0 max-panel:z-30 max-panel:w-full'
 const PRIMARY = 'inbox-accept'
 
 const groups = (items: Item[]) => [...Map.groupBy(items, (item) => `${item.project_id}/${item.note?.id ?? item.private}`).entries()]
@@ -82,7 +82,29 @@ function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () 
           {data.lines.map((line) => <TranscriptLine key={line.seq} at={clock(line.at)} speaker={line.speaker} text={line.text} backs={line.quoted} className={line.quoted ? 'bg-sunken' : undefined} />)}
         </section>
       ) : null}
+      {item.reads ? <Talk key={item.id} id={item.id} comments={data?.comments ?? []} /> : null}
     </SidePanel>
+  )
+}
+
+function useKept(listed: Item[]) {
+  const [kept, setKept] = useState<Record<string, Item>>({})
+  const [order, setOrder] = useState<string[]>([])
+  const found = inPlace(order, listed, kept)
+  if (found.order.length > order.length) setOrder(found.order)
+  const keep = (item: Item) => setKept((old) => ({ ...old, [item.id]: item }))
+  const drop = (id: string) => setKept(({ [id]: _, ...rest }) => rest)
+  return { rows: found.rows, kept, keep, drop }
+}
+
+function Decided({ item, busy, onUndo, onRestore }: { item: Item; busy: boolean; onUndo: () => void; onRestore: () => void }) {
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      {item.state === 'applied' ? null : <StatusBadge kind={item.state === 'undone' ? 'undone' : 'accepted'} />}
+      {item.state === 'undone'
+        ? <Button variant="ghost" disabled={busy} onClick={onRestore}>Restore</Button>
+        : <Button variant="ghost" disabled={busy} onClick={onUndo}><UndoIcon />{busy ? 'Undoing...' : 'Undo'}</Button>}
+    </span>
   )
 }
 
@@ -92,26 +114,23 @@ function ToDecide() {
   const inbox = useInbox(workspace.id)
   const decide = useDecide(workspace.id)
   const members = useTeamMembers(workspace.id).data ?? []
-  // accepted rows stay for this visit, where they were (D36)
-  const [accepted, setAccepted] = useState<Record<string, Item>>({})
   const [picked, setPicked] = useState<string | null>()
   const [showDeclined, setShowDeclined] = useState(false)
   const [live, setLive] = useState('')
-  const [order, setOrder] = useState<string[]>([])
+  const still = useKept(inbox.data?.waiting ?? [])
   if (!inbox.data && inbox.isError) return <LoadError retry={() => void inbox.refetch()} />
   if (!inbox.data) return <Skeleton rows={3} />
-  const { waiting, declined, unnamed } = inbox.data
-  const fresh = waiting.filter((item) => !order.includes(item.id))
-  if (fresh.length) setOrder([...order, ...fresh.map((item) => item.id)])
-  const rows = [...waiting.filter((item) => !accepted[item.id]), ...Object.values(accepted)].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-  const open = rows.filter((item) => !accepted[item.id])
+  const { unnamed } = inbox.data
+  const declined = inbox.data.declined.filter((item) => !still.kept[item.id])
+  const { rows, kept } = still
+  const open = rows.filter((item) => !kept[item.id])
   const selected = picked === null ? undefined : open.find((item) => item.id === picked) ?? open[0]
   const failed = (error: Error) => toast.error(error.message)
   const nameOf = (id: string | null) => members.find((member) => member.id === id)?.name ?? 'someone'
 
   function onAccepted(item: Item, edit: Edit) {
     const owner = edit.person_id === undefined ? item.owner : { person_id: edit.person_id || null, name: edit.owner_name || null }
-    setAccepted((old) => ({ ...old, [item.id]: { ...item, title: edit.title || item.title, due: edit.due ?? item.due, owner } }))
+    still.keep({ ...item, state: 'accepted', title: edit.title || item.title, due: edit.due ?? item.due, owner })
     const next = open[open.indexOf(item) + 1] ?? open.find((other) => other.id !== item.id)
     setPicked(next?.id)
     setLive(item.kind === 'task' && owner.name ? `Accepted. ${firstName(owner.name)} has the task.` : 'Accepted.')
@@ -125,13 +144,14 @@ function ToDecide() {
     setPicked(next.id)
     document.getElementById(`row-${next.id}`)?.focus()
   }
-  const undo = (item: Item) => decide.mutate({ id: item.id, action: 'undo' }, { onSuccess: () => setAccepted((old) => Object.fromEntries(Object.entries(old).filter(([id]) => id !== item.id))), onError: failed })
+  const undo = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'undo' }).then(() => still.keep({ ...item, state: 'undone' }), failed)
+  const restore = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'restore' }).then(() => still.drop(item.id), failed)
 
   return (
     <div className="flex min-h-0 flex-1">
       <div id="inbox-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pt-4 pb-6">
         <p aria-live="polite" className="sr-only">{live}</p>
-        {[...waiting, ...declined].some((item) => item.sample) ? <Banner tone="warning">Sample proposals. No language model is installed on this server, so these are not taken from your recording.</Banner> : null}
+        {[...rows, ...declined].some((item) => item.sample) ? <Banner tone="warning">Sample proposals. No language model is installed on this server, so these are not taken from your recording.</Banner> : null}
         {unnamed.map((note) => (
           <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
             Name {note.voices} speakers: {note.title}, {note.drafts} {note.drafts === 1 ? 'draft waits' : 'drafts wait'}
@@ -144,10 +164,10 @@ function ToDecide() {
           const left = due ? daysBetween(today, due) : null
           return (
             <Group key={key} items={items} meta={[...(age > 0 ? [`waiting ${age} ${age === 1 ? 'day' : 'days'}`] : []), ...(left === null || left < 0 ? [] : [`first due in ${left} ${left === 1 ? 'day' : 'days'}`])]}>
-              {items.map((item) => accepted[item.id] ? (
+              {items.map((item) => kept[item.id] ? (
                 <div key={item.id} className="flex min-h-row items-center justify-between gap-3 border-b border-border p-3">
                   <span className="min-w-0">{sentence({ ...item, state: 'proposed' })}</span>
-                  <span className="flex shrink-0 items-center gap-2"><StatusBadge kind="accepted" /><Button variant="ghost" onClick={() => undo(item)}><UndoIcon />Undo</Button></span>
+                  <Decided item={kept[item.id]!} busy={decide.isPending && decide.variables?.id === item.id} onUndo={() => undo(item)} onRestore={() => restore(item)} />
                 </div>
               ) : (
                 <div key={item.id} className={cn('flex flex-col gap-1 border-b border-border p-3', selected?.id === item.id ? 'bg-selected font-semibold shadow-bar' : 'font-medium hover:bg-hover')}>
@@ -171,9 +191,8 @@ function ToDecide() {
                   <span>{sentence({ ...item, state: 'proposed' })}</span>
                   <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     <StatusBadge kind={item.state === 'undone' ? 'undone' : 'declined'}>{item.state === 'undone' ? undefined : `Declined by ${firstName(nameOf(item.decided_by))}`}</StatusBadge>
-                    {item.state === 'declined' && item.decided_at ? `${shortDay(item.decided_at)}. Restore until ${restoreUntil(item.decided_at)}.` : null}
-                    {item.reason}
-                  </span>
+                    {item.state === 'declined' && item.decided_at ? restoreNote(item.decided_at, item.reason) : item.reason}
+                    </span>
                 </span>
                 <Button variant="outline" onClick={() => decide.mutate({ id: item.id, action: 'restore' }, { onError: failed })}>Restore</Button>
               </div>
@@ -192,9 +211,13 @@ function Applied() {
   const inbox = useInbox(workspace.id, true)
   const decide = useDecide(workspace.id)
   const members = useTeamMembers(workspace.id).data ?? []
+  const still = useKept(inbox.data?.applied ?? [])
   if (!inbox.data && inbox.isError) return <LoadError retry={() => void inbox.refetch()} />
   if (!inbox.data) return <Skeleton rows={3} />
-  const items = inbox.data.applied
+  const items = still.rows
+  const failed = (error: Error) => toast.error(error.message)
+  const undo = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'undo' }).then(() => still.keep({ ...item, state: 'undone' }), failed)
+  const restore = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'restore' }).then(() => still.drop(item.id), failed)
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pt-4 pb-6">
       {items.some((item) => item.sample) ? <Banner tone="warning">Sample items. No language model is installed on this server, so these are not taken from your recording.</Banner> : null}
@@ -205,13 +228,13 @@ function Applied() {
               <span className="flex min-w-0 flex-col items-start gap-1">
                 <button type="button" disabled={!item.task_id} onClick={() => navigate(`/work/${item.project_id}/${item.task_id}`)} className={cn('min-h-control rounded-sm text-left font-medium', focusRing)}>{sentence(item)}</button>
                 <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                  {item.decided_by ? <StatusBadge kind="accepted">Accepted by {firstName(members.find((member) => member.id === item.decided_by)?.name ?? 'someone')}</StatusBadge> : <AiBadge>Applied by AI</AiBadge>}
+                  {item.decided_by ? <StatusBadge kind="accepted">Accepted by {firstName(members.find((member) => member.id === item.decided_by)?.name ?? 'someone')}</StatusBadge> : item.state === 'undone' ? null : <AiBadge>Applied by AI</AiBadge>}
                   {item.quote ? `Said by ${firstName(item.quote.speaker)}` : null}
                 </span>
                 <Chip item={item} onClick={() => item.note && navigate(`/notes/${item.note.id}`)} />
               </span>
-              {item.can_undo
-                ? <Button variant="ghost" onClick={() => decide.mutate({ id: item.id, action: 'undo' }, { onError: (error) => toast.error(error.message) })}><UndoIcon />Undo</Button>
+              {still.kept[item.id] || item.can_undo
+                ? <Decided item={item} busy={decide.isPending && decide.variables?.id === item.id} onUndo={() => undo(item)} onRestore={() => restore(item)} />
                 : <span className="max-w-44 shrink-0 text-right text-sm text-muted-foreground">{item.undo_ended}</span>}
             </div>
           ))}

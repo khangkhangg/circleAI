@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { toast } from 'sonner'
 import type { TaskRecord, TaskUpdateBody } from '@orbit/api/generated/types.gen'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -6,10 +7,11 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useProjects, useProjectStatuses } from '@/features/tasks/api/projects'
 import { useMilestones } from '@/features/tasks/api/milestones'
-import { useCreateTask, useTasks, useUpdateTask } from '@/features/tasks/api/tasks'
+import { useCreateTask, useDeleteTask, useTasks, useUpdateTask } from '@/features/tasks/api/tasks'
 import { statusIcon } from '../shell/statusIcon'
 import { focusRing } from '../shell/Sidebar'
 import { useFeatures, useMarkFeature } from './api'
+import { createItem } from './work'
 
 /** Everything the work list and the task pages read for 1 project. */
 export function useWork(projectId: string) {
@@ -23,6 +25,8 @@ export function useWork(projectId: string) {
   const create = useCreateTask(workspace.id)
   const update = useUpdateTask(workspace.id)
   const mark = useMarkFeature(workspace.id)
+  const remove = useDeleteTask(workspace.id)
+  const [addError, setAddError] = useState<string>()
   const statusList: TaskStatusDef[] = statuses.data ?? []
   const all: TaskRecord[] = tasks.data?.pages.flatMap((page) => page.items) ?? []
   const nameOf = (task: TaskRecord) => members.data?.find((member) => member.id === task.assignee_ids[0])?.name
@@ -32,11 +36,20 @@ export function useWork(projectId: string) {
 
   async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null }, feature = false) {
     const status = statusList.find((item) => item.category === 'unstarted') ?? statusList[0]
+    setAddError(undefined)
     try {
-      const record = await create.mutateAsync({ title, project_id: projectId, status_id: status.id, ...extra })
-      if (feature) await mark.mutateAsync({ taskId: record.id, on: true })
+      await createItem({
+        create: () => create.mutateAsync({ title, project_id: projectId, status_id: status!.id, ...extra }),
+        mark: (taskId) => mark.mutateAsync({ taskId, on: true }),
+        remove: (record) => remove.mutateAsync({ taskId: record.id, version: record.version }),
+      }, feature)
     } catch (error) {
-      toast.error((error as Error).message)
+      const why = (error as Error).message || 'The server gave no reason.'
+      const message = `"${title}" was not added. ${why} Check the list before you try again.`
+      setAddError(message)
+      toast.error(message)
+      // a failed answer can still have written the task, so load the list again
+      void tasks.refetch()
     }
   }
 
@@ -54,6 +67,7 @@ export function useWork(projectId: string) {
     nameOf,
     patch,
     add,
+    addError,
     mark,
   }
 }

@@ -709,11 +709,17 @@ html .bn-mobile-formatting-toolbar {
   --palette-columns: 16px 1fr auto;
   --task-columns: 48px minmax(0, 1fr) 160px 140px;
   --work-columns: 48px minmax(0, 1fr) 160px 200px 180px;
+  --item-columns: minmax(0, 1fr) 160px 100px;
   --note-columns: 140px minmax(0,1fr) 200px 100px 180px;
   --group-columns: minmax(0, 1fr) 200px 140px 40px;
   --milestone-columns: minmax(0, 1fr) 90px 170px 100px;
   --timeline-columns: minmax(0, 360px) 1fr;
 }
+/* Work-list-1024: the name keeps the room, so the owner is an avatar and progress is its count */
+@media (max-width: 1279px) {
+  :root { --work-columns: 44px minmax(0, 1fr) 40px 96px 100px; --group-columns: minmax(0, 1fr) 96px 100px 40px; }
+}
+
 /* dark values for Orbit's Appearance setting; no board draws dark, so the pairs are only contrast checked */
 :root.dark {
   --bg: #161614; --surface: #1F1F1D; --sunken: #111110; --hover: #2A2A27; --selected: #1E2A47;

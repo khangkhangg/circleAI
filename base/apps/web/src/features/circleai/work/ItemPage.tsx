@@ -2,25 +2,28 @@ import type { ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
+import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useCreateTaskComment, useDeleteTask, useTaskComments } from '@/features/tasks/api/tasks'
-import { dueDateInputValue, dueDatePatchValue } from '@/features/tasks/api/dueDate'
+import { useCreateTaskComment, useDeleteTask, useTaskActivity, useTaskComments } from '@/features/tasks/api/tasks'
+import { taskFromRecord } from '@/features/tasks/api/models'
+import { activityChangeText } from '@/features/tasks/tasksLib'
 import { AiBadge, Breadcrumb, ProgressBar, StatusBadge } from '../components/labels'
 import { CommentLine, TaskRow } from '../components/lists'
 import { AddSubtask, SubtaskRow } from '../components/work'
 import { EmptyState, Skeleton } from '../components/states'
-import { MoreIcon } from '../shell/icons'
+import { SidePanel } from '../components/overlays'
+import { CloseIcon, ExternalIcon, MoreIcon } from '../shell/icons'
 import { StatusMenu, useWork } from './useWork'
 import { AddRow } from './WorkPage'
 import { useCurrentUser } from '@/features/auth/api'
 import { useDecide, useTaskProof } from '../inbox/api'
 import { Proof } from '../inbox/Proof'
 import { saidAbout, shortDay } from '../inbox/words'
-import { buildWork, childrenToDetach, overdueDays, shortDate, statusOf } from './work'
+import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, shortDate, statusOf } from './work'
 
 function Field({ label, value, options, onPick, disabled }: { label: string; value: string; options: [string, string][]; onPick: (value: string) => void; disabled?: boolean }) {
   const items = options.map(([id, name]) => ({ value: id, label: name }))
@@ -42,12 +45,17 @@ const Section = ({ title, meta, children }: { title: string; meta?: string; chil
   </section>
 )
 
-export function Comments({ task, workspaceId, nameOf }: { task: TaskRecord; workspaceId: string; nameOf: (userId: string) => string }) {
+export function Comments({ task, workspaceId, nameOf, events }: { task: TaskRecord; workspaceId: string; nameOf: (userId: string) => string; events?: { id: string; at: string; text: string }[] }) {
   const comments = useTaskComments(workspaceId, task.id)
   const send = useCreateTaskComment(workspaceId, task.id, false)
+  const when = (at: string) => new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  const lines = [
+    ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <CommentLine key={comment.id} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)}>{comment.body}</CommentLine> })),
+    ...(events ?? []).map((event) => ({ at: event.at, line: <p key={event.id} className="text-sm text-muted-foreground">{event.text} · {when(event.at)}</p> })),
+  ].sort((a, b) => a.at.localeCompare(b.at))
   return (
-    <Section title="Comments">
-      {(comments.data ?? []).map((comment) => <CommentLine key={comment.id} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={new Date(comment.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}>{comment.body}</CommentLine>)}
+    <Section title={events ? 'Comments and activity' : 'Comments'}>
+      {lines.map((entry) => entry.line)}
       <form className="flex flex-col items-start gap-2" onSubmit={(event) => {
         event.preventDefault()
         const form = event.currentTarget
@@ -62,12 +70,15 @@ export function Comments({ task, workspaceId, nameOf }: { task: TaskRecord; work
 }
 
 /** TaskPage-default and Feature-default: 1 page for a task and for a feature. */
-export function ItemPage() {
-  const { projectId = '', taskId = '' } = useParams()
+export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => void } }) {
+  const params = useParams()
+  const projectId = params.projectId ?? ''
+  const taskId = panel?.taskId ?? params.taskId ?? ''
   const navigate = useNavigate()
   const work = useWork(projectId)
   const remove = useDeleteTask(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
+  const activity = useTaskActivity(work.workspace.id, taskId).data
   const proof = useTaskProof(work.workspace.id, taskId).data?.proposal
   const decide = useDecide(work.workspace.id)
   const me = useCurrentUser().data?.id ?? ''
@@ -94,7 +105,8 @@ export function ItemPage() {
     if (isFeature) await work.mark.mutateAsync({ taskId: task!.id, on: false })
     const fresh = work.all.find((item) => item.id === task!.id) ?? task!
     await remove.mutateAsync({ taskId: fresh.id, version: fresh.version })
-    navigate(workPage)
+    if (panel) panel.onClose()
+    else navigate(workPage)
   }
 
   const openRow = (item: TaskRecord) => {
@@ -105,38 +117,45 @@ export function ItemPage() {
   }
 
   const description = task.description.trim()
+  const person = (id: string) => work.members.find((member) => member.id === id)?.name ?? 'Someone'
+  const addedBy = proof ? 'AI' : task.creator_service_account_name ?? person(task.creator_id ?? '')
+  const changes = { users: work.members, statuses: work.statuses, labels: [] } as unknown as Parameters<typeof activityChangeText>[1]
+  const events = taskFromRecord(task, work.project, [], [], activity ?? []).activity.map((entry) => ({ id: entry.id, at: entry.createdAt, text: `${entry.actorName ?? person(entry.actorId)} ${entry.change ? activityChangeText(entry.change, changes, { milestones: work.milestones, cycles: [] }) : entry.text}` }))
+  const lastDue = feature?.children.flatMap((item) => (item.due_at && statusOf(item, work.statuses) !== 'done' ? [item.due_at] : [])).sort().at(-1)
+  const fact = (label: string, value: string) => <div className="flex flex-col gap-1"><span className="font-medium">{label}</span><span>{value}</span></div>
   const properties = (
-    <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-72 lg:border-l lg:border-border lg:pl-6">
-      <Field label="Status" disabled={guest} value={task.status_id} options={work.statuses.map((status) => [status.id, status.name])} onPick={(id) => set({ status_id: id })} />
+    <aside className={cn('flex w-full shrink-0 flex-col gap-4', !panel && 'lg:w-72 lg:border-l lg:border-border lg:pl-6')}>
+      {isFeature ? null : <Field label="Status" disabled={guest} value={task.status_id} options={work.statuses.map((status) => [status.id, status.name])} onPick={(id) => set({ status_id: id })} />}
       <Field label="Owner" disabled={guest} value={task.assignee_ids[0] ?? ''} options={owners} onPick={(id) => set({ assignee_ids: id ? [id] : [] })} />
-      <label className="flex flex-col gap-1 font-medium">Due<Input type="date" disabled={guest} value={dueDateInputValue(task.due_at ?? null)} onChange={(event) => set({ due_at: dueDatePatchValue(event.target.value) })} /></label>
-      <label className="flex flex-col gap-1 font-medium">Start<Input type="date" disabled={guest} value={dueDateInputValue(task.due_start_at ?? null)} onChange={(event) => set({ due_start_at: dueDatePatchValue(event.target.value) })} /></label>
+      {isFeature ? null : (
+        <>
+          <label className="flex flex-col gap-1 font-medium">Due<Input type="date" disabled={guest} value={dateInInput(task.due_at)} onChange={(event) => set({ due_at: dateFromInput(event.target.value) })} /></label>
+          <label className="flex flex-col gap-1 font-medium">Start<Input type="date" disabled={guest} value={dateInInput(task.due_start_at)} onChange={(event) => set({ due_start_at: dateFromInput(event.target.value) })} /></label>
+        </>
+      )}
       {parent && !inFeature ? null : (
         <Field label="Feature" disabled={guest} value={inFeature?.id ?? ''} options={[['', 'No feature'], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, string] => [item.id, item.title])]} onPick={(id) => set({ parent_task_id: id || null })} />
       )}
       {inFeature ? <div className="flex flex-col gap-1"><span className="font-medium">Milestone</span><span>{milestone?.name ?? 'No milestone'}</span></div>
         : <Field label="Milestone" disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />}
+      {isFeature ? fact('Last open task due', shortDate(lastDue) || 'No date') : fact('Added by', `${addedBy}, ${shortDay(task.created_at)}`)}
     </aside>
   )
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
-        <Button variant="ghost" size="icon" aria-label="Back to Work" onClick={() => navigate(workPage)}>&larr;</Button>
-        <Breadcrumb items={[{ label: work.project?.name ?? 'Project', to: workPage }, ...(parent ? [{ label: parent.title, to: `/work/${projectId}/${parent.id}` }] : isFeature && milestone ? [{ label: milestone.name, to: workPage }] : []), { label: task.title }]} />
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="More" className="ml-auto"><MoreIcon /></Button>} />
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => navigate(`/tasks/${task.id}`)}>All fields and attachments</DropdownMenuItem>
-            {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(error.message) })}>{isFeature ? 'Make it a task' : 'Make it a feature'}</DropdownMenuItem>}
-            {guest ? null : <DropdownMenuItem onClick={() => void deleteIt().catch((error: Error) => toast.error(error.message))}>{isFeature ? 'Delete feature, keep its tasks' : 'Delete task'}</DropdownMenuItem>}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </header>
-      <div className="flex flex-col gap-6 p-6 lg:flex-row">
-        <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-6">
+  const menu = (
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="More"><MoreIcon /></Button>} />
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => navigate(`/tasks/${task.id}?all=1`)}>All fields and attachments</DropdownMenuItem>
+          {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(error.message) })}>{isFeature ? 'Make it a task' : 'Make it a feature'}</DropdownMenuItem>}
+          {guest ? null : <DropdownMenuItem onClick={() => void deleteIt().catch((error: Error) => toast.error(error.message))}>{isFeature ? 'Delete feature, keep its tasks' : 'Delete task'}</DropdownMenuItem>}
+        </DropdownMenuContent>
+      </DropdownMenu>
+  )
+  const main = (
+    <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-6">
           <h1 className="text-2xl font-semibold">
-            <input aria-label="Title" key={task.title} defaultValue={task.title} readOnly={guest} className="w-full rounded-md bg-transparent outline-none focus-visible:shadow-focus" onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) set({ title }) }} />
+            <textarea aria-label="Title" key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none field-sizing-content rounded-md bg-transparent outline-none focus-visible:shadow-focus" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) set({ title }) }} />
           </h1>
           {feature ? (
             <>
@@ -147,7 +166,7 @@ export function ItemPage() {
                 {feature.done ? <details><summary className="min-h-row cursor-pointer py-2">{feature.done} done</summary><div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) === 'done').map(openRow)}</div></details> : null}
                 {guest ? null : <div><AddRow label="New task" onAdd={(title) => void work.add(title, { parent_task_id: task.id })} /></div>}
               </Section>
-              <Section title="Product requirements (PRD)"><p className="whitespace-pre-wrap text-lg">{description || 'No PRD yet.'}</p></Section>
+              <Section title="Product requirements (PRD)">{description || guest ? <p className="whitespace-pre-wrap text-lg">{description || 'No PRD yet.'}</p> : <Textarea aria-label="Product requirements" placeholder="No PRD yet." onBlur={(event) => { const text = event.target.value.trim(); if (text) set({ description: text }) }} />}</Section>
             </>
           ) : (
             <>
@@ -173,8 +192,30 @@ export function ItemPage() {
               <Section title="Description"><p className="whitespace-pre-wrap text-lg">{description || 'No description.'}</p></Section>
             </>
           )}
-          <Comments task={task} workspaceId={work.workspace.id} nameOf={(id) => work.members.find((member) => member.id === id)?.name ?? 'Someone'} />
-        </div>
+          <Comments task={task} workspaceId={work.workspace.id} nameOf={person} events={events} />
+    </div>
+  )
+
+  if (panel) {
+    const actions = (
+      <>
+        <Button variant="ghost" className="ml-auto" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon />Open full page</Button>
+        {menu}
+        <Button variant="ghost" size="icon" aria-label="Close panel" onClick={panel.onClose}><CloseIcon /></Button>
+      </>
+    )
+    return <SidePanel label={isFeature ? 'Feature' : 'Task'} className="flex-1" actions={actions}>{main}{properties}</SidePanel>
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
+        <Button variant="ghost" size="icon" aria-label="Back to Work" onClick={() => navigate(workPage)}>&larr;</Button>
+        <Breadcrumb items={[{ label: work.project?.name ?? 'Project', to: workPage }, ...(parent ? [{ label: parent.title, to: `/work/${projectId}/${parent.id}` }] : isFeature && milestone ? [{ label: milestone.name, to: workPage }] : []), { label: task.title }]} />
+        <span className="ml-auto">{menu}</span>
+      </header>
+      <div className="flex flex-col gap-6 p-6 lg:flex-row">
+        {main}
         {properties}
       </div>
     </div>

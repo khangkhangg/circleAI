@@ -1,0 +1,53 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { InboxPage } from './inbox/InboxPage'
+import { NotePage } from './notes/NotePage'
+import { WorkPage } from './work/WorkPage'
+
+const originalFetch = globalThis.fetch
+afterEach(() => { cleanup(); globalThis.fetch = originalFetch })
+
+const answer = (routes: [RegExp, unknown][]) => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    return Response.json(routes.find(([path]) => path.test(url))?.[1] ?? { items: [], next_cursor: null })
+  }) as typeof fetch
+}
+
+const task = (id: string, title: string, more: object = {}) => ({ id, title, status_id: 'done', version: 1, project_id: 'p1', parent_task_id: null, milestone_id: null, assignee_ids: [], description: '', blocked: false, sub_issue_count: 0, field_values: [], label_ids: [], priority: 'none', number: 1, position: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...more })
+
+test('a feature row shows the task done today, and a row opens the side panel', async () => {
+  answer([
+    [/features$/, { features: ['f'] }],
+    [/statuses/, { items: [{ id: 'done', name: 'Done', category: 'completed' }] }],
+    [/\/tasks\?/, { items: [task('f', 'Booking form'), task('c', 'Check the form', { parent_task_id: 'f' })], next_cursor: null }],
+  ])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes>, { path: '/projects/p1/work' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Open Booking form' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Check the form' }))
+  expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
+  expect(screen.getByText('Open full page')).toBeTruthy()
+})
+
+const item = { id: 'i1', kind: 'task', state: 'draft', title: 'Fix the bug', due: null, words: null, owner: { name: 'Speaker 1', person_id: null }, quote: null, note: null, reads: true, lead: true, mine: false, can_decide: true, sample: false, project_id: null, private: null, was: null, open_tasks: null, reason: null, decided_by: null, decided_at: null, created_at: null }
+
+test('a note lists its drafts and its summary', async () => {
+  answer([[/notes\/n1$/, { id: 'n1', title: 'Weekly sync', type: 'meeting', state: 'done', created_at: '2026-12-14T09:00:00Z', lines: [], voices: {}, suggested: [], items: [item], summary: 'Two things were agreed.' }]])
+  renderWithWorkspace(<Routes><Route path="/notes/:noteId" element={<NotePage />} /></Routes>, { path: '/notes/n1' })
+  expect(await screen.findByText('Tasks and changes, 1 draft')).toBeTruthy()
+  expect(screen.getByText('Two things were agreed.')).toBeTruthy()
+})
+
+test('an accepted row stays, and the message says who has the task', async () => {
+  const waiting = { ...item, state: 'proposed', owner: { name: 'Daniel Reyes', person_id: 'd' } }
+  answer([
+    [/inbox$/, { waiting: [waiting], applied: [], declined: [], unnamed: [] }],
+    [/proposals\/i1$/, { ...waiting, lines: [], comments: [] }],
+  ])
+  renderWithWorkspace(<InboxPage />, { path: '/inbox' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Accept task' }))
+  expect(await screen.findByText('Accepted. Daniel has the task.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy()
+})

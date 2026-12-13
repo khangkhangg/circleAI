@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -12,6 +12,11 @@ import { Banner, EmptyState, PrivacyLine, Skeleton } from '../components/states'
 import { MoreIcon } from '../shell/icons'
 import { useNote, useNoteAction, type Note } from './api'
 import { clock } from './upload'
+import { useClip } from './useClip'
+import { StatusBadge, AiBadge } from '../components/labels'
+import { QuoteChip } from '../components/proof'
+import type { Item } from '../inbox/api'
+import { firstName, sentence, shortDay } from '../inbox/words'
 
 type Name = { name: string; person_id?: string | null }
 
@@ -21,6 +26,7 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
   const me = useCurrentUser()
   const [picked, setPicked] = useState<Record<string, Name>>({})
   const [changing, setChanging] = useState(false)
+  const clip = useClip()
   const open = !note.names_confirmed || changing
   const labels = [...new Set(note.lines.map((line) => line.speaker))].sort()
   const people = [...new Set([...note.suggested, ...(members.data ?? []).map((member) => member.name)])]
@@ -44,11 +50,40 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
               state={known && (!open || !note.can_name) ? { kind: 'named', name: known.name }
                 : { kind: 'open', people: note.can_name ? people : [], suggested: choice ?? known?.name, me: !spoke && !note.names_confirmed }}
               onPick={(name) => choose(label, name)} onOutside={(name) => choose(label, name)}
-              onMe={() => run.mutate({ path: 'me', body: { label } })} />
+              onMe={() => run.mutate({ path: 'me', body: { label } })} onPlay={() => clip.toggle(note.id, sample.start, 10)} />
           )
         })}
       </div>
       {note.can_name && open ? <Button className="self-start" disabled={!Object.keys(names).length || run.isPending} onClick={() => { setChanging(false); run.mutate({ path: 'names', body: { names } }) }}>Confirm names</Button> : null}
+    </section>
+  )
+}
+
+const ITEM_GRID = 'grid gap-2 border-b border-border py-3 sm:grid-cols-(--item-columns)'
+
+/** Note-default and Note-drafts: the tasks and date changes that came out of this meeting. */
+function Items({ title, items }: { title: string; items: Item[] }) {
+  return (
+    <section className="flex max-w-3xl flex-col">
+      <h2 className="text-xl font-semibold">{title}</h2>
+      <div className={`${ITEM_GRID} text-sm text-muted-foreground`}><span>Task or change</span><span>Owner</span><span>Due</span></div>
+      {items.map((item) => {
+        const name = item.kind === 'task' ? item.title : sentence(item)
+        return (
+          <div key={item.id} className={ITEM_GRID}>
+            <span className="flex min-w-0 flex-col items-start gap-1">
+              <span className="flex flex-wrap items-center gap-2 font-medium">
+                {item.state === 'proposed' ? <Link to={`/inbox/${item.id}`}>{name}</Link> : name}
+                {item.state === 'applied' ? <AiBadge /> : <StatusBadge kind={item.state} />}
+              </span>
+              {item.quote ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} /> : null}
+              {item.words && item.due ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}
+            </span>
+            <span>{item.owner.name ?? 'No owner'}</span>
+            <span>{item.due ? shortDay(item.due) : 'No date'}</span>
+          </div>
+        )
+      })}
     </section>
   )
 }
@@ -60,13 +95,25 @@ export function NotePage() {
   const members = useTeamMembers(workspace.id)
   const query = useNote(workspace.id, noteId)
   const action = useNoteAction(workspace.id, noteId)
+  const clip = useClip()
+  const [transcript, setTranscript] = useState<boolean>()
   const run = { ...action, mutate: (input: Parameters<typeof action.mutate>[0]) => action.mutate(input, { onError: (error) => toast.error(error.message) }) } as typeof action
+  // only a refusal means no access, and anything else is a load that failed
+  if (query.isError && !query.data && (query.error as Error & { status?: number }).status !== 404) {
+    return <Banner tone="error" action={<Button variant="outline" onClick={() => void query.refetch()}>Try again</Button>}>The note could not load. Your changes are safe.</Banner>
+  }
   if (query.isError) return <EmptyState locked title={workspace.role === 'guest' ? `This meeting is internal to ${workspace.name}.` : 'You cannot see this note.'} />
   const note = query.data
   if (!note) return <Skeleton />
   const labels = [...new Set(note.lines.map((line) => line.speaker))].sort()
   const nameOf = (label: string) => note.voices[label]?.name ?? label
   const last = note.lines.at(-1)
+  const items = note.items ?? []
+  const waiting = items.filter((item) => item.state === 'proposed')
+  const applied = items.filter((item) => item.state === 'applied' || item.state === 'accepted')
+  const drafts = items.filter((item) => item.state === 'draft')
+  // Note-default keeps the transcript folded under its items
+  const open = transcript ?? !items.length
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -93,11 +140,17 @@ export function NotePage() {
         </section>
       ) : null}
       {note.lines.length && !note.held ? <Speakers note={note} run={run} /> : null}
+        {drafts.length ? <Items title={`Tasks and changes, ${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`} items={drafts} /> : null}
+        {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} tasks and changes: {applied.length} applied, {waiting.length} wait for a decision</p> : null}
+        {waiting.length ? <Items title="Waits for a decision" items={waiting} /> : null}
+        {applied.length ? <details className="max-w-3xl"><summary className="min-h-row cursor-pointer py-2">{applied.length} applied</summary><Items title="Applied" items={applied} /></details> : null}
+        {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">Summary</h2><p>{note.summary}</p></section> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
           <h2 className="text-xl font-semibold">Transcript <span className="text-sm font-normal text-muted-foreground">{last ? `${clock(last.end)} long` : ''}</span></h2>
-          {note.lines.map((line, index) => (
-            <TranscriptLine key={line.seq} at={clock(line.start)} text={line.text} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : nameOf(line.speaker)}>
+          <Button variant="outline" className="self-start" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? 'Close transcript' : 'Open transcript'}</Button>
+          {(open ? note.lines : []).map((line, index) => (
+            <TranscriptLine key={line.seq} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : nameOf(line.speaker)}>
               {note.can_name ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`Change the speaker of the line at ${clock(line.start)}`}><MoreIcon /></Button>} />

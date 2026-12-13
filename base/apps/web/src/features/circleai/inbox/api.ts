@@ -2,17 +2,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ai } from '../work/api'
 
 export interface Item {
-  id: string; kind: 'task' | 'date_change'; state: 'proposed' | 'applied' | 'accepted' | 'declined' | 'undone'
+  id: string; kind: 'task' | 'date_change'; state: 'proposed' | 'applied' | 'accepted' | 'declined' | 'undone' | 'draft'
   title: string; due: string | null; words: string | null; was: string | null; open_tasks: number | null; reason: string | null
   decided_by: string | null; decided_at: string | null; created_at: string | null
   owner: { name: string | null; person_id: string | null }
-  project_id: string | null; sample: boolean; lead: boolean; mine: boolean; can_decide: boolean
+  project_id: string | null; sample: boolean; lead: boolean; mine: boolean; reads: boolean; can_decide: boolean
   note: { id: string; title: string; date: string } | null
   quote: { text: string; speaker: string; person_id: string | null; at: number } | null
   private: string | null
   task_id?: string | null; can_undo?: boolean; undo_ended?: string | null
 }
-export interface Lines { lines: { seq: number; at: number; speaker: string; text: string; quoted: boolean }[] }
+export interface ProposalComment { id: number; author: string; body: string; created_at: string }
+export interface Lines { lines: { seq: number; at: number; speaker: string; text: string; quoted: boolean }[]; comments?: ProposalComment[] }
 export interface Inbox { waiting: Item[]; applied: Item[]; declined: Item[]; unnamed: { note_id: string; title: string; voices: number; drafts: number }[] }
 export interface Edit { title?: string; due?: string; person_id?: string; owner_name?: string; reason?: string }
 
@@ -28,11 +29,20 @@ export function useTaskProof(workspaceId: string, taskId: string) {
   return useQuery({ queryKey: ['circleai', 'proof', workspaceId, taskId], queryFn: () => ai<{ proposal: Item | null }>(`${workspaceId}/tasks/${taskId}/proof`), retry: false })
 }
 
+export function useProposalComment(workspaceId: string, id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: string) => ai(`${workspaceId}/proposals/${id}/comments`, 'POST', { body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['circleai', 'proposal', workspaceId, id] }),
+  })
+}
+
 export function useDecide(workspaceId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, action, body = {} }: { id: string; action: 'accept' | 'decline' | 'restore' | 'undo'; body?: Edit }) => ai(`${workspaceId}/proposals/${id}/${action}`, 'POST', body),
     // the change also shows in the task and milestone lists, which are not under the circleai key
-    onSettled: () => queryClient.invalidateQueries(),
+    // not returned: the decision is done when the service answers, and every list loads behind it
+    onSettled: () => { void queryClient.invalidateQueries() },
   })
 }

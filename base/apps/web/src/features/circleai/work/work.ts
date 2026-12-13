@@ -1,4 +1,5 @@
 import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
+import { dueDateInputValue, dueDatePatchValue } from '@/features/tasks/api/dueDate'
 import type { BadgeKind } from '../components/labels'
 import type { TaskStatus } from '../components/lists'
 
@@ -50,3 +51,33 @@ export function buildWork(tasks: readonly TaskRecord[], featureIds: ReadonlySet<
 export const childrenToDetach = (tasks: readonly TaskRecord[], featureId: string) => tasks.filter((task) => task.parent_task_id === featureId)
 
 export const shortDate = (date: string | null | undefined) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '')
+
+/** A date field holds the day only. Noon keeps that day in nearby time zones. */
+export const dateInInput = (value: string | null | undefined) => dueDateInputValue(value ?? null).slice(0, 10)
+export const dateFromInput = (day: string) => dueDatePatchValue(day && `${day}T12:00`)
+
+/** A feature is a task with a mark, so a failed mark takes the task away again. */
+export async function createItem<T extends { id: string }>(api: { create: () => Promise<T>; mark: (id: string) => Promise<unknown>; remove: (record: T) => Promise<unknown> }, feature: boolean) {
+  const record = await api.create()
+  if (!feature) return record
+  try {
+    await api.mark(record.id)
+  } catch (error) {
+    await api.remove(record)
+    throw error
+  }
+  return record
+}
+
+export type Completed = 'all' | 'week' | 'month' | 'none'
+
+/** The list keeps done tasks for a week unless "Completed tasks" says otherwise. */
+export function shownRow(task: TaskRecord, completed: Completed, statuses: Statuses, today: string): boolean {
+  if (completed === 'all' || statusOf(task, statuses) !== 'done') return true
+  if (completed === 'none') return false
+  // shortcut: Orbit has no completion time, so the last change stands in for it
+  return Date.parse(today) - Date.parse(task.updated_at.slice(0, 10)) <= (completed === 'week' ? 7 : 30) * 86_400_000
+}
+
+/** The side panel beside a list. It covers a narrow window. */
+export const PANEL = 'w-panel shrink-0 border-l border-border max-panel:fixed max-panel:inset-0 max-panel:z-30 max-panel:w-full'

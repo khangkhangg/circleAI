@@ -1,13 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-export async function ai<T>(path: string, method = 'GET', body?: Blob | object): Promise<T> {
+/** `fetch` reports no upload progress, so a part that wants it goes through XMLHttpRequest. */
+function put(url: string, body: Blob, onSent: (bytes: number) => void) {
+  return new Promise<Response>((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.open('PUT', url)
+    request.setRequestHeader('Content-Type', 'application/octet-stream')
+    request.upload.onprogress = (event) => onSent(event.loaded)
+    request.onload = () => resolve(new Response(request.responseText, { status: request.status }))
+    request.onerror = () => reject(new Error('The CircleAI service cannot be reached'))
+    request.send(body)
+  })
+}
+
+export async function ai<T>(path: string, method = 'GET', body?: Blob | object, onSent?: (bytes: number) => void): Promise<T> {
   const raw = body instanceof Blob
-  const response = await fetch(`/ai/workspaces/${path}`, {
-    method, credentials: 'same-origin',
+  const url = `/ai/workspaces/${path}`
+  const response = raw && onSent ? await put(url, body, onSent) : await fetch(url, {
+    method,
+    credentials: 'same-origin',
     headers: body ? { 'Content-Type': raw ? 'application/octet-stream' : 'application/json' } : undefined,
     body: raw ? body : body && JSON.stringify(body),
   })
-  if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? 'The CircleAI service cannot be reached')
+  if (!response.ok) {
+    const message = ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? 'The CircleAI service cannot be reached'
+    throw Object.assign(new Error(message), { status: response.status })
+  }
   return (await response.json()) as T
 }
 

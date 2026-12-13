@@ -19,7 +19,7 @@ function item(id: string, title: string, owner: Who, due: string, speaker: Who, 
   return {
     id, kind: 'task', state: 'proposed', title, due, words: null, was: null, open_tasks: null, reason: null, decided_by: null, decided_at: null,
     created_at: '2026-12-01T10:49:00', owner: { name: PEOPLE[owner], person_id: owner }, project_id: 'meridian', sample: false, lead: true,
-    mine: owner === 'maya', can_decide: true, note: meeting, quote: { text, speaker: PEOPLE[speaker], person_id: speaker, at }, private: null, ...more,
+    mine: owner === 'maya', reads: true, can_decide: true, note: meeting, quote: { text, speaker: PEOPLE[speaker], person_id: speaker, at }, private: null, ...more,
   }
 }
 

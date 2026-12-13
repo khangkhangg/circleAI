@@ -7,6 +7,7 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from circleai import inbox, notes
 from circleai.api import server
 from circleai.db import connect
 from tests.test_notes import PEOPLE, run
@@ -239,6 +240,59 @@ class Inbox(unittest.TestCase):
         self.sql("INSERT INTO project_rules (workspace_id, project_id, ai) VALUES ('w1', 'p1', 'off')")
         self.name(self.upload())
         self.assertEqual(self.sql("SELECT COUNT(*) FROM proposals"), [(0,)])
+
+    def test_spoken_dates_count_from_the_day_on_the_uploaders_clock(self):
+        self.name(self.upload(met_on="2030-03-04"))
+        self.assertEqual(self.proposal("Fix the login bug", tab="applied")["due"], "2030-03-05")
+
+    def test_an_older_recording_gets_its_proposals_and_none_apply_alone(self):
+        note_id = self.upload()
+        self.sql("DELETE FROM proposals")
+        self.sql("UPDATE notes SET drafted = 0, names_confirmed = 1")
+        db = connect(self.httpd.db_path)
+        try:
+            inbox.backfill(db, self.httpd.extractor)
+        finally:
+            db.close()
+        self.assertEqual(len(self.lists()["waiting"]), 4)
+        self.assertEqual(self.orbit["tasks"], {})
+
+    def test_the_note_shows_its_drafts_and_summary(self):
+        note = self.call("GET", f"/notes/{self.upload()}")[1]
+        self.assertEqual([item["state"] for item in note["items"]], ["draft"] * 4)
+        self.assertTrue(note["summary"])
+
+    def test_the_audio_is_read_in_ranges_by_readers_only(self):
+        note_id = self.upload(type="one_to_one", second_person="daniel")
+
+        def get(who, **headers):
+            url = f"{self.url}/ai/workspaces/w1/notes/{note_id}/audio"
+            request = urllib.request.Request(url, headers={"Cookie": f"session={who}", **headers})
+            try:
+                with urllib.request.urlopen(request) as response:
+                    return response.status, response.read(), response.headers["Content-Type"]
+            except urllib.error.HTTPError as error:
+                with error:
+                    return error.code, b"", ""
+
+        self.assertEqual(get("maya")[:2], (200, b"abc"))
+        self.assertTrue(get("maya")[2].startswith("audio/"))
+        self.assertEqual(get("daniel", Range="bytes=1-")[:2], (206, b"bc"))
+        self.assertEqual(get("priya")[0], 404)
+        self.assertEqual(get("lukas")[0], 404)
+
+    def test_a_comment_stays_on_its_proposal(self):
+        self.name(self.upload())
+        path = f"/proposals/{self.proposal('Update the privacy page')['id']}"
+        self.assertEqual(self.call("POST", path + "/comments", {"body": " "})[0], 400)
+        self.assertEqual(self.call("POST", path + "/comments", {"body": "Check the date"})[0], 200)
+        self.assertEqual([c["body"] for c in self.call("GET", path)[1]["comments"]], ["Check the date"])
+
+    def test_a_crash_answers_with_a_message(self):
+        real, notes.listing = notes.listing, lambda *args: 1 / 0
+        self.addCleanup(setattr, notes, "listing", real)
+        status, body = self.call("GET", "/notes")
+        self.assertEqual((status, bool(body["error"])), (500, True))
 
 
 if __name__ == "__main__":

@@ -1,10 +1,12 @@
 """Proposals made from a recording: who may decide, what reaches Orbit, undo and restore."""
+import json
 import urllib.error
 import urllib.parse
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
 from . import extract, quotes
+from .transcript import Segment
 from .notes import Refused, may_name, may_read, rows
 from .work import audit
 
@@ -26,7 +28,8 @@ def draft(db, note_id, segments, labels, extractor):
     off = db.execute("SELECT 1 FROM project_rules WHERE workspace_id = ? AND project_id = ? AND ai = 'off'",
                      (note["workspace_id"], note["project_id"])).fetchone()
     reply = "{}" if off else extractor(segments)  # D124: AI off stops the language model
-    found, _ = extract.propose(segments, date.fromisoformat(note["created_at"][:10]), reply)
+    found, _ = extract.propose(segments, date.fromisoformat(note["met_on"] or note["created_at"][:10]), reply)
+    db.execute("UPDATE notes SET drafted = 1, summary = ? WHERE id = ?", (json.loads(reply).get("summary"), note_id))
     # only a failed job runs again, so nothing here has been decided yet
     db.execute("DELETE FROM proposals WHERE note_id = ?", (note_id,))
     for item in found:
@@ -38,6 +41,33 @@ def draft(db, note_id, segments, labels, extractor):
                     item.due and item.due.isoformat(), item.due and item.date_words, getattr(extractor, "sample", False)))
         seq = segments.index(quotes.find_segment(item.quote, item.speaker, item.time, segments))
         db.execute("INSERT INTO proofs (proposal_id, seq, quote) VALUES (?, ?, ?)", (proposal_id, seq, item.quote))
+
+
+def backfill(db, extractor):
+    """Recordings made before proposals existed get theirs. None apply alone, because no person is signed in."""
+    # shortcut: runs at start, move it into a job when a real model makes it slow
+    for note in rows(db, "SELECT n.* FROM notes n JOIN jobs j ON j.note_id = n.id WHERE n.drafted = 0 AND j.state = 'done'"):
+        stored = rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? ORDER BY seq", note["id"])
+        segments = [Segment(line["speaker"], line["start_s"], line["end_s"], line["text"]) for line in stored]
+        labels = {line["speaker"]: line["speaker"] for line in stored}
+        draft(db, note["id"], segments, labels, extractor)
+        if note["names_confirmed"] and not note["held"]:
+            db.execute("UPDATE proposals SET state = 'proposed' WHERE note_id = ?", (note["id"],))
+
+
+def of_note(db, reader, note_id, project_open):
+    found = rows(db, SELECT + "WHERE p.note_id = ? AND p.state != 'undone' ORDER BY f.seq", note_id)
+    return [item(db, reader, row, project_open) for row in found]
+
+
+def comment(db, reader, proposal_id, author, body, project_open):
+    _, seen = find(db, reader, proposal_id, project_open)
+    if not seen["reads"]:
+        raise Refused(403, "Only people who can read the note comment here")
+    if not isinstance(body, str) or not body.strip():
+        raise Refused(400, "Write a comment first")
+    db.execute("INSERT INTO proposal_comments (proposal_id, author_id, author, body) VALUES (?, ?, ?, ?)",
+               (proposal_id, reader.user_id, author, body.strip()[:2000]))
 
 
 def voices(db, note_id):
@@ -132,7 +162,9 @@ def one(db, reader, proposal_id, project_open):
                   "speaker": named.get(line["speaker"], {}).get("name", line["speaker"]), "quoted": line["seq"] == row["seq"]}
                  for line in rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? AND seq BETWEEN ? AND ? ORDER BY seq",
                                   row["note_id"], row["seq"] - 3, row["seq"] + 3)]
-    return {**seen, "lines": lines}
+    comments = rows(db, "SELECT id, author, body, created_at FROM proposal_comments WHERE proposal_id = ? ORDER BY id",
+                    proposal_id) if seen["reads"] else []
+    return {**seen, "lines": lines, "comments": comments}
 
 
 def of_task(db, reader, task_id, project_open, orbit):

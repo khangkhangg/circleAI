@@ -2,6 +2,7 @@
 import shutil
 import subprocess
 import uuid
+from datetime import date
 from pathlib import Path
 
 from .readers import Item, can_read
@@ -62,8 +63,12 @@ def create(db, reader, body, project_open):
     if project_id and not project_open(project_id):
         raise Refused(404, "Not found")
     note_id, recording_id = str(uuid.uuid4()), str(uuid.uuid4())
-    db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, second_person) VALUES (?, ?, ?, ?, ?, ?, ?)",
-               (note_id, reader.workspace_id, project_id, title[:200], kind, reader.user_id, second if kind == "one_to_one" else None))
+    try:
+        met_on = date.fromisoformat(body.get("met_on")).isoformat()
+    except (TypeError, ValueError):
+        met_on = None
+    db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, second_person, met_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+               (note_id, reader.workspace_id, project_id, title[:200], kind, reader.user_id, second if kind == "one_to_one" else None, met_on))
     db.execute("INSERT INTO recordings (id, note_id, file_name, size) VALUES (?, ?, ?, ?)",
                (recording_id, note_id, str(body.get("file_name") or "recording")[:200], size))
     audit(db, reader.workspace_id, reader.user_id, "note.create", note_id)
@@ -95,6 +100,12 @@ def add_chunk(db, files, record, seq, data):
     folder.mkdir(parents=True, exist_ok=True)
     (folder / str(seq)).write_bytes(data)
     db.execute("INSERT OR IGNORE INTO recording_chunks (recording_id, seq, size) VALUES (?, ?, ?)", (record["id"], seq, len(data)))
+
+
+def audio(db, files, note_id):
+    """The file name and the stored parts of a note's recording."""
+    record = rows(db, "SELECT * FROM recordings WHERE note_id = ?", note_id)[0]
+    return record["file_name"], [Path(files, record["id"], str(seq)) for seq in chunk_numbers(db, record["id"])]
 
 
 def queue(db, record, chunks):

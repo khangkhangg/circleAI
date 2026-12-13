@@ -6,8 +6,9 @@ export async function sendFile(call: typeof ai, workspaceId: string, recordingId
   const have = new Set((await call<{ chunks: number[] }>(base)).chunks)
   const chunks = Math.ceil(file.size / chunkSize)
   for (let seq = 0; seq < chunks; seq++) {
-    if (!have.has(seq)) await call(`${base}/chunks/${seq}`, 'PUT', file.slice(seq * chunkSize, (seq + 1) * chunkSize))
-    onProgress(Math.round(((seq + 1) / chunks) * 100))
+    const percent = (bytes: number) => onProgress(Math.min(100, Math.round(((seq * chunkSize + bytes) / file.size) * 100)))
+    if (!have.has(seq)) await call(`${base}/chunks/${seq}`, 'PUT', file.slice(seq * chunkSize, (seq + 1) * chunkSize), percent)
+    percent(chunkSize)
   }
   await call(`${base}/done`, 'POST', { chunks })
 }

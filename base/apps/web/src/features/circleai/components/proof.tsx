@@ -9,7 +9,7 @@ import { Avatar, ProgressBar, StatusBadge } from './labels'
 export interface Quote { text: string; speaker: string; said: string; meeting?: string }
 
 /** C15: the words that were said, who and when, and the clip. A voice with no name gets `sample`. */
-export function ProofBlock({ quote, onPlay, onUndo, onRestore, onOpen, note, playing, playClass, clip = true, sample, plainMeeting }: { quote: Quote; onPlay?: () => void; onUndo?: () => void; onRestore?: () => void; onOpen?: () => void; note?: ReactNode; playing?: boolean; playClass?: string; clip?: boolean; sample?: { onThisIsMe?: () => void }; plainMeeting?: boolean }) {
+export function ProofBlock({ quote, onPlay, onUndo, onRestore, onOpen, note, playing, played, playClass, clip = true, sample, plainMeeting }: { quote: Quote; onPlay?: () => void; onUndo?: () => void; onRestore?: () => void; onOpen?: () => void; note?: ReactNode; playing?: boolean; played?: number; playClass?: string; clip?: boolean; sample?: { onThisIsMe?: () => void }; plainMeeting?: boolean }) {
   return (
     <figure className="flex flex-col gap-2 border-l-2 border-control-edge bg-sunken p-3">
       <blockquote className="text-lg">"{quote.text}"</blockquote>
@@ -24,7 +24,7 @@ export function ProofBlock({ quote, onPlay, onUndo, onRestore, onOpen, note, pla
         {onRestore ? <Button variant="ghost" onClick={onRestore}>Restore</Button> : null}
       </div>
       {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
-      {playing ? <ProgressBar done={4} total={10} count={false} className="w-40" /> : null}
+      {playing ? <span className="flex items-center gap-2 text-sm tabular-nums"><ProgressBar done={played ?? 4} total={10} count={false} className="w-40" />{played ?? 4} of 10 seconds</span> : null}
     </figure>
   )
 }

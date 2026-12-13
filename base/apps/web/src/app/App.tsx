@@ -16,6 +16,7 @@ import { NotePage } from '@/features/circleai/notes/NotePage'
 import { NotesPage } from '@/features/circleai/notes/NotesPage'
 import { UploadPage } from '@/features/circleai/notes/UploadPage'
 import { ItemPage } from '@/features/circleai/work/ItemPage'
+import { TaskRoute } from '@/features/circleai/work/TaskRoute'
 import { WorkPage } from '@/features/circleai/work/WorkPage'
 import { NotFoundPage } from '@/features/not-found/NotFoundPage'
 import { TaskTrashPage } from '@/features/tasks/pages/TaskTrashPage'
@@ -154,7 +155,7 @@ export default function App() {
                 <Route path="tasks/projects/:projectId/settings/:section?" element={<ProjectSettingsPage />} />
                 <Route path="tasks/projects/:projectId/pulls" element={<PullListPage />} />
                 <Route path="tasks/pulls/:owner/:repo/:number" element={<PullRedirect />} />
-                <Route path="tasks/:taskId" element={<TasksPage />} />
+                <Route path="tasks/:taskId" element={<TaskRoute />} />
                 <Route path="tasks-trash" element={<TaskTrashPage />} />
                 <Route path="tasks-trash/task/:taskId" element={<TrashedTaskPage />} />
                 <Route path="tasks-trash/project/:projectId" element={<TrashedProjectPage />} />

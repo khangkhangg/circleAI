@@ -17,7 +17,9 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
   const [reason, setReason] = useState('')
   const failed = (error: Error) => toast.error(error.message)
   const owners = [{ value: '', label: 'No owner' }, ...members.map((member) => ({ value: member.id, label: member.name }))]
-  const accept = () => decide.mutate({ id: item.id, action: 'accept', body: edit }, { onSuccess: () => onAccepted?.(edit), onError: failed })
+  // a promise still settles when the panel moves on, which drops the callbacks of `mutate`
+  const accept = () => void decide.mutateAsync({ id: item.id, action: 'accept', body: edit }).then(() => onAccepted?.(edit), failed)
+  const busy = decide.isPending ? decide.variables?.action : undefined
   return (
     <div className="flex flex-col gap-3">
       {mode === 'edit' ? (
@@ -39,9 +41,9 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
       ) : null}
       {mode === 'decline' ? <label className="flex flex-col gap-1 font-medium">Reason (optional)<Input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} /></label> : null}
       <div className="flex flex-wrap gap-2">
-        <Button id={primaryId} disabled={decide.isPending} onClick={accept}>{item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
+        <Button id={primaryId} disabled={decide.isPending} onClick={accept}>{busy === 'accept' ? 'Accepting...' : item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
         <Button variant="outline" aria-expanded={mode === 'edit'} onClick={() => { setMode(mode === 'edit' ? null : 'edit'); setEdit({}) }}>Edit</Button>
-        <Button variant="ghost" disabled={decide.isPending} onClick={() => (mode === 'decline' ? decide.mutate({ id: item.id, action: 'decline', body: { reason } }, { onError: failed }) : setMode('decline'))}>Decline</Button>
+        <Button variant="ghost" disabled={decide.isPending} onClick={() => (mode === 'decline' ? decide.mutate({ id: item.id, action: 'decline', body: { reason } }, { onError: failed }) : setMode('decline'))}>{busy === 'decline' ? 'Declining...' : 'Decline'}</Button>
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-{"tasks": [
+{"summary": "The team agreed who fixes the login bug and who sends the revised quote. The privacy page needs an update before 30 December.", "tasks": [
   {"title": "Send the revised quote to the client", "owner": "Linh", "date_words": "by Friday", "quote": "I will send the revised quote to the client by Friday", "speaker": "Linh", "time": 2},
   {"title": "Fix the login bug", "owner": "Marco", "date_words": "tomorrow", "quote": "I'll fix the login bug tomorrow", "speaker": "Marco", "time": 10},
   {"title": "Book the meeting room for the demo", "owner": "Thu", "date_words": "in two days", "quote": "book the meeting room for the demo in two days", "speaker": "Linh", "time": 20},
