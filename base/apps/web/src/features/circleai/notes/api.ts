@@ -1,0 +1,49 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ai } from '../work/api'
+
+export type NoteType = 'meeting' | 'one_to_one' | 'voice_memo'
+export const TYPE_LABEL: Record<NoteType, string> = { meeting: 'Meeting', one_to_one: '1:1', voice_memo: 'Voice memo' }
+export type NoteState = 'uploading' | 'queued' | 'running' | 'done' | 'failed'
+
+export interface NoteSummary { id: string; title: string; type: NoteType; project_id: string | null; created_at: string; state: NoteState; created_by: string; people: number }
+export interface Line { seq: number; speaker: string; start: number; end: number; text: string }
+export interface Note extends NoteSummary {
+  error: string | null
+  held: boolean
+  names_confirmed: boolean
+  can_name: boolean
+  lines: Line[]
+  voices: Record<string, { name: string; person_id: string | null; confirmed_by: string }>
+  suggested: string[]
+}
+export interface Said { note_id: string; seq: number; speaker: string; start: number; text: string; title: string }
+
+export function useNotes(workspaceId: string, projectId?: string) {
+  return useQuery({
+    queryKey: ['circleai', 'notes', workspaceId, projectId ?? ''],
+    queryFn: () => ai<{ notes: NoteSummary[] }>(`${workspaceId}/notes${projectId ? `?project=${projectId}` : ''}`),
+    retry: false,
+    refetchInterval: (query) => (query.state.data?.notes.some((note) => note.state === 'queued' || note.state === 'running') ? 5000 : false),
+  })
+}
+
+export function useNote(workspaceId: string, noteId: string) {
+  return useQuery({
+    queryKey: ['circleai', 'note', workspaceId, noteId],
+    queryFn: () => ai<Note>(`${workspaceId}/notes/${noteId}`),
+    retry: false,
+    refetchInterval: (query) => (['uploading', 'queued', 'running'].includes(query.state.data?.state ?? '') ? 2000 : false),
+  })
+}
+
+export function useNoteAction(workspaceId: string, noteId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ path, method = 'POST', body = {} }: { path: string; method?: string; body?: object }) => ai(`${workspaceId}/notes/${noteId}/${path}`, method, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['circleai'] }),
+  })
+}
+
+export function useSaid(workspaceId: string, words: string) {
+  return useQuery({ queryKey: ['circleai', 'said', workspaceId, words], queryFn: () => ai<{ lines: Said[] }>(`${workspaceId}/search?q=${encodeURIComponent(words)}`), enabled: words.trim().length > 1, retry: false })
+}

@@ -1,0 +1,26 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+export async function ai<T>(path: string, method = 'GET', body?: Blob | object): Promise<T> {
+  const raw = body instanceof Blob
+  const response = await fetch(`/ai/workspaces/${path}`, {
+    method, credentials: 'same-origin',
+    headers: body ? { 'Content-Type': raw ? 'application/octet-stream' : 'application/json' } : undefined,
+    body: raw ? body : body && JSON.stringify(body),
+  })
+  if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? 'The CircleAI service cannot be reached')
+  return (await response.json()) as T
+}
+
+const key = (workspaceId: string, projectId: string) => ['circleai', 'features', workspaceId, projectId]
+
+export function useFeatures(workspaceId: string, projectId: string) {
+  return useQuery({ queryKey: key(workspaceId, projectId), queryFn: () => ai<{ features: string[] }>(`${workspaceId}/projects/${projectId}/features`), enabled: Boolean(projectId) })
+}
+
+export function useMarkFeature(workspaceId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ taskId, on }: { taskId: string; on: boolean }) => ai(`${workspaceId}/tasks/${taskId}/feature`, on ? 'PUT' : 'DELETE'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['circleai', 'features', workspaceId] }),
+  })
+}

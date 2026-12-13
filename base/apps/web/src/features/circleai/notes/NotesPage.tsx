@@ -1,0 +1,50 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { FilterChips, StatusBadge } from '../components/labels'
+import { rowState, TableHeader } from '../components/lists'
+import { Banner, EmptyState, Skeleton } from '../components/states'
+import { TYPE_LABEL, useNotes, type NoteSummary, type NoteType } from './api'
+
+const CHIPS: { id: NoteType | 'all'; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'meeting', label: 'Meetings' }, { id: 'one_to_one', label: '1:1s' }, { id: 'voice_memo', label: 'Voice memos' }]
+const GRID = 'grid-cols-(--note-columns) gap-3 px-3'
+
+function Result({ note }: { note: NoteSummary }) {
+  if (note.state === 'failed') return <span className="text-destructive">Transcript failed</span>
+  if (note.state === 'done') return <span>Transcript ready</span>
+  return <span><StatusBadge kind="processing" /></span>
+}
+
+export function NotesPage() {
+  const { projectId } = useParams()
+  const { workspace } = useWorkspace()
+  const navigate = useNavigate()
+  const notes = useNotes(workspace.id, projectId)
+  const [type, setType] = useState('all')
+  const upload = workspace.role === 'guest' ? undefined : <Button onClick={() => navigate(`/notes/upload${projectId ? `?project=${projectId}` : ''}`)}>Upload a recording</Button>
+  if (notes.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void notes.refetch()}>Try again</Button>}>Notes could not load.</Banner>
+  if (!notes.data) return <Skeleton />
+  const all = notes.data.notes
+  if (!all.length) return <EmptyState title="No notes yet" sentence="Upload a recording and read what was said." action={upload} />
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <FilterChips value={type} onChange={setType} chips={CHIPS.map((chip) => ({ id: chip.id, label: `${chip.label} ${all.filter((note) => chip.id === 'all' || note.type === chip.id).length}` }))} />
+        {upload}
+      </div>
+      <div role="table" aria-label="Notes" className="overflow-x-auto">
+        <TableHeader className={GRID} columns={['Type', 'Note', 'When', 'People', 'Result']} />
+        {all.filter((note) => type === 'all' || note.type === type).map((note) => (
+          <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
+            <span role="cell" className="text-muted-foreground">{TYPE_LABEL[note.type]}</span>
+            <span role="cell" className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{note.title}</span>{note.type === 'meeting' && note.project_id ? null : <StatusBadge kind="private" />}</span>
+            <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            <span role="cell">{note.people ? `${note.people} people` : ''}</span>
+            <span role="cell"><Result note={note} /></span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  )
+}

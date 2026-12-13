@@ -1,3 +1,4 @@
+import { ProcessingBar } from '@/features/circleai/notes/ProcessingBar'
 import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
 import { useShortcutBindings } from '@/shortcuts/useShortcutBindings'
 import { SequenceHint } from '@/shortcuts/SequenceHint'
@@ -114,7 +115,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
 
   const activeProject = pathname.match(/^\/(?:tasks\/)?projects\/([^/]+)/)?.[1] ?? new URLSearchParams(search).get('project') ?? undefined
   const project = projects.find((item) => item.id === activeProject)
-  const page = pathname.startsWith('/projects/') ? pathname.split('/')[3] : 'work'
+  const page = pathname.startsWith('/notes') ? 'notes' : pathname.startsWith('/projects/') ? pathname.split('/')[3] : 'work'
   const links = project ? projectLinks(workspace.role, project.id) : []
   const current = links.find((link) => link.to.endsWith(`/${page}`))?.label
 
@@ -130,7 +131,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           projects: projects.map(({ id, name }) => ({ id, name, docs: data.docs[id] })),
           activeProject: project?.id,
           onSearch,
-          onNewProject: () => setCreating(true),
+          onNewProject: () => setCreating(true), onRecord: workspace.role === 'guest' ? undefined : () => navigate(`/notes/upload${project ? `?project=${project.id}` : ''}`),
           workspaceMenu: <WorkspaceSwitcher />,
           accountMenu: <UserMenu />,
           links: orbitLinks(disabled, mail),
@@ -148,6 +149,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           ) : null
         }
       >
+        <ProcessingBar />
         <ConnectionBanner live={live} />
         <ReadOnlyBanner />
         <ErrorBoundary resetKey={pathname}>

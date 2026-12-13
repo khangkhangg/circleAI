@@ -1,0 +1,74 @@
+import { toast } from 'sonner'
+import type { TaskRecord, TaskUpdateBody } from '@orbit/api/generated/types.gen'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import type { TaskStatusDef } from '@/features/tasks/api/models'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { useTeamMembers } from '@/features/workspaces/api'
+import { useProjects, useProjectStatuses } from '@/features/tasks/api/projects'
+import { useMilestones } from '@/features/tasks/api/milestones'
+import { useCreateTask, useTasks, useUpdateTask } from '@/features/tasks/api/tasks'
+import { statusIcon } from '../shell/statusIcon'
+import { focusRing } from '../shell/Sidebar'
+import { useFeatures, useMarkFeature } from './api'
+
+/** Everything the work list and the task pages read for 1 project. */
+export function useWork(projectId: string) {
+  const { workspace } = useWorkspace()
+  const tasks = useTasks(workspace.id, { project_id: projectId }, { exhaustive: true, enabled: Boolean(projectId) })
+  const projects = useProjects(workspace.id)
+  const statuses = useProjectStatuses(workspace.id, projectId || undefined)
+  const milestones = useMilestones(workspace.id, projectId || undefined)
+  const members = useTeamMembers(workspace.id)
+  const features = useFeatures(workspace.id, projectId)
+  const create = useCreateTask(workspace.id)
+  const update = useUpdateTask(workspace.id)
+  const mark = useMarkFeature(workspace.id)
+  const statusList: TaskStatusDef[] = statuses.data ?? []
+  const all: TaskRecord[] = tasks.data?.pages.flatMap((page) => page.items) ?? []
+  const nameOf = (task: TaskRecord) => members.data?.find((member) => member.id === task.assignee_ids[0])?.name
+
+  const patch = (task: TaskRecord, body: Omit<TaskUpdateBody, 'expected_version'>) =>
+    update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: task.version } })
+
+  async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null }, feature = false) {
+    const status = statusList.find((item) => item.category === 'unstarted') ?? statusList[0]
+    try {
+      const record = await create.mutateAsync({ title, project_id: projectId, status_id: status.id, ...extra })
+      if (feature) await mark.mutateAsync({ taskId: record.id, on: true })
+    } catch (error) {
+      toast.error((error as Error).message)
+    }
+  }
+
+  return {
+    workspace,
+    all,
+    statuses: statusList,
+    milestones: milestones.data ?? [],
+    members: members.data ?? [],
+    project: projects.data?.find((item) => item.id === projectId),
+    featureIds: new Set(features.data?.features ?? []),
+    loading: tasks.isPending || statuses.isPending || milestones.isPending,
+    failed: tasks.isError ? () => void tasks.refetch() : undefined,
+    featureError: features.error?.message,
+    nameOf,
+    patch,
+    add,
+    mark,
+  }
+}
+
+/** C43: the status button opens the project's statuses. */
+export function StatusMenu({ task, statuses, onPick }: { task: TaskRecord; statuses: TaskStatusDef[]; onPick: (statusId: string) => void }) {
+  const current = statuses.find((status) => status.id === task.status_id)
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label={`Status: ${current?.name ?? 'none'}`} onClick={(event) => event.stopPropagation()} className={`inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover ${focusRing}`}>
+        {statusIcon(current?.category as Parameters<typeof statusIcon>[0])}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent onClick={(event) => event.stopPropagation()}>
+        {statuses.map((status) => <DropdownMenuItem key={status.id} onClick={() => onPick(status.id)}>{status.name}</DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

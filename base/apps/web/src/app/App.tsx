@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { ConfirmationModalHost } from '@/components/common/ConfirmationModal'
 import { Toaster } from '@/components/ui/sonner'
 import { NewVersionNotice } from '@/app/NewVersionNotice'
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { setAppNavigate } from '@/lib/navigateBridge'
 import { AppShell } from '@/app/shell/AppShell'
 import { chatEnabled } from '@/app/shell/productNavigation'
@@ -12,6 +12,11 @@ import { ProjectSettingsPage } from '@/features/tasks/pages/ProjectSettingsPage'
 import { PullListPage } from '@/features/pulls/pages/PullListPage'
 import { PullRedirect } from '@/features/pulls/PullOverlay'
 import { TasksPage } from '@/features/tasks/pages/TasksPage'
+import { NotePage } from '@/features/circleai/notes/NotePage'
+import { NotesPage } from '@/features/circleai/notes/NotesPage'
+import { UploadPage } from '@/features/circleai/notes/UploadPage'
+import { ItemPage } from '@/features/circleai/work/ItemPage'
+import { WorkPage } from '@/features/circleai/work/WorkPage'
 import { NotFoundPage } from '@/features/not-found/NotFoundPage'
 import { TaskTrashPage } from '@/features/tasks/pages/TaskTrashPage'
 import { TrashedProjectPage, TrashedTaskPage } from '@/features/tasks/pages/TaskTrashPreviewPage'
@@ -103,10 +108,6 @@ function NavigateBridge() {
   return null
 }
 
-function WorkRedirect() {
-  return <Navigate to={`/tasks?project=${useParams().projectId}`} replace />
-}
-
 export default function App() {
   return (
     <>
@@ -139,7 +140,12 @@ export default function App() {
                 <Route index element={<Navigate to="/my-tasks" replace />} />
                 <Route path="my-tasks" element={<Navigate to="/tasks?view=mine" replace />} />
                 <Route path="inbox" element={<Navigate to="/activity" replace />} />
-                <Route path="projects/:projectId/work" element={<WorkRedirect />} />
+                <Route path="projects/:projectId/work" element={<WorkPage />} />
+                <Route path="work/:projectId/:taskId" element={<ItemPage />} />
+                <Route path="notes" element={<NotesPage />} />
+                <Route path="notes/upload" element={<UploadPage />} />
+                <Route path="notes/:noteId" element={<NotePage />} />
+                <Route path="projects/:projectId/notes" element={<NotesPage />} />
                 <Route path="projects/:projectId/:page" element={null} />
                 <Route path="tasks" element={<TasksPage />} />
                 <Route path="tasks/projects/:projectId/settings/:section?" element={<ProjectSettingsPage />} />

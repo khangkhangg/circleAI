@@ -5,7 +5,7 @@ MIGRATIONS = Path(__file__).parent.parent / "migrations"
 
 
 def connect(path):
-    db = sqlite3.connect(path, isolation_level=None)
+    db = sqlite3.connect(path, isolation_level=None, uri=str(path).startswith("file:"), check_same_thread=False, timeout=30)
     db.execute("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)")
     done = {row[0] for row in db.execute("SELECT name FROM schema_migrations")}
     for file in sorted(MIGRATIONS.glob("*.sql")):

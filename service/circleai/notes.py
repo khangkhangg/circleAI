@@ -1,0 +1,233 @@
+"""Notes made from a recording: upload, processing, readers and speaker names."""
+import shutil
+import subprocess
+import uuid
+from pathlib import Path
+
+from .readers import Item, can_read
+from .work import audit
+
+CHUNK = 1024 * 1024
+MAX_CHUNK = 8 * CHUNK
+MAX_SIZE = 1024 * CHUNK  # 1 GB, so one upload cannot fill the disk
+VIDEO = (".mp4", ".mov", ".webm", ".mkv")
+
+
+class Refused(Exception):
+    def __init__(self, status, message):
+        self.status, self.message = status, message
+
+
+def item(note):
+    people = {note["created_by"]} | ({note["second_person"]} if note["second_person"] else set())
+    kind = {"meeting": "note", "one_to_one": "one_to_one", "voice_memo": "voice_memo"}[note["type"]]
+    if note["project_id"] is None:  # not filed yet: private to its people
+        kind = "voice_memo"
+    return Item(note["workspace_id"], kind, people=frozenset(people))
+
+
+def rows(db, sql, *args):
+    cursor = db.execute(sql, args)
+    names = [column[0] for column in cursor.description]
+    return [dict(zip(names, row)) for row in cursor.fetchall()]
+
+
+def may_read(reader, note, project_open):
+    return can_read(reader, item(note)) and (not note["project_id"] or project_open(note["project_id"]))
+
+
+def readable(db, reader, note_id, project_open):
+    found = rows(db, "SELECT * FROM notes WHERE id = ? AND workspace_id = ?", note_id, reader.workspace_id)
+    # one answer for "missing" and "not yours", so ids tell nothing
+    if not found or not may_read(reader, found[0], project_open):
+        raise Refused(404, "Not found")
+    return found[0]
+
+
+def create(db, reader, body, project_open):
+    if reader.role == "guest":
+        raise Refused(403, "Guests cannot upload recordings")
+    title, kind, size = str(body.get("title") or "").strip(), body.get("type"), body.get("size")
+    project_id, second = body.get("project_id") or None, body.get("second_person") or None
+    if not title or kind not in ("meeting", "one_to_one", "voice_memo"):
+        raise Refused(400, "Give a title and a note type")
+    if body.get("consent") is not True:
+        raise Refused(400, "Everyone in the recording must have agreed")
+    if kind == "one_to_one" and not second:
+        raise Refused(400, "Name the second person of the 1:1")
+    if not isinstance(size, int) or size <= 0:
+        raise Refused(400, "The file is empty")
+    if size > MAX_SIZE:
+        raise Refused(413, "The file is larger than 1 GB")
+    if project_id and not project_open(project_id):
+        raise Refused(404, "Not found")
+    note_id, recording_id = str(uuid.uuid4()), str(uuid.uuid4())
+    db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, second_person) VALUES (?, ?, ?, ?, ?, ?, ?)",
+               (note_id, reader.workspace_id, project_id, title[:200], kind, reader.user_id, second if kind == "one_to_one" else None))
+    db.execute("INSERT INTO recordings (id, note_id, file_name, size) VALUES (?, ?, ?, ?)",
+               (recording_id, note_id, str(body.get("file_name") or "recording")[:200], size))
+    audit(db, reader.workspace_id, reader.user_id, "note.create", note_id)
+    return {"note_id": note_id, "recording_id": recording_id, "chunk_size": CHUNK}
+
+
+def recording(db, reader, recording_id):
+    """Only the person who started an upload may add to it."""
+    found = rows(db, "SELECT r.*, n.created_by, n.workspace_id FROM recordings r JOIN notes n ON n.id = r.note_id WHERE r.id = ?", recording_id)
+    if not found or found[0]["workspace_id"] != reader.workspace_id or found[0]["created_by"] != reader.user_id:
+        raise Refused(404, "Not found")
+    return found[0]
+
+
+def chunk_numbers(db, recording_id):
+    return [row[0] for row in db.execute("SELECT seq FROM recording_chunks WHERE recording_id = ? ORDER BY seq", (recording_id,))]
+
+
+def stored_size(db, recording_id):
+    return db.execute("SELECT COALESCE(SUM(size), 0) FROM recording_chunks WHERE recording_id = ?", (recording_id,)).fetchone()[0]
+
+
+def add_chunk(db, files, record, seq, data):
+    if seq in chunk_numbers(db, record["id"]):
+        return
+    if stored_size(db, record["id"]) + len(data) > record["size"]:
+        raise Refused(400, "More data than the file holds")
+    folder = Path(files, record["id"])
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / str(seq)).write_bytes(data)
+    db.execute("INSERT OR IGNORE INTO recording_chunks (recording_id, seq, size) VALUES (?, ?, ?)", (record["id"], seq, len(data)))
+
+
+def queue(db, record, chunks):
+    if chunk_numbers(db, record["id"]) != list(range(chunks)) or stored_size(db, record["id"]) != record["size"]:
+        raise Refused(409, "Parts of the file are missing")
+    # a second "done" call changes nothing
+    return db.execute("INSERT OR IGNORE INTO jobs (note_id, state) VALUES (?, 'queued')", (record["note_id"],)).rowcount == 1
+
+
+def retry(db, note_id):
+    if db.execute("UPDATE jobs SET state = 'queued', error = NULL WHERE note_id = ? AND state = 'failed'", (note_id,)).rowcount != 1:
+        raise Refused(409, "Only a failed job can run again")
+
+
+def sound_track(path):
+    """The sound of a video file as WAV, next to it. Needs ffmpeg."""
+    out = path.with_suffix(".wav")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", "16000", str(out)], check=True, timeout=3600)
+    return out
+
+
+def process(db, files, note_id, transcriber):
+    if db.execute("UPDATE jobs SET state = 'running' WHERE note_id = ? AND state = 'queued'", (note_id,)).rowcount != 1:
+        return
+    try:
+        record = rows(db, "SELECT * FROM recordings WHERE note_id = ?", note_id)[0]
+        folder = Path(files, record["id"])
+        whole = folder / ("whole" + Path(record["file_name"]).suffix.lower())
+        with whole.open("wb") as out:
+            for seq in chunk_numbers(db, record["id"]):
+                out.write((folder / str(seq)).read_bytes())
+        audio = whole
+        try:
+            if whole.suffix in VIDEO and shutil.which("ffmpeg"):
+                audio = sound_track(whole)
+            segments = transcriber.transcribe(str(audio))
+        finally:
+            for made in {whole, audio}:
+                made.unlink(missing_ok=True)
+        labels = {}
+        lines = [(note_id, seq, labels.setdefault(s.speaker, f"Speaker {len(labels) + 1}"), s.start, s.end, s.text) for seq, s in enumerate(segments)]
+        db.execute("BEGIN")
+        db.execute("DELETE FROM transcript_lines WHERE note_id = ?", (note_id,))
+        db.executemany("INSERT INTO transcript_lines VALUES (?, ?, ?, ?, ?, ?)", lines)
+        # D28: 2 voices in a "Meeting" may be a 1:1, so nothing moves until someone says
+        db.execute("UPDATE notes SET held = (type = 'meeting' AND ?) WHERE id = ?", (len(labels) == 2, note_id))
+        db.execute("UPDATE jobs SET state = 'done' WHERE note_id = ?", (note_id,))
+        db.execute("COMMIT")
+    except Exception as error:  # any model or file failure leaves a job that can run again
+        if db.in_transaction:
+            db.execute("ROLLBACK")
+        db.execute("UPDATE jobs SET state = 'failed', error = ? WHERE note_id = ?", (str(error)[:500], note_id))
+
+
+def view(db, reader, note):
+    job = db.execute("SELECT state, error FROM jobs WHERE note_id = ?", (note["id"],)).fetchone()
+    voices = rows(db, "SELECT label, name, person_id, confirmed_by FROM voices WHERE note_id = ?", note["id"])
+    suggested = [row[0] for row in db.execute("SELECT name FROM series_names WHERE workspace_id = ? AND project_id = ? AND series = ? ORDER BY name",
+                                              (note["workspace_id"], note["project_id"] or "", note["title"].casefold()))]
+    return {**note, "names_confirmed": bool(note["names_confirmed"]), "held": bool(note["held"]),
+            "state": job[0] if job else "uploading", "error": job[1] if job else None,
+            "lines": [{"seq": r["seq"], "speaker": r["speaker"], "start": r["start_s"], "end": r["end_s"], "text": r["text"]}
+                      for r in rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? ORDER BY seq", note["id"])],
+            "voices": {voice.pop("label"): voice for voice in voices}, "suggested": suggested,
+            "can_name": may_name(reader, note)}
+
+
+def listing(db, reader, project_id, project_open):
+    found = rows(db, "SELECT n.*, COALESCE(j.state, 'uploading') AS state, (SELECT COUNT(DISTINCT speaker) FROM transcript_lines t WHERE t.note_id = n.id) AS people FROM notes n LEFT JOIN jobs j ON j.note_id = n.id "
+                     "WHERE n.workspace_id = ? AND (? IS NULL OR n.project_id = ?) ORDER BY n.created_at DESC, n.rowid DESC",
+                 reader.workspace_id, project_id, project_id)
+    return [{key: n[key] for key in ("id", "title", "type", "project_id", "created_at", "state", "created_by", "people")} for n in found if may_read(reader, n, project_open)]
+
+
+def search(db, reader, words, project_open):
+    """Lines said in meetings, for the palette. Readers are checked note by note."""
+    like = "%" + words.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    seen = {n["id"]: n for n in listing(db, reader, None, project_open)}
+    found = rows(db, "SELECT l.note_id, l.seq, COALESCE(v.name, l.speaker) AS speaker, l.start_s AS start, l.text FROM transcript_lines l "
+                     "LEFT JOIN voices v ON v.note_id = l.note_id AND v.label = l.speaker WHERE l.text LIKE ? ESCAPE '\\' ORDER BY l.rowid DESC", like)
+    return [{**line, "title": seen[line["note_id"]]["title"]} for line in found if line["note_id"] in seen][:8]
+
+
+def may_name(reader, note):
+    """The recorder or an admin confirms names. A project lead is not known to the service yet."""
+    return reader.user_id == note["created_by"] or reader.role in ("owner", "admin")
+
+
+def labels_of(db, note_id):
+    return {row[0] for row in db.execute("SELECT DISTINCT speaker FROM transcript_lines WHERE note_id = ?", (note_id,))}
+
+
+def set_voice(db, note_id, label, name, person_id, by):
+    db.execute("INSERT OR REPLACE INTO voices (note_id, label, name, person_id, confirmed_by) VALUES (?, ?, ?, ?, ?)", (note_id, label, name, person_id, by))
+
+
+def confirm_names(db, reader, note, names):
+    if not may_name(reader, note):
+        raise Refused(403, "Only the recorder or an admin confirms names")
+    if note["held"]:
+        raise Refused(409, "Say first whether this is a 1:1")
+    known = labels_of(db, note["id"])
+    if not isinstance(names, dict) or any(label not in known or not isinstance(who, dict) or not str(who.get("name") or "").strip() for label, who in names.items()):
+        raise Refused(400, "Each name needs a voice from this note")
+    for label, who in names.items():
+        name = str(who["name"]).strip()[:100]
+        set_voice(db, note["id"], label, name, who.get("person_id") or None, reader.user_id)
+        db.execute("INSERT OR IGNORE INTO series_names VALUES (?, ?, ?, ?)", (note["workspace_id"], note["project_id"] or "", note["title"].casefold(), name))
+    db.execute("UPDATE notes SET names_confirmed = 1 WHERE id = ?", (note["id"],))
+    audit(db, reader.workspace_id, reader.user_id, "note.names", note["id"])
+
+
+def this_is_me(db, reader, note, label, name):
+    if reader.role == "guest" or label not in labels_of(db, note["id"]):
+        raise Refused(400, "No such voice")
+    set_voice(db, note["id"], label, name, reader.user_id, reader.user_id)
+    audit(db, reader.workspace_id, reader.user_id, "note.this_is_me", note["id"])
+
+
+def set_kind(db, reader, note, kind, second):
+    if not may_name(reader, note):
+        raise Refused(403, "Only the recorder or an admin changes the type")
+    if kind not in ("meeting", "one_to_one") or (kind == "one_to_one" and not second):
+        raise Refused(400, "Pick a type, and the second person of a 1:1")
+    db.execute("UPDATE notes SET type = ?, second_person = ?, held = 0 WHERE id = ?", (kind, second if kind == "one_to_one" else None, note["id"]))
+    audit(db, reader.workspace_id, reader.user_id, "note.type", note["id"])
+
+
+def move_line(db, reader, note, seq, speaker):
+    if not may_name(reader, note):
+        raise Refused(403, "Only the recorder or an admin moves a line")
+    if speaker not in labels_of(db, note["id"]):
+        raise Refused(400, "No such voice")
+    if db.execute("UPDATE transcript_lines SET speaker = ? WHERE note_id = ? AND seq = ?", (speaker, note["id"], seq)).rowcount != 1:
+        raise Refused(404, "Not found")
+    audit(db, reader.workspace_id, reader.user_id, "note.line", note["id"])

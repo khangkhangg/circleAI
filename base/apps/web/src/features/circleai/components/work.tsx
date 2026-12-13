@@ -1,0 +1,188 @@
+import type { ReactNode } from 'react'
+import { cn } from 'cn'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { focusRing } from '../shell/Sidebar'
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DocIcon, DoneIcon, MoreIcon, PlusIcon, UndoIcon } from '../shell/icons'
+import { AiBadge, Avatar, MenuButton, ProgressBar, StatusBadge, type BadgeKind } from './labels'
+import { rowState, StatusButton, type TaskStatus } from './lists'
+
+const owner = (name?: string) => (name ? <span className="flex min-w-0 items-center gap-2"><Avatar name={name} /><span className="truncate max-lg:sr-only">{name}</span></span> : null)
+
+export interface FeatureData { name: string; owner?: string; done: number; total: number; badge?: BadgeKind; blocked?: number; reason?: string }
+
+/** C46: a tree row with a chevron, the reason when at risk, and a progress bar. The due cell stays empty. */
+export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, className, grid = 'grid-cols-(--task-columns)', dueCell }: { feature: FeatureData; open: boolean; onToggle?: () => void; onOpen?: () => void; onAdd?: () => void; selected?: boolean; className?: string; grid?: string; dueCell?: boolean }) {
+  return (
+    <div role="row" onClick={onOpen} className={cn(rowState(selected), grid, onOpen && 'cursor-pointer', className)}>
+      <span className="flex justify-center">
+        <button type="button" aria-expanded={open} aria-label={`${open ? 'Close' : 'Open'} ${feature.name}`} onClick={(event) => { event.stopPropagation(); onToggle?.() }} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
+      </span>
+      <span className="flex min-w-0 items-center gap-2">
+        <DocIcon />
+        <button type="button" className={cn('truncate rounded-sm text-left font-medium', focusRing, feature.badge === 'done' && 'text-muted-foreground')}>{feature.name}</button>
+        {feature.blocked ? <StatusBadge kind="blocked">Blocked {feature.blocked}</StatusBadge> : feature.badge ? <StatusBadge kind={feature.badge} /> : null}
+        {feature.reason ? <span className="truncate text-sm text-muted-foreground">{feature.reason}</span> : null}
+      </span>
+      <span className="min-w-0 max-md:hidden">{owner(feature.owner)}</span>
+      {dueCell ? <span /> : null}
+      <span className="flex items-center justify-between gap-2">
+        {feature.total ? <ProgressBar done={feature.done} total={feature.total} className="w-12" /> : <span className="text-muted-foreground">No tasks yet</span>}
+        {onAdd ? <Button variant="ghost" size="icon" aria-label={`Add task to ${feature.name}`} onClick={(event) => { event.stopPropagation(); onAdd() }}><PlusIcon /></Button> : null}
+      </span>
+    </div>
+  )
+}
+
+/** C47: a box, the title and a More menu. Another owner shows as an avatar. */
+export function SubtaskRow({ title, done, owner: who, onToggle, actions, className, moreClass }: { title: string; done: boolean; owner?: string; onToggle?: (done: boolean) => void; actions?: [string, () => void][]; className?: string; moreClass?: string }) {
+  return (
+    <div className={cn('flex min-h-row items-center gap-3 border-b border-border px-3', className)}>
+      <Checkbox aria-label={title} checked={done} onCheckedChange={onToggle} disabled={!onToggle} />
+      <span className={cn('min-w-0 flex-1 truncate', done && 'text-muted-foreground')}>{title}</span>
+      {who ? <Avatar name={who} /> : null}
+      {actions ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`More for ${title}`} className={moreClass}><MoreIcon /></Button>} />
+          <DropdownMenuContent align="end">{actions.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}</DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+    </div>
+  )
+}
+
+export function AddSubtask({ onAdd }: { onAdd?: (title: string) => void }) {
+  return (
+    <form className="flex items-center gap-3 px-3 py-1" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd?.(field.value.trim()); field.value = '' }}>
+      <PlusIcon /><Input name="title" aria-label="Add sub-task" placeholder="Add sub-task" />
+    </form>
+  )
+}
+
+export interface LinkedTask { id: string; title: string; status: TaskStatus; owner?: string; due?: string; warning?: string }
+
+/** D236: under Sub-tasks. A link never changes a status or a count. */
+export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; onRemove?: (task: LinkedTask) => void; onAdd?: (side: 'blocked_by' | 'blocks') => void }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-lg font-semibold">Linked tasks</h3>
+      {([['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks]] as const).map(([label, side, tasks]) => (
+        <div key={side}>
+          <h4 className="text-sm text-muted-foreground">{label}</h4>
+          {tasks.map((task) => (
+            <div key={task.id} className="flex min-h-row items-center gap-2 border-b border-border">
+              <StatusButton status={task.status} />
+              <span className="flex min-w-0 flex-1 flex-col"><span className="truncate">{task.title}</span>{task.warning ? <span><StatusBadge kind="overdue">{task.warning}</StatusBadge></span> : null}</span>
+              {task.owner ? <Avatar name={task.owner} /> : null}
+              <span className="tabular-nums">{task.due}</span>
+              {onRemove ? <Button variant="ghost" size="icon" aria-label={`Remove link to ${task.title}`} onClick={() => onRemove(task)}><CloseIcon /></Button> : null}
+            </div>
+          ))}
+          {onAdd ? <Button variant="ghost" onClick={() => onAdd(side)}><PlusIcon />Add link</Button> : null}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+/** C49: 1 changed date or scope line, 3 rows at most, no primary button. */
+export function ChangeReceipt({ title, from, to, later, by, told, notChanged, onUndo, tell, undone, onRestore }: { title: string; from?: string; to?: string; later?: string; by?: string; told?: ReactNode; notChanged?: string; onUndo?: () => void; tell?: { label: string; onClick?: () => void }; undone?: string; onRestore?: () => void }) {
+  const toldRow = told ? <div className="flex items-center gap-4 border-t border-border p-3 text-sm"><span className="w-24 text-muted-foreground">Told</span><span className="flex-1">{told}</span>{tell ? <Button variant="outline" onClick={tell.onClick}>{tell.label}</Button> : null}</div> : null
+  return (
+    <div className="w-full max-w-3xl rounded-lg border border-border bg-surface">
+      {undone ? (
+        <div className="flex items-center gap-3 p-3"><UndoIcon /><span className="flex-1">{undone}</span><Button variant="ghost" onClick={onRestore}>Restore</Button></div>
+      ) : (
+        <div className="flex items-center gap-3 p-3">
+          <DoneIcon className="text-ok" />
+          <div className="min-w-0 flex-1">
+            <p><span className="font-semibold">{title}</span>{from ? <> <span className="text-muted-foreground">{from}</span> to <span className="font-semibold">{to}</span></> : null}{later ? <span className="ml-2 text-sm text-muted-foreground">{later}</span> : null}</p>
+            {by ? <p className="text-sm text-muted-foreground">{by}</p> : null}
+          </div>
+          <Button variant="outline" onClick={onUndo}><UndoIcon />Undo</Button>
+        </div>
+      )}
+      {toldRow}
+      {notChanged ? <div className="flex gap-4 border-t border-border p-3 text-sm"><span className="w-24 text-muted-foreground">Not changed</span><span className="flex-1">{notChanged}</span></div> : null}
+    </div>
+  )
+}
+
+export interface DisplayRow { label: string; value: string; note?: string; disabled?: boolean; direction?: boolean }
+
+/** C50: 320 px under the Display button. */
+export function DisplayPanel({ rows, emptyGroups, onEmptyGroups, properties, onRow, onProperty }: { rows: DisplayRow[]; emptyGroups: boolean; onEmptyGroups?: (on: boolean) => void; properties: [string, boolean][]; onRow?: (label: string) => void; onProperty?: (name: string) => void }) {
+  return (
+    <div className="flex w-80 flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-sm shadow-float">
+      {rows.map((row) => (
+        <div key={row.label} className="flex flex-wrap items-center gap-x-3">
+          <span className="w-24 shrink-0 text-muted-foreground">{row.label}</span>
+          <MenuButton aria-label={row.label} disabled={row.disabled} onClick={() => onRow?.(row.label)} className={cn('min-w-0 flex-1', row.disabled && 'text-disabled')}>{row.value}</MenuButton>
+          {row.direction ? <Button variant="ghost" size="icon" aria-label="Direction">&darr;</Button> : null}
+          {row.note ? <span className="w-full pl-27 text-muted-foreground">{row.note}</span> : null}
+        </div>
+      ))}
+      <label className="flex min-h-control items-center justify-between">Show empty groups<Switch checked={emptyGroups} onCheckedChange={onEmptyGroups} /></label>
+      <span className="text-muted-foreground">Properties</span>
+      <div className="flex flex-wrap gap-2">
+        {properties.map(([name, on]) => (
+          <button key={name} type="button" aria-pressed={on} onClick={() => onProperty?.(name)} className={cn('inline-flex h-control items-center gap-1 rounded-md border px-2', focusRing, on ? 'border-foreground' : 'border-control-edge text-muted-foreground')}>{on ? <CheckIcon /> : null}{name}</button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** C51: field, operator, value and remove in 1 edge. */
+export function ConditionChip({ field, value, onRemove, valueClass }: { field: string; value: string; onRemove?: () => void; valueClass?: string }) {
+  return (
+    <span className="inline-flex h-control items-center divide-x divide-border rounded-md border border-control-edge bg-surface text-sm">
+      <span className="px-2 text-muted-foreground">{field}</span><span className="px-2 text-muted-foreground">is</span>
+      <button type="button" className={cn('h-full px-2 hover:bg-hover', focusRing, valueClass)}>{value}</button>
+      <button type="button" aria-label={`Remove ${field}`} onClick={onRemove} className={cn('h-full px-2', focusRing)}><CloseIcon /></button>
+    </span>
+  )
+}
+
+export interface CardData { title: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number }
+
+/** C52: status and avatar, then the title, then the feature and date. */
+export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string }) {
+  return (
+    <div onClick={onOpen} className={cn('flex w-full flex-col gap-1 rounded-lg border p-2 text-left', selected ? 'border-primary bg-selected' : 'border-border bg-surface', onOpen && 'cursor-pointer hover:bg-hover', className)}>
+      <div className="flex items-center gap-1">
+        <StatusButton status={card.status} onClick={onStatus} />{card.ai ? <AiBadge /> : null}
+        <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">{card.priority}{card.owner ? <Avatar name={card.owner} /> : null}</span>
+      </div>
+      <button type="button" className={cn('rounded-sm text-left', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}>{card.title}</button>
+      <div className="flex justify-between gap-2 text-sm text-muted-foreground"><span className="truncate">{card.feature}</span><span className="whitespace-nowrap">{card.due}{card.subtasks ? `  ${card.subtasks}` : ''}</span></div>
+      {card.overdue ? <span><StatusBadge kind="overdue">{card.overdue}</StatusBadge></span> : null}
+      {card.waitsOn || card.blocks ? <span className="flex gap-2">{card.waitsOn ? <AiBadge>Waits on {card.waitsOn}</AiBadge> : null}{card.blocks ? <AiBadge>Blocks {card.blocks}</AiBadge> : null}</span> : null}
+    </div>
+  )
+}
+
+/** C53: a range bar. Places are percents of the row. */
+export function TimelineBar({ from, width, late, done, grips }: { from: number; width: number; late?: boolean; done?: boolean; grips?: boolean }) {
+  return (
+    <svg className="h-6 w-full" aria-hidden="true">
+      <rect x={`${from}%`} y="4" width={`${width}%`} height="16" rx="3" className={cn('fill-surface', late ? 'stroke-destructive' : done ? 'stroke-control-edge' : 'stroke-foreground')} />
+      {grips ? <><rect x={`${from}%`} y="4" width="4" height="16" className="fill-foreground" /><rect x={`${from + width}%`} y="4" width="4" height="16" className="fill-foreground" /></> : null}
+    </svg>
+  )
+}
+
+/** C54: pinned to the bottom centre of the list while rows are selected. */
+export function SelectionBar({ count, actions, onClear, ordering, focus }: { count: number; actions: [string, (() => void)?][]; onClear?: () => void; ordering?: boolean; focus?: string }) {
+  return (
+    <div role="toolbar" aria-label="Selection" className="flex w-fit items-center gap-1 rounded-lg border border-border bg-surface p-1 pl-3 shadow-float">
+      <span className="mr-2 font-medium">{count} selected</span>
+      {ordering ? <><Button variant="ghost" size="icon" aria-label="Move up">&uarr;</Button><Button variant="ghost" size="icon" aria-label="Move down">&darr;</Button></> : null}
+      {actions.map(([label, run]) => <Button key={label} variant="ghost" onClick={run} className={label === focus ? 'shadow-focus' : undefined}>{label}<ChevronDownIcon /></Button>)}
+      <Button variant="ghost" onClick={onClear}>Clear</Button>
+    </div>
+  )
+}

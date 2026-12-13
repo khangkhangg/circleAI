@@ -1,3 +1,4 @@
+import { CopyBlock, SpeakerField, UploadArea } from '../components/more'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -9,7 +10,7 @@ import { BlockedIcon, DoneIcon, ProgressIcon, TodoIcon, CheckIcon, CloseIcon, Mo
 import { RecordButton } from '../shell/Sidebar'
 
 // the parts of Components-actions-1440 and Components-inputs-1440 that exist in the app so far
-function Board({ title, children }: { title: string; children: ReactNode }) {
+export function Board({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="h-full overflow-y-auto bg-background px-6 py-6 text-base">
       <div className="border-b border-border pb-6">
@@ -20,7 +21,7 @@ function Board({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Part({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+export function Part({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
     <section className="flex flex-col items-start gap-4 border-b border-border py-8">
       <h2 className="flex items-baseline gap-3 text-xl font-semibold">{title} <span className="text-sm font-normal text-muted-foreground">{note}</span></h2>
@@ -29,7 +30,7 @@ function Part({ title, note, children }: { title: string; note: string; children
   )
 }
 
-function States({ items }: { items: [string, ReactNode][] }) {
+export function States({ items }: { items: [string, ReactNode][] }) {
   return (
     <div className="flex flex-wrap items-start gap-4">
       {items.map(([label, node]) => (
@@ -202,6 +203,24 @@ export function Inputs() {
           ))}
           <span className="self-center text-sm text-muted-foreground">Nothing is yours yet</span>
         </div>
+      </Part>
+      <Part title="C33 Speaker field" note="1 tap per voice (D51).">
+        <div className="w-full">
+          <SpeakerField onPlay={() => {}} label="Speaker 2" at="10:03" sample="The slot picker shows the wrong hour for some patients." state={{ kind: 'open', me: true, people: ['Daniel Reyes', 'Priya Nair', 'Tom\u00e1s Silva', 'Lukas Brandt'] }} />
+          <SpeakerField onPlay={() => {}} label="Speaker 1" at="10:02" sample="The revised booking screens are almost done." state={{ kind: 'open', hint: 'From last week', suggested: 'Daniel Reyes', people: ['Daniel Reyes', 'Priya Nair', 'Tom\u00e1s Silva', 'Lukas Brandt'] }} />
+          <SpeakerField onPlay={() => {}} label="Speaker 2" at="10:03" sample="The slot picker shows the wrong hour for some patients." state={{ kind: 'named', name: 'Priya Nair', note: 'Confirmed by Priya Nair' }} />
+          <SpeakerField onPlay={() => {}} label="Speaker 1" at="10:02" sample="The revised booking screens are almost done." state={{ kind: 'named', name: 'Daniel Reyes', change: true }} />
+          <SpeakerField onPlay={() => {}} label="Speaker 5" at="10:21" sample="We can send you the old booking forms." state={{ kind: 'outside', value: 'Dr. Weber', note: '1 outside speaker' }} />
+          <SpeakerField onPlay={() => {}} label="Recorder" state={{ kind: 'named', name: 'Maya Okafor', note: "From the recorder's microphone" }} />
+        </div>
+      </Part>
+      <Part title="C34 Upload area" note="The dashed border is the only dashed line in the system.">
+        <div className="grid w-full grid-cols-3 gap-4"><UploadArea /><UploadArea className="shadow-focus" /><UploadArea over />
+          <UploadArea file="Meridian weekly sync.m4a" percent={64} /><UploadArea file="Meridian weekly sync.m4a" error="The upload stopped because the connection dropped." /></div>
+      </Part>
+      <Part title="Copy block (D239)" note="A value shown once, in a box, with a Copy button.">
+        <CopyBlock label="Server address" value="https://circleai.harborfinch.example/mcp" />
+        <CopyBlock label="Key" value={'cai_' + '\u2022'.repeat(8)} />
       </Part>
     </Board>
   )

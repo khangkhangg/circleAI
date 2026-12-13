@@ -5,6 +5,10 @@ import { CloseIcon, PlusIcon } from '../shell/icons'
 import { projectLinks, type Project, type Role } from '../shell/model'
 import { ShellFrame } from '../shell/ShellFrame'
 import { Actions, Inputs } from './Components'
+import { Labels, StatesBoard } from './Labels'
+import { Lists } from './Lists'
+import { CreateBoard, MemoryBoard, OkrBoard, ProofBoard, WorkBoard } from './More'
+import { Overlays } from './Overlays'
 import { PaletteSample } from './PaletteSample'
 
 // sample data from design-debate/design/FACTS.md, for checking the boards only
@@ -75,6 +79,15 @@ export default function Preview() {
       <Route path="shell/*" element={<Shell />} />
       <Route path="components/actions" element={<Actions />} />
       <Route path="components/inputs" element={<Inputs />} />
+      <Route path="components/labels" element={<Labels />} />
+      <Route path="components/states" element={<StatesBoard />} />
+      <Route path="components/overlays" element={<Overlays />} />
+      <Route path="components/lists" element={<Lists />} />
+      <Route path="components/work" element={<WorkBoard />} />
+      <Route path="components/proof-and-ai" element={<ProofBoard />} />
+      <Route path="components/create" element={<CreateBoard />} />
+      <Route path="components/memory-and-ask" element={<MemoryBoard />} />
+      <Route path="components/okr" element={<OkrBoard />} />
     </Routes>
   )
 }

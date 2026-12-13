@@ -707,6 +707,12 @@ html .bn-mobile-formatting-toolbar {
   --icon: 16px;
   --panel-w: 440px;
   --palette-columns: 16px 1fr auto;
+  --task-columns: 48px minmax(0, 1fr) 160px 140px;
+  --work-columns: 48px minmax(0, 1fr) 160px 200px 180px;
+  --note-columns: 140px minmax(0,1fr) 200px 100px 180px;
+  --group-columns: minmax(0, 1fr) 200px 140px 40px;
+  --milestone-columns: minmax(0, 1fr) 90px 170px 100px;
+  --timeline-columns: minmax(0, 360px) 1fr;
 }
 /* dark values for Orbit's Appearance setting; no board draws dark, so the pairs are only contrast checked */
 :root.dark {

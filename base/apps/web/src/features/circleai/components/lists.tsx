@@ -1,0 +1,149 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import { cn } from 'cn'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Button } from '@/components/ui/button'
+import { focusRing } from '../shell/Sidebar'
+import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DocIcon, DoneIcon, PlusIcon, ProgressIcon, TodoIcon } from '../shell/icons'
+import { AiBadge, Avatar, ProgressBar, StatusBadge, type BadgeKind } from './labels'
+
+export type TaskStatus = 'todo' | 'in-progress' | 'blocked' | 'done'
+const STATUS = { todo: ['To do', TodoIcon], 'in-progress': ['In progress', ProgressIcon], blocked: ['Blocked', BlockedIcon], done: ['Done', DoneIcon] } as const
+
+/** C43: the status icon, a button only for readers who can change the task. */
+export function StatusButton({ status, onClick, className }: { status: TaskStatus; onClick?: () => void; className?: string }) {
+  const [word, Icon] = STATUS[status]
+  if (!onClick) return <span role="img" aria-label={word} className="inline-flex size-control shrink-0 items-center justify-center"><Icon /></span>
+  return <button type="button" aria-label={`Status: ${word}`} onClick={(event) => { event.stopPropagation(); onClick() }} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing, className)}><Icon /></button>
+}
+
+/** C8: 32 px and sticky. */
+export function TableHeader({ columns, className }: { columns: ReactNode[]; className: string }) {
+  return (
+    <div role="row" className={cn('sticky top-0 z-10 grid h-8 items-center bg-sunken text-xs font-medium text-muted-foreground', className)}>
+      {columns.map((column, index) => <span role="columnheader" key={index}>{column}</span>)}
+    </div>
+  )
+}
+
+const rowBase = 'grid min-h-row items-center border-b border-border'
+export const rowState = (selected?: boolean) => cn(rowBase, selected ? 'bg-selected shadow-bar' : 'hover:bg-hover')
+
+/** C9: a closed group shows a right chevron. With `grid` it has the milestone's date, progress and add. */
+export function GroupHeader({ name, meta, open, onToggle, due, done, total, onAdd, grid }: { name: string; meta?: ReactNode; open: boolean; onToggle?: () => void; due?: string; done?: number; total?: number; onAdd?: () => void; grid?: string }) {
+  const title = (
+    <button type="button" aria-expanded={open} onClick={onToggle} className={cn('flex min-w-0 items-center gap-3 rounded-md px-2 text-left', focusRing)}>
+      {open ? <ChevronDownIcon /> : <ChevronRightIcon />}<span className="truncate font-semibold">{name}</span>{meta ? <span className="truncate text-muted-foreground">{meta}</span> : null}
+    </button>
+  )
+  if (!grid) return <div className={cn(rowBase, 'px-1 hover:bg-hover')}>{title}</div>
+  return (
+    <div className={cn(rowBase, 'hover:bg-hover', grid)}>
+      <span className="flex min-w-0 px-1">{title}</span>
+      <span className="tabular-nums">{due}</span>
+      <span className="font-semibold">{total === undefined ? null : <ProgressBar done={done ?? 0} total={total} className="w-20" />}</span>
+      {onAdd ? <Button variant="ghost" size="icon" aria-label={`Add to ${name}`} onClick={onAdd}><PlusIcon /></Button> : <span />}
+    </div>
+  )
+}
+
+export interface TaskRowData {
+  title: string
+  status: TaskStatus
+  owner?: string
+  due?: string
+  overdue?: string
+  ai?: boolean
+  unread?: boolean
+  badge?: BadgeKind
+  subtasks?: string
+  waitsOn?: number
+  blocks?: number
+  note?: string
+}
+
+export const TASK_GRID = 'grid-cols-(--task-columns)'
+
+/** C7: a click anywhere opens the task. */
+export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid = TASK_GRID, className, indent, leading }: { task: TaskRowData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; ticked?: boolean; onTick?: (ticked: boolean) => void; grid?: string; className?: string; indent?: boolean; leading?: ReactNode }) {
+  return (
+    <div role="row" onClick={onOpen} className={cn(rowState(selected || ticked), grid, onOpen && 'cursor-pointer', className)}>
+      <span className="flex items-center justify-center">
+        {ticked === undefined ? null : <Checkbox aria-label={`Select ${task.title}`} checked={ticked} onCheckedChange={onTick} onClick={(event) => event.stopPropagation()} />}
+        {leading ?? <StatusButton status={task.status} onClick={onStatus} />}
+      </span>
+      <span className={cn('flex min-w-0 flex-col gap-1 py-1', indent && 'pl-8')}>
+        <span className="flex min-w-0 items-center gap-2">
+          <button type="button" className={cn('min-w-0 truncate rounded-sm text-left', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
+          {task.ai ? <AiBadge /> : null}
+          {task.unread ? <StatusBadge kind="new" /> : null}
+          {task.badge ? <StatusBadge kind={task.badge} /> : null}
+          {task.subtasks ? <span className="text-sm whitespace-nowrap text-muted-foreground">{task.subtasks}</span> : null}
+          {task.note ? <span className="truncate text-sm text-muted-foreground">{task.note}</span> : null}
+        </span>
+        {task.waitsOn || task.blocks ? (
+          <span className="flex gap-2">
+            {task.waitsOn ? <AiBadge>Waits on {task.waitsOn}</AiBadge> : null}
+            {task.blocks ? <AiBadge>Blocks {task.blocks}</AiBadge> : null}
+          </span>
+        ) : null}
+      </span>
+      <span className="flex min-w-0 items-center gap-2 max-md:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate">{task.owner}</span></> : null}</span>
+      <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">{task.due}{task.overdue ? <StatusBadge kind="overdue">{task.overdue}</StatusBadge> : null}</span>
+    </div>
+  )
+}
+
+/** C26: 16 px indent per level; the chevron opens the branch and the name opens the page. */
+export function TreeRow({ to, title, level, open, onToggle, current, className }: { to: string; title: string; level: 1 | 2 | 3; open?: boolean; onToggle?: () => void; current?: boolean; className?: string }) {
+  return (
+    <div className={cn('flex min-h-control items-center gap-1 rounded-md', ['pl-1', 'pl-5', 'pl-9'][level - 1], current && 'bg-selected font-semibold shadow-bar', className)}>
+      {open === undefined ? <span className="w-5" /> : <button type="button" aria-label={`${open ? 'Close' : 'Open'} ${title}`} aria-expanded={open} onClick={onToggle} className={cn('w-5 rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>}
+      <Link to={to} className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-md pr-2 text-sm', !current && 'text-muted-foreground', focusRing)}><DocIcon /><span className="truncate">{title}</span></Link>
+    </div>
+  )
+}
+
+/** C30 */
+export function MilestoneRow({ name, due, done, total, badge, selected, className, children }: { name: string; due: string; done: number; total: number; badge?: BadgeKind; selected?: boolean; className?: string; children?: ReactNode }) {
+  return (
+    <div className={cn(rowState(selected), 'grid-cols-(--milestone-columns) gap-2 px-2', className)}>
+      <span className="min-w-0"><span className="block truncate font-medium">{name}</span>{children}</span>
+      <span className="tabular-nums">{due}</span>
+      <ProgressBar done={done} total={total} className="w-20" />
+      <span>{badge ? <StatusBadge kind={badge} /> : null}</span>
+    </div>
+  )
+}
+
+/** C45: the whole row is the target; `at` is the diamond's place in percent. */
+export function TimelineRow({ title, status, ai, overdue, at, today, selected, className }: { title: string; status: TaskStatus; ai?: boolean; overdue?: string; at: number; today: number; selected?: boolean; className?: string }) {
+  return (
+    <button type="button" className={cn(rowState(selected), 'w-full grid-cols-(--timeline-columns) text-left', focusRing, className)}>
+      <span className="flex min-w-0 items-center gap-2 px-2"><StatusButton status={status} /><span className="truncate">{title}</span>{ai ? <AiBadge /> : null}{overdue ? <StatusBadge kind="overdue">{overdue}</StatusBadge> : null}</span>
+      <svg className="h-row w-full" aria-hidden="true">
+        <line x1={`${today}%`} x2={`${today}%`} y1="0" y2="100%" className="stroke-primary" />
+        <svg x={`${at}%`} y="50%" overflow="visible"><path d="M0-5 5 0 0 5-5 0z" className={overdue ? 'fill-destructive' : 'fill-foreground'} /></svg>
+      </svg>
+    </button>
+  )
+}
+
+/** C31: one link at most, on the right. */
+export function SectionHeader({ title, meta, action }: { title: string; meta?: string; action?: ReactNode }) {
+  return <div className="flex w-full items-baseline gap-3"><h3 className="text-lg font-semibold">{title}</h3>{meta ? <span className="text-sm text-muted-foreground">{meta}</span> : null}<span className="ml-auto">{action}</span></div>
+}
+
+/** C29: a mention is the name in weight 500 on the hover ground. */
+export function CommentLine({ author, at, children, onReply }: { author: string; at: string; children: ReactNode; onReply?: () => void }) {
+  return (
+    <div className="flex gap-2">
+      <Avatar name={author} />
+      <div className="min-w-0">
+        <div><span className="font-medium">{author}</span> <span className="text-sm text-muted-foreground">{at}</span></div>
+        <div>{children}</div>
+        {onReply ? <Button variant="ghost" className="min-w-0 px-0" onClick={onReply}>Reply</Button> : null}
+      </div>
+    </div>
+  )
+}

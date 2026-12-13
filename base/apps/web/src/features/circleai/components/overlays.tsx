@@ -1,0 +1,43 @@
+import type { ReactNode } from 'react'
+import { cn } from 'cn'
+import { Button } from '@/components/ui/button'
+import { CloseIcon, ExternalIcon, MoreIcon } from '../shell/icons'
+
+/** C19 side panel on desktop, C40 sheet on the phone: the footer is pinned and Close becomes Back. */
+export function SidePanel({ label, children, footer, phone, onClose, onOpen, className }: { label: string; children: ReactNode; footer?: ReactNode; phone?: boolean; onClose?: () => void; onOpen?: () => void; className?: string }) {
+  return (
+    <section aria-label={label} className={cn('flex h-full min-h-0 flex-col bg-surface', className)}>
+      <header className="flex h-header shrink-0 items-center gap-2 border-b border-border px-4 text-muted-foreground">
+        {phone ? <Button variant="ghost" onClick={onClose}>Back</Button> : <span className="text-sm">{label}</span>}
+        <Button variant="ghost" className="ml-auto" onClick={onOpen}><ExternalIcon />Open full page</Button>
+        <Button variant="ghost" size="icon" aria-label="More"><MoreIcon /></Button>
+        {phone ? null : <Button variant="ghost" size="icon" aria-label="Close panel" onClick={onClose}><CloseIcon /></Button>}
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">{children}</div>
+      {footer ? <footer className="shrink-0 border-t border-border p-4">{footer}</footer> : null}
+    </section>
+  )
+}
+
+/** C20, C41, C42: the card of a dialog; `components/ui/dialog` gives it its place and focus. */
+export function DialogCard({ title, children, actions }: { title: string; children?: ReactNode; actions: ReactNode }) {
+  return (
+    <div className="flex w-full max-w-xs flex-col gap-4 rounded-xl border border-border bg-surface p-6 shadow-float">
+      <h3 className="text-xl font-semibold">{title}</h3>
+      {children}
+      <div className="flex justify-end gap-2">{actions}</div>
+    </div>
+  )
+}
+
+/** C21: bottom centre, one at a time. */
+export function Toast({ children, actions }: { children: ReactNode; actions: { label: string; onClick?: () => void }[] }) {
+  return (
+    <div role="status" className="flex w-fit max-w-full items-center gap-4 rounded-lg bg-foreground py-2 pr-2 pl-3 text-surface shadow-float">
+      <span>{children}</span>
+      <span className="flex gap-2">
+        {actions.map((action) => <button key={action.label} type="button" onClick={action.onClick} className="h-control rounded-md border border-surface px-3 font-medium outline-none hover:bg-surface hover:text-foreground focus-visible:shadow-focus">{action.label}</button>)}
+      </span>
+    </div>
+  )
+}

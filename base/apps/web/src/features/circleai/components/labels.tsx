@@ -1,0 +1,110 @@
+import type { ComponentProps, ReactNode } from 'react'
+import { Link } from 'react-router'
+import { cn } from 'cn'
+import { Switch } from '@/components/ui/switch'
+import { focusRing } from '../shell/Sidebar'
+import { BlockedIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DoneIcon, LockIcon, ProgressIcon, QuoteIcon, SpinnerIcon, TodoIcon, UndoIcon, WarnIcon } from '../shell/icons'
+
+export function Avatar({ name, size = 24, guest }: { name: string; size?: 24 | 32; guest?: boolean }) {
+  const initials = name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
+  return <span role="img" aria-label={name} className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-hover text-2xs font-medium text-foreground', size === 32 ? 'size-8' : 'size-6', guest && 'shadow-guest')}>{initials}</span>
+}
+
+const plain = 'bg-hover text-muted-foreground'
+// C12: an icon and a word, the colour is extra
+const BADGES = {
+  todo: ['To do', TodoIcon, plain], 'in-progress': ['In progress', ProgressIcon, 'bg-hover text-foreground'], done: ['Done', DoneIcon, 'bg-ok-tint text-ok'],
+  blocked: ['Blocked', BlockedIcon, 'bg-danger-tint text-destructive'], overdue: ['Overdue', WarnIcon, 'bg-danger-tint text-destructive'],
+  'at-risk': ['At risk', WarnIcon, 'bg-warn-tint text-warn'], 'on-track': ['On track', DoneIcon, 'bg-ok-tint text-ok'],
+  started: ['Started', ProgressIcon, 'bg-hover text-foreground'], 'not-started': ['Not started', TodoIcon, plain],
+  proposed: ['Proposed', QuoteIcon, 'bg-warn-tint text-warn'], draft: ['Draft, waiting for names', TodoIcon, plain],
+  accepted: ['Accepted', CheckIcon, plain], declined: ['Declined', CloseIcon, plain], undone: ['Undone', UndoIcon, plain],
+  new: ['New', null, 'bg-selected text-primary'], private: ['Private', LockIcon, plain], processing: ['Processing', SpinnerIcon, plain],
+} as const
+
+export type BadgeKind = keyof typeof BADGES
+
+export function StatusBadge({ kind, children }: { kind: BadgeKind; children?: ReactNode }) {
+  const [word, Icon, tone] = BADGES[kind]
+  return <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap', tone)}>{Icon ? <Icon className="size-3" /> : null}{children ?? word}</span>
+}
+
+export function AiBadge({ children = 'AI' }: { children?: ReactNode }) {
+  return <span className="inline-flex shrink-0 items-center rounded-md border border-control-edge px-1.5 text-2xs font-medium text-muted-foreground">{children}</span>
+}
+
+export function ProgressBar({ done, total, className = 'w-30', count = true }: { done: number; total: number; className?: string; count?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-3">
+      <span role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total} className={cn('block h-2 overflow-hidden rounded-full border border-control-edge bg-hover', className)}>
+        <svg className="block size-full" preserveAspectRatio="none" viewBox="0 0 100 1"><rect height="1" width={total ? (done / total) * 100 : 0} className={total > 0 && done >= total ? 'fill-ok' : 'fill-foreground'} /></svg>
+      </span>
+      {count ? <span className="tabular-nums whitespace-nowrap">{done} of {total}</span> : null}
+    </span>
+  )
+}
+
+export function StepMarker({ step, steps, title }: { step: number; steps: number; title: string }) {
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ProgressBar done={step} total={steps} count={false} className="w-full" />
+      <span className="text-muted-foreground">Step {step} of {steps}</span>
+      <h3 className="text-xl font-semibold">{title}</h3>
+    </div>
+  )
+}
+
+export interface Choice { id: string; label: string; className?: string }
+
+const chip = cn('inline-flex h-control items-center gap-1.5 rounded-md border px-3 text-sm font-medium', focusRing)
+
+export function FilterChips({ chips, value, onChange, mine, onMine }: { chips: Choice[]; value: string; onChange?: (id: string) => void; mine?: boolean; onMine?: (mine: boolean) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {chips.map((item) => (
+        <button key={item.id} type="button" aria-pressed={item.id === value} onClick={() => onChange?.(item.id)} className={cn(chip, item.id === value ? 'border-foreground bg-surface' : 'border-control-edge text-muted-foreground hover:bg-hover', item.className)}>
+          {item.id === value ? <CheckIcon /> : null}{item.label}
+        </button>
+      ))}
+      {mine === undefined ? null : <label className="ml-2 flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={onMine} />Mine</label>}
+    </div>
+  )
+}
+
+export function ViewSwitch({ views, value, onChange }: { views: Choice[]; value: string; onChange?: (id: string) => void }) {
+  return (
+    <div role="group" aria-label="View" className="inline-flex">
+      {views.map((view) => (
+        <button key={view.id} type="button" aria-pressed={view.id === value} onClick={() => onChange?.(view.id)} className={cn('h-control border border-l-0 border-control-edge px-4 text-sm font-medium first:rounded-l-md first:border-l last:rounded-r-md', focusRing, view.id === value ? 'bg-hover' : 'bg-surface hover:bg-hover', view.className)}>{view.label}</button>
+      ))}
+    </div>
+  )
+}
+
+export function Tabs({ tabs, value, onChange }: { tabs: Choice[]; value: string; onChange?: (id: string) => void }) {
+  return (
+    <div role="tablist" className="flex gap-2 border-b border-border">
+      {tabs.map((tab) => (
+        <button key={tab.id} type="button" role="tab" aria-selected={tab.id === value} onClick={() => onChange?.(tab.id)} className={cn('h-control border-b-2 px-2 text-base font-medium', focusRing, tab.id === value ? 'border-foreground' : 'border-transparent text-muted-foreground hover:bg-hover', tab.className)}>{tab.label}</button>
+      ))}
+    </div>
+  )
+}
+
+/** C27: 3 levels at most, the last one is the current page. */
+export function Breadcrumb({ items }: { items: { label: string; to?: string; className?: string }[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-base">
+      {items.slice(-3).map((item, index) => (
+        <span key={item.label} className="flex min-w-0 items-center gap-2">
+          {index ? <ChevronRightIcon className="size-3 text-muted-foreground" /> : null}
+          {item.to ? <Link to={item.to} className={cn('truncate rounded-sm text-muted-foreground hover:bg-hover', focusRing, item.className)}>{item.label}</Link> : <span aria-current="page" className="truncate">{item.label}</span>}
+        </span>
+      ))}
+    </nav>
+  )
+}
+
+export function MenuButton({ children, className, ...props }: ComponentProps<'button'>) {
+  return <button type="button" className={cn('inline-flex h-control items-center justify-between gap-6 rounded-md border border-control-edge bg-surface px-3 text-sm', focusRing, className)} {...props}>{children}<ChevronDownIcon /></button>
+}

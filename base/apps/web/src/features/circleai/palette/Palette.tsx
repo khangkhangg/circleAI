@@ -12,6 +12,8 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { DocIcon, InboxIcon, PlusIcon, TasksIcon } from '../shell/icons'
 import { projectLinks } from '../shell/model'
 import { statusIcon } from '../shell/statusIcon'
+import { useSaid } from '../notes/api'
+import { clock } from '../notes/upload'
 import { PaletteView, type PaletteGroup, type PaletteItem } from './PaletteView'
 
 export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask: () => void }) {
@@ -25,6 +27,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   const members = useMembers(workspace.id).data ?? []
   const tasks = useTaskReferences(workspace.id, debounced, debounced.length > 0)
   const pages = usePageSearch(workspace.id, debounced)
+  const said = useSaid(workspace.id, debounced).data?.lines ?? []
   const tree = usePageTree(workspace.id).data ?? []
   const teamspaces = useTeamspaces(workspace.id).data ?? []
   const createPage = useCreatePage(workspace.id)
@@ -42,6 +45,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   const groups: PaletteGroup[] = [
     { heading: 'Do', items: matching([
       { id: 'new-task', icon: <PlusIcon />, title: 'New task', onSelect: run(onNewTask) },
+      ...(workspace.role === 'guest' ? [] : [{ id: 'upload', icon: <DocIcon />, title: 'Upload a recording', onSelect: go('/notes/upload') }]),
       { id: 'new-note', icon: <DocIcon />, title: 'New note', onSelect: run(() => void createPage.mutateAsync(teamspace ? { teamspace_id: teamspace.id } : {}).then((page) => navigate(`/docs/${page.id}`))) },
     ]) },
     { heading: 'Go to', items: matching([
@@ -66,6 +70,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
         onSelect: go(`/docs/${page.id}`),
       }
     }) : [] },
+    { heading: 'Said in meetings', items: typed ? said.map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <DocIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
   ]
   return <PaletteView query={query} onQueryChange={setQuery} groups={groups} onClose={onClose} />
 }

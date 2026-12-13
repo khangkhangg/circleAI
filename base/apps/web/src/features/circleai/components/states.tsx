@@ -1,0 +1,87 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { cn } from 'cn'
+import { Button } from '@/components/ui/button'
+import { LockIcon, PauseIcon, ServerIcon, StopIcon, WarnIcon } from '../shell/icons'
+import { focusRing, PRIVACY } from '../shell/Sidebar'
+import { ProgressBar } from './labels'
+
+/** C22: 6 still rows, then after 10 seconds the slow state with Try again. */
+export function Skeleton({ rows = 6, onRetry, after = 10_000 }: { rows?: number; onRetry?: () => void; after?: number }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!onRetry) return
+    const timer = setTimeout(() => setSlow(true), after)
+    return () => clearTimeout(timer)
+  }, [onRetry, after])
+  if (slow) return <EmptyState title="This is taking longer than usual." action={<Button onClick={onRetry}>Try again</Button>} />
+  return (
+    <ul aria-label="Loading" className="w-full">
+      {Array.from({ length: rows }, (_, row) => (
+        <li key={row} className="flex h-row items-center gap-3 border-b border-border px-3"><span className="size-4 rounded-full bg-hover" /><span className="h-2 w-full max-w-md rounded-full bg-hover" /></li>
+      ))}
+    </ul>
+  )
+}
+
+export function Banner({ tone, children, action }: { tone: 'error' | 'warning' | 'note'; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div role={tone === 'error' ? 'alert' : 'status'} className={cn('flex min-h-9 w-full items-center gap-2 border-b border-border px-6 py-1', tone === 'error' ? 'bg-danger-tint' : tone === 'warning' ? 'bg-warn-tint' : 'bg-sunken')}>
+      {tone === 'note' ? <span className="size-2.5 rounded-full bg-destructive" /> : <WarnIcon className={tone === 'error' ? 'text-destructive' : 'text-warn'} />}
+      <span className="min-w-0 flex-1">{children}</span>
+      {action}
+    </div>
+  )
+}
+
+export function EmptyState({ title, sentence, action, locked }: { title: string; sentence?: string; action?: ReactNode; locked?: boolean }) {
+  return (
+    <div className="mx-auto flex max-w-sm flex-col items-center gap-3 px-4 py-12 text-center">
+      {locked ? <LockIcon className="text-muted-foreground" /> : null}
+      <h2 className="text-xl font-semibold">{title}</h2>
+      {sentence ? <p className="text-muted-foreground">{sentence}</p> : null}
+      {action}
+    </div>
+  )
+}
+
+const METER = [8, 12, 15, 10, 6]
+/** C37: 5 bars that follow the sound, grey after silence. */
+export function LevelMeter({ silent }: { silent?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <svg aria-label={silent ? 'No sound' : 'Sound'} role="img" viewBox="0 0 28 16" className={cn('h-4 w-7', silent ? 'fill-control-edge' : 'fill-foreground')}>
+        {METER.map((height, bar) => <rect key={bar} x={bar * 6} y={16 - (silent ? 4 : height)} width="4" height={silent ? 4 : height} />)}
+      </svg>
+      {silent ? <span className="inline-flex items-center gap-1 text-sm font-medium text-warn"><WarnIcon />No sound</span> : null}
+    </span>
+  )
+}
+
+export type RecordingState = 'recording' | 'paused' | 'uploading' | 'processing' | 'lost'
+
+/** C17: 56 px, above the page header while a recording runs. */
+export function RecordingBar({ state, time, title, percent = 0, eta, onPause, onStop, onOpen, stopClass }: { state: RecordingState; time?: string; title?: string; percent?: number; eta?: string; onPause?: () => void; onStop?: () => void; onOpen?: () => void; stopClass?: string }) {
+  const live = state === 'recording' || state === 'paused'
+  return (
+    <div className={cn('flex min-h-header w-full items-center gap-3 border-b border-border px-6', state === 'recording' || state === 'lost' ? 'bg-danger-tint' : 'bg-sunken')}>
+      {live ? <><span className={cn('size-2.5 rounded-full border-2 border-destructive', state === 'recording' && 'bg-destructive')} /><span className="font-medium">{state === 'recording' ? 'Recording' : 'Paused'}</span><span className="tabular-nums">{time}</span>
+        <Button variant="outline" onClick={onPause}>{state === 'recording' ? <><PauseIcon />Pause</> : 'Resume'}</Button></> : null}
+      {state === 'uploading' ? <><span className="font-medium">Saving {percent}%</span><ProgressBar done={percent} total={100} count={false} className="w-60" /></> : null}
+      {state === 'processing' ? <span>Working on your notes. {eta}</span> : null}
+      {state === 'lost' ? <><WarnIcon className="text-destructive" /><span className="flex-1">Microphone stopped at {time}. The part before is saved.</span><Button variant="outline" onClick={onPause}>Resume</Button></> : null}
+      {title && state !== 'processing' ? <span className="truncate text-muted-foreground">{title}</span> : null}
+      {state === 'recording' ? <><span className="text-sm">You</span><LevelMeter /><span className="text-sm">Call</span><LevelMeter /></> : null}
+      {live ? <Button variant="outline" onClick={onStop} className={cn('ml-auto', stopClass)}><StopIcon />Stop and save</Button> : null}
+      {state === 'processing' ? <Button variant="link" className="ml-auto h-auto border-0 px-0" onClick={onOpen}>Open note</Button> : null}
+    </div>
+  )
+}
+
+/** C18: every role sees it. */
+export function PrivacyLine({ text = PRIVACY, warning, className }: { text?: string; warning?: boolean; className?: string }) {
+  return (
+    <p tabIndex={0} className={cn('flex min-h-control items-center gap-2 rounded-md px-3 py-1 text-sm', warning ? 'bg-warn-tint text-warn' : 'text-muted-foreground', focusRing, className)}>
+      {warning ? <WarnIcon /> : <ServerIcon />}<span>{text}</span>
+    </p>
+  )
+}
