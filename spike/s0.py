@@ -10,7 +10,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 OUT = HERE / "out"
 ORBIT, PROXY, HOOK = "http://127.0.0.1:18180", "http://127.0.0.1:18181", "http://127.0.0.1:18182"
-SPEC = json.loads((HERE / "../design-debate/run/orbit/packages/api/src/generated/openapi.json").read_text(encoding="utf-8"))
+SPEC = json.loads((HERE / "../base/packages/api/src/generated/openapi.json").read_text(encoding="utf-8"))
 hooks, result = [], {}
 
 

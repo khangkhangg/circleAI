@@ -8,7 +8,7 @@ if (Test-Path $data) { Remove-Item -Recurse -Force $data }
 New-Item -ItemType Directory -Force $data | Out-Null
 $env:ORBIT_ENV = 'development'
 $env:ORBIT_APP_KEY = 'b3JiaXQtZGV2ZWxvcG1lbnQta2V5LW5vdC1zZWNyZXQ='  # public dev key from Orbit's justfile
-$exe = Get-ChildItem "$repo\target\debug\orbit*.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
+$exe = Get-Item "$PSScriptRoot\..\design-debate\run\port\orbit.exe"   # Orbit v0.6.0 Go server, see docs\spike\base.md
 $setup = & $exe.FullName --database "$data\orbit.sqlite" --attachments "$data\attachments" --backups "$data\backups" setup-token init --origin http://127.0.0.1:18181
 $token = [regex]::Match("$setup", '(?:token=|#)([A-Za-z0-9_\-.]+)').Groups[1].Value
 $start = Get-Date

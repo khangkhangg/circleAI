@@ -71,6 +71,7 @@ jobs:
           name: server-arm64
           path: base/orbit
   preview:
+    concurrency: preview-release
     needs: [screens, server-arm]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
