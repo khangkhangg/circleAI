@@ -76,6 +76,8 @@ import { FileStoragePage } from '@/features/settings/pages/FileStoragePage'
 import { ProfilePage } from '@/features/profile/pages/ProfilePage'
 import { AppearancePage } from '@/features/profile/pages/AppearancePage'
 import { InboxPage } from '@/features/inbox/pages/InboxPage'
+import { InboxPage as CircleInboxPage } from '@/features/circleai/inbox/InboxPage'
+import { ProposalPage } from '@/features/circleai/inbox/ProposalPage'
 import { AuthGate, GuestGate } from '@/features/auth/AuthGate'
 import { AcceptInvitationPage } from '@/features/auth/pages/AcceptInvitationPage'
 import { OAuthConsentPage } from '@/features/auth/pages/OAuthConsentPage'
@@ -139,7 +141,8 @@ export default function App() {
               <Route element={<GuestWorkspaceGate />}>
                 <Route index element={<Navigate to="/my-tasks" replace />} />
                 <Route path="my-tasks" element={<Navigate to="/tasks?view=mine" replace />} />
-                <Route path="inbox" element={<Navigate to="/activity" replace />} />
+                <Route path="inbox" element={<CircleInboxPage />} />
+                <Route path="inbox/:proposalId" element={<ProposalPage />} />
                 <Route path="projects/:projectId/work" element={<WorkPage />} />
                 <Route path="work/:projectId/:taskId" element={<ItemPage />} />
                 <Route path="notes" element={<NotesPage />} />

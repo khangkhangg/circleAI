@@ -1,0 +1,301 @@
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
+import { cn } from 'cn'
+import { Button } from '@/components/ui/button'
+import { isMention, notificationCopy, useNotifications } from '@/features/inbox/api'
+import { useNotificationRows } from '@/features/inbox/useNotificationRows'
+import { useTask } from '@/features/tasks/api/tasks'
+import { useProjects } from '@/features/tasks/api/projects'
+import { useCurrentUser } from '@/features/auth/api'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { useTeamMembers } from '@/features/workspaces/api'
+import { AiBadge, Avatar, StatusBadge, Tabs } from '../components/labels'
+import { GroupHeader } from '../components/lists'
+import { SidePanel } from '../components/overlays'
+import { QuoteChip, TranscriptLine } from '../components/proof'
+import { Banner, EmptyState, Skeleton } from '../components/states'
+import { CloseIcon, ExternalIcon, UndoIcon } from '../shell/icons'
+import { focusRing } from '../shell/Sidebar'
+import { clock } from '../notes/upload'
+import { Comments } from '../work/ItemPage'
+import { useWork } from '../work/useWork'
+import { shortDate, statusOf } from '../work/work'
+import { useDecide, useInbox, useProposal, useTaskProof, type Edit, type Item } from './api'
+import { Decision } from './Decision'
+import { Proof } from './Proof'
+import { dayTime, daysBetween, firstName, restoreUntil, saidAbout, sentence, shortDay } from './words'
+
+const TABS = ['decide', 'mentions', 'applied'] as const
+const PANEL = 'w-panel shrink-0 border-l border-border max-panel:fixed max-panel:inset-0 max-panel:z-30 max-panel:w-full'
+const PRIMARY = 'inbox-accept'
+
+const groups = (items: Item[]) => [...Map.groupBy(items, (item) => `${item.project_id}/${item.note?.id ?? item.private}`).entries()]
+
+function Group({ items, meta, children }: { items: Item[]; meta: string[]; children: ReactNode }) {
+  const { workspace } = useWorkspace()
+  const [open, setOpen] = useState(true)
+  const project = useProjects(workspace.id).data?.find((item) => item.id === items[0].project_id)?.name
+  const source = items[0].note ? [items[0].note.title, shortDay(items[0].note.date), ...meta] : [items[0].private ?? '']
+  return (
+    <section>
+      <GroupHeader wrap name={project ?? 'No project'} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />
+      {open ? children : null}
+    </section>
+  )
+}
+
+const Chip = ({ item, onClick }: { item: Item; onClick: () => void }) => item.quote
+  ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} onClick={onClick} className="self-start" />
+  : <span className="text-sm text-muted-foreground">{item.private}</span>
+
+const LoadError = ({ retry }: { retry: () => void }) => <Banner tone="error" action={<Button variant="outline" onClick={retry}>Try again</Button>}>The inbox did not load. Try again.</Banner>
+
+const Facts = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="flex flex-col gap-2">{rows.map(([label, value]) => <div key={label} className="flex gap-3"><dt className="w-24 shrink-0 text-muted-foreground">{label}</dt><dd>{value}</dd></div>)}</dl>
+
+function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () => void; onAccepted: (edit: Edit) => void }) {
+  const { workspace } = useWorkspace()
+  const { data } = useProposal(workspace.id, item.id)
+  const days = item.was && item.due ? daysBetween(item.was, item.due) : 0
+  const who = item.kind === 'date_change' ? 'Only the project lead decides a milestone date.'
+    : [item.mine ? 'Waits for you.' : item.owner.name ? `Waits for ${item.owner.name}.` : 'Has no owner.', item.lead && !item.mine ? 'You can decide as project lead.' : ''].join(' ')
+  return (
+    <SidePanel label="Proposal" className="flex-1" actions={<Button variant="ghost" size="icon" aria-label="Close panel" className="ml-auto" onClick={onClose}><CloseIcon /></Button>} footer={<Decision key={item.id} item={item} primaryId={PRIMARY} onAccepted={onAccepted} />}>
+      <p className="flex flex-wrap items-center gap-2"><AiBadge>AI proposes</AiBadge>{who}</p>
+      <h2 className="text-xl font-semibold">{item.kind === 'task' ? item.title : sentence(item)}</h2>
+      <Proof item={item} />
+      <section aria-label="What will change" className="flex flex-col gap-2">
+        <h3 className="text-xs font-medium text-muted-foreground">What will change</h3>
+        {item.kind === 'task'
+          ? <Facts rows={[
+              ['Owner', item.owner.name ? <span key="owner" className="flex items-center gap-2"><Avatar name={item.owner.name} />{item.owner.name}</span> : 'No owner'],
+              ['Due', item.due ? <span key="due" className="flex flex-col"><span>{shortDay(item.due)}</span>{item.words ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}</span> : 'No date'],
+            ]} />
+          : <>
+              {days ? <p>Moves {item.title} by {Math.abs(days)} {Math.abs(days) === 1 ? 'day' : 'days'}{days < 0 ? ' earlier' : ''}.</p> : null}
+              {item.open_tasks === null ? null : <p>{item.open_tasks} open {item.open_tasks === 1 ? 'task' : 'tasks'} in {item.title}.</p>}
+            </>}
+      </section>
+      {data?.lines.length && item.note ? (
+        <section className="flex flex-col">
+          <h3 className="text-xs font-medium text-muted-foreground">{item.note.title}, {shortDay(item.note.date)}</h3>
+          {data.lines.map((line) => <TranscriptLine key={line.seq} at={clock(line.at)} speaker={line.speaker} text={line.text} backs={line.quoted} className={line.quoted ? 'bg-sunken' : undefined} />)}
+        </section>
+      ) : null}
+    </SidePanel>
+  )
+}
+
+function ToDecide() {
+  const { workspace } = useWorkspace()
+  const navigate = useNavigate()
+  const inbox = useInbox(workspace.id)
+  const decide = useDecide(workspace.id)
+  const members = useTeamMembers(workspace.id).data ?? []
+  // accepted rows stay for this visit, where they were (D36)
+  const [accepted, setAccepted] = useState<Record<string, Item>>({})
+  const [picked, setPicked] = useState<string | null>()
+  const [showDeclined, setShowDeclined] = useState(false)
+  const [live, setLive] = useState('')
+  const [order, setOrder] = useState<string[]>([])
+  if (!inbox.data && inbox.isError) return <LoadError retry={() => void inbox.refetch()} />
+  if (!inbox.data) return <Skeleton rows={3} />
+  const { waiting, declined, unnamed } = inbox.data
+  const fresh = waiting.filter((item) => !order.includes(item.id))
+  if (fresh.length) setOrder([...order, ...fresh.map((item) => item.id)])
+  const rows = [...waiting.filter((item) => !accepted[item.id]), ...Object.values(accepted)].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  const open = rows.filter((item) => !accepted[item.id])
+  const selected = picked === null ? undefined : open.find((item) => item.id === picked) ?? open[0]
+  const failed = (error: Error) => toast.error(error.message)
+  const nameOf = (id: string | null) => members.find((member) => member.id === id)?.name ?? 'someone'
+
+  function onAccepted(item: Item, edit: Edit) {
+    const owner = edit.person_id === undefined ? item.owner : { person_id: edit.person_id || null, name: edit.owner_name || null }
+    setAccepted((old) => ({ ...old, [item.id]: { ...item, title: edit.title || item.title, due: edit.due ?? item.due, owner } }))
+    const next = open[open.indexOf(item) + 1] ?? open.find((other) => other.id !== item.id)
+    setPicked(next?.id)
+    setLive(item.kind === 'task' && owner.name ? `Accepted. ${firstName(owner.name)} has the task.` : 'Accepted.')
+    document.getElementById(next ? `row-${next.id}` : 'inbox-list')?.focus()
+  }
+  function onKeyDown(event: KeyboardEvent, index: number) {
+    if (event.key === 'Enter') { event.preventDefault(); document.getElementById(PRIMARY)?.focus(); return }
+    const next = open[index + (event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0)]
+    if (!next || next === open[index]) return
+    event.preventDefault()
+    setPicked(next.id)
+    document.getElementById(`row-${next.id}`)?.focus()
+  }
+  const undo = (item: Item) => decide.mutate({ id: item.id, action: 'undo' }, { onSuccess: () => setAccepted((old) => Object.fromEntries(Object.entries(old).filter(([id]) => id !== item.id))), onError: failed })
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      <div id="inbox-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pt-4 pb-6">
+        <p aria-live="polite" className="sr-only">{live}</p>
+        {[...waiting, ...declined].some((item) => item.sample) ? <Banner tone="warning">Sample proposals. No language model is installed on this server, so these are not taken from your recording.</Banner> : null}
+        {unnamed.map((note) => (
+          <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
+            Name {note.voices} speakers: {note.title}, {note.drafts} {note.drafts === 1 ? 'draft waits' : 'drafts wait'}
+          </button>
+        ))}
+        {groups(rows).map(([key, items]) => {
+          const today = new Date().toLocaleDateString('en-CA')
+          const age = items[0].note ? daysBetween(items[0].note.date, today) : 0
+          const due = items.flatMap((item) => (item.due ? [item.due] : [])).sort()[0]
+          const left = due ? daysBetween(today, due) : null
+          return (
+            <Group key={key} items={items} meta={[...(age > 0 ? [`waiting ${age} ${age === 1 ? 'day' : 'days'}`] : []), ...(left === null || left < 0 ? [] : [`first due in ${left} ${left === 1 ? 'day' : 'days'}`])]}>
+              {items.map((item) => accepted[item.id] ? (
+                <div key={item.id} className="flex min-h-row items-center justify-between gap-3 border-b border-border p-3">
+                  <span className="min-w-0">{sentence({ ...item, state: 'proposed' })}</span>
+                  <span className="flex shrink-0 items-center gap-2"><StatusBadge kind="accepted" /><Button variant="ghost" onClick={() => undo(item)}><UndoIcon />Undo</Button></span>
+                </div>
+              ) : (
+                <div key={item.id} className={cn('flex flex-col gap-1 border-b border-border p-3', selected?.id === item.id ? 'bg-selected font-semibold shadow-bar' : 'font-medium hover:bg-hover')}>
+                  <span className="flex items-start justify-between gap-3">
+                    <button id={`row-${item.id}`} type="button" aria-current={selected?.id === item.id} onClick={() => setPicked(item.id)} onKeyDown={(event) => onKeyDown(event, open.indexOf(item))} className={cn('min-h-control min-w-0 rounded-sm text-left', focusRing)}>{sentence(item)}</button>
+                    <StatusBadge kind="proposed" />
+                  </span>
+                  <Chip item={item} onClick={() => setPicked(item.id)} />
+                </div>
+              ))}
+            </Group>
+          )
+        })}
+        {!rows.length && !unnamed.length ? <div className="pt-6"><EmptyState title="Nothing needs your decision." /></div> : null}
+        {declined.length ? (
+          <section className="flex flex-col">
+            <Button variant="ghost" className="self-start" aria-expanded={showDeclined} onClick={() => setShowDeclined(!showDeclined)}>Declined {declined.length} · Restore for 30 days</Button>
+            {showDeclined ? declined.map((item) => (
+              <div key={item.id} className="flex items-center justify-between gap-3 border-b border-border p-3">
+                <span className="flex min-w-0 flex-col items-start gap-1">
+                  <span>{sentence({ ...item, state: 'proposed' })}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <StatusBadge kind={item.state === 'undone' ? 'undone' : 'declined'}>{item.state === 'undone' ? undefined : `Declined by ${firstName(nameOf(item.decided_by))}`}</StatusBadge>
+                    {item.state === 'declined' && item.decided_at ? `${shortDay(item.decided_at)}. Restore until ${restoreUntil(item.decided_at)}.` : null}
+                    {item.reason}
+                  </span>
+                </span>
+                <Button variant="outline" onClick={() => decide.mutate({ id: item.id, action: 'restore' }, { onError: failed })}>Restore</Button>
+              </div>
+            )) : null}
+          </section>
+        ) : null}
+      </div>
+      {selected ? <div className={cn('flex min-h-0', PANEL, !picked && 'max-panel:hidden')}><ProposalPanel item={selected} onClose={() => setPicked(null)} onAccepted={(edit) => onAccepted(selected, edit)} /></div> : null}
+    </div>
+  )
+}
+
+function Applied() {
+  const { workspace } = useWorkspace()
+  const navigate = useNavigate()
+  const inbox = useInbox(workspace.id, true)
+  const decide = useDecide(workspace.id)
+  const members = useTeamMembers(workspace.id).data ?? []
+  if (!inbox.data && inbox.isError) return <LoadError retry={() => void inbox.refetch()} />
+  if (!inbox.data) return <Skeleton rows={3} />
+  const items = inbox.data.applied
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pt-4 pb-6">
+      {items.some((item) => item.sample) ? <Banner tone="warning">Sample items. No language model is installed on this server, so these are not taken from your recording.</Banner> : null}
+      {groups(items).map(([key, group]) => (
+        <Group key={key} items={group} meta={group[0].decided_at ? [`applied at ${dayTime(group[0].decided_at)}`] : []}>
+          {group.map((item) => (
+            <div key={item.id} className="flex items-center justify-between gap-3 border-b border-border p-3">
+              <span className="flex min-w-0 flex-col items-start gap-1">
+                <button type="button" disabled={!item.task_id} onClick={() => navigate(`/work/${item.project_id}/${item.task_id}`)} className={cn('min-h-control rounded-sm text-left font-medium', focusRing)}>{sentence(item)}</button>
+                <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  {item.decided_by ? <StatusBadge kind="accepted">Accepted by {firstName(members.find((member) => member.id === item.decided_by)?.name ?? 'someone')}</StatusBadge> : <AiBadge>Applied by AI</AiBadge>}
+                  {item.quote ? `Said by ${firstName(item.quote.speaker)}` : null}
+                </span>
+                <Chip item={item} onClick={() => item.note && navigate(`/notes/${item.note.id}`)} />
+              </span>
+              {item.can_undo
+                ? <Button variant="ghost" onClick={() => decide.mutate({ id: item.id, action: 'undo' }, { onError: (error) => toast.error(error.message) })}><UndoIcon />Undo</Button>
+                : <span className="max-w-44 shrink-0 text-right text-sm text-muted-foreground">{item.undo_ended}</span>}
+            </div>
+          ))}
+        </Group>
+      ))}
+      {items.length ? <p className="text-sm text-muted-foreground">Undo removes a new task, or puts a date back. It ends when a person edits, starts or finishes the task.</p>
+        : <EmptyState title="The AI has applied nothing yet." />}
+    </div>
+  )
+}
+
+function MentionPanel({ taskId, onClose }: { taskId: string; onClose: () => void }) {
+  const { workspace } = useWorkspace()
+  const task = useTask(workspace.id, taskId).data
+  const work = useWork(task?.project_id ?? '')
+  const proof = useTaskProof(workspace.id, taskId).data?.proposal
+  const me = useCurrentUser().data?.id ?? ''
+  const navigate = useNavigate()
+  const actions = (
+    <>
+      <Button variant="ghost" className="ml-auto" disabled={!task} onClick={() => navigate(`/work/${task?.project_id}/${taskId}`)}><ExternalIcon />Open as page</Button>
+      <Button variant="ghost" size="icon" aria-label="Close panel" onClick={onClose}><CloseIcon /></Button>
+    </>
+  )
+  if (!task) return <SidePanel label="Task" className="flex-1" actions={actions}><Skeleton rows={3} /></SidePanel>
+  return (
+    <SidePanel label="Task" className="flex-1" actions={actions}>
+      <h2 className="text-xl font-semibold">{task.title}</h2>
+      {proof ? <><p className="flex flex-wrap items-center gap-2"><AiBadge>Applied by AI</AiBadge>{saidAbout(proof, me)}</p><Proof item={proof} note={proof.undo_ended ?? undefined} /></> : null}
+      <Facts rows={[
+        ['Status', work.statuses.find((status) => status.id === task.status_id)?.name ?? statusOf(task, work.statuses)],
+        ['Owner', work.nameOf(task) ?? 'No owner'],
+        ['Due', shortDate(task.due_at) || 'No date'],
+        ['Milestone', work.milestones.find((item) => item.id === task.milestone_id)?.name ?? 'No milestone'],
+      ]} />
+      <Comments task={task} workspaceId={workspace.id} nameOf={(id) => work.members.find((member) => member.id === id)?.name ?? 'Someone'} />
+    </SidePanel>
+  )
+}
+
+function Mentions({ mentions }: { mentions: NonNullable<ReturnType<typeof useNotifications>['data']> }) {
+  const rows = useNotificationRows(mentions)
+  const [picked, setPicked] = useState<string | null>()
+  const selected = picked === null ? undefined : mentions.find((item) => item.id === picked) ?? mentions.find((item) => item.task_id)
+  return (
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 pt-4 pb-6">
+        {mentions.map((mention) => {
+          const actor = rows.actor(mention)?.name
+          const copy = notificationCopy(mention, rows.pageTitle(mention), actor)
+          return (
+            <button key={mention.id} type="button" aria-current={selected?.id === mention.id} onClick={() => { if (!mention.task_id) { rows.open(mention); return } rows.markRead(mention); setPicked(mention.id) }}
+              className={cn('flex items-start gap-3 border-b border-border p-3 text-left', focusRing, selected?.id === mention.id ? 'bg-selected shadow-bar' : 'hover:bg-hover')}>
+              <Avatar name={actor ?? 'Someone'} />
+              <span className="min-w-0 flex-1"><span className="block font-medium">{copy.title}</span><span className="block text-muted-foreground">{copy.body}</span></span>
+              <span className="shrink-0 text-sm text-muted-foreground">{shortDay(mention.created_at)}, {dayTime(mention.created_at)}</span>
+            </button>
+          )
+        })}
+        {mentions.length ? null : <EmptyState title="Nobody has mentioned you." />}
+      </div>
+      {selected?.task_id ? <div className={cn('flex min-h-0', PANEL, !picked && 'max-panel:hidden')}><MentionPanel key={selected.task_id} taskId={selected.task_id} onClose={() => setPicked(null)} /></div> : null}
+    </div>
+  )
+}
+
+/** Inbox-default, -applied, -declined, -date-change, -mentions and -empty: what waits for this person. */
+export function InboxPage() {
+  const { workspace } = useWorkspace()
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.find((item) => item === params.get('tab')) ?? 'decide'
+  const inbox = useInbox(workspace.id).data
+  const mentions = (useNotifications(workspace.id).data ?? []).filter(isMention)
+  const counted = (label: string, count: number) => (count ? `${label} ${count}` : label)
+  const tabs = [
+    { id: 'decide', label: counted('To decide', (inbox?.waiting.length ?? 0) + (inbox?.unnamed.length ?? 0)) },
+    { id: 'mentions', label: counted('Mentions', mentions.filter((item) => !item.read_at).length) },
+    { id: 'applied', label: counted('Applied by AI', inbox?.applied.length ?? 0) },
+  ]
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className="text-xl font-semibold">Inbox</h1></header>
+      <div className="px-6"><Tabs tabs={tabs} value={tab} onChange={(id) => setParams(id === 'decide' ? {} : { tab: id }, { replace: true })} /></div>
+      {tab === 'decide' ? <ToDecide /> : tab === 'applied' ? <Applied /> : <Mentions mentions={mentions} />}
+    </div>
+  )
+}

@@ -9,13 +9,17 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useCreateTaskComment, useDeleteTask, useTaskComments } from '@/features/tasks/api/tasks'
 import { dueDateInputValue, dueDatePatchValue } from '@/features/tasks/api/dueDate'
-import { Breadcrumb, ProgressBar, StatusBadge } from '../components/labels'
+import { AiBadge, Breadcrumb, ProgressBar, StatusBadge } from '../components/labels'
 import { CommentLine, TaskRow } from '../components/lists'
 import { AddSubtask, SubtaskRow } from '../components/work'
 import { EmptyState, Skeleton } from '../components/states'
 import { MoreIcon } from '../shell/icons'
 import { StatusMenu, useWork } from './useWork'
 import { AddRow } from './WorkPage'
+import { useCurrentUser } from '@/features/auth/api'
+import { useDecide, useTaskProof } from '../inbox/api'
+import { Proof } from '../inbox/Proof'
+import { saidAbout, shortDay } from '../inbox/words'
 import { buildWork, childrenToDetach, overdueDays, shortDate, statusOf } from './work'
 
 function Field({ label, value, options, onPick, disabled }: { label: string; value: string; options: [string, string][]; onPick: (value: string) => void; disabled?: boolean }) {
@@ -38,7 +42,7 @@ const Section = ({ title, meta, children }: { title: string; meta?: string; chil
   </section>
 )
 
-function Comments({ task, workspaceId, nameOf }: { task: TaskRecord; workspaceId: string; nameOf: (userId: string) => string }) {
+export function Comments({ task, workspaceId, nameOf }: { task: TaskRecord; workspaceId: string; nameOf: (userId: string) => string }) {
   const comments = useTaskComments(workspaceId, task.id)
   const send = useCreateTaskComment(workspaceId, task.id, false)
   return (
@@ -64,6 +68,9 @@ export function ItemPage() {
   const work = useWork(projectId)
   const remove = useDeleteTask(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
+  const proof = useTaskProof(work.workspace.id, taskId).data?.proposal
+  const decide = useDecide(work.workspace.id)
+  const me = useCurrentUser().data?.id ?? ''
   if (work.loading) return <Skeleton />
   if (!task) return <EmptyState locked title="You cannot see this task." />
 
@@ -144,6 +151,17 @@ export function ItemPage() {
             </>
           ) : (
             <>
+              {proof ? (
+                <section aria-label="Why this task exists" className="flex flex-col gap-2">
+                  <p className="flex flex-wrap items-center gap-2">
+                    {proof.decided_by ? <StatusBadge kind="accepted">Accepted by {work.members.find((member) => member.id === proof.decided_by)?.name ?? 'someone'}</StatusBadge> : <AiBadge>Applied by AI</AiBadge>}
+                    {saidAbout(proof, me)}
+                  </p>
+                  <Proof item={proof} note={proof.can_undo ? (proof.kind === 'task' ? 'Undo removes this task.' : 'Undo puts the old date back.') : proof.undo_ended ?? undefined}
+                    onUndo={proof.can_undo ? () => decide.mutate({ id: proof.id, action: 'undo' }, { onSuccess: () => { if (proof.kind === 'task') navigate(workPage) }, onError: (error) => toast.error(error.message) }) : undefined} />
+                  {proof.created_at ? <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><AiBadge />{proof.kind === 'task' ? 'AI added this task' : 'AI moved this date'}{proof.note ? ` from ${proof.note.title}` : ''}, {shortDay(proof.created_at)}</p> : null}
+                </section>
+              ) : null}
               <Section title="Sub-tasks" meta={children.length ? `${children.filter((item) => statusOf(item, work.statuses) === 'done').length} of ${children.length}` : undefined}>
                 <div>
                   {children.map((item) => <SubtaskRow key={item.id} title={item.title} done={statusOf(item, work.statuses) === 'done'} owner={work.nameOf(item)}

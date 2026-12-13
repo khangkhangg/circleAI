@@ -7,11 +7,13 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import notes
+from . import inbox, notes
 from .db import connect
+from .extract import sample_extractor
 from .models import FakeTranscriber
 from .notes import Refused
 from .readers import Item, Reader, can_read
@@ -78,7 +80,31 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 mark(self.db(), workspace_id, task["id"], task["project_id"], reader.user_id)
             return {"ok": True}
+        if path == "inbox" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
+            return self.inbox_route(method, path, reader)
         return self.note_route(method, path, reader, user)
+
+    def inbox_route(self, method, path, reader):
+        db, is_open = self.db(), functools.cache(self.project_open)
+        if method == "GET" and path == "inbox":
+            return inbox.listing(db, reader, is_open, self.orbit, self.query.get("tab") == "applied")
+        if method == "GET" and (match := re.fullmatch(r"tasks/([\w-]+)/proof", path)):
+            return inbox.of_task(db, reader, match[1], is_open, self.orbit)
+        match = re.fullmatch(r"proposals/([\w-]+)(?:/(accept|decline|restore|undo))?", path)
+        if match and method == "GET" and not match[2]:
+            return inbox.one(db, reader, match[1], is_open)
+        if not match or method != "POST" or not match[2]:
+            raise Refused(404, "Not found")
+        body = self.json_body()
+        if match[2] == "accept":
+            inbox.accept(db, reader, match[1], body, is_open, self.orbit)
+        elif match[2] == "decline":
+            inbox.decline(db, reader, match[1], body.get("reason"), is_open)
+        elif match[2] == "restore":
+            inbox.restore(db, reader, match[1], is_open)
+        else:
+            inbox.undo(db, reader, match[1], is_open, self.orbit)
+        return {"ok": True}
 
     def note_route(self, method, path, reader, user):
         db, files, is_open = self.db(), self.server.files, functools.cache(self.project_open)
@@ -111,8 +137,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.start_job(note["id"])
             elif method == "POST" and action == "names":
                 notes.confirm_names(db, reader, note, self.json_body().get("names"))
+                inbox.activate(db, reader, note["id"], self.orbit, is_open)
             elif method == "POST" and action == "me":
-                notes.this_is_me(db, reader, note, self.json_body().get("label"), user.get("name") or user.get("display_name") or "Me")
+                label = self.json_body().get("label")
+                notes.this_is_me(db, reader, note, label, user.get("name") or user.get("display_name") or "Me")
+                inbox.activate(db, reader, note["id"], self.orbit, is_open, label)
             elif method == "POST" and action == "kind":
                 body = self.json_body()
                 notes.set_kind(db, reader, note, body.get("type"), body.get("second_person"))
@@ -159,7 +188,7 @@ class Handler(BaseHTTPRequestHandler):
         def job():
             db = connect(server.db_path)
             try:
-                notes.process(db, server.files, note_id, server.transcriber)
+                notes.process(db, server.files, note_id, server.transcriber, server.extractor)
             finally:
                 db.close()
 
@@ -178,10 +207,17 @@ class Handler(BaseHTTPRequestHandler):
         if getattr(self, "connection_db", None):
             self.connection_db.close()
 
-    def orbit(self, path):
+    def orbit(self, path, method="GET", body=None):
         headers = {"Cookie": self.headers.get("Cookie", "")}
-        with urllib.request.urlopen(urllib.request.Request(self.server.orbit_url + path, headers=headers), timeout=60) as r:
-            return json.load(r)
+        if method != "GET" and self.headers.get("Origin"):
+            headers["Origin"] = self.headers["Origin"]  # Orbit refuses a cookie write without it
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(self.server.orbit_url + path, method=method, headers=headers,
+                                         data=None if body is None else json.dumps(body).encode())
+        with urllib.request.urlopen(request, timeout=60) as r:
+            text = r.read()
+        return json.loads(text) if text else None
 
     def send(self, status, body):
         data = json.dumps(body).encode()
@@ -193,16 +229,19 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-def server(orbit_url, port, db_path=None, files=None, transcriber=None, inline=False):
+def server(orbit_url, port, db_path=None, files=None, transcriber=None, inline=False, extractor=None):
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     httpd.orbit_url = orbit_url
     if db_path is None:  # tests: a shared in-memory database that lives as long as the server
-        db_path = f"file:circleai-{id(httpd)}?mode=memory&cache=shared"
+        db_path = f"file:circleai-{uuid.uuid4()}?mode=memory&cache=shared"
         httpd.memory = connect(db_path)
     httpd.db_path = db_path
     httpd.files = files or f"{db_path}.files"
     # no speech model is installed: every recording gets the sample transcript
     httpd.transcriber = transcriber or FakeTranscriber(load(json.loads(SAMPLE.read_text(encoding="utf-8"))["segments"]))
+    # no language model is installed either
+    httpd.extractor = extractor or sample_extractor(load(json.loads(SAMPLE.read_text(encoding="utf-8"))["segments"]),
+                                                    SAMPLE.with_name("proposals.json").read_text(encoding="utf-8"))
     httpd.inline = inline
     startup = connect(db_path)
     startup.execute("UPDATE jobs SET state = 'failed', error = 'The server restarted' WHERE state IN ('queued', 'running')")

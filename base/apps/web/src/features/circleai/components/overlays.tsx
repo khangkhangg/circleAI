@@ -4,14 +4,18 @@ import { Button } from '@/components/ui/button'
 import { CloseIcon, ExternalIcon, MoreIcon } from '../shell/icons'
 
 /** C19 side panel on desktop, C40 sheet on the phone: the footer is pinned and Close becomes Back. */
-export function SidePanel({ label, children, footer, phone, onClose, onOpen, className }: { label: string; children: ReactNode; footer?: ReactNode; phone?: boolean; onClose?: () => void; onOpen?: () => void; className?: string }) {
+export function SidePanel({ label, children, footer, phone, onClose, onOpen, actions, className }: { label: string; children: ReactNode; footer?: ReactNode; phone?: boolean; onClose?: () => void; onOpen?: () => void; actions?: ReactNode; className?: string }) {
   return (
     <section aria-label={label} className={cn('flex h-full min-h-0 flex-col bg-surface', className)}>
       <header className="flex h-header shrink-0 items-center gap-2 border-b border-border px-4 text-muted-foreground">
         {phone ? <Button variant="ghost" onClick={onClose}>Back</Button> : <span className="text-sm">{label}</span>}
-        <Button variant="ghost" className="ml-auto" onClick={onOpen}><ExternalIcon />Open full page</Button>
+        {actions ?? (
+          <>
+            <Button variant="ghost" className="ml-auto" onClick={onOpen}><ExternalIcon />Open full page</Button>
         <Button variant="ghost" size="icon" aria-label="More"><MoreIcon /></Button>
         {phone ? null : <Button variant="ghost" size="icon" aria-label="Close panel" onClick={onClose}><CloseIcon /></Button>}
+          </>
+        )}
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">{children}</div>
       {footer ? <footer className="shrink-0 border-t border-border p-4">{footer}</footer> : null}

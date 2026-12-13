@@ -116,7 +116,7 @@ def sound_track(path):
     return out
 
 
-def process(db, files, note_id, transcriber):
+def process(db, files, note_id, transcriber, extractor):
     if db.execute("UPDATE jobs SET state = 'running' WHERE note_id = ? AND state = 'queued'", (note_id,)).rowcount != 1:
         return
     try:
@@ -134,6 +134,7 @@ def process(db, files, note_id, transcriber):
         finally:
             for made in {whole, audio}:
                 made.unlink(missing_ok=True)
+        from . import inbox  # here, because inbox imports this module
         labels = {}
         lines = [(note_id, seq, labels.setdefault(s.speaker, f"Speaker {len(labels) + 1}"), s.start, s.end, s.text) for seq, s in enumerate(segments)]
         db.execute("BEGIN")
@@ -141,6 +142,7 @@ def process(db, files, note_id, transcriber):
         db.executemany("INSERT INTO transcript_lines VALUES (?, ?, ?, ?, ?, ?)", lines)
         # D28: 2 voices in a "Meeting" may be a 1:1, so nothing moves until someone says
         db.execute("UPDATE notes SET held = (type = 'meeting' AND ?) WHERE id = ?", (len(labels) == 2, note_id))
+        inbox.draft(db, note_id, segments, labels, extractor)
         db.execute("UPDATE jobs SET state = 'done' WHERE note_id = ?", (note_id,))
         db.execute("COMMIT")
     except Exception as error:  # any model or file failure leaves a job that can run again

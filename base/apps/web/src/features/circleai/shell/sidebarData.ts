@@ -1,5 +1,6 @@
 import { useQueries } from '@tanstack/react-query'
 import { useLatestNotifications } from '@/features/inbox/api'
+import { useInbox } from '../inbox/api'
 import { usePageTree } from '@/features/docs/api/pages'
 import { useTeamspaces } from '@/features/docs/api/teamspaces'
 import { childrenOf, pageTitle, type TreePage } from '@/features/docs/pageTree'
@@ -16,7 +17,7 @@ export function docTree(pages: (TreePage & { title: string })[], teamspaceId: st
 
 /** The sidebar's Inbox and My tasks counts and each project's doc tree. A guest gets none of them. */
 export function useSidebarData(workspaceId: string, userId: string, projectIds: string[], guest: boolean) {
-  // shortcut: counts Orbit's unread notifications, count CircleAI proposals when the Inbox is built (U06)
+  const waiting = useInbox(workspaceId, false, !guest).data
   const unread = useLatestNotifications(workspaceId, { unread: true, limit: 100 }).data?.items.length
   const mine = useTasks(workspaceId, { assignee_id: userId }, { exhaustive: true, enabled: !guest && userId !== '' }).data?.pages.flatMap((page) => page.items) ?? []
   const statuses = useQueries({ queries: [...new Set(mine.map((task) => task.project_id))].map((id) => statusesQuery(workspaceId, id)) }).flatMap((query) => query.data ?? [])
@@ -27,5 +28,5 @@ export function useSidebarData(workspaceId: string, userId: string, projectIds: 
     const teamspace = teamspaces.find((item) => item.project_id === id)
     return [id, teamspace ? docTree(pages, teamspace.id) : []]
   }))
-  return { inbox: unread, myTasks: open.length, docs }
+  return { inbox: waiting ? waiting.waiting.length + waiting.unnamed.length : 0, unread, myTasks: open.length, docs }
 }

@@ -1,0 +1,48 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { useTeamMembers } from '@/features/workspaces/api'
+import { useDecide, type Edit, type Item } from './api'
+
+/** Accept, edit or decline 1 proposal (D65, D202). The buttons name the thing. */
+export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccepted?: (edit: Edit) => void; primaryId?: string }) {
+  const { workspace } = useWorkspace()
+  const members = useTeamMembers(workspace.id).data ?? []
+  const decide = useDecide(workspace.id)
+  const [mode, setMode] = useState<'edit' | 'decline' | null>(null)
+  const [edit, setEdit] = useState<Edit>({})
+  const [reason, setReason] = useState('')
+  const failed = (error: Error) => toast.error(error.message)
+  const owners = [{ value: '', label: 'No owner' }, ...members.map((member) => ({ value: member.id, label: member.name }))]
+  const accept = () => decide.mutate({ id: item.id, action: 'accept', body: edit }, { onSuccess: () => onAccepted?.(edit), onError: failed })
+  return (
+    <div className="flex flex-col gap-3">
+      {mode === 'edit' ? (
+        <div className="flex flex-col gap-2">
+          {item.kind === 'task' ? (
+            <>
+              <label className="flex flex-col gap-1 font-medium">Title<Input defaultValue={item.title} onChange={(event) => setEdit({ ...edit, title: event.target.value })} /></label>
+              <div className="flex flex-col gap-1">
+                <span className="font-medium">Owner</span>
+                <Select items={owners} value={edit.person_id ?? item.owner.person_id ?? ''} onValueChange={(id) => setEdit({ ...edit, person_id: String(id ?? ''), owner_name: members.find((member) => member.id === id)?.name ?? '' })}>
+                  <SelectTrigger aria-label="Owner" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>{owners.map((owner) => <SelectItem key={owner.value} value={owner.value}>{owner.label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </>
+          ) : null}
+          <label className="flex flex-col gap-1 font-medium">Due date<Input type="date" defaultValue={item.due ?? ''} onChange={(event) => setEdit({ ...edit, due: event.target.value })} /></label>
+        </div>
+      ) : null}
+      {mode === 'decline' ? <label className="flex flex-col gap-1 font-medium">Reason (optional)<Input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} /></label> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button id={primaryId} disabled={decide.isPending} onClick={accept}>{item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
+        <Button variant="outline" aria-expanded={mode === 'edit'} onClick={() => { setMode(mode === 'edit' ? null : 'edit'); setEdit({}) }}>Edit</Button>
+        <Button variant="ghost" disabled={decide.isPending} onClick={() => (mode === 'decline' ? decide.mutate({ id: item.id, action: 'decline', body: { reason } }, { onError: failed }) : setMode('decline'))}>Decline</Button>
+      </div>
+    </div>
+  )
+}

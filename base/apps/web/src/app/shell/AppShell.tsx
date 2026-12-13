@@ -135,9 +135,9 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           workspaceMenu: <WorkspaceSwitcher />,
           accountMenu: <UserMenu />,
           links: orbitLinks(disabled, mail),
-          bell: disabled.includes('bell') ? null : <ActivityBell unread={Boolean(data.inbox)} />,
+          bell: disabled.includes('bell') ? null : <ActivityBell unread={Boolean(data.unread)} />,
         }}
-        panelOpen={/^\/tasks\/[^/]+$/.test(pathname)}
+        panelOpen={pathname === '/inbox' || /^\/tasks\/[^/]+$/.test(pathname)}
         header={
           project ? (
             <div className="max-md:hidden"><Header

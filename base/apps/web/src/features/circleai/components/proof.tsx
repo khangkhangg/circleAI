@@ -30,8 +30,8 @@ export function ProofBlock({ quote, onPlay, onUndo, onRestore, onOpen, note, pla
 }
 
 /** A private 1:1 shows an outside reader where it came from and nothing else. */
-export function PrivateSource() {
-  return <p className="flex items-center gap-2 text-muted-foreground"><LockIcon />From a private 1:1</p>
+export function PrivateSource({ label = 'From a private 1:1' }: { label?: string }) {
+  return <p className="flex items-center gap-2 text-muted-foreground"><LockIcon />{label}</p>
 }
 
 /** C15 short form, used in rows. */

@@ -17,6 +17,7 @@ Run these from this folder:
 | `circleai/proposals.py` | Proposals, which are applied only after a person accepts them |
 | `circleai/models.py` | Transcriber and language model interfaces, with fakes |
 | `circleai/extract.py` | Turns a model reply into proposals and rejected items |
+| `circleai/inbox.py` | Proposals after speaker names: who may decide, writing to Orbit, undo and restore |
 | `score_s2.py` | Scorer for test S2 |
 | `sample/` | An invented meeting, labels and model output |
 
@@ -43,7 +44,5 @@ Tasks match when both quotes come from the same segment and share at least half 
 ## Not built
 
 - Real speech and language models, speaker split and the prompt.
-- Storage, API, worker queue and writing to Orbit.
-- Role checks on who may accept, undo, restore of declined items and proof clips.
-- Applying a speaker's own item without acceptance, which SPEC.md section 2 allows.
+- Proof clips.
 - Vietnamese date words.

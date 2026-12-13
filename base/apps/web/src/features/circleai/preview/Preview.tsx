@@ -5,6 +5,7 @@ import { CloseIcon, PlusIcon } from '../shell/icons'
 import { projectLinks, type Project, type Role } from '../shell/model'
 import { ShellFrame } from '../shell/ShellFrame'
 import { Actions, Inputs } from './Components'
+import { InboxSample } from './InboxSample'
 import { Labels, StatesBoard } from './Labels'
 import { Lists } from './Lists'
 import { CreateBoard, MemoryBoard, OkrBoard, ProofBoard, WorkBoard } from './More'
@@ -77,6 +78,8 @@ export default function Preview() {
   return (
     <Routes>
       <Route path="shell/*" element={<Shell />} />
+      <Route path="inbox" element={<InboxSample />} />
+      <Route path="inbox/task-proposed" element={<InboxSample page="task" />} />
       <Route path="components/actions" element={<Actions />} />
       <Route path="components/inputs" element={<Inputs />} />
       <Route path="components/labels" element={<Labels />} />

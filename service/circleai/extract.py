@@ -38,6 +38,14 @@ def _one(kind, name, item, segments, meeting_date):
                     owner=item.get("owner"), date_words=said, due=due, **{name: item[name]})
 
 
+def sample_extractor(sample, reply):
+    """Stand-in until a language model is chosen: fixed items for the sample transcript and nothing for any other."""
+    def extractor(segments):
+        return reply if segments == sample else "{}"
+    extractor.sample = True
+    return extractor
+
+
 def process(audio, meeting_date, transcriber, model):
     segments = transcriber.transcribe(audio)
     return propose(segments, meeting_date, model.extract(segments))

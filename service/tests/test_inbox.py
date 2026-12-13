@@ -1,0 +1,245 @@
+import json
+import shutil
+import tempfile
+import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from circleai.api import server
+from circleai.db import connect
+from tests.test_notes import PEOPLE, run
+
+
+class FakeOrbit(BaseHTTPRequestHandler):
+    """Tasks and milestones with versions. A cookie write needs an Origin, as in Orbit."""
+    BASE = "/api/v1/workspaces/w1"
+
+    def do_GET(self):
+        self.handle_request("GET")
+
+    def do_POST(self):
+        self.handle_request("POST")
+
+    def do_PATCH(self):
+        self.handle_request("PATCH")
+
+    def do_DELETE(self):
+        self.handle_request("DELETE")
+
+    def handle_request(self, method):
+        who = PEOPLE.get(self.headers.get("Cookie"))
+        length = int(self.headers.get("Content-Length") or 0)
+        body = json.loads(self.rfile.read(length)) if length else None
+        url = urllib.parse.urlsplit(self.path)
+        store = self.server.store
+        if not who:
+            return self.send(401)
+        if url.path == "/api/v1/auth/me":
+            return self.send(200, {"id": who[0], "name": who[0].title()})
+        if url.path == "/api/v1/workspaces":
+            return self.send(200, [{"id": "w1", "role": who[1]}])
+        if method != "GET" and not self.headers.get("Origin"):
+            return self.send(403)
+        parts = url.path.removeprefix(self.BASE + "/").split("/")
+        if parts == ["projects", "p1", "statuses"]:
+            return self.send(200, {"items": [{"id": "s1", "category": "unstarted"}]})
+        if parts == ["projects", "p1", "milestones"]:
+            return self.send(200, {"items": list(store["milestones"].values())})
+        if parts == ["tasks"] and method == "GET":
+            return self.send(200, {"items": list(store["tasks"].values()), "next_cursor": None})
+        if parts == ["tasks"]:
+            task = {"due_at": None, **body, "id": f"t{len(store['tasks']) + 1}", "version": 1}
+            store["tasks"][task["id"]] = task
+            return self.send(201, task)
+        found = store["milestones" if "milestones" in parts else "tasks"].get(parts[-1])
+        if not found:
+            return self.send(404)
+        if method == "GET":
+            return self.send(200, found)
+        version = body["expected_version"] if body else int(urllib.parse.parse_qs(url.query)["expected_version"][0])
+        if version != found["version"]:
+            return self.send(409)
+        if method == "DELETE":
+            del store["tasks"][parts[-1]]
+            return self.send(204)
+        found |= {key: value for key, value in body.items() if key != "expected_version"}
+        found["version"] += 1
+        return self.send(200, found)
+
+    def send(self, status, body=None):
+        self.send_response(status)
+        self.end_headers()
+        if body is not None:
+            self.wfile.write(json.dumps(body).encode())
+
+    def log_message(self, *args):
+        pass
+
+
+class Inbox(unittest.TestCase):
+    """The sample transcript: Linh and Marco have their own item, and 2 items land on someone else."""
+
+    def setUp(self):
+        orbit = ThreadingHTTPServer(("127.0.0.1", 0), FakeOrbit)
+        orbit.store = self.orbit = {"tasks": {}, "milestones": {}}
+        files = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, files, True)
+        self.httpd = server(run(self, orbit), 0, files=files, inline=True)
+        self.url = run(self, self.httpd)
+
+    def call(self, method, path, body=None, who="maya"):
+        headers = {"Cookie": f"session={who}", "Origin": "http://app.test"}
+        data = body if isinstance(body, bytes) else None if body is None else json.dumps(body).encode()
+        if data is not None:
+            headers["Content-Type"] = "application/octet-stream" if isinstance(body, bytes) else "application/json"
+        request = urllib.request.Request(self.url + "/ai/workspaces/w1" + path, data=data, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(request) as response:
+                return response.status, json.load(response)
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, json.load(error)
+
+    def upload(self, **change):
+        made = self.call("POST", "/notes", {"title": "Weekly sync", "project_id": "p1", "type": "meeting",
+                                            "consent": True, "file_name": "sync.m4a", "size": 3, **change})[1]
+        self.call("PUT", f"/recordings/{made['recording_id']}/chunks/0", b"abc")
+        self.call("POST", f"/recordings/{made['recording_id']}/done", {"chunks": 1})
+        return made["note_id"]
+
+    def name(self, note_id):
+        """Speaker 1 is Linh (priya), speaker 2 Marco (daniel), speaker 3 Thu, who has no account."""
+        names = {"Speaker 1": {"name": "Linh", "person_id": "priya"}, "Speaker 2": {"name": "Marco", "person_id": "daniel"},
+                 "Speaker 3": {"name": "Thu"}}
+        self.assertEqual(self.call("POST", f"/notes/{note_id}/names", {"names": names})[0], 200)
+
+    def lists(self, who="maya", tab=""):
+        return self.call("GET", f"/inbox{tab}", who=who)[1]
+
+    def proposal(self, start, who="maya", tab="waiting"):
+        return next(item for item in self.lists(who)[tab] if item["title"].startswith(start))
+
+    def sql(self, statement, *args):
+        db = connect(self.httpd.db_path)
+        try:
+            return db.execute(statement, args).fetchall()
+        finally:
+            db.close()
+
+    def titles(self):
+        return sorted(task["title"] for task in self.orbit["tasks"].values())
+
+    def test_nothing_is_a_proposal_before_names_and_only_own_items_apply_alone(self):
+        note_id = self.upload()
+        self.assertEqual(self.lists()["waiting"], [])
+        self.assertEqual(self.lists()["unnamed"], [{"note_id": note_id, "title": "Weekly sync", "voices": 3, "drafts": 4}])
+        self.assertEqual(self.orbit["tasks"], {})
+        self.name(note_id)
+        self.assertEqual(self.titles(), ["Fix the login bug", "Send the revised quote to the client"])
+        self.assertEqual([task["assignee_ids"] for task in self.orbit["tasks"].values()], [["priya"], ["daniel"]])
+        self.assertEqual(sorted(item["title"] for item in self.lists()["waiting"]),
+                         ["Book the meeting room for the demo", "Update the privacy page"])
+        applied = self.lists(tab="?tab=applied")["applied"]
+        self.assertEqual([(item["state"], item["decided_by"], item["can_undo"]) for item in applied],
+                         [("applied", None, True)] * 2)
+
+    def test_this_is_me_applies_that_speakers_own_item_only(self):
+        note_id = self.upload()
+        self.call("POST", f"/notes/{note_id}/me", {"label": "Speaker 1"}, "priya")
+        self.assertEqual(self.titles(), ["Send the revised quote to the client"])
+        self.assertEqual(self.lists()["waiting"], [])
+
+    def test_a_quote_nobody_said_is_dropped_and_other_transcripts_get_nothing(self):
+        self.httpd.extractor = lambda segments: json.dumps({"tasks": [
+            {"title": "Invented", "owner": "Linh", "quote": "we ship tonight", "speaker": "Linh", "time": 2}]})
+        self.name(self.upload())
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM proposals"), [(0,)])
+
+    def test_accepting_creates_the_task_once_and_only_the_owner_or_lead_may(self):
+        self.name(self.upload())
+        item = self.proposal("Update the privacy page")
+        path = f"/proposals/{item['id']}"
+        self.assertEqual(self.call("POST", f"{path}/accept", {}, "daniel")[0], 403)
+        self.assertEqual(self.call("POST", f"{path}/accept", {}, "lukas")[0], 404)
+        self.assertEqual(self.call("POST", f"{path}/accept", {}, "priya")[0], 200)
+        self.assertEqual(self.call("POST", f"{path}/accept", {}, "maya")[0], 409)
+        task = next(t for t in self.orbit["tasks"].values() if t["title"] == "Update the privacy page")
+        self.assertEqual((task["assignee_ids"], task["due_at"][5:10]), (["priya"], "12-30"))
+
+    def test_the_lead_may_edit_owner_and_date_when_accepting(self):
+        self.name(self.upload())
+        item = self.proposal("Book the meeting room")
+        edit = {"title": "Book room 2", "due": "2027-01-05", "person_id": "daniel", "owner_name": "Marco"}
+        self.assertEqual(self.call("POST", f"/proposals/{item['id']}/accept", edit)[0], 200)
+        row = self.proposal("Book room 2", "daniel", "applied")
+        self.assertEqual((row["owner"], row["decided_by"]), ({"name": "Marco", "person_id": "daniel"}, "maya"))
+
+    def test_undo_removes_the_task_until_a_person_edits_it(self):
+        self.name(self.upload())
+        quote = self.proposal("Send the revised quote", tab="applied")
+        login = self.proposal("Fix the login bug", tab="applied")
+        self.orbit["tasks"][login["task_id"]]["version"] += 1  # a person edited it
+        self.assertEqual(self.call("POST", f"/proposals/{login['id']}/undo", {})[0], 409)
+        self.assertEqual(self.call("POST", f"/proposals/{quote['id']}/undo", {})[0], 200)
+        self.assertEqual(self.titles(), ["Fix the login bug"])
+        self.assertEqual(self.proposal("Send the revised", tab="declined")["state"], "undone")
+        self.assertEqual(self.call("POST", f"/proposals/{quote['id']}/restore", {})[0], 200)
+        self.assertEqual(self.proposal("Send the revised")["state"], "proposed")
+
+    def test_a_sub_task_ends_undo(self):
+        self.name(self.upload())
+        item = self.proposal("Fix the login bug", tab="applied")
+        self.orbit["tasks"]["child"] = {"id": "child", "title": "x", "parent_task_id": item["task_id"], "version": 1}
+        self.assertEqual(self.call("POST", f"/proposals/{item['id']}/undo", {})[0], 409)
+        self.assertIsNotNone(self.call("GET", f"/tasks/{item['task_id']}/proof")[1]["proposal"]["undo_ended"])
+
+    def test_a_declined_proposal_can_be_restored_for_30_days(self):
+        self.name(self.upload())
+        item = self.proposal("Update the privacy page")
+        path = f"/proposals/{item['id']}"
+        self.assertEqual(self.call("POST", f"{path}/decline", {"reason": "Done already"})[0], 200)
+        self.assertEqual(self.call("POST", f"{path}/restore", {})[0], 200)
+        self.call("POST", f"{path}/decline", {})
+        self.sql("UPDATE proposals SET decided_at = '2000-01-01T00:00:00Z' WHERE id = ?", item["id"])
+        self.assertEqual(self.lists()["declined"], [])
+        self.assertEqual(self.call("POST", f"{path}/restore", {})[0], 409)
+
+    def test_a_date_change_moves_the_milestone_and_only_the_lead_decides_it(self):
+        self.orbit["milestones"]["m3"] = {"id": "m3", "name": "M3 Booking", "target_at": "2026-12-18T12:00:00.000Z",
+                                          "version": 4, "task_count": 10, "completed_count": 2}
+        self.httpd.extractor = lambda segments: json.dumps({"date_changes": [
+            {"target": "M3 Booking", "date_words": "December 30", "quote": "update the privacy page before December 30",
+             "speaker": "Marco", "time": 34}]})
+        self.name(self.upload())
+        item = self.proposal("M3")
+        self.assertEqual((item["was"], item["due"][5:], item["open_tasks"]), ("2026-12-18", "12-30", 8))
+        self.assertEqual(self.call("POST", f"/proposals/{item['id']}/accept", {}, "daniel")[0], 403)
+        self.assertEqual(self.call("POST", f"/proposals/{item['id']}/accept", {})[0], 200)
+        self.assertEqual(self.orbit["milestones"]["m3"]["target_at"][5:10], "12-30")
+        self.assertEqual(self.call("POST", f"/proposals/{item['id']}/undo", {})[0], 200)
+        self.assertEqual(self.orbit["milestones"]["m3"]["target_at"], "2026-12-18T12:00:00.000Z")
+
+    def test_a_moved_line_moves_its_task(self):
+        note_id = self.upload()
+        self.call("PUT", f"/notes/{note_id}/lines/0", {"speaker": "Speaker 2"})
+        self.name(note_id)
+        self.assertEqual(self.proposal("Send the revised", tab="applied")["owner"]["person_id"], "daniel")
+
+    def test_a_private_1_to_1_hides_its_words_from_the_person_it_lands_on(self):
+        self.name(self.upload(type="one_to_one", second_person="daniel"))
+        self.assertEqual(self.lists("lukas").get("waiting"), None)  # guests have no inbox here
+        seen = self.lists("priya")["applied"]
+        self.assertEqual([(i["quote"], i["note"], i["private"]) for i in seen], [(None, None, "From a private 1:1")])
+        self.assertEqual(self.call("GET", f"/proposals/{seen[0]['id']}", who="priya")[1]["lines"], [])
+
+    def test_ai_off_in_the_project_makes_no_proposals(self):
+        self.lists()  # opens the database
+        self.sql("INSERT INTO project_rules (workspace_id, project_id, ai) VALUES ('w1', 'p1', 'off')")
+        self.name(self.upload())
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM proposals"), [(0,)])
+
+
+if __name__ == "__main__":
+    unittest.main()
