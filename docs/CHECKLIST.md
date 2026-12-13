@@ -27,16 +27,16 @@ Tick an item only after you have seen it pass. Details are in `PLAN.md`, and IDs
 
 ## S0 base
 
-- [ ] Orbit server builds
-- [ ] Root account and workspace exist
-- [ ] Sample project is created through the API
-- [ ] `task.updated` webhook arrives
-- [ ] A script identifies the signed-in member
-- [ ] 2-person page limit and API mention are answered
+- [x] Orbit server builds
+- [x] Root account and workspace exist
+- [x] Sample project is created through the API
+- [x] `task.updated` webhook arrives
+- [x] A script identifies the signed-in member
+- [x] 2-person page limit and API mention are answered
 - [ ] Guest-visible API calls are listed
-- [ ] Changed token and new route show in the built server
-- [ ] Build time, memory and page load are recorded
-- [ ] `docs\spike\base.md` is written and the base passes or fails
+- [x] Changed token and new route show in the built server
+- [x] Build time, memory and page load are recorded
+- [x] `docs\spike\base.md` is written and the base passes or fails
 
 ## S1 speech
 

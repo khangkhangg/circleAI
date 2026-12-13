@@ -1,0 +1,25 @@
+diff --git a/apps/web/src/app/App.tsx b/apps/web/src/app/App.tsx
+index cd7c2f0..dde5b0b 100644
+--- a/apps/web/src/app/App.tsx
++++ b/apps/web/src/app/App.tsx
+@@ -129,6 +129,7 @@ export default function App() {
+             <Route element={<AppShell />}>
+               <Route element={<GuestWorkspaceGate />}>
+                 <Route index element={<HomePage />} />
++                <Route path="circleai-s0" element={<p>CircleAI S0 route</p>} />
+                 <Route path="tasks" element={<TasksPage />} />
+                 <Route path="tasks/projects/:projectId/settings/:section?" element={<ProjectSettingsPage />} />
+                 <Route path="tasks/projects/:projectId/pulls" element={<PullListPage />} />
+diff --git a/apps/web/src/index.css b/apps/web/src/index.css
+index c369568..ff1e484 100644
+--- a/apps/web/src/index.css
++++ b/apps/web/src/index.css
+@@ -88,7 +88,7 @@
+     --card-foreground: oklch(0.145 0 0);
+     --popover: oklch(1 0 0);
+     --popover-foreground: oklch(0.145 0 0);
+-    --primary: oklch(0.659 0.216 358.989);
++    --primary: oklch(0.52 0.19 255);
+     --primary-foreground: oklch(1 0 0);
+     --secondary: oklch(0.967 0.001 286.375);
+     --secondary-foreground: oklch(0.21 0.006 285.885);
