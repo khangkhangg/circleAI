@@ -7,3 +7,7 @@
 __pycache__/
 /spike/out/
 /backups/
+node_modules/
+base/target/
+base/apps/web/dist/
+*.sqlite

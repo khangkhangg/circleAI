@@ -1,0 +1,71 @@
+services:
+  orbit:
+    build:
+      context: ..
+    image: ${ORBIT_IMAGE:-orbit:local}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp:size=64m,mode=1777]
+    stop_grace_period: 40s
+    environment:
+      ORBIT_ENV: production
+      ORBIT_PUBLIC_ORIGIN: https://${ORBIT_DOMAIN:?Set ORBIT_DOMAIN in deploy/.env}
+      # Caddy, and loopback for the image healthcheck.
+      ORBIT_TRUSTED_PROXIES: 127.0.0.1/32,172.30.0.2/32
+      ORBIT_APP_KEY: ${ORBIT_APP_KEY:?Set ORBIT_APP_KEY in deploy/.env}
+      # Mail (see docs/operations.md#mail). Uncomment these lines and the mail port. Get the certificate in
+      # Admin → Mail, or set the certificate files and their volume.
+      # ORBIT_MAIL_ENABLED: 'true'
+      # ORBIT_MAIL_HOSTNAME: mx.example.com           # optional: else set it in Admin → Mail
+      # ORBIT_MAIL_MODE: relay                        # or direct
+      # ORBIT_MAIL_RELAY_CIDRS: 203.0.113.10/32       # relay mode: the relay's addresses
+      # ORBIT_MAIL_RELAY_AUTHSERV_ID: mx.relay.example # relay mode: its Authentication-Results ID
+      # ORBIT_MAIL_TLS_CERT: /etc/orbit/mail-tls/fullchain.pem # optional: files win over Admin → Mail
+      # ORBIT_MAIL_TLS_KEY: /etc/orbit/mail-tls/privkey.pem
+    # The container runs without capabilities, so the listener uses port 2525 and the host maps port 25 to it.
+    # Orbit must see the client IP. Docker keeps it for IPv4, but IPv6 clients go through docker-proxy and
+    # look like the Docker gateway, so relay mode and SPF fail for them. If the mail hostname has an AAAA
+    # record, turn on IPv6 on the backend network (enable_ipv6: true and an IPv6 subnet; recreate the
+    # network). Do not set "userland-proxy": false: it breaks IPv6 for every container on the host.
+    # ports: ['25:2525']
+    volumes:
+      - orbit-data:/var/lib/orbit
+      - orbit-backups:/var/backups/orbit
+      # - ./mail-tls:/etc/orbit/mail-tls:ro             # mail certificate, readable by UID 65532
+    networks: [backend]
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      ORBIT_DOMAIN: ${ORBIT_DOMAIN:?Set ORBIT_DOMAIN in deploy/.env}
+      # Mail: the mail host name (also when you set it in Admin → Mail). Caddy then sends the HTTP check of the mail certificate from
+      # Admin → Mail (http://<ORBIT_MAIL_HOSTNAME>/.well-known/acme-challenge/) to Orbit. Port 80 must be open.
+      # ORBIT_MAIL_HOSTNAME: mx.example.com
+    # Port 80: Caddy's own certificates, and the HTTP check of the mail certificate.
+    ports: ['80:80', '443:443']
+    # The admin API answers on localhost:2019 once Caddy has loaded its configuration.
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:2019/config/']
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      backend:
+        ipv4_address: 172.30.0.2
+networks:
+  backend:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+volumes:
+  orbit-data:
+  orbit-backups:
+  caddy-data:
+  caddy-config:

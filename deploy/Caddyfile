@@ -1,0 +1,5 @@
+# One address for the base app and the CircleAI service
+{$CIRCLEAI_HOST:localhost} {
+	reverse_proxy /ai/* 127.0.0.1:8787
+	reverse_proxy 127.0.0.1:8080
+}

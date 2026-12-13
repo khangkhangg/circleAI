@@ -5,15 +5,15 @@ Tick an item only after you have seen it pass. Details are in `PLAN.md`, and IDs
 ## Decisions
 
 - [ ] K1 version 1 units (owner)
-- [ ] K2 Orbit or Paca (lead proposes, owner signs)
+- [x] K2 Orbit or Paca (lead proposes, owner signs)
 - [ ] K3 where builds run (owner)
 - [ ] K4 approve Python packages, models and a Hugging Face account (owner)
 - [ ] K5 audio on a rented GPU, yes or no (owner)
 - [ ] K6 first language, Vietnamese or English (owner)
 - [ ] K7 service language (lead)
 - [ ] K8 service database (lead)
-- [ ] K9 where guest limits are enforced (lead proposes, owner signs)
-- [ ] K10 where meeting notes live (lead)
+- [x] K9 where guest limits are enforced (lead proposes, owner signs)
+- [x] K10 where meeting notes live (lead)
 - [ ] K11 speech model (lead, after S1)
 - [ ] K12 language model (lead, after S2)
 - [ ] K13 product name, logo and code licence (owner)

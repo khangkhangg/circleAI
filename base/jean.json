@@ -1,0 +1,7 @@
+{
+  "scripts": {
+    "setup": "just setup",
+    "teardown": "./scripts/dev teardown",
+    "run": "./scripts/dev run"
+  }
+}

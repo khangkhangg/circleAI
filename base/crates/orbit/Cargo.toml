@@ -1,0 +1,10 @@
+[package]
+name = "orbit-domain"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+orbit-platform = { path = "../platform" }
+serde = { version = "1", features = ["derive"] }
+utoipa = "5"

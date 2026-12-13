@@ -1,0 +1,20 @@
+references/
+shadow/
+.DS_Store
+**/.DS_Store
+target/
+/data/
+.dev-instances/
+backups/
+.env.local
+todo.md
+
+# Local production domain/image selection
+deploy/.env
+deploy/compose.override.yaml
+
+node_modules
+
+# Release videos: keep only video.json and contact-sheet.jpg
+marketing/releases/*/build/
+marketing/releases/*/*.mp4

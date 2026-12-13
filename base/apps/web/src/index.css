@@ -1,0 +1,805 @@
+@import 'tailwindcss';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/noto-sans";
+/* KaTeX draws a Math code block. The rules stay in this file so production CSP (style-src 'self') keeps them. */
+@import "katex/dist/katex.min.css";
+/* Account settings → Appearance → Font. Browsers download a face only when text uses it. */
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/literata";
+
+/* BlockNote's shadcn menus use Tailwind classes from its compiled bundle; scan it so they get generated. */
+@source "../node_modules/@blocknote/shadcn";
+/* File players live in packages/editor (text, PDF, audio, video). */
+@source "../../../packages/editor/src";
+
+/* `.light` inside `.dark` (the custom theme on a light sidebar) switches the dark styles off again */
+@custom-variant dark (&:is(.dark *):not(:where(.light *)));
+
+/* Account settings → Appearance (lib/theme.tsx): Style → Flat, and Navigation style → Floating */
+@custom-variant flat (&:where([data-flat] *));
+@custom-variant floating (&:where([data-floating] *));
+
+/* hover-only affordances (e.g. relation × buttons): real hover and a fine pointer; touch keeps them visible */
+@custom-variant hover-fine {
+  @media (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+
+/* Tailwind's palette, type scale, radii and shadows are off: every value below is a token */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --breakpoint-panel: 900px;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 26px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 28px;
+  --text-2xl--line-height: 36px;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 36px;
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 10px;
+  --radius-2xl: 10px;
+  --radius-3xl: 10px;
+  --radius-4xl: 10px;
+}
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: var(--font-ui);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-edge: var(--sidebar-edge);
+    --color-sidebar-wash: var(--sidebar-wash);
+    --color-sidebar-nav: var(--sidebar-nav);
+    --color-sidebar-nav-active: var(--sidebar-nav-active);
+    --color-sidebar-nav-muted: var(--sidebar-nav-muted);
+    --color-sidebar-tint: var(--sidebar-tint);
+    --color-sidebar-tint-foreground: var(--sidebar-tint-foreground);
+    --color-sidebar-popover: var(--sidebar-popover);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--hover);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+}
+
+:root {
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--sunken);
+  --secondary-foreground: var(--text);
+  --muted: var(--sunken);
+  --muted-foreground: var(--text-2);
+  --accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --input: var(--border-strong);
+  --ring: var(--accent);
+  --sidebar: var(--sunken);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--on-accent);
+  --sidebar-accent: var(--hover);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--accent);
+  --sidebar-edge: var(--border);
+  --sidebar-nav: var(--text-2);
+  --sidebar-nav-active: var(--text);
+  --sidebar-nav-muted: var(--text-2);
+  --sidebar-tint: var(--accent);
+  --sidebar-tint-foreground: var(--accent);
+  --sidebar-popover: var(--surface);
+  --chart-1: var(--accent);
+  --chart-2: var(--ok);
+  --chart-3: var(--warn);
+  --chart-4: var(--danger);
+  --chart-5: var(--text-2);
+  --sidebar-wash: transparent;
+  --radius: 6px;
+  --font-ui: 'Inter Variable', 'Inter', system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50 [scrollbar-width:thin] [scrollbar-color:color-mix(in_oklch,var(--foreground)_18%,transparent)_transparent];
+  }
+
+  *::-webkit-scrollbar {
+    @apply size-2;
+  }
+  *::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    @apply rounded-full border-2 border-solid border-transparent bg-foreground/18 bg-clip-padding;
+  }
+
+  html {
+    @apply bg-background font-sans;
+  }
+  html.dark {
+    @apply scheme-dark;
+  }
+  html,
+  body,
+  #root {
+    @apply h-[var(--app-height,100svh)] max-h-[var(--app-height,100svh)];
+  }
+  /* Installed apps: 100vh fills the window. svh/dvh stay one status bar short. */
+  @media (display-mode: standalone) {
+    html,
+    body,
+    #root {
+      height: var(--app-height, 100vh);
+      max-height: var(--app-height, 100vh);
+    }
+  }
+  body {
+    @apply overflow-hidden bg-background text-base text-foreground antialiased [text-rendering:optimizeLegibility];
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-semibold text-foreground;
+  }
+  h1 {
+    @apply text-[1.5rem] leading-7 tracking-[-0.025em];
+  }
+  h2 {
+    @apply text-[1.125rem];
+  }
+  h3 {
+    @apply text-[0.9375rem];
+  }
+
+  /* bare <button>s (shadcn Button sets its own): keep the old reset */
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  ::selection {
+    @apply bg-primary/30;
+  }
+
+  /* Keep inputs at 16px below the md breakpoint. This stops iOS zoom on focus.
+     A field with data-keep-font-size keeps its own text size. */
+  input:not([data-keep-font-size]),
+  textarea:not([data-keep-font-size]),
+  select:not([data-keep-font-size]) {
+    @apply max-md:text-[16px]!;
+  }
+
+  /* no Tailwind utility sets animation-duration/iteration-count on everything */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * Motion curves. `ease-out` / `ease-in-out` replace Tailwind's weak defaults app-wide (tw-animate reads them too);
+ * `ease-drawer` is the iOS-like sheet curve. Enter/exit: ease-out. On-screen movement: ease-in-out.
+ */
+@theme {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* relation banner / newly added relation row: 180ms fade and a 4px drop on the strong ease-out */
+@theme {
+  --animate-relation-enter: relation-enter 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
+
+  @keyframes relation-enter {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}
+
+/* new filter chip: 150ms fade + scale(0.97 → 1) on the strong ease-out; removal is instant */
+@theme {
+  --animate-filter-chip-enter: filter-chip-enter 150ms cubic-bezier(0.23, 1, 0.32, 1) both;
+
+  @keyframes filter-chip-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+}
+
+/* unsaved view changes: 180ms fade and a 4px rise on the strong ease-out */
+@theme {
+  --animate-view-bar-enter: view-bar-enter 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
+
+  @keyframes view-bar-enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+
+/*
+ * Floating mail composer (§9.1 U2): opens in 200 ms on the strong ease-out, scale 0.98 → 1 and opacity, from the
+ * bottom right (its corner of the screen). `backwards`: no transform stays on it after the open (a transform would
+ * make it the containing block of fixed overlays). Reduced motion keeps only the fade (the global rule shortens it).
+ */
+@theme {
+  --animate-composer-window-enter: composer-window-enter 200ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  --animate-composer-window-fade: composer-window-fade 200ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+
+  @keyframes composer-window-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+
+  @keyframes composer-window-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* "Message sent" toast: the bar runs out, linearly, when the message goes (its duration is set inline) */
+@theme {
+  --animate-undo-countdown: undo-countdown linear forwards;
+
+  @keyframes undo-countdown {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/*
+ * Page print / "Save as PDF" (Docs page menu → Export → PDF, mail message menu → Print; `printPage` in lib/print.ts).
+ * While <html> has [data-print-doc] only the open page's content ([data-print-root] in DocEditor) prints: the app
+ * sidebar, docs tree, page header, menus and toasts are hidden; the content is full width, light-themed whatever the
+ * app theme, with images fitted to the page. A static stylesheet on purpose: the production CSP blocks injected
+ * <style> tags.
+ */
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  /* `.dark` also sits on BlockNote's containers, which would bring the dark values back locally. */
+  html[data-print-doc],
+  html[data-print-doc] .dark {
+    color-scheme: light;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.659 0.216 358.989);
+    --secondary: oklch(0.967 0.001 286.375);
+    --secondary-foreground: oklch(0.21 0.006 285.885);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+  }
+
+  html[data-print-doc],
+  html[data-print-doc] body,
+  html[data-print-doc] #root {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: var(--foreground) !important;
+  }
+
+  /* Everything that neither contains nor sits inside the page content goes. */
+  html[data-print-doc] body :not(:has([data-print-root])):not([data-print-root]):not([data-print-root] *) {
+    display: none !important;
+  }
+
+  /* The content's ancestors (app shell, docs layout, page section) become plain blocks that flow over pages. */
+  html[data-print-doc] body :has([data-print-root]) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  html[data-print-doc] [data-print-root] {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  html[data-print-doc] [data-print-root] [data-print-hide],
+  html[data-print-doc] [data-print-root] .bn-side-menu,
+  html[data-print-doc] [data-print-root] .collaboration-cursor__caret,
+  html[data-print-doc] [data-print-root] .collaboration-cursor__label,
+  html[data-print-doc] [data-print-root] .bn-collaboration-cursor__base {
+    display: none !important;
+  }
+
+  /* Full width: drop the reading-width column and the editor's side-menu gutter. */
+  html[data-print-doc] [data-print-root] .mx-auto {
+    max-width: none !important;
+    padding-inline: 0 !important;
+  }
+  html[data-print-doc] [data-print-root] [data-slot='page-editor'] {
+    margin-inline: 0 !important;
+  }
+  html[data-print-doc] [data-print-root] [data-slot='page-editor'] .bn-editor {
+    padding-inline: 0 !important;
+  }
+
+  /* BlockNote's light highlight colors, also when the editor runs in dark mode; callouts at full tint. */
+  html[data-print-doc] .bn-root[data-color-scheme] {
+    --bn-colors-editor-text: var(--foreground);
+    --bn-colors-highlights-gray-text: #9b9a97;
+    --bn-colors-highlights-gray-background: #ebeced;
+    --bn-colors-highlights-brown-text: #64473a;
+    --bn-colors-highlights-brown-background: #e9e5e3;
+    --bn-colors-highlights-red-text: #e03e3e;
+    --bn-colors-highlights-red-background: #fbe4e4;
+    --bn-colors-highlights-orange-text: #d9730d;
+    --bn-colors-highlights-orange-background: #f6e9d9;
+    --bn-colors-highlights-yellow-text: #dfab01;
+    --bn-colors-highlights-yellow-background: #fbf3db;
+    --bn-colors-highlights-green-text: #4d6461;
+    --bn-colors-highlights-green-background: #ddedea;
+    --bn-colors-highlights-blue-text: #0b6e99;
+    --bn-colors-highlights-blue-background: #ddebf1;
+    --bn-colors-highlights-purple-text: #6940a5;
+    --bn-colors-highlights-purple-background: #eae4f2;
+    --bn-colors-highlights-pink-text: #ad1a72;
+    --bn-colors-highlights-pink-background: #f4dfeb;
+  }
+  html[data-print-doc] [data-print-root] [data-slot='page-editor'] .bn-block {
+    --callout-strength: 100% !important;
+  }
+  html[data-print-doc] [data-print-root] {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Images fit the page; blocks that read badly when cut stay together; headings stay with what follows. */
+  html[data-print-doc] [data-print-root] img,
+  html[data-print-doc] [data-print-root] .bn-visual-media-wrapper {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  html[data-print-doc] [data-print-root] :is(img, pre, tr, blockquote, .bn-file-block-content-wrapper) {
+    break-inside: avoid;
+  }
+  html[data-print-doc] [data-print-root] :is(h1, h2, h3, h4, h5, h6, [data-content-type='heading']) {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+}
+
+/*
+ * The page title keeps its size in print: print widths fall under the small-screen input rules, which are
+ * `!important` inside cascade layers (base, utilities) and so beat any unlayered `!important`. An important rule in
+ * the base layer with a more specific selector wins over both.
+ */
+@layer base {
+  @media print {
+    html[data-print-doc] [data-print-root] input[aria-label='Page title'] {
+      font-size: 30px !important;
+      line-height: 1.25 !important;
+    }
+  }
+}
+
+/*
+ * Doc headings. BlockNote's defaults are 3em / 2em / 1.3em (48px / 32px / 21px on the 16px editor).
+ * Notion's page headings are about 30px / 24px / 20px, so h1 and h2 come down to that scale and h3 moves a little.
+ * h4 stays at 1em (16px): it is already the same size as the text. --prev-level is the size BlockNote
+ * animates from when a heading level changes. The page-editor slot outranks BlockNote's stylesheet.
+ */
+[data-slot='page-editor'] [data-content-type='heading'] {
+  --level: 1.875em;
+}
+[data-slot='page-editor'] [data-content-type='heading'][data-level='2'] {
+  --level: 1.5em;
+}
+[data-slot='page-editor'] [data-content-type='heading'][data-level='3'] {
+  --level: 1.25em;
+}
+[data-slot='page-editor'] [data-prev-level='1'] {
+  --prev-level: 1.875em;
+}
+[data-slot='page-editor'] [data-prev-level='2'] {
+  --prev-level: 1.5em;
+}
+[data-slot='page-editor'] [data-prev-level='3'] {
+  --prev-level: 1.25em;
+}
+
+/*
+ * Images keep their real size, and shrink only when they are wider than the column.
+ * BlockNote sets `width: 100%` on the picture, so a 1px image becomes a column-wide square.
+ * A width the user set is `previewWidth` (`width: Npx` on the wrapper); that picture still fills its box.
+ * The page-editor slot outranks BlockNote's stylesheet, which loads later.
+ */
+[data-slot='page-editor'] [data-content-type='image'] .bn-file-block-content-wrapper {
+  max-width: 100%;
+}
+[data-slot='page-editor'] [data-content-type='image'] .bn-visual-media {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+[data-slot='page-editor'] [data-content-type='image'] .bn-file-block-content-wrapper[style*='px'] .bn-visual-media {
+  width: 100%;
+}
+
+/*
+ * Co-editing. Carets (collab/cursor.ts): BlockNote's flag, made a little larger and rounder; it shows while the person
+ * types or moves and on hover. Block markers (collab/blockPresence.ts): initials in the right margin of the block each
+ * other person is in, in their cursor color. The page scroller pads the text column by only 24px, so the marker hangs
+ * from that edge and a "+n" pill grows left. The page-editor slot outranks BlockNote's stylesheet, which loads later.
+ */
+[data-slot='page-editor'] .bn-editor .bn-collaboration-cursor__base[data-active] .bn-collaboration-cursor__label {
+  top: -1.3rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px 4px 4px 0;
+  font-size: 11px;
+  line-height: 1rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
+}
+
+[data-slot='page-editor'] .bn-editor .bn-block-outer[data-collab-presence] {
+  position: relative;
+}
+
+[data-slot='page-editor'] .bn-editor .bn-block-outer[data-collab-presence]::after {
+  content: attr(data-collab-presence);
+  position: absolute;
+  top: 5px;
+  right: -22px;
+  display: flex;
+  min-width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--collab-color);
+  color: var(--collab-ink);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='page-editor'] .bn-editor .bn-block-outer[data-collab-presence]::after {
+    animation: collab-presence-enter 150ms var(--ease-out);
+  }
+}
+
+@keyframes collab-presence-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@media print {
+  html[data-print-doc] [data-print-root] .bn-block-outer[data-collab-presence]::after {
+    display: none !important;
+  }
+}
+
+/*
+ * Tiptap's base ProseMirror stylesheet, copied verbatim from @tiptap/core 3.31.3 (`style` in dist/index.js, used by
+ * createStyleTag). PageEditor sets `_tiptapOptions.injectCSS: false` because the production CSP (`style-src 'self'`)
+ * blocks the <style> tag Tiptap would inject. Re-check this block when upgrading @tiptap/core.
+ */
+.ProseMirror {
+  position: relative;
+}
+
+.ProseMirror {
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  -webkit-font-variant-ligatures: none;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0; /* the above doesn't seem to work in Edge */
+}
+
+.ProseMirror [contenteditable="false"] {
+  white-space: normal;
+}
+
+.ProseMirror [contenteditable="false"] [contenteditable="true"] {
+  white-space: pre-wrap;
+}
+
+.ProseMirror pre {
+  white-space: pre-wrap;
+}
+
+img.ProseMirror-separator {
+  display: inline !important;
+  border: none !important;
+  margin: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.ProseMirror-gapcursor {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  margin: 0;
+}
+
+.ProseMirror-gapcursor:after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+  border-top: 1px solid black;
+  animation: ProseMirror-cursor-blink 1.1s steps(2, start) infinite;
+}
+
+@keyframes ProseMirror-cursor-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+.ProseMirror-hideselection *::-moz-selection {
+  background: transparent;
+}
+
+.ProseMirror-hideselection * {
+  caret-color: transparent;
+}
+
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
+/* BlockNote pins its touch formatting toolbar (portaled to <body>) above the on-screen keyboard, which is where iOS
+   scrolls the field being typed in, so the toolbar covers it. Pin it to the top of the visual viewport instead, over
+   the page header. Same `--bn-vv-*` variables BlockNote publishes; `html` outranks its unlayered rule. */
+html .bn-mobile-formatting-toolbar {
+  transform: translate(var(--bn-vv-left, 0px), var(--bn-vv-top, 0px)) scale(calc(1 / var(--bn-vv-scale, 1)));
+  transform-origin: left top;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: 0;
+}
+
+/* Blocks with their own UI (`data-editor-isolated`, the database block) render app components inside the editor.
+   BlockNote's unlayered `.bn-shadcn svg:not([class*=size-]) { width: revert }` and `.bn-shadcn .bn-editor a` outrank
+   the components' Tailwind sizes and colors there, so icons grow to their 24px attribute. `revert-layer` in this
+   unlayered rule drops every unlayered value, so the components' utilities apply as they do outside the editor. */
+.bn-shadcn [data-editor-isolated] svg:not([class*='size-']) {
+  width: revert-layer;
+  height: revert-layer;
+}
+.bn-shadcn .bn-editor [data-editor-isolated] a {
+  color: revert-layer;
+  text-decoration: revert-layer;
+}
+/* `.bn-default-styles :is(p, h1…h6, li) { font-size: inherit; margin: 0; padding: 0 }` would also strip the padding of
+   a list line or a form question card and the size of a form or calendar heading. */
+.bn-default-styles [data-editor-isolated] :is(p, h1, h2, h3, h4, h5, h6, li) {
+  font-size: revert-layer;
+  margin: revert-layer;
+  padding: revert-layer;
+}
+
+/* CircleAI tokens */
+/* design-debate/design/DESIGN-SYSTEM.md, light theme only in version 1 */
+:root {
+  --bg: #FCFCFA;
+  --surface: #FFFFFF;
+  --sunken: #F5F5F2;
+  --hover: #EEEEEA;
+  --selected: #EAF0FD;
+  --text: #1B1B18;
+  --text-2: #5C5C56;
+  --text-off: #8E8E88;
+  --border: #E4E4DF;
+  --border-strong: #85857F;
+  --accent: #2F56C8;
+  --accent-hover: #2748A8;
+  --on-accent: #FFFFFF;
+  --ok: #1E7445;
+  --ok-tint: #E6F3EB;
+  --warn: #8A5300;
+  --warn-tint: #FBF0DC;
+  --danger: #B42318;
+  --danger-tint: #FCEBE9;
+  --control-h: 32px;
+  --control-edge: var(--border-strong);
+  --row-h: 40px;
+  --icon: 16px;
+  --panel-w: 440px;
+}
+
+/* touch screens, and the iPad widths that the boards draw with 44 px controls */
+@media (any-pointer: coarse), (max-width: 1199px) {
+  :root { --control-h: 44px; --control-edge: var(--border); --row-h: 48px; --icon: 20px; --panel-w: 400px; }
+}
+
+@custom-variant touch {
+  @media (any-pointer: coarse), (max-width: 1199px) { @slot; }
+}
+
+@theme inline {
+  --color-white: var(--surface);
+  --color-black: var(--text);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-disabled: var(--text-off);
+  --color-control-edge: var(--control-edge);
+  --color-primary-hover: var(--accent-hover);
+  --color-ok: var(--ok);
+  --color-ok-tint: var(--ok-tint);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-danger-tint: var(--danger-tint);
+  --color-amber-200: var(--warn-tint);
+  --color-amber-300: var(--warn);
+  --color-amber-400: var(--warn);
+  --color-amber-500: var(--warn);
+  --color-amber-600: var(--warn);
+  --color-amber-700: var(--warn);
+  --color-amber-900: var(--warn);
+  --color-blue-300: var(--accent);
+  --color-blue-500: var(--accent);
+  --color-blue-700: var(--accent);
+  --color-emerald-400: var(--ok);
+  --color-emerald-500: var(--ok);
+  --color-emerald-600: var(--ok);
+  --color-emerald-700: var(--ok);
+  --color-green-300: var(--ok);
+  --color-green-500: var(--ok);
+  --color-green-700: var(--ok);
+  --color-neutral-100: var(--hover);
+  --color-neutral-200: var(--border);
+  --color-neutral-300: var(--border);
+  --color-neutral-400: var(--border-strong);
+  --color-neutral-50: var(--sunken);
+  --color-neutral-500: var(--text-2);
+  --color-neutral-700: var(--text);
+  --color-orange-300: var(--warn);
+  --color-orange-500: var(--warn);
+  --color-orange-700: var(--warn);
+  --color-pink-300: var(--danger);
+  --color-pink-500: var(--danger);
+  --color-pink-700: var(--danger);
+  --color-purple-300: var(--accent);
+  --color-purple-400: var(--accent);
+  --color-purple-500: var(--accent);
+  --color-purple-600: var(--accent);
+  --color-purple-700: var(--accent);
+  --color-red-300: var(--danger);
+  --color-red-400: var(--danger);
+  --color-red-500: var(--danger);
+  --color-red-600: var(--danger);
+  --color-red-700: var(--danger);
+  --color-sky-400: var(--accent);
+  --color-sky-600: var(--accent);
+  --color-violet-400: var(--accent);
+  --color-violet-500: var(--accent);
+  --color-violet-700: var(--accent);
+  --color-yellow-200: var(--warn-tint);
+  --color-yellow-500: var(--warn);
+  --color-yellow-800: var(--warn);
+  --spacing-control: var(--control-h);
+  --spacing-row: var(--row-h);
+  --spacing-icon: var(--icon);
+  --spacing-sidebar: 260px;
+  --spacing-rail: 64px;
+  --spacing-header: 56px;
+  --spacing-panel: var(--panel-w);
+  --spacing-safe: env(safe-area-inset-bottom, 0px);
+  --spacing-safe-top: env(safe-area-inset-top, 0px);
+  --spacing-safe-left: env(safe-area-inset-left, 0px);
+  --spacing-safe-right: env(safe-area-inset-right, 0px);
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px rgb(27 27 24 / 12%);
+  --shadow-lg: 0 8px 24px rgb(27 27 24 / 12%);
+  --shadow-xl: 0 8px 24px rgb(27 27 24 / 12%);
+  --shadow-2xl: 0 8px 24px rgb(27 27 24 / 12%);
+  --shadow-float: 0 8px 24px rgb(27 27 24 / 12%);
+  --shadow-focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --shadow-bar: inset 2px 0 0 var(--accent);
+  --shadow-guest: 0 0 0 1px var(--border-strong);
+}

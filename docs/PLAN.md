@@ -52,6 +52,8 @@ The Apache licence does not give the right to use Orbit's name or logo (`LICENSE
 
 ## 2. Open decisions
 
+**Decided by the owner, 2026-12-13:** K2 Orbit is the base (S0 passed). K9 guests get no Orbit account. K10 meeting notes live in the CircleAI service, and the service sends its own notifications. The built screens must match the canvas boards: nothing is shipped that the boards do not show.
+
 The owner is you. The lead is whoever runs the implementation.
 
 | ID | Decision | Who | Needed before | Recommendation |

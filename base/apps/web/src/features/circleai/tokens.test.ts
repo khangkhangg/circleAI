@@ -1,0 +1,40 @@
+import { describe, expect, test } from 'bun:test'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const src = join(import.meta.dir, '../..')
+const css = readFileSync(join(src, 'index.css'), 'utf8')
+const root = css.slice(css.indexOf('/* CircleAI tokens */'))
+const hex = (name: string) => root.match(new RegExp(`--${name}: (#[0-9A-F]{6})`))![1]
+
+function luminance(colour: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a: string, b: string) {
+  const [low, high] = [luminance(a), luminance(b)].sort()
+  return (high + 0.05) / (low + 0.05)
+}
+
+describe('design tokens', () => {
+  test('text pairs reach 4.5 to 1', () => {
+    const grounds = ['bg', 'sunken', 'hover', 'selected', 'surface']
+    const pairs = ['text', 'text-2', 'accent'].flatMap((ink) => grounds.map((ground) => [ink, ground]))
+    pairs.push(['ok', 'ok-tint'], ['warn', 'warn-tint'], ['danger', 'danger-tint'], ['on-accent', 'accent'], ['on-accent', 'accent-hover'], ['on-accent', 'danger'])
+    for (const [ink, ground] of pairs) expect(contrast(hex(ink), hex(ground)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+  })
+
+  test('controls are 44 px on touch', () => {
+    expect(root.slice(root.indexOf('@media (any-pointer: coarse)'))).toContain('--control-h: 44px')
+  })
+
+  // shortcut: checks CircleAI code and the restyled parts only, widen it as CircleAI screens are replaced
+  test('CircleAI components use tokens, with no arbitrary value or hex colour', () => {
+    const files = readdirSync(join(src, 'features/circleai'), { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
+      .map((file) => join(src, 'features/circleai', file))
+    files.push(...['button', 'input', 'textarea', 'checkbox', 'switch'].map((name) => join(src, 'components/ui', `${name}.tsx`)))
+    for (const file of files) expect(readFileSync(file, 'utf8').match(/[a-z]-\[[^\]]+\](?![:/])|#[0-9a-fA-F]{6}\b/g), file).toBeNull()
+  })
+})

@@ -1,0 +1,52 @@
+import { describe, expect, test } from 'bun:test'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { Sidebar } from './Sidebar'
+import { Header } from './Header'
+import { PhoneBar } from './PhoneBar'
+import { ShellFrame } from './ShellFrame'
+import { projectLinks, type Role } from './model'
+
+function shell(role: Role) {
+  render(
+    <MemoryRouter>
+      <Sidebar role={role} workspace="Harbor & Finch" user="Maya Okafor" projects={[{ id: 'p', name: 'Portal', docs: [] }]} activeProject="p" />
+      <Header label="Portal" links={projectLinks(role, 'p')} />
+    </MemoryRouter>,
+  )
+  return screen.queryAllByRole('link').map((link) => link.textContent)
+}
+
+describe('shell links per role', () => {
+  test('member', () => {
+    const links = shell('member')
+    for (const name of ['Inbox', 'My tasks', 'Home', 'Work', 'Roadmap', 'Notes', 'Decisions', 'Context', 'Activity', 'Settings']) expect(links).toContain(name)
+    expect(links).not.toContain('Invite people')
+    expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()
+  })
+  test('owner and admin can invite', () => {
+    expect(shell('admin')).toContain('Invite people')
+  })
+  test('guest gets Home and Tasks, and no Record or Settings', () => {
+    const links = shell('guest')
+    expect(links).toContain('Home')
+    expect(links).toContain('Tasks')
+    for (const name of ['Work', 'Notes', 'Activity', 'Settings']) expect(links).not.toContain(name)
+    expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
+    expect(screen.queryByText('New project')).toBeNull()
+  })
+})
+
+test('a guest gets no Record button on a phone', () => {
+  render(<MemoryRouter><PhoneBar role="guest" /></MemoryRouter>)
+  expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
+})
+
+test('Escape on the rail button closes the sidebar overlay', () => {
+  render(<MemoryRouter><ShellFrame panelOpen sidebar={{ role: 'owner', workspace: 'W', user: 'Maya Okafor', projects: [] }} /></MemoryRouter>)
+  const projects = screen.getByRole('button', { name: 'Projects' })
+  fireEvent.click(projects)
+  expect(screen.getByRole('button', { name: 'Close sidebar' })).toBeTruthy()
+  fireEvent.keyDown(projects, { key: 'Escape' })
+  expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull()
+})
