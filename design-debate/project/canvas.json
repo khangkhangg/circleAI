@@ -1,0 +1,3459 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T06:15:00+07:00"
+ },
+ "title": "CircleAI design review",
+ "launch": {
+  "view": "canvas",
+  "page": "overview"
+ },
+ "pages": [
+  {
+   "id": "overview",
+   "name": "Overview"
+  },
+  {
+   "id": "people",
+   "name": "Personas and journeys"
+  },
+  {
+   "id": "flows",
+   "name": "User flows"
+  },
+  {
+   "id": "screens",
+   "name": "Screens vs Orbit and Paca"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 817,
+   "title": "Overview",
+   "page": "overview"
+  },
+  "People-persona-maya.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 720,
+   "h": 1547,
+   "title": "Persona: Maya, project lead",
+   "page": "people"
+  },
+  "People-persona-priya.dc.html": {
+   "x": 800,
+   "y": 0,
+   "w": 720,
+   "h": 1388,
+   "title": "Persona: Priya, maker",
+   "page": "people"
+  },
+  "People-persona-hana.dc.html": {
+   "x": 1600,
+   "y": 0,
+   "w": 720,
+   "h": 1816,
+   "title": "Persona: Hana, owner and admin",
+   "page": "people"
+  },
+  "People-persona-lukas.dc.html": {
+   "x": 2400,
+   "y": 0,
+   "w": 720,
+   "h": 1262,
+   "title": "Persona: Lukas, client guest",
+   "page": "people"
+  },
+  "People-roles.dc.html": {
+   "x": 3200,
+   "y": 0,
+   "w": 1440,
+   "h": 1417,
+   "title": "Roles: who may do what",
+   "page": "people"
+  },
+  "People-journey-maya.dc.html": {
+   "x": 0,
+   "y": 2236,
+   "w": 2000,
+   "h": 1413,
+   "title": "Journey: Maya",
+   "page": "people"
+  },
+  "People-journey-priya.dc.html": {
+   "x": 2080,
+   "y": 2236,
+   "w": 2000,
+   "h": 1082,
+   "title": "Journey: Priya",
+   "page": "people"
+  },
+  "People-journey-hana.dc.html": {
+   "x": 0,
+   "y": 3769,
+   "w": 2000,
+   "h": 1227,
+   "title": "Journey: Hana",
+   "page": "people"
+  },
+  "People-journey-lukas.dc.html": {
+   "x": 2080,
+   "y": 3769,
+   "w": 2000,
+   "h": 1118,
+   "title": "Journey: Lukas",
+   "page": "people"
+  },
+  "Flow-01-hosted-sign-up.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1800,
+   "h": 622,
+   "title": "Flow 1: hosted sign-up",
+   "page": "flows"
+  },
+  "Flow-02-self-host-first-run.dc.html": {
+   "x": 0,
+   "y": 742,
+   "w": 1800,
+   "h": 776,
+   "title": "Flow 2: self-host first run",
+   "page": "flows"
+  },
+  "Flow-03-invite.dc.html": {
+   "x": 0,
+   "y": 1638,
+   "w": 1800,
+   "h": 646,
+   "title": "Flow 3: invite",
+   "page": "flows"
+  },
+  "Flow-04-record-tab-audio.dc.html": {
+   "x": 0,
+   "y": 2404,
+   "w": 1800,
+   "h": 1505,
+   "title": "Flow 4: record with tab audio",
+   "page": "flows"
+  },
+  "Flow-04b-record-room-ipad.dc.html": {
+   "x": 0,
+   "y": 4029,
+   "w": 1800,
+   "h": 684,
+   "title": "Flow 4b: record a room on an iPad",
+   "page": "flows"
+  },
+  "Flow-05-upload-recording.dc.html": {
+   "x": 0,
+   "y": 4833,
+   "w": 1800,
+   "h": 1019,
+   "title": "Flow 5: upload a recording",
+   "page": "flows"
+  },
+  "Flow-06-processing-review.dc.html": {
+   "x": 0,
+   "y": 5972,
+   "w": 1800,
+   "h": 1454,
+   "title": "Flow 6: processing and review",
+   "page": "flows"
+  },
+  "Flow-07-proposals-inbox.dc.html": {
+   "x": 1920,
+   "y": 0,
+   "w": 1800,
+   "h": 948,
+   "title": "Flow 7: the proposals inbox",
+   "page": "flows"
+  },
+  "Flow-08-undo-ai-change.dc.html": {
+   "x": 1920,
+   "y": 1068,
+   "w": 1800,
+   "h": 575,
+   "title": "Flow 8: undo an AI change",
+   "page": "flows"
+  },
+  "Flow-09-deadline-change.dc.html": {
+   "x": 1920,
+   "y": 1763,
+   "w": 1800,
+   "h": 668,
+   "title": "Flow 9: a deadline change",
+   "page": "flows"
+  },
+  "Flow-10-create-task-by-hand.dc.html": {
+   "x": 1920,
+   "y": 2551,
+   "w": 1800,
+   "h": 643,
+   "title": "Flow 10: create a task by hand",
+   "page": "flows"
+  },
+  "Flow-11-share-with-guest.dc.html": {
+   "x": 1920,
+   "y": 3314,
+   "w": 1800,
+   "h": 1009,
+   "title": "Flow 11: share with a guest",
+   "page": "flows"
+  },
+  "Flow-12-milestones-and-scope.dc.html": {
+   "x": 1920,
+   "y": 4443,
+   "w": 1800,
+   "h": 1189,
+   "title": "Flow 12: milestones and scope",
+   "page": "flows"
+  },
+  "Flow-13-record-one-to-one.dc.html": {
+   "x": 1920,
+   "y": 5752,
+   "w": 1800,
+   "h": 819,
+   "title": "Flow 13: record a 1:1",
+   "page": "flows"
+  },
+  "Flow-clicks.dc.html": {
+   "x": 3840,
+   "y": 0,
+   "w": 1440,
+   "h": 1914,
+   "title": "Clicks: CircleAI, Orbit and Paca",
+   "page": "flows"
+  },
+  "Shell-rivals.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2000,
+   "h": 1830,
+   "title": "Shell: Orbit and Paca, and why ours is better",
+   "page": "screens"
+  },
+  "Shell-default-1440.dc.html": {
+   "x": 2080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI shell, desktop 1440",
+   "page": "screens"
+  },
+  "Shell-default-1024.dc.html": {
+   "x": 3600,
+   "y": 0,
+   "w": 1024,
+   "h": 1074,
+   "title": "CircleAI shell, iPad 1024",
+   "page": "screens"
+  },
+  "Shell-rail-panel-1024.dc.html": {
+   "x": 4704,
+   "y": 0,
+   "w": 1024,
+   "h": 1052,
+   "title": "CircleAI shell, iPad with panel open",
+   "page": "screens"
+  },
+  "Shell-portrait-768.dc.html": {
+   "x": 5808,
+   "y": 0,
+   "w": 768,
+   "h": 1024,
+   "title": "CircleAI shell, iPad portrait 768",
+   "page": "screens"
+  },
+  "Shell-palette-1440.dc.html": {
+   "x": 6656,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI search and commands",
+   "page": "screens"
+  },
+  "Shell-guest-1024.dc.html": {
+   "x": 8176,
+   "y": 0,
+   "w": 1024,
+   "h": 768,
+   "title": "CircleAI shell, guest on iPad",
+   "page": "screens"
+  },
+  "Shell-phone-390.dc.html": {
+   "x": 9280,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "CircleAI phone",
+   "page": "screens"
+  },
+  "Record-rivals.dc.html": {
+   "x": 0,
+   "y": 2330,
+   "w": 2000,
+   "h": 1400,
+   "title": "Recording: Orbit and Paca have none",
+   "page": "screens"
+  },
+  "Record-default-1440.dc.html": {
+   "x": 2080,
+   "y": 2330,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI Record panel",
+   "page": "screens"
+  },
+  "Record-bar-1440.dc.html": {
+   "x": 3600,
+   "y": 2330,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI live recording bar",
+   "page": "screens"
+  },
+  "Record-tab-silent-1440.dc.html": {
+   "x": 5120,
+   "y": 2330,
+   "w": 1440,
+   "h": 940,
+   "title": "CircleAI: the shared tab has no sound",
+   "page": "screens"
+  },
+  "Record-safari-1024.dc.html": {
+   "x": 6640,
+   "y": 2330,
+   "w": 1024,
+   "h": 1072,
+   "title": "CircleAI Record on iPad Safari",
+   "page": "screens"
+  },
+  "Record-processing-1440.dc.html": {
+   "x": 7744,
+   "y": 2330,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI processing a recording",
+   "page": "screens"
+  },
+  "Record-phone-inbox-390.dc.html": {
+   "x": 9264,
+   "y": 2330,
+   "w": 390,
+   "h": 844,
+   "title": "CircleAI phone inbox",
+   "page": "screens"
+  },
+  "Record-phone-record-390.dc.html": {
+   "x": 9734,
+   "y": 2330,
+   "w": 390,
+   "h": 844,
+   "title": "CircleAI phone record",
+   "page": "screens"
+  },
+  "Record-phone-recording-390.dc.html": {
+   "x": 10204,
+   "y": 2330,
+   "w": 390,
+   "h": 844,
+   "title": "CircleAI phone recording",
+   "page": "screens"
+  },
+  "Inbox-rivals.dc.html": {
+   "x": 0,
+   "y": 4230,
+   "w": 2000,
+   "h": 2720,
+   "title": "Inbox: Orbit and Paca, and why ours is better",
+   "page": "screens"
+  },
+  "Inbox-default-1440.dc.html": {
+   "x": 2080,
+   "y": 4230,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI Inbox, to decide",
+   "page": "screens"
+  },
+  "Inbox-date-change-1440.dc.html": {
+   "x": 3600,
+   "y": 4230,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI Inbox, a deadline change",
+   "page": "screens"
+  },
+  "Inbox-mentions-1440.dc.html": {
+   "x": 5120,
+   "y": 4230,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI Inbox, mentions",
+   "page": "screens"
+  },
+  "Inbox-applied-1440.dc.html": {
+   "x": 6640,
+   "y": 4230,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI Inbox, applied by AI",
+   "page": "screens"
+  },
+  "Inbox-declined-1440.dc.html": {
+   "x": 8160,
+   "y": 4230,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI Inbox, declined list",
+   "page": "screens"
+  },
+  "Inbox-empty-1440.dc.html": {
+   "x": 9680,
+   "y": 4230,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI Inbox, empty",
+   "page": "screens"
+  },
+  "Inbox-default-1024.dc.html": {
+   "x": 11200,
+   "y": 4230,
+   "w": 1024,
+   "h": 768,
+   "title": "CircleAI Inbox, iPad 1024",
+   "page": "screens"
+  },
+  "Inbox-default-390.dc.html": {
+   "x": 12304,
+   "y": 4230,
+   "w": 390,
+   "h": 844,
+   "title": "CircleAI Inbox, phone",
+   "page": "screens"
+  },
+  "Home-rivals.dc.html": {
+   "x": 0,
+   "y": 7450,
+   "w": 2000,
+   "h": 1178,
+   "title": "Project home: Orbit and Paca have none",
+   "page": "screens"
+  },
+  "Home-default-1440.dc.html": {
+   "x": 2080,
+   "y": 7450,
+   "w": 1440,
+   "h": 2344,
+   "title": "CircleAI project home, desktop 1440",
+   "page": "screens"
+  },
+  "Home-default-1024.dc.html": {
+   "x": 3600,
+   "y": 7450,
+   "w": 1024,
+   "h": 2550,
+   "title": "CircleAI project home, iPad 1024",
+   "page": "screens"
+  },
+  "Home-panel-m3-1440.dc.html": {
+   "x": 4704,
+   "y": 7450,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI project home, milestone panel",
+   "page": "screens"
+  },
+  "Home-panel-1024.dc.html": {
+   "x": 6224,
+   "y": 7450,
+   "w": 1024,
+   "h": 768,
+   "title": "CircleAI project home, iPad with panel",
+   "page": "screens"
+  },
+  "Home-accepted-1440.dc.html": {
+   "x": 7328,
+   "y": 7450,
+   "w": 1440,
+   "h": 2612,
+   "title": "CircleAI project home, change accepted",
+   "page": "screens"
+  },
+  "Home-no-milestones-1440.dc.html": {
+   "x": 8848,
+   "y": 7450,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI project home, new project",
+   "page": "screens"
+  },
+  "Home-error-1440.dc.html": {
+   "x": 10368,
+   "y": 7450,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI project home, error",
+   "page": "screens"
+  },
+  "Home-guest-1024.dc.html": {
+   "x": 11888,
+   "y": 7450,
+   "w": 1024,
+   "h": 1556,
+   "title": "CircleAI project home, guest on iPad",
+   "page": "screens"
+  },
+  "Setup-rivals.dc.html": {
+   "x": 0,
+   "y": 10780,
+   "w": 2000,
+   "h": 4154,
+   "title": "Setup and privacy: Orbit and Paca",
+   "page": "screens"
+  },
+  "Setup-self-host-setup-1440.dc.html": {
+   "x": 2080,
+   "y": 10780,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI self-host first run",
+   "page": "screens"
+  },
+  "Setup-hosted-sign-up-1440.dc.html": {
+   "x": 3600,
+   "y": 10780,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI hosted sign-up",
+   "page": "screens"
+  },
+  "Setup-data-check-1440.dc.html": {
+   "x": 5120,
+   "y": 10780,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI: where your data goes",
+   "page": "screens"
+  },
+  "Setup-invite-1440.dc.html": {
+   "x": 6640,
+   "y": 10780,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI invite people",
+   "page": "screens"
+  },
+  "Setup-privacy-default-1440.dc.html": {
+   "x": 8160,
+   "y": 10780,
+   "w": 1440,
+   "h": 1510,
+   "title": "CircleAI privacy and data",
+   "page": "screens"
+  },
+  "Setup-privacy-audit-all-1440.dc.html": {
+   "x": 9680,
+   "y": 10780,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI audit log",
+   "page": "screens"
+  },
+  "Setup-privacy-exporting-1440.dc.html": {
+   "x": 11200,
+   "y": 10780,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI export",
+   "page": "screens"
+  },
+  "Setup-privacy-default-1024.dc.html": {
+   "x": 12720,
+   "y": 10780,
+   "w": 1024,
+   "h": 1817,
+   "title": "CircleAI privacy and data, iPad 1024",
+   "page": "screens"
+  },
+  "Note-rivals.dc.html": {
+   "x": 0,
+   "y": 15434,
+   "w": 2000,
+   "h": 1700,
+   "title": "Meeting note: Orbit and Paca docs",
+   "page": "screens"
+  },
+  "Note-default-1440.dc.html": {
+   "x": 2080,
+   "y": 15434,
+   "w": 1440,
+   "h": 1179,
+   "title": "CircleAI meeting note, desktop 1440",
+   "page": "screens"
+  },
+  "Note-drafts-1440.dc.html": {
+   "x": 3600,
+   "y": 15434,
+   "w": 1440,
+   "h": 1633,
+   "title": "CircleAI meeting note, drafts waiting for names",
+   "page": "screens"
+  },
+  "Note-speakers-1440.dc.html": {
+   "x": 5120,
+   "y": 15434,
+   "w": 1440,
+   "h": 1770,
+   "title": "CircleAI meeting note, speaker check",
+   "page": "screens"
+  },
+  "Note-transcript-1440.dc.html": {
+   "x": 6640,
+   "y": 15434,
+   "w": 1440,
+   "h": 1760,
+   "title": "CircleAI meeting note, proof clip and transcript",
+   "page": "screens"
+  },
+  "Note-panel-1440.dc.html": {
+   "x": 8160,
+   "y": 15434,
+   "w": 1440,
+   "h": 1244,
+   "title": "CircleAI meeting note, proposal panel",
+   "page": "screens"
+  },
+  "Note-default-1024.dc.html": {
+   "x": 9680,
+   "y": 15434,
+   "w": 1024,
+   "h": 1400,
+   "title": "CircleAI meeting note, iPad 1024",
+   "page": "screens"
+  },
+  "Note-guest-1440.dc.html": {
+   "x": 10784,
+   "y": 15434,
+   "w": 1440,
+   "h": 1690,
+   "title": "CircleAI meeting note, guest view",
+   "page": "screens"
+  },
+  "Note-1on1-1440.dc.html": {
+   "x": 12304,
+   "y": 15434,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI private 1:1 note",
+   "page": "screens"
+  },
+  "Notes-rivals.dc.html": {
+   "x": 0,
+   "y": 17704,
+   "w": 2000,
+   "h": 2460,
+   "title": "Notes and activity: Orbit and Paca",
+   "page": "screens"
+  },
+  "Notes-list-default-1440.dc.html": {
+   "x": 2080,
+   "y": 17704,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI notes list, desktop 1440",
+   "page": "screens"
+  },
+  "Notes-list-default-1024.dc.html": {
+   "x": 3600,
+   "y": 17704,
+   "w": 1024,
+   "h": 1074,
+   "title": "CircleAI notes list, iPad 1024",
+   "page": "screens"
+  },
+  "Notes-list-panel-meeting-1440.dc.html": {
+   "x": 4704,
+   "y": 17704,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI notes list, meeting panel",
+   "page": "screens"
+  },
+  "Notes-list-waiting-names-1440.dc.html": {
+   "x": 6224,
+   "y": 17704,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI notes list, waiting for names",
+   "page": "screens"
+  },
+  "Notes-activity-default-1440.dc.html": {
+   "x": 7744,
+   "y": 17704,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI activity, desktop 1440",
+   "page": "screens"
+  },
+  "Notes-activity-default-1024.dc.html": {
+   "x": 9264,
+   "y": 17704,
+   "w": 1024,
+   "h": 1074,
+   "title": "CircleAI activity, iPad 1024",
+   "page": "screens"
+  },
+  "Notes-activity-panel-1440.dc.html": {
+   "x": 10368,
+   "y": 17704,
+   "w": 1440,
+   "h": 1120,
+   "title": "CircleAI activity, AI change with Undo",
+   "page": "screens"
+  },
+  "Notes-activity-private-1440.dc.html": {
+   "x": 11888,
+   "y": 17704,
+   "w": 1440,
+   "h": 1224,
+   "title": "CircleAI activity, private 1:1 hidden",
+   "page": "screens"
+  },
+  "Tasks-rivals.dc.html": {
+   "x": 0,
+   "y": 20664,
+   "w": 2000,
+   "h": 3460,
+   "title": "Tasks: Orbit and Paca, and why ours is better",
+   "page": "screens"
+  },
+  "Tasks-table-1440.dc.html": {
+   "x": 2080,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI tasks table, desktop 1440",
+   "page": "screens"
+  },
+  "Tasks-table-panel-1440.dc.html": {
+   "x": 3600,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI task panel with proof",
+   "page": "screens"
+  },
+  "Tasks-table-panel-1024.dc.html": {
+   "x": 5120,
+   "y": 20664,
+   "w": 1024,
+   "h": 1052,
+   "title": "CircleAI task panel, iPad 1024",
+   "page": "screens"
+  },
+  "Tasks-board-1440.dc.html": {
+   "x": 6224,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI tasks board, desktop 1440",
+   "page": "screens"
+  },
+  "Tasks-board-1024.dc.html": {
+   "x": 7744,
+   "y": 20664,
+   "w": 1024,
+   "h": 900,
+   "title": "CircleAI tasks board, iPad 1024",
+   "page": "screens"
+  },
+  "Tasks-timeline-months-1440.dc.html": {
+   "x": 8848,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI timeline, months",
+   "page": "screens"
+  },
+  "Tasks-mytasks-default-1440.dc.html": {
+   "x": 10368,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "CircleAI My tasks",
+   "page": "screens"
+  },
+  "Tasks-guest-1024.dc.html": {
+   "x": 11888,
+   "y": 20664,
+   "w": 1024,
+   "h": 768,
+   "title": "CircleAI tasks, guest on iPad",
+   "page": "screens"
+  },
+  "TaskPage-rivals.dc.html": {
+   "x": 0,
+   "y": 24624,
+   "w": 2000,
+   "h": 2180,
+   "title": "Task page, rivals",
+   "page": "screens"
+  },
+  "TaskPage-ai-off-1440.dc.html": {
+   "x": 2080,
+   "y": 24624,
+   "w": 1440,
+   "h": 1220,
+   "title": "Task page, AI off, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-by-hand-1440.dc.html": {
+   "x": 3600,
+   "y": 24624,
+   "w": 1440,
+   "h": 1060,
+   "title": "Task page, made by hand, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-default-1024.dc.html": {
+   "x": 5120,
+   "y": 24624,
+   "w": 1024,
+   "h": 1856,
+   "title": "Task page, default, iPad 1024",
+   "page": "screens"
+  },
+  "TaskPage-default-1440.dc.html": {
+   "x": 6224,
+   "y": 24624,
+   "w": 1440,
+   "h": 1440,
+   "title": "Task page, default, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-doc-template-1440.dc.html": {
+   "x": 7744,
+   "y": 24624,
+   "w": 1440,
+   "h": 1100,
+   "title": "Task page, doc from the template Bug, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-guest-owner-1024.dc.html": {
+   "x": 9264,
+   "y": 24624,
+   "w": 1024,
+   "h": 768,
+   "title": "Task page, guest who owns the task, iPad 1024",
+   "page": "screens"
+  },
+  "TaskPage-panel-1440.dc.html": {
+   "x": 10368,
+   "y": 24624,
+   "w": 1440,
+   "h": 900,
+   "title": "Task, side panel quick look beside the work list, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-private-1on1-1440.dc.html": {
+   "x": 11888,
+   "y": 24624,
+   "w": 1440,
+   "h": 1060,
+   "title": "Task page, from a private 1:1, seen by Tomás, desktop 1440",
+   "page": "screens"
+  },
+  "Feature-rivals.dc.html": {
+   "x": 0,
+   "y": 27304,
+   "w": 2000,
+   "h": 1260,
+   "title": "Feature page, rivals",
+   "page": "screens"
+  },
+  "Feature-ai-off-1440.dc.html": {
+   "x": 2080,
+   "y": 27304,
+   "w": 1440,
+   "h": 1202,
+   "title": "Feature page, AI off, desktop 1440",
+   "page": "screens"
+  },
+  "Feature-breakdown-proposed-empty-1440.dc.html": {
+   "x": 3600,
+   "y": 27304,
+   "w": 1440,
+   "h": 1008,
+   "title": "Feature page, breakdown proposed into an empty feature, desktop 1440",
+   "page": "screens"
+  },
+  "Feature-default-1024.dc.html": {
+   "x": 5120,
+   "y": 27304,
+   "w": 1024,
+   "h": 2240,
+   "title": "Feature page, default, iPad 1024",
+   "page": "screens"
+  },
+  "Feature-default-1440.dc.html": {
+   "x": 6224,
+   "y": 27304,
+   "w": 1440,
+   "h": 1351,
+   "title": "Feature page, default, desktop 1440",
+   "page": "screens"
+  },
+  "Feature-guest-1024.dc.html": {
+   "x": 7744,
+   "y": 27304,
+   "w": 1024,
+   "h": 1036,
+   "title": "Feature page, guest, iPad 1024",
+   "page": "screens"
+  },
+  "Feature-new-1440.dc.html": {
+   "x": 8848,
+   "y": 27304,
+   "w": 1440,
+   "h": 900,
+   "title": "Feature page, new feature, desktop 1440",
+   "page": "screens"
+  },
+  "Feature-proposed-1440.dc.html": {
+   "x": 10368,
+   "y": 27304,
+   "w": 1440,
+   "h": 900,
+   "title": "Feature page, proposed by AI, desktop 1440",
+   "page": "screens"
+  },
+  "Feature-workstream-1024.dc.html": {
+   "x": 11888,
+   "y": 27304,
+   "w": 1024,
+   "h": 1081,
+   "title": "Workstream page, Hiring, iPad 1024",
+   "page": "screens"
+  },
+  "Home-accepted-1024.dc.html": {
+   "x": 12992,
+   "y": 7450,
+   "w": 1024,
+   "h": 2830,
+   "title": "Project home, change accepted, iPad",
+   "page": "screens"
+  },
+  "Home-ai-off-1440.dc.html": {
+   "x": 14096,
+   "y": 7450,
+   "w": 1440,
+   "h": 2486,
+   "title": "Project home, date changed with the AI off, desktop",
+   "page": "screens"
+  },
+  "Ask-ai-off-1440.dc.html": {
+   "x": 0,
+   "y": 30044,
+   "w": 1440,
+   "h": 1260,
+   "title": "AI off, search covers and saved answers, desktop",
+   "page": "screens"
+  },
+  "Ask-answer-1024.dc.html": {
+   "x": 1520,
+   "y": 30044,
+   "w": 1024,
+   "h": 1074,
+   "title": "Ask, answer on iPad, 1024",
+   "page": "screens"
+  },
+  "Ask-answer-1440.dc.html": {
+   "x": 2624,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, answer with sources, desktop",
+   "page": "screens"
+  },
+  "Ask-audience-check-1440.dc.html": {
+   "x": 4144,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, audience check before saving, desktop",
+   "page": "screens"
+  },
+  "Ask-behind-1440.dc.html": {
+   "x": 5664,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, answer made while memory was behind, desktop",
+   "page": "screens"
+  },
+  "Ask-check-failed-1440.dc.html": {
+   "x": 7184,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, not enough in memory, desktop",
+   "page": "screens"
+  },
+  "Ask-debate-typed-1440.dc.html": {
+   "x": 8704,
+   "y": 30044,
+   "w": 1440,
+   "h": 1040,
+   "title": "Ask, debate ending in a proposal, desktop",
+   "page": "screens"
+  },
+  "Ask-names-1440.dc.html": {
+   "x": 10224,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, answer made while a recording waited for names, desktop",
+   "page": "screens"
+  },
+  "Ask-palette-1440.dc.html": {
+   "x": 11744,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, palette with the ask row last, desktop",
+   "page": "screens"
+  },
+  "Ask-private-tomas-1440.dc.html": {
+   "x": 13264,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, private answer for Tomás, desktop",
+   "page": "screens"
+  },
+  "Memory-default-1440.dc.html": {
+   "x": 14784,
+   "y": 30044,
+   "w": 1440,
+   "h": 1120,
+   "title": "Project memory, Maya, desktop",
+   "page": "screens"
+  },
+  "Memory-rivals.dc.html": {
+   "x": 16304,
+   "y": 30044,
+   "w": 2000,
+   "h": 2540,
+   "title": "Project memory and Ask, rivals",
+   "page": "screens"
+  },
+  "Memory-tomas-1440.dc.html": {
+   "x": 18384,
+   "y": 30044,
+   "w": 1440,
+   "h": 1120,
+   "title": "Project memory, Tomás, desktop",
+   "page": "screens"
+  },
+  "Work-board-1024.dc.html": {
+   "x": 0,
+   "y": 33084,
+   "w": 1024,
+   "h": 900,
+   "title": "Work, board, iPad 1024",
+   "page": "screens"
+  },
+  "Work-board-1440.dc.html": {
+   "x": 1104,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, board, desktop 1440",
+   "page": "screens"
+  },
+  "Work-board-ai-off-1440.dc.html": {
+   "x": 2624,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, board with the AI off, desktop 1440",
+   "page": "screens"
+  },
+  "Work-list-1024.dc.html": {
+   "x": 4144,
+   "y": 33084,
+   "w": 1024,
+   "h": 900,
+   "title": "Work, list, iPad 1024",
+   "page": "screens"
+  },
+  "Work-list-1440.dc.html": {
+   "x": 5248,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, list, desktop 1440",
+   "page": "screens"
+  },
+  "Work-list-display-1440.dc.html": {
+   "x": 6768,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, display options open, desktop 1440",
+   "page": "screens"
+  },
+  "Work-list-panel-1440.dc.html": {
+   "x": 8288,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, list with side panel, desktop 1440",
+   "page": "screens"
+  },
+  "Work-list-select-1024.dc.html": {
+   "x": 9808,
+   "y": 33084,
+   "w": 1024,
+   "h": 980,
+   "title": "Work, select mode, iPad 1024",
+   "page": "screens"
+  },
+  "Work-rivals.dc.html": {
+   "x": 10912,
+   "y": 33084,
+   "w": 2000,
+   "h": 3340,
+   "title": "Work, rival board",
+   "page": "screens"
+  },
+  "Work-timeline-1440.dc.html": {
+   "x": 12992,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, timeline, desktop 1440",
+   "page": "screens"
+  },
+  "Create-made-1440.dc.html": {
+   "x": 0,
+   "y": 36924,
+   "w": 1440,
+   "h": 900,
+   "title": "Project home, new project, desktop",
+   "page": "screens"
+  },
+  "Create-palette-1440.dc.html": {
+   "x": 1520,
+   "y": 36924,
+   "w": 1440,
+   "h": 900,
+   "title": "Inbox, to decide, desktop",
+   "page": "screens"
+  },
+  "Create-project-ai-off-1024.dc.html": {
+   "x": 3040,
+   "y": 36924,
+   "w": 1024,
+   "h": 1110,
+   "title": "New project, Create-project-ai-off-1024",
+   "page": "screens"
+  },
+  "Create-project-audit-1440.dc.html": {
+   "x": 4144,
+   "y": 36924,
+   "w": 1440,
+   "h": 1010,
+   "title": "New project, Create-project-audit-1440",
+   "page": "screens"
+  },
+  "Create-project-blank-1440.dc.html": {
+   "x": 5664,
+   "y": 36924,
+   "w": 1440,
+   "h": 900,
+   "title": "New project, Create-project-blank-1440",
+   "page": "screens"
+  },
+  "Create-rivals.dc.html": {
+   "x": 7184,
+   "y": 36924,
+   "w": 2000,
+   "h": 1900,
+   "title": "Create, rival board",
+   "page": "screens"
+  },
+  "Create-task-row-1024.dc.html": {
+   "x": 9264,
+   "y": 36924,
+   "w": 1024,
+   "h": 768,
+   "title": "New task row, iPad",
+   "page": "screens"
+  },
+  "Create-toast-1440.dc.html": {
+   "x": 10368,
+   "y": 36924,
+   "w": 1440,
+   "h": 900,
+   "title": "Inbox, to decide, desktop",
+   "page": "screens"
+  },
+  "Templates-1440.dc.html": {
+   "x": 0,
+   "y": 39324,
+   "w": 1440,
+   "h": 2400,
+   "title": "Templates, desktop",
+   "page": "screens"
+  },
+  "Templates-save-flag-1440.dc.html": {
+   "x": 1520,
+   "y": 39324,
+   "w": 1440,
+   "h": 900,
+   "title": "Shell, default, desktop 1440",
+   "page": "screens"
+  },
+  "Portfolio-ai-off-1440.dc.html": {
+   "x": 0,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Projects, AI off, desktop",
+   "page": "screens"
+  },
+  "Portfolio-daniel-1440.dc.html": {
+   "x": 1520,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Projects, Daniel, desktop",
+   "page": "screens"
+  },
+  "Portfolio-default-1024.dc.html": {
+   "x": 3040,
+   "y": 42744,
+   "w": 1024,
+   "h": 768,
+   "title": "Projects, Hana, iPad",
+   "page": "screens"
+  },
+  "Portfolio-default-1440.dc.html": {
+   "x": 4144,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Projects, Hana, desktop",
+   "page": "screens"
+  },
+  "Portfolio-lead-1440.dc.html": {
+   "x": 5664,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Projects, Maya, desktop",
+   "page": "screens"
+  },
+  "Portfolio-no-objectives-1440.dc.html": {
+   "x": 7184,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Projects, no objectives, desktop",
+   "page": "screens"
+  },
+  "Portfolio-panel-1440.dc.html": {
+   "x": 8704,
+   "y": 42744,
+   "w": 1440,
+   "h": 1000,
+   "title": "Projects, panel open, desktop",
+   "page": "screens"
+  },
+  "Portfolio-rivals.dc.html": {
+   "x": 10224,
+   "y": 42744,
+   "w": 2000,
+   "h": 1850,
+   "title": "Projects, rivals",
+   "page": "screens"
+  },
+  "Portfolio-timeline-1440.dc.html": {
+   "x": 12304,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Projects, timeline, desktop",
+   "page": "screens"
+  },
+  "Insights-ai-1440.dc.html": {
+   "x": 0,
+   "y": 45094,
+   "w": 1440,
+   "h": 1000,
+   "title": "Insights, AI on, desktop",
+   "page": "screens"
+  },
+  "Insights-ai-off-1440.dc.html": {
+   "x": 1520,
+   "y": 45094,
+   "w": 1440,
+   "h": 900,
+   "title": "Insights, AI off, desktop",
+   "page": "screens"
+  },
+  "Insights-daniel-1440.dc.html": {
+   "x": 3040,
+   "y": 45094,
+   "w": 1440,
+   "h": 1000,
+   "title": "Insights, Daniel, desktop",
+   "page": "screens"
+  },
+  "Insights-default-1024.dc.html": {
+   "x": 4560,
+   "y": 45094,
+   "w": 1024,
+   "h": 1074,
+   "title": "Insights, Hana, iPad",
+   "page": "screens"
+  },
+  "Insights-default-1440.dc.html": {
+   "x": 5664,
+   "y": 45094,
+   "w": 1440,
+   "h": 900,
+   "title": "Insights, Hana, desktop",
+   "page": "screens"
+  },
+  "Insights-home-hana-1440.dc.html": {
+   "x": 7184,
+   "y": 45094,
+   "w": 1440,
+   "h": 2344,
+   "title": "Project home, Hana, desktop",
+   "page": "screens"
+  },
+  "Insights-home-maya-1440.dc.html": {
+   "x": 8704,
+   "y": 45094,
+   "w": 1440,
+   "h": 2344,
+   "title": "Project home, Maya, desktop",
+   "page": "screens"
+  },
+  "Insights-home-priya-1440.dc.html": {
+   "x": 10224,
+   "y": 45094,
+   "w": 1440,
+   "h": 2172,
+   "title": "Project home, Priya, desktop",
+   "page": "screens"
+  },
+  "Insights-maya-1440.dc.html": {
+   "x": 11744,
+   "y": 45094,
+   "w": 1440,
+   "h": 1000,
+   "title": "Insights, Maya, desktop",
+   "page": "screens"
+  },
+  "Insights-panel-1024.dc.html": {
+   "x": 13264,
+   "y": 45094,
+   "w": 1024,
+   "h": 940,
+   "title": "Insights, key result panel, iPad",
+   "page": "screens"
+  },
+  "Insights-panel-kr-1440.dc.html": {
+   "x": 14368,
+   "y": 45094,
+   "w": 1440,
+   "h": 900,
+   "title": "Insights, key result panel, desktop",
+   "page": "screens"
+  },
+  "Insights-rivals.dc.html": {
+   "x": 15888,
+   "y": 45094,
+   "w": 2000,
+   "h": 1640,
+   "title": "Insights, rivals",
+   "page": "screens"
+  },
+  "Objectives-ai-off-1440.dc.html": {
+   "x": 0,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, AI off, new objective, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-close-quarter-1440.dc.html": {
+   "x": 1520,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, close the quarter, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-daniel-1440.dc.html": {
+   "x": 3040,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, Daniel, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-default-1024.dc.html": {
+   "x": 4560,
+   "y": 47938,
+   "w": 1024,
+   "h": 901,
+   "title": "Objectives, Hana, iPad 1024",
+   "page": "screens"
+  },
+  "Objectives-default-1440.dc.html": {
+   "x": 5664,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, Hana, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-edit-cell-1440.dc.html": {
+   "x": 7184,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, typing a value, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-maya-1440.dc.html": {
+   "x": 8704,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, Maya, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-new-preset-1440.dc.html": {
+   "x": 10224,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, new objective from a preset, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-rivals.dc.html": {
+   "x": 11744,
+   "y": 47938,
+   "w": 2000,
+   "h": 1160,
+   "title": "Objectives, rivals",
+   "page": "screens"
+  },
+  "Objectives-year-2027-1440.dc.html": {
+   "x": 13824,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, year 2027, desktop 1440",
+   "page": "screens"
+  },
+  "Create-palette-inbox-1440.dc.html": {
+   "x": 11888,
+   "y": 36924,
+   "w": 1440,
+   "h": 900,
+   "title": "Inbox, to decide, desktop",
+   "page": "screens"
+  },
+  "Create-project-serves-1440.dc.html": {
+   "x": 13408,
+   "y": 36924,
+   "w": 1440,
+   "h": 1054,
+   "title": "New project, Create-project-serves-1440",
+   "page": "screens"
+  },
+  "Templates-doc-panel-1440.dc.html": {
+   "x": 3040,
+   "y": 39324,
+   "w": 1440,
+   "h": 900,
+   "title": "Templates, doc panel, desktop",
+   "page": "screens"
+  },
+  "Templates-objective-panel-1440.dc.html": {
+   "x": 4560,
+   "y": 39324,
+   "w": 1440,
+   "h": 900,
+   "title": "Templates, objective panel, desktop",
+   "page": "screens"
+  },
+  "Ask-answer-changed-1440.dc.html": {
+   "x": 19904,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, answer changed since, desktop",
+   "page": "screens"
+  },
+  "Ask-error-1440.dc.html": {
+   "x": 21424,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, model did not answer, desktop",
+   "page": "screens"
+  },
+  "Ask-list-1440.dc.html": {
+   "x": 22944,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, list of questions, desktop",
+   "page": "screens"
+  },
+  "Ask-sources-first-1440.dc.html": {
+   "x": 24464,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, sources first, desktop",
+   "page": "screens"
+  },
+  "Create-error-1440.dc.html": {
+   "x": 14928,
+   "y": 36924,
+   "w": 1440,
+   "h": 900,
+   "title": "New project, not made",
+   "page": "screens"
+  },
+  "Create-palette-nothing-found-1440.dc.html": {
+   "x": 16448,
+   "y": 36924,
+   "w": 1440,
+   "h": 900,
+   "title": "Create palette, nothing found, desktop",
+   "page": "screens"
+  },
+  "Create-project-client-1440.dc.html": {
+   "x": 17968,
+   "y": 36924,
+   "w": 1440,
+   "h": 928,
+   "title": "New project, Client project",
+   "page": "screens"
+  },
+  "Create-project-remote-1440.dc.html": {
+   "x": 19488,
+   "y": 36924,
+   "w": 1440,
+   "h": 900,
+   "title": "New project, remote model",
+   "page": "screens"
+  },
+  "Feature-done-open-1440.dc.html": {
+   "x": 12992,
+   "y": 27304,
+   "w": 1440,
+   "h": 1700,
+   "title": "Feature, done tasks open, desktop 1440",
+   "page": "screens"
+  },
+  "Feature-move-dialog-1440.dc.html": {
+   "x": 14512,
+   "y": 27304,
+   "w": 1440,
+   "h": 1351,
+   "title": "Feature, move to another milestone dialog, desktop 1440",
+   "page": "screens"
+  },
+  "Feature-no-access-1024.dc.html": {
+   "x": 16032,
+   "y": 27304,
+   "w": 1024,
+   "h": 768,
+   "title": "Feature, no access for a guest, iPad 1024",
+   "page": "screens"
+  },
+  "Feature-task-panel-1440.dc.html": {
+   "x": 17136,
+   "y": 27304,
+   "w": 1440,
+   "h": 1220,
+   "title": "Feature, task panel beside the breakdown, desktop 1440",
+   "page": "screens"
+  },
+  "Home-recording-1024.dc.html": {
+   "x": 15616,
+   "y": 7450,
+   "w": 1024,
+   "h": 2600,
+   "title": "Project home, recording, iPad",
+   "page": "screens"
+  },
+  "Inbox-drafts-1440.dc.html": {
+   "x": 12774,
+   "y": 4230,
+   "w": 1440,
+   "h": 900,
+   "title": "Inbox, speakers waiting for names, desktop",
+   "page": "screens"
+  },
+  "Inbox-error-1440.dc.html": {
+   "x": 14294,
+   "y": 4230,
+   "w": 1440,
+   "h": 900,
+   "title": "Inbox, did not load, desktop",
+   "page": "screens"
+  },
+  "Insights-2027-1440.dc.html": {
+   "x": 17968,
+   "y": 45094,
+   "w": 1440,
+   "h": 900,
+   "title": "Insights, 2027, desktop 1440",
+   "page": "screens"
+  },
+  "Insights-clear-1440.dc.html": {
+   "x": 19488,
+   "y": 45094,
+   "w": 1440,
+   "h": 900,
+   "title": "Insights, nothing to fix, desktop 1440",
+   "page": "screens"
+  },
+  "Insights-fixed-1440.dc.html": {
+   "x": 21008,
+   "y": 45094,
+   "w": 1440,
+   "h": 900,
+   "title": "Insights, after the link, desktop 1440",
+   "page": "screens"
+  },
+  "Insights-link-menu-1440.dc.html": {
+   "x": 22528,
+   "y": 45094,
+   "w": 1440,
+   "h": 900,
+   "title": "Insights, link menu, desktop 1440",
+   "page": "screens"
+  },
+  "Memory-ai-off-1440.dc.html": {
+   "x": 25984,
+   "y": 30044,
+   "w": 1440,
+   "h": 1120,
+   "title": "Memory, AI off, desktop",
+   "page": "screens"
+  },
+  "Memory-error-1440.dc.html": {
+   "x": 27504,
+   "y": 30044,
+   "w": 1440,
+   "h": 1120,
+   "title": "Memory, a doc could not be read, desktop",
+   "page": "screens"
+  },
+  "Note-error-1440.dc.html": {
+   "x": 13824,
+   "y": 15434,
+   "w": 1440,
+   "h": 900,
+   "title": "Note, transcript failed, desktop",
+   "page": "screens"
+  },
+  "Note-two-voices-1440.dc.html": {
+   "x": 15344,
+   "y": 15434,
+   "w": 1440,
+   "h": 900,
+   "title": "Note, two voices ask for the type, desktop",
+   "page": "screens"
+  },
+  "Notes-failed-1440.dc.html": {
+   "x": 13408,
+   "y": 17704,
+   "w": 1440,
+   "h": 900,
+   "title": "Notes list, could not finish, desktop",
+   "page": "screens"
+  },
+  "Notes-processing-1440.dc.html": {
+   "x": 14928,
+   "y": 17704,
+   "w": 1440,
+   "h": 900,
+   "title": "Notes list, processing, desktop",
+   "page": "screens"
+  },
+  "Objectives-closed-1440.dc.html": {
+   "x": 15344,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, closed quarter, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-panel-counted-1440.dc.html": {
+   "x": 16864,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, key result panel, counted, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-panel-money-1440.dc.html": {
+   "x": 18384,
+   "y": 47938,
+   "w": 1440,
+   "h": 1040,
+   "title": "Objectives, key result panel, money, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-saved-1440.dc.html": {
+   "x": 19904,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, value saved, desktop 1440",
+   "page": "screens"
+  },
+  "Portfolio-2027-1440.dc.html": {
+   "x": 13824,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Projects, 2027, desktop 1440",
+   "page": "screens"
+  },
+  "Portfolio-by-objective-1440.dc.html": {
+   "x": 15344,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Projects, by objective, desktop 1440",
+   "page": "screens"
+  },
+  "Portfolio-hide-amounts-1440.dc.html": {
+   "x": 16864,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Projects, amounts hidden, desktop 1440",
+   "page": "screens"
+  },
+  "Portfolio-sorted-1440.dc.html": {
+   "x": 18384,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Projects, sorted by due date, desktop 1440",
+   "page": "screens"
+  },
+  "Record-error-mic-1440.dc.html": {
+   "x": 10674,
+   "y": 2330,
+   "w": 1440,
+   "h": 900,
+   "title": "Record, microphone blocked, desktop",
+   "page": "screens"
+  },
+  "Record-notice-member-1440.dc.html": {
+   "x": 12194,
+   "y": 2330,
+   "w": 1440,
+   "h": 900,
+   "title": "Record, notice for a member, desktop",
+   "page": "screens"
+  },
+  "TaskPage-blocked-1440.dc.html": {
+   "x": 13408,
+   "y": 24624,
+   "w": 1440,
+   "h": 1100,
+   "title": "Task, blocked with a reason, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-proposed-1440.dc.html": {
+   "x": 14928,
+   "y": 24624,
+   "w": 1440,
+   "h": 900,
+   "title": "Task, proposed to Daniel, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-suggested-1440.dc.html": {
+   "x": 16448,
+   "y": 24624,
+   "w": 1440,
+   "h": 1060,
+   "title": "Task, with a suggested feature, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-undo-1440.dc.html": {
+   "x": 17968,
+   "y": 24624,
+   "w": 1440,
+   "h": 1060,
+   "title": "Task, Undo still offered on an AI task, desktop 1440",
+   "page": "screens"
+  },
+  "Tasks-mine-overdue-1440.dc.html": {
+   "x": 12992,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "Tasks, no overdue tasks of yours, desktop",
+   "page": "screens"
+  },
+  "Tasks-proof-private-1440.dc.html": {
+   "x": 14512,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "Tasks, proof from a private 1:1, desktop",
+   "page": "screens"
+  },
+  "Tasks-status-menu-1024.dc.html": {
+   "x": 16032,
+   "y": 20664,
+   "w": 1024,
+   "h": 900,
+   "title": "Tasks, status menu open, iPad",
+   "page": "screens"
+  },
+  "Templates-filter-task-1440.dc.html": {
+   "x": 6080,
+   "y": 39324,
+   "w": 1440,
+   "h": 900,
+   "title": "Templates, Task filter, desktop",
+   "page": "screens"
+  },
+  "Templates-member-1440.dc.html": {
+   "x": 7600,
+   "y": 39324,
+   "w": 1440,
+   "h": 900,
+   "title": "Templates, member view, desktop",
+   "page": "screens"
+  },
+  "Work-blocked-1440.dc.html": {
+   "x": 14512,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, list with the Blocked view, desktop 1440",
+   "page": "screens"
+  },
+  "Work-error-1440.dc.html": {
+   "x": 16032,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, list could not load, desktop 1440",
+   "page": "screens"
+  },
+  "Work-private-1on1-1440.dc.html": {
+   "x": 17552,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, list filtered to Priya, seen by Tomás, desktop 1440",
+   "page": "screens"
+  },
+  "Work-subtasks-open-1440.dc.html": {
+   "x": 19072,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, list with sub-tasks open, desktop 1440",
+   "page": "screens"
+  },
+  "Ask-list-empty-1440.dc.html": {
+   "x": 29024,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask-list-empty-1440",
+   "page": "screens"
+  },
+  "Ask-panel-1024.dc.html": {
+   "x": 30544,
+   "y": 30044,
+   "w": 1024,
+   "h": 1052,
+   "title": "Ask-panel-1024",
+   "page": "screens"
+  },
+  "Components-actions-1440.dc.html": {
+   "x": 0,
+   "y": 49598,
+   "w": 1440,
+   "h": 1515,
+   "title": "Components, actions, desktop 1440",
+   "page": "screens"
+  },
+  "Components-create-1440.dc.html": {
+   "x": 1520,
+   "y": 49598,
+   "w": 1440,
+   "h": 1444,
+   "title": "Components, create, desktop 1440",
+   "page": "screens"
+  },
+  "Components-inputs-1440.dc.html": {
+   "x": 3040,
+   "y": 49598,
+   "w": 1440,
+   "h": 2637,
+   "title": "Components, inputs, desktop 1440",
+   "page": "screens"
+  },
+  "Components-labels-1440.dc.html": {
+   "x": 4560,
+   "y": 49598,
+   "w": 1440,
+   "h": 2473,
+   "title": "Components, labels, desktop 1440",
+   "page": "screens"
+  },
+  "Components-lists-1440.dc.html": {
+   "x": 6080,
+   "y": 49598,
+   "w": 1440,
+   "h": 5698,
+   "title": "Components, lists, desktop 1440",
+   "page": "screens"
+  },
+  "Components-memory-and-ask-1440.dc.html": {
+   "x": 7600,
+   "y": 49598,
+   "w": 1440,
+   "h": 6247,
+   "title": "Components, memory and Ask, desktop 1440",
+   "page": "screens"
+  },
+  "Components-okr-1440.dc.html": {
+   "x": 9120,
+   "y": 49598,
+   "w": 1440,
+   "h": 4655,
+   "title": "Components, objectives and portfolio, desktop 1440",
+   "page": "screens"
+  },
+  "Components-overlays-1440.dc.html": {
+   "x": 10640,
+   "y": 49598,
+   "w": 1440,
+   "h": 4496,
+   "title": "Components, overlays, desktop 1440",
+   "page": "screens"
+  },
+  "Components-proof-and-ai-1440.dc.html": {
+   "x": 12160,
+   "y": 49598,
+   "w": 1440,
+   "h": 6022,
+   "title": "Components, proof and AI, desktop 1440",
+   "page": "screens"
+  },
+  "Components-states-1440.dc.html": {
+   "x": 13680,
+   "y": 49598,
+   "w": 1440,
+   "h": 2687,
+   "title": "Components, states, desktop 1440",
+   "page": "screens"
+  },
+  "Components-work-1440.dc.html": {
+   "x": 15200,
+   "y": 49598,
+   "w": 1440,
+   "h": 8221,
+   "title": "Components, work, desktop 1440",
+   "page": "screens"
+  },
+  "Connect-admin-1440.dc.html": {
+   "x": 0,
+   "y": 58319,
+   "w": 1440,
+   "h": 900,
+   "title": "Connect AI for admins, desktop",
+   "page": "screens"
+  },
+  "Connect-blocked-project-1440.dc.html": {
+   "x": 1520,
+   "y": 58319,
+   "w": 1440,
+   "h": 900,
+   "title": "Outside AI data rule, desktop",
+   "page": "screens"
+  },
+  "Connect-default-1024.dc.html": {
+   "x": 3040,
+   "y": 58319,
+   "w": 1024,
+   "h": 768,
+   "title": "Connect AI, iPad",
+   "page": "screens"
+  },
+  "Connect-default-1440.dc.html": {
+   "x": 4144,
+   "y": 58319,
+   "w": 1440,
+   "h": 900,
+   "title": "Connect AI, desktop",
+   "page": "screens"
+  },
+  "Connect-empty-1440.dc.html": {
+   "x": 5664,
+   "y": 58319,
+   "w": 1440,
+   "h": 900,
+   "title": "Connect AI empty, desktop",
+   "page": "screens"
+  },
+  "Connect-made-1440.dc.html": {
+   "x": 7184,
+   "y": 58319,
+   "w": 1440,
+   "h": 960,
+   "title": "Connection made, desktop",
+   "page": "screens"
+  },
+  "Connect-new-1440.dc.html": {
+   "x": 8704,
+   "y": 58319,
+   "w": 1440,
+   "h": 900,
+   "title": "New connection dialog, desktop",
+   "page": "screens"
+  },
+  "Connect-panel-activity-1440.dc.html": {
+   "x": 10224,
+   "y": 58319,
+   "w": 1440,
+   "h": 900,
+   "title": "Connection activity panel, desktop",
+   "page": "screens"
+  },
+  "Context-ai-off-1440.dc.html": {
+   "x": 0,
+   "y": 59779,
+   "w": 1440,
+   "h": 1110,
+   "title": "Context, AI off",
+   "page": "screens"
+  },
+  "Context-conflict-1440.dc.html": {
+   "x": 1520,
+   "y": 59779,
+   "w": 1440,
+   "h": 1620,
+   "title": "Context, conflict",
+   "page": "screens"
+  },
+  "Context-default-1024.dc.html": {
+   "x": 3040,
+   "y": 59779,
+   "w": 1024,
+   "h": 1930,
+   "title": "Context, iPad",
+   "page": "screens"
+  },
+  "Context-default-1440.dc.html": {
+   "x": 4144,
+   "y": 59779,
+   "w": 1440,
+   "h": 1090,
+   "title": "Context, desktop",
+   "page": "screens"
+  },
+  "Context-empty-1440.dc.html": {
+   "x": 5664,
+   "y": 59779,
+   "w": 1440,
+   "h": 900,
+   "title": "Context, empty",
+   "page": "screens"
+  },
+  "Context-entry-panel-1440.dc.html": {
+   "x": 7184,
+   "y": 59779,
+   "w": 1440,
+   "h": 1620,
+   "title": "Context, entry panel",
+   "page": "screens"
+  },
+  "Context-proposed-1440.dc.html": {
+   "x": 8704,
+   "y": 59779,
+   "w": 1440,
+   "h": 1470,
+   "title": "Context, AI proposals waiting",
+   "page": "screens"
+  },
+  "Create-project-1024.dc.html": {
+   "x": 21008,
+   "y": 36924,
+   "w": 1024,
+   "h": 1110,
+   "title": "Create-project-1024",
+   "page": "screens"
+  },
+  "Create-project-1440.dc.html": {
+   "x": 22112,
+   "y": 36924,
+   "w": 1440,
+   "h": 900,
+   "title": "Create-project-1440",
+   "page": "screens"
+  },
+  "Create-project-no-access-1024.dc.html": {
+   "x": 23632,
+   "y": 36924,
+   "w": 1024,
+   "h": 768,
+   "title": "Create-project-no-access-1024",
+   "page": "screens"
+  },
+  "Decisions-all-1440.dc.html": {
+   "x": 0,
+   "y": 62209,
+   "w": 1440,
+   "h": 1160,
+   "title": "Decisions, all projects",
+   "page": "screens"
+  },
+  "Decisions-all-member-1440.dc.html": {
+   "x": 1520,
+   "y": 62209,
+   "w": 1440,
+   "h": 1160,
+   "title": "Decisions, all projects, Priya",
+   "page": "screens"
+  },
+  "Decisions-project-1024.dc.html": {
+   "x": 3040,
+   "y": 62209,
+   "w": 1024,
+   "h": 1440,
+   "title": "Decisions, project, iPad",
+   "page": "screens"
+  },
+  "Decisions-project-1440.dc.html": {
+   "x": 4144,
+   "y": 62209,
+   "w": 1440,
+   "h": 1110,
+   "title": "Decisions, project, desktop",
+   "page": "screens"
+  },
+  "Decisions-project-ai-off-1440.dc.html": {
+   "x": 5664,
+   "y": 62209,
+   "w": 1440,
+   "h": 1110,
+   "title": "Decisions, project, AI off",
+   "page": "screens"
+  },
+  "Decisions-project-empty-1440.dc.html": {
+   "x": 7184,
+   "y": 62209,
+   "w": 1440,
+   "h": 900,
+   "title": "Decisions, project, empty",
+   "page": "screens"
+  },
+  "Decisions-project-panel-1440.dc.html": {
+   "x": 8704,
+   "y": 62209,
+   "w": 1440,
+   "h": 1220,
+   "title": "Decisions, project, decision open",
+   "page": "screens"
+  },
+  "Feature-error-1440.dc.html": {
+   "x": 18656,
+   "y": 27304,
+   "w": 1440,
+   "h": 900,
+   "title": "Feature page, could not load, desktop 1440",
+   "page": "screens"
+  },
+  "Feature-loading-1440.dc.html": {
+   "x": 20176,
+   "y": 27304,
+   "w": 1440,
+   "h": 900,
+   "title": "Feature page, loading, desktop 1440",
+   "page": "screens"
+  },
+  "Feature-task-panel-1024.dc.html": {
+   "x": 21696,
+   "y": 27304,
+   "w": 1024,
+   "h": 1052,
+   "title": "Feature page, task panel open, iPad 1024",
+   "page": "screens"
+  },
+  "Home-loading-1440.dc.html": {
+   "x": 16720,
+   "y": 7450,
+   "w": 1440,
+   "h": 900,
+   "title": "Project home, loading, desktop",
+   "page": "screens"
+  },
+  "Home-no-access-1024.dc.html": {
+   "x": 18240,
+   "y": 7450,
+   "w": 1024,
+   "h": 768,
+   "title": "Project home, no access, iPad",
+   "page": "screens"
+  },
+  "Inbox-loading-1440.dc.html": {
+   "x": 15814,
+   "y": 4230,
+   "w": 1440,
+   "h": 900,
+   "title": "Inbox, loading, desktop",
+   "page": "screens"
+  },
+  "Insights-member-1440.dc.html": {
+   "x": 24048,
+   "y": 45094,
+   "w": 1440,
+   "h": 900,
+   "title": "Insights, member Priya, desktop 1440",
+   "page": "screens"
+  },
+  "Insights-no-access-1440.dc.html": {
+   "x": 25568,
+   "y": 45094,
+   "w": 1440,
+   "h": 900,
+   "title": "Insights, no access, guest, desktop 1440",
+   "page": "screens"
+  },
+  "Memory-default-1024.dc.html": {
+   "x": 31648,
+   "y": 30044,
+   "w": 1024,
+   "h": 1160,
+   "title": "Memory-default-1024",
+   "page": "screens"
+  },
+  "Memory-empty-1440.dc.html": {
+   "x": 32752,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Memory-empty-1440",
+   "page": "screens"
+  },
+  "Memory-no-access-1024.dc.html": {
+   "x": 34272,
+   "y": 30044,
+   "w": 1024,
+   "h": 768,
+   "title": "Memory-no-access-1024",
+   "page": "screens"
+  },
+  "Memory-panel-docs-1440.dc.html": {
+   "x": 35376,
+   "y": 30044,
+   "w": 1440,
+   "h": 1120,
+   "title": "Memory-panel-docs-1440",
+   "page": "screens"
+  },
+  "Note-empty-1440.dc.html": {
+   "x": 16864,
+   "y": 15434,
+   "w": 1440,
+   "h": 900,
+   "title": "Meeting note, no tasks or decisions, desktop",
+   "page": "screens"
+  },
+  "Note-no-access-1440.dc.html": {
+   "x": 18384,
+   "y": 15434,
+   "w": 1440,
+   "h": 900,
+   "title": "Meeting note, no access, desktop",
+   "page": "screens"
+  },
+  "Notes-list-empty-1440.dc.html": {
+   "x": 16448,
+   "y": 17704,
+   "w": 1440,
+   "h": 900,
+   "title": "Notes list, empty, desktop",
+   "page": "screens"
+  },
+  "Notes-list-error-1440.dc.html": {
+   "x": 17968,
+   "y": 17704,
+   "w": 1440,
+   "h": 900,
+   "title": "Notes list, error, desktop",
+   "page": "screens"
+  },
+  "Notes-list-loading-1440.dc.html": {
+   "x": 19488,
+   "y": 17704,
+   "w": 1440,
+   "h": 900,
+   "title": "Notes list, loading, desktop",
+   "page": "screens"
+  },
+  "Objectives-empty-1440.dc.html": {
+   "x": 21424,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, empty quarter, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-error-1440.dc.html": {
+   "x": 22944,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, load error, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-loading-1440.dc.html": {
+   "x": 24464,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, loading, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-member-1440.dc.html": {
+   "x": 25984,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, member Priya, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-no-access-1440.dc.html": {
+   "x": 27504,
+   "y": 47938,
+   "w": 1440,
+   "h": 900,
+   "title": "Objectives, no access, guest, desktop 1440",
+   "page": "screens"
+  },
+  "Objectives-panel-1024.dc.html": {
+   "x": 29024,
+   "y": 47938,
+   "w": 1024,
+   "h": 768,
+   "title": "Objectives, key result panel, iPad 1024",
+   "page": "screens"
+  },
+  "Portfolio-empty-1440.dc.html": {
+   "x": 19904,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Portfolio, no projects, desktop 1440",
+   "page": "screens"
+  },
+  "Portfolio-error-1440.dc.html": {
+   "x": 21424,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Portfolio, load error, desktop 1440",
+   "page": "screens"
+  },
+  "Portfolio-loading-1440.dc.html": {
+   "x": 22944,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Portfolio, loading, desktop 1440",
+   "page": "screens"
+  },
+  "Portfolio-member-1440.dc.html": {
+   "x": 24464,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Portfolio, member Priya, desktop 1440",
+   "page": "screens"
+  },
+  "Portfolio-no-access-1440.dc.html": {
+   "x": 25984,
+   "y": 42744,
+   "w": 1440,
+   "h": 900,
+   "title": "Portfolio, no access, guest, desktop 1440",
+   "page": "screens"
+  },
+  "Portfolio-panel-1024.dc.html": {
+   "x": 27504,
+   "y": 42744,
+   "w": 1024,
+   "h": 768,
+   "title": "Portfolio, project panel, iPad 1024",
+   "page": "screens"
+  },
+  "Record-bar-1024.dc.html": {
+   "x": 13714,
+   "y": 2330,
+   "w": 1024,
+   "h": 1074,
+   "title": "Recording bar, iPad",
+   "page": "screens"
+  },
+  "TaskPage-error-1440.dc.html": {
+   "x": 19488,
+   "y": 24624,
+   "w": 1440,
+   "h": 900,
+   "title": "Task page, could not load, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-guest-1024.dc.html": {
+   "x": 21008,
+   "y": 24624,
+   "w": 1024,
+   "h": 768,
+   "title": "Task page, guest who does not own it, iPad 1024",
+   "page": "screens"
+  },
+  "TaskPage-links-1024.dc.html": {
+   "x": 22112,
+   "y": 24624,
+   "w": 1024,
+   "h": 1856,
+   "title": "Task page, linked tasks, iPad 1024",
+   "page": "screens"
+  },
+  "TaskPage-links-1440.dc.html": {
+   "x": 23216,
+   "y": 24624,
+   "w": 1440,
+   "h": 1440,
+   "title": "Task page, linked tasks, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-links-add-1440.dc.html": {
+   "x": 24736,
+   "y": 24624,
+   "w": 1440,
+   "h": 1440,
+   "title": "Task page, add link search, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-links-private-1440.dc.html": {
+   "x": 26256,
+   "y": 24624,
+   "w": 1440,
+   "h": 1456,
+   "title": "Task page, a linked task you cannot see, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-loading-1440.dc.html": {
+   "x": 27776,
+   "y": 24624,
+   "w": 1440,
+   "h": 900,
+   "title": "Task page, loading, desktop 1440",
+   "page": "screens"
+  },
+  "TaskPage-no-access-1024.dc.html": {
+   "x": 29296,
+   "y": 24624,
+   "w": 1024,
+   "h": 768,
+   "title": "Task page, no access, iPad 1024",
+   "page": "screens"
+  },
+  "TaskPage-subtask-menu-1024.dc.html": {
+   "x": 30400,
+   "y": 24624,
+   "w": 1024,
+   "h": 1856,
+   "title": "Task page, sub-task More menu, iPad 1024",
+   "page": "screens"
+  },
+  "Tasks-drafts-waiting-1440.dc.html": {
+   "x": 17136,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "Tasks, drafts waiting for names, desktop",
+   "page": "screens"
+  },
+  "Tasks-empty-1440.dc.html": {
+   "x": 18656,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "Tasks, empty, desktop",
+   "page": "screens"
+  },
+  "Tasks-error-1440.dc.html": {
+   "x": 20176,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "Tasks, error, desktop",
+   "page": "screens"
+  },
+  "Tasks-loading-1440.dc.html": {
+   "x": 21696,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "Tasks, loading, desktop",
+   "page": "screens"
+  },
+  "Tasks-panel-links-1440.dc.html": {
+   "x": 23216,
+   "y": 20664,
+   "w": 1440,
+   "h": 900,
+   "title": "Tasks, panel opened at linked tasks, desktop 1440",
+   "page": "screens"
+  },
+  "Tasks-table-1024.dc.html": {
+   "x": 24736,
+   "y": 20664,
+   "w": 1024,
+   "h": 900,
+   "title": "Tasks, table, iPad",
+   "page": "screens"
+  },
+  "Templates-1024.dc.html": {
+   "x": 9120,
+   "y": 39324,
+   "w": 1024,
+   "h": 2920,
+   "title": "Templates-1024",
+   "page": "screens"
+  },
+  "Templates-empty-1440.dc.html": {
+   "x": 10224,
+   "y": 39324,
+   "w": 1440,
+   "h": 900,
+   "title": "Templates-empty-1440",
+   "page": "screens"
+  },
+  "Templates-loading-1440.dc.html": {
+   "x": 11744,
+   "y": 39324,
+   "w": 1440,
+   "h": 900,
+   "title": "Templates-loading-1440",
+   "page": "screens"
+  },
+  "Templates-no-access-1024.dc.html": {
+   "x": 13264,
+   "y": 39324,
+   "w": 1024,
+   "h": 768,
+   "title": "Templates-no-access-1024",
+   "page": "screens"
+  },
+  "Templates-preset-panel-1440.dc.html": {
+   "x": 14368,
+   "y": 39324,
+   "w": 1440,
+   "h": 1000,
+   "title": "Templates-preset-panel-1440",
+   "page": "screens"
+  },
+  "Work-board-links-1440.dc.html": {
+   "x": 20592,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work board, task links, desktop 1440",
+   "page": "screens"
+  },
+  "Work-empty-1440.dc.html": {
+   "x": 22112,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, empty, desktop 1440",
+   "page": "screens"
+  },
+  "Work-empty-ai-off-1440.dc.html": {
+   "x": 23632,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, empty with AI off, desktop 1440",
+   "page": "screens"
+  },
+  "Work-empty-filter-1440.dc.html": {
+   "x": 25152,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, filter matches nothing, desktop 1440",
+   "page": "screens"
+  },
+  "Work-guest-view-link-1024.dc.html": {
+   "x": 26672,
+   "y": 33084,
+   "w": 1024,
+   "h": 768,
+   "title": "Work, guest opens a timeline link, iPad 1024",
+   "page": "screens"
+  },
+  "Work-list-links-1440.dc.html": {
+   "x": 27776,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work list, task links, desktop 1440",
+   "page": "screens"
+  },
+  "Work-loading-1440.dc.html": {
+   "x": 29296,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, loading, desktop 1440",
+   "page": "screens"
+  },
+  "Work-no-access-1440.dc.html": {
+   "x": 30816,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, private view, desktop 1440",
+   "page": "screens"
+  },
+  "Work-timeline-links-1440.dc.html": {
+   "x": 32336,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work timeline, task links, desktop 1440",
+   "page": "screens"
+  },
+  "Ask-answer-people-1440.dc.html": {
+   "x": 36896,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, answer with tagged people, desktop",
+   "page": "screens"
+  },
+  "Ask-inbox-tagged-1440.dc.html": {
+   "x": 38416,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Inbox, a question you are tagged on, desktop",
+   "page": "screens"
+  },
+  "Ask-make-meeting-1440.dc.html": {
+   "x": 39936,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, make a meeting dialog, desktop",
+   "page": "screens"
+  },
+  "Ask-meeting-agenda-1440.dc.html": {
+   "x": 41456,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Meeting note, questions as agenda, desktop",
+   "page": "screens"
+  },
+  "Ask-organised-1024.dc.html": {
+   "x": 42976,
+   "y": 30044,
+   "w": 1024,
+   "h": 1240,
+   "title": "Ask, questions grouped by category, iPad",
+   "page": "screens"
+  },
+  "Ask-organised-1440.dc.html": {
+   "x": 44080,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, questions grouped by category, desktop",
+   "page": "screens"
+  },
+  "Ask-selected-1440.dc.html": {
+   "x": 45600,
+   "y": 30044,
+   "w": 1440,
+   "h": 900,
+   "title": "Ask, 3 questions selected, desktop",
+   "page": "screens"
+  },
+  "Roadmap-blocked-only-1440.dc.html": {
+   "x": 0,
+   "y": 64149,
+   "w": 1440,
+   "h": 1188,
+   "title": "Roadmap, only linked and blocked, desktop 1440",
+   "page": "screens"
+  },
+  "Roadmap-chain-selected-1440.dc.html": {
+   "x": 1520,
+   "y": 64149,
+   "w": 1440,
+   "h": 1188,
+   "title": "Roadmap, chain selected, desktop 1440",
+   "page": "screens"
+  },
+  "Roadmap-default-1024.dc.html": {
+   "x": 3040,
+   "y": 64149,
+   "w": 1024,
+   "h": 1734,
+   "title": "Roadmap, iPad 1024",
+   "page": "screens"
+  },
+  "Roadmap-default-1440.dc.html": {
+   "x": 4144,
+   "y": 64149,
+   "w": 1440,
+   "h": 1412,
+   "title": "Roadmap, desktop 1440",
+   "page": "screens"
+  },
+  "Roadmap-no-links-1440.dc.html": {
+   "x": 5664,
+   "y": 64149,
+   "w": 1440,
+   "h": 900,
+   "title": "Roadmap, no links, desktop 1440",
+   "page": "screens"
+  },
+  "Roadmap-open-feature-1440.dc.html": {
+   "x": 7184,
+   "y": 64149,
+   "w": 1440,
+   "h": 1348,
+   "title": "Roadmap, Slot picker open, desktop 1440",
+   "page": "screens"
+  },
+  "Roadmap-quarter-1440.dc.html": {
+   "x": 8704,
+   "y": 64149,
+   "w": 1440,
+   "h": 1316,
+   "title": "Roadmap, quarter zoom, desktop 1440",
+   "page": "screens"
+  },
+  "Scope-empty-1440.dc.html": {
+   "x": 0,
+   "y": 66383,
+   "w": 1440,
+   "h": 280,
+   "title": "Scope, empty, desktop",
+   "page": "screens"
+  },
+  "Scope-home-hana-1440.dc.html": {
+   "x": 1520,
+   "y": 66383,
+   "w": 1440,
+   "h": 2344,
+   "title": "Project home, Hana, new scope list, desktop",
+   "page": "screens"
+  },
+  "Scope-item-open-1440.dc.html": {
+   "x": 3040,
+   "y": 66383,
+   "w": 1440,
+   "h": 900,
+   "title": "Scope line open, lead, desktop",
+   "page": "screens"
+  },
+  "Scope-list-1024.dc.html": {
+   "x": 4560,
+   "y": 66383,
+   "w": 1024,
+   "h": 730,
+   "title": "Scope list, lead, iPad",
+   "page": "screens"
+  },
+  "Scope-list-1440.dc.html": {
+   "x": 5664,
+   "y": 66383,
+   "w": 1440,
+   "h": 690,
+   "title": "Scope list, lead, desktop",
+   "page": "screens"
+  },
+  "Scope-move-note-1440.dc.html": {
+   "x": 7184,
+   "y": 66383,
+   "w": 1440,
+   "h": 900,
+   "title": "Move a scope line, note, desktop",
+   "page": "screens"
+  },
+  "Scope-two-columns-1440.dc.html": {
+   "x": 8704,
+   "y": 66383,
+   "w": 1440,
+   "h": 530,
+   "title": "Scope in two columns, comparison, desktop",
+   "page": "screens"
+  },
+  "Home-value-panel-1024.dc.html": {
+   "x": 19344,
+   "y": 7450,
+   "w": 1024,
+   "h": 768,
+   "title": "Project home, objectives and value panel, 1024",
+   "page": "screens"
+  },
+  "Home-value-panel-1440.dc.html": {
+   "x": 20448,
+   "y": 7450,
+   "w": 1440,
+   "h": 900,
+   "title": "Project home, objectives and value panel, 1440",
+   "page": "screens"
+  },
+  "Home-portrait-768.dc.html": {
+   "x": 21968,
+   "y": 7450,
+   "w": 768,
+   "h": 2660,
+   "title": "Project home, iPad portrait",
+   "page": "screens"
+  },
+  "TaskPage-portrait-768.dc.html": {
+   "x": 31504,
+   "y": 24624,
+   "w": 768,
+   "h": 1880,
+   "title": "Task page, iPad portrait",
+   "page": "screens"
+  },
+  "Work-board-blocked-reason-1440.dc.html": {
+   "x": 33856,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, board, Blocked reason, desktop 1440",
+   "page": "screens"
+  },
+  "Work-board-drag-1440.dc.html": {
+   "x": 35376,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, board, dragging, desktop 1440",
+   "page": "screens"
+  },
+  "Work-board-dropped-1440.dc.html": {
+   "x": 36896,
+   "y": 33084,
+   "w": 1440,
+   "h": 900,
+   "title": "Work, board, card dropped, desktop 1440",
+   "page": "screens"
+  },
+  "Work-portrait-768.dc.html": {
+   "x": 38416,
+   "y": 33084,
+   "w": 768,
+   "h": 1024,
+   "title": "Project work list, iPad portrait",
+   "page": "screens"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "People-persona-maya.dc.html",
+  "People-persona-priya.dc.html",
+  "People-persona-hana.dc.html",
+  "People-persona-lukas.dc.html",
+  "People-roles.dc.html",
+  "People-journey-maya.dc.html",
+  "People-journey-priya.dc.html",
+  "People-journey-hana.dc.html",
+  "People-journey-lukas.dc.html",
+  "Flow-01-hosted-sign-up.dc.html",
+  "Flow-02-self-host-first-run.dc.html",
+  "Flow-03-invite.dc.html",
+  "Flow-04-record-tab-audio.dc.html",
+  "Flow-04b-record-room-ipad.dc.html",
+  "Flow-05-upload-recording.dc.html",
+  "Flow-06-processing-review.dc.html",
+  "Flow-07-proposals-inbox.dc.html",
+  "Flow-08-undo-ai-change.dc.html",
+  "Flow-09-deadline-change.dc.html",
+  "Flow-10-create-task-by-hand.dc.html",
+  "Flow-11-share-with-guest.dc.html",
+  "Flow-12-milestones-and-scope.dc.html",
+  "Flow-13-record-one-to-one.dc.html",
+  "Flow-clicks.dc.html",
+  "Shell-rivals.dc.html",
+  "Shell-default-1440.dc.html",
+  "Shell-default-1024.dc.html",
+  "Shell-rail-panel-1024.dc.html",
+  "Shell-portrait-768.dc.html",
+  "Shell-palette-1440.dc.html",
+  "Shell-guest-1024.dc.html",
+  "Shell-phone-390.dc.html",
+  "Record-rivals.dc.html",
+  "Record-default-1440.dc.html",
+  "Record-bar-1440.dc.html",
+  "Record-tab-silent-1440.dc.html",
+  "Record-safari-1024.dc.html",
+  "Record-processing-1440.dc.html",
+  "Record-phone-inbox-390.dc.html",
+  "Record-phone-record-390.dc.html",
+  "Record-phone-recording-390.dc.html",
+  "Inbox-rivals.dc.html",
+  "Inbox-default-1440.dc.html",
+  "Inbox-date-change-1440.dc.html",
+  "Inbox-mentions-1440.dc.html",
+  "Inbox-applied-1440.dc.html",
+  "Inbox-declined-1440.dc.html",
+  "Inbox-empty-1440.dc.html",
+  "Inbox-default-1024.dc.html",
+  "Inbox-default-390.dc.html",
+  "Home-rivals.dc.html",
+  "Home-default-1440.dc.html",
+  "Home-default-1024.dc.html",
+  "Home-panel-m3-1440.dc.html",
+  "Home-panel-1024.dc.html",
+  "Home-accepted-1440.dc.html",
+  "Home-no-milestones-1440.dc.html",
+  "Home-error-1440.dc.html",
+  "Home-guest-1024.dc.html",
+  "Setup-rivals.dc.html",
+  "Setup-self-host-setup-1440.dc.html",
+  "Setup-hosted-sign-up-1440.dc.html",
+  "Setup-data-check-1440.dc.html",
+  "Setup-invite-1440.dc.html",
+  "Setup-privacy-default-1440.dc.html",
+  "Setup-privacy-audit-all-1440.dc.html",
+  "Setup-privacy-exporting-1440.dc.html",
+  "Setup-privacy-default-1024.dc.html",
+  "Note-rivals.dc.html",
+  "Note-default-1440.dc.html",
+  "Note-drafts-1440.dc.html",
+  "Note-speakers-1440.dc.html",
+  "Note-transcript-1440.dc.html",
+  "Note-panel-1440.dc.html",
+  "Note-default-1024.dc.html",
+  "Note-guest-1440.dc.html",
+  "Note-1on1-1440.dc.html",
+  "Notes-rivals.dc.html",
+  "Notes-list-default-1440.dc.html",
+  "Notes-list-default-1024.dc.html",
+  "Notes-list-panel-meeting-1440.dc.html",
+  "Notes-list-waiting-names-1440.dc.html",
+  "Notes-activity-default-1440.dc.html",
+  "Notes-activity-default-1024.dc.html",
+  "Notes-activity-panel-1440.dc.html",
+  "Notes-activity-private-1440.dc.html",
+  "Tasks-rivals.dc.html",
+  "Tasks-table-1440.dc.html",
+  "Tasks-table-panel-1440.dc.html",
+  "Tasks-table-panel-1024.dc.html",
+  "Tasks-board-1440.dc.html",
+  "Tasks-board-1024.dc.html",
+  "Tasks-timeline-months-1440.dc.html",
+  "Tasks-mytasks-default-1440.dc.html",
+  "Tasks-guest-1024.dc.html",
+  "TaskPage-rivals.dc.html",
+  "TaskPage-ai-off-1440.dc.html",
+  "TaskPage-by-hand-1440.dc.html",
+  "TaskPage-default-1024.dc.html",
+  "TaskPage-default-1440.dc.html",
+  "TaskPage-doc-template-1440.dc.html",
+  "TaskPage-guest-owner-1024.dc.html",
+  "TaskPage-panel-1440.dc.html",
+  "TaskPage-private-1on1-1440.dc.html",
+  "Feature-rivals.dc.html",
+  "Feature-ai-off-1440.dc.html",
+  "Feature-breakdown-proposed-empty-1440.dc.html",
+  "Feature-default-1024.dc.html",
+  "Feature-default-1440.dc.html",
+  "Feature-guest-1024.dc.html",
+  "Feature-new-1440.dc.html",
+  "Feature-proposed-1440.dc.html",
+  "Feature-workstream-1024.dc.html",
+  "Home-accepted-1024.dc.html",
+  "Home-ai-off-1440.dc.html",
+  "Ask-ai-off-1440.dc.html",
+  "Ask-answer-1024.dc.html",
+  "Ask-answer-1440.dc.html",
+  "Ask-audience-check-1440.dc.html",
+  "Ask-behind-1440.dc.html",
+  "Ask-check-failed-1440.dc.html",
+  "Ask-debate-typed-1440.dc.html",
+  "Ask-names-1440.dc.html",
+  "Ask-palette-1440.dc.html",
+  "Ask-private-tomas-1440.dc.html",
+  "Memory-default-1440.dc.html",
+  "Memory-rivals.dc.html",
+  "Memory-tomas-1440.dc.html",
+  "Work-board-1024.dc.html",
+  "Work-board-1440.dc.html",
+  "Work-board-ai-off-1440.dc.html",
+  "Work-list-1024.dc.html",
+  "Work-list-1440.dc.html",
+  "Work-list-display-1440.dc.html",
+  "Work-list-panel-1440.dc.html",
+  "Work-list-select-1024.dc.html",
+  "Work-rivals.dc.html",
+  "Work-timeline-1440.dc.html",
+  "Create-made-1440.dc.html",
+  "Create-palette-1440.dc.html",
+  "Create-project-ai-off-1024.dc.html",
+  "Create-project-audit-1440.dc.html",
+  "Create-project-blank-1440.dc.html",
+  "Create-rivals.dc.html",
+  "Create-task-row-1024.dc.html",
+  "Create-toast-1440.dc.html",
+  "Templates-1440.dc.html",
+  "Templates-save-flag-1440.dc.html",
+  "Portfolio-ai-off-1440.dc.html",
+  "Portfolio-daniel-1440.dc.html",
+  "Portfolio-default-1024.dc.html",
+  "Portfolio-default-1440.dc.html",
+  "Portfolio-lead-1440.dc.html",
+  "Portfolio-no-objectives-1440.dc.html",
+  "Portfolio-panel-1440.dc.html",
+  "Portfolio-rivals.dc.html",
+  "Portfolio-timeline-1440.dc.html",
+  "Insights-ai-1440.dc.html",
+  "Insights-ai-off-1440.dc.html",
+  "Insights-daniel-1440.dc.html",
+  "Insights-default-1024.dc.html",
+  "Insights-default-1440.dc.html",
+  "Insights-home-hana-1440.dc.html",
+  "Insights-home-maya-1440.dc.html",
+  "Insights-home-priya-1440.dc.html",
+  "Insights-maya-1440.dc.html",
+  "Insights-panel-1024.dc.html",
+  "Insights-panel-kr-1440.dc.html",
+  "Insights-rivals.dc.html",
+  "Objectives-ai-off-1440.dc.html",
+  "Objectives-close-quarter-1440.dc.html",
+  "Objectives-daniel-1440.dc.html",
+  "Objectives-default-1024.dc.html",
+  "Objectives-default-1440.dc.html",
+  "Objectives-edit-cell-1440.dc.html",
+  "Objectives-maya-1440.dc.html",
+  "Objectives-new-preset-1440.dc.html",
+  "Objectives-rivals.dc.html",
+  "Objectives-year-2027-1440.dc.html",
+  "Create-palette-inbox-1440.dc.html",
+  "Create-project-serves-1440.dc.html",
+  "Templates-doc-panel-1440.dc.html",
+  "Templates-objective-panel-1440.dc.html",
+  "Ask-answer-changed-1440.dc.html",
+  "Ask-error-1440.dc.html",
+  "Ask-list-1440.dc.html",
+  "Ask-sources-first-1440.dc.html",
+  "Create-error-1440.dc.html",
+  "Create-palette-nothing-found-1440.dc.html",
+  "Create-project-client-1440.dc.html",
+  "Create-project-remote-1440.dc.html",
+  "Feature-done-open-1440.dc.html",
+  "Feature-move-dialog-1440.dc.html",
+  "Feature-no-access-1024.dc.html",
+  "Feature-task-panel-1440.dc.html",
+  "Home-recording-1024.dc.html",
+  "Inbox-drafts-1440.dc.html",
+  "Inbox-error-1440.dc.html",
+  "Insights-2027-1440.dc.html",
+  "Insights-clear-1440.dc.html",
+  "Insights-fixed-1440.dc.html",
+  "Insights-link-menu-1440.dc.html",
+  "Memory-ai-off-1440.dc.html",
+  "Memory-error-1440.dc.html",
+  "Note-error-1440.dc.html",
+  "Note-two-voices-1440.dc.html",
+  "Notes-failed-1440.dc.html",
+  "Notes-processing-1440.dc.html",
+  "Objectives-closed-1440.dc.html",
+  "Objectives-panel-counted-1440.dc.html",
+  "Objectives-panel-money-1440.dc.html",
+  "Objectives-saved-1440.dc.html",
+  "Portfolio-2027-1440.dc.html",
+  "Portfolio-by-objective-1440.dc.html",
+  "Portfolio-hide-amounts-1440.dc.html",
+  "Portfolio-sorted-1440.dc.html",
+  "Record-error-mic-1440.dc.html",
+  "Record-notice-member-1440.dc.html",
+  "TaskPage-blocked-1440.dc.html",
+  "TaskPage-proposed-1440.dc.html",
+  "TaskPage-suggested-1440.dc.html",
+  "TaskPage-undo-1440.dc.html",
+  "Tasks-mine-overdue-1440.dc.html",
+  "Tasks-proof-private-1440.dc.html",
+  "Tasks-status-menu-1024.dc.html",
+  "Templates-filter-task-1440.dc.html",
+  "Templates-member-1440.dc.html",
+  "Work-blocked-1440.dc.html",
+  "Work-error-1440.dc.html",
+  "Work-private-1on1-1440.dc.html",
+  "Work-subtasks-open-1440.dc.html",
+  "Ask-list-empty-1440.dc.html",
+  "Ask-panel-1024.dc.html",
+  "Components-actions-1440.dc.html",
+  "Components-create-1440.dc.html",
+  "Components-inputs-1440.dc.html",
+  "Components-labels-1440.dc.html",
+  "Components-lists-1440.dc.html",
+  "Components-memory-and-ask-1440.dc.html",
+  "Components-okr-1440.dc.html",
+  "Components-overlays-1440.dc.html",
+  "Components-proof-and-ai-1440.dc.html",
+  "Components-states-1440.dc.html",
+  "Components-work-1440.dc.html",
+  "Connect-admin-1440.dc.html",
+  "Connect-blocked-project-1440.dc.html",
+  "Connect-default-1024.dc.html",
+  "Connect-default-1440.dc.html",
+  "Connect-empty-1440.dc.html",
+  "Connect-made-1440.dc.html",
+  "Connect-new-1440.dc.html",
+  "Connect-panel-activity-1440.dc.html",
+  "Context-ai-off-1440.dc.html",
+  "Context-conflict-1440.dc.html",
+  "Context-default-1024.dc.html",
+  "Context-default-1440.dc.html",
+  "Context-empty-1440.dc.html",
+  "Context-entry-panel-1440.dc.html",
+  "Context-proposed-1440.dc.html",
+  "Create-project-1024.dc.html",
+  "Create-project-1440.dc.html",
+  "Create-project-no-access-1024.dc.html",
+  "Decisions-all-1440.dc.html",
+  "Decisions-all-member-1440.dc.html",
+  "Decisions-project-1024.dc.html",
+  "Decisions-project-1440.dc.html",
+  "Decisions-project-ai-off-1440.dc.html",
+  "Decisions-project-empty-1440.dc.html",
+  "Decisions-project-panel-1440.dc.html",
+  "Feature-error-1440.dc.html",
+  "Feature-loading-1440.dc.html",
+  "Feature-task-panel-1024.dc.html",
+  "Home-loading-1440.dc.html",
+  "Home-no-access-1024.dc.html",
+  "Inbox-loading-1440.dc.html",
+  "Insights-member-1440.dc.html",
+  "Insights-no-access-1440.dc.html",
+  "Memory-default-1024.dc.html",
+  "Memory-empty-1440.dc.html",
+  "Memory-no-access-1024.dc.html",
+  "Memory-panel-docs-1440.dc.html",
+  "Note-empty-1440.dc.html",
+  "Note-no-access-1440.dc.html",
+  "Notes-list-empty-1440.dc.html",
+  "Notes-list-error-1440.dc.html",
+  "Notes-list-loading-1440.dc.html",
+  "Objectives-empty-1440.dc.html",
+  "Objectives-error-1440.dc.html",
+  "Objectives-loading-1440.dc.html",
+  "Objectives-member-1440.dc.html",
+  "Objectives-no-access-1440.dc.html",
+  "Objectives-panel-1024.dc.html",
+  "Portfolio-empty-1440.dc.html",
+  "Portfolio-error-1440.dc.html",
+  "Portfolio-loading-1440.dc.html",
+  "Portfolio-member-1440.dc.html",
+  "Portfolio-no-access-1440.dc.html",
+  "Portfolio-panel-1024.dc.html",
+  "Record-bar-1024.dc.html",
+  "TaskPage-error-1440.dc.html",
+  "TaskPage-guest-1024.dc.html",
+  "TaskPage-links-1024.dc.html",
+  "TaskPage-links-1440.dc.html",
+  "TaskPage-links-add-1440.dc.html",
+  "TaskPage-links-private-1440.dc.html",
+  "TaskPage-loading-1440.dc.html",
+  "TaskPage-no-access-1024.dc.html",
+  "TaskPage-subtask-menu-1024.dc.html",
+  "Tasks-drafts-waiting-1440.dc.html",
+  "Tasks-empty-1440.dc.html",
+  "Tasks-error-1440.dc.html",
+  "Tasks-loading-1440.dc.html",
+  "Tasks-panel-links-1440.dc.html",
+  "Tasks-table-1024.dc.html",
+  "Templates-1024.dc.html",
+  "Templates-empty-1440.dc.html",
+  "Templates-loading-1440.dc.html",
+  "Templates-no-access-1024.dc.html",
+  "Templates-preset-panel-1440.dc.html",
+  "Work-board-links-1440.dc.html",
+  "Work-empty-1440.dc.html",
+  "Work-empty-ai-off-1440.dc.html",
+  "Work-empty-filter-1440.dc.html",
+  "Work-guest-view-link-1024.dc.html",
+  "Work-list-links-1440.dc.html",
+  "Work-loading-1440.dc.html",
+  "Work-no-access-1440.dc.html",
+  "Work-timeline-links-1440.dc.html",
+  "Ask-answer-people-1440.dc.html",
+  "Ask-inbox-tagged-1440.dc.html",
+  "Ask-make-meeting-1440.dc.html",
+  "Ask-meeting-agenda-1440.dc.html",
+  "Ask-organised-1024.dc.html",
+  "Ask-organised-1440.dc.html",
+  "Ask-selected-1440.dc.html",
+  "Roadmap-blocked-only-1440.dc.html",
+  "Roadmap-chain-selected-1440.dc.html",
+  "Roadmap-default-1024.dc.html",
+  "Roadmap-default-1440.dc.html",
+  "Roadmap-no-links-1440.dc.html",
+  "Roadmap-open-feature-1440.dc.html",
+  "Roadmap-quarter-1440.dc.html",
+  "Scope-empty-1440.dc.html",
+  "Scope-home-hana-1440.dc.html",
+  "Scope-item-open-1440.dc.html",
+  "Scope-list-1024.dc.html",
+  "Scope-list-1440.dc.html",
+  "Scope-move-note-1440.dc.html",
+  "Scope-two-columns-1440.dc.html",
+  "Home-value-panel-1024.dc.html",
+  "Home-value-panel-1440.dc.html",
+  "Home-portrait-768.dc.html",
+  "TaskPage-portrait-768.dc.html",
+  "Work-board-blocked-reason-1440.dc.html",
+  "Work-board-drag-1440.dc.html",
+  "Work-board-dropped-1440.dc.html",
+  "Work-portrait-768.dc.html"
+ ],
+ "notes": {
+  "t-personas": {
+   "x": 0,
+   "y": -300,
+   "text": "Personas and roles",
+   "kind": "title1",
+   "maxW": 4640,
+   "page": "people"
+  },
+  "t-journeys": {
+   "x": 0,
+   "y": 1936,
+   "text": "Journeys",
+   "kind": "title1",
+   "maxW": 4080,
+   "page": "people"
+  },
+  "t-shell": {
+   "x": 0,
+   "y": -300,
+   "text": "Shell: rivals on the left, CircleAI on the right",
+   "kind": "title1",
+   "maxW": 9670,
+   "page": "screens"
+  },
+  "t-record": {
+   "x": 0,
+   "y": 2030,
+   "text": "Recording and phone capture",
+   "kind": "title1",
+   "maxW": 14738,
+   "page": "screens"
+  },
+  "t-inbox": {
+   "x": 0,
+   "y": 3930,
+   "text": "Inbox: proposals, mentions and AI changes",
+   "kind": "title1",
+   "maxW": 17254,
+   "page": "screens"
+  },
+  "t-home": {
+   "x": 0,
+   "y": 7150,
+   "text": "Project home: where are we",
+   "kind": "title1",
+   "maxW": 22736,
+   "page": "screens"
+  },
+  "t-setup": {
+   "x": 0,
+   "y": 10480,
+   "text": "Setup, sign-up and privacy",
+   "kind": "title1",
+   "maxW": 13744,
+   "page": "screens"
+  },
+  "t-note": {
+   "x": 0,
+   "y": 15134,
+   "text": "Meeting note: tasks with proof",
+   "kind": "title1",
+   "maxW": 19824,
+   "page": "screens"
+  },
+  "t-notes": {
+   "x": 0,
+   "y": 17404,
+   "text": "Notes list and activity feed",
+   "kind": "title1",
+   "maxW": 20928,
+   "page": "screens"
+  },
+  "t-tasks": {
+   "x": 0,
+   "y": 20364,
+   "text": "Tasks: table, board, timeline and My tasks",
+   "kind": "title1",
+   "maxW": 25760,
+   "page": "screens"
+  },
+  "t-taskpage": {
+   "x": 0,
+   "y": 24324,
+   "text": "Task in full-page mode",
+   "kind": "title1",
+   "maxW": 32272,
+   "page": "screens"
+  },
+  "t-feature": {
+   "x": 0,
+   "y": 27004,
+   "text": "Feature in full-page mode",
+   "kind": "title1",
+   "maxW": 22720,
+   "page": "screens"
+  },
+  "t-memory": {
+   "x": 0,
+   "y": 29744,
+   "text": "Project memory and the assistant",
+   "kind": "title1",
+   "maxW": 47040,
+   "page": "screens"
+  },
+  "t-work": {
+   "x": 0,
+   "y": 32784,
+   "text": "Work list, board and timeline",
+   "kind": "title1",
+   "maxW": 39184,
+   "page": "screens"
+  },
+  "t-create": {
+   "x": 0,
+   "y": 36624,
+   "text": "Create, presets and templates",
+   "kind": "title1",
+   "maxW": 24656,
+   "page": "screens"
+  },
+  "t-templates": {
+   "x": 0,
+   "y": 39024,
+   "text": "Templates",
+   "kind": "title1",
+   "maxW": 15808,
+   "page": "screens"
+  },
+  "t-portfolio": {
+   "x": 0,
+   "y": 42444,
+   "text": "Projects as a portfolio",
+   "kind": "title1",
+   "maxW": 28528,
+   "page": "screens"
+  },
+  "t-insights": {
+   "x": 0,
+   "y": 44794,
+   "text": "Insights across projects",
+   "kind": "title1",
+   "maxW": 27008,
+   "page": "screens"
+  },
+  "t-objectives": {
+   "x": 0,
+   "y": 47638,
+   "text": "Objectives and key results",
+   "kind": "title1",
+   "maxW": 30048,
+   "page": "screens"
+  },
+  "t-components": {
+   "x": 0,
+   "y": 49298,
+   "text": "Common components",
+   "kind": "title1",
+   "maxW": 16640,
+   "page": "screens"
+  },
+  "t-connect": {
+   "x": 0,
+   "y": 58019,
+   "text": "Connect your own AI (MCP)",
+   "kind": "title1",
+   "maxW": 11664,
+   "page": "screens"
+  },
+  "t-context": {
+   "x": 0,
+   "y": 59479,
+   "text": "Project context and rules",
+   "kind": "title1",
+   "maxW": 10144,
+   "page": "screens"
+  },
+  "t-decisions": {
+   "x": 0,
+   "y": 61909,
+   "text": "Decisions",
+   "kind": "title1",
+   "maxW": 10144,
+   "page": "screens"
+  },
+  "t-roadmap": {
+   "x": 0,
+   "y": 63849,
+   "text": "Project roadmap and blockers",
+   "kind": "title1",
+   "maxW": 10144,
+   "page": "screens"
+  },
+  "t-scope": {
+   "x": 0,
+   "y": 66083,
+   "text": "Scope section options",
+   "kind": "title1",
+   "maxW": 10144,
+   "page": "screens"
+  }
+ },
+ "designSystems": []
+}

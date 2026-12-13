@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CircleAI design review, overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 817px; box-sizing: border-box; padding: 72px 96px; font-family: Inter, system-ui, sans-serif; background: #FCFCFA; color: #1B1B18; display: flex; flex-direction: column; gap: 40px">
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <div style="font-size: 13px; line-height: 20px; color: #5C5C56">Review canvas, Thu 3 Dec 2026</div>
+    <h1 style="margin: 0; font-size: 40px; line-height: 48px; font-weight: 600">CircleAI design review</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 26px; max-width: 760px; color: #1B1B18">A workspace where recorded meetings become notes, tasks and deadline changes, each with the quote that caused it. It is sold as a hosted product and is open source to host yourself.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px">
+    <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #E4E4DF; padding-top: 16px">
+      <div style="font-size: 14px; line-height: 20px; font-weight: 600">Personas and journeys</div>
+      <div style="font-size: 14px; line-height: 20px; color: #5C5C56">4 personas, the role table, and 1 journey per persona.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #E4E4DF; padding-top: 16px">
+      <div style="font-size: 14px; line-height: 20px; font-weight: 600">User flows</div>
+      <div style="font-size: 14px; line-height: 20px; color: #5C5C56">14 flows as diagrams, and a click table against Orbit and Paca.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #E4E4DF; padding-top: 16px">
+      <div style="font-size: 14px; line-height: 20px; font-weight: 600">Screens vs Orbit and Paca</div>
+      <div style="font-size: 14px; line-height: 20px; color: #5C5C56">Each CircleAI screen beside the matching Orbit and Paca screen, with the reasons.</div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600">What the 2 open-source rivals lack</h2>
+    <div style="display: grid; grid-template-columns: 260px repeat(3, minmax(0, 1fr)); font-size: 14px; line-height: 20px">
+      <div style="padding: 10px 12px; background: #F5F5F2; font-size: 12px; line-height: 16px; color: #5C5C56; font-weight: 500">What the owner asked for</div>
+      <div style="padding: 10px 12px; background: #F5F5F2; font-size: 12px; line-height: 16px; color: #5C5C56; font-weight: 500">Orbit</div>
+      <div style="padding: 10px 12px; background: #F5F5F2; font-size: 12px; line-height: 16px; color: #5C5C56; font-weight: 500">Paca</div>
+      <div style="padding: 10px 12px; background: #F5F5F2; font-size: 12px; line-height: 16px; color: #5C5C56; font-weight: 500">CircleAI</div>
+
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF; font-weight: 500">A clear view of progress and scope</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">No project home. A project is a filter on the task list.</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">No project home. A project opens on the timeline.</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">One home page per project with scope, milestones, decisions and what changed.</div>
+
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF; font-weight: 500">Meetings recorded and turned into work</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">Nothing for meetings.</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">Nothing for meetings. AI agents work on tasks.</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">Recording, typed notes, and tasks with quote, speaker and time.</div>
+
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF; font-weight: 500">Desktop and iPad</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">One breakpoint at 900 px. Targets of 32 to 40 px.</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">Controls of 32 px. Actions that show only on hover.</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">Full layouts at 1440 and 1024, with 44-point targets and no hover-only control.</div>
+
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF; font-weight: 500">As simple as Notion</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">3 of 5. The docs are close to Notion, the rest follows a developer tool.</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">2 of 5. A Scrum tool with up to 13 sidebar entries per project.</div>
+      <div style="padding: 12px; border-bottom: 1px solid #E4E4DF">Light, calm, rows and side panels, one primary button per page.</div>
+    </div>
+    <div style="font-size: 12px; line-height: 16px; color: #5C5C56">The Orbit column was read from its source code and repo screenshots, because the Orbit build failed here. Paca also ran live on this machine on Thu 3 Dec 2026. The scores are the study agents' judgment.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":817}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

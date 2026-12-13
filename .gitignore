@@ -1,0 +1,7 @@
+# local tools and third-party clones
+/.claude/
+.impeccable/
+/design-debate/run/
+/design-debate/research/
+/design-debate/review-summary.html
+__pycache__/

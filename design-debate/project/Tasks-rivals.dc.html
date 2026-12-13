@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tasks, Orbit and Paca</title>
+<script src="./support.js">
+</script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2000px; height: 3460px; box-sizing: border-box; padding: 24px; font-family: Inter, system-ui, sans-serif; background: #FCFCFA; color: #1B1B18; display: flex; flex-direction: column; gap: 32px">
+<header style="display:grid;gap:4px">
+<h1 style="margin:0;font:600 28px/36px Inter, system-ui, sans-serif">Tasks: what Orbit and Paca do on this screen</h1>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#5C5C56">The list, board, timeline and task detail of each rival. Orbit images are from its website, in its dark theme with its own demo data. Paca images are from our local run with the Harbor &amp; Finch sample.</p>
+</header>
+<div style="display:flex;gap:32px;align-items:flex-start">
+<section aria-label="Orbit" style="width:960px;display:grid;gap:32px;align-content:start">
+<h2 style="margin:0;font:600 28px/36px Inter, system-ui, sans-serif">Orbit</h2>
+<figure style="margin:0;display:grid;gap:8px">
+<h3 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">Task list</h3>
+<img src="/_blob/354656d06a934ac51f0cb4d190980c90" alt="Orbit task list, dark theme, rows grouped by status" width="960" height="600" style="width:960px;height:600px;display:block;border:1px solid #E4E4DF">
+<figcaption style="font:500 12px/16px Inter, system-ui, sans-serif;color:#5C5C56">Orbit, website screenshot</figcaption>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">One row per task, grouped by status: Backlog 8, Todo 10, In Progress 6. Each row carries 8 items: priority, ID, status, title, labels, project, due date and owner.</p>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">Filter and Display menus sit beside "New task". The sidebar belongs to the Tasks area and has 5 personal lists, from "My tasks" to "Due soon".</p>
+</figure>
+<figure style="margin:0;display:grid;gap:8px">
+<h3 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">Board</h3>
+<img src="/_blob/bebf0ccf1639b1413ebe793ab197ba39" alt="Orbit board, cards in status columns" width="960" height="600" style="width:960px;height:600px;display:block;border:1px solid #E4E4DF">
+<figcaption style="font:500 12px/16px Inter, system-ui, sans-serif;color:#5C5C56">Orbit, website screenshot</figcaption>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">The same tasks as cards in status columns. A card holds the ID, owner, priority, title, labels, project and due date.</p>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">Cards move between columns by drag. Four columns fit at this width and the fifth is cut at the right edge.</p>
+</figure>
+<figure style="margin:0;display:grid;gap:8px">
+<h3 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">Timeline (roadmap)</h3>
+<img src="/_blob/e9caaf5f4e68bab7463ec6c5b26261ce" alt="Orbit roadmap, bars and diamonds on a month grid" width="960" height="600" style="width:960px;height:600px;display:block;border:1px solid #E4E4DF">
+<figcaption style="font:500 12px/16px Inter, system-ui, sans-serif;color:#5C5C56">Orbit, website screenshot</figcaption>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">Rows are grouped by status, with one bar per group. A task with a start and an end date is a bar, and a task with 1 date is a diamond.</p>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">Zoom has 3 steps, Week, Month and Quarter, and a "Today" button. "No dates (6)" folds away the tasks that cannot be drawn.</p>
+</figure>
+<figure style="margin:0;display:grid;gap:8px">
+<h3 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">Task detail</h3>
+<img src="/_blob/90589cb6a84715421ceb35539dd9490e" alt="Orbit task detail, a full page with a properties rail" width="960" height="600" style="width:960px;height:600px;display:block;border:1px solid #E4E4DF">
+<figcaption style="font:500 12px/16px Inter, system-ui, sans-serif;color:#5C5C56">Orbit, website screenshot</figcaption>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">A full page replaces the list. It has the title, a description with a checklist, relations, and activity with comment threads.</p>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">A rail on the right holds status, priority, owner, labels, project, a "Source" field that reads "Add source", and a due date range.</p>
+</figure>
+</section>
+<section aria-label="Paca" style="width:960px;display:grid;gap:32px;align-content:start">
+<h2 style="margin:0;font:600 28px/36px Inter, system-ui, sans-serif">Paca</h2>
+<figure style="margin:0;display:grid;gap:8px">
+<h3 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">Backlog</h3>
+<img src="/_blob/716416a9c7c3542618bb1b28e82931c0" alt="Paca product backlog, one table per sprint" width="960" height="600" style="width:960px;height:600px;display:block;border:1px solid #E4E4DF">
+<figcaption style="font:500 12px/16px Inter, system-ui, sans-serif;color:#5C5C56">Paca, live local run, 3 Dec 2026</figcaption>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">"Product Backlog" is one table per sprint, and our 3 open milestones had to be entered as sprints. Columns are ID, title, assignee, importance, SP and type.</p>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">"Add task" sits under each sprint and "Start sprint" on each draft sprint. The table shows 5 rows and then "View more".</p>
+</figure>
+<figure style="margin:0;display:grid;gap:8px">
+<h3 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">Sprint board</h3>
+<img src="/_blob/425da78d4db9f38ed53cc525989c92ca" alt="Paca sprint board, three columns of cards" width="960" height="600" style="width:960px;height:600px;display:block;border:1px solid #E4E4DF">
+<figcaption style="font:500 12px/16px Inter, system-ui, sans-serif;color:#5C5C56">Paca, live local run, 3 Dec 2026</figcaption>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">The active sprint as 3 columns of cards: Todo 4, In progress 4, Done 1. A card holds the ID, title, owner and type.</p>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">"Add task" sits under every column, so a new task costs 1 click. "Board" and "Table" are view tabs saved per sprint, with "Add view".</p>
+</figure>
+<figure style="margin:0;display:grid;gap:8px">
+<h3 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">Timeline</h3>
+<img src="/_blob/3d331316dd95866ae3f4fd3b1509a7ce" alt="Paca timeline, an empty Gantt chart" width="960" height="600" style="width:960px;height:600px;display:block;border:1px solid #E4E4DF">
+<figcaption style="font:500 12px/16px Inter, system-ui, sans-serif;color:#5C5C56">Paca, live local run, 3 Dec 2026</figcaption>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">A Gantt chart with 5 zoom steps, Day, Week, Month, Quarter and Year, and a "Today" button.</p>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">In our local run it read "No tasks to display" for the sample tasks. We did not find out why.</p>
+</figure>
+<figure style="margin:0;display:grid;gap:8px">
+<h3 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">Task detail</h3>
+<img src="/_blob/2bbd3c674f478ac6d6a07c00545db0e6" alt="Paca task detail, a dialog over the board" width="960" height="600" style="width:960px;height:600px;display:block;border:1px solid #E4E4DF">
+<figcaption style="font:500 12px/16px Inter, system-ui, sans-serif;color:#5C5C56">Paca, live local run, 3 Dec 2026</figcaption>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">A dialog covers the board. Properties sit in a table: status, dates, type, assignees, importance, story points, tags, reporter and sprint.</p>
+<p style="margin:0;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">An activity pane on the right has "Comments" and "All activity". No field says where a task came from. The revert dialog with a diff is a 5th image, not shown here.</p>
+</figure>
+</section>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px;padding-top:24px;border-top:1px solid #E4E4DF">
+<section style="display:grid;gap:8px;align-content:start">
+<h2 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">Why CircleAI does this better</h2>
+<ol style="margin:0;padding-left:20px;display:grid;gap:8px;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">
+<li>The clicked row stays in view beside a 440 px panel. Orbit replaces the list with a full page and Paca covers it with a dialog (both task detail images).</li>
+<li>Each AI task shows the words, the speaker, the time and 10 seconds of audio. Orbit has 1 "Source" field that reads "Add source", and Paca has no source field.</li>
+<li>A row has 4 items against the 8 in Orbit's list, and no sprint or story point words. Paca's table has "Importance" and "SP" columns.</li>
+</ol>
+</section>
+<section style="display:grid;gap:8px;align-content:start">
+<h2 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">Where Orbit or Paca is as good or better</h2>
+<ol style="margin:0;padding-left:20px;display:grid;gap:8px;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">
+<li>Orbit's timeline drags, has a third zoom step and shows start and end dates.</li>
+<li>Orbit has single-key shortcuts.</li>
+<li>Paca adds a task in 1 click under each board list.</li>
+<li>Paca reverts any change, by a person or the AI, with a diff, on the open task.</li>
+<li>Notion and Orbit sort by any column and save views.</li>
+</ol>
+</section>
+<section style="display:grid;gap:8px;align-content:start">
+<h2 style="margin:0;font:600 20px/28px Inter, system-ui, sans-serif">What we copy from them</h2>
+<ol style="margin:0;padding-left:20px;display:grid;gap:8px;font:400 14px/20px Inter, system-ui, sans-serif;color:#1B1B18">
+<li>From Orbit: 3 views on 1 set of tasks, behind one switch.</li>
+<li>From Orbit: the status circle on each row, made a 44 px button, so a task is done in 2 clicks.</li>
+<li>From Orbit: the timeline with a diamond on each due date and a zoom switch. Drag is off in version 1.</li>
+</ol>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":3460}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

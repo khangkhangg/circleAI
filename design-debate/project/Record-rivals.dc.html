@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Record against Orbit and Paca</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2000px;height:1400px;box-sizing:border-box;padding:24px;font-family:Inter,system-ui,sans-serif;background:#FCFCFA;color:#1B1B18;display:flex;flex-direction:column;gap:32px"><header><h1 style="margin:0;font-size:28px;line-height:36px;font-weight:600">Record</h1><p style="margin:8px 0 0 0;font-size:16px;line-height:26px;color:#5C5C56">The Record panel, the recording bar and phone capture, set against Orbit and Paca. Neither rival records meetings.</p></header><div style="display:flex;gap:32px;align-items:flex-start"><section style="width:960px;flex:none;display:grid;gap:16px"><h2 style="margin:0 0 12px 0;font-size:20px;line-height:28px;font-weight:600">Orbit</h2><div style="padding:24px;border:1px solid #85857F;border-radius:6px;font-size:16px;line-height:26px;font-weight:500">Orbit has no screen for recording a meeting.</div><p style="margin:0;font-size:16px;line-height:26px">Orbit records no sound. Its web and phone code has no audio capture (research/04 line 208).</p><p style="margin:0;font-size:16px;line-height:26px">The nearest capture surface is its phone home, shown below. It lists tasks due this week and unread notifications, and its dock has 6 entries.</p><figure style="margin:0;display:grid;gap:8px"><img src="/_blob/ff9f37bc4c87dbc767317f540705275e" alt="Orbit phone home with tasks due this week, unread inbox rows and a dock of 6 entries" width="320" height="695" style="width:320px;height:695px;display:block;border:1px solid #E4E4DF;box-sizing:border-box"><figcaption style="font-size:13px;line-height:20px;color:#5C5C56">Orbit, repo app-store image</figcaption></figure></section><section style="width:960px;flex:none;display:grid;gap:16px"><h2 style="margin:0 0 12px 0;font-size:20px;line-height:28px;font-weight:600">Paca</h2><div style="padding:24px;border:1px solid #85857F;border-radius:6px;font-size:16px;line-height:26px;font-weight:500">Paca has no screen for recording a meeting, and no phone app.</div><p style="margin:0;font-size:16px;line-height:26px">Paca records no sound. Its live sidebar has no record entry, and a file search found no recording code (research/05 line 125).</p><p style="margin:0;font-size:16px;line-height:26px">Paca has no phone app (research/05 line 80), so it has no capture surface to show.</p></section></div><section style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;align-items:start"><div><h2 style="margin:0 0 12px 0;font-size:20px;line-height:28px;font-weight:600">Why CircleAI does this better</h2><ul style="margin:0;padding-left:20px;display:grid;gap:8px;font-size:16px;line-height:26px"><li>Recording exists at all. Orbit and Paca have no audio capture (research/04 line 208, research/05 line 125).</li><li>People in the meeting are told. Members get a banner, and people outside get one pasted line. This answers the Granola suit over missing notice (research/03 line 79, D13).</li><li>Consent is one checkbox, and the audit log stores it (product ruling 16).</li></ul></div><div><h2 style="margin:0 0 12px 0;font-size:20px;line-height:28px;font-weight:600">Where Orbit or Paca is as good or better</h2><ul style="margin:0;padding-left:20px;display:grid;gap:8px;font-size:16px;line-height:26px"><li>Orbit&#39;s mail composer dock is shipped code that already works at tablet width. The CircleAI recording bar is a plan.</li><li>Orbit on the phone is a native app with push and a full editor. CircleAI on the phone is a web page until the native recorder in product ruling 11 ships.</li><li>Paca is not better at anything on this screen, because it has no such screen.</li></ul></div><div><h2 style="margin:0 0 12px 0;font-size:20px;line-height:28px;font-weight:600">What we copy from them</h2><ul style="margin:0;padding-left:20px;display:grid;gap:8px;font-size:16px;line-height:26px"><li>From Orbit, one panel that stays on every page. Its mail composer dock is the model for the recording bar (research/04 line 227).</li><li>From Paca, nothing for this screen.</li></ul></div></section></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

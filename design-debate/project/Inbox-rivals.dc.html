@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inbox, rival screens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2000px;height:2720px;box-sizing:border-box;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:20px;background:#FCFCFA;color:#1B1B18;display:flex">
+<div style="flex:1;min-width:0;box-sizing:border-box;padding:24px;display:flex;flex-direction:column;gap:32px;font-size:16px;line-height:26px">
+<header><h1 style="margin:0;font-size:28px;line-height:36px;font-weight:600">Inbox</h1>
+<div style="color:#5C5C56">What Orbit and Paca show where CircleAI shows the Inbox. Orbit has an activity inbox. Paca has a notification panel and no inbox page.</div></header>
+<div style="display:flex;gap:32px;align-items:flex-start">
+<section style="width:960px;flex:none;display:grid;gap:24px"><h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600">Orbit</h2>
+<figure style="margin:0;display:grid;gap:8px"><img src="/_blob/9f49937741b1ebce35e14cb9ef430fd3" alt="Orbit activity inbox on an iPad" width="720" height="960" style="width:720px;height:960px;display:block;border:1px solid #E4E4DF;box-sizing:border-box"><figcaption style="display:grid;gap:4px"><span style="font-size:12px;line-height:16px;font-weight:500;color:#5C5C56">Activity inbox, iPad. Orbit, repo app-store image</span><span>Orbit lists notices in one feed with the tabs "All", "Unread" and "Mentions", and "Mark all read" on top.</span><span>A row reads "Jon Ruiz · A task was assigned to you." It has no task name and no accept, edit or decline.</span></figcaption></figure>
+<figure style="margin:0;display:grid;gap:8px"><img src="/_blob/19ccfb6be43ee8791f913466dd98bf52" alt="Orbit activity inbox on a phone" width="320" height="695" style="width:320px;height:695px;display:block;border:1px solid #E4E4DF;box-sizing:border-box"><figcaption style="display:grid;gap:4px"><span style="font-size:12px;line-height:16px;font-weight:500;color:#5C5C56">Activity inbox, phone. Orbit, repo app-store image</span><span>The phone shows the same 5 rows in 1 column, with a 6-entry bar at the bottom.</span><span>The rows have no button and no task name.</span></figcaption></figure>
+</section>
+<section style="width:960px;flex:none;display:grid;gap:24px"><h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600">Paca</h2>
+<div style="padding:16px;border:1px solid #85857F;border-radius:6px">Paca has no inbox page and no screen where a person accepts what the AI proposes. These 3 screens are its nearest.</div>
+<figure style="margin:0;display:grid;gap:8px"><img src="/_blob/f3ae798af33468ef9bb8ab75329706f5" alt="Paca notification panel, empty" width="960" height="600" style="width:960px;height:600px;display:block;border:1px solid #E4E4DF;box-sizing:border-box"><figcaption style="display:grid;gap:4px"><span style="font-size:12px;line-height:16px;font-weight:500;color:#5C5C56">Notifications panel, 1440. Paca, live local run, 3 Dec 2026</span><span>Paca has a bell that opens a notification panel with the tabs "All" and "Unread".</span><span>In our run the panel was empty, because the admin did every action (research/07 line 169).</span></figcaption></figure><figure style="margin:0;display:grid;gap:8px"><img src="/_blob/e416e04f47d59cd3af19d130386bdaf2" alt="Paca description change diff dialog" width="960" height="540" style="width:960px;height:540px;display:block;border:1px solid #E4E4DF;box-sizing:border-box"><figcaption style="display:grid;gap:4px"><span style="font-size:12px;line-height:16px;font-weight:500;color:#5C5C56">Activity diff and revert dialog. Paca, frame from a repo demo GIF</span><span>Paca shows a change to a task description as removed and added lines, in a dialog named "Description change diff".</span><span>Its revert sits on the open task (D20). This frame shows no revert button.</span></figcaption></figure>
+<figure style="margin:0;display:grid;gap:8px"><img src="/_blob/872f6c7053295c2d0c3a9b656d933fd7" alt="Paca task table at 1024 with the date change as a task" width="960" height="720" style="width:960px;height:720px;display:block;border:1px solid #E4E4DF;box-sizing:border-box"><figcaption style="display:grid;gap:4px"><span style="font-size:12px;line-height:16px;font-weight:500;color:#5C5C56">Task table, 1024. Paca, live local run, 3 Dec 2026</span><span>The date change "Move M3 Booking flow from 20…" sits as a task in a "Refinement" group.</span><span>The row has no quote and no accept or decline.</span></figcaption></figure>
+</section>
+</div>
+<div style="display:flex;gap:32px;align-items:flex-start;border-top:1px solid #E4E4DF;padding-top:24px">
+<section style="flex:1;min-width:0"><h2 style="margin:0 0 8px;font-size:20px;line-height:28px;font-weight:600">Why CircleAI does this better</h2><ul style="margin:0;padding:0 0 0 20px;font-size:16px;line-height:26px"><li style="margin:0 0 8px">Rows name the task, the owner and the date. Orbit rows name the sender only: "Jon Ruiz · A task was assigned to you." (Orbit iPad image).</li><li style="margin:0 0 8px">Rows show the quote, and the panel plays the 10-second clip (rule 5). No rival image shows who said what.</li><li style="margin:0 0 8px">A meeting costs 4 clicks, 3 by Maya and 1 by Lukas (FACTS-A section 10). Approving all 7 items would cost about 20 (product ruling 10). The 4 is a design target, because no CircleAI screen is built yet.</li></ul></section>
+<section style="flex:1;min-width:0"><h2 style="margin:0 0 8px;font-size:20px;line-height:28px;font-weight:600">Where Orbit or Paca is as good or better</h2><ul style="margin:0;padding:0 0 0 20px;font-size:16px;line-height:26px"><li style="margin:0 0 8px">Paca: the diff shows the old and new text of any field. This inbox edits title, owner and date only.</li><li style="margin:0 0 8px">Paca: revert works on any person's change. This inbox undoes AI changes and the reader's own accept or decline only.</li><li style="margin:0 0 8px">Orbit: it has an "Unread" tab and "Mark all read", and it ships on iPad and phone today. This inbox has neither control.</li></ul></section>
+<section style="flex:1;min-width:0"><h2 style="margin:0 0 8px;font-size:20px;line-height:28px;font-weight:600">What we copy from them</h2><ul style="margin:0;padding:0 0 0 20px;font-size:16px;line-height:26px"><li style="margin:0 0 8px">Orbit: its notification list feeds the "Mentions" tab (Inbox spec, section 11).</li><li style="margin:0 0 8px">Orbit: a row of tabs with "Mentions" as its own tab.</li><li style="margin:0 0 8px">Paca: the old and the new value in one view. The date-change row reads "from Fri 18 Dec to Tue 22 Dec".</li></ul></section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":2720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
