@@ -70,7 +70,7 @@ export function WorkBoard() {
         <Toast actions={[{ label: 'Undo' }]}>3 tasks moved to Slot picker.</Toast>
       </Part>
       <Part title="C55 Drop marks" note="Mouse drag only. A mark is never the only signal, so a live region names the target.">
-        <States items={[['Slot line', <div className="w-full"><p className="border-b-2 border-primary py-2">Fix the timezone bug in slot picker</p><p className="py-2">Error states for slot picker</p></div>], ['Group outline', <div className="w-full border-2 border-primary"><p className="p-2 font-semibold">Booking form and confirmation</p><p className="p-2">Booking confirmation email</p></div>], ['Slot box, board', <div className="h-16 w-full rounded-lg border-2 border-primary" />]]} />
+        <States items={[['Slot line', <div className="w-full"><p className="border-b-2 border-primary py-2">Fix the timezone bug in slot picker</p><p className="py-2">Error states for slot picker</p></div>], ['Group outline', <div className="w-full border-2 border-primary"><p className="p-2 font-semibold">Booking form and confirmation</p><p className="p-2">Booking confirmation email</p></div>], ['Slot box, board', <div className="h-24 w-full rounded-lg border border-dashed border-primary" />]]} />
         <p role="status" className="text-sm text-muted-foreground">Live region: "Over Booking form and confirmation".</p>
       </Part>
       <Part title="Linked tasks (D236)" note="Under Sub-tasks on the task page and panel. A link never changes a status or a count.">
