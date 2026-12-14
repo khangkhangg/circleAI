@@ -21,9 +21,9 @@ def orbit(path, method="GET", body=None):
         "/b/projects": [{"id": "p1", "name": "Meridian patient portal"}],
         "/b/members": [{"user_id": "hana", "display_name": "Hana Kimura", "role": "owner"},
                        {"user_id": "daniel", "display_name": "Daniel Reyes", "role": "member"}],
-        "/b/projects/p1/statuses": [{"id": "open", "category": "unstarted"}, {"id": "done", "category": "completed"}],
+        "/b/projects/p1/statuses": [{"id": "open", "category": "unstarted"}, {"id": "done", "category": "completed"}, {"id": "stuck", "name": "Blocked", "category": "started"}],
         "/b/projects/p1/milestones": [{"id": "m3", "name": "M3 Booking flow", "target_at": "2026-12-18"}],
-        "tasks": [task(1, "done"), task(2, "done"), task(3, due_at="2026-12-01"), task(4, blocked=True),
+        "tasks": [task(1, "done"), task(2, "done"), task(3, due_at="2026-12-01"), task(4, status_id="stuck"),
                   task(5, "done", parent_task_id="t1")],
     }
     return {"items": pages[path], "next_cursor": None}

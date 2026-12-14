@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 
-from circleai import objectives, portfolio
+from circleai import objectives, portfolio, work
 from circleai.db import connect
 from circleai.notes import Refused
 from circleai.readers import Reader
@@ -14,9 +14,9 @@ PROJECTS = [{"id": "p1", "name": "Meridian", "created_at": "2026-10-01"}, {"id":
 def orbit(path, method="GET", body=None):
     if "/tasks?" in path:
         blocked = "project_id=p1" in path
-        items = [{"id": "t1", "status_id": "open", "milestone_id": "m", "blocked": blocked, "updated_at": "2026-12-01"}]
+        items = [{"id": "t1", "status_id": "stuck" if blocked else "open", "milestone_id": "m", "updated_at": "2026-12-01"}]
     elif path.endswith("/statuses"):
-        items = [{"id": "open", "category": "unstarted"}]
+        items = [{"id": "open", "category": "unstarted"}, {"id": "stuck", "name": "Blocked", "category": "started"}]
     elif path.endswith("/milestones"):
         items = [{"id": "m", "name": "M1", "target_at": "2027-02-12" if "/p1/" in path else "2026-12-11"}]
     elif "/members" in path:
@@ -35,6 +35,18 @@ class Portfolio(unittest.TestCase):
 
     def rows(self, reader=HANA):
         return portfolio.portfolio(self.base(reader), "2026-Q4", DEC3)["projects"]
+
+    def test_a_features_task_counts_in_its_milestone_and_a_link_does_not_block(self):
+        work.mark(self.db, "w1", "f", "p1", "hana")
+
+        def features_orbit(path, *rest):
+            if "/tasks?" in path:
+                task = {"status_id": "open", "milestone_id": None, "blocked": True, "parent_task_id": "f"}
+                return {"items": [{**task, "id": "f", "milestone_id": "m", "parent_task_id": None}, {**task, "id": "c"}], "next_cursor": None}
+            return orbit(path)
+
+        tasks, _ = objectives.Base(self.db, HANA, features_orbit, "/b").work("p1")
+        self.assertEqual([(t["id"], t["milestone_id"], t["is_blocked"]) for t in tasks], [("c", "m", False)])
 
     def test_rank_moves_1_place_and_money_reaches_admins_and_the_lead(self):
         self.assertEqual([r["name"] for r in self.rows()], ["Meridian", "Lumen"])

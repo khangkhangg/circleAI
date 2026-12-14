@@ -18,7 +18,9 @@ export function Timeline({ data, rows, onOpen }: { data: Portfolio; rows: Projec
       <div className="flex items-center justify-end">
         <Choose label="Zoom" value={zoom} onChange={(value) => setPicked(value as Zoom)} options={[['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']]} />
       </div>
-      <div className="flex bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
+      {/* a phone scrolls the months sideways, which else print on top of each other */}
+      <div className="overflow-x-auto"><div className="flex flex-col gap-1 max-md:min-w-240">
+      <div className="flex gap-3 bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
         <span className="w-6">Rank</span><span className="w-60">Project</span>
         <svg className="h-4 flex-1" role="img" aria-label="Months">
           {months(start, zoom).map((month) => <text key={month.at} x={`${month.at}%`} y="12" className="fill-current">{month.name}</text>)}
@@ -37,6 +39,7 @@ export function Timeline({ data, rows, onOpen }: { data: Portfolio; rows: Projec
           </div>
         )
       })}
+      </div></div>
       <p className="text-sm text-muted-foreground">Dates change in the project.</p>
     </section>
   )

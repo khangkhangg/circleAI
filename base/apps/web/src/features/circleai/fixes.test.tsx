@@ -11,6 +11,9 @@ import { ItemPage } from './work/ItemPage'
 import { AddRow } from './work/WorkPage'
 import { SpeakerField } from './components/more'
 import { ai } from './work/api'
+import { DecisionsPage } from './decisions/DecisionsPage'
+import { ShareDialog } from './guest/ShareDialog'
+import { Files } from './work/Files'
 
 const originalFetch = globalThis.fetch
 const originalAudio = globalThis.Audio
@@ -81,4 +84,31 @@ test('a scope line is added with no task template menu', () => {
 test('a playing sample offers Pause', () => {
   render(<SpeakerField label="Speaker 1" state={{ kind: "open", people: [], me: false }} onPlay={() => {}} playing />)
   expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+})
+
+test('files that do not load say so and offer another try', async () => {
+  globalThis.fetch = (async () => Response.json({ error: 'database is locked' }, { status: 500 })) as unknown as typeof fetch
+  renderWithWorkspace(<Files workspaceId="w1" taskId="t" />)
+  expect(await screen.findByText('The files did not load.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+})
+
+test('turning off the new guest link clears it and says so', async () => {
+  answer([[/\/shares\/s1$/, {}], [/\/shares$/, { id: 's1', path: '/guest/abc', emailed: false, shares: [{ id: 's1', guest_name: 'Lukas', email: null, expires_at: '2027-01-13T00:00:00Z' }] }]])
+  renderWithWorkspace(<ShareDialog projectId="p1" tasks={[]} onClose={() => {}} />)
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Lukas' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create link' }))
+  await screen.findByRole('textbox', { name: 'Guest link' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Turn off link' }))
+  expect(await screen.findByText('The link is off.')).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: 'Guest link' })).toBeNull()
+})
+
+test('meetings with the same name are told apart by day and time', async () => {
+  const note = (id: string, created_at: string) => ({ id, title: 'Verify test', type: 'meeting', project_id: 'p1', created_at, state: 'done' })
+  answer([[/\/notes\?/, { notes: [note('n1', '2026-12-14T09:05:00'), note('n2', '2026-12-14T10:30:00')] }], [/\/decisions$/, { decisions: [], ai_off: false }], [/\/context$/, { entries: [] }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions' })
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Add decision' }))[0]!)
+  expect(await screen.findByRole('option', { name: 'Verify test, Mon 14 Dec 09:05' })).toBeTruthy()
+  expect(screen.getByRole('option', { name: 'Verify test, Mon 14 Dec 10:30' })).toBeTruthy()
 })

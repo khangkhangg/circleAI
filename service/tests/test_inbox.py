@@ -355,6 +355,24 @@ class Inbox(unittest.TestCase):
         with mock.patch("circleai.api.time.sleep"):
             self.assertEqual(self.call("GET", "/me")[0], 200)
 
+    def test_a_failed_or_dropped_read_of_the_base_app_is_asked_again(self):
+        self.orbit.update(busy=1, busy_code=500)
+        real, dropped = urllib.request.urlopen, []
+
+        def drop_once(request, *args, **kwargs):
+            if "/api/v1" in getattr(request, "full_url", "") and not dropped:
+                dropped.append(1)
+                raise ConnectionResetError("reset")
+            return real(request, *args, **kwargs)
+
+        with mock.patch("circleai.api.time.sleep"), mock.patch("circleai.api.urllib.request.urlopen", drop_once):
+            self.assertEqual(self.call("GET", "/me")[0], 200)
+
+    def test_many_visitors_at_once_are_not_turned_away(self):
+        made = server("http://127.0.0.1:1", 0)
+        self.addCleanup(made.server_close)
+        self.assertGreaterEqual(made.request_queue_size, 128)
+
     def test_the_database_stays_open_between_requests(self):
         # closing the last connection checkpoints the whole database, which blocks writers on a slow card
         folder = tempfile.mkdtemp()

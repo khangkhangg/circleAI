@@ -72,7 +72,7 @@ def feed(db, reader, project_id, project_open):
         waiting = db.execute("SELECT COUNT(*) FROM proposals WHERE note_id = ? AND state = 'proposed'",
                              (note_id,)).fetchone()[0]
         if waiting and (named := said.get("note.names") or said.get("note.create")):
-            events.append(event(named["at"], f"AI proposed {counted(waiting, 'change')} from {title}. {waiting} wait",
+            events.append(event(named["at"], f"AI proposed {counted(waiting, 'change')} from {title}. {waiting} {'is' if waiting == 1 else 'are'} waiting",
                                 page, ai=True))
         links = {row["id"]: f"/tasks/{row['task_id']}" for row in decided if row["task_id"]}
         for comment in rows(db, "SELECT c.author_id, c.body, c.created_at, p.title, p.id FROM proposal_comments c "

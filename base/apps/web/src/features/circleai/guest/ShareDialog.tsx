@@ -22,13 +22,13 @@ export function ShareDialog({ projectId, tasks, onClose }: { projectId: string; 
   const shares = useQuery({ queryKey: ['circleai', 'shares', path], queryFn: () => ai<{ shares: Share[] }>(`${path}/shares`), retry: false })
   const decisions = useQuery({ queryKey: ['circleai', 'decisions', `${path}/decisions`], queryFn: () => ai<{ decisions: Item[] }>(`${path}/decisions`), enabled: !off.includes('decisions'), retry: false }).data?.decisions ?? []
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
-  const [link, setLink] = useState<{ url: string; emailed: boolean }>()
+  const [link, setLink] = useState<{ id: string; url: string; emailed: boolean }>()
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['circleai', 'shares'] })
   const create = useMutation({
-    mutationFn: (body: object) => ai<{ path: string; emailed: boolean }>(`${path}/shares`, 'POST', body),
-    onSuccess: (made) => { setLink({ url: `${window.location.origin}${made.path}`, emailed: made.emailed }); void refresh() },
+    mutationFn: (body: object) => ai<{ id: string; path: string; emailed: boolean }>(`${path}/shares`, 'POST', body),
+    onSuccess: (made) => { setLink({ id: made.id, url: `${window.location.origin}${made.path}`, emailed: made.emailed }); void refresh() },
   })
-  const revoke = useMutation({ mutationFn: (id: string) => ai(`${workspace.id}/shares/${id}`, 'DELETE'), onSuccess: refresh, onError: (error) => toast.error(error.message) })
+  const revoke = useMutation({ mutationFn: (id: string) => ai(`${workspace.id}/shares/${id}`, 'DELETE'), onSuccess: (_, id) => { setLink((old) => (old?.id === id ? undefined : old)); void refresh() }, onError: (error) => toast.error(error.message) })
   const pick = (label: string, items: Item[]) => (items.length ? (
     <fieldset className="flex max-h-40 flex-col overflow-y-auto">
       <legend className="text-sm font-medium">{label}</legend>
@@ -71,9 +71,10 @@ export function ShareDialog({ projectId, tasks, onClose }: { projectId: string; 
         {shares.data?.shares.map((share) => (
           <div key={share.id} className="flex items-center gap-2 border-b border-border text-sm">
             <span className="min-w-0 flex-1 truncate">{share.guest_name}, until {shortDay(share.expires_at)}</span>
-            <Button variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(share.id)}>Turn off link</Button>
+            <Button variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(share.id)}>{revoke.isPending && revoke.variables === share.id ? 'Turning off...' : 'Turn off link'}</Button>
           </div>
         ))}
+        {revoke.isSuccess ? <p role="status" className="text-sm">The link is off.</p> : null}
         {shares.error ? <p role="alert" className="text-sm text-destructive">{shares.error.message}</p> : null}
       </DialogContent>
     </Dialog>

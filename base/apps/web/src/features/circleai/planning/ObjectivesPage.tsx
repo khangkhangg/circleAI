@@ -121,7 +121,7 @@ export function ObjectivesPage() {
               {objectives.map((item) => (
                 <section key={item.id} aria-label={item.name}>
                   <div className="flex items-center gap-2 border-b border-border">
-                  <div className="min-w-0 flex-1"><GroupHeader name={item.name} open={!closedRows.includes(item.id)} wrap
+                  <div className="min-w-0 flex-1 *:border-b-0"><GroupHeader name={item.name} open={!closedRows.includes(item.id)} wrap
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
                     onAdd={data.can_edit ? () => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => setPicked({ result: String(made.id) }) }) : undefined}
                     meta={<span className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -139,8 +139,8 @@ export function ObjectivesPage() {
                   ] : [[`Copy to ${periodName(nextPeriod(period))}`, () => save.mutate({ path: `objectives/${item.id}/copy` })]]} /> : null}
                   </div>
                   {closedRows.includes(item.id) ? null : item.key_results.filter(shown).map((result) => (
-                    <div key={result.id} className="flex items-start gap-2">
-                    <KeyResultRow className="min-w-0 flex-1" name={result.name}
+                    <div key={result.id} className="flex items-center gap-2 border-b border-border">
+                    <KeyResultRow className="min-w-0 flex-1 border-b-0" name={result.name}
                       actual={unsourced(result) ? 'Pick source' : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
                       percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[result.state]?.[0]} badgeText={BADGE[result.state]?.[1]}

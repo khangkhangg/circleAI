@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-from circleai import shares
+from circleai import shares, work
 from circleai.api import server
 from circleai.db import connect
 from circleai.notes import Refused
@@ -70,6 +70,19 @@ class Shares(unittest.TestCase):
     def share(self, reader=MAYA, **body):
         return shares.create(self.db, reader, "p1", {"name": "Lukas", "tasks": ["t2"], **body}, "Maya", OPEN,
                              orbit, "/base")
+
+    def test_a_features_task_counts_in_the_features_milestone(self):
+        work.mark(self.db, "w1", "t1", "p1", "maya")
+
+        def loose(path, method="GET", body=None):
+            found = orbit(path, method, body)
+            if "/tasks?" in path:
+                found["items"][2]["milestone_id"] = None
+            return found
+
+        made = shares.create(self.db, MAYA, "p1", {"name": "Lukas"}, "Maya", OPEN, loose, "/base")
+        page = shares.public(self.db, made["path"].removeprefix("/guest/"))
+        self.assertEqual(page["milestones"][0]["total"], page["total"])
 
     def token(self, **body):
         return self.share(**body)["path"].removeprefix("/guest/")

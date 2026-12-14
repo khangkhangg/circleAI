@@ -524,9 +524,13 @@ class Handler(BaseHTTPRequestHandler):
             except urllib.error.HTTPError as error:
                 # the base app also answers 401 when its database is busy, and then nothing was written
                 # 503 is its "could not check", repeated for reads only, as a write may be half done
-                if not (error.code == 401 or error.code == 503 and method == "GET") or wait is None:
+                if not (error.code == 401 or error.code in (500, 503) and method == "GET") or wait is None:
                     raise
                 error.close()
+            except OSError as error:
+                # a loaded base app drops connections. A timeout is not repeated, because it already took 60 s
+                if method != "GET" or wait is None or isinstance(getattr(error, "reason", error), TimeoutError):
+                    raise
                 time.sleep(wait)
         found = json.loads(text) if text else None
         if kept:
@@ -583,8 +587,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+class Server(ThreadingHTTPServer):
+    # the default backlog of 5 drops connections under load, and a dropped one waits 1, 2, 4... s to be sent again
+    request_queue_size = 128
+
+
 def server(orbit_url, port, db_path=None, files=None, transcriber=None, inline=False, extractor=None):
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd = Server(("127.0.0.1", port), Handler)
     httpd.orbit_url = orbit_url
     httpd.signed_in = {}
     if db_path is None:  # tests: a shared in-memory database that lives as long as the server

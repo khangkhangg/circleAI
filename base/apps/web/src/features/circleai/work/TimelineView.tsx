@@ -56,7 +56,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [] }: {
       {groups.map((group) => (
         <div key={group.milestone?.id ?? 'none'}>
           <div className={ROW}>
-            <span className="truncate px-2 font-semibold">{group.milestone?.name ?? 'No milestone'}</span>
+            <span className="truncate px-2 font-semibold max-md:whitespace-normal">{group.milestone?.name ?? 'No milestone'}</span>
             <span className="text-sm text-muted-foreground">{group.done} of {group.total}{group.milestone?.target_at ? `, due ${shortDate(group.milestone.target_at)}` : ''}</span>
           </div>
           {group.features.map((feature) => {
@@ -66,7 +66,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [] }: {
             return (
               <div key={feature.task.id}>
                 <button type="button" className={`${ROW} w-full text-left hover:bg-hover`} onClick={() => onOpen(feature.task)}>
-                  <span className="truncate px-2 font-medium">{feature.task.title}</span>
+                  <span className="truncate px-2 font-medium max-md:whitespace-normal">{feature.task.title}</span>
                   <span className="flex flex-col">
                     {to > from ? <TimelineBar from={from} width={Math.max(1, to - from)} late={feature.badge === 'at-risk'} done={feature.badge === 'done'} /> : null}
                     <span className="text-sm text-muted-foreground">{feature.done} of {feature.total}{dates.length ? ', dates from tasks' : ''}</span>

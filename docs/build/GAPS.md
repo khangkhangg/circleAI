@@ -64,14 +64,14 @@ Fixed and seen:
 
 ## U03 Work and task pages
 
-- [ ] Work-list-1440: partial: milestones, features, counts, overdue, Blocked, Filter and Display work. No "All work" menu, Select, At risk or link chips.
+- [ ] Work-list-1440: partial: "All work" menu, Select, At risk and link chips are there. Saved views not seen.
 - [ ] Work-list-1024: partial: list and side panel fit. Same missing parts as 1440.
 - [ ] Work-list-panel-1440: partial: the panel now fits, with "Open full page". Fields sit below the comments.
 - [x] Work-empty-1440: "No work yet" with "New task" on the General project.
 - [ ] Work-empty-ai-off-1440: not checked: AI-off switch not tried.
-- [ ] TaskPage-default-1440: partial: sub-tasks, comments, activity, Status, Owner, Due, Start, Feature, Milestone and "Added by" work. No linked tasks, link to requirement or file upload.
+- [ ] TaskPage-default-1440: partial: linked tasks and "Add a file" are there and a link was added. File upload not tried.
 - [ ] TaskPage-default-1024: partial: two columns and the full title work. Same missing parts as 1440.
-- [ ] TaskPage-links-1440: missing: no links.
+- [x] TaskPage-links-1440: seen: added "Blocked by", removed it, Undo offered.
 - [ ] Feature-default-1440: partial: title, progress, Breakdown, comments and a PRD text that saves work. No At risk line, "Propose tasks", "From meetings" or requirement list.
 - [ ] Feature-default-1024: not checked: only 1440 opened.
 - [x] Feature-new-1440: "New feature" made "Verify test feature 2" with no error and no extra task. It was slow to appear.
@@ -170,19 +170,19 @@ Flow-07 and rules:
 - [x] Work-board-1440 and Work-board-1024: status columns, cards with milestone, date, overdue and "AI" badge.
 - [x] Work-board-drag-1440: dragging a card from Backlog to Todo changed its status.
 - [x] Work-timeline-1440: Week, Month and Quarter, features, task diamonds and the today line.
-- [ ] Work-board-links-1440 and Work-timeline-links-1440: missing: links wait for the owner.
-- [ ] Roadmap-default-1440, Roadmap-default-1024, Roadmap-no-links-1440: missing: waits for the owner.
+- [ ] Work-board-links-1440 and Work-timeline-links-1440: partial: lines show on the timeline. Board chips not opened.
+- [ ] Roadmap-default-1440,: partial: headline, "Blocking" list, switch and timeline work at 1440. 1024 and the no-links state not seen.
 
 ## U10 Decisions
 
-- [ ] Decisions-project-1440 and -1024: missing: tab is blank.
-- [ ] Decisions-all-1440: missing.
-- [ ] Decisions-project-panel-1440, -empty-1440, -ai-off-1440: missing.
+- [ ] Decisions-project-1440 and -1024: partial: list, add, panel and add task work at 1440. 1024 not seen.
+- [x] Decisions-all-1440: seen: the workspace Decisions page loads with its note about private 1:1s.
+- [ ] Decisions-project-panel-1440,: partial: panel and empty state seen. AI off not tried.
 
 ## U11 Guest
 
-- [ ] Flow-11-share-with-guest: not checked: no guest account, and no share control seen.
-- [ ] Home-guest-1024, Work-guest-view-link-1024, TaskPage-guest-1024, Feature-guest-1024, Note-guest-1440: not checked: no guest account.
+- [x] Flow-11-share-with-guest: seen: "Share" made a link, the guest page opened, "Turn off link" made it answer 404.
+- [ ] Home-guest-1024,: partial: one public guest page with progress, picked tasks and milestones. No signed-in guest screens.
 
 ## U12 Privacy, audit, export, deletion
 
@@ -198,7 +198,7 @@ Flow-07 and rules:
 - [ ] Setup-hosted-sign-up-1440 and Flow-01: not checked: no sign-up link seen on sign-in.
 - [ ] Setup-self-host-setup-1440 and Flow-02: not checked: needs a fresh server.
 - [ ] Setup-data-check-1440: not checked: needs a fresh server.
-- [ ] Setup-invite-1440 and Flow-03: partial: Members has "Invite a member" (old form). Not sent.
+- [ ] Setup-invite-1440 and Flow-03: partial: "Invite people" dialog opens on a project with no milestones. Not sent.
 
 ## U14 My tasks, activity, notes list, 1:1, voice memo
 
@@ -235,7 +235,7 @@ Flow-07 and rules:
 - [x] Portfolio-default-1440: list, state, progress, "Move up" and "Move down", value, cost and expected ROI. Value columns show once one project has a value. No Timeline, and "Lead" stays empty.
 - [x] Portfolio-default-1024: Rank, Project, Progress, State and Due fit.
 - [x] Portfolio-by-objective-1440: groups by objective with key results on track, then "No objective".
-- [ ] Portfolio-panel-1440 and -1024: partial: serves switches, rank, lead, dates, why, value, cost, ROI and milestones work. No "Feeds", comment, or milestone counts and states.
+- [ ] Portfolio-panel-1440 and -1024: partial: comments and milestone counts work at 1440. Counts skip feature tasks. 1024 not seen.
 - [x] Objectives-default-1440: new objective, preset, counted key result, typed value with a note, and history. Rows have no More menu.
 - [x] Objectives-default-1024: "Set by" and owner sit under each row, nothing wraps badly.
 - [x] Objectives-close-quarter-1440: explanation, targets, "Cancel", close and Reopen. The typed final value stays.
@@ -494,3 +494,17 @@ Seen on this PC at 1440 only, with a made-up base app and made-up data. Restart 
 - Only the server owner sets a model address, or lists it in `CIRCLEAI_MODEL_URLS`.
 - Open: `decisions.json` in the export still includes decisions of projects the admin cannot open.
 
+## Seen on the Pi at 9ca4128
+
+- Ticked in this pass: TaskPage-links-1440, Decisions-all-1440 and Flow-11.
+- Also seen working: AI models and Email settings (nothing saved or sent), template create and edit, portfolio timeline at 1440, context add and history, the scope page, and the phone layouts of the AI settings.
+- New problems are rows 35 to 45 of `UI-TEST.md`.
+- The other unticked lines were not rechecked in this pass, so their notes may be out of date.
+
+## Builder notes, UI-TEST.md retest of 9ca4128 (not yet seen on the Pi)
+
+- Rows 15, 30, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44 and 45 are changed. Row 10 is left for the owner.
+- Unproven rows: 33 and 39, because the load on the Pi cannot be made here. Row 39 assumes the 30 s wait was the listen backlog of 5 (now 128).
+- Unproven row 42: not seen in a browser with enough projects and amounts.
+- Row 36: a blocked count uses the task status only, because SPEC says links never change a count.
+- Row 38: the message is on the CircleAI task page. The "database is locked" answer itself comes from the Go server, which is not changed.

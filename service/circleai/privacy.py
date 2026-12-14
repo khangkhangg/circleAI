@@ -21,6 +21,15 @@ WORDS = {
     "decision.add": "Added a decision", "share.add": "Shared a page with a guest",
     "share.revoke": "Turned off a guest link", "share.email": "Emailed a guest link", "context.add": "Added a context entry",
     "context.change": "Changed a context entry", "context.remove": "Removed a context entry",
+    "proposal.date": "Set the date of a proposal from {}", "insight.hide": "Hid an insight",
+    "objective.add": "Added an objective", "objective.change": "Changed an objective", "objective.delete": "Deleted an objective",
+    "objective.move": "Moved an objective", "period.close": "Closed a period", "period.reopen": "Reopened a period",
+    "key_result.add": "Added a key result", "key_result.change": "Changed a key result", "key_result.delete": "Deleted a key result",
+    "key_result.move": "Moved a key result", "key_result.check_in": "Set the value of a key result",
+    "key_result.undo": "Undid a key result value", "project.rank": "Changed the rank of a project",
+    "project.value": "Changed the value of a project", "project.serves": "Changed what a project serves",
+    "project.preset_undo": "Undid the setup of a new project", "template.add": "Added a template",
+    "template.change": "Changed a template", "template.delete": "Deleted a template",
 }
 
 

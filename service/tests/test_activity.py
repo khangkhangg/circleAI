@@ -21,7 +21,7 @@ class Activity(unittest.TestCase):
         self.assertIn("recorded Weekly sync", texts)
         self.assertIn("confirmed 3 names", texts)
         self.assertIn("AI added 2 tasks from Weekly sync", texts)
-        self.assertIn("AI proposed 2 changes from Weekly sync. 2 wait", texts)
+        self.assertIn("AI proposed 2 changes from Weekly sync. 2 are waiting", texts)
         self.assertIn('commented on "Update the privacy page"', texts)
 
     def test_an_accepted_proposal_names_who_accepted_it_and_links_to_the_task(self):

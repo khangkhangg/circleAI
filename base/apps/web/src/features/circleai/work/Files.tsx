@@ -15,7 +15,8 @@ import { reason } from './work'
 export function Files({ workspaceId, taskId, readOnly }: { workspaceId: string; taskId: string; readOnly?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const client = useQueryClient()
-  const files = useTaskAttachments(workspaceId, taskId).data ?? []
+  const found = useTaskAttachments(workspaceId, taskId)
+  const files = found.data ?? []
   const remove = useDeleteTaskAttachment(workspaceId, taskId)
   const upload = useMutation({
     mutationFn: async (file: File) => uploadTaskAttachments({ client: apiClient, path: { workspace_id: workspaceId, task_id: taskId }, body: { file: await shrinkUpload(file) }, throwOnError: true }),
@@ -24,6 +25,7 @@ export function Files({ workspaceId, taskId, readOnly }: { workspaceId: string; 
   })
   return (
     <div className="flex flex-col items-start gap-2">
+      {found.isError ? <p role="alert" className="flex items-center gap-2 text-sm text-destructive">The files did not load.<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button></p> : null}
       <Attachments attachments={files.map(attachmentView)} onRemove={readOnly ? undefined : (id) => remove.mutate(id, { onError: (error) => toast.error(`Not removed. ${reason(error)}`) })} />
       {readOnly ? null : (
         <>

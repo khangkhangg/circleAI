@@ -726,7 +726,7 @@ html .bn-mobile-formatting-toolbar {
 /* Work-list-1024 and -panel: in a narrow list the name keeps the room, the owner is an avatar and progress is its count */
 .work-list { container: work / inline-size; }
 @container work (width < 56rem) {
-  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 96px; --milestone-columns: minmax(0, 1fr) 76px 64px 96px; --scope-columns: minmax(0, 1fr) 140px 72px; }
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 96px; --milestone-columns: minmax(0, 1fr) 96px 64px 96px; --scope-columns: minmax(0, 1fr) 140px 72px; }
 }
 @custom-variant narrow-list (@container work (width < 56rem));
 
@@ -840,5 +840,7 @@ html .bn-mobile-formatting-toolbar {
 
 /* a phone list: names get the room, and the group counts take a second line */
 @media (max-width: 767px) {
-  .work-list > * { --work-columns: 44px minmax(0, 1fr) auto; --group-columns: minmax(0, 1fr) auto 44px; }
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) auto; --group-columns: minmax(0, 1fr) auto 44px; --milestone-columns: 96px auto minmax(0, 1fr); }
+  /* a timeline row puts its bar under its name */
+  :root { --timeline-columns: minmax(0, 1fr); }
 }

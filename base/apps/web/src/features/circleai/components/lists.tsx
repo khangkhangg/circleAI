@@ -37,7 +37,7 @@ export function GroupHeader({ name, meta, open, onToggle, due, done, total, onAd
     </button>
   )
   if (!grid) return (
-    <div className={cn(rowBase, 'px-1 hover:bg-hover')}>
+    <div className={cn(rowBase, 'flex px-1 hover:bg-hover')}>
       {title}
       {onAdd ? <Button variant="ghost" size="icon" className="ml-auto" aria-label={`Add to ${name}`} onClick={onAdd}><PlusIcon /></Button> : null}
     </div>

@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 from .notes import Refused, rows
 from .readers import Item, can_read
-from .work import audit, features
+from .work import audit, features, under_features
 
 UNITS, HOWS = ("number", "percent", "money", "done"), ("typed", "project", "milestone", "on_time", "sum")
 REOPEN_DAYS, QUIET_DAYS = 14, 14
@@ -70,13 +70,12 @@ class Base:
             found = list(paged(self.orbit, f"{self.base}/tasks?project_id={project_id}"))
             marked = set(features(self.db, self.reader.workspace_id, project_id))
             tasks = []
-            for task in found:
+            for task in under_features(found, marked):
                 status = statuses.get(task.get("status_id"), {})
-                parent = task.get("parent_task_id")
-                if task["id"] in marked or (parent and parent not in marked) or status.get("category") in ("cancelled", "duplicate"):
+                if status.get("category") in ("cancelled", "duplicate"):
                     continue
                 done = status.get("category") == "completed"
-                tasks.append({**task, "done": done, "is_blocked": not done and bool(task.get("blocked") or status.get("name") == "Blocked")})
+                tasks.append({**task, "done": done, "is_blocked": not done and status.get("name") == "Blocked"})
             milestones = sorted(self.orbit(f"{path}/milestones")["items"], key=lambda m: m.get("position", 0))
             self.cache[project_id] = (tasks, milestones)
         return self.cache[project_id]

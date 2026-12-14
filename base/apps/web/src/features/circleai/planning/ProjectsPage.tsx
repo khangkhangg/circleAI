@@ -115,7 +115,7 @@ export function ProjectsPage() {
             </div>
           )}
           {data.sum ? (
-            <div className="sticky bottom-0 mt-auto flex flex-wrap items-center gap-4 border-t border-border bg-surface py-2 text-sm">
+            <div className="mt-auto md:sticky md:bottom-0 flex flex-wrap items-center gap-4 border-t border-border bg-surface py-2 text-sm">
               {hidden ? null : <span>{count(data.sum.projects, 'project')} with value and cost: value {amount(data.sum.value, 'money')}, cost {amount(data.sum.cost, 'money')}{data.sum.roi === null ? '' : `, expected ROI ${data.sum.roi}%`}.</span>}
               <label className="flex min-h-control items-center gap-2"><Switch checked={hidden} onCheckedChange={(on) => { setHidden(on); localStorage.setItem(HIDE, on ? '1' : '0') }} />Hide amounts</label>
               <span className="text-muted-foreground">Expected ROI is value minus cost, over cost. Both numbers were typed, so this is a plan.</span>

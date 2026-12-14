@@ -189,7 +189,7 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
               <select className={SELECT} value={project} onChange={(event) => setChosen(event.target.value)}>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
             </label>
           )}
-          {pick('note_id', 'Meeting', notes)}
+          {pick('note_id', 'Meeting', notes.map((note) => ({ id: note.id, title: `${note.title}, ${shortDay(note.created_at)} ${dayTime(note.created_at)}` })))}
           {pick('replaces', 'Replaces', decisions.filter((item) => item.project_id === project && !item.replaced_by))}
           {pick('entry_id', 'Based on', entries.map((item) => ({ id: item.id, title: item.versions[0]!.text })))}
           {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}

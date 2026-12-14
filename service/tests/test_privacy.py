@@ -1,7 +1,9 @@
 import io
+import re
 import tempfile
 import unittest
 import zipfile
+from pathlib import Path
 
 from circleai import notes, privacy
 from circleai.db import connect
@@ -21,6 +23,11 @@ class Privacy(unittest.TestCase):
         reader = Reader(by, "w1", "member")
         made = notes.create(self.db, reader, {"title": title, "type": kind, "consent": True, "size": 3, "project_id": "p1", "second_person": second, "file_name": "a.wav"}, lambda _: True)
         notes.add_chunk(self.db, self.files, notes.recording(self.db, reader, made["recording_id"]), 0, b"abc")
+
+    def test_every_logged_action_has_words(self):
+        source = "".join(file.read_text(encoding="utf-8") for file in Path(privacy.__file__).parent.glob("*.py") if file.name != "privacy.py")
+        kinds = "context|data|decision|feature|insight|key_result|milestone|note|objective|period|project|proposal|scope|settings|share|template"
+        self.assertEqual(sorted(set(re.findall(rf'"((?:{kinds})\.[a-z_]+)"', source)) - set(privacy.WORDS)), [])
 
     def test_the_log_hides_a_private_title_from_anyone_outside_its_2_people(self):
         rows = [row["what"] for row in privacy.audit_log(self.db, MAYA, lambda _: True)]

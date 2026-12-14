@@ -16,7 +16,7 @@ from pathlib import Path
 from . import decisions, home, inbox, mail, settings
 from .notes import Refused, rows
 from .readers import Item, Reader, can_read
-from .work import audit, features
+from .work import audit, features, under_features
 
 DAYS = (7, 30, 90)
 EMAILS_PER_DAY = 20
@@ -100,8 +100,7 @@ def _snapshot(db, reader, project_id, task_ids, decision_ids, project_open, orbi
     marked = set(features(db, reader.workspace_id, project_id))
     category = lambda task: statuses.get(task["status_id"], {}).get("category")
     # D102: features and sub-tasks are not counted
-    counted = [t for t in tasks.values() if t["id"] not in marked and category(t) not in ("cancelled", "duplicate")
-               and (not t.get("parent_task_id") or t["parent_task_id"] in marked)]
+    counted = [t for t in under_features(list(tasks.values()), marked) if category(t) not in ("cancelled", "duplicate")]
     done = lambda some: {"done": sum(category(t) == "completed" for t in some), "total": len(some)}
     names = {m["user_id"]: m.get("name") or m.get("display_name") for m in mail.members(orbit, reader.workspace_id)}
     milestones = [{"id": m["id"], "name": m["name"], "due": m.get("target_at"),
