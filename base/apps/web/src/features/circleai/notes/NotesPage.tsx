@@ -11,7 +11,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { FilterChips, StatusBadge } from '../components/labels'
 import { rowState, TableHeader } from '../components/lists'
 import { Banner, EmptyState, Skeleton } from '../components/states'
-import { TYPE_LABEL, useNotes, type NoteSummary, type NoteType } from './api'
+import { sayNoDocSpace, TYPE_LABEL, useNotes, type NoteSummary, type NoteType } from './api'
 
 const CHIPS: { id: NoteType | 'all'; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'meeting', label: 'Meetings' }, { id: 'one_to_one', label: '1:1s' }, { id: 'voice_memo', label: 'Voice memos' }]
 const GRID = 'grid-cols-(--note-columns) gap-3 px-3'
@@ -38,7 +38,7 @@ export function NotesPage() {
   const docs = projectId && space ? tree.filter((page) => page.teamspace_id === space.id) : []
   const record = useRecord()
   const createPage = useCreatePage(workspace.id)
-  const writeDoc = () => createPage.mutate({ teamspace_id: space?.id }, { onSuccess: (page) => navigate(`/docs/${page.id}`), onError: (error) => toast.error(error.message) })
+  const writeDoc = () => projectId && !space ? sayNoDocSpace(projectId, navigate) : createPage.mutate({ teamspace_id: space?.id }, { onSuccess: (page) => navigate(`/docs/${page.id}`), onError: (error) => toast.error(error.message) })
   const add = workspace.role === 'guest' ? undefined : (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button>New note</Button>} />

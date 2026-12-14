@@ -10,6 +10,8 @@ import { GroupHeader } from './components/lists'
 import { NotePage } from './notes/NotePage'
 import { ItemPage } from './work/ItemPage'
 import { AddRow, WorkPage } from './work/WorkPage'
+import { ActivityPage } from './activity/ActivityPage'
+import { Palette } from './palette/Palette'
 import { HomePage } from './home/HomePage'
 import { NotesPage } from './notes/NotesPage'
 import { ProcessingBar } from './notes/ProcessingBar'
@@ -306,4 +308,33 @@ test('Home that could not load says so and offers Try again', async () => {
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
   expect(await screen.findByText(/Project home could not load/)).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+})
+
+test('an edit with no known editor names no person', async () => {
+  answer([[/activity$/, { events: [{ at: '2026-12-10T09:00:00Z', text: 'The doc "Plan" was edited', link: '/docs/d1', actor_id: null, by: null, ai: false, details: [], private: null }] }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/activity" element={<ActivityPage />} /></Routes>, { path: '/projects/p1/activity' })
+  expect(await screen.findByText('The doc "Plan" was edited')).toBeTruthy()
+  expect(screen.queryByText(/Someone/)).toBeNull()
+})
+
+for (const ai of ['on', 'no_model']) test(`search ${ai === 'on' ? 'offers' : 'does not offer'} "Ask" when the project AI is ${ai}`, async () => {
+  const calls: string[] = []
+  answer([[/\/asks$/, { ai, questions: [] }], [/projects(\?|$)/, { items: [{ id: 'p1', name: 'Portal' }] }]], calls)
+  renderWithWorkspace(<Palette onClose={() => {}} onNewTask={() => {}} />, { path: '/projects/p1/home' })
+  fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'clinic hours' } })
+  await waitFor(() => expect(calls.some((call) => call.endsWith('/asks'))).toBe(true))
+  if (ai === 'on') await waitFor(() => expect(document.body.textContent!.includes('Ask: clinic hours')).toBe(true))
+  else { await new Promise((done) => setTimeout(done, 100)); expect(document.body.textContent!.includes('Ask: clinic hours')).toBe(false) }
+})
+
+test('"Write a doc" in a project with no doc space says how to link one and makes nothing', async () => {
+  const calls: string[] = []
+  answer([[/\/notes\?/, { notes: [{ id: 'n1', title: 'Sync', type: 'meeting', state: 'done', project_id: 'p1', created_at: '2026-12-10T09:00:00Z', created_by: 'u1', people: 1 }] }], [/teamspaces/, { items: [] }]], calls)
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/notes" element={<NotesPage />} /></Routes>, { path: '/projects/p1/notes' })
+  await screen.findByText('Docs 0')
+  await waitFor(() => expect(calls.some((call) => call.includes('teamspaces'))).toBe(true))
+  fireEvent.click(screen.getByRole('button', { name: 'New note' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Write a doc' }))
+  expect(await screen.findByText(/This project has no doc space/)).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('POST') && call.includes('pages'))).toBe(false)
 })

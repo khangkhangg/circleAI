@@ -18,6 +18,7 @@ import { projectLinks } from '../shell/model'
 import { statusIcon } from '../shell/statusIcon'
 import { useSaid } from '../notes/api'
 import { ai } from '../work/api'
+import { sayNoDocSpace } from '../notes/api'
 import { clock } from '../notes/upload'
 import { PaletteView, type PaletteGroup, type PaletteItem } from './PaletteView'
 
@@ -46,6 +47,8 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     queryFn: () => ai<{ hits: { text: string; kind: string; title: string; link: string }[] }>(`${workspace.id}/projects/${member!.id}/search?q=${encodeURIComponent(debounced)}`),
     enabled: Boolean(member) && debounced.length >= 3, retry: false,
   }).data?.hits ?? []
+  // "Ask" opens a question box only with a model, so without one the typed words would be lost
+  const asks = useQuery({ queryKey: ['circleai', 'ask-state', workspace.id, member?.id], queryFn: () => ai<{ ai: string }>(`${workspace.id}/projects/${member!.id}/asks`), enabled: Boolean(member), retry: false }).data
   const run = (action: () => void) => () => { onClose(); action() }
   const go = (to: string) => run(() => navigate(to))
   const matching = (items: PaletteItem[]) => items.filter((item) => item.title.toLowerCase().includes(typed.toLowerCase()))
@@ -71,7 +74,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     { heading: 'Do', items: matching([
       { id: 'new-task', icon: <PlusIcon />, title: 'New task', onSelect: run(onNewTask) },
       ...(workspace.role === 'guest' ? [] : [{ id: 'upload', icon: <DocIcon />, title: 'Upload a recording', onSelect: go('/notes/upload') }]),
-      { id: 'new-note', icon: <DocIcon />, title: 'New note', onSelect: run(() => void createPage.mutateAsync(teamspace ? { teamspace_id: teamspace.id } : {}).then((page) => navigate(`/docs/${page.id}`))) },
+      { id: 'new-note', icon: <DocIcon />, title: 'New note', onSelect: run(() => project && !teamspace ? sayNoDocSpace(project.id, navigate) : void createPage.mutateAsync(teamspace ? { teamspace_id: teamspace.id } : {}).then((page) => navigate(`/docs/${page.id}`))) },
     ]) },
     { heading: 'Go to', items: matching([
       { id: 'inbox', icon: <InboxIcon />, title: 'Inbox', onSelect: go('/inbox') },
@@ -104,7 +107,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   if (typed && more.length) groups.push({ heading: 'In project memory', items: more.map((hit, at) => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: `${hit.kind}, ${project!.name}`, onSelect: go(hit.link) })) })
   if (createNow) groups.push({ heading: 'Create', items: [{ id: 'create-now', icon: <PlusIcon />, title: `New task '${typed}' in ${project!.name}`, meta: 'Ctrl Enter', onSelect: createNow }] })
   // D164: the ask row is last, so Enter never calls a model by position, unless the text ends in "?"
-  if (member && typed) {
+  if (member && typed && asks?.ai === 'on') {
     const row = { heading: 'Ask', items: [{ id: 'ask', icon: <DocIcon />, title: `Ask: ${typed}`, meta: member.name, onSelect: run(() => navigate(`/projects/${member.id}/ask`, { state: { q: typed } })) }] }
     if (typed.endsWith('?')) groups.unshift(row)
     else groups.push(row)

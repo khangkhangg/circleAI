@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useWorkspace, WorkspaceContext } from '@/features/workspaces/workspaceContext'
 import { ai } from '../work/api'
 
-export interface Provider { provider: string; base_url: string; model: string; has_key: boolean; remote: boolean; name: string | null }
+export interface Provider { provider: string; base_url: string; model: string; embedding?: string; has_key: boolean; remote: boolean; name: string | null }
 export interface Mail { has_key: boolean; from: string; app_url: string; environment: boolean; ready: boolean; base?: 'set' | 'not_allowed' | 'failed' | null }
 export interface Workspace {
   logo: string | null; licence: string; max_upload_mb?: number; audio_days?: number | null; delete_clips?: boolean

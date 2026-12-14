@@ -69,8 +69,8 @@ def is_remote(url):
 
 def public(config):
     if not config:
-        return {"provider": "none", "base_url": "", "model": "", "has_key": False, "remote": False, "name": None}
-    return {key: config[key] for key in ("provider", "base_url", "model")} | {
+        return {"provider": "none", "base_url": "", "model": "", "embedding": "", "has_key": False, "remote": False, "name": None}
+    return {key: config[key] for key in ("provider", "base_url", "model")} | {"embedding": config.get("embedding", ""),
         "has_key": bool(config.get("key")), "remote": is_remote(config["base_url"]), "name": name_of(config)}
 
 
@@ -118,7 +118,8 @@ def configure(db, reader, body, server_owner=False):
         key = old.get("key")
     if not key and provider in CLOUD:
         raise notes.Refused(400, "Type the API key")
-    settings.put(db, reader, {part: {"provider": provider, "base_url": base, "model": model, "key": key}},
+    extra = {"embedding": str(body.get("embedding") or "").strip()[:200]} if part == "language" else {}
+    settings.put(db, reader, {part: {"provider": provider, "base_url": base, "model": model, "key": key, **extra}},
                  "settings.ai")
     return view(db, reader)
 
@@ -165,11 +166,19 @@ def _chat(config, content, timeout, system=None):
     return found
 
 
+def embedding_model(config):
+    """The name the admin typed, else the usual one of the provider, else None for search by words."""
+    return config.get("embedding") or EMBEDDING.get(config["provider"])
+
+
 def embed(config, texts):
-    body = {"model": EMBEDDING[config["provider"]], "input": texts}
+    body = {"model": embedding_model(config), "input": texts}
     reply = _post(config, "embeddings", json.dumps(body).encode(), "application/json", 60)
     try:
-        return [[float(n) for n in item["embedding"]] for item in reply["data"]]
+        found = [[float(n) for n in item["embedding"]] for item in reply["data"]]
+        if len(found) != len(texts):
+            raise ValueError
+        return found
     except (KeyError, TypeError, ValueError):
         raise notes.Refused(502, f"{name_of(config)} sent a reply that cannot be read.") from None
 

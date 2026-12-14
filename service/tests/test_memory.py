@@ -18,14 +18,15 @@ OPEN = lambda project_id: project_id in ("p1", "p2")
 
 class Model(BaseHTTPRequestHandler):
     """A fake local provider. `reply` is what /chat/completions answers, `sent` what reached it."""
-    reply, sent = {"sentences": []}, []
+    reply, sent, embeddings = {"sentences": []}, [], None
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         Model.sent.append((self.path, body))
         if self.path.endswith("/embeddings"):
             # 2 meanings: money and everything else
-            found = {"data": [{"embedding": [1, 0] if "invoice" in text or "bill" in text else [0, 1]} for text in body["input"]]}
+            found = Model.embeddings or {"data": [{"embedding": [1, 0] if "invoice" in text or "bill" in text else [0, 1]}
+                                                  for text in body["input"]]}
         else:
             found = {"choices": [{"message": {"content": json.dumps(Model.reply)}}]}
         data = json.dumps(found).encode()
@@ -81,10 +82,10 @@ class Case(unittest.TestCase):
 
     def setUp(self):
         self.db, self.orbit = connect(":memory:"), Orbit()
-        Model.reply, Model.sent = {"sentences": []}, []
+        Model.reply, Model.sent, Model.embeddings = {"sentences": []}, [], None
 
-    def use(self, provider="local"):
-        config = {"provider": provider, "base_url": self.url, "model": "fake", "key": None}
+    def use(self, provider="local", **more):
+        config = {"provider": provider, "base_url": self.url, "model": "fake", "key": None, **more}
         self.db.execute("INSERT OR REPLACE INTO settings (workspace_id, data) VALUES ('w1', ?)", (json.dumps({"language": config}),))
 
     def off(self, project="p1"):
@@ -149,6 +150,29 @@ class Search(Case):
         self.assertEqual(self.find("invoice"), ["Send the invoice on Friday"])
         self.assertEqual(Model.sent, [])
         self.assertIsNone(self.db.execute("SELECT MAX(embedding) FROM memory_passages").fetchone()[0])
+
+
+class LocalMeaning(Case):
+    def test_an_embedding_model_name_turns_on_search_by_meaning_for_a_local_provider(self):
+        note(self.db, "n1", ["Send the invoice on Friday", "Lunch is at noon"])
+        self.use()
+        self.assertEqual(self.find("bill"), [])
+        self.use(embedding="nomic-embed-text")
+        self.assertEqual(self.find("bill"), ["Send the invoice on Friday"])
+        self.assertEqual({body["model"] for path, body in Model.sent if path.endswith("/embeddings")}, {"nomic-embed-text"})
+
+    def test_search_goes_back_to_words_when_the_embeddings_call_fails(self):
+        note(self.db, "n1", ["Send the invoice on Friday"])
+        for name, found in (("broken", {"data": []}), ("unreadable", {"data": [{"embedding": "x"}]})):
+            self.use(embedding=name)
+            Model.embeddings = found
+            self.assertEqual(self.find("invoice"), ["Send the invoice on Friday"], name)
+            self.assertEqual(self.find("bill"), [], name)
+
+    def test_the_admin_can_name_the_embedding_model(self):
+        saved = providers.configure(self.db, MAYA, {"part": "language", "provider": "local", "base_url": self.url,
+                                                    "model": "fake", "embedding": " nomic "}, server_owner=True)
+        self.assertEqual(saved["language"]["embedding"], "nomic")
 
 
 class Ask(Case):

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Item } from '../inbox/api'
+import { toast } from 'sonner'
 import { ai } from '../work/api'
 
 export type NoteType = 'meeting' | 'one_to_one' | 'voice_memo'
@@ -64,3 +65,8 @@ export function useNoteAction(workspaceId: string, noteId: string) {
 export function useSaid(workspaceId: string, words: string) {
   return useQuery({ queryKey: ['circleai', 'said', workspaceId, words], queryFn: () => ai<{ lines: Said[] }>(`${workspaceId}/search?q=${encodeURIComponent(words)}`), enabled: words.trim().length > 1, retry: false })
 }
+
+/** A project's docs live in its linked teamspace, so without one a new doc would land in General. */
+export const sayNoDocSpace = (projectId: string, navigate: (to: string) => void) => toast.error('This project has no doc space. Link one in project settings, under Docs.', {
+  action: { label: 'Open settings', onClick: () => navigate(`/tasks/projects/${projectId}/settings/docs`) },
+})

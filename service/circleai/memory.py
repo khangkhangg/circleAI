@@ -145,7 +145,7 @@ def likeness(db, workspace_id, project_id, sources, query):
                    (workspace_id, project_id))
         return {}
     config = settings.get(db, workspace_id).get("language")
-    model = config and providers.EMBEDDING.get(config["provider"])
+    model = config and providers.embedding_model(config)
     if not model:
         return {}
     wanted = {(source["id"], passage["seq"]) for source in sources for passage in source["passages"]}

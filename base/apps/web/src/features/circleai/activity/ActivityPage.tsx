@@ -38,9 +38,9 @@ export function ActivityPage() {
             const name = event.by ?? members.find((member) => member.id === event.actor_id)?.name ?? 'Someone'
             return (
               <div key={index} className="flex min-h-row items-start gap-3 border-b border-border py-2">
-                {event.ai ? <AiBadge /> : <Avatar name={name} />}
+                {event.ai ? <AiBadge /> : event.by || event.actor_id ? <Avatar name={name} /> : null}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <p>{event.ai ? '' : <span className="font-medium">{name} </span>}{event.link ? <Link to={event.link} className="hover:underline">{event.text}</Link> : event.text}</p>
+                  <p>{event.ai || !(event.by || event.actor_id) ? '' : <span className="font-medium">{name} </span>}{event.link ? <Link to={event.link} className="hover:underline">{event.text}</Link> : event.text}</p>
                   {event.details.map((detail, at) => <p key={at} className="text-sm text-muted-foreground">{detail}</p>)}
                 </div>
                 {event.at ? <time dateTime={event.at} className="text-sm text-muted-foreground tabular-nums">{time(event.at)}</time> : null}

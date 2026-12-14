@@ -23,23 +23,24 @@ export function ProviderCard({ part, saved }: { part: 'language' | 'speech'; sav
   const [address, setAddress] = useState(saved.base_url)
   const [model, setModel] = useState(saved.model)
   const [key, setKey] = useState('')
+  const [embedding, setEmbedding] = useState(saved.embedding ?? '')
   const save = useSave('ai')
   const test = useSave('ai/test', 'POST')
   const local = provider === 'local'
   const cloud = provider !== 'none' && !local
   const sent = part === 'speech' ? 'audio' : 'text'
-  const changed = provider !== saved.provider || model !== saved.model || key !== '' || (local && address !== saved.base_url)
+  const changed = provider !== saved.provider || embedding !== (saved.embedding ?? '') || model !== saved.model || key !== '' || (local && address !== saved.base_url)
   async function submit() {
     const leaves = cloud || (local && !HERE.test(address))
     if (leaves && !await confirmAction({ title: `Send meeting ${sent} outside this server?`, description: `The provider receives the meeting ${sent}.`, confirmLabel: 'Save' })) return
     test.reset()
-    save.mutate({ part, provider, base_url: local ? address : '', model, key })
+    save.mutate({ part, provider, base_url: local ? address : '', model, key, embedding })
   }
   return (
     <SettingsCard title={part === 'speech' ? 'Speech to text' : 'Language model'}>
       <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void submit() }}>
         <Field><FieldLabel htmlFor={`${part}-provider`}>Provider</FieldLabel>
-          <Select items={CHOICES[part].map((value) => ({ value, label: NAMES[value] }))} value={provider} onValueChange={(next) => { setProvider(String(next)); setKey(''); if (next !== saved.provider) setModel('') }}>
+          <Select items={CHOICES[part].map((value) => ({ value, label: NAMES[value] }))} value={provider} onValueChange={(next) => { setProvider(String(next)); setKey(''); if (next !== saved.provider) { setModel(''); setEmbedding('') } }}>
             <SelectTrigger id={`${part}-provider`}><SelectValue /></SelectTrigger>
             <SelectContent>{CHOICES[part].map((value) => <SelectItem key={value} value={value}>{NAMES[value]}</SelectItem>)}</SelectContent>
           </Select>
@@ -48,6 +49,7 @@ export function ProviderCard({ part, saved }: { part: 'language' | 'speech'; sav
         {local ? <Field><FieldLabel htmlFor={`${part}-address`}>Address</FieldLabel><Input id={`${part}-address`} required placeholder="http://127.0.0.1:11434/v1" value={address} onChange={(event) => setAddress(event.target.value)} /></Field> : null}
         {provider !== 'none' ? <>
           <Field><FieldLabel htmlFor={`${part}-model`}>Model</FieldLabel><Input id={`${part}-model`} required={local} placeholder={local ? 'Model name' : 'Leave empty for the usual model'} value={model} onChange={(event) => setModel(event.target.value)} /></Field>
+          {part === 'language' ? <Field><FieldLabel htmlFor="language-embedding">Embedding model</FieldLabel><Input id="language-embedding" placeholder={local ? 'For search by meaning, else search uses words' : 'Leave empty for the usual one'} value={embedding} onChange={(event) => setEmbedding(event.target.value)} /></Field> : null}
           <Field><FieldLabel htmlFor={`${part}-key`}>API key</FieldLabel><PasswordInput id={`${part}-key`} autoComplete="new-password" placeholder={saved.has_key && provider === saved.provider ? 'Saved. Leave empty to keep it.' : local ? 'Only if the server needs one' : ''} value={key} onChange={(event) => setKey(event.target.value)} /></Field>
         </> : null}
         <div className="flex flex-wrap items-center gap-2">

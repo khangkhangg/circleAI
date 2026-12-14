@@ -729,7 +729,7 @@ html .bn-mobile-formatting-toolbar {
 /* Work-list-1024 and -panel: in a narrow list the name keeps the room, the owner is an avatar and progress is its count */
 .work-list { container: work / inline-size; }
 @container work (width < 56rem) {
-  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 96px; --milestone-columns: minmax(0, 1fr) 96px 64px 96px; --scope-columns: minmax(0, 1fr) 140px 72px; }
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 140px; --milestone-columns: minmax(0, 1fr) 96px 64px 96px; --scope-columns: minmax(0, 1fr) 140px 72px; }
 }
 @custom-variant narrow-list (@container work (width < 56rem));
 

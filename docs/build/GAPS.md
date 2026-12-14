@@ -40,7 +40,7 @@ Fixed and seen:
 - [x] The service knows the signed-in member.
 - [x] Signed out shows a sign-in page titled "CircleAI".
 - [x] Service tests: done: 181 tests passed and 1 was skipped, run on the local copy.
-- [ ] `audit_events` is insert only: broken or missing: Add a database trigger that blocks UPDATE and DELETE on audit_events.
+- [x] `audit_events` is insert only: done: Triggers are in 20261213000000_skeleton.sql and tests/test_db.py. My earlier "missing" was wrong. Not checked in the Pi database.
 
 ## U02 Look and shell
 
@@ -66,14 +66,14 @@ Fixed and seen:
 
 - [x] Work-list-1440: done: list, feature "At risk", link chips and the "All work" menu work.
 - [x] Work-list-1024: done: list and side panel fit.
-- [ ] Work-list-panel-1440: broken or missing: Move Owner and Milestone above Breakdown in the side panel.
+- [x] Work-list-panel-1440: done: Seen at 232a148. The Breakdown overdue badge is cut off (UI-TEST 56).
 - [x] Work-empty-1440: "No work yet" with "New task" on the General project.
-- [ ] Work-empty-ai-off-1440: broken or missing: In an AI-off project, drop "or record a meeting and CircleAI adds the tasks" (WorkPage.tsx:131).
+- [x] Work-empty-ai-off-1440: done: Seen at 232a148 on a new AI-off project.
 - [x] TaskPage-default-1440: done: proof card, links and file upload work. The AI link suggestion needs a real key.
 - [x] TaskPage-default-1024: done: two columns, links and upload work.
 - [x] TaskPage-links-1440: seen: added "Blocked by", removed it, Undo offered.
 - [x] Feature-default-1440: done: "At risk" line, PRD edit, "Propose tasks" and "From meetings" work.
-- [ ] Feature-default-1024: broken or missing: Stop the "Overdue" badge covering the side column (UI-TEST 54).
+- [ ] Feature-default-1024: broken or missing: The badge no longer covers the side column, but the Breakdown row overflows and cuts it off (UI-TEST 56). Wrap or shrink the row.
 - [x] Feature-new-1440: "New feature" made "Verify test feature 2" with no error and no extra task. It was slow to appear.
 - [x] Create-task-row-1024: done: the row with "Template" and "Add" fits at 1024.
 - [x] Add a task from the feature page. It takes the feature and milestone.
@@ -89,7 +89,7 @@ Fixed and seen:
 ## U04 Upload and transcript
 
 - [x] Flow-05-upload-recording: choose a file, title, project, consent, upload, transcript (sample text).
-- [ ] Record-processing-1440: broken or missing: Show the minutes left while a recording is processed.
+- [ ] Record-processing-1440: needs a real key: A speech model. The sample transcript finishes before any minutes can show.
 - [ ] Note-default-1440: needs a real key: The decision list comes only from a model.
 - [x] Note-default-1024: done: player, rows and transcript fit.
 - [x] Note-transcript-1440: done: "Play from 00:09" played from there and the line highlighted.
@@ -158,10 +158,10 @@ Flow-07 and rules:
 
 ## U08 Home and scope
 
-- [ ] Home-default-1440: broken or missing: Add the "Since the last meeting" list and put "Needs a decision" above milestones.
+- [x] Home-default-1440: done: Seen at 232a148.
 - [x] Home-default-1024 and Home-portrait-768: the page fits and shows the same parts as 1440.
 - [x] Home-panel-1024: done: "Details" opens the project panel and it fits. M4 state differs from Home (UI-TEST 50).
-- [ ] Home-accepted-1440, Home-no-milestones-1440, Home-ai-off-1440: broken or missing: Add the "Since the last meeting" list. The accepted date change also needs a real key.
+- [ ] Home-accepted-1440, Home-no-milestones-1440, Home-ai-off-1440: needs a real key: "Since the last meeting" works. The accepted date change needs a model.
 - [x] Scope-list-1440 and Scope-list-1024: done: the Scope page has both lists and "Add line", and fits at 1024.
 - [x] Scope-move-note-1440: done: moved out with a note and moved back.
 
@@ -202,9 +202,9 @@ Flow-07 and rules:
 
 ## U14 My tasks, activity, notes list, 1:1, voice memo
 
-- [ ] Tasks-mytasks-default-1440: broken or missing: Group My tasks by project and milestone, not by status.
-- [ ] Notes-list-default-1440: broken or missing: Add the Interviews and Docs filters and "New note".
-- [ ] Notes-activity-default-1440: broken or missing: Put status changes and document edits in project Activity.
+- [x] Tasks-mytasks-default-1440: done: Seen at 232a148.
+- [x] Notes-list-default-1440: done: Seen at 232a148. The Interviews filter is version 2.
+- [x] Notes-activity-default-1440: done: Seen at 232a148. A doc edit names "Someone" (UI-TEST 58). See also row 57.
 - [ ] Notes-activity-private-1440: needs a second member or microphone: Needs a second member.
 - [x] A private note: a voice memo with no project shows "Private" and "Private to you", and AI applied none of its 4 tasks.
 - [ ] "From a private 1:1" on Work rows: needs a second member or microphone: A 1:1 needs a second member.
@@ -217,18 +217,18 @@ Flow-07 and rules:
 - [x] Templates-1024: names are whole. "For" and "Made by" are hidden, as on the board.
 - [ ] Template on a "New feature" row: needs owner: Write the BRD headings, because the template has none yet.
 - [x] Template on a "New task" row and the top "New task" button: "Bug" made the task, 3 headings and 3 sub-tasks. The C key and palette still open the dialog with no menu, not rechecked.
-- [ ] Create-project-1440: broken or missing: Add the "Audio" data rule.
+- [x] Create-project-1440: done: Seen at 232a148.
 - [x] Create-project-ai-off-1024: done: "AI Off" explains itself, fits at 1024 and made the project.
 - [x] Create-palette-1440: done: actions, "New task" from typed words and "Said in meetings".
 - [x] Create-error-1440: done: a forced error shows above the form and keeps the input.
 
 ## U16 Search and memory
 
-- [ ] Memory-default-1440 and -1024, -ai-off, -empty, -error, -no-access: broken or missing: Build the Memory page.
+- [x] Memory-default-1440 and -1024, -ai-off, -empty, -error, -no-access: done: Seen at 232a148 with no model: default, AI off, empty, and forced error and no-access. "Up to date" needs a model.
 
 ## U17 Ask
 
-- [ ] Ask-answer-1440 and -1024, Ask-sources-first, Ask-check-failed, Ask-audience-check, Ask-error, Ask-ai-off: broken or missing: Build the Ask page.
+- [ ] Ask-answer-1440 and -1024, Ask-sources-first, Ask-check-failed, Ask-audience-check, Ask-error, Ask-ai-off: needs a real key: With no model, Ask shows what search covers, which works. Answers, sources and checks need a model.
 
 ## U18 Objectives, portfolio, insights
 
@@ -246,14 +246,14 @@ Flow-07 and rules:
 
 ## Version 1 items from PROPOSAL.md that no unit fully covers
 
-- [ ] Projects, tasks and docs in English and Vietnamese: broken or missing: Fix Vietnamese search (UI-TEST 53). Docs were not checked.
+- [x] Projects, tasks and docs in English and Vietnamese: done: At 232a148 "Đặt lịch" finds the task and "Đặt hẹn" finds the doc, in mixed case too.
 - [x] Upload a file from a phone or watch recorder (form says so, a .wav worked).
 - [x] Consent checkbox before upload.
 - [ ] Recording indicator: needs a second member or microphone: Needs a microphone.
 - [ ] Separate task extraction for meeting, 1:1 and voice memo: needs a real key: The sample output is the same for all note types.
 - [ ] Comments, mentions, one activity feed per project: needs a second member or microphone: Mentions need a second member.
 - [ ] No chat (ruling 21): needs owner: Keep or switch off Chat on Settings, Features.
-- [ ] 44 px targets on iPad: broken or missing: Make the note page task title links 44 px tall.
+- [x] 44 px targets on iPad: done: Links are 44 px at 1024 wide. Not measured on an iPad.
 - [ ] Recording in iPad Safari: needs owner: Needs an iPad.
 
 ## Implement next
@@ -557,3 +557,53 @@ No box is ticked. Restart the service to run `20261228000000_job_times.sql`.
 - Minutes left: estimated from file size and the time earlier jobs took, so nothing shows until 1 job has finished. Unit tests only, with no speech model.
 - Not built: the "Interviews" filter. There is no interview note type, and SPEC puts Interview in version 2.
 - Invented: "Add a task or a feature." and the "1 minute left" form.
+
+## For the owner (at 232a148)
+
+### Your decision
+
+- Chat, Docs, Views and the bell: keep them, or switch them off in Settings, Features.
+- Component boards (10 lines): run a development build to check them, or drop the check.
+- Deleting a feature: approve deleting a test feature.
+- Deleted recording shows "Source deleted": approve deleting a test recording.
+- Timed audio deletion: approve saving a period, which deletes audio.
+- Privacy export: approve one file download.
+- Header "waiting N days": look again on a later day.
+- Recording in Safari on iPad (2 lines): test on your iPad.
+- Hosted sign-up, self-host setup and data check: provide a hosted or fresh server.
+- "New feature" template: write the BRD headings.
+- "Delete key result" and "Delete template": approve a test of these two buttons.
+- New wording to accept or change: "No model is set.", "This project has no doc space yet", "In project memory", "Add a task or a feature.", "1 minute left".
+
+### With a real key or model
+
+- Note page: the decision list fills.
+- Two-voice recording: the transcript shows 2 speakers.
+- Inbox and Home: a proposed date change appears and can be accepted.
+- A likely duplicate offers "Update that task".
+- Meeting, 1:1 and voice memo give different proposals.
+- Task page: the AI link suggestion.
+- Recording being processed: the minutes left show.
+- Ask: answers, sources, failed check, audience check, follow-up and "Save as doc".
+- Memory: matching by meaning, and whether its 0.35 cut-off is right.
+
+### With a second member or a microphone
+
+- Guest account: guest shell, guest Home and guest views of proofs.
+- Declined proposals: "Tell again", the guest mark, and the speaker seeing "Declined by".
+- Only the lead or the owner can accept a proposal.
+- Mentions and comments reach the other person in Inbox and Activity.
+- Accepting for someone sends 1 notice and no second email (needs real email).
+- Invite a person (needs real email).
+- Private 1:1: its note, its Work rows, its Activity and Flow 13.
+- Read access to a note is refused to a member who lacks it.
+- Recording: bar at 1440 and 1024, silent tab, notice to members, phone, and the recording indicator.
+
+## Builder notes, UI-TEST.md rows 56-59 and local search by meaning (not yet seen on the Pi)
+
+- Row 56: the Overdue badge goes under the date when the column is narrow. Measured on this PC at 1024 and 1440.
+- Row 57: "Write a doc" and the palette's "New note" make nothing in a project with no doc space. A message links to project settings, under Docs.
+- Row 58: Activity names the last editor of the 30 most recently edited docs. Older docs read 'The doc "X" was edited' with no person.
+- Row 59: search shows "Ask" only when the project's AI is on. The word results stay.
+- Search by meaning: the language model has an optional "Embedding model" name, used with `/embeddings` on a local or other OpenAI-compatible address. A failed call falls back to words. This replaces the note above that local models search by words only. Tried against a fake server in tests only, and the 0.35 likeness threshold was not measured with any real model.
+- Invented: "Embedding model" and its 2 placeholders, and the no doc space message.

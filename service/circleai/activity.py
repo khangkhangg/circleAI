@@ -1,4 +1,5 @@
 """One project's activity, from what the service saw: recordings, AI changes, comments and scope."""
+import itertools
 import traceback
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -56,8 +57,14 @@ def base_events(reader, project_id, orbit):
                                     f"/tasks/{task['id']}", entry.get("actor_id")))
     spaces = {s["id"] for s in orbit(f"{base}/teamspaces")["items"] if s.get("project_id") == project_id}
     if spaces:
-        events += [event(p["updated_at"], f'edited the doc "{p["title"] or "Untitled"}"', f"/docs/{p['id']}")
-                   for p in orbit(f"{base}/pages")["items"] if p.get("teamspace_id") in spaces and not p.get("private")]
+        docs = sorted((p for p in orbit(f"{base}/pages")["items"] if p.get("teamspace_id") in spaces and not p.get("private")),
+                      key=lambda p: p["updated_at"], reverse=True)
+        with ThreadPoolExecutor(6) as pool:  # only one page names its last editor, the list does not
+            editors = list(pool.map(lambda p: orbit(f"{base}/pages/{p['id']}").get("updated_by_user"), docs[:RECENT_TASKS]))
+        for page, editor in itertools.zip_longest(docs, editors):
+            title, editor = f'"{page["title"] or "Untitled"}"', editor or {}
+            events.append(event(page["updated_at"], f"edited the doc {title}" if editor else f"The doc {title} was edited",
+                                f"/docs/{page['id']}", editor.get("id"), editor.get("display_name")))
     return events
 
 
