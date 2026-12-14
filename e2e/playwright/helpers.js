@@ -17,9 +17,10 @@ const test = base.test.extend({
     context.on('requestfailed', (r) => { const why = r.failure()?.errorText; if (why !== 'net::ERR_ABORTED') found.push(`failed: ${r.method()} ${at(r.url())} ${why}`) })
     context.on('response', (r) => { if (r.status() >= 400) found.push(`HTTP ${r.status()} ${r.request().method()} ${at(r.url())}`) })
     await use(found)
-    // known on every page and reported once in docs/build/E2E.md: the CSP font error, and the 401 that tells the login page you are signed out
-    const unique = [...new Set(found)].filter((line) => !/Loading the font 'data:|\/login: .*401|401 GET \/api\/v1\/auth\/me/.test(line))
-    if (unique.length) fs.appendFileSync(path.join(tmp, 'findings.txt'), `## ${info.title}\n${unique.join('\n')}\n`)
+    const all = [...new Set(found)]
+    if (all.length) fs.appendFileSync(path.join(tmp, 'findings.txt'), `## ${info.title}\n${all.join('\n')}\n`)
+    // reported once in docs/build/E2E.md: the CSP font error, and the 401 that tells the login page you are signed out
+    const unique = all.filter((line) => !/Loading the font 'data:|\/login: .*401|401 GET \/api\/v1\/auth\/me/.test(line))
     base.expect.soft(unique, 'console errors and failed requests').toEqual([])
   }, { auto: true }],
 })

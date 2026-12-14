@@ -2,7 +2,7 @@ const { test, expect, go } = require('./helpers')
 const pages = require('./pages')
 
 // names that write data, download or end the session are never clicked
-const writes = /delete|remove|export|download|log ?out|sign out|accept|decline|confirm|create|save|^add\b|move|undo|restore|close (q|y)|reopen|keep|make|try again|process|this is me|start recording|archive|leave|revoke|invite|send|post|change date|deliver on time|grow income|^hire$|ship a release|keep clients/i
+const writes = /delete|remove|export|download|log ?out|sign out|accept|decline|confirm|create|save|^add\b|move|undo|restore|close (q|y)|reopen|keep|make|try again|process|this is me|start recording|archive|leave|revoke|invite|send|post|change date|test connection|turn off|create link|deliver on time|grow income|^hire$|ship a release|keep clients/i
 
 test('every safe button does something', async ({ page }) => {
   test.setTimeout(3_600_000)
@@ -34,7 +34,9 @@ test('every safe button does something', async ({ page }) => {
       let outside = false
       const note = () => { outside = true }
       page.on('request', note).on('filechooser', note)
-      const ok = await button.click({ timeout: 5000 }).then(() => true, () => false)
+      let ok = await button.click({ timeout: 5000 }).then(() => true, () => false)
+      // an earlier click can leave something over the page, so try once more on a fresh load
+      if (!ok) { await go(page, url); ok = await button.click({ timeout: 10_000 }).then(() => true, () => false) }
       await page.waitForTimeout(2500)
       page.off('request', note).off('filechooser', note)
       if (!ok) { dead.push(`${url}: "${info.name}" cannot be clicked`); continue }

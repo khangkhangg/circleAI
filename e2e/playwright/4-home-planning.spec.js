@@ -33,8 +33,10 @@ test('objectives', async ({ page }) => {
 test('a second key result can be added to an objective', async ({ page }) => {
   await go(page, '/objectives')
   const section = page.getByRole('region', { name: shared().objective })
-  await section.getByRole('button', { name: 'Details' }).first().click()
-  await expect(page.getByRole('button', { name: /key result|^Add to PW test/i }).filter({ hasNotText: /delete/i }).first()).toBeVisible({ timeout: 10_000 })
+  const rows = section.getByText(/of \d+ (on track|achieved)/)
+  const before = Number((await rows.innerText()).match(/of (\d+)/)[1])
+  await section.getByRole('button', { name: `Add to ${shared().objective}` }).click({ timeout: 10_000 })
+  await expect(section).toContainText(`of ${before + 1} `)
 })
 
 test('portfolio', async ({ page }) => {
