@@ -73,7 +73,7 @@ export function WorkPage() {
     return (
       <TaskRow key={task.id} grid={WORK_GRID} indent={indent} onOpen={() => show(task)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
-        task={{ title: task.title, ai: work.aiIds.has(task.id), status, owner: shows('Owner') ? work.nameOf(task) : undefined, due: shows('Due') ? shortDate(task.due_at) : '', overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows('Sub-tasks') && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
+        task={{ title: task.title, note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows('Owner') ? work.nameOf(task) : undefined, due: shows('Due') ? shortDate(task.due_at) : '', overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows('Sub-tasks') && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
     )
   }
 

@@ -36,5 +36,17 @@ class Activity(unittest.TestCase):
         [note] = self.call("GET", "/notes")[1]["notes"]
         self.assertEqual((note["tasks"], note["to_decide"]), (2, 2))
 
+    def test_tasks_from_a_private_1_to_1_are_marked_for_outsiders_only(self):
+        self.name(self.upload(type="one_to_one", second_person="daniel"))
+        work = self.call("GET", "/projects/p1/features", who="priya")[1]
+        self.assertEqual(sorted(work["private"].values()), ["From a private 1:1"] * 2)
+        self.assertEqual(self.call("GET", "/projects/p1/features")[1]["private"], {})
+
+    def test_the_notes_list_names_the_voices_and_the_length(self):
+        self.name(self.upload())
+        [note] = self.call("GET", "/notes")[1]["notes"]
+        self.assertEqual(sorted(note["names"]), ["Linh", "Marco", "Thu"])
+        self.assertGreater(note["seconds"], 0)
+
     def test_guests_get_no_activity(self):
         self.assertEqual(self.call("GET", "/projects/p1/activity", who="lukas")[0], 403)

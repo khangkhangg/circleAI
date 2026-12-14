@@ -63,6 +63,7 @@ export function useWork(projectId: string) {
     project: projects.data?.find((item) => item.id === projectId),
     featureIds: new Set(features.data?.features ?? []),
     aiIds: new Set(features.data?.ai ?? []),
+    private: features.data?.private ?? {},
     loading: tasks.isPending || statuses.isPending || milestones.isPending,
     failed: tasks.isError ? () => void tasks.refetch() : undefined,
     featureError: features.error?.message,

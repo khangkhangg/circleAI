@@ -308,3 +308,13 @@ Batch 3 built: project Activity page and task counts in the notes list.
 - Invented wording: the empty activity text, the scope lines and the no-owner message.
 
 Not built: My tasks layout, 1:1 and voice memo boards (U14), U15, U18, U11, U13.
+
+## Builder notes, batch 3 part 2 (not yet seen on the Pi)
+
+- 401: `server/internal/session` now answers 503 when the session cannot be read, and keeps a valid session when only the activity time cannot be saved. No Go code was built or run here, so it is unproven until GitHub builds it. The service repeats a 503 for reads only.
+- The no-owner message now also shows as a toast.
+- U14: "From meetings this week" on My tasks, "Private" line on a private note, "From a private 1:1" on Work rows, length and names in the notes list.
+- U14 still differs from the boards: My tasks keeps the base app's groups, and the notes list has no Interviews or Docs chips.
+- SPEC line 119 says outsiders get no count of 1:1 tasks, but board Notes-activity-private-1440 shows one. The build follows the board.
+
+Not started: U15, U18, U11, U13.

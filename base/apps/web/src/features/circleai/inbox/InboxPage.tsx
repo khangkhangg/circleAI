@@ -138,6 +138,8 @@ function ToDecide({ bar }: { bar: ReactNode }) {
     const next = open[open.indexOf(item) + 1] ?? open.find((other) => other.id !== item.id)
     setPicked(next?.id)
     setLive(item.kind === 'task' ? acceptedText(owner) : 'Accepted.')
+    // the live region is for screen readers only, and a task with no owner needs to be seen
+    if (item.kind === 'task' && owner.name && !owner.person_id) toast(acceptedText(owner))
     document.getElementById(next ? `row-${next.id}` : 'inbox-list')?.focus()
   }
   function onKeyDown(event: KeyboardEvent, index: number) {

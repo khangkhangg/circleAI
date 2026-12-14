@@ -25,6 +25,7 @@ import { Pane, PaneHeader, PaneTitle } from '@/components/common/Pane'
 import { useCurrentUser } from '@/features/auth/api'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { FromMeetings } from '@/features/circleai/inbox/FromMeetings'
 import { useAllStatuses, useProjects } from '@/features/tasks/api/projects'
 import { useLabels } from '@/features/tasks/api/labels'
 import { showsTaskProperty } from '@orbit/api/taskProperties'
@@ -519,6 +520,7 @@ function WorkspaceTasksPage() {
           />
           {showNewProject ? <NewProjectModal onClose={() => setShowNewProject(false)} onCreated={(project) => { setProjectFilter(project.id); setShowNewProject(false) }} /> : null}
           <div className={cn('min-h-0 flex-1', layout === 'timeline' ? 'overflow-hidden' : 'overflow-y-auto')}>
+            {source.kind === 'page' && source.pageKey === 'preset:mine' ? <FromMeetings /> : null}
             {tasksQuery.error || tasksQuery.isLoading ? (
               <div className="flex h-full flex-col p-2 *:flex-1">
                 {tasksQuery.error

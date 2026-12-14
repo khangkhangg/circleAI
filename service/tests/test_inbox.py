@@ -42,7 +42,7 @@ class FakeOrbit(BaseHTTPRequestHandler):
         # Orbit answers 401 when its database is busy, not only when nobody is signed in
         if store.get("busy"):
             store["busy"] -= 1
-            return self.send(401)
+            return self.send(store.get("busy_code", 401))
         if not who:
             return self.send(401)
         if url.path == "/api/v1/auth/me":
@@ -313,6 +313,11 @@ class Inbox(unittest.TestCase):
 
     def test_a_base_app_that_stays_busy_is_waited_for(self):
         self.orbit["busy"] = 5
+        with mock.patch("circleai.api.time.sleep"):
+            self.assertEqual(self.call("GET", "/me")[0], 200)
+
+    def test_a_read_the_base_app_could_not_check_is_asked_again(self):
+        self.orbit.update(busy=2, busy_code=503)
         with mock.patch("circleai.api.time.sleep"):
             self.assertEqual(self.call("GET", "/me")[0], 200)
 

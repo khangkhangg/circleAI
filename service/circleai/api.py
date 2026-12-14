@@ -84,7 +84,8 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/features", path)):
             self.orbit(f"{base}/projects/{match[1]}/statuses")  # refuses a project the reader cannot open
             seen = can_read(reader, Item(workspace_id, "task"))
-            return {"features": features(self.db(), workspace_id, match[1]) if seen else [], "ai": ai_tasks(self.db(), workspace_id, match[1]) if seen else []}
+            return {"features": features(self.db(), workspace_id, match[1]) if seen else [], "ai": ai_tasks(self.db(), workspace_id, match[1]) if seen else [],
+                    "private": activity.private_tasks(self.db(), reader, match[1], self.project_open) if seen else {}}
         if method in ("PUT", "DELETE") and (match := re.fullmatch(r"tasks/([\w-]+)/feature", path)):
             if reader.role == "guest":
                 raise Refused(403, "Guests cannot change features")
@@ -279,7 +280,8 @@ class Handler(BaseHTTPRequestHandler):
                 break
             except urllib.error.HTTPError as error:
                 # the base app also answers 401 when its database is busy, and then nothing was written
-                if error.code != 401 or wait is None:
+                # 503 is its "could not check", repeated for reads only, as a write may be half done
+                if not (error.code == 401 or error.code == 503 and method == "GET") or wait is None:
                     raise
                 error.close()
                 time.sleep(wait)

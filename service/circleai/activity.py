@@ -17,6 +17,15 @@ def counted(count, word):
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
+def private_tasks(db, reader, project_id, project_open):
+    """D233: tasks from a private note say so to whoever cannot read the note, and nothing else."""
+    made = rows(db, "SELECT c.orbit_id, n.* FROM changes c JOIN proposals p ON p.id = c.proposal_id "
+                    "JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? "
+                    "AND c.target = 'created' AND c.undone_at IS NULL", reader.workspace_id, project_id)
+    return {row["orbit_id"]: f"From {PRIVATE[row['type']]}" for row in made
+            if row["type"] in PRIVATE and not may_read(reader, row, project_open)}
+
+
 def feed(db, reader, project_id, project_open):
     if reader.role == "guest":
         raise Refused(403, "Guests have no activity page")

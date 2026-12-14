@@ -42,8 +42,8 @@ export function NotesPage() {
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="text-muted-foreground">{TYPE_LABEL[note.type]}</span>
             <span role="cell" className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{note.title}</span>{note.type === 'meeting' && note.project_id ? null : <StatusBadge kind="private" />}</span>
-            <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-            <span role="cell">{note.people ? `${note.people} people` : ''}</span>
+            <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}{note.seconds ? `, ${Math.ceil(note.seconds / 60)} min` : ''}</span>
+            <span role="cell">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? `${note.people} people` : ''}</span>
             <span role="cell"><Result note={note} /></span>
           </Link>
         ))}

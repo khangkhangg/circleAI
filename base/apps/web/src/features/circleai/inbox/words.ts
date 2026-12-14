@@ -15,6 +15,9 @@ export const acceptedText = (owner: { name: string | null; person_id: string | n
   ? 'Accepted.'
   : owner.person_id ? `Accepted. ${firstName(owner.name)} has the task.` : `Accepted. The task has no owner, because ${owner.name} is not a workspace member.`
 
+/** Tasks-mytasks: what meetings gave this person in the last 7 days. */
+export const fromMeetings = (items: readonly Item[], today: string) => items.filter((item) => item.kind === 'task' && item.mine && item.task_id && daysBetween(item.decided_at!, today) < 7)
+
 export const restoreNote = (decidedAt: string, reason: string | null) => `${shortDay(decidedAt)}. Restore until ${restoreUntil(decidedAt)}.${reason ? ` ${reason}` : ''}`
 
 /** Rows keep the place they had on this visit. `kept` are rows decided here, which the server no longer lists. */

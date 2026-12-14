@@ -133,8 +133,16 @@ func (a *Authenticator) Request(r *http.Request) *Session {
 // Require is the session of a session-authenticated route (authenticate_session): 401
 // authentication_required without one.
 func (a *Authenticator) Require(c *httpx.Ctx) (*Session, error) {
-	if s := a.Request(c.R); s != nil {
-		return s, nil
+	if token, _, ok := a.mode.Credential(c.R.Header); ok {
+		s, err := a.Authenticate(c.R.Context(), token, timestamp.Now())
+		if err == nil {
+			return s, nil
+		}
+		// a busy database is not a signed-out user
+		if !errors.Is(err, ErrInvalidCredential) {
+			return nil, httpx.NewError(http.StatusServiceUnavailable, "session_unavailable", "Service unavailable",
+				"Your sign-in could not be checked. Try again.").WithCause(err)
+		}
 	}
 	return nil, httpx.NewError(http.StatusUnauthorized, "authentication_required", "Authentication required",
 		"A valid session is required.")
@@ -198,7 +206,8 @@ func (a *Authenticator) live(ctx context.Context, row *sql.Row, supplied []byte,
 			"UPDATE sessions SET last_activity_at = $1, idle_expires_at = $2 "+
 				"WHERE id = $3 AND last_activity_at = $4 AND revoked_at IS NULL",
 			nowMs, idle, s.ID, lastActivity); err != nil {
-			return nil, err
+			// the session is valid, and a later request moves the idle expiry
+			slog.WarnContext(ctx, "session activity not saved", "error", err)
 		}
 	}
 	s.AbsoluteExpiresAt = timestamp.FromMillis(absoluteExpires)

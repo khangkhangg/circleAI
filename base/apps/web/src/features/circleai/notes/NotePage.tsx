@@ -96,6 +96,7 @@ export function NotePage() {
   const query = useNote(workspace.id, noteId)
   const action = useNoteAction(workspace.id, noteId)
   const clip = useClip()
+  const me = useCurrentUser().data?.id
   const [transcript, setTranscript] = useState<boolean>()
   const run = { ...action, mutate: (input: Parameters<typeof action.mutate>[0]) => action.mutate(input, { onError: (error) => toast.error(error.message) }) } as typeof action
   // only a refusal means no access, and anything else is a load that failed
@@ -122,6 +123,7 @@ export function NotePage() {
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{note.title}</h1>
         <p>{new Date(note.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}{labels.length ? `, ${labels.length} speakers` : ''}</p>
+        {note.type === 'meeting' ? null : <p className="flex items-center gap-2"><StatusBadge kind="private" />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : 'Private to you'}</p>}
         <PrivacyLine className="px-0" />
       </header>
       {note.state === 'uploading' ? null : <audio controls preload="none" aria-label="Recording" src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />}
