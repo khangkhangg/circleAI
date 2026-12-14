@@ -1,10 +1,11 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
+import { PanelRail } from './panelRail'
 import { PhoneBar } from './PhoneBar'
 import { Rail } from './Rail'
 import { Sidebar, type SidebarProps } from './Sidebar'
 
-function useWidthBelow(width: number) {
+export function useWidthBelow(width: number) {
   const query = `(max-width: ${width - 1}px)`
   return useSyncExternalStore(
     (onChange) => {
@@ -29,9 +30,11 @@ export function ShellFrame({ sidebar, panelOpen = false, header, panel, children
     setSeen(pathname)
     setOverlay(false)
   }
-  const rail = collapsed || narrow || (compact && panelOpen)
+  const [paged, setPaged] = useState(false)
+  const beside = panelOpen || paged
+  const rail = collapsed || narrow || (compact && beside)
   const current = /\/inbox\b/.test(pathname) ? 'inbox' : /\/my-tasks\b/.test(pathname) ? 'my-tasks' : undefined
-  const expand = () => (narrow || panelOpen ? setOverlay(true) : setCollapsed(false))
+  const expand = () => (narrow || beside ? setOverlay(true) : setCollapsed(false))
 
   return (
     <div onKeyDown={(event) => event.key === 'Escape' && setOverlay(false)} className="flex h-full w-full flex-col overflow-hidden bg-background pt-safe-top pr-safe-right pl-safe-left text-base text-foreground">
@@ -49,7 +52,7 @@ export function ShellFrame({ sidebar, panelOpen = false, header, panel, children
           {header}
           {/* the header spans the list and the side panel */}
           <div className="flex min-h-0 flex-1">
-            <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+            <div className="flex min-w-0 flex-1 flex-col"><PanelRail.Provider value={setPaged}>{children}</PanelRail.Provider></div>
             {panel ? <aside className="z-30 flex w-panel shrink-0 flex-col border-l border-border bg-surface max-panel:fixed max-panel:inset-0 max-panel:w-full">{panel}</aside> : null}
           </div>
         </div>

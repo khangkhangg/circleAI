@@ -1,0 +1,41 @@
+import io
+import tempfile
+import unittest
+import zipfile
+
+from circleai import notes, privacy
+from circleai.db import connect
+from circleai.models import FakeTranscriber
+from circleai.readers import Reader
+
+MAYA, DANIEL, PRIYA = Reader("maya", "w1", "owner"), Reader("daniel", "w1", "member"), Reader("priya", "w1", "member")
+
+
+class Privacy(unittest.TestCase):
+    def setUp(self):
+        self.db, self.files = connect(":memory:"), tempfile.mkdtemp()
+        self.note("Weekly sync", "meeting", "maya")
+        self.note("Daniel and Priya", "one_to_one", "daniel", second="priya")
+
+    def note(self, title, kind, by, second=None):
+        reader = Reader(by, "w1", "member")
+        made = notes.create(self.db, reader, {"title": title, "type": kind, "consent": True, "size": 3, "project_id": "p1", "second_person": second, "file_name": "a.wav"}, lambda _: True)
+        notes.add_chunk(self.db, self.files, notes.recording(self.db, reader, made["recording_id"]), 0, b"abc")
+
+    def test_the_log_hides_a_private_title_from_anyone_outside_its_2_people(self):
+        rows = [row["what"] for row in privacy.audit_log(self.db, MAYA)]
+        self.assertEqual(rows, ["Added the recording of A private note", "Added the recording of Weekly sync"])
+        self.assertEqual([row["what"] for row in privacy.audit_log(self.db, Reader("priya", "w1", "admin"), person="daniel")],
+                         ["Added the recording of Daniel and Priya"])
+
+    def test_members_cannot_read_the_log_or_export(self):
+        for call in (lambda: privacy.audit_log(self.db, DANIEL), lambda: privacy.export(self.db, self.files, DANIEL, lambda _: True)):
+            with self.assertRaises(notes.Refused):
+                call()
+
+    def test_export_leaves_out_private_1_1_notes_and_says_how_many(self):
+        self.assertEqual(privacy.summary(self.db, MAYA)["private_notes"], 1)
+        data = zipfile.ZipFile(io.BytesIO(privacy.export(self.db, self.files, MAYA, lambda _: True)))
+        self.assertIn("Weekly sync", data.read("notes.json").decode())
+        self.assertNotIn("Daniel and Priya", b"".join(data.read(name) for name in data.namelist()).decode(errors="ignore"))
+        self.assertEqual(len([name for name in data.namelist() if name.startswith("audio/")]), 1)

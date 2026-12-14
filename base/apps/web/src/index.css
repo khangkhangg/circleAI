@@ -715,10 +715,12 @@ html .bn-mobile-formatting-toolbar {
   --milestone-columns: minmax(0, 1fr) 90px 170px 100px;
   --timeline-columns: minmax(0, 360px) 1fr;
 }
-/* Work-list-1024: the name keeps the room, so the owner is an avatar and progress is its count */
-@media (max-width: 1279px) {
-  :root { --work-columns: 44px minmax(0, 1fr) 40px 96px 100px; --group-columns: minmax(0, 1fr) 96px 100px 40px; }
+/* Work-list-1024 and -panel: in a narrow list the name keeps the room, the owner is an avatar and progress is its count */
+.work-list { container: work / inline-size; }
+@container work (width < 56rem) {
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 96px; --milestone-columns: minmax(0, 1fr) 76px 64px 88px; }
 }
+@custom-variant narrow-list (@container work (width < 56rem));
 
 /* dark values for Orbit's Appearance setting; no board draws dark, so the pairs are only contrast checked */
 :root.dark {

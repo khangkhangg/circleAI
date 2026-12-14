@@ -1,5 +1,7 @@
 import sqlite3
+import tempfile
 import unittest
+from pathlib import Path
 
 from circleai.db import connect
 
@@ -23,6 +25,13 @@ class Database(unittest.TestCase):
     def test_project_rules_refuse_unknown_values(self):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("INSERT INTO project_rules (workspace_id, project_id, access) VALUES ('w', 'p', 'anyone')")
+
+    def test_a_file_database_lets_readers_read_while_a_job_writes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = connect(Path(folder, "ai.sqlite"))
+            mode = db.execute("PRAGMA journal_mode").fetchone()[0]
+            db.close()
+        self.assertEqual(mode, "wal")
 
 
 if __name__ == "__main__":

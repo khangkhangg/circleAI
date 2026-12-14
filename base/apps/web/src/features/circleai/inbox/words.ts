@@ -9,7 +9,7 @@ export const daysBetween = (from: string, to: string) => Math.round((Date.parse(
 /** D18: a declined item can be restored for 30 days. */
 export const restoreUntil = (decidedAt: string) => format(new Date(Date.parse(decidedAt) + 30 * 86_400_000).toISOString(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
-export const firstName = (name: string) => name.split(' ')[0]
+export const firstName = (name: string) => (/^Speaker \d+$/.test(name) ? name : name.split(' ')[0]!)
 
 export const restoreNote = (decidedAt: string, reason: string | null) => `${shortDay(decidedAt)}. Restore until ${restoreUntil(decidedAt)}.${reason ? ` ${reason}` : ''}`
 

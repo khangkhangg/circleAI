@@ -63,7 +63,7 @@ export function Comments({ task, workspaceId, nameOf, events }: { task: TaskReco
         if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => form.reset(), onError: (error) => toast.error(error.message) })
       }}>
         <label className="flex w-full flex-col gap-1 font-medium">Add a comment<Textarea name="comment" /></label>
-        <Button type="submit" variant="outline" disabled={send.isPending}>Comment</Button>
+        <Button type="submit" variant="outline" disabled={send.isPending}>{send.isPending ? 'Sending...' : 'Comment'}</Button>
       </form>
     </Section>
   )
@@ -79,7 +79,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const remove = useDeleteTask(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
   const activity = useTaskActivity(work.workspace.id, taskId).data
-  const proof = useTaskProof(work.workspace.id, taskId).data?.proposal
+  const proof = useTaskProof(work.workspace.id, taskId, `${work.all.find((item) => item.id === taskId)?.version}:${work.all.filter((item) => item.parent_task_id === taskId).length}`).data?.proposal
   const decide = useDecide(work.workspace.id)
   const me = useCurrentUser().data?.id ?? ''
   if (work.loading) return <Skeleton />
@@ -117,6 +117,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   }
 
   const description = task.description.trim()
+  // an edit here ends Undo at once, before the server is asked again
+  const undoable = Boolean(proof?.can_undo) && (proof?.version === undefined || proof.version === task.version)
   const person = (id: string) => work.members.find((member) => member.id === id)?.name ?? 'Someone'
   const addedBy = proof ? 'AI' : task.creator_service_account_name ?? person(task.creator_id ?? '')
   const changes = { users: work.members, statuses: work.statuses, labels: [] } as unknown as Parameters<typeof activityChangeText>[1]
@@ -133,7 +135,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           <label className="flex flex-col gap-1 font-medium">Start<Input type="date" disabled={guest} value={dateInInput(task.due_start_at)} onChange={(event) => set({ due_start_at: dateFromInput(event.target.value) })} /></label>
         </>
       )}
-      {parent && !inFeature ? null : (
+      {isFeature || (parent && !inFeature) ? null : (
         <Field label="Feature" disabled={guest} value={inFeature?.id ?? ''} options={[['', 'No feature'], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, string] => [item.id, item.title])]} onPick={(id) => set({ parent_task_id: id || null })} />
       )}
       {inFeature ? <div className="flex flex-col gap-1"><span className="font-medium">Milestone</span><span>{milestone?.name ?? 'No milestone'}</span></div>
@@ -153,7 +155,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       </DropdownMenu>
   )
   const main = (
-    <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-6">
+    <div className="work-list flex min-w-0 max-w-3xl flex-1 flex-col gap-6">
           <h1 className="text-2xl font-semibold">
             <textarea aria-label="Title" key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none field-sizing-content rounded-md bg-transparent outline-none focus-visible:shadow-focus" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) set({ title }) }} />
           </h1>
@@ -176,8 +178,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
                     {proof.decided_by ? <StatusBadge kind="accepted">Accepted by {work.members.find((member) => member.id === proof.decided_by)?.name ?? 'someone'}</StatusBadge> : <AiBadge>Applied by AI</AiBadge>}
                     {saidAbout(proof, me)}
                   </p>
-                  <Proof item={proof} note={proof.can_undo ? (proof.kind === 'task' ? 'Undo removes this task.' : 'Undo puts the old date back.') : proof.undo_ended ?? undefined}
-                    onUndo={proof.can_undo ? () => decide.mutate({ id: proof.id, action: 'undo' }, { onSuccess: () => { if (proof.kind === 'task') navigate(workPage) }, onError: (error) => toast.error(error.message) }) : undefined} />
+                  <Proof item={proof} note={undoable ? (proof.kind === 'task' ? 'Undo removes this task.' : 'Undo puts the old date back.') : proof.undo_ended ?? undefined}
+                    onUndo={undoable ? () => decide.mutate({ id: proof.id, action: 'undo' }, { onSuccess: () => { if (proof.kind === 'task') navigate(workPage) }, onError: (error) => toast.error(error.message) }) : undefined} />
                   {proof.created_at ? <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><AiBadge />{proof.kind === 'task' ? 'AI added this task' : 'AI moved this date'}{proof.note ? ` from ${proof.note.title}` : ''}, {shortDay(proof.created_at)}</p> : null}
                 </section>
               ) : null}
@@ -204,7 +206,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <Button variant="ghost" size="icon" aria-label="Close panel" onClick={panel.onClose}><CloseIcon /></Button>
       </>
     )
-    return <SidePanel label={isFeature ? 'Feature' : 'Task'} className="flex-1" actions={actions}>{main}{properties}</SidePanel>
+    return <SidePanel label={isFeature ? 'Feature' : 'Task'} className="w-full min-w-0 flex-1" actions={actions}>{main}{properties}</SidePanel>
   }
 
   return (

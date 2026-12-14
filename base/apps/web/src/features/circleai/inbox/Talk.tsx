@@ -20,7 +20,7 @@ export function Talk({ id, comments }: { id: string; comments: ProposalComment[]
         if (text) send.mutate(text, { onSuccess: () => form.reset(), onError: (error) => toast.error(error.message) })
       }}>
         <label className="flex w-full flex-col gap-1 font-medium">Add a comment<Textarea name="comment" /></label>
-        <Button type="submit" variant="outline" disabled={send.isPending}>Comment</Button>
+        <Button type="submit" variant="outline" disabled={send.isPending}>{send.isPending ? 'Sending...' : 'Comment'}</Button>
       </form>
     </section>
   )

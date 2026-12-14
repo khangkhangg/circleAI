@@ -45,17 +45,21 @@ def readable(db, reader, note_id, project_open):
     return found[0]
 
 
-def create(db, reader, body, project_open):
+def create(db, reader, body, project_open, by_name=""):
     if reader.role == "guest":
         raise Refused(403, "Guests cannot upload recordings")
     title, kind, size = str(body.get("title") or "").strip(), body.get("type"), body.get("size")
     project_id, second = body.get("project_id") or None, body.get("second_person") or None
     if not title or kind not in ("meeting", "one_to_one", "voice_memo"):
         raise Refused(400, "Give a title and a note type")
-    if body.get("consent") is not True:
+    live = body.get("live") is True
+    # a voice memo is one person speaking, so there is nobody else to ask
+    if body.get("consent") is not True and not (live and kind == "voice_memo"):
         raise Refused(400, "Everyone in the recording must have agreed")
     if kind == "one_to_one" and not second:
         raise Refused(400, "Name the second person of the 1:1")
+    if live:
+        size = MAX_SIZE  # the cap, because the length is not known yet
     if not isinstance(size, int) or size <= 0:
         raise Refused(400, "The file is empty")
     if size > MAX_SIZE:
@@ -69,8 +73,10 @@ def create(db, reader, body, project_open):
         met_on = None
     db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, second_person, met_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                (note_id, reader.workspace_id, project_id, title[:200], kind, reader.user_id, second if kind == "one_to_one" else None, met_on))
-    db.execute("INSERT INTO recordings (id, note_id, file_name, size) VALUES (?, ?, ?, ?)",
-               (recording_id, note_id, str(body.get("file_name") or "recording")[:200], size))
+    db.execute("INSERT INTO recordings (id, note_id, file_name, size, live, by_name, heard_at) VALUES (?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
+               (recording_id, note_id, str(body.get("file_name") or ("recording.webm" if live else "recording"))[:200], size, live, by_name))
+    people = body.get("people") if isinstance(body.get("people"), list) else []
+    db.executemany("INSERT OR IGNORE INTO recording_people VALUES (?, ?)", [(recording_id, person) for person in people[:500] if isinstance(person, str)])
     audit(db, reader.workspace_id, reader.user_id, "note.create", note_id)
     return {"note_id": note_id, "recording_id": recording_id, "chunk_size": CHUNK}
 
@@ -100,6 +106,7 @@ def add_chunk(db, files, record, seq, data):
     folder.mkdir(parents=True, exist_ok=True)
     (folder / str(seq)).write_bytes(data)
     db.execute("INSERT OR IGNORE INTO recording_chunks (recording_id, seq, size) VALUES (?, ?, ?)", (record["id"], seq, len(data)))
+    db.execute("UPDATE recordings SET heard_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (record["id"],))
 
 
 def audio(db, files, note_id):
@@ -109,10 +116,28 @@ def audio(db, files, note_id):
 
 
 def queue(db, record, chunks):
-    if chunk_numbers(db, record["id"]) != list(range(chunks)) or stored_size(db, record["id"]) != record["size"]:
+    whole = record["live"] or stored_size(db, record["id"]) == record["size"]
+    if not chunks or chunk_numbers(db, record["id"]) != list(range(chunks)) or not whole:
         raise Refused(409, "Parts of the file are missing")
+    db.execute("UPDATE recordings SET stopped = 1 WHERE id = ?", (record["id"],))
     # a second "done" call changes nothing
     return db.execute("INSERT OR IGNORE INTO jobs (note_id, state) VALUES (?, 'queued')", (record["note_id"],)).rowcount == 1
+
+
+def unfinished(db, reader):
+    """My browser recordings that were never stopped, for example because the tab closed."""
+    return rows(db, "SELECT r.id AS recording_id, r.note_id, n.title, n.created_at, COUNT(c.seq) AS pieces "
+                    "FROM recordings r JOIN notes n ON n.id = r.note_id JOIN recording_chunks c ON c.recording_id = r.id "
+                    "WHERE n.workspace_id = ? AND n.created_by = ? AND r.live = 1 AND r.stopped = 0 GROUP BY r.id ORDER BY n.created_at", reader.workspace_id, reader.user_id)
+
+
+def notices(db, reader):
+    """D13: the meetings I am in that somebody else is recording now."""
+    # shortcut: a recording is "now" while a piece arrived in the last minute, so a long pause hides the notice
+    return rows(db, "SELECT n.id AS note_id, n.title, r.by_name FROM recordings r JOIN notes n ON n.id = r.note_id "
+                    "JOIN recording_people p ON p.recording_id = r.id WHERE n.workspace_id = ? AND p.user_id = ? AND n.created_by != ? "
+                    "AND r.live = 1 AND r.stopped = 0 AND r.heard_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-60 seconds')",
+                reader.workspace_id, reader.user_id, reader.user_id)
 
 
 def retry(db, note_id):

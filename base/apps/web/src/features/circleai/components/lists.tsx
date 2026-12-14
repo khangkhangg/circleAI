@@ -32,7 +32,7 @@ export const rowState = (selected?: boolean) => cn(rowBase, selected ? 'bg-selec
 /** C9: a closed group shows a right chevron. With `grid` it has the milestone's date, progress and add. */
 export function GroupHeader({ name, meta, open, onToggle, due, done, total, onAdd, grid, wrap }: { name: string; meta?: ReactNode; open: boolean; onToggle?: () => void; due?: string; done?: number; total?: number; onAdd?: () => void; grid?: string; wrap?: boolean }) {
   const title = (
-    <button type="button" aria-expanded={open} onClick={onToggle} className={cn('flex min-w-0 items-center gap-3 rounded-md px-2 text-left', focusRing)}>
+    <button type="button" aria-expanded={open} onClick={onToggle} className={cn('flex min-w-0 items-center gap-3 rounded-md px-2 text-left', wrap && 'flex-wrap gap-y-0 py-1', focusRing)}>
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}<span className={cn('font-semibold', !wrap && 'truncate')}>{name}</span>{meta ? <span className={cn('text-muted-foreground', !wrap && 'truncate')}>{meta}</span> : null}
     </button>
   )
@@ -41,7 +41,7 @@ export function GroupHeader({ name, meta, open, onToggle, due, done, total, onAd
     <div className={cn(rowBase, 'hover:bg-hover', grid)}>
       <span className="flex min-w-0 px-1">{title}</span>
       <span className="tabular-nums">{due}</span>
-      <span className="font-semibold">{total === undefined ? null : <ProgressBar done={done ?? 0} total={total} className="w-20" />}</span>
+      <span className="font-semibold">{total === undefined ? null : <ProgressBar done={done ?? 0} total={total} className="w-20 narrow-list:hidden" />}</span>
       {onAdd ? <Button variant="ghost" size="icon" aria-label={`Add to ${name}`} onClick={onAdd}><PlusIcon /></Button> : <span />}
     </div>
   )
@@ -88,7 +88,7 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
           </span>
         ) : null}
       </span>
-      <span className="flex min-w-0 items-center gap-2 max-md:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate max-xl:sr-only">{task.owner}</span></> : null}</span>
+      <span className="flex min-w-0 items-center gap-2 max-md:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate narrow-list:sr-only">{task.owner}</span></> : null}</span>
       <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">{task.due}{task.overdue ? <StatusBadge kind="overdue">{task.overdue}</StatusBadge> : null}</span>
     </div>
   )
@@ -108,18 +108,18 @@ export function TreeRow({ to, title, level, open, onToggle, current, className }
 export function MilestoneRow({ name, due, done, total, badge, selected, className, children }: { name: string; due: string; done: number; total: number; badge?: BadgeKind; selected?: boolean; className?: string; children?: ReactNode }) {
   return (
     <div className={cn(rowState(selected), 'grid-cols-(--milestone-columns) gap-2 px-2', className)}>
-      <span className="min-w-0"><span className="block truncate font-medium">{name}</span>{children}</span>
+      <span className="min-w-0"><span className="block truncate font-medium narrow-list:whitespace-normal">{name}</span>{children}</span>
       <span className="tabular-nums">{due}</span>
-      <ProgressBar done={done} total={total} className="w-20" />
+      <ProgressBar done={done} total={total} className="w-20 narrow-list:hidden" />
       <span>{badge ? <StatusBadge kind={badge} /> : null}</span>
     </div>
   )
 }
 
 /** C45: the whole row is the target; `at` is the diamond's place in percent. */
-export function TimelineRow({ title, status, ai, overdue, at, today, selected, className }: { title: string; status: TaskStatus; ai?: boolean; overdue?: string; at: number; today: number; selected?: boolean; className?: string }) {
+export function TimelineRow({ title, status, ai, overdue, at, today, selected, className, onOpen }: { title: string; status: TaskStatus; ai?: boolean; overdue?: string; at: number; today: number; selected?: boolean; className?: string; onOpen?: () => void }) {
   return (
-    <button type="button" className={cn(rowState(selected), 'w-full grid-cols-(--timeline-columns) text-left', focusRing, className)}>
+    <button type="button" onClick={onOpen} className={cn(rowState(selected), 'w-full grid-cols-(--timeline-columns) text-left', focusRing, className)}>
       <span className="flex min-w-0 items-center gap-2 px-2"><StatusButton status={status} /><span className="truncate">{title}</span>{ai ? <AiBadge /> : null}{overdue ? <StatusBadge kind="overdue">{overdue}</StatusBadge> : null}</span>
       <svg className="h-row w-full" aria-hidden="true">
         <line x1={`${today}%`} x2={`${today}%`} y1="0" y2="100%" className="stroke-primary" />

@@ -34,7 +34,7 @@ export function useWork(projectId: string) {
   const patch = (task: TaskRecord, body: Omit<TaskUpdateBody, 'expected_version'>) =>
     update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: task.version } })
 
-  async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null }, feature = false) {
+  async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false) {
     const status = statusList.find((item) => item.category === 'unstarted') ?? statusList[0]
     setAddError(undefined)
     try {
@@ -61,6 +61,7 @@ export function useWork(projectId: string) {
     members: members.data ?? [],
     project: projects.data?.find((item) => item.id === projectId),
     featureIds: new Set(features.data?.features ?? []),
+    aiIds: new Set(features.data?.ai ?? []),
     loading: tasks.isPending || statuses.isPending || milestones.isPending,
     failed: tasks.isError ? () => void tasks.refetch() : undefined,
     featureError: features.error?.message,
@@ -68,6 +69,7 @@ export function useWork(projectId: string) {
     patch,
     add,
     addError,
+    adding: create.isPending || mark.isPending ? create.variables?.title : undefined,
     mark,
   }
 }

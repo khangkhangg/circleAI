@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { InboxPage } from './inbox/InboxPage'
 import { NotePage } from './notes/NotePage'
+import { ItemPage } from './work/ItemPage'
 import { WorkPage } from './work/WorkPage'
 
 const originalFetch = globalThis.fetch
@@ -50,4 +51,41 @@ test('an accepted row stays, and the message says who has the task', async () =>
   fireEvent.click(await screen.findByRole('button', { name: 'Accept task' }))
   expect(await screen.findByText('Accepted. Daniel has the task.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy()
+})
+
+const proof = { ...item, state: 'applied', can_undo: true, version: 1, quote: { text: 'I will.', speaker: 'Linh', person_id: 'l', at: 0 }, note: { id: 'n1', title: 'Sync', date: '2026-12-14T09:00:00Z' } }
+const page = (version: number) => {
+  answer([
+    [/features$/, { features: [] }],
+    [/tasks\/t\/proof$/, { proposal: proof }],
+    [/statuses/, { items: [{ id: 'done', name: 'Done', category: 'completed' }] }],
+    [/\/tasks\?/, { items: [task('t', 'Fix it', { version })], next_cursor: null }],
+  ])
+  renderWithWorkspace(<Routes><Route path="/work/:projectId/:taskId" element={<ItemPage />} /></Routes>, { path: '/work/p1/t' })
+}
+
+test('Undo leaves the open task page as soon as the task has changed', async () => {
+  page(2)
+  await screen.findByText(/I will\./)
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  cleanup()
+  page(1)
+  expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy()
+})
+
+test('a feature page offers no Feature field', async () => {
+  answer([
+    [/features$/, { features: ['f'] }],
+    [/statuses/, { items: [{ id: 'done', name: 'Done', category: 'completed' }] }],
+    [/\/tasks\?/, { items: [task('f', 'Booking form')], next_cursor: null }],
+  ])
+  renderWithWorkspace(<Routes><Route path="/work/:projectId/:taskId" element={<ItemPage />} /></Routes>, { path: '/work/p1/f' })
+  await screen.findByText('Last open task due')
+  expect(screen.queryByText('Feature')).toBeNull()
+})
+
+test('1 waiting item waits', async () => {
+  answer([[/notes\/n1$/, { id: 'n1', title: 'Sync', type: 'meeting', state: 'done', created_at: '2026-12-14T09:00:00Z', lines: [], voices: {}, suggested: [], items: [{ ...item, state: 'proposed' }] }]])
+  renderWithWorkspace(<Routes><Route path="/notes/:noteId" element={<NotePage />} /></Routes>, { path: '/notes/n1' })
+  expect(await screen.findByText('1 task or change: 0 applied, 1 waits for a decision')).toBeTruthy()
 })

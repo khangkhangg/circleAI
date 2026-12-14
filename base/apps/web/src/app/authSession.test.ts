@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { createApiClient } from '@/api/client'
 import { listWorkspaces } from '@orbit/api/generated/sdk.gen'
-import { clearExpiredSession } from './authSession'
+import { clearExpiredSession, unlessStillSignedIn } from './authSession'
 
 test('a 401 from an unrelated request clears the authenticated user and navigates to login', async () => {
   const queryClient = new QueryClient()
@@ -33,4 +33,16 @@ test('a 401 from an unrelated request clears the authenticated user and navigate
 
   expect(queryClient.getQueryData(['current-user'])).toBeUndefined()
   expect(destination).toBe('/login?return_to=%2Ftasks%2Ftask-1')
+})
+
+test('a 401 signs nobody out while the server still knows the person', async () => {
+  let cleared = 0
+  const clear = () => { cleared++ }
+  await unlessStillSignedIn(async () => ({ data: { id: 'user-1' } }), clear)
+  expect(cleared).toBe(0)
+  // a slow or broken server does not say that the session ended
+  await unlessStillSignedIn(async () => { throw new TypeError('network') }, clear)
+  expect(cleared).toBe(0)
+  await unlessStillSignedIn(async () => { throw Object.assign(new Error('no'), { status: 401 }) }, clear)
+  expect(cleared).toBe(1)
 })

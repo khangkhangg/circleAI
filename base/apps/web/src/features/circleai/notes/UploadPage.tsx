@@ -65,7 +65,7 @@ export function UploadPage() {
     setPercent(0)
     try {
       // a second try keeps the same note and sends only what is missing
-      const note = made ?? (await ai<NonNullable<typeof made>>(`${workspace.id}/notes`, 'POST', { title, type, consent, project_id: project || null, second_person: second || null, file_name: file.name, size: file.size }))
+      const note = made ?? (await ai<NonNullable<typeof made>>(`${workspace.id}/notes`, 'POST', { title, type, consent, met_on: new Date().toLocaleDateString('en-CA'), project_id: project || null, second_person: second || null, file_name: file.name, size: file.size }))
       setMade(note)
       await sendFile(ai, workspace.id, note.recording_id, file, note.chunk_size, setPercent)
       navigate(`/notes/${note.note_id}`)

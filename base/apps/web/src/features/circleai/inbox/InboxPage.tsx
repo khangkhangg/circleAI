@@ -21,6 +21,8 @@ import { clock } from '../notes/upload'
 import { Comments } from '../work/ItemPage'
 import { useWork } from '../work/useWork'
 import { PANEL, shortDate, statusOf } from '../work/work'
+import { useWidthBelow } from '../shell/ShellFrame'
+import { useRailWhile } from '../shell/panelRail'
 import { useDecide, useInbox, useProposal, useTaskProof, type Edit, type Item } from './api'
 import { Decision } from './Decision'
 import { Proof } from './Proof'
@@ -108,9 +110,10 @@ function Decided({ item, busy, onUndo, onRestore }: { item: Item; busy: boolean;
   )
 }
 
-function ToDecide() {
+function ToDecide({ bar }: { bar: ReactNode }) {
   const { workspace } = useWorkspace()
   const navigate = useNavigate()
+  const phone = useWidthBelow(768)
   const inbox = useInbox(workspace.id)
   const decide = useDecide(workspace.id)
   const members = useTeamMembers(workspace.id).data ?? []
@@ -118,6 +121,7 @@ function ToDecide() {
   const [showDeclined, setShowDeclined] = useState(false)
   const [live, setLive] = useState('')
   const still = useKept(inbox.data?.waiting ?? [])
+  useRailWhile(Boolean(inbox.data?.waiting.length))
   if (!inbox.data && inbox.isError) return <LoadError retry={() => void inbox.refetch()} />
   if (!inbox.data) return <Skeleton rows={3} />
   const { unnamed } = inbox.data
@@ -149,7 +153,8 @@ function ToDecide() {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div id="inbox-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pt-4 pb-6">
+      <div id="inbox-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6">
+        {bar}
         <p aria-live="polite" className="sr-only">{live}</p>
         {[...rows, ...declined].some((item) => item.sample) ? <Banner tone="warning">Sample proposals. No language model is installed on this server, so these are not taken from your recording.</Banner> : null}
         {unnamed.map((note) => (
@@ -176,6 +181,13 @@ function ToDecide() {
                     <StatusBadge kind="proposed" />
                   </span>
                   <Chip item={item} onClick={() => setPicked(item.id)} />
+                  {/* Inbox-default-390: a phone decides on the row */}
+                  {phone && item.can_decide ? (
+                    <span className="flex gap-2">
+                      <Button disabled={decide.isPending} onClick={() => void decide.mutateAsync({ id: item.id, action: 'accept' }).then(() => onAccepted(item, {}), failed)}>{item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
+                      <Button variant="ghost" disabled={decide.isPending} onClick={() => void decide.mutateAsync({ id: item.id, action: 'decline' }).then(() => still.keep({ ...item, state: 'declined' }), failed)}>Decline</Button>
+                    </span>
+                  ) : null}
                 </div>
               ))}
             </Group>
@@ -205,7 +217,7 @@ function ToDecide() {
   )
 }
 
-function Applied() {
+function Applied({ bar }: { bar: ReactNode }) {
   const { workspace } = useWorkspace()
   const navigate = useNavigate()
   const inbox = useInbox(workspace.id, true)
@@ -219,7 +231,8 @@ function Applied() {
   const undo = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'undo' }).then(() => still.keep({ ...item, state: 'undone' }), failed)
   const restore = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'restore' }).then(() => still.drop(item.id), failed)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pt-4 pb-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6">
+      {bar}
       {items.some((item) => item.sample) ? <Banner tone="warning">Sample items. No language model is installed on this server, so these are not taken from your recording.</Banner> : null}
       {groups(items).map(([key, group]) => (
         <Group key={key} items={group} meta={group[0].decided_at ? [`applied at ${dayTime(group[0].decided_at)}`] : []}>
@@ -275,13 +288,14 @@ function MentionPanel({ taskId, onClose }: { taskId: string; onClose: () => void
   )
 }
 
-function Mentions({ mentions }: { mentions: NonNullable<ReturnType<typeof useNotifications>['data']> }) {
+function Mentions({ mentions, bar }: { bar: ReactNode; mentions: NonNullable<ReturnType<typeof useNotifications>['data']> }) {
   const rows = useNotificationRows(mentions)
   const [picked, setPicked] = useState<string | null>()
   const selected = picked === null ? undefined : mentions.find((item) => item.id === picked) ?? mentions.find((item) => item.task_id)
   return (
     <div className="flex min-h-0 flex-1">
-      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 pt-4 pb-6">
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-6">
+        {bar}
         {mentions.map((mention) => {
           const actor = rows.actor(mention)?.name
           const copy = notificationCopy(mention, rows.pageTitle(mention), actor)
@@ -314,11 +328,12 @@ export function InboxPage() {
     { id: 'mentions', label: counted('Mentions', mentions.filter((item) => !item.read_at).length) },
     { id: 'applied', label: counted('Applied by AI', inbox?.applied.length ?? 0) },
   ]
+  // the tabs sit in the list's column, so that the side panel starts under the header
+  const bar = <div className="shrink-0"><Tabs tabs={tabs} value={tab} onChange={(id) => setParams(id === 'decide' ? {} : { tab: id }, { replace: true })} /></div>
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className="text-xl font-semibold">Inbox</h1></header>
-      <div className="px-6"><Tabs tabs={tabs} value={tab} onChange={(id) => setParams(id === 'decide' ? {} : { tab: id }, { replace: true })} /></div>
-      {tab === 'decide' ? <ToDecide /> : tab === 'applied' ? <Applied /> : <Mentions mentions={mentions} />}
+      {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : <Mentions bar={bar} mentions={mentions} />}
     </div>
   )
 }

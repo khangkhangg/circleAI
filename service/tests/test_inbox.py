@@ -35,6 +35,11 @@ class FakeOrbit(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(length)) if length else None
         url = urllib.parse.urlsplit(self.path)
         store = self.server.store
+        store["calls"] = store.get("calls", []) + [url.path]
+        # Orbit answers 401 when its database is busy, not only when nobody is signed in
+        if store.get("busy"):
+            store["busy"] -= 1
+            return self.send(401)
         if not who:
             return self.send(401)
         if url.path == "/api/v1/auth/me":
@@ -44,8 +49,11 @@ class FakeOrbit(BaseHTTPRequestHandler):
         if method != "GET" and not self.headers.get("Origin"):
             return self.send(403)
         parts = url.path.removeprefix(self.BASE + "/").split("/")
+        if parts[:1] == ["tasks"] and parts[2:] == ["comments"]:
+            store.setdefault("comments", []).append((parts[1], body["body"]))
+            return self.send(201, {})
         if parts == ["projects", "p1", "statuses"]:
-            return self.send(200, {"items": [{"id": "s1", "category": "unstarted"}]})
+            return self.send(200, {"items": [{"id": "s0", "name": "Backlog", "category": "unstarted"}, {"id": "s1", "name": "Todo", "category": "unstarted"}]})
         if parts == ["projects", "p1", "milestones"]:
             return self.send(200, {"items": list(store["milestones"].values())})
         if parts == ["tasks"] and method == "GET":
@@ -167,7 +175,7 @@ class Inbox(unittest.TestCase):
         self.assertEqual(self.call("POST", f"{path}/accept", {}, "priya")[0], 200)
         self.assertEqual(self.call("POST", f"{path}/accept", {}, "maya")[0], 409)
         task = next(t for t in self.orbit["tasks"].values() if t["title"] == "Update the privacy page")
-        self.assertEqual((task["assignee_ids"], task["due_at"][5:10]), (["priya"], "12-30"))
+        self.assertEqual((task["assignee_ids"], task["due_at"][5:10], task["status_id"]), (["priya"], "12-30", "s1"))
 
     def test_the_lead_may_edit_owner_and_date_when_accepting(self):
         self.name(self.upload())
@@ -293,6 +301,34 @@ class Inbox(unittest.TestCase):
         self.addCleanup(setattr, notes, "listing", real)
         status, body = self.call("GET", "/notes")
         self.assertEqual((status, bool(body["error"])), (500, True))
+
+    def test_1_busy_answer_from_the_base_app_is_asked_again(self):
+        self.orbit["busy"] = 1
+        self.assertEqual(self.call("GET", "/me")[0], 200)
+
+    def test_confirming_names_reads_the_statuses_once(self):
+        note_id = self.upload()
+        self.orbit["calls"] = []
+        self.name(note_id)
+        self.assertEqual(self.orbit["calls"].count("/api/v1/workspaces/w1/projects/p1/statuses"), 1)
+
+    def test_accepting_copies_the_proposal_comments_to_the_task(self):
+        self.name(self.upload())
+        path = f"/proposals/{self.proposal('Update the privacy page')['id']}"
+        self.call("POST", path + "/comments", {"body": "Check the date"})
+        self.assertEqual(self.call("POST", path + "/accept", {})[0], 200)
+        [(task_id, body)] = self.orbit["comments"]
+        self.assertEqual((task_id.startswith("t"), body), (True, "Maya wrote on the proposal: Check the date"))
+
+    def test_the_work_list_is_told_which_tasks_ai_added(self):
+        self.name(self.upload())
+        task_id = self.proposal("Fix the login bug", tab="applied")["task_id"]
+        self.assertIn(task_id, self.call("GET", "/projects/p1/features")[1]["ai"])
+
+    def test_a_task_proof_names_the_version_that_undo_needs(self):
+        self.name(self.upload())
+        item = self.proposal("Fix the login bug", tab="applied")
+        self.assertEqual(self.call("GET", f"/tasks/{item['task_id']}/proof")[1]["proposal"]["version"], 1)
 
 
 if __name__ == "__main__":

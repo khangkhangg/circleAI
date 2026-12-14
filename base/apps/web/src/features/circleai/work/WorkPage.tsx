@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,10 @@ import { ConditionChip, DisplayPanel, FeatureRow } from '../components/work'
 import { GroupHeader, TableHeader, TaskRow } from '../components/lists'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { PlusIcon } from '../shell/icons'
+import { useRailWhile } from '../shell/panelRail'
 import { ItemPage } from './ItemPage'
+import { BoardView } from './BoardView'
+import { TimelineView } from './TimelineView'
 import { StatusMenu, useWork } from './useWork'
 import { buildWork, overdueDays, PANEL, shortDate, shownRow, statusOf, type Completed } from './work'
 
@@ -35,7 +38,6 @@ export function AddRow({ label, onAdd, start = false }: { label: string; onAdd: 
 /** Work-list-1440: milestones, their features and the tasks that stand alone. */
 export function WorkPage() {
   const { projectId = '' } = useParams()
-  const navigate = useNavigate()
   const work = useWork(projectId)
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
   const [adding, setAdding] = useState<string>()
@@ -51,7 +53,8 @@ export function WorkPage() {
   const open = (id: string, byDefault: boolean) => byDefault !== toggled.has(id)
   const toggle = (id: string) => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })
   const picked = params.get('task')
-  const show = (task: TaskRecord) => setParams({ task: task.id })
+  useRailWhile(Boolean(picked))
+  const show = (task: TaskRecord) => setParams((old) => { old.set('task', task.id); return old })
   const choices: Record<Field, [string, string][]> = {
     status: work.statuses.map((status) => [status.id, status.name]),
     owner: work.members.map((member) => [member.id, member.name]),
@@ -70,8 +73,15 @@ export function WorkPage() {
     return (
       <TaskRow key={task.id} grid={WORK_GRID} indent={indent} onOpen={() => show(task)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
-        task={{ title: task.title, status, owner: shows('Owner') ? work.nameOf(task) : undefined, due: shows('Due') ? shortDate(task.due_at) : '', overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows('Sub-tasks') && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
+        task={{ title: task.title, ai: work.aiIds.has(task.id), status, owner: shows('Owner') ? work.nameOf(task) : undefined, due: shows('Due') ? shortDate(task.due_at) : '', overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows('Sub-tasks') && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
     )
+  }
+
+  const view = params.get('view') ?? 'list'
+  const leaves = groups.flatMap((group) => [...group.features.flatMap((feature) => feature.children), ...group.tasks]).filter(listed)
+  const conditions = (task: TaskRecord) => {
+    const late = overdueDays(task, work.statuses, today)
+    return { status: statusOf(task, work.statuses), overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined }
   }
 
   const body = () => {
@@ -80,6 +90,19 @@ export function WorkPage() {
     if (!work.all.length && adding !== 'empty') {
       return <EmptyState title="No work yet" sentence="Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on." action={guest ? undefined : <Button onClick={() => setAdding('empty')}>New task</Button>} />
     }
+    if (view === 'board') {
+      return (
+        <BoardView statuses={work.statuses} tasks={leaves} emptyColumns={emptyGroups} onOpen={show}
+          card={(task) => {
+            const feature = work.all.find((item) => item.id === task.parent_task_id)?.title ?? work.milestones.find((item) => item.id === task.milestone_id)?.name
+            return { title: task.title, ai: work.aiIds.has(task.id), ...conditions(task), owner: shows('Owner') ? work.nameOf(task) : undefined, feature, due: shows('Due') ? shortDate(task.due_at) : undefined }
+          }}
+          onMove={guest ? undefined : (task, id) => void work.patch(task, { status_id: id })}
+          onAdd={guest ? undefined : (id) => setAdding(`status ${id}`)}
+          adding={(id) => adding === `status ${id}` ? <AddRow start label="New task" onAdd={(title) => { setAdding(undefined); void work.add(title, { status_id: id }) }} /> : null} />
+      )
+    }
+    if (view === 'timeline') return <TimelineView groups={groups} today={today} info={conditions} onOpen={show} />
     if (!work.all.length) return <AddRow start label="New task" onAdd={(title) => void work.add(title, {})} />
     return (
       <div role="table" aria-label="Work">
@@ -127,11 +150,11 @@ export function WorkPage() {
     && (group.tasks.some(listed) || group.features.some((feature) => feature.children.some(listed))))
 
   return (
-    <div className="flex min-h-0 flex-1">
-    <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-8')}>
+    <div className="flex min-h-0 min-w-0 flex-1">
+    <div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8">
       <div className="flex flex-wrap items-center gap-2 py-2">
-        <ViewSwitch views={[{ id: 'list', label: 'List' }, { id: 'board', label: 'Board' }, { id: 'timeline', label: 'Timeline' }]} value="list"
-          onChange={(view) => view !== 'list' && navigate(`/tasks?project=${projectId}`)} />
+        <ViewSwitch views={[{ id: 'list', label: 'List' }, { id: 'board', label: 'Board' }, { id: 'timeline', label: 'Timeline' }]} value={view}
+          onChange={(next) => setParams(next === 'list' ? {} : { view: next })} />
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline">Filter</Button>} />
           <DropdownMenuContent>
@@ -160,12 +183,13 @@ export function WorkPage() {
             onProperty={(name) => setHidden((old) => (old.includes(name) ? old.filter((item) => item !== name) : [...old, name]))} />
         </div>
       ) : null}
+      {work.adding ? <p role="status" className="text-sm text-muted-foreground">Adding "{work.adding}"...</p> : null}
       {work.addError ? <Banner tone="error">{work.addError}</Banner> : null}
       {work.featureError ? <Banner tone="warning">Features cannot load. {work.featureError}.</Banner> : null}
       {body()}
       {nothing ? <EmptyState title="No work matches these filters." action={<Button variant="outline" onClick={() => setFilter({})}>Clear filters</Button>} /> : null}
     </div>
-    {picked ? <div className={cn('flex min-h-0 bg-surface', PANEL)}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams({}) }} /></div> : null}
+    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL)}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
     </div>
   )
 }

@@ -1,0 +1,21 @@
+import { expect, test } from 'bun:test'
+import { health, slipping } from './home'
+import type { Group } from '../work/work'
+
+const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted' }, { id: 'done', name: 'Done', category: 'completed' }]
+const task = (more: object) => ({ id: 'a', status_id: 'todo', blocked: false, due_at: null, ...more }) as never
+const group = (tasks: never[], done = 0) => ({ milestone: { id: 'm', name: 'M3 Booking flow' }, features: [], tasks, done, total: tasks.length, blocked: 0 }) as unknown as Group
+
+test('"At risk" shows its reason, from the current milestone only', () => {
+  const late = task({ due_at: '2026-12-04T12:00:00Z' })
+  const finished = group([late], 1)
+  const current = group([late, task({ blocked: true })])
+  expect(health([finished, current], statuses, '2026-12-14', true)).toMatchObject({ atRisk: true, reason: '1 task overdue and 1 blocked in M3 Booking flow, and a date change is proposed' })
+  expect(health([group([task({})])], statuses, '2026-12-14', false)).toMatchObject({ atRisk: false })
+})
+
+test('slipping lists late and blocked work once, oldest first', () => {
+  const found = slipping([task({ id: 'b', blocked: true }), task({ id: 'c', blocked: true, due_at: '2026-12-01T12:00:00Z' }), task({ id: 'd' })], statuses, '2026-12-14')
+  expect(found.rows.map((row) => row.id)).toEqual(['c', 'b'])
+  expect([found.late, found.blocked]).toEqual([1, 1])
+})

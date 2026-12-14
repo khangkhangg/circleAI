@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { useDecide } from './api'
-import { daysBetween, inPlace, restoreNote, saidAbout } from './words'
+import { daysBetween, firstName, inPlace, restoreNote, saidAbout } from './words'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { cleanup(); globalThis.fetch = originalFetch })
@@ -15,7 +15,7 @@ test('an accept is finished when the service answers, not when every list has lo
   let calls = 0
   // the second load never ends, as on a slow server
   const slow = () => (calls++ ? new Promise<number>(() => {}) : Promise.resolve(1))
-  const { result } = renderHook(() => ({ list: useQuery({ queryKey: ['slow'], queryFn: slow }), decide: useDecide('w1') }), { wrapper })
+  const { result } = renderHook(() => ({ list: useQuery({ queryKey: ['circleai', 'slow'], queryFn: slow }), decide: useDecide('w1') }), { wrapper })
   await waitFor(() => expect(result.current.list.data).toBe(1))
   await result.current.decide.mutateAsync({ id: 'p1', action: 'accept' })
   expect(calls).toBe(2)
@@ -45,4 +45,8 @@ test('a decided row keeps its place', () => {
   const first = inPlace([], [a, b, c], {})
   // b is no longer listed once it is decided, and it stays between a and c
   expect(inPlace(first.order, [a, c], { b }).rows).toEqual([a, b, c])
+})
+
+test('a voice with no name keeps its number', () => {
+  expect([firstName('Speaker 2'), firstName('Daniel Reyes')]).toEqual(['Speaker 2', 'Daniel'])
 })

@@ -10,7 +10,7 @@ import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DocIcon, DoneI
 import { AiBadge, Avatar, MenuButton, ProgressBar, StatusBadge, type BadgeKind } from './labels'
 import { rowState, StatusButton, type TaskStatus } from './lists'
 
-const owner = (name?: string) => (name ? <span className="flex min-w-0 items-center gap-2"><Avatar name={name} /><span className="truncate max-xl:sr-only">{name}</span></span> : null)
+const owner = (name?: string) => (name ? <span className="flex min-w-0 items-center gap-2"><Avatar name={name} /><span className="truncate narrow-list:sr-only">{name}</span></span> : null)
 
 export interface FeatureData { name: string; owner?: string; done: number; total: number; badge?: BadgeKind; blocked?: number; reason?: string }
 
@@ -30,7 +30,7 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
       <span className="min-w-0 max-md:hidden">{owner(feature.owner)}</span>
       {dueCell ? <span /> : null}
       <span className="flex items-center justify-between gap-2">
-        {feature.total ? <ProgressBar done={feature.done} total={feature.total} className="w-12 max-xl:hidden" /> : <span className="text-muted-foreground">No tasks yet</span>}
+        {feature.total ? <ProgressBar done={feature.done} total={feature.total} className="w-12 narrow-list:hidden" /> : <span className="text-muted-foreground">No tasks yet</span>}
         {onAdd ? <Button variant="ghost" size="icon" aria-label={`Add task to ${feature.name}`} onClick={(event) => { event.stopPropagation(); onAdd() }}><PlusIcon /></Button> : null}
       </span>
     </div>
@@ -150,11 +150,11 @@ export function ConditionChip({ field, value, onRemove, valueClass }: { field: s
 export interface CardData { title: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number }
 
 /** C52: status and avatar, then the title, then the feature and date. */
-export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string }) {
+export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass, statusSlot }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string; statusSlot?: ReactNode }) {
   return (
     <div onClick={onOpen} className={cn('flex w-full flex-col gap-1 rounded-lg border p-2 text-left', selected ? 'border-primary bg-selected' : 'border-border bg-surface', onOpen && 'cursor-pointer hover:bg-hover', className)}>
       <div className="flex items-center gap-1">
-        <StatusButton status={card.status} onClick={onStatus} />{card.ai ? <AiBadge /> : null}
+        {statusSlot ?? <StatusButton status={card.status} onClick={onStatus} />}{card.ai ? <AiBadge /> : null}
         <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">{card.priority}{card.owner ? <Avatar name={card.owner} /> : null}</span>
       </div>
       <button type="button" className={cn('rounded-sm text-left', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}>{card.title}</button>

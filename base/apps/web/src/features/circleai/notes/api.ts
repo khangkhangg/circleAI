@@ -34,7 +34,8 @@ export function useNote(workspaceId: string, noteId: string) {
   return useQuery({
     queryKey: ['circleai', 'note', workspaceId, noteId],
     queryFn: () => ai<Note>(`${workspaceId}/notes/${noteId}`),
-    retry: false,
+    // a slow server can fail the first load, and a refusal is not worth asking again
+    retry: (count, error) => count < 1 && ![403, 404].includes((error as Error & { status?: number }).status ?? 0),
     refetchInterval: (query) => (['uploading', 'queued', 'running'].includes(query.state.data?.state ?? '') ? 2000 : false),
   })
 }
@@ -43,7 +44,11 @@ export function useNoteAction(workspaceId: string, noteId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ path, method = 'POST', body = {} }: { path: string; method?: string; body?: object }) => ai(`${workspaceId}/notes/${noteId}/${path}`, method, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['circleai'] }),
+    // the button waits for this note only, and the other lists load behind it
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['circleai'] })
+      return queryClient.invalidateQueries({ queryKey: ['circleai', 'note', workspaceId, noteId] }, { cancelRefetch: false })
+    },
   })
 }
 

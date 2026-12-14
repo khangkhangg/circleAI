@@ -1,0 +1,33 @@
+import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
+import { overdueDays, statusOf, type Group } from '../work/work'
+
+type Statuses = Parameters<typeof statusOf>[1]
+
+export const tasksOf = (group: Group) => [...group.features.flatMap((feature) => feature.children), ...group.tasks]
+
+const plural = (count: number) => `${count} ${count === 1 ? 'task' : 'tasks'}`
+
+/** D33: code decides "At risk", so it cannot go stale, and the reason always stands beside the word. */
+export function health(groups: readonly Group[], statuses: Statuses, today: string, dateChange: boolean) {
+  const current = groups.find((group) => group.milestone && group.done < group.total)
+  const open = current ? tasksOf(current) : []
+  const late = open.filter((task) => overdueDays(task, statuses, today)).length
+  const blocked = open.filter((task) => statusOf(task, statuses) === 'blocked').length
+  if (!late && !blocked && !dateChange) return { current, atRisk: false }
+  const counts = [late ? `${plural(late)} overdue` : '', blocked ? (late ? `${blocked} blocked` : `${plural(blocked)} blocked`) : ''].filter(Boolean).join(' and ')
+  const reason = [counts ? `${counts} in ${current!.milestone!.name}` : '', dateChange ? 'a date change is proposed' : ''].filter(Boolean).join(', and ')
+  return { current, atRisk: true, reason }
+}
+
+/** Late and blocked work, the oldest due date first. */
+export function slipping(tasks: readonly TaskRecord[], statuses: Statuses, today: string) {
+  const late = tasks.filter((task) => overdueDays(task, statuses, today))
+  const blocked = tasks.filter((task) => statusOf(task, statuses) === 'blocked' && !late.includes(task))
+  return { rows: [...late, ...blocked].sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9')), late: late.length, blocked: blocked.length }
+}
+
+/** The launch is the last milestone date. */
+export function launch(milestones: readonly TaskMilestone[], today: string) {
+  const date = milestones.map((milestone) => milestone.target_at?.slice(0, 10)).filter(Boolean).sort().at(-1)
+  return date ? { date, days: Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000) } : undefined
+}

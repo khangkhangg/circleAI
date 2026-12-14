@@ -39,6 +39,8 @@ import { useProjectOrder, useProjects } from '@/features/tasks/api/projects'
 import { NewProjectModal } from '@/features/tasks/components/NewProjectModal'
 import { Button } from '@/components/ui/button'
 import { ShellFrame } from '@/features/circleai/shell/ShellFrame'
+import { useRecord } from '@/features/circleai/record/context'
+import { RecordProvider, RecordStatus } from '@/features/circleai/record/Record'
 import { Header } from '@/features/circleai/shell/Header'
 import { PlusIcon } from '@/features/circleai/shell/icons'
 import { projectLinks } from '@/features/circleai/shell/model'
@@ -80,7 +82,7 @@ function Shell() {
   return (
     <ProfilePopoverProvider>
       <NewTaskProvider>
-        <Frame live={live} onSearch={() => setPaletteOpen(true)} />
+        <RecordProvider><Frame live={live} onSearch={() => setPaletteOpen(true)} /></RecordProvider>
         {/* a guest has nothing the palette searches (tasks, docs) */}
         {paletteOpen && !guest ? <ShellPalette onClose={() => setPaletteOpen(false)} /> : null}
         {helpOpen ? <ShortcutHelpDialog onClose={() => setHelpOpen(false)} /> : null}
@@ -103,6 +105,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const navigate = useNavigate()
   const openNewTask = useOpenNewTask()
   const user = useCurrentUser().data
+  const openRecord = useRecord().open
   const projects = orderProjects(useProjects(workspace.id).data ?? [], useProjectOrder(workspace.id).data ?? [])
   const [creating, setCreating] = useState(false)
   const disabled = useDisabledFeatures()
@@ -131,7 +134,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           projects: projects.map(({ id, name }) => ({ id, name, docs: data.docs[id] })),
           activeProject: project?.id,
           onSearch,
-          onNewProject: () => setCreating(true), onRecord: workspace.role === 'guest' ? undefined : () => navigate(`/notes/upload${project ? `?project=${project.id}` : ''}`),
+          onNewProject: () => setCreating(true), onRecord: workspace.role === 'guest' ? undefined : openRecord,
           workspaceMenu: <WorkspaceSwitcher />,
           accountMenu: <UserMenu />,
           links: orbitLinks(disabled, mail),
@@ -139,14 +142,18 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
         }}
         panelOpen={pathname === '/inbox' || /^\/tasks\/[^/]+$/.test(pathname)}
         header={
-          project ? (
+          <>
+          {/* D7: the recording bar sits above the page header */}
+          <RecordStatus />
+          {          project ? (
             <div className="max-md:hidden"><Header
               label={project.name}
               links={links}
               current={current}
               action={current === 'Work' ? <Button onClick={() => openNewTask()}><PlusIcon />New task</Button> : null}
             /></div>
-          ) : null
+          ) : null}
+          </>
         }
       >
         <ProcessingBar />

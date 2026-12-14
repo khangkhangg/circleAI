@@ -178,7 +178,8 @@ def of_task(db, reader, task_id, project_open, orbit):
     change = latest(db, seen["id"])
     ended = task["version"] != change["version"] or added_to(orbit, reader, found[0]["project_id"], change)
     return {"proposal": {**seen, "can_undo": may_undo(reader, seen) and not ended,
-                         "undo_ended": ENDED.format("task") if ended else None}}
+                         "undo_ended": ENDED.format("task") if ended else None,
+                         "version": change["version"]}}
 
 
 def latest(db, proposal_id):
@@ -234,7 +235,9 @@ def write(db, orbit, workspace_id, row, title, person, due):
     old = None
     if row["kind"] == "task":
         statuses = orbit(f"{base}/projects/{project_id}/statuses")["items"]
-        status = next((s for s in statuses if s["category"] == "unstarted"), statuses[0])
+        unstarted = [s for s in statuses if s["category"] == "unstarted"]
+        # the boards start a new task as "To do", which the base app lists after "Backlog"
+        status = next((s for s in unstarted if s.get("name", "").replace(" ", "").lower() == "todo"), (unstarted or statuses)[0])
         body = {"project_id": project_id, "status_id": status["id"], "title": title,
                 "assignee_ids": [person] if person else []}
         if due:
@@ -320,6 +323,19 @@ def accept(db, reader, proposal_id, body, project_open, orbit):
         db.execute("UPDATE proposals SET owner = ?, owner_id = ?, own = 0 WHERE id = ?",
                    (str(body.get("owner_name") or "")[:100] if person else None, person, proposal_id))
     audit(db, reader.workspace_id, reader.user_id, "proposal.accept", proposal_id)
+    copy_comments(db, orbit, reader.workspace_id, proposal_id)
+
+
+def copy_comments(db, orbit, workspace_id, proposal_id):
+    """What was said on the proposal goes with the task. Only for a meeting: a private note's comments stay private."""
+    said = rows(db, "SELECT c.author, c.body, ch.orbit_id FROM proposal_comments c JOIN changes ch ON ch.proposal_id = c.proposal_id "
+                    "JOIN proposals p ON p.id = c.proposal_id JOIN notes n ON n.id = p.note_id "
+                    "WHERE c.proposal_id = ? AND ch.target IN ('created', 'task') AND n.type = 'meeting' ORDER BY c.id", proposal_id)
+    for comment in said:
+        try:
+            orbit(f"/api/v1/workspaces/{workspace_id}/tasks/{comment['orbit_id']}/comments", "POST", {"body": f"{comment['author']} wrote on the proposal: {comment['body']}"})
+        except OSError:
+            return  # the task is made already, and the comment stays readable on the proposal
 
 
 def decline(db, reader, proposal_id, reason, project_open):

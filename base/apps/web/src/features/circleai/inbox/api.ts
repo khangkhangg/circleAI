@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ai } from '../work/api'
 
 export interface Item {
@@ -10,7 +10,7 @@ export interface Item {
   note: { id: string; title: string; date: string } | null
   quote: { text: string; speaker: string; person_id: string | null; at: number } | null
   private: string | null
-  task_id?: string | null; can_undo?: boolean; undo_ended?: string | null
+  task_id?: string | null; can_undo?: boolean; undo_ended?: string | null; version?: number
 }
 export interface ProposalComment { id: number; author: string; body: string; created_at: string }
 export interface Lines { lines: { seq: number; at: number; speaker: string; text: string; quoted: boolean }[]; comments?: ProposalComment[] }
@@ -25,8 +25,9 @@ export function useProposal(workspaceId: string, id: string | undefined) {
   return useQuery({ queryKey: ['circleai', 'proposal', workspaceId, id], queryFn: () => ai<Item & Lines>(`${workspaceId}/proposals/${id}`), enabled: Boolean(id), retry: false })
 }
 
-export function useTaskProof(workspaceId: string, taskId: string) {
-  return useQuery({ queryKey: ['circleai', 'proof', workspaceId, taskId], queryFn: () => ai<{ proposal: Item | null }>(`${workspaceId}/tasks/${taskId}/proof`), retry: false })
+export function useTaskProof(workspaceId: string, taskId: string, change = '') {
+  // `change` moves with the task, so that "Undo ended" is read again after an edit
+  return useQuery({ placeholderData: keepPreviousData, queryKey: ['circleai', 'proof', workspaceId, taskId, change], queryFn: () => ai<{ proposal: Item | null }>(`${workspaceId}/tasks/${taskId}/proof`), retry: false })
 }
 
 export function useProposalComment(workspaceId: string, id: string) {
@@ -43,6 +44,7 @@ export function useDecide(workspaceId: string) {
     mutationFn: ({ id, action, body = {} }: { id: string; action: 'accept' | 'decline' | 'restore' | 'undo'; body?: Edit }) => ai(`${workspaceId}/proposals/${id}/${action}`, 'POST', body),
     // the change also shows in the task and milestone lists, which are not under the circleai key
     // not returned: the decision is done when the service answers, and every list loads behind it
-    onSettled: () => { void queryClient.invalidateQueries() },
+    // only what a decision can change: reloading everything keeps a slow server busy
+    onSettled: () => { void queryClient.invalidateQueries({ predicate: (query) => query.queryKey.some((part) => part === 'circleai' || part === 'tasks' || part === 'milestones') }) },
   })
 }

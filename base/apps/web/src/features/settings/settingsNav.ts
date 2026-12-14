@@ -43,6 +43,7 @@ const AREAS: Record<SettingsAreaName, SettingsArea> = {
         label: 'Workspace',
         items: [
           { to: '/settings', label: 'General', icon: Settings, end: true },
+        { to: '/settings/privacy', label: 'Privacy and data', icon: Lock },
         { to: '/settings/features', label: 'Features', icon: ShieldCheck, permission: 'workspace.update' },
           { to: '/settings/members', label: 'Members', icon: Users },
           { to: '/settings/roles', label: 'Roles', icon: UserTag, permission: 'roles.manage' },

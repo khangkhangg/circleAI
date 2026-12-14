@@ -5,22 +5,24 @@ import mimetypes
 import os
 import re
 import threading
+import time
 import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import inbox, notes
+from . import home, inbox, notes, privacy
 from .db import connect
 from .extract import sample_extractor
 from .models import FakeTranscriber
 from .notes import Refused
 from .readers import Item, Reader, can_read
 from .transcript import load
-from .work import features, mark, unmark
+from .work import ai_tasks, features, mark, unmark
 
 SAMPLE = Path(__file__).parent.parent / "sample" / "meeting.json"
 
@@ -48,7 +50,9 @@ class Handler(BaseHTTPRequestHandler):
             if not route:
                 raise Refused(404, "Not found")
             result = self.route(method, route[1], route[2])
-            if isinstance(result, tuple):
+            if isinstance(result, tuple) and isinstance(result[1], bytes):
+                self.send_file(*result)
+            elif isinstance(result, tuple):
                 self.send_audio(*result)
             else:
                 self.send(200, result)
@@ -65,8 +69,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send(500, {"error": "CircleAI could not finish that. Try again."})
 
     def route(self, method, workspace_id, path):
-        user = self.orbit("/api/v1/auth/me")
-        workspace = next((w for w in self.orbit("/api/v1/workspaces") if w["id"] == workspace_id), None)
+        # both are needed and the base app can be slow, so they are asked together
+        with ThreadPoolExecutor(1) as beside:
+            listed = beside.submit(self.orbit, "/api/v1/workspaces")
+            user = self.orbit("/api/v1/auth/me")
+            workspace = next((w for w in listed.result() if w["id"] == workspace_id), None)
         if not workspace:
             raise Refused(403, "Not a member of this workspace")
         reader = Reader(user["id"], workspace_id, workspace["role"])
@@ -77,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/features", path)):
             self.orbit(f"{base}/projects/{match[1]}/statuses")  # refuses a project the reader cannot open
             seen = can_read(reader, Item(workspace_id, "task"))
-            return {"features": features(self.db(), workspace_id, match[1]) if seen else []}
+            return {"features": features(self.db(), workspace_id, match[1]) if seen else [], "ai": ai_tasks(self.db(), workspace_id, match[1]) if seen else []}
         if method in ("PUT", "DELETE") and (match := re.fullmatch(r"tasks/([\w-]+)/feature", path)):
             if reader.role == "guest":
                 raise Refused(403, "Guests cannot change features")
@@ -89,9 +96,36 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 mark(self.db(), workspace_id, task["id"], task["project_id"], reader.user_id)
             return {"ok": True}
+        if method == "GET" and path == "privacy":
+            return privacy.summary(self.db(), reader)
+        if method == "GET" and path == "audit":
+            return {"rows": privacy.audit_log(self.db(), reader, self.query.get("person"), self.query.get("from"), self.query.get("to"))}
+        if method == "POST" and path == "export":
+            self.json_body()  # only this app can send JSON here
+            data = privacy.export(self.db(), self.server.files, reader, functools.cache(self.project_open))
+            return "export.zip", data
+        if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)/move|milestones/([\w-]+)/date)", path):
+            return self.home_route(method, match, base, reader, user)
         if path == "inbox" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
             return self.inbox_route(method, path, reader, user)
         return self.note_route(method, path, reader, user)
+
+    def home_route(self, method, match, base, reader, user):
+        project_id, what, line_id, milestone_id = match[1], match[2], match[3], match[4]
+        if not self.project_open(project_id):
+            raise Refused(404, "Not found")
+        db, name = self.db(), user.get("name") or user.get("display_name") or "Someone"
+        if method == "GET" and what == "home":
+            return home.view(db, reader, project_id)
+        if method == "POST" and what == "scope":
+            home.add(db, reader, project_id, self.json_body(), name)
+        elif method == "POST" and line_id:
+            home.move(db, reader, project_id, line_id, self.json_body(), name)
+        elif method == "PUT" and milestone_id:
+            home.set_date(db, reader, base, project_id, milestone_id, self.json_body(), self.orbit, name)
+        else:
+            raise Refused(404, "Not found")
+        return {"ok": True}
 
     def inbox_route(self, method, path, reader, user):
         db, is_open = self.db(), functools.cache(self.project_open)
@@ -121,7 +155,9 @@ class Handler(BaseHTTPRequestHandler):
     def note_route(self, method, path, reader, user):
         db, files, is_open = self.db(), self.server.files, functools.cache(self.project_open)
         if path == "notes" and method == "POST":
-            return notes.create(db, reader, self.json_body(), is_open)
+            return notes.create(db, reader, self.json_body(), is_open, user.get("name") or user.get("display_name") or "Someone")
+        if path == "recordings" and method == "GET":
+            return {"unfinished": notes.unfinished(db, reader), "notices": notes.notices(db, reader)}
         if path == "notes" and method == "GET":
             return {"notes": notes.listing(db, reader, self.query.get("project"), is_open)}
         if path == "search" and method == "GET":
@@ -229,9 +265,34 @@ class Handler(BaseHTTPRequestHandler):
             headers["Content-Type"] = "application/json"
         request = urllib.request.Request(self.server.orbit_url + path, method=method, headers=headers,
                                          data=None if body is None else json.dumps(body).encode())
-        with urllib.request.urlopen(request, timeout=60) as r:
-            text = r.read()
-        return json.loads(text) if text else None
+        # a project's statuses do not change while 1 request runs
+        kept = method == "GET" and path.endswith("/statuses")
+        self.seen = getattr(self, "seen", {})
+        if kept and path in self.seen:
+            return self.seen[path]
+        for wait in (0.5, 1, None):
+            try:
+                with urllib.request.urlopen(request, timeout=60) as r:
+                    text = r.read()
+                break
+            except urllib.error.HTTPError as error:
+                # the base app also answers 401 when its database is busy, and then nothing was written
+                if error.code != 401 or wait is None:
+                    raise
+                error.close()
+                time.sleep(wait)
+        found = json.loads(text) if text else None
+        if kept:
+            self.seen[path] = found
+        return found
+
+    def send_file(self, name, data):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/zip")
+        self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def send_audio(self, name, parts):
         sizes = [part.stat().st_size for part in parts]

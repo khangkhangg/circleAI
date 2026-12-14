@@ -25,7 +25,7 @@ export function Skeleton({ rows = 6, onRetry, after = 10_000 }: { rows?: number;
 
 export function Banner({ tone, children, action }: { tone: 'error' | 'warning' | 'note'; children: ReactNode; action?: ReactNode }) {
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={cn('flex min-h-9 w-full items-center gap-2 border-b border-border px-6 py-1', tone === 'error' ? 'bg-danger-tint' : tone === 'warning' ? 'bg-warn-tint' : 'bg-sunken')}>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={cn('flex min-h-9 w-full shrink-0 items-center gap-2 border-b border-border px-6 py-1', tone === 'error' ? 'bg-danger-tint' : tone === 'warning' ? 'bg-warn-tint' : 'bg-sunken')}>
       {tone === 'note' ? <span className="size-2.5 rounded-full bg-destructive" /> : <WarnIcon className={tone === 'error' ? 'text-destructive' : 'text-warn'} />}
       <span className="min-w-0 flex-1">{children}</span>
       {action}
@@ -57,20 +57,22 @@ export function LevelMeter({ silent }: { silent?: boolean }) {
   )
 }
 
-export type RecordingState = 'recording' | 'paused' | 'uploading' | 'processing' | 'lost'
+export type RecordingState = 'recording' | 'paused' | 'uploading' | 'processing' | 'lost' | 'stopped'
 
 /** C17: 56 px, above the page header while a recording runs. */
-export function RecordingBar({ state, time, title, percent = 0, eta, onPause, onStop, onOpen, stopClass }: { state: RecordingState; time?: string; title?: string; percent?: number; eta?: string; onPause?: () => void; onStop?: () => void; onOpen?: () => void; stopClass?: string }) {
+export function RecordingBar({ state, time, title, percent = 0, eta, onPause, onStop, onOpen, stopClass, meters = { you: false, call: false }, note }: { state: RecordingState; time?: string; title?: string; percent?: number; eta?: string; onPause?: () => void; onStop?: () => void; onOpen?: () => void; stopClass?: string; meters?: { you: boolean; call?: boolean }; note?: string }) {
   const live = state === 'recording' || state === 'paused'
   return (
-    <div className={cn('flex min-h-header w-full items-center gap-3 border-b border-border px-6', state === 'recording' || state === 'lost' ? 'bg-danger-tint' : 'bg-sunken')}>
+    <div className={cn('flex min-h-header w-full items-center gap-3 border-b border-border px-6 max-md:flex-wrap max-md:justify-center max-md:border-0', state === 'recording' || state === 'lost' ? 'bg-danger-tint' : 'bg-sunken')}>
       {live ? <><span className={cn('size-2.5 rounded-full border-2 border-destructive', state === 'recording' && 'bg-destructive')} /><span className="font-medium">{state === 'recording' ? 'Recording' : 'Paused'}</span><span className="tabular-nums">{time}</span>
         <Button variant="outline" onClick={onPause}>{state === 'recording' ? <><PauseIcon />Pause</> : 'Resume'}</Button></> : null}
       {state === 'uploading' ? <><span className="font-medium">Saving {percent}%</span><ProgressBar done={percent} total={100} count={false} className="w-60" /></> : null}
       {state === 'processing' ? <span>Working on your notes. {eta}</span> : null}
       {state === 'lost' ? <><WarnIcon className="text-destructive" /><span className="flex-1">Microphone stopped at {time}. The part before is saved.</span><Button variant="outline" onClick={onPause}>Resume</Button></> : null}
+      {state === 'stopped' ? <><span className="font-medium">Stopped at {time}</span><Button variant="outline" onClick={onPause}>Resume</Button></> : null}
       {title && state !== 'processing' ? <span className="truncate text-muted-foreground">{title}</span> : null}
-      {state === 'recording' ? <><span className="text-sm">You</span><LevelMeter /><span className="text-sm">Call</span><LevelMeter /></> : null}
+      {state === 'recording' ? <><span className="text-sm">You</span><LevelMeter silent={meters.you} />{meters.call === undefined ? null : <><span className="text-sm">Call</span><LevelMeter silent={meters.call} /></>}</> : null}
+      {note ? <span role="status" className="text-sm text-warn">{note}</span> : null}
       {live ? <Button variant="outline" onClick={onStop} className={cn('ml-auto', stopClass)}><StopIcon />Stop and save</Button> : null}
       {state === 'processing' ? <Button variant="link" className="ml-auto h-auto border-0 px-0" onClick={onOpen}>Open note</Button> : null}
     </div>

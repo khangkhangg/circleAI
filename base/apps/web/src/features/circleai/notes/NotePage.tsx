@@ -54,7 +54,7 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
           )
         })}
       </div>
-      {note.can_name && open ? <Button className="self-start" disabled={!Object.keys(names).length || run.isPending} onClick={() => { setChanging(false); run.mutate({ path: 'names', body: { names } }) }}>Confirm names</Button> : null}
+      {note.can_name && open ? <Button className="self-start" disabled={!Object.keys(names).length || run.isPending} onClick={() => { setChanging(false); run.mutate({ path: 'names', body: { names } }) }}>{run.isPending ? 'Confirming...' : 'Confirm names'}</Button> : null}
     </section>
   )
 }
@@ -124,6 +124,7 @@ export function NotePage() {
         <p>{new Date(note.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}{labels.length ? `, ${labels.length} speakers` : ''}</p>
         <PrivacyLine className="px-0" />
       </header>
+      {note.state === 'uploading' ? null : <audio controls preload="none" aria-label="Recording" src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />}
       {note.state === 'queued' || note.state === 'running' || note.state === 'uploading' ? <ProcessingSteps states={[note.state === 'running' ? 'running' : 'waiting', 'waiting', 'waiting']} /> : null}
       {note.state === 'done' ? <Banner tone="warning">Sample transcript. No speech model is installed on this server, so this is not what your recording says.</Banner> : null}
       {note.held && note.can_name ? (
@@ -141,7 +142,7 @@ export function NotePage() {
       ) : null}
       {note.lines.length && !note.held ? <Speakers note={note} run={run} /> : null}
         {drafts.length ? <Items title={`Tasks and changes, ${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`} items={drafts} /> : null}
-        {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} tasks and changes: {applied.length} applied, {waiting.length} wait for a decision</p> : null}
+        {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? 'task or change' : 'tasks and changes'}: {applied.length} applied, {waiting.length} {waiting.length === 1 ? 'waits' : 'wait'} for a decision</p> : null}
         {waiting.length ? <Items title="Waits for a decision" items={waiting} /> : null}
         {applied.length ? <details className="max-w-3xl"><summary className="min-h-row cursor-pointer py-2">{applied.length} applied</summary><Items title="Applied" items={applied} /></details> : null}
         {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">Summary</h2><p>{note.summary}</p></section> : null}

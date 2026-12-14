@@ -59,14 +59,14 @@ class Features(unittest.TestCase):
 
     def test_a_member_marks_and_unmarks_a_feature(self):
         self.assertEqual(self.call("PUT", "/tasks/t1/feature")[0], 200)
-        self.assertEqual(self.call("GET", "/projects/p1/features"), (200, {"features": ["t1"]}))
+        self.assertEqual(self.call("GET", "/projects/p1/features"), (200, {"features": ["t1"], "ai": []}))
         self.assertEqual(self.call("DELETE", "/tasks/t1/feature")[0], 200)
-        self.assertEqual(self.call("GET", "/projects/p1/features"), (200, {"features": []}))
+        self.assertEqual(self.call("GET", "/projects/p1/features"), (200, {"features": [], "ai": []}))
 
     def test_a_guest_cannot_mark_and_sees_no_features(self):
         self.call("PUT", "/tasks/t1/feature")
         self.assertEqual(self.call("PUT", "/tasks/t1/feature", "session=lukas")[0], 403)
-        self.assertEqual(self.call("GET", "/projects/p1/features", "session=lukas"), (200, {"features": []}))
+        self.assertEqual(self.call("GET", "/projects/p1/features", "session=lukas"), (200, {"features": [], "ai": []}))
 
     def test_a_sub_task_or_an_unreadable_task_is_refused(self):
         self.assertEqual(self.call("PUT", "/tasks/sub/feature")[0], 400)

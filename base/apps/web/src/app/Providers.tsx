@@ -2,18 +2,23 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { PAYMENT_REQUIRED_EVENT, UNAUTHORIZED_EVENT } from '@/api/client'
+import { createApiClient, PAYMENT_REQUIRED_EVENT, UNAUTHORIZED_EVENT } from '@/api/client'
+import { me } from '@orbit/api/generated/sdk.gen'
 import { ThemeProvider } from '@/lib/theme'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
-import { clearExpiredSession } from './authSession'
+import { clearExpiredSession, unlessStillSignedIn } from './authSession'
 
 function UnauthorizedSessionHandler() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
   useEffect(() => {
-    const unauthorized = () => void clearExpiredSession(queryClient, (path) => navigate(path, { replace: true }), `${window.location.pathname}${window.location.search}${window.location.hash}`)
+    const check = createApiClient()
+    const unauthorized = () => void unlessStillSignedIn(
+      () => me({ client: check, throwOnError: true }),
+      () => clearExpiredSession(queryClient, (path) => navigate(path, { replace: true }), `${window.location.pathname}${window.location.search}${window.location.hash}`),
+    )
     window.addEventListener(UNAUTHORIZED_EVENT, unauthorized)
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, unauthorized)
   }, [navigate, queryClient])
