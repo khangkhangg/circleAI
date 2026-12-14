@@ -69,21 +69,21 @@ Fixed and seen:
 - [ ] Work-list-panel-1440: partial: the panel now fits, with "Open full page". Fields sit below the comments.
 - [x] Work-empty-1440: "No work yet" with "New task" on the General project.
 - [ ] Work-empty-ai-off-1440: not checked: AI-off switch not tried.
-- [ ] TaskPage-default-1440: partial: linked tasks and "Add a file" are there and a link was added. File upload not tried.
-- [ ] TaskPage-default-1024: partial: two columns and the full title work. Same missing parts as 1440.
+- [ ] TaskPage-default-1440: partial: linked tasks and file upload work. "Add link" opens only once per page load (UI-TEST 46).
+- [ ] TaskPage-default-1024: partial: two columns fit and upload works. "Add link" opens only once per page load (UI-TEST 46).
 - [x] TaskPage-links-1440: seen: added "Blocked by", removed it, Undo offered.
-- [ ] Feature-default-1440: partial: title, progress, Breakdown, comments and a PRD text that saves work. No At risk line, "Propose tasks", "From meetings" or requirement list.
-- [ ] Feature-default-1024: not checked: only 1440 opened.
+- [ ] Feature-default-1440: partial: requirement count, "Propose tasks", "Accept task" and task chips work. A saved PRD cannot be edited (UI-TEST 47).
+- [ ] Feature-default-1024: partial: the page fits at 1024. A saved PRD cannot be edited (UI-TEST 47).
 - [x] Feature-new-1440: "New feature" made "Verify test feature 2" with no error and no extra task. It was slow to appear.
-- [ ] Create-task-row-1024: not checked at 1024. The row works at 1440.
+- [x] Create-task-row-1024: done: the row with "Template" and "Add" fits at 1024.
 - [x] Add a task from the feature page. It takes the feature and milestone.
 - [x] Add a sub-task and tick it. The parent then showed "Done" though nobody set it.
 - [x] Post a comment.
 - [x] Work and tasks can be used by hand with no model.
 - [x] One task page only: My tasks and Search open the new task page.
-- [ ] Counts leave out features and sub-tasks (D102): partial: a new feature did not raise the task count. Sub-tasks not checked.
-- [ ] "At risk" (D33, D89): missing on the screens seen.
-- [ ] A link loop is refused: not checked: no links.
+- [x] Counts leave out features and sub-tasks (D102): done: 4 features and 1 sub-task were left out of the M3 count, and feature tasks were counted.
+- [ ] "At risk" (D33, D89): partial: Home, Projects, Insights and Objectives show it. Home and the panel differ on M4 (UI-TEST 50).
+- [x] A link loop is refused: done: a 3-task loop answered "Not linked. These tasks would wait on each other."
 - [ ] Deleting a feature detaches its tasks: not checked: nothing was deleted.
 
 ## U04 Upload and transcript
@@ -91,7 +91,7 @@ Fixed and seen:
 - [x] Flow-05-upload-recording: choose a file, title, project, consent, upload, transcript (sample text).
 - [ ] Record-processing-1440: partial: progress climbs, then the note shows the three processing steps. No time estimate seen.
 - [ ] Note-default-1440: partial: title, date, speakers, audio player (plays, 3:00), task table, summary and transcript work. No decisions list seen.
-- [ ] Note-default-1024: partial: opened and the transcript works. Player not opened at this width.
+- [ ] Note-default-1024: partial: player plays and the page scrolls 29 px sideways (UI-TEST 49).
 - [ ] Note-transcript-1440: partial: lines, time links and the speaker change menu work. The pressed line highlights, but its sound was not measured.
 - [ ] Note-error-1440: partial: a load error with "Try again" worked on batch 1. The failed transcript state was not seen.
 - [ ] Note-no-access-1440: not checked: one account only.
@@ -158,11 +158,11 @@ Flow-07 and rules:
 
 ## U08 Home and scope
 
-- [ ] Home-default-1440: partial: progress bar, task count, launch date, risk line, milestones, "Needs a decision", Slipping and Scope work. No Share or "At risk" on features. The decision sits below the milestones.
+- [ ] Home-default-1440: partial: "Share" is there now. Feature rows have no "At risk", and the decision sits below milestones.
 - [x] Home-default-1024 and Home-portrait-768: the page fits and shows the same parts as 1440.
-- [ ] Home-panel-1024: not checked: no panel opened from Home.
+- [x] Home-panel-1024: done: "Details" opens the project panel and it fits. M4 state differs from Home (UI-TEST 50).
 - [ ] Home-accepted-1440, Home-no-milestones-1440, Home-ai-off-1440: not checked: accept from Home not tried, the project has milestones, AI switch not tried.
-- [ ] Scope-list-1440 and Scope-list-1024: partial: scope is a section of Home with "Tasks done" and "Change" columns. 1 added line saved. No separate scope page.
+- [x] Scope-list-1440 and Scope-list-1024: done: the Scope page has both lists and "Add line", and fits at 1024.
 - [ ] Scope-move-note-1440: not checked: no way to move a line was tried.
 
 ## U09 Board, timeline, links, roadmap
@@ -171,11 +171,11 @@ Flow-07 and rules:
 - [x] Work-board-drag-1440: dragging a card from Backlog to Todo changed its status.
 - [x] Work-timeline-1440: Week, Month and Quarter, features, task diamonds and the today line.
 - [ ] Work-board-links-1440 and Work-timeline-links-1440: partial: lines show on the timeline. Board chips not opened.
-- [ ] Roadmap-default-1440,: partial: headline, "Blocking" list, switch and timeline work at 1440. 1024 and the no-links state not seen.
+- [x] Roadmap-default-1440,: done: works at 1024, with the no-links state. Some axis dates are cut (UI-TEST 52).
 
 ## U10 Decisions
 
-- [ ] Decisions-project-1440 and -1024: partial: list, add, panel and add task work at 1440. 1024 not seen.
+- [x] Decisions-project-1440 and -1024: done: list and panel fit at 1024.
 - [x] Decisions-all-1440: seen: the workspace Decisions page loads with its note about private 1:1s.
 - [ ] Decisions-project-panel-1440,: partial: panel and empty state seen. AI off not tried.
 
@@ -187,7 +187,7 @@ Flow-07 and rules:
 ## U12 Privacy, audit, export, deletion
 
 - [x] Setup-privacy-default-1440: "Privacy and data" shows where data goes, the latest audit rows and "Export all data".
-- [ ] Setup-privacy-default-1024: not checked at 1024. The page fits at 768.
+- [x] Setup-privacy-default-1024: done: fits at 1024.
 - [x] Setup-privacy-audit-all-1440: all rows, From and To, person filter and "Download CSV" button. The file was not downloaded.
 - [ ] Setup-privacy-exporting-1440: not checked: the export downloads a file, which needs the owner's yes.
 - [x] Data map: the "Where your data goes" table.
@@ -204,7 +204,7 @@ Flow-07 and rules:
 
 - [ ] Tasks-mytasks-default-1440: partial: a list by status in the old layout, now with "From meetings this week" above it. Undo state matches the Inbox.
 - [ ] Notes-list-default-1440: partial: the project Notes tab lists notes with type filters and task counts. No workspace list.
-- [ ] Notes-activity-default-1440: partial: Activity lists recordings, names, AI changes, accepts, scope and comments, with All, By AI and Comments. No Decisions filter, status changes or doc edits.
+- [ ] Notes-activity-default-1440: partial: there is a Decisions filter now. No status changes or doc edits seen.
 - [ ] Notes-activity-private-1440: not checked: no private note and no second account.
 - [x] A private note: a voice memo with no project shows "Private" and "Private to you", and AI applied none of its 4 tasks.
 - [ ] "From a private 1:1" on Work rows: not checked: a 1:1 needs a second member.
@@ -235,14 +235,14 @@ Flow-07 and rules:
 - [x] Portfolio-default-1440: list, state, progress, "Move up" and "Move down", value, cost and expected ROI. Value columns show once one project has a value. No Timeline, and "Lead" stays empty.
 - [x] Portfolio-default-1024: Rank, Project, Progress, State and Due fit.
 - [x] Portfolio-by-objective-1440: groups by objective with key results on track, then "No objective".
-- [ ] Portfolio-panel-1440 and -1024: partial: comments and milestone counts work at 1440. Counts skip feature tasks. 1024 not seen.
+- [ ] Portfolio-panel-1440 and -1024: partial: milestone counts match Home, also at 1024. Comments not retested at 1024.
 - [x] Objectives-default-1440: new objective, preset, counted key result, typed value with a note, and history. Rows have no More menu.
 - [x] Objectives-default-1024: "Set by" and owner sit under each row, nothing wraps badly.
 - [x] Objectives-close-quarter-1440: explanation, targets, "Cancel", close and Reopen. The typed final value stays.
 - [x] Objectives-closed-1440: heading, "can be reopened for 14 days", "1 of 2 achieved", Achieved and Missed.
 - [ ] Objectives-new-preset-1440: partial: the preset adds 2 key results with no target.
 - [x] Insights-default-1440 and -1024: heading, Problems, Improvements, "Open project" and "Link objective" menus. Every row has the same warning icon. The "no target" row has no action button. "Needs none" and "Hide until next quarter" were not run.
-- [ ] Home-value-panel-1440: missing.
+- [x] Home-value-panel-1440: done: "Objectives and value" with "Details", which shows Why, Value and Cost. Nothing saved.
 
 ## Version 1 items from PROPOSAL.md that no unit fully covers
 
@@ -253,7 +253,7 @@ Flow-07 and rules:
 - [ ] Separate task extraction for meeting, 1:1 and voice memo: not checked: sample output only.
 - [ ] Comments, mentions, one activity feed per project: partial: comments work. Mentions not checked. No feed.
 - [ ] No chat (ruling 21): partial: "Chat" is in the sidebar. Ask the owner if it stays.
-- [ ] 44 px targets on iPad: partial: true on the Inbox at 1024. Other screens not measured.
+- [ ] 44 px targets on iPad: partial: Home, Roadmap, Decisions, Privacy and Scope controls pass at 1024. Note page task titles are 20 px.
 - [ ] Recording in iPad Safari: not checked: no iPad.
 
 ## Implement next
