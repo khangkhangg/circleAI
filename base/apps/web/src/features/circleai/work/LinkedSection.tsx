@@ -54,8 +54,8 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
           if (gone) toast('Link removed', { action: { label: 'Undo', onClick: () => void link(relationGroupOf(gone) as Side, gone.task.id).catch(failed) } })
         } })
       }} />
-      <TaskPickerDialog open={Boolean(adding)} onOpenChange={(open) => { if (!open) setAdding(undefined) }} title={adding === 'blocks' ? 'This task blocks...' : 'This task is blocked by...'}
-        statuses={work.statuses} excludeIds={[task.id, ...relatedTaskIds(relations)]} onSelect={(target) => { if (adding) void link(adding, target.id).catch(failed) }} />
+      {adding ? <TaskPickerDialog open onOpenChange={(open) => { if (!open) setAdding(undefined) }} title={adding === 'blocks' ? 'This task blocks...' : 'This task is blocked by...'}
+        statuses={work.statuses} excludeIds={[task.id, ...relatedTaskIds(relations)]} onSelect={(target) => { void link(adding, target.id).catch(failed) }} /> : null}
     </>
   )
 }

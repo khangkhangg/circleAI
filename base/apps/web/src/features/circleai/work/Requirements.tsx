@@ -36,7 +36,7 @@ export function useFeatureFacts(workspaceId: string, featureId: string, taskIds:
 }
 
 /** Feature-default-1440: the doc with a chip on each requirement, and "Propose tasks". With no model the line is the title. */
-export function Requirements({ feature, tasks, work, readOnly }: { feature: TaskRecord; tasks: TaskRecord[]; work: ReturnType<typeof useWork>; readOnly?: boolean }) {
+export function Requirements({ feature, tasks, work, readOnly, onEdit }: { feature: TaskRecord; tasks: TaskRecord[]; work: ReturnType<typeof useWork>; readOnly?: boolean; onEdit?: () => void }) {
   const navigate = useNavigate()
   const facts = useFeatureFacts(work.workspace.id, feature.id, tasks.map((task) => task.id), !readOnly)
   const [proposing, setProposing] = useState(false)
@@ -55,18 +55,20 @@ export function Requirements({ feature, tasks, work, readOnly }: { feature: Task
   return (
     <div className="flex flex-col gap-2">
       {lines.length && facts.data ? <p className="text-sm text-muted-foreground">{lines.length} {lines.length === 1 ? 'requirement' : 'requirements'}, {covered} with a task</p> : null}
-      <div className="text-lg">
+      <div className="text-lg" onClick={(event) => { if (!(event.target as Element).closest('button')) onEdit?.() }}>
         {feature.description.split('\n').map((text, at) => {
           const line = lines.find((item) => item.at === at)
           const made = line ? tasksOf(line.text) : []
           return (
             <p key={at} className="flex min-h-6 items-start justify-between gap-2 whitespace-pre-wrap">
-              <span>{text}</span>
+              {/^#+\s/.test(text) ? <h3 className="font-semibold">{text.replace(/^#+\s+/, '')}</h3> : <span>{text}</span>}
               {made.length ? <Button variant="ghost" onClick={() => navigate(`/work/${feature.project_id}/${made[0]!.id}`)}>{made.length} {made.length === 1 ? 'task' : 'tasks'}, {made.every((task) => statusOf(task, work.statuses) === 'done') ? 'done' : 'to do'}</Button> : null}
             </p>
           )
         })}
       </div>
+      {onEdit ? <Button variant="ghost" className="self-start" onClick={onEdit}>Edit</Button> : null}
+      {!readOnly && !lines.length ? <p className="text-sm text-muted-foreground">To propose tasks from this doc, list them under a "Requirements" heading.</p> : null}
       {readOnly || !open.length ? null : !proposing ? <Button variant="outline" className="self-start" onClick={() => setProposing(true)}>Propose tasks</Button> : (
         <div aria-label="Proposed tasks" role="group" className="flex flex-col">
           {!tasks.length && open.length > 1 ? <Button variant="outline" className="self-start" onClick={() => void (async () => { for (const line of open) await accept(line.text) })().catch(() => {})}>Accept all {open.length}</Button> : null}

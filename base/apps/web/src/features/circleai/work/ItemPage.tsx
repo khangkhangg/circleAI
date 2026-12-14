@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { useProjects } from '@/features/tasks/api/projects'
 import { confirmAction } from '@/components/common/confirmAction'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { cn } from 'cn'
@@ -9,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useCreateTaskComment, useDeleteTask, useTaskActivity, useTaskComments } from '@/features/tasks/api/tasks'
+import { useCreateTaskComment, useDeleteTask, useTaskActivity, useTaskComments, useTaskRelations } from '@/features/tasks/api/tasks'
 import { taskFromRecord } from '@/features/tasks/api/models'
 import { activityChangeText } from '@/features/tasks/tasksLib'
 import { AiBadge, Breadcrumb, ProgressBar, StatusBadge } from '../components/labels'
@@ -87,7 +88,11 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const work = useWork(projectId)
   const remove = useDeleteTask(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
+  const [editing, setEditing] = useState(false)
   const activity = useTaskActivity(work.workspace.id, taskId).data
+  // the feed names linked tasks by number, which it can only look up in lists given to it
+  const relations = useTaskRelations(work.workspace.id, taskId).data
+  const projects = useProjects(work.workspace.id).data
   const proof = useTaskProof(work.workspace.id, taskId, `${work.all.find((item) => item.id === taskId)?.version}:${work.all.filter((item) => item.parent_task_id === taskId).length}`).data?.proposal
   const decide = useDecide(work.workspace.id)
   const me = useCurrentUser().data?.id ?? ''
@@ -138,7 +143,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const person = (id: string) => work.members.find((member) => member.id === id)?.name ?? 'Someone'
   const addedBy = proof ? 'AI' : task.creator_service_account_name ?? person(task.creator_id ?? '')
   const changes = { users: work.members, statuses: work.statuses, labels: [] } as unknown as Parameters<typeof activityChangeText>[1]
-  const events = taskFromRecord(task, work.project, [], [], activity ?? []).activity.map((entry) => ({ id: entry.id, at: entry.createdAt, text: `${entry.actorName ?? person(entry.actorId)} ${entry.change ? activityChangeText(entry.change, changes, { milestones: work.milestones, cycles: [] }) : entry.text}` }))
+  const events = taskFromRecord(task, work.project, [], [], activity ?? [], projects, new Map([...work.all.map((row) => [row.id, row.number] as const), ...(relations ?? []).map((row) => [row.task.id, row.task.number] as const)])).activity.map((entry) => ({ id: entry.id, at: entry.createdAt, text: `${entry.actorName ?? person(entry.actorId)} ${entry.change ? activityChangeText(entry.change, changes, { milestones: work.milestones, cycles: [] }) : entry.text}` }))
   const lastDue = feature?.children.flatMap((item) => (item.due_at && statusOf(item, work.statuses) !== 'done' ? [item.due_at] : [])).sort().at(-1)
   const fact = (label: string, value: string) => <div className="flex flex-col gap-1"><span className="font-medium">{label}</span><span>{value}</span></div>
   const properties = (
@@ -188,7 +193,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
                 {feature.done ? <details><summary className="min-h-row cursor-pointer py-2">{feature.done} done</summary><div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) === 'done').map(openRow)}</div></details> : null}
                 {guest ? null : <div><AddRow label="New task" onAdd={(title, template) => void work.add(title, { parent_task_id: task.id }, false, template)} /></div>}
               </Section>
-              <Section title="Product requirements (PRD)">{description ? <Requirements feature={task} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : guest ? <p className="text-lg">No PRD yet.</p> : <Textarea aria-label="Product requirements" placeholder="No PRD yet." onBlur={(event) => { const text = event.target.value.trim(); if (text) set({ description: text }) }} />}</Section>
+              <Section title="Product requirements (PRD)">{description && !editing ? <Requirements onEdit={guest ? undefined : () => setEditing(true)} feature={task} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : guest ? <p className="text-lg">No PRD yet.</p> : <Textarea key={task.id} aria-label="Product requirements" defaultValue={description} autoFocus={editing} placeholder={'No PRD yet. To propose tasks from it, list them under a "## Requirements" heading.'} onBlur={(event) => { const text = event.target.value.trim(); setEditing(false); if (text !== description) set({ description: text }) }} />}</Section>
           <Meetings facts={facts.data} />
             </>
           ) : (

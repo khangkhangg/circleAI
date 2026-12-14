@@ -515,3 +515,11 @@ Seen on this PC at 1440 only, with a made-up base app and made-up data. Restart 
 - Flaky test `test_a_base_app_that_stays_busy_is_waited_for`: 2 side-by-side reads shared 5 busy answers, so 1 read could get all 5. It now uses 4 (11 of 150 runs failed before, 0 after).
 - A busy base app answers 503 since e81b5dc, so only an older base app build can give a signed-in person a 401. Check that the Pi runs a build with e81b5dc.
 - This replaces the earlier note that the base app still answers 401 when busy.
+
+## Builder notes, UI-TEST.md rows 46 to 52 (not yet seen on the Pi)
+
+- Rows 46, 47, 48, 50, 51 and 52 are changed.
+- Row 49: no new change. It was tested on 97b1ffc, and 676367c widened the due column. With long titles, owners, dates and quotes both local notes fit at 1024 with a scrollbar.
+- Row 48: only lines that start with `#` are drawn as headings. The rest of the doc stays plain text.
+- Row 50: an overdue task puts any milestone at risk, a blocked task only the current one (D89). Home and the project panel now both do this.
+- Row 52: the roadmap chart is at least 384 px wide, and the quarter view labels months only.

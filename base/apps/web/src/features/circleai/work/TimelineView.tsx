@@ -50,7 +50,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [] }: {
       </div>
       <div className={ROW} aria-hidden="true">
         <span className="px-2 font-medium">Task</span>
-        <span className="flex text-sm text-muted-foreground">{ticks.map((tick) => <span key={tick} className="min-w-0 flex-1 truncate">{Number(tick.slice(8))}{Number(tick.slice(8)) <= 7 ? ` ${shortDate(tick).split(' ').at(-1)}` : ''}</span>)}</span>
+        <span className="flex text-sm text-muted-foreground">{ticks.map((tick) => <span key={tick} className="min-w-0 flex-1 whitespace-nowrap">{Number(tick.slice(8)) <= 7 ? shortDate(tick).split(' ').slice(1).join(' ') : zoom === 'quarter' ? '' : Number(tick.slice(8))}</span>)}</span>
       </div>
       <div ref={chart} className="relative">
       {groups.map((group) => (

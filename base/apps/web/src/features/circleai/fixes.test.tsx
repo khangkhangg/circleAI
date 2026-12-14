@@ -9,6 +9,7 @@ import { GroupHeader } from './components/lists'
 import { NotePage } from './notes/NotePage'
 import { ItemPage } from './work/ItemPage'
 import { AddRow } from './work/WorkPage'
+import { TimelineView } from './work/TimelineView'
 import { SpeakerField } from './components/more'
 import { ai } from './work/api'
 import { DecisionsPage } from './decisions/DecisionsPage'
@@ -137,3 +138,47 @@ for (const [name, Page] of [['Templates', TemplatesPage], ['Privacy and data', P
     renderWithWorkspace(<Page />)
     expect(await screen.findByRole('main')).toBeTruthy()
   })
+
+const item = (more: object = {}) => ({ id: 't', title: 'Fix it', status_id: 'open', version: 1, project_id: 'p1', parent_task_id: null, milestone_id: null, assignee_ids: [], description: '', blocked: false, sub_issue_count: 0, field_values: [], label_ids: [], priority: 'none', number: 1, position: 1, created_at: '2026-12-14T09:00:00Z', updated_at: '2026-12-14T09:00:00Z', ...more })
+const openItem = (tasks: object[], more: [RegExp, unknown][] = [], calls: string[] = []) => {
+  answer([...more, [/\/(relations|attachments)$/, []], [/proof$/, { proposal: null }], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/tasks\?/, { items: tasks, next_cursor: null }]], calls)
+  renderWithWorkspace(<Routes><Route path="/work/:projectId/:taskId" element={<ItemPage />} /></Routes>, { path: '/work/p1/t' })
+}
+
+test('"Add link" opens again after Escape', async () => {
+  openItem([item()], [[/features$/, { features: [] }]])
+  const add = async () => fireEvent.click((await screen.findAllByText(/Add link/))[0]!)
+  const box = () => screen.queryByPlaceholderText(/Search tasks/)
+  await add()
+  fireEvent.keyDown(await screen.findByPlaceholderText(/Search tasks/), { key: 'Escape' })
+  // compared as a yes or no: printing the element on every poll takes seconds
+  await waitFor(() => expect(box() === null).toBe(true))
+  await add()
+  expect(await screen.findByPlaceholderText(/Search tasks/)).toBeTruthy()
+}, 20000)
+
+test('a saved PRD opens for editing, its heading is drawn, and a hint says how to get tasks', async () => {
+  const calls: string[] = []
+  openItem([item({ description: '## Goal\nShip the form' })], [[/features$/, { features: ['t'] }]], calls)
+  expect(await screen.findByRole('heading', { name: 'Goal' })).toBeTruthy()
+  expect(screen.getByText(/under a "Requirements" heading/)).toBeTruthy()
+  fireEvent.click(screen.getByText('Ship the form'))
+  const box = screen.getByRole('textbox', { name: 'Product requirements' }) as HTMLTextAreaElement
+  expect(box.value).toBe('## Goal\nShip the form')
+  fireEvent.blur(box, { target: { value: '## Goal\nShip it' } })
+  await waitFor(() => expect(calls.some((call) => call.startsWith('PATCH') && call.endsWith('/tasks/t'))).toBe(true))
+})
+
+test('activity names a linked task by its number', async () => {
+  const event = { id: 'e', action: 'task.relation_added', actor_id: 'u', actor_name: 'Maya', created_at: '2026-12-14T09:00:00Z', metadata: { related_task_id: '0193aaaa-0000-7000-8000-000000005b38', related_task_project_id: 'p1', type: 'blocks', direction: 'outgoing' } }
+  openItem([item(), item({ id: event.metadata.related_task_id, title: 'Other', number: 101 })], [[/features$/, { features: [] }], [/\/activity/, { items: [event], next_cursor: null }]])
+  expect(await screen.findByText(/blocks .*101/)).toBeTruthy()
+})
+
+test('the quarter view labels months only, and no date is cut off', () => {
+  const view = render(<TimelineView groups={[]} today="2026-12-14" info={() => ({ status: 'todo' })} onOpen={() => {}} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Quarter' }))
+  const labels = [...view.container.querySelectorAll('[aria-hidden="true"] span.flex-1')]
+  expect(labels.filter((label) => /^\d+$/.test(label.textContent!))).toEqual([])
+  expect(labels.some((label) => label.className.includes('truncate'))).toBe(false)
+})

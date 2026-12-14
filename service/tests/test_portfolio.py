@@ -48,6 +48,18 @@ class Portfolio(unittest.TestCase):
         tasks, _ = objectives.Base(self.db, HANA, features_orbit, "/b").work("p1")
         self.assertEqual([(t["id"], t["milestone_id"], t["is_blocked"]) for t in tasks], [("c", "m", False)])
 
+    def test_a_blocked_task_puts_only_the_current_milestone_at_risk(self):
+        def two(path, *rest):
+            if "/milestones" in path:
+                return {"items": [{"id": "m", "name": "M3", "position": 1}, {"id": "n", "name": "M4", "position": 2}], "next_cursor": None}
+            if "/tasks?" in path:
+                task = {"status_id": "open", "due_at": None}
+                return {"items": [{**task, "id": "a", "milestone_id": "m"}, {**task, "id": "b", "milestone_id": "n", "status_id": "stuck"}], "next_cursor": None}
+            return orbit(path)
+
+        base = objectives.Base(self.db, HANA, two, "/b")
+        self.assertIsNone(base.risk("p1", DEC3, "n"))
+
     def test_rank_moves_1_place_and_money_reaches_admins_and_the_lead(self):
         self.assertEqual([r["name"] for r in self.rows()], ["Meridian", "Lumen"])
         portfolio.rank_move(self.base(), "p2", "up")

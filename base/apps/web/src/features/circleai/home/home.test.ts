@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { health, slipping } from './home'
+import { health, milestoneBadge, slipping } from './home'
 import { buildWork, type Group } from '../work/work'
 
 const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted' }, { id: 'done', name: 'Done', category: 'completed' }, { id: 'stuck', name: 'Blocked', category: 'started' }]
@@ -25,4 +25,11 @@ test('slipping lists late and blocked work once, oldest first', () => {
   const found = slipping([task({ id: 'b', status_id: 'stuck' }), task({ id: 'c', status_id: 'stuck', due_at: '2026-12-01T12:00:00Z' }), task({ id: 'd' })], statuses, '2026-12-14')
   expect(found.rows.map((row) => row.id)).toEqual(['c', 'b'])
   expect([found.late, found.blocked]).toEqual([1, 2])
+})
+
+test('an overdue task puts any milestone at risk, a blocked one only in the current milestone', () => {
+  const badge = (tasks: never[], current: boolean) => milestoneBadge(group(tasks), statuses, '2026-12-14', current)
+  expect(badge([task({ due_at: '2026-12-04T12:00:00Z' })], false)).toBe('at-risk')
+  expect(badge([task({ status_id: 'stuck' })], false)).toBe('not-started')
+  expect(badge([task({ status_id: 'stuck' })], true)).toBe('at-risk')
 })

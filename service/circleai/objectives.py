@@ -83,13 +83,15 @@ class Base:
     def risk(self, project_id, today, milestone_id=None):
         """D33 and D89: the reason a project or a milestone is at risk, or None."""
         tasks, milestones = self.work(project_id)
-        current = next((m for m in milestones if (m["id"] == milestone_id if milestone_id else
-                        any(t.get("milestone_id") == m["id"] and not t["done"] for t in tasks))), None)
+        first = next((m for m in milestones if any(t.get("milestone_id") == m["id"] and not t["done"] for t in tasks)), None)
+        current = next((m for m in milestones if m["id"] == milestone_id), None) if milestone_id else first
         if not current:
             return None
         open_tasks = [t for t in tasks if t.get("milestone_id") == current["id"] and not t["done"]]
         late = sum(1 for t in open_tasks if (t.get("due_at") or "9999")[:10] < today.isoformat())
         blocked = sum(1 for t in open_tasks if t["is_blocked"])
+        if current is not first:  # D89: only an overdue task puts a later milestone at risk
+            return f"{late} {'task' if late == 1 else 'tasks'} overdue in {current['name']}" if late else None
         counts = " and ".join(x for x in (f"{late} {'task' if late == 1 else 'tasks'} overdue" if late else "",
                                           f"{blocked} blocked" if late and blocked else
                                           f"{blocked} {'task' if blocked == 1 else 'tasks'} blocked" if blocked else "") if x)

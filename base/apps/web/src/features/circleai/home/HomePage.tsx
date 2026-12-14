@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useCreateMilestone } from '@/features/tasks/api/milestones'
 import { cn } from '@/lib/utils'
-import { ProgressBar, StatusBadge, type BadgeKind } from '../components/labels'
+import { ProgressBar, StatusBadge } from '../components/labels'
 import { MilestoneRow } from '../components/lists'
 import { SidePanel } from '../components/overlays'
 import { EmptyState, Skeleton } from '../components/states'
@@ -18,13 +18,10 @@ import { useRailWhile } from '../shell/panelRail'
 import { useWork } from '../work/useWork'
 import { buildWork, dateFromInput, overdueDays, PANEL, shortDate, statusOf, type Group } from '../work/work'
 import { useHome, useHomeAction } from './api'
-import { health, launch, slipping, tasksOf } from './home'
+import { health, launch, milestoneBadge, slipping, tasksOf } from './home'
 import { ScopePanel, scopeCounts, ScopeSection } from './ScopeSection'
 
 const longDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-const badgeOf = (group: Group, atRisk: boolean): BadgeKind =>
-  atRisk ? 'at-risk' : group.total && group.done === group.total ? 'done' : group.done ? 'started' : 'not-started'
-
 /** Home-default-1440: where the project stands, what waits, what slips, what is in scope. */
 export function HomePage() {
   const { projectId = '' } = useParams()
@@ -92,7 +89,7 @@ export function HomePage() {
       <div key={group.milestone!.id}>
         <button type="button" className="block w-full text-left" onClick={() => setPicked({ milestone: group.milestone!.id })}>
           <MilestoneRow name={group.milestone!.name} due={shortDate(group.milestone!.target_at)} done={group.done} total={group.total}
-            badge={badgeOf(group, isCurrent && state.atRisk)} selected={picked.milestone === group.milestone!.id} />
+            badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === group.milestone!.id} />
         </button>
         {isCurrent ? group.features.map((feature) => (
           <button key={feature.task.id} type="button" onClick={() => open(feature.task.id)} className="flex min-h-row w-full items-center gap-3 border-b border-border pr-2 pl-8 text-left hover:bg-hover">

@@ -1,4 +1,5 @@
 import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
+import type { BadgeKind } from '../components/labels'
 import { overdueDays, statusOf, type Group } from '../work/work'
 
 type Statuses = Parameters<typeof statusOf>[1]
@@ -32,3 +33,7 @@ export function launch(milestones: readonly TaskMilestone[], today: string) {
   const date = milestones.map((milestone) => milestone.target_at?.slice(0, 10)).filter(Boolean).sort().at(-1)
   return date ? { date, days: Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000) } : undefined
 }
+
+/** D89: an overdue task puts any milestone at risk. `currentAtRisk` carries blocked tasks and date changes, which count only for the current one. */
+export const milestoneBadge = (group: Group, statuses: Statuses, today: string, currentAtRisk: boolean): BadgeKind =>
+  currentAtRisk || tasksOf(group).some((task) => overdueDays(task, statuses, today)) ? 'at-risk' : group.total && group.done === group.total ? 'done' : group.done ? 'started' : 'not-started'
