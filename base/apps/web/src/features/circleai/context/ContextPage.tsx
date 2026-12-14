@@ -1,3 +1,4 @@
+import { HeaderActions } from '../shell/HeaderActions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
@@ -63,7 +64,7 @@ export function ContextPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
-        <div className="flex flex-wrap items-center gap-3"><h1 className="text-xl font-semibold">Context</h1><span className="ml-auto">{entries.length ? add : null}</span></div>
+        <div className="flex flex-wrap items-center gap-3"><h1 className="text-xl font-semibold">Context</h1>{entries.length ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}</div>
         <p className="text-sm text-muted-foreground">The team reads this before it acts on this project.</p>
         <section aria-label="Data rules" className="max-w-240">
           <h2 className="text-lg font-semibold">Data rules</h2>

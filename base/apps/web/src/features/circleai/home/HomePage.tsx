@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { HeaderActions } from '../shell/HeaderActions'
+import { Avatar } from '../components/labels'
+import { StatusButton } from '../components/lists'
+import { ChevronDownIcon, ChevronRightIcon, DocIcon } from '../shell/icons'
+import { useWidthBelow } from '../shell/ShellFrame'
+import { focusRing } from '../shell/Sidebar'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,7 +23,7 @@ import { shortDay } from '../inbox/words'
 import { useNotes } from '../notes/api'
 import { ShareDialog } from '../guest/ShareDialog'
 import { InviteDialog } from '../setup/InviteDialog'
-import { ValuePanel, ValueSection } from '../planning/ValueSection'
+import { useServes, ValuePanel, ValueSection } from '../planning/ValueSection'
 import { useRailWhile } from '../shell/panelRail'
 import { useWork } from '../work/useWork'
 import { buildWork, dateFromInput, overdueDays, PANEL, shortDate, statusOf, type Group } from '../work/work'
@@ -42,6 +48,9 @@ export function HomePage() {
   const create = useCreateMilestone(work.workspace.id, projectId)
   const [picked, setPicked] = useState<{ milestone?: string; line?: string }>({})
   const [showDone, setShowDone] = useState(false)
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
+  const shown = useWidthBelow(1280) ? 3 : 5
+  const serves = useServes(projectId)
   const [adding, setAdding] = useState(false)
   const [showValue, setShowValue] = useState(false)
   const [sharing, setSharing] = useState(false)
@@ -51,6 +60,8 @@ export function HomePage() {
   if (work.failed) return <div className="p-6"><Banner tone="error" action={<Button variant="outline" onClick={work.failed}>Try again</Button>}>Project home could not load. Your changes are safe.</Banner></div>
   if (work.loading) return <Skeleton />
 
+  const link = 'text-primary underline touch:inline-flex touch:min-h-control touch:items-center'
+  const share = <Button variant="outline" onClick={() => setSharing(true)}>Share</Button>
   const today = new Date().toLocaleDateString('en-CA')
   const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
   const tasks = groups.flatMap(tasksOf)
@@ -71,7 +82,7 @@ export function HomePage() {
 
   const sinceList = meeting && (since.length || decisions.length) ? (
             <section aria-label="Since the last meeting" className="flex flex-col">
-              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Since the last meeting</h2><span className="text-sm text-muted-foreground">Since {shortDate(meeting.created_at)}</span></div>
+              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">Since the last meeting</h2><span className="text-sm text-muted-foreground">Since {shortDate(meeting.created_at)}</span></div>
               {/* shortcut: the base app keeps no completion time, so the last change of a done task stands for it */}
             {decisions.slice(0, 5).map((item) => (
               <Link key={item.id} to={`/projects/${projectId}/decisions`} className="flex min-h-row flex-wrap items-center gap-x-3 border-b border-border px-2 hover:bg-hover">
@@ -112,20 +123,29 @@ export function HomePage() {
   }
 
   const row = (group: Group) => {
+    const id = group.milestone!.id
     const isCurrent = group === state.current
+    const isOpen = isCurrent !== toggled.has(id)
+    const alone = group.tasks
     return (
-      <div key={group.milestone!.id}>
-        <button type="button" className="block w-full text-left" onClick={() => setPicked({ milestone: group.milestone!.id })}>
-          <MilestoneRow name={group.milestone!.name} due={shortDate(group.milestone!.target_at)} done={group.done} total={group.total}
-            badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === group.milestone!.id} />
-        </button>
-        {isCurrent ? group.features.map((feature) => (
-          <button key={feature.task.id} type="button" onClick={() => open(feature.task.id)} className="flex min-h-row w-full items-center gap-3 border-b border-border pr-2 pl-8 text-left hover:bg-hover">
-            <span className="min-w-0 flex-1 truncate">{feature.task.title}</span>
-            {feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}{feature.reason ? <span className="text-sm text-muted-foreground">{feature.reason}</span> : null}
-            <span className="text-sm tabular-nums">{feature.done} of {feature.total}</span>
+      <div key={id}>
+        <div className="flex items-center border-b border-border hover:bg-hover">
+          <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? 'Close' : 'Open'} ${group.milestone!.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
+          <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPicked({ milestone: id })}>
+            <MilestoneRow className="border-0" name={group.milestone!.name} due={shortDate(group.milestone!.target_at) || 'No date'} done={group.done} total={group.total}
+              badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id} />
+          </button>
+        </div>
+        {isOpen ? group.features.map((feature) => (
+          <button key={feature.task.id} type="button" onClick={() => open(feature.task.id)} className="flex min-h-row w-full items-center gap-3 border-b border-border pr-2 pl-10 text-left hover:bg-hover">
+            <DocIcon />
+            <span className="truncate">{feature.task.title}</span>
+            {feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}
+            {feature.reason ? <span className="truncate text-sm text-muted-foreground narrow-list:hidden">{feature.reason}</span> : null}
+            <span className="ml-auto"><ProgressBar done={feature.done} total={feature.total} /></span>
           </button>
         )) : null}
+        {isOpen && alone.length && group.features.length ? <p className="flex min-h-row items-center justify-between border-b border-border pr-2 pl-10 text-muted-foreground"><span>{alone.length} {alone.length === 1 ? 'task' : 'tasks'} with no feature</span><span className="tabular-nums">{alone.filter((task) => statusOf(task, work.statuses) === 'done').length} of {alone.length}</span></p> : null}
       </div>
     )
   }
@@ -133,38 +153,48 @@ export function HomePage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-6">
-        <div className="work-list flex max-w-240 flex-col gap-8">
-          <section aria-label="Status" className="flex flex-col gap-1">
-            {home.data?.can_edit ? <Button variant="outline" className="self-end" onClick={() => setSharing(true)}>Share</Button> : null}
+        <div className="work-list mx-auto flex max-w-240 flex-col gap-8">
+          <section aria-label="Status" className="flex flex-col gap-2">
+            {home.data?.can_edit ? <HeaderActions>{share}</HeaderActions> : null}
             {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={() => setSharing(false)} /> : null}
-            <p className="text-xl font-semibold">{done.length} of {tasks.length} tasks done{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</p>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+              <p className="text-xl font-semibold">{done.length} of {tasks.length} tasks done{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</p>
+              {end ? <p className="text-xl">Launch {longDate(end.date)}, {end.days >= 0 ? `in ${end.days} ${end.days === 1 ? 'day' : 'days'}` : `${-end.days} days ago`}</p> : null}
+            </div>
             {tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} className="w-full" /> : null}
-            {end ? <p className="text-xl font-semibold">Launch {longDate(end.date)}, {end.days >= 0 ? `in ${end.days} ${end.days === 1 ? 'day' : 'days'}` : `${-end.days} days ago`}</p> : null}
             {guest ? null : <p className="flex flex-wrap items-center gap-2"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason}</p>}
-            {lines.length ? <p><Link to={`/projects/${projectId}/scope`} className="text-primary underline touch:inline-flex touch:min-h-control touch:items-center">Scope: {scopeCounts(lines)}</Link></p> : null}
+            <p className="flex flex-wrap gap-x-6">
+              {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>Scope: {scopeCounts(lines)}</Link> : null}
+              {serves ? <Link to="/objectives" className={link}>Serves: {serves.name}</Link> : null}
+            </p>
           </section>
 
           {first ? (
-            <section aria-label="Needs a decision" className="flex flex-col gap-2">
-              <h2 className="text-lg font-semibold">Needs a decision</h2>
-              <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-                <p className="font-medium">{sentence(first)}</p>
-                {first.quote ? <p className="text-sm text-muted-foreground">{first.quote.speaker}: “{first.quote.text}”</p> : null}
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: first.id, action: 'accept' })}>{decide.isPending ? 'Accepting...' : first.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
+            <section aria-label="Needs a decision" className="flex flex-col">
+              <div className="flex items-baseline gap-3 border-b border-border pb-2"><h2 className="text-xl font-semibold">Needs a decision</h2>
+                {waiting.length > 1 ? <Link to="/inbox" className={cn('ml-auto', link)}>{waiting.length - 1} more to decide</Link> : null}
+              </div>
+              <div className="flex flex-wrap items-center gap-3 border-b border-border px-3 py-3">
+                <div className="flex min-w-0 flex-1 basis-80 flex-col items-start gap-1">
+                  <p className="font-medium">{sentence(first)}</p>
+                  {first.quote ? <p className="rounded-md bg-hover px-2 text-sm text-muted-foreground">{first.quote.speaker}: “{first.quote.text}”</p> : null}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: first.id, action: 'accept' })}>
+                    {decide.isPending ? 'Accepting…' : first.kind === 'task' ? 'Accept task' : 'Accept change'}
+                  </Button>
                   <Button variant="outline" render={<Link to={`/inbox/${first.id}`} />} nativeButton={false}>Edit</Button>
                   <Button variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: first.id, action: 'decline' })}>Decline</Button>
-                  {waiting.length > 1 ? <Link to="/inbox" className="ml-auto text-primary underline touch:inline-flex touch:min-h-control touch:items-center">{waiting.length - 1} more in Inbox</Link> : null}
                 </div>
-                {decide.error ? <p role="alert" className="text-destructive">{decide.error.message}</p> : null}
+                {decide.error ? <p role="alert" className="w-full text-destructive">{decide.error.message}</p> : null}
               </div>
             </section>
           ) : null}
 
         <section aria-label="Milestones" className="flex flex-col">
-            <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Milestones</h2><span className="text-sm text-muted-foreground">{closed.length} of {milestones.length} done</span>
+            <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">Milestones</h2><span className="text-sm text-muted-foreground">{closed.length} of {milestones.length} done</span>
               <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-primary underline touch:inline-flex touch:min-h-control touch:items-center">Open timeline</Link></div>
-            {closed.length ? <Button variant="ghost" className="self-start" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>Done {closed.length}</Button> : null}
+            {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">Done {closed.length}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone!.name).join(', ')}</span></button> : null}
             {showDone ? closed.map(row) : null}
             {milestones.filter((group) => !closed.includes(group)).map(row)}
           </section>
@@ -172,18 +202,20 @@ export function HomePage() {
   
           {!guest && late.rows.length ? (
             <section aria-label="Slipping" className="flex flex-col">
-              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Slipping</h2><span className="text-sm text-muted-foreground">{late.late} overdue, {late.blocked} blocked in all milestones</span></div>
-              {late.rows.slice(0, 5).map((task) => {
+              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">Slipping</h2><span className="text-sm text-muted-foreground">{late.late} overdue, {late.blocked} blocked in all milestones</span></div>
+              {late.rows.slice(0, shown).map((task) => {
                 const days = overdueDays(task, work.statuses, today)
+                const who = work.nameOf(task)
                 return (
                   <button key={task.id} type="button" onClick={() => open(task.id)} className="flex min-h-row flex-wrap items-center gap-x-3 border-b border-border px-2 text-left hover:bg-hover">
-                    <span className="min-w-40 flex-1">{task.title}</span><span className="text-sm">{work.nameOf(task)}</span><span className="text-sm tabular-nums">{shortDate(task.due_at)}</span>
-                    {days ? <StatusBadge kind="overdue">Overdue {days} {days === 1 ? 'day' : 'days'}</StatusBadge> : null}
-                    {statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}
+                    <StatusButton status={statusOf(task, work.statuses)} />
+                    <span className="flex min-w-40 flex-1 flex-wrap items-center gap-2">{task.title}{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
+                    <span className="flex w-40 items-center gap-2 max-md:w-auto">{who ? <><Avatar name={who} /><span className="max-md:sr-only">{who}</span></> : null}</span>
+                    <span className="flex w-56 flex-wrap items-center gap-2 tabular-nums narrow-list:w-auto">{shortDate(task.due_at)}{days ? <StatusBadge kind="overdue">Overdue {days} {days === 1 ? 'day' : 'days'}</StatusBadge> : null}</span>
                   </button>
                 )
               })}
-              {late.rows.length > 5 ? <Link to={`/projects/${projectId}/work`} className="p-2 text-primary underline touch:inline-flex touch:min-h-control touch:items-center">All {late.rows.length} in Work</Link> : null}
+              {late.rows.length > shown ? <Link to={`/projects/${projectId}/work`} className={cn('p-2', link)}>{late.rows.length - shown} more in Work</Link> : null}
             </section>
           ) : null}
 

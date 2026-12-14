@@ -1,3 +1,4 @@
+import { HeaderActions } from '../shell/HeaderActions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
@@ -102,7 +103,7 @@ export function DecisionsPage() {
             <>
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-xl font-semibold">Decisions</h1>
-                {projectId ? <span className="ml-auto">{add}</span> : null}
+                {projectId ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}
               </div>
               <p className="text-sm text-muted-foreground">
                 {projectId ? headline(shown, found.data.ai_off) : 'Only from meetings and projects you can open. A decision from a private 1:1 shows only to its 2 people.'}

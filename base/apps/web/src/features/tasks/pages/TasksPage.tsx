@@ -26,6 +26,8 @@ import { useCurrentUser } from '@/features/auth/api'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { FromMeetings } from '@/features/circleai/inbox/FromMeetings'
+import { MyTasks } from '@/features/circleai/work/MyTasks'
+import { useSwitches } from '@/features/circleai/switches'
 import { useAllStatuses, useProjects } from '@/features/tasks/api/projects'
 import { useLabels } from '@/features/tasks/api/labels'
 import { showsTaskProperty } from '@orbit/api/taskProperties'
@@ -46,7 +48,7 @@ import {
   useTaskComments,
   useTaskGithubLinks,
   useTaskRelations,
-  useSubIssues,
+  useSubIssues, useUpdateTask,
 } from '@/features/tasks/api/tasks'
 import { TaskBoard } from '@/features/tasks/components/TaskBoard'
 import { TaskContextMenu } from '@/features/tasks/components/TaskContextMenu'
@@ -132,6 +134,8 @@ function WorkspaceTasksPage() {
   const currentUser = useCurrentUser()
   const queryClient = useQueryClient()
   const [showNewProject, setShowNewProject] = useState(false)
+  const switches = useSwitches(workspace.id)
+  const updateTask = useUpdateTask(workspace.id)
   const [pxPerDay, setPxPerDay] = useTimelineZoom()
   const timelineRef = useRef<TimelineHandle>(null)
 
@@ -409,7 +413,10 @@ function WorkspaceTasksPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background" data-view={taskId ? 'detail' : 'list'}>
       <TaskCommands tasks={taskId ? (activeTask ? [activeTask] : []) : visibleTasks} users={users} labels={labels} statuses={statusesQuery.data} groupContext={groupContext} currentUserId={currentUser.data?.id ?? ''} />
-      {taskId ? (
+      {!taskId && !viewId && !projectFilter && preset === 'mine' && switches.known && !switches.off.includes('my_tasks') ? (
+        <MyTasks records={records} statuses={statusesQuery.data} projects={projects} milestones={milestones} onOpen={openTask} onNew={() => openNewTask()}
+          onStatus={(record, statusId) => updateTask.mutate({ taskId: record.id, body: { status_id: statusId, expected_version: record.version } }, { onError: (error) => toast.error(error.message) })} />
+      ) : taskId ? (
         <TaskDetail key={taskId} task={activeTask} project={projects.find((project) => project.id === activeTask?.projectId)} state={state} onClose={closeTask} onOpenTask={openTask} onOpenProject={(projectId) => navigate(`/tasks?project=${projectId}`)} />
       ) : (
         <Pane className="relative">

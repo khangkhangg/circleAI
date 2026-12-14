@@ -1,3 +1,4 @@
+import { MoreIcon } from '../shell/icons'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -68,7 +69,7 @@ export function InsightsPage() {
               {row.waiting_for ? <span className="text-sm text-muted-foreground">Waiting for {row.waiting_for}</span> : action(row)}
               {row.can_hide ? (
                 <DropdownMenu>
-                  <DropdownMenuTrigger render={<Button variant="ghost" />}>More</DropdownMenuTrigger>
+                  <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="More" />}><MoreIcon /></DropdownMenuTrigger>
                   <DropdownMenuContent>
                     <DropdownMenuItem onClick={() => save.mutate({ path: 'insights/hide', body: { key: row.key, forever: true } })}>Needs none</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => save.mutate({ path: 'insights/hide', body: { key: row.key, period } })}>Hide until next quarter</DropdownMenuItem>
@@ -89,7 +90,7 @@ export function InsightsPage() {
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-4">
         <div className="flex flex-wrap items-center gap-4">
           <h1 className="text-xl font-semibold">{[data.problems.length ? count(data.problems.length, 'problem') : '', data.improvements.length ? count(data.improvements.length, 'improvement') : '', data.due.length ? `${data.due.length} due soon` : ''].filter(Boolean).join(', ') || periodName(period)}</h1>
-          <Choose label="Period" value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+          <Choose className="ml-auto" label="Period" value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
         </div>
         {total ? null : <EmptyState title="Nothing needs you today" sentence="No project is at risk and no key result is behind." />}
         {section('Problems', data.problems)}

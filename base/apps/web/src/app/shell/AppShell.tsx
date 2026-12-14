@@ -157,7 +157,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
               label={project.name}
               links={links}
               current={current}
-              action={current === 'Work' ? <Button onClick={() => { const next = new URLSearchParams(search); next.set('new', 'task'); navigate({ search: next.toString() }) }}><PlusIcon />New task</Button> : null}
+              action={current === 'Work' ? <Button onClick={() => { const next = new URLSearchParams(search); next.set('new', 'task'); navigate({ search: next.toString() }) }}><PlusIcon />New task</Button> : <span id="page-actions" className="flex gap-2" />}
             /></div>
           ) : null}
           </>

@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { ClipIcon } from '../shell/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { uploadTaskAttachments } from '@orbit/api/generated/sdk.gen'
@@ -12,7 +13,7 @@ import { shrinkUpload } from '@/lib/shrinkUpload'
 import { reason } from './work'
 
 /** The files of a task, with "Add a file". */
-export function Files({ workspaceId, taskId, readOnly }: { workspaceId: string; taskId: string; readOnly?: boolean }) {
+export function Files({ workspaceId, taskId, readOnly, children }: { workspaceId: string; taskId: string; readOnly?: boolean; /** shown beside the attach button */ children?: ReactNode }) {
   const input = useRef<HTMLInputElement>(null)
   const client = useQueryClient()
   const found = useTaskAttachments(workspaceId, taskId)
@@ -24,15 +25,18 @@ export function Files({ workspaceId, taskId, readOnly }: { workspaceId: string; 
     onError: (error) => toast.error(`Not saved. ${reason(error)}`),
   })
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex w-full flex-col gap-2">
       {found.isError ? <p role="alert" className="flex items-center gap-2 text-sm text-destructive">The files did not load.<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button></p> : null}
       <Attachments attachments={files.map(attachmentView)} onRemove={readOnly ? undefined : (id) => remove.mutate(id, { onError: (error) => toast.error(`Not removed. ${reason(error)}`) })} />
-      {readOnly ? null : (
-        <>
-          <input ref={input} type="file" aria-label="File to add" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) upload.mutate(file); event.target.value = '' }} />
-          <Button variant="outline" disabled={upload.isPending} onClick={() => input.current?.click()}>{upload.isPending ? 'Adding...' : 'Add a file'}</Button>
-        </>
-      )}
+      <div className="flex items-center justify-end gap-2">
+        {readOnly ? null : (
+          <>
+            <input ref={input} type="file" aria-label="File to add" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) upload.mutate(file); event.target.value = '' }} />
+            <Button type="button" variant="ghost" size="icon" aria-label="Add a file" title="Add a file" disabled={upload.isPending} onClick={() => input.current?.click()}><ClipIcon /></Button>
+          </>
+        )}
+        {children}
+      </div>
     </div>
   )
 }

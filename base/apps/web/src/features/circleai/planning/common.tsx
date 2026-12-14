@@ -22,7 +22,7 @@ export function PageHeader({ page, insights, action }: { page: 'projects' | 'obj
     <header className="flex min-h-header flex-wrap items-center gap-4 border-b border-border px-6">
       <nav aria-label="Workspace pages" className="flex gap-4">
         {pages.map(([id, label]) => (
-          <Link key={id} to={`/${id}`} aria-current={id === page ? 'page' : undefined} className={cn('flex min-h-control items-center text-sm', id === page ? 'font-semibold' : 'text-muted-foreground')}>{label}</Link>
+          <Link key={id} to={`/${id}`} aria-current={id === page ? 'page' : undefined} className={cn('flex min-h-control items-center text-base', id === page ? 'font-semibold' : 'text-muted-foreground')}>{label}</Link>
         ))}
       </nav>
       <span className="ml-auto flex gap-2">{action}</span>

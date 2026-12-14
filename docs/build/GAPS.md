@@ -635,3 +635,14 @@ Tested with unit tests and a fake model only. Nothing was viewed in a browser. R
 - Work timeline has no Select button, because selecting works only in the list.
 - Tasks-timeline-months is not built, because it disagrees with Work-timeline.
 - Projects timeline hides the value and ROI footer, which its board does not have.
+
+## Builder notes, the other screens against the canvas
+
+- Matched to their boards in screenshots with made-up server answers: My tasks, the feature page, the task page at 1440, 1024 and 768, Work list, Work board and Home at 3 widths. The pictures are in `shots-pi/canvas/after/`. Nothing was checked on the Pi.
+- Changed but not screenshotted: Objectives and Insights (quarter picker right, `...` menus), Notes (chevron on `New note`), Context and Decisions (add button in the tab row) and the larger Projects tabs.
+- Not changed: Inbox, Memory, Ask, Privacy, Templates, Create project, Scope and Note-speakers.
+- My tasks has a new switch in Settings, Features, called `Short My tasks`. Off shows the old page with filters, display, search and views. Restart the service, or it refuses the switch.
+- Left out of the boards: `...` on Home, the `New` tag on My tasks, the AI link suggestion on the feature page, the PRD editor's name, `Propose tasks` in the Breakdown heading and the proposed date beside the milestone.
+- The board shows the columns under the project's own status names. A project without a `Blocked` status has no Blocked column.
+- 5 tests in `TasksPage.test.tsx` fail with and without this change.
+- Invented: `Short My tasks` and its description, `No open tasks are yours.`, `Clear date` and `From the PRD`.

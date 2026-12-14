@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from '../shell/icons'
 import { useState } from 'react'
 import { useCreatePage, usePageTree } from '@/features/docs/api/pages'
 import { useTeamspaces } from '@/features/docs/api/teamspaces'
@@ -41,7 +42,7 @@ export function NotesPage() {
   const writeDoc = () => projectId && !space ? sayNoDocSpace(projectId, navigate) : createPage.mutate({ teamspace_id: space?.id }, { onSuccess: (page) => navigate(`/docs/${page.id}`), onError: (error) => toast.error(error.message) })
   const add = workspace.role === 'guest' ? undefined : (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button>New note</Button>} />
+      <DropdownMenuTrigger render={<Button>New note<ChevronDownIcon /></Button>} />
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => record.open()}>Record a meeting</DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate(`/notes/upload${projectId ? `?project=${projectId}` : ''}`)}>Upload a recording</DropdownMenuItem>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ProgressBar, StatusBadge } from '../components/labels'
@@ -24,7 +25,7 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
   const latest = scope.map((line) => ({ line, change: lastMove(line) })).filter((item) => item.change).sort((a, b) => b.change!.at.localeCompare(a.change!.at))[0]
   return (
     <section id="scope" aria-label="Scope" className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-3"><h2 className="text-lg font-semibold">Scope</h2><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span></div>
+      <div className="flex items-baseline gap-3"><h2 className="text-xl font-semibold">Scope</h2><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span><Link to="scope" relative="path" className="ml-auto text-primary underline">Scope and changes</Link></div>
       {latest ? <p className="text-sm text-muted-foreground">Last change {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? 'moved into scope' : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</p> : null}
       {scope.length ? null : <p className="text-muted-foreground">No scope lines yet</p>}
       {[1, 0].map((into) => {

@@ -115,7 +115,7 @@ export function MilestoneRow({ name, due, done, total, badge, selected, classNam
     <div className={cn(rowState(selected), 'grid-cols-(--milestone-columns) gap-2 px-2', className)}>
       <span className="min-w-0 max-md:col-span-full"><span className="block truncate font-medium narrow-list:whitespace-normal">{name}</span>{children}</span>
       <span className="whitespace-nowrap tabular-nums">{due}</span>
-      <ProgressBar done={done} total={total} className="w-20 narrow-list:hidden" />
+      <ProgressBar done={done} total={total} className="w-20" />
       <span>{badge ? <StatusBadge kind={badge} /> : null}</span>
     </div>
   )

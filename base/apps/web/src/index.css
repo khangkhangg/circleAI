@@ -711,10 +711,10 @@ html .bn-mobile-formatting-toolbar {
   --question-columns: 96px minmax(0, 1fr) 96px 140px;
   --page-columns: minmax(0,1fr) 288px;
   --task-columns: 48px minmax(0, 1fr) 160px 140px;
-  --work-columns: 48px minmax(0, 1fr) 160px 200px 180px;
+  --work-columns: 48px minmax(0, 1fr) 140px 228px 180px;
   --item-columns: minmax(0, 1fr) 160px 140px;
   --note-columns: 140px minmax(0,1fr) 200px 100px 180px;
-  --group-columns: minmax(0, 1fr) 176px 164px 40px;
+  --group-columns: minmax(0, 1fr) 228px 140px 40px;
   --milestone-columns: minmax(0, 1fr) 90px 170px 100px;
   --timeline-columns: minmax(0, 480px) minmax(384px, 1fr); --scope-columns: minmax(0, 1fr) 180px 72px 320px;
 }
@@ -729,7 +729,7 @@ html .bn-mobile-formatting-toolbar {
 /* Work-list-1024 and -panel: in a narrow list the name keeps the room, the owner is an avatar and progress is its count */
 .work-list { container: work / inline-size; }
 @container work (width < 56rem) {
-  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 140px; --milestone-columns: minmax(0, 1fr) 96px 64px 96px; --scope-columns: minmax(0, 1fr) 140px 72px; }
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 96px; --scope-columns: minmax(0, 1fr) 140px 72px; }
 }
 @custom-variant narrow-list (@container work (width < 56rem));
 

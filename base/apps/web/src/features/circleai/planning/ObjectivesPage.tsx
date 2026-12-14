@@ -1,3 +1,4 @@
+import { MoreIcon } from '../shell/icons'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -37,7 +38,7 @@ const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? `Type
 function More({ name, items }: { name: string; items: [string, () => void][] }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={`More for ${name}`} />}>More</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`More for ${name}`} />}><MoreIcon /></DropdownMenuTrigger>
       <DropdownMenuContent>{items.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}</DropdownMenuContent>
     </DropdownMenu>
   )
@@ -97,7 +98,7 @@ export function ObjectivesPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Choose label="View" value={view} onChange={setView} options={[['all', `All key results ${results.length}`], ['risk', `At risk ${results.filter((result) => result.state === 'at_risk').length}`]]} />
             <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />Mine</label>
-            <Choose label="Period" value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+            <Choose className="ml-auto" label="Period" value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
           </div>
               {adding ? (
                 <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={(event) => {

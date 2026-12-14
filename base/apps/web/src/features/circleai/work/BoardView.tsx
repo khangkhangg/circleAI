@@ -2,11 +2,14 @@ import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { Button } from '@/components/ui/button'
 import { BoardItem, type CardData } from '../components/work'
-import { PlusIcon } from '../shell/icons'
+import { BlockedIcon, PlusIcon } from '../shell/icons'
+import { statusIcon } from '../shell/statusIcon'
 import { StatusMenu } from './useWork'
 
+const rank = (status: TaskStatusDef) => (status.name === 'Blocked' ? 3.5 : ['backlog', 'unstarted', 'started', 'completed'].indexOf(status.category) + 1 || 6)
+
 /** Work-board-1440: one column for each status. A card moves by drag, or by its status button (D58). */
-export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen, onAdd, adding }: {
+export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen, onAdd, adding, older, onOlder }: {
   statuses: TaskStatusDef[]
   tasks: TaskRecord[]
   card: (task: TaskRecord) => CardData
@@ -15,22 +18,25 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
   onOpen: (task: TaskRecord) => void
   onAdd?: (statusId: string) => void
   adding: (statusId: string) => React.ReactNode
+  /** done tasks the list setting leaves out */
+  older?: number; onOlder?: () => void
 }) {
   return (
     <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-4">
-      {statuses.map((status) => {
+      {[...statuses].sort((a, b) => rank(a) - rank(b) || a.position - b.position).map((status) => {
         const column = tasks.filter((task) => task.status_id === status.id)
-        if (!column.length && !emptyColumns) return null
+        // an unused Backlog or Cancelled column is noise, whatever the empty setting says
+        if (!column.length && (!emptyColumns || ['backlog', 'cancelled', 'duplicate'].includes(status.category))) return null
         return (
-          <section key={status.id} aria-label={`${status.name}, ${column.length} ${column.length === 1 ? 'task' : 'tasks'}`} className="flex w-68 shrink-0 snap-start flex-col gap-2"
+          <section key={status.id} aria-label={`${status.name}, ${column.length} ${column.length === 1 ? 'task' : 'tasks'}`} className="flex min-w-60 flex-1 shrink-0 snap-start flex-col gap-2 rounded-lg bg-sunken p-2"
             onDragOver={(event) => onMove && event.preventDefault()}
             onDrop={(event) => {
               const task = tasks.find((item) => item.id === event.dataTransfer.getData('text/task'))
               if (task && task.status_id !== status.id) onMove?.(task, status.id)
             }}>
-            <header className="flex items-center gap-2">
-              <h2 className="font-semibold">{status.name}</h2><span className="text-sm text-muted-foreground">{column.length}</span>
-              {onAdd ? <Button variant="ghost" size="icon" className="ml-auto" aria-label={`New task in ${status.name}`} onClick={() => onAdd(status.id)}><PlusIcon /></Button> : null}
+            <header className="flex min-h-control items-center gap-2 px-1 text-sm text-muted-foreground">
+              {status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category)}<h2 className="text-sm font-medium">{status.name}</h2><span className="ml-auto tabular-nums">{column.length + (status.category === 'completed' ? older ?? 0 : 0)}</span>
+              {onAdd ? <Button variant="ghost" size="icon" aria-label={`New task in ${status.name}`} onClick={() => onAdd(status.id)}><PlusIcon /></Button> : null}
             </header>
             <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
               {adding(status.id)}
@@ -39,6 +45,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
                   <BoardItem card={card(task)} onOpen={() => onOpen(task)} statusSlot={onMove ? <StatusMenu task={task} statuses={statuses} onPick={(id) => onMove(task, id)} /> : undefined} />
                 </div>
               ))}
+              {status.category === 'completed' && older && onOlder ? <Button variant="ghost" className="self-start text-muted-foreground" onClick={onOlder}>{older} older</Button> : null}
             </div>
           </section>
         )

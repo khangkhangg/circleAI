@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { focusRing } from '../shell/Sidebar'
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DocIcon, DoneIcon, MoreIcon, PlusIcon, UndoIcon } from '../shell/icons'
+import { CalendarIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DocIcon, DoneIcon, MoreIcon, PlusIcon, UndoIcon } from '../shell/icons'
 import { AiBadge, Avatar, MenuButton, ProgressBar, StatusBadge, type BadgeKind } from './labels'
 import { rowState, StatusButton, type TaskStatus } from './lists'
 
@@ -56,8 +56,8 @@ export function SubtaskRow({ title, done, owner: who, onToggle, actions, classNa
 
 export function AddSubtask({ onAdd }: { onAdd?: (title: string) => void }) {
   return (
-    <form className="flex items-center gap-3 px-3 py-1" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd?.(field.value.trim()); field.value = '' }}>
-      <PlusIcon /><Input name="title" aria-label="Add sub-task" placeholder="Add sub-task" />
+    <form className="flex items-center gap-3 border-b border-border px-3 py-1" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd?.(field.value.trim()); field.value = '' }}>
+      <PlusIcon /><Input className="border-0 bg-transparent" name="title" aria-label="Add sub-task" placeholder="Add sub-task" />
     </form>
   )
 }
@@ -68,7 +68,7 @@ export interface LinkedTask { id: string; title: string; status: TaskStatus; own
 export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; onRemove?: (task: LinkedTask) => void; onAdd?: (side: 'blocked_by' | 'blocks') => void }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-lg font-semibold">Linked tasks</h3>
+      <h3 className="text-xl font-semibold">Linked tasks</h3>
       {([['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks]] as const).map(([label, side, tasks]) => (
         <div key={side}>
           <h4 className="text-sm text-muted-foreground">{label}</h4>
@@ -147,18 +147,24 @@ export function ConditionChip({ field, value, onRemove, valueClass }: { field: s
   )
 }
 
-export interface CardData { title: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number }
+export interface CardData { title: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number; waiting?: string }
 
 /** C52: status and avatar, then the title, then the feature and date. */
 export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass, statusSlot }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string; statusSlot?: ReactNode }) {
   return (
     <div onClick={onOpen} className={cn('flex w-full flex-col gap-1 rounded-lg border p-2 text-left', selected ? 'border-primary bg-selected' : 'border-border bg-surface', onOpen && 'cursor-pointer hover:bg-hover', className)}>
-      <div className="flex items-center gap-1">
-        {statusSlot ?? <StatusButton status={card.status} onClick={onStatus} />}{card.ai ? <AiBadge /> : null}
-        <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">{card.priority}{card.owner ? <Avatar name={card.owner} /> : null}</span>
+      <div className="flex items-start gap-1">
+        {statusSlot ?? <StatusButton status={card.status} onClick={onStatus} />}
+        <button type="button" className={cn('min-w-0 flex-1 rounded-sm py-1 text-left', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}>{card.title}</button>
+        <span className="flex min-h-control items-center gap-1 text-xs text-muted-foreground">{card.priority}{card.owner ? <Avatar name={card.owner} /> : null}</span>
       </div>
-      <button type="button" className={cn('rounded-sm text-left', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}>{card.title}</button>
-      <div className="flex justify-between gap-2 text-sm text-muted-foreground"><span className="truncate">{card.feature}</span><span className="whitespace-nowrap">{card.due}{card.subtasks ? `  ${card.subtasks}` : ''}</span></div>
+      {card.waiting ? <p className="text-sm text-muted-foreground">{card.waiting}</p> : null}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+        {card.feature ? <span className="max-w-full truncate">{card.feature}</span> : null}
+        {card.due ? <span className="inline-flex items-center gap-1 whitespace-nowrap"><CalendarIcon className="size-3" />{card.due}</span> : null}
+        {card.subtasks ? <span className="whitespace-nowrap">{card.subtasks}</span> : null}
+        {card.ai ? <AiBadge /> : null}
+      </div>
       {card.overdue ? <span><StatusBadge kind="overdue">{card.overdue}</StatusBadge></span> : null}
       {card.waitsOn || card.blocks ? <span className="flex gap-2">{card.waitsOn ? <AiBadge>Waits on {card.waitsOn}</AiBadge> : null}{card.blocks ? <AiBadge>Blocks {card.blocks}</AiBadge> : null}</span> : null}
     </div>

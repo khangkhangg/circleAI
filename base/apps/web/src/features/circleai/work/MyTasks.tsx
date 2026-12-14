@@ -1,0 +1,61 @@
+import { useState } from 'react'
+import type { TaskRecord } from '@orbit/api/generated/types.gen'
+import type { TaskStatusDef } from '@/features/tasks/api/models'
+import { Button } from '@/components/ui/button'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { StatusBadge } from '../components/labels'
+import { FromMeetings } from '../inbox/FromMeetings'
+import { useInbox } from '../inbox/api'
+import { fromMeetings } from '../inbox/words'
+import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from '../shell/icons'
+import { focusRing } from '../shell/Sidebar'
+import { StatusMenu } from './useWork'
+import { statusOf } from './work'
+
+const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) })
+
+/** Tasks-mytasks-default-1440: meeting work first, then my open tasks by project. */
+export function MyTasks({ records, statuses, projects, milestones, onOpen, onStatus, onNew }: { records: readonly TaskRecord[]; statuses: TaskStatusDef[]; projects: readonly { id: string; name: string }[]; milestones: readonly { id: string; name: string }[]; onOpen: (taskId: string) => void; onStatus: (task: TaskRecord, statusId: string) => void; onNew: () => void }) {
+  const { workspace } = useWorkspace()
+  const inbox = useInbox(workspace.id, true).data
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
+  const open = records.filter((task) => !['completed', 'cancelled', 'duplicate'].includes(statuses.find((status) => status.id === task.status_id)?.category ?? ''))
+  const met = new Set(fromMeetings(inbox?.applied ?? [], new Date().toLocaleDateString('en-CA')).map((entry) => entry.task_id))
+  const groups = projects.map((project) => ({ project, all: open.filter((task) => task.project_id === project.id) })).map((group) => ({ ...group, rows: group.all.filter((task) => !met.has(task.id)).sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9')) })).filter((group) => group.rows.length)
+  const toggle = (id: string) => setClosed((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col text-base">
+      <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
+        <h1 className="text-xl font-semibold">My tasks</h1>
+        <span className="text-sm text-muted-foreground">{open.length} open</span>
+        <Button className="ml-auto" onClick={onNew}><PlusIcon />New task</Button>
+      </header>
+      <div className="work-list flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 py-4">
+        <FromMeetings />
+        {groups.length ? <div>
+          {groups.map(({ project, all, rows }) => (
+            <section key={project.id} aria-label={project.name}>
+              <button type="button" aria-expanded={!closed.has(project.id)} onClick={() => toggle(project.id)} className={`flex min-h-row w-full items-center gap-2 border-b border-border px-3 text-left ${focusRing}`}>
+                {closed.has(project.id) ? <ChevronRightIcon /> : <ChevronDownIcon />}<span className="font-semibold">{project.name}</span><span className="text-sm text-muted-foreground">{rows.length < all.length ? `${rows.length} more` : rows.length}</span>
+              </button>
+              {closed.has(project.id) ? null : rows.map((task) => {
+                const state = statusOf(task, statuses)
+                return (
+                  <div key={task.id} onClick={() => onOpen(task.id)} className={`flex min-h-row cursor-pointer items-center gap-3 border-b border-border px-2 hover:bg-hover`}>
+                    <StatusMenu task={task} statuses={statuses.filter((status) => status.projectId === task.project_id)} onPick={(statusId) => onStatus(task, statusId)} />
+                    <span className="flex min-w-0 flex-1 items-center gap-2 pl-3">
+                      <button type="button" className={`truncate rounded-sm text-left max-md:whitespace-normal ${focusRing}`}>{task.title}</button>
+                      {state === 'blocked' ? <StatusBadge kind="blocked" /> : null}
+                    </span>
+                    <span className="w-36 shrink-0 tabular-nums">{task.due_at ? day(task.due_at) : ''}</span>
+                    <span className="w-56 shrink-0 truncate text-muted-foreground narrow-list:hidden">{milestones.find((milestone) => milestone.id === task.milestone_id)?.name}</span>
+                  </div>
+                )
+              })}
+            </section>
+          ))}
+        </div> : open.length ? null : <p className="text-muted-foreground">No open tasks are yours.</p>}
+      </div>
+    </div>
+  )
+}

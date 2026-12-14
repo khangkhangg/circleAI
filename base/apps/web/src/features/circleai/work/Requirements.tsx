@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { cn } from 'cn'
+import { DoneIcon, TodoIcon } from '../shell/icons'
 import { Link, useNavigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -59,11 +61,17 @@ export function Requirements({ feature, tasks, work, readOnly, onEdit }: { featu
         {feature.description.split('\n').map((text, at) => {
           const line = lines.find((item) => item.at === at)
           const made = line ? tasksOf(line.text) : []
+          const heading = /^#+\s/.test(text)
           return (
-            <p key={at} className="flex min-h-6 items-start justify-between gap-2 whitespace-pre-wrap">
-              {/^#+\s/.test(text) ? <h3 className="font-semibold">{text.replace(/^#+\s+/, '')}</h3> : <span>{text}</span>}
-              {made.length ? <Button variant="ghost" onClick={() => navigate(`/work/${feature.project_id}/${made[0]!.id}`)}>{made.length} {made.length === 1 ? 'task' : 'tasks'}, {made.every((task) => statusOf(task, work.statuses) === 'done') ? 'done' : 'to do'}</Button> : null}
-            </p>
+            <div key={at} className={cn('flex min-h-6 items-start gap-2 whitespace-pre-wrap', heading && 'pt-3')}>
+              {heading ? <h3 className="font-semibold">{text.replace(/^#+\s+/, '')}</h3> : (
+                <>
+                  {line ? <span className="w-5 shrink-0 tabular-nums">{lines.indexOf(line) + 1}.</span> : null}
+                  <span className="min-w-0 flex-1">{line?.text ?? text}</span>
+                </>
+              )}
+              {made.length ? <button type="button" className="inline-flex shrink-0 items-center gap-1 rounded-md bg-hover px-2 text-xs text-muted-foreground" onClick={() => navigate(`/work/${feature.project_id}/${made[0]!.id}`)}>{made.every((task) => statusOf(task, work.statuses) === 'done') ? <DoneIcon className="size-3" /> : <TodoIcon className="size-3" />}{made.length} {made.length === 1 ? 'task' : 'tasks'}, {made.every((task) => statusOf(task, work.statuses) === 'done') ? 'done' : 'to do'}</button> : null}
+            </div>
           )
         })}
       </div>
@@ -94,9 +102,9 @@ export function Meetings({ facts }: { facts?: FeatureFacts }) {
     <section className="flex flex-col gap-2">
       <h2 className="text-xl font-semibold">From meetings <span className="text-sm font-normal text-muted-foreground">{facts.meetings.length}</span></h2>
       {facts.meetings.map(({ note, quotes }) => (
-        <div key={note.id} className="flex min-h-row flex-wrap items-center justify-between gap-2 border-b border-border">
-          <Link className="rounded-sm text-primary underline" to={`/notes/${note.id}`}>{note.title}, {shortDate(note.date)}</Link>
-          <span className="text-sm text-muted-foreground">{quotes.length} {quotes.length === 1 ? 'task' : 'tasks'} · {quotes.map((quote) => `${quote.speaker}, ${clock(quote.at)}`).join(' · ')}</span>
+        <div key={note.id} className="flex flex-col gap-2 border-b border-border px-2 py-3">
+          <Link className="rounded-sm font-medium hover:underline" to={`/notes/${note.id}`}>{note.title}, {shortDate(note.date)}</Link>
+          <span className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">{quotes.length} {quotes.length === 1 ? 'task' : 'tasks'}<span className="rounded-md bg-hover px-2 text-xs">{quotes.map((quote) => `${quote.speaker}, ${clock(quote.at)}`).join(' · ')}</span></span>
         </div>
       ))}
     </section>

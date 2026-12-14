@@ -12,6 +12,12 @@ function useValue(projectId: string) {
   return { period, data, row: data?.projects.find((project) => project.id === projectId) }
 }
 
+/** The first objective the project serves, for the headline of Home. */
+export function useServes(projectId: string) {
+  const { data, row } = useValue(projectId)
+  return data?.objectives?.find((objective) => objective.id === row?.serves[0]?.id)
+}
+
 const amountsHidden = () => localStorage.getItem('circleai.hide-amounts') === '1'
 
 /** Home-value-panel-1440: what the project serves and, for those who may see money, what it is worth. */
@@ -20,12 +26,15 @@ export function ValueSection({ projectId, onDetails }: { projectId: string; onDe
   if (!data || !row) return null
   const first = data.objectives.find((objective) => objective.id === row.serves[0]?.id)
   const money = row.money && !amountsHidden()
+  const line = (label: string, text: string) => <div className="flex min-h-row items-center gap-3 border-b border-border px-3"><dt className="w-30 shrink-0 text-muted-foreground">{label}</dt><dd className="min-w-0 tabular-nums">{text}</dd></div>
   return (
-    <section aria-label="Objectives and value" className="flex flex-col gap-1">
-      <div className="flex items-baseline gap-3"><h2 className="text-lg font-semibold">Objectives and value</h2><Button variant="ghost" className="ml-auto" onClick={onDetails}>Details</Button></div>
-      <p className="text-sm">{first ? `Serves ${first.name}, ${first.on_track} of ${count(first.results, 'key result')} on track${row.serves.length > 1 ? ` +${row.serves.length - 1} more` : ''}` : row.hidden_objective ? 'Serves an objective not shown to you' : 'Serves no objective'}</p>
-      {money ? <p className="text-sm tabular-nums">{[row.value === null ? null : `Value ${amount(row.value, 'money')}`, row.cost === null ? null : `Cost ${amount(row.cost, 'money')}`, row.roi === null ? null : `Return ${row.roi}% (planned)`, `Rank ${row.rank} of ${data.projects.length}`].filter(Boolean).join(' · ')}</p> : null}
-      {row.money && row.why ? <p className="text-sm text-muted-foreground">Why {row.why}</p> : null}
+    <section aria-label="Objectives and value" className="flex flex-col">
+      <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">Objectives and value</h2><Button variant="ghost" className="ml-auto" onClick={onDetails}>Details</Button></div>
+      <dl className="border-t border-border">
+        {line('Serves', first ? `${first.name}, ${first.on_track} of ${count(first.results, 'key result')} on track${row.serves.length > 1 ? ` +${row.serves.length - 1} more` : ''}` : row.hidden_objective ? 'An objective not shown to you' : 'No objective')}
+        {money ? line('Value', [row.value === null ? null : amount(row.value, 'money'), row.cost === null ? null : `Cost ${amount(row.cost, 'money')}`, row.roi === null ? null : `Return ${row.roi}% (planned)`, `Rank ${row.rank} of ${data.projects.length}`].filter(Boolean).join(' · ')) : null}
+        {row.money && row.why ? line('Why', row.why) : null}
+      </dl>
     </section>
   )
 }

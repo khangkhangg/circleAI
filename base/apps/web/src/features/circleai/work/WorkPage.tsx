@@ -28,7 +28,7 @@ import { DUE, inView, matchesFilter, PRIORITY, SOURCE, VIEWS, type View } from '
 import { useBulkTasks } from '@/features/tasks/api/tasks'
 import { useCurrentUser } from '@/features/auth/api'
 import { SelectionBar } from '../components/work'
-import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, type Completed } from './work'
+import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, waitingFor, type Completed } from './work'
 
 const WORK_GRID = 'grid-cols-(--work-columns)'
 const COMPLETED: [Completed, string][] = [['all', 'All'], ['week', 'Past week'], ['month', 'Past month'], ['none', 'None']]
@@ -136,10 +136,10 @@ export function WorkPage() {
     }
     if (view === 'board') {
       return (
-        <BoardView statuses={work.statuses} tasks={leaves} emptyColumns={emptyGroups} onOpen={openTask}
+        <BoardView statuses={work.statuses} tasks={leaves} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
           card={(task) => {
             const feature = work.all.find((item) => item.id === task.parent_task_id)?.title ?? work.milestones.find((item) => item.id === task.milestone_id)?.name
-            return { ...linkChips(links, task.id), title: task.title, ai: work.aiIds.has(task.id), ...conditions(task), owner: shows('Owner') ? work.nameOf(task) : undefined, feature, due: shows('Due') ? shortDate(task.due_at) : undefined }
+            return { ...linkChips(links, task.id), title: task.title, ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows('Owner') ? work.nameOf(task) : undefined, feature, due: shows('Due') ? shortDate(task.due_at) : undefined }
           }}
           onMove={guest ? undefined : (task, id) => void work.patch(task, { status_id: id })}
           onAdd={guest ? undefined : (id) => setAdding(`status ${id}`)}
@@ -151,13 +151,15 @@ export function WorkPage() {
     if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
     return (
       <div role="table" aria-label="Work">
-        <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', 'Name', 'Owner', 'Due', 'Progress']} />
+        <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', 'Name', <span key="owner" className="narrow-list:sr-only">Owner</span>, 'Due', 'Progress']} />
         {groups.map((group) => {
           const features = group.features.filter((feature) => !filtered || feature.children.some(listed))
           const alone = group.tasks.filter(listed)
           const empty = !features.length && !alone.length
           if (filtered && (empty || (filter.milestone && group.milestone?.id !== filter.milestone))) return null
-          if (empty && !emptyGroups) return null
+          // a finished milestone is folded away until the Completed setting asks for done work
+          const finished = group.total > 0 && group.done === group.total && !alone.length && !features.some((feature) => feature.children.some(listed))
+          if ((empty && !emptyGroups) || finished) return null
           const id = group.milestone?.id ?? 'none'
           const groupOpen = filtered || open(id, group === current)
           const parts = [group.features.length ? count(group.features.length, 'feature') : '', group.tasks.length ? count(group.tasks.length, 'task') : '', group.blocked ? `${group.blocked} blocked` : ''].filter(Boolean).join(', ')
@@ -218,7 +220,6 @@ export function WorkPage() {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn((guest || view !== 'list') && 'hidden')}><CheckIcon />Select</Button>
         <Popover open={display} onOpenChange={setDisplay}>
             <PopoverTrigger render={<Button variant="outline"><SettingsIcon />Display</Button>} />
             <PopoverContent align="start" className="w-auto p-0">
@@ -230,6 +231,7 @@ export function WorkPage() {
               onProperty={(name) => setHidden((old) => (old.includes(name) ? old.filter((item) => item !== name) : [...old, name]))} />
             </PopoverContent>
           </Popover>
+        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn((guest || view !== 'list') && 'hidden')}><CheckIcon />Select</Button>
           {view === 'timeline' ? <ZoomBar className="ml-auto" zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Week', month: 'Month', quarter: 'Quarter' }} /> : null}
       </div>
       {filtered ? (

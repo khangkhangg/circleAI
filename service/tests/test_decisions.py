@@ -109,3 +109,4 @@ class Decisions(unittest.TestCase):
         with self.assertRaises(Refused):
             switches.require(self.db, "w1", "context")
         switches.require(self.db, "w1", "decisions")
+        self.assertEqual(switches.switch(self.db, MAYA, {"feature": "my_tasks", "on": False}), {"off": ["context", "my_tasks"]})
