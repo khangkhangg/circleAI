@@ -11,5 +11,5 @@ export function ProcessingBar() {
   const me = useCurrentUser().data?.id
   const note = useNotes(workspace.id).data?.notes.find((item) => item.created_by === me && (item.state === 'queued' || item.state === 'running'))
   if (!note) return null
-  return <RecordingBar state="processing" eta={note.title} onOpen={() => navigate(`/notes/${note.id}`)} />
+  return <RecordingBar state="processing" eta={note.minutes_left ? `About ${note.minutes_left} ${note.minutes_left === 1 ? 'minute' : 'minutes'} left` : note.title} onOpen={() => navigate(`/notes/${note.id}`)} />
 }

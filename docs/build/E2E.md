@@ -1,25 +1,44 @@
 # End-to-end tests with Playwright
 
-Commit `9ca4128` fixes all 4 earlier failures. The new screens work in the journeys, and 3 app problems remain.
+On commit `a60c304`, all 34 journeys pass, including rows 46, 47, 48, 50 and 51 of `UI-TEST.md`. The problems left are a PRD edit that can be lost, a `404` and the request rate limit.
 
 The run was on 14 Dec 2026 against the live app at `http://localhost:5275`, which is the Raspberry Pi. No speech or language model is set, so meetings get a sample transcript and sample proposals. These runs show nothing about transcription or proposal quality.
 
-## Earlier problems, checked again
+## Problems
 
-| Problem | Now |
-| --- | --- |
-| No way to add another key result | Fixed |
-| Quote buttons on a note did nothing | Fixed, a click requests the audio |
-| Content security policy refused fonts and styles | Fixed, no policy errors in the console, drop-downs included |
-| Home 8 px too wide at 1024 and 390 | Fixed |
-| 2 `h1` headings on Templates and Privacy | Fixed, but both pages have no `main` area |
-| No `main` area on note pages | Fixed |
-| `404` for `view-preferences/preset%3Amine` on `/tasks?view=mine` | Still there |
-| `429 Too Many Requests` during fast page loads | Still there |
+### 1. A second PRD edit can be lost
 
-## Journeys that passed
+If you edit a PRD again before the first save finishes, the app answers `409 (Conflict)`. After a reload, the second edit is gone. The code shows an error message for this, but the test did not check that it appears.
 
-29 of 31 journeys passed. The other 2 are in failure 2.
+The row 47 journey passes when it waits for each save. On the Pi a save can take several seconds, so a fast typist can meet this.
+
+### 2. `/tasks?view=mine` logs a `404`
+
+The request for `view-preferences/preset%3Amine` still answers `404`.
+
+### 3. The rate limit can still be reached
+
+The tests now wait at least 10 seconds between page loads. The journeys had no `429`, but the button test still got `429 Too Many Requests` around Insights, after it reloaded pages following clicks. The Neo tester uses the same account, so they may have seen errors during that 23 minute test.
+
+## Fixed since the last run
+
+- The note page fits at 1024, and all 25 pages have no sideways scroll at 1440, 1024 or 390.
+- Switched-off Decisions and Context pages log no `403`.
+- A rate limit now answers `429` on `/ai/` addresses, not `502`.
+
+## Rows from UI-TEST.md
+
+| Row | Result | What was checked |
+| --- | --- | --- |
+| 46 | Pass | The link picker opens again after `Escape` and after picking a task |
+| 47 | Pass | The saved PRD can be clicked, changed and reloaded, see problem 1 |
+| 48 | Pass | The empty box has a hint, and `## Goal` shows as a heading |
+| 50 | Pass | 5 Meridian milestones have the same state on Home and in the panel |
+| 51 | Pass | Activity names the linked task by the picker's number or its title |
+
+Row 50 only reads the Meridian project. No `Verify test` data was changed by any journey.
+
+## Journeys
 
 | Journey | What was checked |
 | --- | --- |
@@ -30,41 +49,20 @@ The run was on 14 Dec 2026 against the live app at `http://localhost:5275`, whic
 | Home and scope | A scope line is added, moved out and opened on the scope page |
 | Objectives and portfolio | A new objective gets a preset and 1 more key result |
 | Templates and privacy | A preset opens, and the audit log shows |
-| Context | An entry is added, edited and restored |
-| Decisions | A decision and follow-up task are added, and both lists show them |
+| Note quotes, content policy | A quote requests the audio, and the console has no policy errors |
+| Context and decisions | Entries, a decision and its follow-up task save |
 | Task links and roadmap | 2 links save, a loop is refused, and the roadmap shows what waits |
-| Project share | The signed-out guest page shows the picked task, and fails to open after `Turn off link` |
+| Project share | The signed-out guest page shows the picked task, and closes after `Turn off link` |
 | Invite dialog | The 20 address limit works, and nothing was sent |
-| AI, email and audio deletion | A confirm box appears, `Cancel` sends no save request, and no email is sent |
+| AI, email and audio deletion | `Cancel` in the confirm box sends no save request, and no email is sent |
 | General settings | Saving unchanged values shows `Saved.` |
-| Feature switches | All 14 turn off and back on, and all 14 were on afterwards |
+| Feature switches | All 14 turn off and back on, and all 14 are on now |
 
-The guest page also had no console errors and no sideways scroll at 1024 or 390.
-
-## Failed
-
-### 1. A note page is too wide at 1024
-
-The page is 29 px wider than its space (`MAIN 793>764`). The `Edit` control beside the due date is cut off at the right edge, under `Waits for a decision`.
-
-The other 24 pages had no sideways scroll at 1440, 1024 or 390.
-
-### 2. Switched-off pages log a `403`
-
-When Decisions or Context is off, its address goes to Home as it should. It first requests the hidden data, so the console shows `403 (Forbidden)` for `.../decisions` or `.../context`.
-
-### 3. A rate limit shows as `502 Bad Gateway`
-
-During the button test, the app answered `429`, and `/ai/` addresses such as `inbox`, `notes` and `portfolio` answered `502`. In `service/circleai/api.py`, any base app error other than `401`, `403` or `404` becomes `502`.
-
-The link between the `429` and the `502` comes from the code, not from a server log. The button test reloads pages faster than a person does.
+3 journeys failed on the first pass and passed on a rerun. The portfolio and PRD tests needed corrections. The third got 1 WebSocket `ERR_NO_BUFFER_SPACE` error from this PC.
 
 ## Button test
 
-The test clicked 168 buttons and found no real dead button. It still fails on 4 reports that are false alarms:
-
-- 3 quote buttons in the Inbox belong to a row that the test had already selected.
-- `Rank` on the portfolio is the current sort order, so a click changes nothing.
+The test clicked 193 buttons and found no real dead button. Its 3 reports are false alarms, because 2 Inbox quotes belong to an already selected row and `Rank` is the current sort order.
 
 ## Not covered
 
@@ -82,8 +80,8 @@ The test clicked 168 buttons and found no real dead button. It still fails on 4 
 
 Run these from `C:\Projects\CircleAI` in Git Bash with the tunnel to the Pi open.
 
-1. To run everything, which takes about 50 minutes, use `sh e2e/playwright/run.sh`.
-2. To run the journeys only, use `sh e2e/playwright/run.sh '[123478]-'`.
+1. To run everything, which takes about an hour, use `sh e2e/playwright/run.sh`.
+2. To run the journeys only, use `sh e2e/playwright/run.sh '[1234789]-'`.
 3. To run 1 test, use `sh e2e/playwright/run.sh -g 'privacy'`.
 
 `run.sh` reads the test account from the Pi into environment variables. Sign-in state, screenshots and `findings.txt` go to `%TEMP%\circleai-pw`, outside the repo.

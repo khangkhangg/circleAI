@@ -1,4 +1,8 @@
 """One project's activity, from what the service saw: recordings, AI changes, comments and scope."""
+import traceback
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+
 from . import decisions, switches
 from .notes import Refused, may_read, rows
 
@@ -27,7 +31,37 @@ def private_tasks(db, reader, project_id, project_open):
             if row["type"] in PRIVATE and not may_read(reader, row, project_open)}
 
 
-def feed(db, reader, project_id, project_open):
+RECENT_TASKS = 30
+
+
+def base_events(reader, project_id, orbit):
+    """Status changes and doc edits, read from the base app with the reader's own sign-in."""
+    base = f"/api/v1/workspaces/{reader.workspace_id}"
+    statuses = {s["id"]: s["name"] for s in orbit(f"{base}/projects/{project_id}/statuses")["items"]}
+    tasks, cursor = [], ""
+    while cursor is not None:
+        page = orbit(f"{base}/tasks?project_id={project_id}&limit=100{cursor}")
+        tasks += page["items"]
+        cursor = page.get("next_cursor") and "&cursor=" + urllib.parse.quote(page["next_cursor"])
+    # shortcut: 1 call for each of the last changed tasks, use a project activity API when the base app has one
+    recent = sorted(tasks, key=lambda t: t.get("updated_at", ""), reverse=True)[:RECENT_TASKS]
+    with ThreadPoolExecutor(6) as pool:
+        histories = list(pool.map(lambda t: orbit(f"{base}/tasks/{t['id']}/activity?limit=100")["items"], recent))
+    events = []
+    for task, history in zip(recent, histories):
+        for entry in history:
+            change = ((entry.get("metadata") or {}).get("changes") or {}).get("status")
+            if entry.get("action") == "task.updated" and change:
+                events.append(event(entry["occurred_at"], f'moved "{task["title"]}" to {statuses.get(change.get("to"), "another status")}',
+                                    f"/tasks/{task['id']}", entry.get("actor_id")))
+    spaces = {s["id"] for s in orbit(f"{base}/teamspaces")["items"] if s.get("project_id") == project_id}
+    if spaces:
+        events += [event(p["updated_at"], f'edited the doc "{p["title"] or "Untitled"}"', f"/docs/{p['id']}")
+                   for p in orbit(f"{base}/pages")["items"] if p.get("teamspace_id") in spaces and not p.get("private")]
+    return events
+
+
+def feed(db, reader, project_id, project_open, orbit=None):
     if reader.role == "guest":
         raise Refused(403, "Guests have no activity page")
     if not project_open(project_id):
@@ -86,5 +120,10 @@ def feed(db, reader, project_id, project_open):
         for row in decisions.visible(db, reader, project_id, project_open):
             events.append(event(row["at"], f'added the decision "{row["title"]}"', f"/projects/{project_id}/decisions",
                                 by=row["by_name"], decision=True))
+    if orbit:
+        try:
+            events += base_events(reader, project_id, orbit)
+        except (OSError, KeyError):  # the rest of the feed still shows when the base app fails
+            traceback.print_exc()
     # private lines sort last, so their place gives no hint of the time
     return {"events": sorted(events, key=lambda item: item["at"] or "", reverse=True)}

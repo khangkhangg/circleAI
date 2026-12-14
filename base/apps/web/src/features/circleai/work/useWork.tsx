@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { toast } from 'sonner'
 import type { TaskRecord, TaskUpdateBody } from '@orbit/api/generated/types.gen'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -33,8 +33,15 @@ export function useWork(projectId: string) {
   const all: TaskRecord[] = tasks.data?.pages.flatMap((page) => page.items) ?? []
   const nameOf = (task: TaskRecord) => members.data?.find((member) => member.id === task.assignee_ids[0])?.name
 
-  const patch = (task: TaskRecord, body: Omit<TaskUpdateBody, 'expected_version'>) =>
-    update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: task.version } })
+  // saves of one task go one after another, so a quick second edit carries the version the first one made
+  const saving = useRef(new Map<string, Promise<number>>())
+  const patch = (task: TaskRecord, body: Omit<TaskUpdateBody, 'expected_version'>) => {
+    const before = saving.current.get(task.id)?.catch(() => 0) ?? Promise.resolve(0)
+    const save = before.then((version) => update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: Math.max(task.version, version) } }))
+    saving.current.set(task.id, save.then((record) => record.version))
+    saving.current.get(task.id)!.catch(() => {})
+    return save
+  }
 
   async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false, template?: Template) {
     const status = statusList.find((item) => item.category === 'unstarted') ?? statusList[0]
@@ -72,6 +79,7 @@ export function useWork(projectId: string) {
     featureIds: new Set(features.data?.features ?? []),
     aiIds: new Set(features.data?.ai ?? []),
     private: features.data?.private ?? {},
+    aiOff: features.data?.ai_off ?? false,
     loading: tasks.isPending || statuses.isPending || milestones.isPending,
     failed: tasks.isError ? () => void tasks.refetch() : undefined,
     featureError: features.error?.message,

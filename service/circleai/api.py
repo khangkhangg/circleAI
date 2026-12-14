@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import activity, comments, context, decisions, home, inbox, mail, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, templates
+from . import activity, ask, comments, context, decisions, home, inbox, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, templates
 from .db import connect
 from .extract import sample_extractor
 from .models import FakeTranscriber
@@ -106,7 +106,8 @@ class Handler(BaseHTTPRequestHandler):
             self.orbit(f"{base}/projects/{match[1]}/statuses")  # refuses a project the reader cannot open
             seen = can_read(reader, Item(workspace_id, "task"))
             return {"features": features(self.db(), workspace_id, match[1]) if seen else [], "ai": ai_tasks(self.db(), workspace_id, match[1]) if seen else [],
-                    "private": activity.private_tasks(self.db(), reader, match[1], self.project_open) if seen else {}}
+                    "private": activity.private_tasks(self.db(), reader, match[1], self.project_open) if seen else {},
+                    **({"ai_off": True} if seen and context.ai_off(self.db(), workspace_id, match[1]) else {})}
         if method in ("PUT", "DELETE") and (match := re.fullmatch(r"tasks/([\w-]+)/feature", path)):
             if reader.role == "guest":
                 raise Refused(403, "Guests cannot change features")
@@ -134,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.circle_route(method, path, base, reader, user)
         if match := re.fullmatch(r"(?:projects/([\w-]+)/)?shares(?:/([\w-]+))?", path):
             return self.share_route(method, match[1], match[2], base, reader, user)
+        if match := re.fullmatch(r"projects/([\w-]+)/(memory|search|asks)|asks/([\w-]+)(?:/(retry|doc))?", path):
+            return self.memory_route(method, match, reader)
         if path.startswith("settings/"):
             return self.settings_route(method, path[len("settings/"):], reader, user)
         if method == "GET" and path == "privacy":
@@ -146,7 +149,7 @@ class Handler(BaseHTTPRequestHandler):
             data = privacy.export(self.db(), self.server.files, reader, functools.cache(self.project_open))
             return "export.zip", data
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/activity", path)):
-            return activity.feed(self.db(), reader, match[1], self.project_open)
+            return activity.feed(self.db(), reader, match[1], self.project_open, self.orbit)
         if re.match(r"(comments|objectives|key-results|check-ins|periods|portfolio|insights)(/|$)|projects/[\w-]+/(rank-move|value|serves)$", path):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)/move|milestones/([\w-]+)/date)", path):
@@ -328,6 +331,40 @@ class Handler(BaseHTTPRequestHandler):
         else:
             raise Refused(404, "Not found")
         return {"ok": True}
+
+    def memory_route(self, method, match, reader):
+        project_id, what, question_id, action = match.groups()
+        db, is_open = self.db(), functools.cache(self.project_open)
+        # a JSON body on every write, which a form on another site cannot send
+        body = self.json_body() if method == "POST" else {}
+
+        def later(work):
+            def job():
+                other = connect(self.server.db_path)
+                try:
+                    work(other)
+                finally:
+                    other.close()
+            self.later(job)
+
+        match (method, what or "question", action):
+            case ("GET", "memory", _):
+                return memory.view(db, reader, project_id, self.orbit, self.base, is_open)
+            case ("GET", "search", _):
+                return memory.find(db, reader, project_id, self.query.get("q"), self.orbit, self.base, is_open)
+            case ("GET", "asks", _):
+                return ask.listing(db, reader, project_id, is_open)
+            case ("POST", "asks", _):
+                return ask.ask(db, reader, project_id, body, self.orbit, self.base, is_open, later)
+            case ("GET", "question", None):
+                return ask.view(db, reader, question_id, self.orbit, self.base, is_open)
+            case ("DELETE", "question", None):
+                return ask.remove(db, reader, question_id, is_open)
+            case ("POST", "question", "retry"):
+                return ask.retry(db, reader, question_id, self.orbit, self.base, is_open, later)
+            case ("POST", "question", "doc"):
+                return ask.save(db, reader, question_id, body, self.orbit, self.base, is_open)
+        raise Refused(404, "Not found")
 
     def settings_route(self, method, what, reader, user):
         db = self.db()
@@ -614,6 +651,7 @@ def server(orbit_url, port, db_path=None, files=None, transcriber=None, inline=F
     startup = connect(db_path)
     startup.execute("UPDATE jobs SET state = 'failed', error = 'The server restarted' WHERE state IN ('queued', 'running')")
     inbox.backfill(startup, httpd.extractor)
+    startup.execute("UPDATE answers SET state = 'failed' WHERE state = 'writing'")
     # kept open: closing the last connection checkpoints the database and blocks every writer
     httpd.startup = startup
     return httpd

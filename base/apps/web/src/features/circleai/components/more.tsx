@@ -92,7 +92,7 @@ export type MemoryState = 'ok' | 'reading' | 'behind' | 'names' | 'failed' | 're
 export function MemoryLine({ state, title, detail, onOpen, className }: { state: MemoryState; title: string; detail?: string; onOpen?: () => void; className?: string }) {
   const Icon = state === 'behind' || state === 'names' || state === 'failed' ? WarnIcon : ServerIcon
   const inner = <><Icon className={state === 'failed' ? 'text-destructive' : Icon === WarnIcon ? 'text-warn' : 'text-muted-foreground'} /><span className="font-medium">{title}</span><span className="text-muted-foreground">{detail}</span></>
-  if (!onOpen) return <p className="flex min-h-control items-center gap-2 text-sm">{inner}</p>
+  if (!onOpen) return <p className={cn('flex min-h-control items-center gap-2 text-sm', className)}>{inner}</p>
   return <button type="button" onClick={onOpen} className={cn('flex min-h-control items-center gap-2 rounded-md px-1 text-sm hover:bg-hover', focusRing, className)}>{inner}</button>
 }
 
@@ -118,7 +118,7 @@ export function Answer({ badge = 'Answer by AI', line, sentences, action, note }
 export function AskInput({ placeholder, scope, audience, onAsk, disabled }: { placeholder: string; scope: string; audience?: string; onAsk?: (question: string) => void; disabled?: boolean }) {
   return (
     <form className="flex w-full max-w-2xl flex-col gap-2 rounded-lg border border-control-edge bg-surface p-2 has-[textarea:focus-visible]:shadow-focus" onSubmit={(event) => { event.preventDefault(); onAsk?.(String(new FormData(event.currentTarget).get('q') ?? '')) }}>
-      <textarea name="q" aria-label={placeholder} placeholder={placeholder} rows={2} className="resize-none bg-transparent p-1 text-lg outline-none" />
+      <textarea name="q" onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} aria-label={placeholder} placeholder={placeholder} rows={2} className="resize-none bg-transparent p-1 text-lg outline-none" />
       <div className="flex items-center gap-3 text-sm text-muted-foreground"><span>In: {scope}</span>{audience ? <span>For: {audience}</span> : null}<Button type="submit" className="ml-auto" disabled={disabled}>Ask</Button></div>
     </form>
   )

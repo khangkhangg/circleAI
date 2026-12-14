@@ -43,6 +43,11 @@ def _editable(db, reader, entry_id, project_open):
     return found[0]
 
 
+def ai_off(db, workspace_id, project_id):
+    return bool(db.execute("SELECT 1 FROM project_rules WHERE workspace_id = ? AND project_id = ? AND ai = 'off'",
+                           (workspace_id, project_id)).fetchone())
+
+
 def _text(body):
     text = str(body.get("text") or "").strip()[:2000]
     if not text:

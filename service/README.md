@@ -19,6 +19,8 @@ Run these from this folder:
 | `circleai/extract.py` | Turns a model reply into proposals and rejected items |
 | `circleai/inbox.py` | Proposals after speaker names: who may decide, writing to Orbit, undo and restore |
 | `circleai/objectives.py` | Objectives, key results, check-ins, and closing a period |
+| `circleai/memory.py` | Project memory: what 1 reader may read of 1 project, and search by words and meaning |
+| `circleai/ask.py` | Questions, answers with stored source keys, and saving an answer as a doc |
 | `circleai/portfolio.py` | The Projects page rows and the 9 Insights rules |
 | `score_s2.py` | Scorer for test S2 |
 | `sample/` | An invented meeting, labels and model output |

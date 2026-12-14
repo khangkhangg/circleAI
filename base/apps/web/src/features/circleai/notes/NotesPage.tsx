@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { usePageTree } from '@/features/docs/api/pages'
+import { useCreatePage, usePageTree } from '@/features/docs/api/pages'
 import { useTeamspaces } from '@/features/docs/api/teamspaces'
 import { pageTitle } from '@/features/docs/pageTree'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { toast } from 'sonner'
+import { useRecord } from '../record/context'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { FilterChips, StatusBadge } from '../components/labels'
 import { rowState, TableHeader } from '../components/lists'
@@ -33,16 +36,28 @@ export function NotesPage() {
   // a project's docs are the pages of its teamspace
   const space = teamspaces.find((item) => item.project_id === projectId)
   const docs = projectId && space ? tree.filter((page) => page.teamspace_id === space.id) : []
-  const upload = workspace.role === 'guest' ? undefined : <Button onClick={() => navigate(`/notes/upload${projectId ? `?project=${projectId}` : ''}`)}>Upload a recording</Button>
+  const record = useRecord()
+  const createPage = useCreatePage(workspace.id)
+  const writeDoc = () => createPage.mutate({ teamspace_id: space?.id }, { onSuccess: (page) => navigate(`/docs/${page.id}`), onError: (error) => toast.error(error.message) })
+  const add = workspace.role === 'guest' ? undefined : (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button>New note</Button>} />
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => record.open()}>Record a meeting</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate(`/notes/upload${projectId ? `?project=${projectId}` : ''}`)}>Upload a recording</DropdownMenuItem>
+        <DropdownMenuItem onClick={writeDoc}>Write a doc</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
   if (notes.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void notes.refetch()}>Try again</Button>}>Notes could not load.</Banner>
   if (!notes.data) return <Skeleton />
   const all = notes.data.notes
-  if (!all.length && !docs.length) return <EmptyState title="No notes yet" sentence="Upload a recording and read what was said." action={upload} />
+  if (!all.length && !docs.length) return <EmptyState title="No notes yet" sentence="Upload a recording and read what was said." action={add} />
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: `${chip.label} ${chip.id === 'all' ? all.length + docs.length : all.filter((note) => chip.id === 'all' || note.type === chip.id).length}` })), ...(docs.length ? [{ id: 'doc', label: `Docs ${docs.length}` }] : [])]} />
-        {upload}
+        <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: `${chip.label} ${chip.id === 'all' ? all.length + docs.length : all.filter((note) => chip.id === 'all' || note.type === chip.id).length}` })), ...(projectId ? [{ id: 'doc', label: `Docs ${docs.length}` }] : [])]} />
+        {add}
       </div>
       <div role="table" aria-label="Notes" className="overflow-x-auto">
         <TableHeader className={GRID} columns={['Type', 'Note', 'When', 'People', 'Result']} />

@@ -6,6 +6,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from circleai.api import server
+from circleai.db import connect
 
 SESSIONS = {"session=maya": ("u1", "member"), "session=lukas": ("u9", "guest")}
 
@@ -46,7 +47,12 @@ def run(test, httpd):
 class Features(unittest.TestCase):
     def setUp(self):
         orbit = run(self, ThreadingHTTPServer(("127.0.0.1", 0), FakeOrbit))
-        self.url = run(self, server(orbit, 0))
+        httpd = server(orbit, 0)
+        self.url, self.db_path = run(self, httpd), httpd.db_path
+
+    def test_a_project_with_ai_off_says_so(self):
+        connect(self.db_path).execute("INSERT INTO project_rules (workspace_id, project_id, ai) VALUES ('w1', 'p1', 'off')")
+        self.assertIs(self.call("GET", "/projects/p1/features")[1]["ai_off"], True)
 
     def call(self, method, path, cookie="session=maya"):
         request = urllib.request.Request(self.url + "/ai/workspaces/w1" + path, method=method, headers={"Cookie": cookie})

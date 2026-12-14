@@ -12,9 +12,9 @@ from .work import audit, mark
 CHECKS = ["Collect evidence", "Test the control", "Record findings"]
 
 
-def preset(name, word, invited, milestones):
+def preset(name, word, invited, milestones, audio=None):
     """Each milestone is (name, weeks from the start, tasks, workstreams)."""
-    return {"name": name, "word": word, "access": "invited" if invited else "workspace", "guests": not invited,
+    return {"audio": audio, "name": name, "word": word, "access": "invited" if invited else "workspace", "guests": not invited,
             "milestones": [{"name": m[0], "weeks": m[1], "tasks": m[2],
                             "workstreams": [{"name": w, "tasks": CHECKS} for w in (m[3] if len(m) > 3 else [])]}
                            for m in milestones]}
@@ -35,7 +35,7 @@ PRESETS = [
         ("Scope and plan", 1, ["Agree the scope with the requester", "List the systems in scope", "Name an owner per control"]),
         ("Evidence", 4, [], ["Access control", "Data retention", "Incident response"]),
         ("Findings", 6, ["Write the findings report", "Review the findings with each owner"]),
-        ("Fixes and sign-off", 8, ["Check each fix", "Get sign-off"])]),
+        ("Fixes and sign-off", 8, ["Check each fix", "Get sign-off"])], 7),
     preset("Case or matter", "Workstream", True, [
         ("Intake", 1, ["Check for conflicts", "Record who the client is and who may see this matter", "Write the matter brief"]),
         ("Fact finding", 6, ["List the documents to collect", "Build the timeline of events"]), ("Position", 10, []),
@@ -47,7 +47,7 @@ PRESETS = [
     preset("Hiring", "Workstream", True, [
         ("Open the role", 1, ["Write the role brief", "Agree the pay range", "Post the job"]),
         ("Screen", 4, ["Screen applications", "Answer every applicant"]),
-        ("Interview", 7, ["Run interviews", "Collect scorecards"]), ("Offer", 9, ["Make the offer"])]),
+        ("Interview", 7, ["Run interviews", "Collect scorecards"]), ("Offer", 9, ["Make the offer"])], 7),
 ]
 
 
@@ -62,7 +62,7 @@ def create(db, reader, body, orbit):
         start = None
     # the workspace is the loosest rule there is, so a known value is never looser than it
     if (not chosen or not start or access not in ("workspace", "invited") or not isinstance(guests, bool)
-            or ai not in ("workspace", "off") or not isinstance(draft, dict)
+            or ai not in ("workspace", "off") or body.get("audio") not in (None, 7) or not isinstance(draft, dict)
             or not str(draft.get("name") or "").strip() or not str(draft.get("key") or "")):
         raise Refused(400, "Give a name, a start date and the data rules")
     base = f"/api/v1/workspaces/{reader.workspace_id}"
@@ -77,9 +77,8 @@ def create(db, reader, body, orbit):
                 if error.code != 409 or number == 9:
                     raise
                 error.close()
-        # audio is not deleted by anything yet, so no rule promises it
-        db.execute("INSERT INTO project_rules (workspace_id, project_id, access, guests, ai) VALUES (?, ?, ?, ?, ?)",
-                   (reader.workspace_id, project["id"], access, guests, ai))
+        db.execute("INSERT INTO project_rules (workspace_id, project_id, access, guests, ai, audio_delete_days) VALUES (?, ?, ?, ?, ?, ?)",
+                   (reader.workspace_id, project["id"], access, guests, ai, body.get("audio")))
         fill(db, reader, orbit, base, project["id"], chosen, start, body.get("add_tasks") is True)
     except Exception as error:
         if project:

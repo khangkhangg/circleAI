@@ -41,7 +41,7 @@ test('a second key result can be added to an objective', async ({ page }) => {
 
 test('portfolio', async ({ page }) => {
   await go(page, '/projects')
-  await page.getByText(shared().projectName, { exact: true }).click()
+  await page.getByRole('button', { name: shared().projectName, exact: true }).click()
   await expect(page.getByRole('button', { name: /Close/ }).first()).toBeVisible()
 })
 

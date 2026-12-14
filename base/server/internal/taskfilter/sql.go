@@ -141,7 +141,7 @@ func pushCondition(query *db.SqlBuilder, c Condition, ctx *FilterContext) {
 	case c.Field == FieldUpdatedAt && (c.Operator == OpBefore || c.Operator == OpAfter):
 		pushDate(query, "tasks.updated_at", c, ctx.Now)
 	case c.Field == FieldText && c.Operator == OpContains:
-		pushText(query, value)
+		pushText(query, value, ctx.Backend)
 	case c.Field == FieldParent && is:
 		pushParent(query, ctx.Scope, values(value, ctx, false), negated)
 	case c.Field == FieldSubIssues && c.Operator == OpIs:
@@ -519,15 +519,15 @@ func saturatingAdd(a, b int64) int64 {
 	return sum
 }
 
-func pushText(query *db.SqlBuilder, value any) {
+func pushText(query *db.SqlBuilder, value any, backend db.Backend) {
 	text, ok := asStr(value)
 	if !ok || text == "" {
 		query.Push("0 = 1")
 		return
 	}
 	pattern := "%" + EscapeLike(rustLowercase(text)) + "%"
-	query.Push("LOWER(tasks.title) LIKE ").PushBind(pattern).
-		Push(" ESCAPE '\\' OR LOWER(tasks.description) LIKE ").PushBind(pattern).Push(" ESCAPE '\\'")
+	query.Push(lowerCall(backend) + "tasks.title) LIKE ").PushBind(pattern).
+		Push(" ESCAPE '\\' OR " + lowerCall(backend) + "tasks.description) LIKE ").PushBind(pattern).Push(" ESCAPE '\\'")
 	// An identifier (ENG-12, any case) finds that task; a bare number every task with it.
 	trimmed := strings.TrimSpace(text)
 	if key, number, ok := ParseTaskIdentifier(trimmed); ok {
@@ -656,7 +656,7 @@ func pushCustom(query *db.SqlBuilder, c Condition, ctx *FilterContext) {
 		pattern := "%" + EscapeLike(rustLowercase(text)) + "%"
 		textSQL := jsonTextSQL(ctx.Backend, column)
 		pushFieldValueExists(query, fieldID, false, func() {
-			query.Push("lower(").Push(textSQL).Push(") LIKE ").PushBind(pattern).Push(" ESCAPE '\\'")
+			query.Push(lowerCall(ctx.Backend)).Push(textSQL).Push(") LIKE ").PushBind(pattern).Push(" ESCAPE '\\'")
 		})
 	case kind == KindNumber && (operator == OpIs || operator == OpLessThan || operator == OpGreaterThan):
 		number, ok := asF64(value)

@@ -17,7 +17,7 @@ export interface NavLink {
   label: string
 }
 
-const PAGES = ['Home', 'Work', 'Roadmap', 'Notes', 'Decisions', 'Context', 'Activity']
+const PAGES = ['Home', 'Work', 'Roadmap', 'Notes', 'Decisions', 'Context', 'Activity', 'Ask']
 
 export function projectLinks(role: Role, projectId: string, off: readonly string[] = []): NavLink[] {
   const pages = role === 'guest' ? ['Home', 'Tasks'] : PAGES.filter((page) => !off.includes(page.toLowerCase()))

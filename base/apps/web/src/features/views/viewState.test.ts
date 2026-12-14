@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import {
+import { pageViewState,
   DEFAULT_DISPLAY,
   PRESET_FILTERS,
   countConditions,
@@ -231,3 +231,9 @@ test('custom field conditions on different fields are different filters', () => 
   expect(viewStatesEqual(on('a'), on('a'))).toBe(true)
   expect(viewStatesEqual(on('a'), on('b'))).toBe(false)
 })
+
+test('My tasks starts grouped by project with the milestone on each row, other pages by status', () => {
+  expect(pageViewState('preset:mine').display).toMatchObject({ group_by: 'project', order_by: 'due_date', show_completed: 'none', properties: ['status', 'milestone', 'due_date'] })
+  expect(pageViewState('all')).toEqual(defaultViewState())
+})
+

@@ -25,7 +25,7 @@ export async function ai<T>(path: string, method = 'GET', body?: Blob | object, 
   let response = await send()
   // a busy or rate limited server recovers in a moment. Only reads are sent again: a write may have happened
   for (const wait of [400, 1200]) {
-    if (method !== 'GET' || ![429, 502, 503].includes(response.status)) break
+    if (method !== 'GET' || ![429, 500, 502, 503].includes(response.status)) break
     const asked = Number(response.headers.get('Retry-After')) * 1000
     await new Promise((done) => setTimeout(done, Math.min(asked || wait, 10_000)))
     response = await send()
@@ -40,7 +40,7 @@ export async function ai<T>(path: string, method = 'GET', body?: Blob | object, 
 const key = (workspaceId: string, projectId: string) => ['circleai', 'features', workspaceId, projectId]
 
 export function useFeatures(workspaceId: string, projectId: string) {
-  return useQuery({ queryKey: key(workspaceId, projectId), queryFn: () => ai<{ features: string[]; ai?: string[]; private?: Record<string, string> }>(`${workspaceId}/projects/${projectId}/features`), enabled: Boolean(projectId) })
+  return useQuery({ queryKey: key(workspaceId, projectId), queryFn: () => ai<{ features: string[]; ai?: string[]; private?: Record<string, string>; ai_off?: boolean }>(`${workspaceId}/projects/${projectId}/features`), enabled: Boolean(projectId) })
 }
 
 export function useMarkFeature(workspaceId: string) {

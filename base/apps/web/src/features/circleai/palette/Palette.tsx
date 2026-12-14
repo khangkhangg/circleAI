@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useCurrentUser } from '@/features/auth/api'
@@ -16,6 +17,7 @@ import { DocIcon, InboxIcon, PlusIcon, TasksIcon } from '../shell/icons'
 import { projectLinks } from '../shell/model'
 import { statusIcon } from '../shell/statusIcon'
 import { useSaid } from '../notes/api'
+import { ai } from '../work/api'
 import { clock } from '../notes/upload'
 import { PaletteView, type PaletteGroup, type PaletteItem } from './PaletteView'
 
@@ -37,6 +39,13 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   const project = projects.find((item) => pathname.includes(`/projects/${item.id}`))
   const teamspace = teamspaces.find((item) => item.project_id === project?.id)
 
+  // D77: memory is searched only inside the project you are on
+  const member = project && workspace.role !== 'guest' ? project : undefined
+  const memory = useQuery({
+    queryKey: ['circleai', 'memory-search', workspace.id, member?.id, debounced],
+    queryFn: () => ai<{ hits: { text: string; kind: string; title: string; link: string }[] }>(`${workspace.id}/projects/${member!.id}/search?q=${encodeURIComponent(debounced)}`),
+    enabled: Boolean(member) && debounced.length >= 3, retry: false,
+  }).data?.hits ?? []
   const run = (action: () => void) => () => { onClose(); action() }
   const go = (to: string) => run(() => navigate(to))
   const matching = (items: PaletteItem[]) => items.filter((item) => item.title.toLowerCase().includes(typed.toLowerCase()))
@@ -69,6 +78,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
       { id: 'my-tasks', icon: <TasksIcon />, title: 'My tasks', onSelect: go('/my-tasks') },
       ...(workspace.role === 'guest' ? [] : [['projects', 'Projects'], ['objectives', 'Objectives'], ['insights', 'Insights']].map(([id, title]) => ({ id: id!, icon: <DocIcon />, title: title!, onSelect: go(`/${id}`) }))),
       ...(project ? projectLinks(workspace.role, project.id).map((link) => ({ id: link.to, icon: <DocIcon />, title: link.label, meta: project.name, onSelect: go(link.to) })) : []),
+      ...(member ? [{ id: 'memory', icon: <DocIcon />, title: 'Project memory', meta: member.name, onSelect: go(`/projects/${member.id}/memory`) }] : []),
     ]) },
     { heading: 'Tasks', items: typed ? (tasks.data ?? []).map((task) => ({
       id: task.id,
@@ -89,7 +99,16 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     }) : [] },
     { heading: 'Said in meetings', items: typed ? said.map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <DocIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
   ]
+  // meetings, tasks and docs already have a group above
+  const more = memory.filter((hit) => ['Decisions', 'Scope', 'Milestones', 'Open proposals'].includes(hit.kind))
+  if (typed && more.length) groups.push({ heading: 'In project memory', items: more.map((hit, at) => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: `${hit.kind}, ${project!.name}`, onSelect: go(hit.link) })) })
   if (createNow) groups.push({ heading: 'Create', items: [{ id: 'create-now', icon: <PlusIcon />, title: `New task '${typed}' in ${project!.name}`, meta: 'Ctrl Enter', onSelect: createNow }] })
+  // D164: the ask row is last, so Enter never calls a model by position, unless the text ends in "?"
+  if (member && typed) {
+    const row = { heading: 'Ask', items: [{ id: 'ask', icon: <DocIcon />, title: `Ask: ${typed}`, meta: member.name, onSelect: run(() => navigate(`/projects/${member.id}/ask`, { state: { q: typed } })) }] }
+    if (typed.endsWith('?')) groups.unshift(row)
+    else groups.push(row)
+  }
   return (
     <div onKeyDownCapture={(event) => { if (createNow && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.stopPropagation(); createNow() } }}>
       <PaletteView query={query} onQueryChange={setQuery} groups={groups} onClose={onClose} />

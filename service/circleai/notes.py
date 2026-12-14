@@ -1,6 +1,9 @@
 """Notes made from a recording: upload, processing, readers and speaker names."""
+import math
 import shutil
 import subprocess
+import time
+import unicodedata
 import uuid
 from datetime import date
 from pathlib import Path
@@ -18,6 +21,11 @@ VIDEO = (".mp4", ".mov", ".webm", ".mkv")
 class Refused(Exception):
     def __init__(self, status, message):
         self.status, self.message = status, message
+
+
+def fold(text):
+    """Text as search compares it: any case, and Vietnamese marks typed either way. SQLite's lower() is ASCII only."""
+    return unicodedata.normalize("NFC", str(text or "")).casefold()
 
 
 def item(note):
@@ -155,7 +163,7 @@ def sound_track(path):
 
 
 def process(db, files, note_id, transcriber, extractor):
-    if db.execute("UPDATE jobs SET state = 'running' WHERE note_id = ? AND state = 'queued'", (note_id,)).rowcount != 1:
+    if db.execute("UPDATE jobs SET state = 'running', started_at = ? WHERE note_id = ? AND state = 'queued'", (time.time(), note_id)).rowcount != 1:
         return
     try:
         record = rows(db, "SELECT * FROM recordings WHERE note_id = ?", note_id)[0]
@@ -183,7 +191,7 @@ def process(db, files, note_id, transcriber, extractor):
         # D28: 2 voices in a "Meeting" may be a 1:1, so nothing moves until someone says
         db.execute("UPDATE notes SET held = (type = 'meeting' AND ?) WHERE id = ?", (len(labels) == 2, note_id))
         inbox.draft(db, note_id, segments, labels, said)
-        db.execute("UPDATE jobs SET state = 'done' WHERE note_id = ?", (note_id,))
+        db.execute("UPDATE jobs SET state = 'done', took = ? - started_at WHERE note_id = ?", (time.time(), note_id))
         db.execute("COMMIT")
     except Exception as error:  # any model or file failure leaves a job that can run again
         if db.in_transaction:
@@ -205,6 +213,17 @@ def view(db, reader, note):
             "can_name": may_name(reader, note)}
 
 
+def minutes_left(db, note_id):
+    """From the speed this server measured on its finished jobs; None until one has finished."""
+    # shortcut: length of audio is taken from the file size, use the duration when the upload records one
+    size = "(SELECT SUM(size) FROM recordings r WHERE r.note_id = j.note_id)"
+    speed = db.execute(f"SELECT AVG(took / {size}) FROM jobs j WHERE took IS NOT NULL").fetchone()[0]
+    job = db.execute(f"SELECT started_at, {size} FROM jobs j WHERE note_id = ? AND state = 'running'", (note_id,)).fetchone()
+    if not (speed and job and job[0] and job[1]):
+        return None
+    return max(1, math.ceil((speed * job[1] - (time.time() - job[0])) / 60))
+
+
 def listing(db, reader, project_id, project_open):
     found = rows(db, "SELECT n.*, COALESCE(j.state, 'uploading') AS state, (SELECT COUNT(DISTINCT speaker) FROM transcript_lines t WHERE t.note_id = n.id) AS people, "
                      "(SELECT COUNT(*) FROM proposals p WHERE p.note_id = n.id AND p.state IN ('applied', 'accepted')) AS tasks, "
@@ -215,15 +234,17 @@ def listing(db, reader, project_id, project_open):
                  reader.workspace_id, project_id, project_id)
     return [{**{key: n[key] for key in ("id", "title", "type", "project_id", "created_at", "state", "created_by", "people", "tasks",
                                         "to_decide", "seconds")},
-             "names": [row[0] for row in db.execute("SELECT name FROM voices WHERE note_id = ?", (n["id"],))]} for n in found if may_read(reader, n, project_open)]
+             "names": [row[0] for row in db.execute("SELECT name FROM voices WHERE note_id = ?", (n["id"],))],
+             **({"minutes_left": left} if n["state"] == "running" and (left := minutes_left(db, n["id"])) else {})} for n in found if may_read(reader, n, project_open)]
 
 
 def search(db, reader, words, project_open):
     """Lines said in meetings, for the palette. Readers are checked note by note."""
-    like = "%" + words.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    db.create_function("fold", 1, fold, deterministic=True)
+    like = "%" + fold(words).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     seen = {n["id"]: n for n in listing(db, reader, None, project_open)}
     found = rows(db, "SELECT l.note_id, l.seq, COALESCE(v.name, l.speaker) AS speaker, l.start_s AS start, l.text FROM transcript_lines l "
-                     "LEFT JOIN voices v ON v.note_id = l.note_id AND v.label = l.speaker WHERE l.text LIKE ? ESCAPE '\\' ORDER BY l.rowid DESC", like)
+                     "LEFT JOIN voices v ON v.note_id = l.note_id AND v.label = l.speaker WHERE fold(l.text) LIKE ? ESCAPE '\\' ORDER BY l.rowid DESC", like)
     return [{**line, "title": seen[line["note_id"]]["title"]} for line in found if line["note_id"] in seen][:8]
 
 

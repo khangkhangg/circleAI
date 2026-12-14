@@ -36,7 +36,11 @@ async function signIn(page) {
 }
 
 /** Opens a page and waits until no API call has been running for 2 seconds. */
+let opened = 0
 async function go(page, url) {
+  // loads are spaced out so the tests and a person on the same server stay under its rate limit
+  await page.waitForTimeout(Math.max(0, opened + 10_000 - Date.now()))
+  opened = Date.now()
   let running = 0
   let quiet = Date.now()
   const api = (r) => ['fetch', 'xhr'].includes(r.resourceType())

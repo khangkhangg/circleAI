@@ -707,11 +707,14 @@ html .bn-mobile-formatting-toolbar {
   --icon: 16px;
   --panel-w: 440px;
   --palette-columns: 16px 1fr auto;
+  --memory-columns: minmax(0, 1fr) 96px 200px;
+  --question-columns: 96px minmax(0, 1fr) 96px 140px;
+  --page-columns: minmax(0,1fr) 288px;
   --task-columns: 48px minmax(0, 1fr) 160px 140px;
   --work-columns: 48px minmax(0, 1fr) 160px 200px 180px;
   --item-columns: minmax(0, 1fr) 160px 140px;
   --note-columns: 140px minmax(0,1fr) 200px 100px 180px;
-  --group-columns: minmax(0, 1fr) 200px 140px 40px;
+  --group-columns: minmax(0, 1fr) 176px 164px 40px;
   --milestone-columns: minmax(0, 1fr) 90px 170px 100px;
   --timeline-columns: minmax(0, 480px) minmax(384px, 1fr); --scope-columns: minmax(0, 1fr) 180px 72px 320px;
 }

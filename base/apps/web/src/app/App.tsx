@@ -22,6 +22,8 @@ import { EmailSettingsPage } from '@/features/circleai/settings/EmailSettingsPag
 import { HomePage } from '@/features/circleai/home/HomePage'
 import { ScopePage } from '@/features/circleai/home/ScopePage'
 import { TaskRoute } from '@/features/circleai/work/TaskRoute'
+import { AnswerPage, AskPage } from '@/features/circleai/ask/AskPage'
+import { MemoryPage } from '@/features/circleai/memory/MemoryPage'
 import { ContextPage } from '@/features/circleai/context/ContextPage'
 import { DecisionsPage } from '@/features/circleai/decisions/DecisionsPage'
 import { GuestPage } from '@/features/circleai/guest/GuestPage'
@@ -177,6 +179,9 @@ export default function App() {
                 <Route path="projects/:projectId/roadmap" element={<RoadmapPage />} />
                 <Route path="decisions" element={<DecisionsPage />} />
                 <Route path="projects/:projectId/decisions" element={<DecisionsPage />} />
+                <Route path="projects/:projectId/memory" element={<MemoryPage />} />
+                <Route path="projects/:projectId/ask" element={<AskPage />} />
+                <Route path="projects/:projectId/ask/:questionId" element={<AnswerPage />} />
                 <Route path="projects/:projectId/context" element={<ContextPage />} />
                 <Route path="projects/:projectId/:page" element={null} />
                 <Route path="tasks" element={<TasksPage />} />

@@ -43,6 +43,8 @@ export function PrivacyPage() {
     ['Transcripts and notes', 'This server', 'No'],
     ['Speech model', summary?.speech ?? 'None set. Sample text stands in.', summary?.outside?.includes('speech') ? 'Yes' : 'No'],
     ['Language model', summary?.language ?? 'None set. Sample proposals stand in.', summary?.outside?.includes('language') ? 'Yes' : 'No'],
+    ['Project memory, a search index of notes, docs, tasks and decisions', 'This server', summary?.outside?.includes('language') ? 'Yes' : 'No'],
+    ['Questions and answers', 'This server', summary?.outside?.includes('language') ? 'Yes' : 'No'],
     ['Backups', 'This server', 'No'],
     ['Email (invites and notices)', summary?.mail ? 'Resend' : baseMail ? 'The mail server set in Admin' : 'Mail is off', summary?.mail || baseMail ? 'Yes. No task names, no quotes' : 'No'],
     ['Export files', 'The file you download', 'Yes, when you export'],

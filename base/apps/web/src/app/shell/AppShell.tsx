@@ -45,6 +45,7 @@ import { Header } from '@/features/circleai/shell/Header'
 import { PlusIcon } from '@/features/circleai/shell/icons'
 import { projectLinks } from '@/features/circleai/shell/model'
 import { useOff } from '@/features/circleai/switches'
+import { useFeatures } from '@/features/circleai/work/api'
 
 /** The signed-in app. With no workspace, `WorkspaceProvider` lets in only Admin (operators) and account settings. */
 export function AppShell() {
@@ -114,14 +115,16 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const logo = useSettings<{ logo: string | null }>('workspace').data?.logo
   const data = useSidebarData(workspace.id, user?.id ?? '', projects.map((item) => item.id), workspace.role === 'guest')
 
+  const activeProject = pathname.match(/^\/(?:tasks\/)?projects\/([^/]+)/)?.[1] ?? new URLSearchParams(search).get('project') ?? undefined
+  // D170: with the AI off in a project its Ask link is not drawn
+  const aiOff = useFeatures(workspace.id, activeProject ?? '').data?.ai_off
   if (isDisabledPath(pathname, disabled)) return <Navigate to="/my-tasks" replace />
   const area = settingsAreaOf(pathname)
 
 
-  const activeProject = pathname.match(/^\/(?:tasks\/)?projects\/([^/]+)/)?.[1] ?? new URLSearchParams(search).get('project') ?? undefined
   const project = projects.find((item) => item.id === activeProject)
   const page = pathname.startsWith('/notes') ? 'notes' : pathname.startsWith('/projects/') ? pathname.split('/')[3] : 'work'
-  const links = project ? projectLinks(workspace.role, project.id, off) : []
+  const links = project ? projectLinks(workspace.role, project.id, aiOff ? [...off, 'ask'] : off) : []
   const current = links.find((link) => link.to.endsWith(`/${page}`))?.label
 
   return (

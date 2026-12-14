@@ -1,0 +1,169 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useProjects } from '@/features/tasks/api/projects'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { Answer, AskInput, HowMade, SourceChip } from '../components/more'
+import { ProofBlock } from '../components/proof'
+import { Banner, EmptyState, Skeleton } from '../components/states'
+import { dayTime, shortDay } from '../inbox/words'
+import { MemoryPage, Questions, when, type Question } from '../memory/MemoryPage'
+import { useClip } from '../notes/useClip'
+import { clock } from '../notes/upload'
+import { ai } from '../work/api'
+
+export interface Source { n: number; kind: string; title: string; link: string; at: string; private: string | null; note_id: string | null; text: string | null; speaker: string | null; start: number | null }
+export interface Answered {
+  id: string; project_id: string; question: string; at: string; state: 'writing' | 'done' | 'weak' | 'nothing' | 'failed'; ai: 'on' | 'off' | 'no_model'
+  sentences: { text: string; sources: number[] }[]; sources: Source[]; read: number; used: number; removed: number; deleted: number; seconds: number | null; remote: boolean; typical: number | null
+}
+
+const were = (count: number, why: string) => `${count} ${count === 1 ? 'sentence was' : 'sentences were'} removed, because ${count === 1 ? 'its source was' : 'their sources were'} ${why}.`
+
+/** Ask-list: the question box and your earlier questions. With the AI off or no model, the memory page stands in (Ask-ai-off). */
+export function AskPage() {
+  const { projectId = '' } = useParams()
+  const { workspace } = useWorkspace()
+  const navigate = useNavigate()
+  const path = `${workspace.id}/projects/${projectId}/asks`
+  const project = useProjects(workspace.id).data?.find((item) => item.id === projectId)?.name ?? ''
+  const found = useQuery({ queryKey: ['circleai', 'asks', path], queryFn: () => ai<{ questions: Question[]; ai: Answered['ai'] }>(path), retry: false })
+  const send = useMutation({ mutationFn: (question: string) => ai<{ id: string }>(path, 'POST', { question }), onSuccess: (made) => navigate(`/projects/${projectId}/ask/${made.id}`, { replace: true }) })
+  // the palette hands its words over in the history state, so a question never shows in an address
+  const handed = (useLocation().state as { q?: string } | null)?.q
+  const sent = useRef(false)
+  useEffect(() => {
+    if (handed && found.data?.ai === 'on' && !sent.current) { sent.current = true; send.mutate(handed) }
+  }, [handed, found.data?.ai, send])
+  if (found.isError) return <EmptyState locked title="You cannot see this project's memory." />
+  if (!found.data) return <Skeleton />
+  if (found.data.ai !== 'on') return <MemoryPage saved={found.data.questions} />
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto p-6">
+      <div className="flex max-w-240 flex-col gap-4">
+        <AskInput placeholder="Ask about this project" scope={project} disabled={send.isPending} onAsk={(question) => { if (question.trim()) send.mutate(question) }} />
+        {send.error ? <p role="alert" className="text-sm text-destructive">{send.error.message}</p> : null}
+        {found.data.questions.length ? (
+          <section className="flex flex-col gap-2">
+            <h1 className="text-xl font-semibold">Your questions {found.data.questions.length}</h1>
+            <Questions projectId={projectId} questions={found.data.questions} />
+          </section>
+        ) : <EmptyState title="Ask your first question" sentence="CircleAI answers from this project's notes, docs, tasks and decisions, and shows where each sentence comes from." />}
+      </div>
+    </div>
+  )
+}
+
+/** Ask-answer, -sources-first, -check-failed, -error and -audience-check. */
+export function AnswerPage() {
+  const { projectId = '', questionId = '' } = useParams()
+  const { workspace } = useWorkspace()
+  const navigate = useNavigate()
+  const path = `${workspace.id}/asks/${questionId}`
+  const found = useQuery({
+    queryKey: ['circleai', 'ask', path], queryFn: () => ai<Answered>(path), retry: false,
+    refetchInterval: (query) => (query.state.data?.state === 'writing' ? 3000 : false),
+  })
+  const project = useProjects(workspace.id).data?.find((item) => item.id === projectId)?.name ?? ''
+  const clip = useClip()
+  const [open, setOpen] = useState<number>()
+  const [check, setCheck] = useState<string>()
+  const again = useMutation({ mutationFn: () => ai(`${path}/retry`, 'POST', {}), onSuccess: () => found.refetch() })
+  const follow = useMutation({ mutationFn: (question: string) => ai<{ id: string }>(`${workspace.id}/projects/${projectId}/asks`, 'POST', { question }), onSuccess: (made) => navigate(`/projects/${projectId}/ask/${made.id}`) })
+  const save = useMutation({
+    mutationFn: (rewrite: boolean) => ai<{ check?: string; doc_id?: string }>(`${path}/doc`, 'POST', { rewrite }),
+    onSuccess: (made) => { if (made.doc_id) navigate(`/docs/${made.doc_id}`); else setCheck(made.check) },
+  })
+  if (found.isError) return <EmptyState locked title="You cannot see this question." />
+  if (!found.data) return <Skeleton />
+  const answer = found.data
+  const shown = open ?? answer.sources[0]?.n
+  const place = answer.remote ? `Written by the remote model. ${answer.read} passages left this server.` : 'Written on this server.'
+  const note = [
+    answer.removed ? were(answer.removed, 'not found') : '',
+    answer.deleted ? were(answer.deleted, 'deleted') : '',
+  ].filter(Boolean).join(' ')
+  const sources = (
+    <section aria-label="Sources" className="flex flex-col">
+      <h2 className="py-2 text-sm font-medium">Sources {answer.sources.length}</h2>
+      {answer.sources.map((source) => {
+        const said = source.speaker ? `${source.speaker}, ${shortDay(source.at)}` : source.title
+        return (
+          <div key={source.n} className="flex flex-col gap-2 border-b border-border py-2">
+            <button type="button" aria-expanded={shown === source.n} className="flex min-h-control items-start gap-2 text-left text-sm" onClick={() => setOpen(source.n)}>
+              <span className="tabular-nums">{source.n}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block">{said}</span>
+                <span className="block truncate text-muted-foreground">{source.text === null ? 'Changed since this answer' : `"${source.text}"`}</span>
+              </span>
+              <span className="text-muted-foreground">{source.speaker ? 'Quote' : source.kind}</span>
+            </button>
+            {shown !== source.n || source.text === null ? null : source.note_id && source.start !== null ? (
+              <ProofBlock
+                quote={{ text: source.text, speaker: source.speaker ?? '', said: `${shortDay(source.at)}, ${clock(source.start)}`, meeting: source.title }}
+                playing={clip.second(source.note_id, source.start) !== undefined} played={clip.second(source.note_id, source.start)}
+                onPlay={() => clip.toggle(source.note_id!, source.start!, 10)} onOpen={() => navigate(source.link)}
+              />
+            ) : <><p className="text-sm">{source.text}</p><Link className="flex min-h-control items-center text-sm text-primary underline" to={source.link}>Open</Link></>}
+            {source.private ? <p className="text-sm text-muted-foreground">{source.private === 'a private 1:1' ? 'Private 1:1. Only its 2 people can see this.' : 'Private voice memo. Only you can see this.'}</p> : null}
+          </div>
+        )
+      })}
+    </section>
+  )
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto xl:flex-row xl:overflow-hidden">
+      <div className="flex min-w-0 flex-col gap-4 p-6 xl:flex-1 xl:overflow-y-auto">
+        <div>
+          <h1 className="text-xl font-semibold">{answer.question}</h1>
+          <p className="text-sm text-muted-foreground">Asked by you {shortDay(answer.at)} at {dayTime(answer.at)}. Only you can see this.</p>
+        </div>
+        {answer.state === 'failed' ? (
+          <Banner tone="error" action={answer.ai === 'on' ? <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>Try again</Button> : undefined}>The language model did not answer. Your question is kept.</Banner>
+        ) : null}
+        {answer.state === 'writing' ? <Answer line={`Writing the answer.${answer.typical ? ` The last jobs of this kind took ${Math.round(answer.typical)} seconds here.` : ''}`} sentences={[]} /> : null}
+        {answer.state === 'nothing' ? <p className="text-lg">Nothing in this project's memory answers that.</p> : null}
+        {answer.state === 'weak' ? (
+          <Answer line={place} sentences={[{ text: "Not enough in this project's memory to answer." }]} note="The search found these sources. No sentence was written from them." />
+        ) : null}
+        {answer.state === 'done' ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted-foreground">Answer by AI. From this project's memory. {place}</p>
+            {answer.sentences.map((sentence, at) => (
+              <p key={at} className="text-lg">{sentence.text}{sentence.sources.map((n) => <SourceChip key={n} n={n} open={shown === n} onClick={() => setOpen(n)} />)}</p>
+            ))}
+            {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
+          </div>
+        ) : null}
+        {answer.state === 'done' || answer.state === 'weak' ? (
+          <HowMade summary={`${answer.state === 'weak' ? `${answer.read} sources found, none used` : `${answer.read} pieces of text read, ${answer.used} used`}${answer.seconds === null ? '' : `, ${Math.round(answer.seconds)} seconds`}, ${answer.remote ? 'by the remote model' : 'on this server'}`} rows={[]} />
+        ) : null}
+        {answer.state === 'done' && answer.sentences.length ? <Button variant="ghost" className="self-start" disabled={save.isPending} onClick={() => save.mutate(false)}>Save as doc</Button> : null}
+        {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
+        {answer.ai === 'on' ? <AskInput placeholder="Ask a follow-up" scope={project} disabled={follow.isPending} onAsk={(question) => { if (question.trim()) follow.mutate(question) }} /> : null}
+        {follow.error ? <p role="alert" className="text-sm text-destructive">{follow.error.message}</p> : null}
+      </div>
+      {answer.sources.length ? (
+        <aside className="shrink-0 px-6 pb-6 xl:w-panel xl:overflow-y-auto xl:border-l xl:border-border xl:px-4">
+          {sources}
+          <p className="py-2 text-sm text-muted-foreground">Memory was checked at {when(new Date(found.dataUpdatedAt).toISOString())}.</p>
+        </aside>
+      ) : null}
+      {check ? (
+        <Dialog open onOpenChange={(still) => { if (!still) setCheck(undefined) }}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Save as a doc for the team?</DialogTitle></DialogHeader>
+            <p className="text-sm">This answer used {check}. It will be written again for the team without it.</p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setCheck(undefined)}>Cancel</Button>
+              <Button autoFocus disabled={save.isPending} onClick={() => save.mutate(true)}>Write it again without it</Button>
+            </div>
+            {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </div>
+  )
+}

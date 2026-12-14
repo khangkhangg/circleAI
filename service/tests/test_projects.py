@@ -112,6 +112,11 @@ class Projects(unittest.TestCase):
         finally:
             db.close()
 
+    def test_the_audio_rule_is_kept(self):
+        self.assertEqual(self.make(audio=30)[0], 400)
+        self.assertEqual(self.make(audio=7)[0], 200)
+        self.assertEqual(self.sql("SELECT audio_delete_days FROM project_rules")[0][0], 7)
+
     def test_a_preset_makes_milestones_workstreams_and_tasks_with_no_owner_or_date(self):
         self.assertEqual(self.make()[0], 200)
         self.assertTrue(self.orbit["project"]["private"])

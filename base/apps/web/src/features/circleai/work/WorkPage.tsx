@@ -128,7 +128,7 @@ export function WorkPage() {
     if (work.failed) return <Banner tone="error" action={<Button variant="outline" onClick={work.failed}>Try again</Button>}>Tasks could not load. Your changes are safe.</Banner>
     if (work.loading) return <Skeleton />
     if (!work.all.length && adding !== 'empty') {
-      return <EmptyState title="No work yet" sentence="Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on." action={guest ? undefined : <Button onClick={() => setAdding('empty')}>New task</Button>} />
+      return <EmptyState title="No work yet" sentence={work.aiOff ? 'Add a task or a feature.' : 'Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.'} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>New task</Button>} />
     }
     if (view === 'board') {
       return (

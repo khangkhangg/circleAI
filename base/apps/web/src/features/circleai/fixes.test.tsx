@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
+import { useQuery } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
@@ -8,7 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/u
 import { GroupHeader } from './components/lists'
 import { NotePage } from './notes/NotePage'
 import { ItemPage } from './work/ItemPage'
-import { AddRow } from './work/WorkPage'
+import { AddRow, WorkPage } from './work/WorkPage'
+import { HomePage } from './home/HomePage'
+import { NotesPage } from './notes/NotesPage'
+import { ProcessingBar } from './notes/ProcessingBar'
 import { TimelineView } from './work/TimelineView'
 import { SpeakerField } from './components/more'
 import { ai } from './work/api'
@@ -181,4 +185,125 @@ test('the quarter view labels months only, and no date is cut off', () => {
   const labels = [...view.container.querySelectorAll('[aria-hidden="true"] span.flex-1')]
   expect(labels.filter((label) => /^\d+$/.test(label.textContent!))).toEqual([])
   expect(labels.some((label) => label.className.includes('truncate'))).toBe(false)
+})
+
+for (const stages of [1, 0]) test(`Home with ${stages} milestones lists what was decided since the last meeting, after the decision that waits`, async () => {
+  const waiting = { id: 'i1', project_id: 'p1', kind: 'task', state: 'proposed', title: 'Book the room', due: null, words: null, owner: { name: 'Thu' }, can_decide: true, quote: null }
+  const decided = (id: string, title: string, at: string) => ({ id, project_id: 'p1', title, by: 'Lukas', at })
+  answer([
+    [/\/inbox$/, { waiting: [waiting], applied: [], declined: [], unnamed: [] }],
+    [/\/notes\?/, { notes: [{ id: 'n1', type: 'meeting', state: 'done', created_at: '2026-12-10T09:00:00Z' }] }],
+    [/\/decisions$/, { decisions: [decided('d1', 'Upload moves to phase 2', '2026-12-11T10:00:00Z'), decided('d0', 'An old call', '2026-12-01T10:00:00Z')], ai_off: false }],
+    [/\/home$/, { scope: [], dates: [], can_edit: false }],
+    [/portfolio/, { projects: [], objectives: [] }],
+    [/features$/, { off: [], features: [], ai: [] }],
+    [/milestones$/, { items: stages ? [{ id: 'm', name: 'M1', target_at: null, position: 1 }] : [] }],
+  ])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
+  expect(await screen.findByText('Upload moves to phase 2')).toBeTruthy()
+  expect(screen.queryByText('An old call')).toBeNull()
+  if (!stages) return
+  const decision = screen.getByRole('region', { name: 'Needs a decision' })
+  expect(decision.compareDocumentPosition(screen.getByRole('region', { name: 'Milestones' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('a read that meets a locked database is tried again, by the service reads and the base app reads', async () => {
+  let tries = 0
+  globalThis.fetch = (async () => (++tries === 1 ? Response.json({ error: 'database is locked' }, { status: 500 }) : Response.json({ ok: true }))) as unknown as typeof fetch
+  expect(await ai<{ ok: boolean }>('w1/inbox')).toEqual({ ok: true })
+  let reads = 0
+  const Read = () => <p>{useQuery({ queryKey: ['locked'], queryFn: async () => { if (++reads === 1) throw Object.assign(new Error('database is locked'), { status: 500 }); return 'read' } }).data}</p>
+  render(<Providers><Read /></Providers>)
+  expect(await screen.findByText('read', {}, { timeout: 4000 })).toBeTruthy()
+})
+
+test('a project with no docs still has the Docs filter, and "New note" offers all 3 ways to make one', async () => {
+  answer([[/\/notes\?/, { notes: [{ id: 'n1', title: 'Sync', type: 'meeting', state: 'done', project_id: 'p1', created_at: '2026-12-10T09:00:00Z', created_by: 'u1', people: 1 }] }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/notes" element={<NotesPage />} /></Routes>, { path: '/projects/p1/notes' })
+  expect(await screen.findByText('Docs 0')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'New note' }))
+  for (const name of ['Record a meeting', 'Upload a recording', 'Write a doc']) expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
+})
+
+test('the processing bar tells the minutes left once the server has measured its speed', async () => {
+  answer([
+    [/\/notes$/, { notes: [{ id: 'n1', title: 'Sync', type: 'meeting', state: 'running', created_by: 'u1', minutes_left: 6 }] }],
+    [/auth\/me/, { id: 'u1' }],
+  ])
+  renderWithWorkspace(<ProcessingBar />)
+  expect(await screen.findByText('Working on your notes. About 6 minutes left')).toBeTruthy()
+})
+
+test('a feature panel puts Owner and Milestone above Breakdown', async () => {
+  answer([[/features$/, { features: ['t'] }], [/proof$/, { proposal: null }], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/tasks\?/, { items: [item()], next_cursor: null }], [/\/(relations|attachments)$/, []]])
+  renderWithWorkspace(<Routes><Route path="/work/:projectId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes>, { path: '/work/p1' })
+  const breakdown = await screen.findByText('Breakdown')
+  for (const name of ['Owner', 'Milestone']) expect(screen.getByText(name).compareDocumentPosition(breakdown) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+for (const off of [true, false]) test(`an empty Work list ${off ? 'in a project with AI off says nothing about recording' : 'offers recording'}`, async () => {
+  answer([[/features$/, { features: [], ...(off ? { ai_off: true } : {}) }], [/\/tasks\?/, { items: [], next_cursor: null }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes>, { path: '/projects/p1/work' })
+  const sentence = await screen.findByText(/Add a task or a feature/)
+  await waitFor(() => expect(sentence.textContent!.includes('record a meeting')).toBe(!off))
+})
+
+// PATCH answers wait until the test releases them, so a second edit meets a save that is still on its way
+const slowSaves = async () => {
+  const sent: { body: { description: string; expected_version: number }; reply: (status: number) => void }[] = []
+  let saved = item({ description: 'First' })
+  openItem([saved], [[/features$/, { features: ['t'] }]])
+  const answered = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input instanceof Request ? input : new Request(new URL(String(input), 'http://localhost'), init)
+    if (request.method === 'PATCH') {
+      const body = await request.json()
+      return new Promise<Response>((done) => sent.push({ body, reply: (status) => {
+        if (status === 200) saved = item({ description: body.description, version: body.expected_version + 1 })
+        done(Response.json(status === 200 ? saved : { status, code: 'refused', title: 'Refused', detail: 'Save refused', type: 'about:blank', instance: '/', request_id: 'r' }, { status, headers: { 'Content-Type': 'application/problem+json' } }))
+      } }))
+    }
+    if (/\/tasks\?/.test(request.url)) return Response.json({ items: [saved], next_cursor: null })
+    return answered(input, init)
+  }) as typeof fetch
+  const write = async (text: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: /Edit/ }))
+    const box = screen.getByLabelText('Product requirements')
+    fireEvent.change(box, { target: { value: text } })
+    fireEvent.blur(box)
+  }
+  return { sent, write }
+}
+
+test('a second PRD edit is shown at once and saved after the first, with the new version', async () => {
+  const { sent, write } = await slowSaves()
+  await write('Second')
+  await waitFor(() => expect(sent.length).toBe(1))
+  await write('Third')
+  expect(await screen.findByText('Third')).toBeTruthy()
+  expect(sent.length).toBe(1)
+  sent[0]!.reply(200)
+  await waitFor(() => expect(sent.length).toBe(2))
+  expect(sent[1]!.body).toEqual({ description: 'Third', expected_version: 2 })
+  sent[1]!.reply(200)
+  await waitFor(() => expect(screen.queryByText('Third') === null).toBe(false))
+})
+
+test('a PRD save that fails keeps the typed text in the box and shows why', async () => {
+  const { sent, write } = await slowSaves()
+  await write('Typed words')
+  await waitFor(() => expect(sent.length).toBe(1))
+  sent[0]!.reply(400)
+  expect(await screen.findByText(/Save refused/)).toBeTruthy()
+  const box = await screen.findByLabelText('Product requirements') as HTMLTextAreaElement
+  expect(box.value).toBe('Typed words')
+  fireEvent.blur(box)
+  await waitFor(() => expect(sent.length).toBe(2))
+})
+
+test('Home that could not load says so and offers Try again', async () => {
+  globalThis.fetch = (async () => Response.json({ type: 'about:blank', title: 'Down', status: 400, code: 'down', detail: 'Down', instance: '/', request_id: 'r' }, { status: 400, headers: { 'Content-Type': 'application/problem+json' } })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
+  expect(await screen.findByText(/Project home could not load/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
 })

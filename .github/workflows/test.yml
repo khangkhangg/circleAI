@@ -62,7 +62,7 @@ jobs:
         with:
           go-version-file: base/go.mod
           cache-dependency-path: base/go.sum
-      - run: go test ./server/internal/workspaces/ ./server/internal/session/ ./server/internal/platform/jobs/ ./server/internal/platform/db/
+      - run: go test ./server/internal/workspaces/ ./server/internal/session/ ./server/internal/platform/jobs/ ./server/internal/platform/db/ ./server/internal/taskfilter/
         working-directory: base
       - run: CGO_ENABLED=0 go build -trimpath -tags webdist -ldflags "-s -w -X main.version=$(bash scripts/version.sh)" -o orbit ./server/cmd/orbit
         working-directory: base

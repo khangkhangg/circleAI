@@ -76,7 +76,7 @@ function Items({ title, items, noteId, clip }: { title: string; items: Item[]; n
           <div key={item.id} className={ITEM_GRID}>
             <span className="flex min-w-0 flex-col items-start gap-1">
               <span className="flex flex-wrap items-center gap-2 font-medium">
-                {item.state === 'proposed' ? <Link to={`/inbox/${item.id}`}>{name}</Link> : name}
+                {item.state === 'proposed' ? <Link to={`/inbox/${item.id}`} className="touch:inline-flex touch:min-h-control touch:items-center">{name}</Link> : name}
                 {item.state === 'applied' ? <AiBadge /> : <StatusBadge kind={item.state} />}
               </span>
               {item.quote ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} playing={clip.second(noteId, item.quote.at) !== undefined} onClick={() => clip.toggle(noteId, item.quote!.at, 10)} /> : null}

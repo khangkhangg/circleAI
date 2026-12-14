@@ -89,6 +89,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const remove = useDeleteTask(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
   const [editing, setEditing] = useState(false)
+  // the typed PRD, held until the server has it
+  const [draft, setDraft] = useState<{ id: string; text: string }>()
   const activity = useTaskActivity(work.workspace.id, taskId).data
   // the feed names linked tasks by number, which it can only look up in lists given to it
   const relations = useTaskRelations(work.workspace.id, taskId).data
@@ -137,7 +139,12 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       task={{ title: item.title, status: statusOf(item, work.statuses), owner: work.nameOf(item), due: shortDate(item.due_at), overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined }} />
   }
 
-  const description = task.description.trim()
+  const description = (draft?.id === task.id ? draft.text : task.description).trim()
+  const savePrd = (text: string) => {
+    const next = { id: task.id, text }
+    setDraft(next)
+    work.patch(task, { description: text }).then(() => setDraft((now) => (now === next ? undefined : now)), (error: Error) => { setEditing(true); toast.error(error.message) })
+  }
   // an edit here ends Undo at once, before the server is asked again
   const undoable = Boolean(proof?.can_undo) && (proof?.version === undefined || proof.version === task.version)
   const person = (id: string) => work.members.find((member) => member.id === id)?.name ?? 'Someone'
@@ -146,8 +153,9 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const events = taskFromRecord(task, work.project, [], [], activity ?? [], projects, new Map([...work.all.map((row) => [row.id, row.number] as const), ...(relations ?? []).map((row) => [row.task.id, row.task.number] as const)])).activity.map((entry) => ({ id: entry.id, at: entry.createdAt, text: `${entry.actorName ?? person(entry.actorId)} ${entry.change ? activityChangeText(entry.change, changes, { milestones: work.milestones, cycles: [] }) : entry.text}` }))
   const lastDue = feature?.children.flatMap((item) => (item.due_at && statusOf(item, work.statuses) !== 'done' ? [item.due_at] : [])).sort().at(-1)
   const fact = (label: string, value: string) => <div className="flex flex-col gap-1"><span className="font-medium">{label}</span><span>{value}</span></div>
+  const column = 'work-list flex min-w-0 max-w-3xl flex-col gap-6'
   const properties = (
-    <aside className={cn('flex w-full shrink-0 flex-col gap-4', !panel && 'lg:w-72 lg:border-l lg:border-border lg:pl-6')}>
+    <aside className={cn('flex w-full shrink-0 flex-col gap-4', !panel && (feature ? 'xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:w-72 xl:border-l xl:border-border xl:pl-6' : 'lg:w-72 lg:border-l lg:border-border lg:pl-6'))}>
       {isFeature ? null : <Field label="Status" disabled={guest} value={task.status_id} options={work.statuses.map((status) => [status.id, status.name])} onPick={(id) => set({ status_id: id })} />}
       <Field label="Owner" disabled={guest} value={task.assignee_ids[0] ?? ''} options={owners} onPick={(id) => set({ assignee_ids: id ? [id] : [] })} />
       {isFeature ? null : (
@@ -179,8 +187,10 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       </DropdownMenu>{template ? <TemplateForm draft={template} onClose={() => setTemplate(undefined)} /> : null}
     </>
   )
+  // a feature's properties sit between its progress and its Breakdown until the page is wide enough for a side column
   const main = (
-    <div className="work-list flex min-w-0 max-w-3xl flex-1 flex-col gap-6">
+    <div className={feature ? 'contents' : cn(column, 'flex-1')}>
+      <div className={feature ? cn(column, 'xl:col-start-1') : 'contents'}>
           <h1 className="text-2xl font-semibold">
             <textarea aria-label="Title" key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none overflow-hidden field-sizing-content rounded-md bg-transparent outline-none focus-visible:shadow-focus" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) set({ title }) }} />
           </h1>
@@ -188,12 +198,19 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
             <>
               <p className="flex items-center gap-2"><StatusBadge kind={feature.badge} />{feature.reason ? <span className="text-muted-foreground">{feature.riskTask ? `${feature.reason}: ${feature.riskTask}` : feature.reason}</span> : null}</p>
               <ProgressBar done={feature.done} total={feature.total} className="w-full max-w-xl" />
+        </>
+      ) : null}
+      </div>
+      {feature ? properties : null}
+      <div className={feature ? cn(column, 'xl:col-start-1') : 'contents'}>
+      {feature ? (
+        <>
               <Section title="Breakdown" meta={`${feature.total - feature.done} open`}>
                 <div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) !== 'done').map(openRow)}</div>
                 {feature.done ? <details><summary className="min-h-row cursor-pointer py-2">{feature.done} done</summary><div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) === 'done').map(openRow)}</div></details> : null}
                 {guest ? null : <div><AddRow label="New task" onAdd={(title, template) => void work.add(title, { parent_task_id: task.id }, false, template)} /></div>}
               </Section>
-              <Section title="Product requirements (PRD)">{description && !editing ? <Requirements onEdit={guest ? undefined : () => setEditing(true)} feature={task} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : guest ? <p className="text-lg">No PRD yet.</p> : <Textarea key={task.id} aria-label="Product requirements" defaultValue={description} autoFocus={editing} placeholder={'No PRD yet. To propose tasks from it, list them under a "## Requirements" heading.'} onBlur={(event) => { const text = event.target.value.trim(); setEditing(false); if (text !== description) set({ description: text }) }} />}</Section>
+              <Section title="Product requirements (PRD)">{description && !editing ? <Requirements onEdit={guest ? undefined : () => setEditing(true)} feature={{ ...task, description }} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : guest ? <p className="text-lg">No PRD yet.</p> : <Textarea key={task.id} aria-label="Product requirements" defaultValue={description} autoFocus={editing} placeholder={'No PRD yet. To propose tasks from it, list them under a "## Requirements" heading.'} onBlur={(event) => { const text = event.target.value.trim(); setEditing(false); if (text !== description || text !== task.description.trim()) savePrd(text) }} />}</Section>
           <Meetings facts={facts.data} />
             </>
           ) : (
@@ -224,6 +241,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           )}
           {isFeature ? null : <Files workspaceId={work.workspace.id} taskId={task.id} readOnly={guest} />}
       <Comments task={task} workspaceId={work.workspace.id} nameOf={person} events={events} />
+      </div>
     </div>
   )
 
@@ -235,7 +253,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <Button variant="ghost" size="icon" aria-label="Close panel" onClick={panel.onClose}><CloseIcon /></Button>
       </>
     )
-    return <SidePanel label={isFeature ? 'Feature' : 'Task'} className="w-full min-w-0 flex-1" actions={actions}>{main}{properties}</SidePanel>
+    return <SidePanel label={isFeature ? 'Feature' : 'Task'} className="w-full min-w-0 flex-1" actions={actions}>{main}{feature ? null : properties}</SidePanel>
   }
 
   return (
@@ -245,9 +263,9 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <Breadcrumb items={[{ label: work.project?.name ?? 'Project', to: workPage }, ...(parent ? [{ label: parent.title, to: `/work/${projectId}/${parent.id}` }] : isFeature && milestone ? [{ label: milestone.name, to: workPage }] : []), { label: task.title }]} />
         <span className="ml-auto">{menu}</span>
       </header>
-      <div className="flex flex-col gap-6 p-6 lg:flex-row">
+      <div className={cn('flex flex-col gap-6 p-6', feature ? 'xl:grid xl:grid-cols-(--page-columns) xl:items-start' : 'lg:flex-row')}>
         {main}
-        {properties}
+        {feature ? null : properties}
       </div>
     </div>
   )

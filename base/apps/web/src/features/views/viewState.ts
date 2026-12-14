@@ -63,6 +63,13 @@ export function defaultViewState(): ViewState {
   return { filter: emptyFilter(), display: { ...DEFAULT_DISPLAY, properties: [...DEFAULT_DISPLAY.properties] } }
 }
 
+/** A built-in page's own display before anything is stored. My tasks goes by project, soonest first, with the milestone on the row. */
+export function pageViewState(pageKey: PageKey): ViewState {
+  const state = defaultViewState()
+  if (pageKey !== 'preset:mine') return state
+  return { ...state, display: { ...state.display, group_by: 'project', order_by: 'due_date', show_completed: 'none', properties: ['status', 'milestone', 'due_date'] } }
+}
+
 const notDone = (): Condition => ({ field: 'status_category', operator: 'is_not', value: ['completed', 'cancelled', 'duplicate'] })
 const assignedToMe = (): Condition => ({ field: 'assignee', operator: 'is', value: ['me'] })
 const dueThisWeek = (): Condition => ({ field: 'due_date', operator: 'between', value: [{ relative: 'start_of_week' }, { relative: 'end_of_week' }] })

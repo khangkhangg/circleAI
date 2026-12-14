@@ -42,7 +42,7 @@ export function NewProjectPage() {
   const [name, setName] = useState('')
   const [start, setStart] = useState(() => new Date().toLocaleDateString('en-CA'))
   const [picked, setPicked] = useState('Blank')
-  const [rules, setRules] = useState<{ access?: string; guests?: string; ai?: string }>({})
+  const [rules, setRules] = useState<{ access?: string; guests?: string; ai?: string; audio?: string }>({})
   const [addTasks, setAddTasks] = useState(true)
   const create = useMutation({
     mutationFn: (body: object) => ai<{ id: string }>(`${workspace.id}/projects`, 'POST', body),
@@ -72,9 +72,10 @@ export function NewProjectPage() {
   const access = rules.access ?? preset.access
   const guests = rules.guests ?? (preset.guests ? 'allowed' : 'not')
   const model = rules.ai ?? 'workspace'
+  const audio = rules.audio ?? (preset.audio ? '7' : 'workspace')
   const send = () => create.mutate({
     project: projectDraft(name.trim(), (projects.data ?? []).map((project) => project.key)),
-    preset: picked, start, access, guests: guests === 'allowed', ai: model, add_tasks: addTasks,
+    preset: picked, start, access, guests: guests === 'allowed', ai: model, audio: audio === '7' ? 7 : null, add_tasks: addTasks,
   })
   return (
     <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6" onSubmit={(event) => { event.preventDefault(); send() }}>
@@ -104,6 +105,7 @@ export function NewProjectPage() {
             <Rule label="Who can open it" value={access} items={[{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'invited', label: 'Invited people only' }]} note="The workspace default is everyone." onPick={(value) => setRules({ ...rules, access: value })} />
             <Rule label="Guests" value={guests} items={[{ value: 'allowed', label: 'Allowed' }, { value: 'not', label: 'Not allowed' }]} note="The workspace allows guests." onPick={(value) => setRules({ ...rules, guests: value })} />
             <Rule label="AI" value={model} items={[{ value: 'workspace', label: 'As the workspace' }, { value: 'off', label: 'Off' }]} note={model === 'off' ? 'Recordings still become text on this server. No summary and no proposed tasks.' : 'Local models. No data leaves this server.'} onPick={(value) => setRules({ ...rules, ai: value })} />
+            <Rule label="Audio" value={audio} items={[{ value: 'workspace', label: 'As the workspace' }, { value: '7', label: 'Deleted after 7 days' }]} note={audio === '7' ? 'Recordings here are deleted for good after 7 days.' : 'Recordings are kept as the workspace keeps them.'} onPick={(value) => setRules({ ...rules, audio: value })} />
           </section>
           {plan.milestones.length ? (
             <section aria-label="Milestones" className="flex flex-col">

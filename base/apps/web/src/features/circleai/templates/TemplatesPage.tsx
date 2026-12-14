@@ -76,7 +76,7 @@ export function TemplatesPage() {
             {preset ? (
               <>
                 <h3 className="text-lg font-semibold">Data rules</h3>
-                <p className="text-sm">Who can open it: {preset.access === 'invited' ? 'Invited people only' : 'Everyone in the workspace'}. Guests: {preset.guests ? 'allowed' : 'not allowed'}.</p>
+                <p className="text-sm">Who can open it: {preset.access === 'invited' ? 'Invited people only' : 'Everyone in the workspace'}. Guests: {preset.guests ? 'allowed' : 'not allowed'}. Audio: {preset.audio ? `deleted after ${preset.audio} days` : 'as the workspace'}.</p>
                 <h3 className="text-lg font-semibold">Milestones, weeks from the start</h3>
                 {preset.milestones.map((milestone) => (
                   <div key={milestone.name} className="text-sm">

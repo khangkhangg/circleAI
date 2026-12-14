@@ -1,0 +1,131 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { MemoryLine } from '../components/more'
+import { SidePanel } from '../components/overlays'
+import { Banner, EmptyState, Skeleton } from '../components/states'
+import { dayTime, shortDay } from '../inbox/words'
+import { useRailWhile } from '../shell/panelRail'
+import { ai } from '../work/api'
+import { PANEL } from '../work/work'
+
+interface Source { id: string; title: string; link: string; at: string; private: boolean }
+export interface MemoryRow { kind: string; count: number; detail: string | null; last: string | null; sources: Source[] }
+export interface Memory { rows: MemoryRow[]; ai: 'on' | 'off' | 'no_model'; waiting: string[]; unreadable: { title: string; at: string | null }[]; newest: string | null; recordings: string }
+export interface Question { id: string; question: string; at: string; state: string; sources: number }
+
+export const when = (at: string | null) => (at ? `${shortDay(at)}, ${dayTime(at)}` : '')
+
+const LEFT_OUT = [
+  ['Notes private to other people', 'A 1:1 is read only for its 2 people. A voice memo that is not shared is read only for its author. This page does not count them.'],
+  ['Other projects', 'Each project has its own memory. An answer here never reads another project.'],
+  ['Sound', 'Memory reads the transcript. The proof clip plays from the source until the audio timer removes it.'],
+  ['Answers from Ask', 'An answer is not a source. A doc saved from an answer joins memory only through the paragraphs a person edited.'],
+]
+const GRID = 'grid w-full grid-cols-(--memory-columns) items-center gap-3 border-b border-border px-2 py-2 text-left'
+
+/** Memory-default and -ai-off boards: what this reader's memory of 1 project reads. With the AI off it also lists the saved answers (Ask-ai-off). */
+export function MemoryPage({ saved }: { saved?: Question[] }) {
+  const { projectId = '' } = useParams()
+  const { workspace } = useWorkspace()
+  const found = useQuery({ queryKey: ['circleai', 'memory', workspace.id, projectId], queryFn: () => ai<Memory>(`${workspace.id}/projects/${projectId}/memory`), retry: false })
+  const [picked, setPicked] = useState<string>()
+  const [hidden, setHidden] = useState(false)
+  useRailWhile(Boolean(picked))
+  if (found.isError) {
+    return /cannot see|Not found/.test(found.error.message)
+      ? <EmptyState locked title="You cannot see this project's memory." />
+      : <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>Memory could not load. Your changes are safe.</Banner>
+  }
+  if (!found.data) return <Skeleton />
+  const { rows, ai: state, waiting, unreadable, newest, recordings } = found.data
+  if (!waiting.length && !unreadable.length && !saved?.length && rows.every((row) => !row.count)) {
+    return <EmptyState title="Nothing to remember yet" sentence="Notes, docs, tasks and decisions join the memory as you add them." />
+  }
+  const change = newest ? `The newest change in memory is from ${when(newest)}.` : ''
+  const open = rows.find((row) => row.kind === picked)
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">
+        <div className="flex max-w-180 flex-col gap-4">
+          <div role="status">
+            {state !== 'on'
+              ? <MemoryLine className="flex-wrap" state="off" title={state === 'off' ? 'AI is off.' : 'No model is set.'} detail={`Search finds words in everything below. Nothing is sent to a model. ${change}`} />
+              : unreadable.length
+                ? <MemoryLine className="flex-wrap" state="failed" title={`${unreadable.length === 1 ? '1 doc' : `${unreadable.length} docs`} could not be read: ${unreadable.map((item) => item.title).join(', ')}.`} detail={`Answers use the version of ${when(unreadable[0]!.at)}.`} />
+                : <MemoryLine className="flex-wrap" state={waiting.length ? 'names' : 'ok'} title={waiting.length ? `Memory is up to date, except ${waiting.length === 1 ? '1 recording that waits' : `${waiting.length} recordings that wait`} for names.` : 'Memory is up to date.'} detail={`Checked today at ${dayTime(new Date(found.dataUpdatedAt).toISOString())}. ${change} The memory is kept on this server, with the notes it was read from.`} />}
+            {unreadable.length ? <Button variant="outline" onClick={() => void found.refetch()}>Try again</Button> : null}
+            {waiting.length && state === 'on' ? <Button variant="outline" nativeButton={false} render={<Link to={`/notes/${waiting[0]}`} />}>Name the voices</Button> : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-semibold">{state === 'on' ? 'In memory for you' : 'Search covers'}</h1>
+            <span className="ml-auto flex min-h-control items-center gap-2 text-sm">Hide my private items<Switch aria-label="Hide my private items" checked={hidden} onCheckedChange={setHidden} /></span>
+          </div>
+          <div>
+            <p className={`${GRID} text-xs font-medium text-muted-foreground`}><span>Kind</span><span>Count</span><span>Last change read</span></p>
+            {rows.map((row) => (
+              <button key={row.kind} type="button" className={`${GRID} min-h-row text-sm hover:bg-hover`} onClick={() => setPicked(row.kind)}>
+                <span>{row.kind}{row.detail ? <span className="block text-muted-foreground">{row.detail}</span> : null}</span>
+                <span className="tabular-nums">{row.count}</span>
+                <span className="text-muted-foreground tabular-nums">{when(row.last)}</span>
+              </button>
+            ))}
+          </div>
+          {state === 'on' ? null : <p className="text-sm text-muted-foreground">{recordings}</p>}
+          {saved?.length ? <SavedAnswers projectId={projectId} questions={saved} /> : null}
+          <section className="flex flex-col">
+            <h2 className="border-b border-border py-2 text-sm font-medium">Left out</h2>
+            {LEFT_OUT.map(([name, why]) => (
+              <p key={name} className="border-b border-border py-2 text-sm"><span className="block">{name}</span><span className="text-muted-foreground">{why}</span></p>
+            ))}
+          </section>
+        </div>
+      </div>
+      {open ? (
+        <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
+          <SidePanel label={`${open.kind} ${open.count}`} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>Close panel</Button>}>
+            {open.sources.map((source) => (
+              <p key={source.id} className="flex min-h-row items-center gap-3 border-b border-border text-sm">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{hidden && source.private ? 'Private to you' : source.title}</span>
+                  <span className="text-muted-foreground">{when(source.at)}</span>
+                </span>
+                <Link className="flex min-h-control items-center text-primary underline" to={source.link}>Open</Link>
+              </p>
+            ))}
+          </SidePanel>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export function SavedAnswers({ projectId, questions }: { projectId: string; questions: Question[] }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-sm font-medium">Saved answers {questions.length}</h2>
+      <p className="text-sm text-muted-foreground">Read only. AI is off, so no new question can be asked.</p>
+      <Questions projectId={projectId} questions={questions} />
+    </section>
+  )
+}
+
+export function Questions({ projectId, questions }: { projectId: string; questions: Question[] }) {
+  const grid = 'grid grid-cols-(--question-columns) items-center gap-3 border-b border-border px-2'
+  return (
+    <div>
+      <p className={`${grid} py-2 text-xs font-medium text-muted-foreground`}><span>Kind</span><span>Question</span><span>Sources</span><span>When</span></p>
+      {questions.map((item) => (
+        <Link key={item.id} to={`/projects/${projectId}/ask/${item.id}`} className={`${grid} min-h-row text-sm hover:bg-hover`}>
+          <span className="text-muted-foreground">Answer</span>
+          <span className="min-w-0 truncate">{item.question}</span>
+          <span className="tabular-nums">{item.sources}</span>
+          <span className="text-muted-foreground tabular-nums">{when(item.at)}</span>
+        </Link>
+      ))}
+    </div>
+  )
+}

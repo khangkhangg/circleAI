@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -7,9 +8,12 @@ import { cn } from '@/lib/utils'
 import { ProgressBar, StatusBadge } from '../components/labels'
 import { MilestoneRow } from '../components/lists'
 import { SidePanel } from '../components/overlays'
-import { EmptyState, Skeleton } from '../components/states'
+import { Banner, EmptyState, Skeleton } from '../components/states'
 import { useDecide, useInbox } from '../inbox/api'
 import { sentence } from '../inbox/words'
+import { useSwitches } from '../switches'
+import { ai } from '../work/api'
+import { shortDay } from '../inbox/words'
 import { useNotes } from '../notes/api'
 import { ShareDialog } from '../guest/ShareDialog'
 import { InviteDialog } from '../setup/InviteDialog'
@@ -32,6 +36,8 @@ export function HomePage() {
   const guest = work.workspace.role === 'guest'
   const inbox = useInbox(work.workspace.id, false, !guest).data
   const meeting = useNotes(work.workspace.id, projectId).data?.notes.find((note) => note.type === 'meeting' && note.state === 'done')
+  const { off, known } = useSwitches(work.workspace.id)
+  const decided = useQuery({ queryKey: ['circleai', 'decisions', `${work.workspace.id}/projects/${projectId}/decisions`], queryFn: () => ai<{ decisions: { id: string; title: string; by: string; at: string }[] }>(`${work.workspace.id}/projects/${projectId}/decisions`), retry: false, enabled: Boolean(meeting) && known && !off.includes('decisions') }).data?.decisions ?? []
   const decide = useDecide(work.workspace.id)
   const create = useCreateMilestone(work.workspace.id, projectId)
   const [picked, setPicked] = useState<{ milestone?: string; line?: string }>({})
@@ -41,6 +47,8 @@ export function HomePage() {
   const [sharing, setSharing] = useState(false)
   const [inviting, setInviting] = useState(false)
   useRailWhile(Boolean(picked.milestone || picked.line || showValue))
+  // Home-error board
+  if (work.failed) return <div className="p-6"><Banner tone="error" action={<Button variant="outline" onClick={work.failed}>Try again</Button>}>Project home could not load. Your changes are safe.</Banner></div>
   if (work.loading) return <Skeleton />
 
   const today = new Date().toLocaleDateString('en-CA')
@@ -55,11 +63,30 @@ export function HomePage() {
   const closed = milestones.filter((group) => group.total && group.done === group.total)
   const first = waiting.find((item) => item.can_decide)
   const since = meeting ? done.filter((task) => task.updated_at >= meeting.created_at) : []
+  const decisions = meeting ? decided.filter((item) => item.at >= meeting.created_at) : []
   const lines = home.data?.scope ?? []
   const panelLine = lines.find((line) => line.id === picked.line)
   const panelGroup = milestones.find((group) => group.milestone!.id === picked.milestone)
   const open = (id: string) => navigate(`/projects/${projectId}/work?task=${id}`)
 
+  const sinceList = meeting && (since.length || decisions.length) ? (
+            <section aria-label="Since the last meeting" className="flex flex-col">
+              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Since the last meeting</h2><span className="text-sm text-muted-foreground">Since {shortDate(meeting.created_at)}</span></div>
+              {/* shortcut: the base app keeps no completion time, so the last change of a done task stands for it */}
+            {decisions.slice(0, 5).map((item) => (
+              <Link key={item.id} to={`/projects/${projectId}/decisions`} className="flex min-h-row flex-wrap items-center gap-x-3 border-b border-border px-2 hover:bg-hover">
+                <span className="text-sm text-muted-foreground">Decision</span><span className="min-w-40 flex-1">{item.title}</span><span className="text-sm">{item.by}</span><span className="text-sm tabular-nums">{shortDay(item.at)}</span>
+              </Link>
+            ))}
+              {since.slice(0, 5).map((task) => (
+                <button key={task.id} type="button" onClick={() => open(task.id)} className="flex min-h-row items-center gap-3 border-b border-border px-2 text-left hover:bg-hover">
+                  <span className="text-sm text-muted-foreground">Task done</span><span className="min-w-0 flex-1 truncate">{task.title}</span><span className="text-sm">{work.nameOf(task)}</span><span className="text-sm text-muted-foreground">{shortDate(task.updated_at)}</span>
+                </button>
+              ))}
+              {off.includes('decisions') ? null : <Link to={`/projects/${projectId}/decisions`} className="p-2 text-primary underline">All decisions</Link>}
+            <Link to={`/projects/${projectId}/activity`} className="p-2 text-primary underline">All activity</Link>
+            </section>
+          ) : null
   if (!work.milestones.length) {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
@@ -77,6 +104,7 @@ export function HomePage() {
           </form>
         ) : null}
         {create.error ? <p role="alert" className="text-center text-destructive">{create.error.message}</p> : null}
+        {sinceList}
         {work.workspace.permissions.includes('members.manage') ? <Button variant="ghost" className="self-center" onClick={() => setInviting(true)}>Invite people</Button> : null}
         {inviting ? <InviteDialog onClose={() => setInviting(false)} /> : null}
       </div>
@@ -116,14 +144,6 @@ export function HomePage() {
             {lines.length ? <p><Link to={`/projects/${projectId}/scope`} className="text-primary underline touch:inline-flex touch:min-h-control touch:items-center">Scope: {scopeCounts(lines)}</Link></p> : null}
           </section>
 
-          <section aria-label="Milestones" className="flex flex-col">
-            <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Milestones</h2><span className="text-sm text-muted-foreground">{closed.length} of {milestones.length} done</span>
-              <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-primary underline touch:inline-flex touch:min-h-control touch:items-center">Open timeline</Link></div>
-            {closed.length ? <Button variant="ghost" className="self-start" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>Done {closed.length}</Button> : null}
-            {showDone ? closed.map(row) : null}
-            {milestones.filter((group) => !closed.includes(group)).map(row)}
-          </section>
-
           {first ? (
             <section aria-label="Needs a decision" className="flex flex-col gap-2">
               <h2 className="text-lg font-semibold">Needs a decision</h2>
@@ -141,6 +161,15 @@ export function HomePage() {
             </section>
           ) : null}
 
+        <section aria-label="Milestones" className="flex flex-col">
+            <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Milestones</h2><span className="text-sm text-muted-foreground">{closed.length} of {milestones.length} done</span>
+              <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-primary underline touch:inline-flex touch:min-h-control touch:items-center">Open timeline</Link></div>
+            {closed.length ? <Button variant="ghost" className="self-start" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>Done {closed.length}</Button> : null}
+            {showDone ? closed.map(row) : null}
+            {milestones.filter((group) => !closed.includes(group)).map(row)}
+          </section>
+
+  
           {!guest && late.rows.length ? (
             <section aria-label="Slipping" className="flex flex-col">
               <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Slipping</h2><span className="text-sm text-muted-foreground">{late.late} overdue, {late.blocked} blocked in all milestones</span></div>
@@ -160,21 +189,11 @@ export function HomePage() {
 
           <ScopeSection home={home} action={action} features={groups.flatMap((group) => group.features)} onPick={(line) => setPicked({ line })} />
 
-          {guest ? null : <ValueSection projectId={projectId} onDetails={() => { setPicked({}); setShowValue(true) }} />}
+          {sinceList}
 
-          {since.length && meeting ? (
-            <section aria-label="Since the last meeting" className="flex flex-col">
-              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Since the last meeting</h2><span className="text-sm text-muted-foreground">Since {shortDate(meeting.created_at)}</span></div>
-              {/* shortcut: the base app keeps no completion time, so the last change of a done task stands for it */}
-              {since.slice(0, 5).map((task) => (
-                <button key={task.id} type="button" onClick={() => open(task.id)} className="flex min-h-row items-center gap-3 border-b border-border px-2 text-left hover:bg-hover">
-                  <span className="text-sm text-muted-foreground">Task done</span><span className="min-w-0 flex-1 truncate">{task.title}</span><span className="text-sm">{work.nameOf(task)}</span><span className="text-sm text-muted-foreground">{shortDate(task.updated_at)}</span>
-                </button>
-              ))}
-              <Link to={`/projects/${projectId}/activity`} className="p-2 text-primary underline">All activity</Link>
-            </section>
-          ) : null}
-        </div>
+        {guest ? null : <ValueSection projectId={projectId} onDetails={() => { setPicked({}); setShowValue(true) }} />}
+
+          </div>
       </div>
       {showValue && !panelLine && !panelGroup ? <ValuePanel projectId={projectId} onClose={() => setShowValue(false)} /> : null}
       {panelLine || panelGroup ? (

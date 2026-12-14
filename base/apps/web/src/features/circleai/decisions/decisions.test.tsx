@@ -43,5 +43,5 @@ test('context lists entries by section and members cannot edit', async () => {
 })
 
 test('a switched off feature leaves the project links', () => {
-  expect(projectLinks('member', 'p1', ['decisions', 'context']).map((link) => link.label)).toEqual(['Home', 'Work', 'Roadmap', 'Notes', 'Activity'])
+  expect(projectLinks('member', 'p1', ['decisions', 'context']).map((link) => link.label)).toEqual(['Home', 'Work', 'Roadmap', 'Notes', 'Activity', 'Ask'])
 })

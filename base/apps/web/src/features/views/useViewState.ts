@@ -14,6 +14,7 @@ import {
 import { createAutosaver, type Autosaver } from '@/features/views/autosave'
 import {
   defaultViewState,
+  pageViewState,
   effectiveFilter,
   legacyPreferencesToViewState,
   normalizeDisplay,
@@ -174,7 +175,7 @@ function usePageViewState(workspaceId: string, source: PageSource | null): ViewS
   const stored = preference.data
   useEffect(() => {
     if (!loaded || latest.current?.slot === slot) return
-    let state = stored ? normalizeViewState(stored) : defaultViewState()
+    let state = stored ? normalizeViewState(stored) : pageViewState(pageKey)
     if (stored === null && pageKey === 'all') {
       const legacy = readLegacyState(workspaceId)
       if (legacy.state) {
@@ -216,7 +217,7 @@ function usePageViewState(workspaceId: string, source: PageSource | null): ViewS
       const now = current()
       if (now) commit({ ...now, display: normalizeDisplay({ ...now.display, ...patch }) })
     },
-    reset: () => commit(defaultViewState()),
+    reset: () => commit(pageViewState(pageKey)),
     dirty: false,
     canEdit: true,
     view: undefined,

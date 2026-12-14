@@ -1,0 +1,217 @@
+import json
+import threading
+import unicodedata
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from circleai import ask, memory, notes, providers
+from circleai.db import connect
+from circleai.notes import Refused
+from circleai.readers import Reader
+
+MAYA = Reader("maya", "w1", "owner")
+DANIEL = Reader("daniel", "w1", "member")
+PRIYA = Reader("priya", "w1", "member")
+LUKAS = Reader("lukas", "w1", "guest")
+OPEN = lambda project_id: project_id in ("p1", "p2")
+
+
+class Model(BaseHTTPRequestHandler):
+    """A fake local provider. `reply` is what /chat/completions answers, `sent` what reached it."""
+    reply, sent = {"sentences": []}, []
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        Model.sent.append((self.path, body))
+        if self.path.endswith("/embeddings"):
+            # 2 meanings: money and everything else
+            found = {"data": [{"embedding": [1, 0] if "invoice" in text or "bill" in text else [0, 1]} for text in body["input"]]}
+        else:
+            found = {"choices": [{"message": {"content": json.dumps(Model.reply)}}]}
+        data = json.dumps(found).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+class Orbit:
+    def __init__(self):
+        self.tasks, self.pages, self.written = {}, [], []
+
+    def __call__(self, path, method="GET", body=None):
+        if method != "GET":
+            self.written.append((method, path, body))
+            return {"id": "new-page", "version": 1}
+        if path.endswith("/statuses"):
+            return {"items": [{"id": "s1", "name": "Todo", "category": "unstarted"}]}
+        if "/tasks?" in path:
+            return {"items": self.tasks.get(path.split("project_id=")[1].split("&")[0], []), "next_cursor": None}
+        if path.endswith("/milestones"):
+            return {"items": []}
+        if path.endswith("/teamspaces"):
+            return {"items": [{"id": "ts1", "project_id": "p1"}]}
+        if path.endswith("/pages"):
+            return {"items": [{key: page[key] for key in ("id", "title", "teamspace_id", "private", "version", "updated_at")} for page in self.pages]}
+        return next(page for page in self.pages if path.endswith(page["id"]))
+
+
+def note(db, note_id, lines, kind="meeting", project="p1", second=None, named=1):
+    db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, second_person, names_confirmed) "
+               "VALUES (?, 'w1', ?, ?, ?, 'maya', ?, ?)", (note_id, project, f"Note {note_id}", kind, second, named))
+    db.execute("INSERT INTO jobs (note_id, state) VALUES (?, 'done')", (note_id,))
+    db.executemany("INSERT INTO transcript_lines VALUES (?, ?, 'Speaker 1', ?, ?, ?)",
+                   [(note_id, seq, seq * 10, seq * 10 + 5, text) for seq, text in enumerate(lines)])
+
+
+class Case(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = ThreadingHTTPServer(("127.0.0.1", 0), Model)
+        threading.Thread(target=cls.model.serve_forever, daemon=True).start()
+        cls.url = f"http://127.0.0.1:{cls.model.server_port}/v1"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.model.shutdown()
+        cls.model.server_close()
+
+    def setUp(self):
+        self.db, self.orbit = connect(":memory:"), Orbit()
+        Model.reply, Model.sent = {"sentences": []}, []
+
+    def use(self, provider="local"):
+        config = {"provider": provider, "base_url": self.url, "model": "fake", "key": None}
+        self.db.execute("INSERT OR REPLACE INTO settings (workspace_id, data) VALUES ('w1', ?)", (json.dumps({"language": config}),))
+
+    def off(self, project="p1"):
+        self.db.execute("INSERT INTO project_rules (workspace_id, project_id, ai) VALUES ('w1', ?, 'off')", (project,))
+
+    def find(self, words, reader=MAYA, project="p1"):
+        return [hit["text"] for hit in memory.find(self.db, reader, project, words, self.orbit, "/base", OPEN)["hits"]]
+
+    def ask(self, question, reader=MAYA, project="p1"):
+        made = ask.ask(self.db, reader, project, {"question": question}, self.orbit, "/base", OPEN, lambda job: job(self.db))
+        return self.answer(made["id"], reader)
+
+    def answer(self, question_id, reader=MAYA):
+        return ask.view(self.db, reader, question_id, self.orbit, "/base", OPEN)
+
+
+class Search(Case):
+    def test_rights_are_checked_when_asked_and_1_project_only(self):
+        note(self.db, "n1", ["The secret budget is 5"], "one_to_one", second="daniel")
+        note(self.db, "n2", ["The budget of the other project"], project="p2")
+        self.assertEqual([self.find("budget", who) for who in (MAYA, DANIEL, PRIYA)],
+                         [["The secret budget is 5"], ["The secret budget is 5"], []])
+        self.db.execute("UPDATE notes SET second_person = 'priya' WHERE id = 'n1'")
+        self.assertEqual(self.find("budget", DANIEL), [])
+
+    def test_guests_and_closed_projects_are_refused(self):
+        for reader, project in ((LUKAS, "p1"), (MAYA, "p9")):
+            with self.assertRaises(Refused):
+                self.find("budget", reader, project)
+
+    def test_vietnamese_matches_in_any_case(self):
+        note(self.db, "n1", ["Đặt lịch khám cho bệnh nhân"])
+        for words in ("ĐẶT LỊCH", "đặt lịch", unicodedata.normalize("NFD", "Bệnh Nhân")):
+            self.assertEqual(len(self.find(words)), 1, words)
+            self.assertEqual(len(notes.search(self.db, MAYA, words, OPEN)), 1, words)
+
+    def test_tasks_docs_and_waiting_recordings(self):
+        note(self.db, "n1", ["Reminders wait"], named=0)
+        self.orbit.tasks["p1"] = [{"id": "t1", "title": "Write reminder copy", "status_id": "s1"}]
+        self.orbit.pages = [{"id": "d1", "title": "SMS rules", "teamspace_id": "ts1", "private": False, "version": 1, "updated_at": "2026-12-01",
+                             "content": [{"content": [{"text": "Reminders go out 24 hours before"}], "children": []}]}]
+        self.assertEqual(len(self.find("reminder")), 2)
+        seen = memory.view(self.db, MAYA, "p1", self.orbit, "/base", OPEN)
+        counts = {row["kind"]: row["count"] for row in seen["rows"]}
+        self.assertEqual((counts["Tasks"], counts["Docs"], counts["Meeting notes"], seen["waiting"]), (1, 1, 0, ["n1"]))
+
+    def test_deleting_a_recording_deletes_its_passages(self):
+        note(self.db, "n1", ["Budget line"])
+        self.find("budget")
+        kept = lambda: self.db.execute("SELECT COUNT(*) FROM memory_passages").fetchone()[0]
+        self.assertEqual(kept(), 1)
+        self.db.execute("DELETE FROM transcript_lines WHERE note_id = 'n1'")
+        self.assertEqual(kept(), 0)
+
+    def test_meaning_through_the_provider_and_words_only_with_ai_off(self):
+        note(self.db, "n1", ["Send the invoice on Friday", "Lunch is at noon"])
+        self.use("openai")
+        self.assertEqual(self.find("bill"), ["Send the invoice on Friday"])
+        self.off()
+        Model.sent = []
+        self.assertEqual(self.find("bill"), [])
+        self.assertEqual(self.find("invoice"), ["Send the invoice on Friday"])
+        self.assertEqual(Model.sent, [])
+        self.assertIsNone(self.db.execute("SELECT MAX(embedding) FROM memory_passages").fetchone()[0])
+
+
+class Ask(Case):
+    def setUp(self):
+        super().setUp()
+        note(self.db, "n1", ["Staff cannot test before the twenty-first", "The budget is 5"])
+        self.use()
+
+    def test_the_quote_comes_from_the_service(self):
+        Model.reply = {"sentences": [{"text": "Staff test late.", "sources": [1], "quote": "made up words"},
+                                     {"text": "They said so.", "sources": [1]}, {"text": "Invented.", "sources": [9]}]}
+        seen = self.ask("Can staff test?")
+        self.assertEqual((seen["state"], [s["text"] for s in seen["sentences"]], seen["removed"]),
+                         ("done", ["Staff test late.", "They said so."], 1))
+        self.assertEqual(seen["sources"][0]["text"], "Staff cannot test before the twenty-first")
+        stored = str(self.db.execute("SELECT * FROM answers").fetchall())
+        self.assertNotIn("made up", stored)
+        self.assertNotIn("twenty-first", stored)
+
+    def test_a_weak_answer_and_nothing_in_memory(self):
+        Model.reply = {"sentences": [{"text": "Guess.", "sources": [7]}, {"text": "Staff.", "sources": [1]}]}
+        seen = self.ask("Can staff test?")
+        self.assertEqual((seen["state"], seen["sentences"], len(seen["sources"])), ("weak", [], 1))
+        Model.sent = []
+        self.assertEqual(self.ask("Zebra?")["state"], "nothing")
+        self.assertEqual(Model.sent, [])
+
+    def test_who_may_ask_and_read(self):
+        with self.assertRaises(Refused):
+            self.ask("Can staff test?", LUKAS)
+        made = self.ask("Can staff test?")
+        with self.assertRaises(Refused):
+            self.answer(made["id"], PRIYA)
+        self.off()
+        with self.assertRaises(Refused):
+            self.ask("Again?")
+        self.assertEqual(self.answer(made["id"])["ai"], "off")
+
+    def test_no_model_set(self):
+        self.db.execute("DELETE FROM settings")
+        with self.assertRaisesRegex(Refused, ""):
+            self.ask("Can staff test?")
+        self.assertEqual(memory.view(self.db, MAYA, "p1", self.orbit, "/base", OPEN)["ai"], "no_model")
+
+    def test_a_deleted_source_removes_its_sentence(self):
+        Model.reply = {"sentences": [{"text": "Staff test late.", "sources": [1]}]}
+        made = self.ask("Can staff test?")
+        self.db.execute("DELETE FROM transcript_lines")
+        seen = self.answer(made["id"])
+        self.assertEqual((seen["sentences"], seen["deleted"]), ([], 1))
+
+    def test_saving_writes_again_without_the_private_1_to_1(self):
+        note(self.db, "n2", ["Private: staff are leaving"], "one_to_one", second="daniel")
+        Model.reply = {"sentences": [{"text": "Staff.", "sources": [1]}]}
+        made = self.ask("What about staff?")
+        save = lambda body: ask.save(self.db, MAYA, made["id"], body, self.orbit, "/base", OPEN)
+        self.assertEqual(save({}), {"check": "a private 1:1"})
+        self.assertEqual(self.orbit.written, [])
+        Model.sent = []
+        self.assertEqual(save({"rewrite": True}), {"doc_id": "new-page"})
+        self.assertNotIn("leaving", json.dumps(Model.sent))
+        self.assertIn("Staff.", json.dumps(self.orbit.written[-1][2]))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,6 +3,7 @@ export interface Preset {
   word: string
   access: 'workspace' | 'invited'
   guests: boolean
+  audio?: number | null
   milestones: { name: string; weeks: number; tasks: string[]; workstreams: { name: string; tasks: string[] }[] }[]
 }
 

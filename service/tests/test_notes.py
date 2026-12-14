@@ -3,6 +3,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -11,6 +12,7 @@ from pathlib import Path
 
 from circleai import notes
 from circleai.api import server
+from circleai.db import connect
 from circleai.transcript import Segment
 
 # cookie: (user id, workspace role)
@@ -68,7 +70,8 @@ class Notes(unittest.TestCase):
         self.files = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.files, True)
         self.model = Flaky(SEGMENTS)
-        self.url = run(self, server(orbit, 0, files=self.files, transcriber=self.model, inline=True))
+        httpd = server(orbit, 0, files=self.files, transcriber=self.model, inline=True)
+        self.url, self.db_path = run(self, httpd), httpd.db_path
 
     def call(self, method, path, body=None, cookie="session=maya"):
         headers = {"Cookie": cookie}
@@ -102,6 +105,16 @@ class Notes(unittest.TestCase):
         status, note = self.note(self.upload()["note_id"])
         self.assertEqual((status, note["state"]), (200, "done"))
         self.assertEqual([(line["speaker"], line["start"]) for line in note["lines"]], [("Speaker 1", 0), ("Speaker 2", 9)])
+
+    def test_a_running_note_tells_the_minutes_left_from_the_measured_speed(self):
+        first, second = self.upload()["note_id"], self.upload()["note_id"]
+        db = connect(self.db_path)
+        db.execute("UPDATE jobs SET state = 'running', started_at = ? WHERE note_id = ?", (time.time(), second))
+        left = lambda: next(note for note in self.call("GET", "/notes")[1]["notes"] if note["id"] == second).get("minutes_left")
+        db.execute("UPDATE jobs SET took = NULL")
+        self.assertIsNone(left())  # nothing measured yet, so no time is promised
+        db.execute("UPDATE jobs SET took = 600 WHERE note_id = ?", (first,))
+        self.assertEqual(left(), 10)
 
     def test_a_piece_of_audio_does_not_wait_for_the_base_app_again(self):
         _, made = self.new()

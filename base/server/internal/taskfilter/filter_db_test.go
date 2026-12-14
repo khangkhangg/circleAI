@@ -560,3 +560,16 @@ func TestCustomFieldFiltersSkipPrivateProjectsTheReaderDoesNotSee(t *testing.T) 
 		expect(t, "member", w.list(listing{actor: member, scope: access.ScopeMember(member), sortField: &set.budget}, filter), "t5", "t1")
 	})
 }
+
+// SQLite's lower() leaves "Đ" as it is, so a Vietnamese word with a capital was never found.
+func TestTextSearchFoldsNonASCIICapitals(t *testing.T) {
+	testdb.EachBackend(t, func(t *testing.T, database *db.Database) {
+		w := newWorld(t, database)
+		p := w.project("ENG", false)
+		w.task(p, taskSpec{title: "Đặt lịch khám cho bệnh nhân"})
+		owner := listing{scope: access.ScopeAll}
+		for _, text := range []string{"Đặt lịch", "đặt LỊCH", "bệnh nhân"} {
+			expect(t, text, w.titles(owner, only("text", "contains", `"`+text+`"`)), "Đặt lịch khám cho bệnh nhân")
+		}
+	})
+}

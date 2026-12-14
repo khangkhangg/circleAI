@@ -80,7 +80,7 @@ import { useCommand } from '@/shortcuts/useCommand'
 import { useCreateTaskDefaults, useOpenNewTask } from '@/features/tasks/newTask'
 import { rebaseViewSessionEdit, useViewState, type ViewSource } from '@/features/views/useViewState'
 import { validateFilterOnServer } from '@/features/views/validateFilter'
-import { countConditions, DEFAULT_DISPLAY, emptyFilter, isTaskPreset, normalizeViewState, pageDisplay, pageKeyFor, shownFilter, type TaskPreset } from '@/features/views/viewState'
+import { countConditions, emptyFilter, isTaskPreset, normalizeViewState, pageDisplay, pageKeyFor, pageViewState, shownFilter, type TaskPreset } from '@/features/views/viewState'
 
 const EMPTY_PROJECTS: NonNullable<ReturnType<typeof useProjects>['data']> = []
 const EMPTY_LABELS: NonNullable<ReturnType<typeof useLabels>['data']> = []
@@ -460,7 +460,7 @@ function WorkspaceTasksPage() {
             <DisplayPopover
               display={display}
               // a view resets to its saved display (normalized like useViewState's dirty base), a page to the default
-              defaultDisplay={viewState.view?.state ? normalizeViewState(viewState.view.state).display : DEFAULT_DISPLAY}
+              defaultDisplay={viewState.view?.state ? normalizeViewState(viewState.view.state).display : pageViewState(source.kind === 'page' ? source.pageKey : 'all').display}
               onChange={viewState.setDisplay}
               projectPage={Boolean(projectFilter)}
               fields={displayTaskFields}

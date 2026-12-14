@@ -55,7 +55,8 @@ export function Providers({ children }: { children: ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { retry: false, staleTime: 30_000 },
+          // a loaded server answers a read with "database is locked" or 502 for a moment
+          queries: { retry: (failures, error) => failures < 2 && [500, 502, 503].includes((error as { status?: number }).status ?? 0), staleTime: 30_000 },
           mutations: { retry: false },
         },
       }),

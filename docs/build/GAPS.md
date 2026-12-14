@@ -39,41 +39,41 @@ Fixed and seen:
 - [x] One address serves the app and `/ai/health`.
 - [x] The service knows the signed-in member.
 - [x] Signed out shows a sign-in page titled "CircleAI".
-- [ ] Service tests: not checked: cannot be seen in the app.
-- [ ] `audit_events` is insert only: not checked: database rule.
+- [x] Service tests: done: 181 tests passed and 1 was skipped, run on the local copy.
+- [ ] `audit_events` is insert only: broken or missing: Add a database trigger that blocks UPDATE and DELETE on audit_events.
 
 ## U02 Look and shell
 
-- [ ] Shell-default-1440: partial: Inbox count, Record, My tasks and projects work. Extra bell, Chat, Docs and Views. No docs in the project tree.
+- [ ] Shell-default-1440: needs owner: Chat, Docs, Views and the bell can be switched off on Settings, Features. Should they be?
 - [x] Shell-default-1024: full sidebar, 44 px rows.
 - [x] Shell-rail-panel-1024: rail with 44 px buttons and Inbox badge when the panel is open.
 - [x] Shell-portrait-768: the rail works and the task panel covers the width. Panel content differs (see U03).
 - [x] Shell-phone-390: bottom bar with Inbox, Record and My tasks matches. Row buttons are listed under U06.
-- [ ] Shell-guest-1024: not checked: no guest account.
-- [ ] Components-actions-1440: not checked: no component gallery seen in the app. The same holds for the 9 lines below.
-- [ ] Components-create-1440: not checked: no gallery.
-- [ ] Components-inputs-1440: not checked: no gallery.
-- [ ] Components-labels-1440: not checked: no gallery.
-- [ ] Components-lists-1440: not checked: no gallery.
-- [ ] Components-memory-and-ask-1440: not checked: no gallery.
-- [ ] Components-okr-1440: not checked: no gallery.
-- [ ] Components-overlays-1440: not checked: no gallery.
-- [ ] Components-proof-and-ai-1440: not checked: no gallery.
-- [ ] Components-states-1440 and Components-work-1440: not checked: no gallery.
+- [ ] Shell-guest-1024: needs a second member or microphone: Needs a guest account.
+- [ ] Components-actions-1440: needs owner: The gallery is only in a development build, so run one to check.
+- [ ] Components-create-1440: needs owner: The gallery is only in a development build, so run one to check.
+- [ ] Components-inputs-1440: needs owner: The gallery is only in a development build, so run one to check.
+- [ ] Components-labels-1440: needs owner: The gallery is only in a development build, so run one to check.
+- [ ] Components-lists-1440: needs owner: The gallery is only in a development build, so run one to check.
+- [ ] Components-memory-and-ask-1440: needs owner: The gallery is only in a development build, so run one to check.
+- [ ] Components-okr-1440: needs owner: The gallery is only in a development build, so run one to check.
+- [ ] Components-overlays-1440: needs owner: The gallery is only in a development build, so run one to check.
+- [ ] Components-proof-and-ai-1440: needs owner: The gallery is only in a development build, so run one to check.
+- [ ] Components-states-1440 and Components-work-1440: needs owner: The gallery is only in a development build, so run one to check.
 - [x] No Orbit name or logo on the screens visited. Settings shows "CircleAI v0.6.0".
 
 ## U03 Work and task pages
 
-- [ ] Work-list-1440: partial: "All work" menu, Select, At risk and link chips are there. Saved views not seen.
-- [ ] Work-list-1024: partial: list and side panel fit. Same missing parts as 1440.
-- [ ] Work-list-panel-1440: partial: the panel now fits, with "Open full page". Fields sit below the comments.
+- [x] Work-list-1440: done: list, feature "At risk", link chips and the "All work" menu work.
+- [x] Work-list-1024: done: list and side panel fit.
+- [ ] Work-list-panel-1440: broken or missing: Move Owner and Milestone above Breakdown in the side panel.
 - [x] Work-empty-1440: "No work yet" with "New task" on the General project.
-- [ ] Work-empty-ai-off-1440: not checked: AI-off switch not tried.
-- [ ] TaskPage-default-1440: partial: linked tasks and file upload work. "Add link" opens only once per page load (UI-TEST 46).
-- [ ] TaskPage-default-1024: partial: two columns fit and upload works. "Add link" opens only once per page load (UI-TEST 46).
+- [ ] Work-empty-ai-off-1440: broken or missing: In an AI-off project, drop "or record a meeting and CircleAI adds the tasks" (WorkPage.tsx:131).
+- [x] TaskPage-default-1440: done: proof card, links and file upload work. The AI link suggestion needs a real key.
+- [x] TaskPage-default-1024: done: two columns, links and upload work.
 - [x] TaskPage-links-1440: seen: added "Blocked by", removed it, Undo offered.
-- [ ] Feature-default-1440: partial: requirement count, "Propose tasks", "Accept task" and task chips work. A saved PRD cannot be edited (UI-TEST 47).
-- [ ] Feature-default-1024: partial: the page fits at 1024. A saved PRD cannot be edited (UI-TEST 47).
+- [x] Feature-default-1440: done: "At risk" line, PRD edit, "Propose tasks" and "From meetings" work.
+- [ ] Feature-default-1024: broken or missing: Stop the "Overdue" badge covering the side column (UI-TEST 54).
 - [x] Feature-new-1440: "New feature" made "Verify test feature 2" with no error and no extra task. It was slow to appear.
 - [x] Create-task-row-1024: done: the row with "Template" and "Add" fits at 1024.
 - [x] Add a task from the feature page. It takes the feature and milestone.
@@ -82,25 +82,25 @@ Fixed and seen:
 - [x] Work and tasks can be used by hand with no model.
 - [x] One task page only: My tasks and Search open the new task page.
 - [x] Counts leave out features and sub-tasks (D102): done: 4 features and 1 sub-task were left out of the M3 count, and feature tasks were counted.
-- [ ] "At risk" (D33, D89): partial: Home, Projects, Insights and Objectives show it. Home and the panel differ on M4 (UI-TEST 50).
+- [x] "At risk" (D33, D89): done: Home, feature rows, feature page, panel, Projects and Insights agree.
 - [x] A link loop is refused: done: a 3-task loop answered "Not linked. These tasks would wait on each other."
-- [ ] Deleting a feature detaches its tasks: not checked: nothing was deleted.
+- [ ] Deleting a feature detaches its tasks: needs owner: Approve a delete on a test feature.
 
 ## U04 Upload and transcript
 
 - [x] Flow-05-upload-recording: choose a file, title, project, consent, upload, transcript (sample text).
-- [ ] Record-processing-1440: partial: progress climbs, then the note shows the three processing steps. No time estimate seen.
-- [ ] Note-default-1440: partial: title, date, speakers, audio player (plays, 3:00), task table, summary and transcript work. No decisions list seen.
-- [ ] Note-default-1024: partial: player plays and the page scrolls 29 px sideways (UI-TEST 49).
-- [ ] Note-transcript-1440: partial: lines, time links and the speaker change menu work. The pressed line highlights, but its sound was not measured.
-- [ ] Note-error-1440: partial: a load error with "Try again" worked on batch 1. The failed transcript state was not seen.
-- [ ] Note-no-access-1440: not checked: one account only.
+- [ ] Record-processing-1440: broken or missing: Show the minutes left while a recording is processed.
+- [ ] Note-default-1440: needs a real key: The decision list comes only from a model.
+- [x] Note-default-1024: done: player, rows and transcript fit.
+- [x] Note-transcript-1440: done: "Play from 00:09" played from there and the line highlighted.
+- [x] Note-error-1440: done: a forced failed state shows the banner and "Try again".
+- [x] Note-no-access-1440: done: a forced 404 shows "You cannot see this note."
 
 ## U05 Speaker names
 
 - [x] Note-speakers-1440: "Play sample" plays, pick a name per voice, then "Confirm names".
 - [x] Note-drafts-1440: before names are confirmed, the note lists 4 drafts with owner and due date.
-- [ ] Note-two-voices-1440: not checked: the sample has 3 voices.
+- [ ] Note-two-voices-1440: needs a real key: The sample transcript always has 3 voices.
 - [x] One tap per voice for known names.
 
 ## U06 Proposals, inbox, proof and undo
@@ -109,10 +109,10 @@ Boards:
 
 - [x] Inbox-default-1440: tabs, rows, panel under the header, proof, "Play 10 seconds", comment and buttons work.
 - [x] Inbox-default-1024: rail, list, panel under the header, Play, comment and accept work.
-- [ ] Inbox-applied-1440: partial: rows, badges, quote and footer note work. Play and comment are only on the task page that a row opens.
-- [ ] Inbox-declined-1440: partial: "Declined N", reason, "Undone" and Restore work. No "Tell <name> again" or guest mark.
-- [ ] Inbox-date-change-1440: not checked: the sample makes no milestone date change.
-- [ ] Inbox-mentions-1440: partial: only the empty text "Nobody has mentioned you." was seen. No second account.
+- [x] Inbox-applied-1440: done: rows, badges, quote and "Undo" match the board.
+- [ ] Inbox-declined-1440: needs a second member or microphone: "Tell again" and the guest mark need another person.
+- [ ] Inbox-date-change-1440: needs a real key: The sample makes no date change.
+- [ ] Inbox-mentions-1440: needs a second member or microphone: Another person has to mention you.
 - [x] Inbox-empty-1440: tabs with no numbers, one title, no button. The title sits about 90 px under the tabs (board: 48).
 - [x] TaskPage-proposed-1440: the task name on a note opens it, with Accept, Edit, Decline, proof, Play, comments and "Added by".
 - [x] TaskPage-undo-1440: "Applied by AI", proof, Play button, Undo, Due, activity and "Added by" show. A new task starts as "Backlog" (board: "To do").
@@ -124,7 +124,7 @@ Flow-07 and rules:
 - [x] The accepted row stays for the visit as "Accepted" with Undo (D36).
 - [x] Edit opens title, owner and due date filled in, then accept uses the new title.
 - [x] Decline asks for an optional reason and moves the item to "Declined".
-- [ ] The speaker sees "Declined by <name>": not checked: no second account.
+- [ ] The speaker sees "Declined by <name>": needs a second member or microphone: The speaker must be another member.
 - [x] Restore brings a declined proposal back.
 - [x] The speaker's own item is applied alone. Other people's items wait.
 - [x] Nothing is applied before speaker names are confirmed.
@@ -132,129 +132,129 @@ Flow-07 and rules:
 - [x] Undo removes a new task.
 - [x] After Undo the row reads "Undone" with "Restore" in place.
 - [x] Undo ends after a status change: "Undo ended when a person changed the task."
-- [ ] Undo button on the open task page goes away after the change: partial: it stays until the page is reopened.
+- [x] Undo button on the open task page goes away after the change: done: "Undo" left the open task page after a status change.
 - [x] Up and Down move between rows. Enter focuses the main button.
 - [x] Focus moves to the next row after accept, and "Accepted. Daniel has the task." is announced.
 - [x] No "Accept all".
-- [ ] A likely duplicate offers "Update that task": not checked: the sample has none.
-- [ ] Only the lead or the owner can accept, checked by the server: not checked: one account.
-- [ ] Private 1:1 and guest views of proofs: not checked: no other accounts.
-- [ ] Project AI off stops new proposals: not checked: switch not tried.
-- [ ] Deleted recording leaves "Source deleted": not checked: nothing was deleted.
-- [ ] Header "waiting N days, first due in N days": partial: today's groups show only "first due". Every group was from today.
-- [ ] Notice to the person accepted for, and no second email: not checked: one account, no mail.
+- [ ] A likely duplicate offers "Update that task": needs a real key: The sample makes no duplicate.
+- [ ] Only the lead or the owner can accept, checked by the server: needs a second member or microphone: Needs a member who is not the lead or owner.
+- [ ] Private 1:1 and guest views of proofs: needs a second member or microphone: Needs a second member and a guest.
+- [x] Project AI off stops new proposals: done: a recording in an AI-off project got a transcript and no proposals.
+- [ ] Deleted recording leaves "Source deleted": needs owner: Approve deleting a test recording.
+- [ ] Header "waiting N days, first due in N days": needs owner: All items are from today, so check again tomorrow.
+- [ ] Notice to the person accepted for, and no second email: needs a second member or microphone: Needs another member, and real email for the notice.
 
 ## U07 Record in browser and phone
 
 - [x] Record-default-1440: "Record" opens a panel with title, project, type, people, call switch, consent box, call line and upload link.
-- [ ] Record-bar-1440: not checked: Neo blocks the microphone, so nothing could be recorded.
-- [ ] Record-bar-1024: not checked: microphone blocked.
+- [ ] Record-bar-1440: needs a second member or microphone: Needs a microphone.
+- [ ] Record-bar-1024: needs a second member or microphone: Needs a microphone.
 - [x] Record-error-mic-1440: the blocked microphone message shows, with "Try again" and "Upload a recording".
-- [ ] Record-tab-silent-1440: not checked: needs a call tab and a microphone.
-- [ ] Record-safari-1024: not checked: no iPad Safari.
-- [ ] Record-notice-member-1440: not checked: needs a running recording and a second account.
+- [ ] Record-tab-silent-1440: needs a second member or microphone: Needs a microphone.
+- [ ] Record-safari-1024: needs owner: Needs an iPad.
+- [ ] Record-notice-member-1440: needs a second member or microphone: Needs a microphone.
 - [x] Record-phone-record-390: project, type, "Record" off until a type is picked, upload link. It opens full screen, without the bottom bar.
-- [ ] Record-phone-recording-390: not checked: microphone blocked.
+- [ ] Record-phone-recording-390: needs a second member or microphone: Needs a microphone.
 
 ## U08 Home and scope
 
-- [ ] Home-default-1440: partial: "Share" is there now. Feature rows have no "At risk", and the decision sits below milestones.
+- [ ] Home-default-1440: broken or missing: Add the "Since the last meeting" list and put "Needs a decision" above milestones.
 - [x] Home-default-1024 and Home-portrait-768: the page fits and shows the same parts as 1440.
 - [x] Home-panel-1024: done: "Details" opens the project panel and it fits. M4 state differs from Home (UI-TEST 50).
-- [ ] Home-accepted-1440, Home-no-milestones-1440, Home-ai-off-1440: not checked: accept from Home not tried, the project has milestones, AI switch not tried.
+- [ ] Home-accepted-1440, Home-no-milestones-1440, Home-ai-off-1440: broken or missing: Add the "Since the last meeting" list. The accepted date change also needs a real key.
 - [x] Scope-list-1440 and Scope-list-1024: done: the Scope page has both lists and "Add line", and fits at 1024.
-- [ ] Scope-move-note-1440: not checked: no way to move a line was tried.
+- [x] Scope-move-note-1440: done: moved out with a note and moved back.
 
 ## U09 Board, timeline, links, roadmap
 
 - [x] Work-board-1440 and Work-board-1024: status columns, cards with milestone, date, overdue and "AI" badge.
 - [x] Work-board-drag-1440: dragging a card from Backlog to Todo changed its status.
 - [x] Work-timeline-1440: Week, Month and Quarter, features, task diamonds and the today line.
-- [ ] Work-board-links-1440 and Work-timeline-links-1440: partial: lines show on the timeline. Board chips not opened.
+- [x] Work-board-links-1440 and Work-timeline-links-1440: done: board chips and timeline lines show.
 - [x] Roadmap-default-1440,: done: works at 1024, with the no-links state. Some axis dates are cut (UI-TEST 52).
 
 ## U10 Decisions
 
 - [x] Decisions-project-1440 and -1024: done: list and panel fit at 1024.
 - [x] Decisions-all-1440: seen: the workspace Decisions page loads with its note about private 1:1s.
-- [ ] Decisions-project-panel-1440,: partial: panel and empty state seen. AI off not tried.
+- [x] Decisions-project-panel-1440,: done: panel, empty state and the AI-off headline work.
 
 ## U11 Guest
 
 - [x] Flow-11-share-with-guest: seen: "Share" made a link, the guest page opened, "Turn off link" made it answer 404.
-- [ ] Home-guest-1024,: partial: one public guest page with progress, picked tasks and milestones. No signed-in guest screens.
+- [ ] Home-guest-1024,: needs a second member or microphone: Needs a signed-in guest.
 
 ## U12 Privacy, audit, export, deletion
 
 - [x] Setup-privacy-default-1440: "Privacy and data" shows where data goes, the latest audit rows and "Export all data".
 - [x] Setup-privacy-default-1024: done: fits at 1024.
 - [x] Setup-privacy-audit-all-1440: all rows, From and To, person filter and "Download CSV" button. The file was not downloaded.
-- [ ] Setup-privacy-exporting-1440: not checked: the export downloads a file, which needs the owner's yes.
+- [ ] Setup-privacy-exporting-1440: needs owner: Approve a file download.
 - [x] Data map: the "Where your data goes" table.
-- [ ] Timed deletion of audio: missing: left out until the owner decides (K19).
+- [ ] Timed deletion of audio: needs owner: The setting is there now. Approve saving a period, which deletes audio.
 
 ## U13 Sign-up, self-host, invites
 
-- [ ] Setup-hosted-sign-up-1440 and Flow-01: not checked: no sign-up link seen on sign-in.
-- [ ] Setup-self-host-setup-1440 and Flow-02: not checked: needs a fresh server.
-- [ ] Setup-data-check-1440: not checked: needs a fresh server.
-- [ ] Setup-invite-1440 and Flow-03: partial: "Invite people" dialog opens on a project with no milestones. Not sent.
+- [ ] Setup-hosted-sign-up-1440 and Flow-01: needs owner: Needs a hosted server.
+- [ ] Setup-self-host-setup-1440 and Flow-02: needs owner: Needs a fresh server.
+- [ ] Setup-data-check-1440: needs owner: Needs a fresh server.
+- [ ] Setup-invite-1440 and Flow-03: needs a second member or microphone: Sending the invite needs a second person and real email.
 
 ## U14 My tasks, activity, notes list, 1:1, voice memo
 
-- [ ] Tasks-mytasks-default-1440: partial: a list by status in the old layout, now with "From meetings this week" above it. Undo state matches the Inbox.
-- [ ] Notes-list-default-1440: partial: the project Notes tab lists notes with type filters and task counts. No workspace list.
-- [ ] Notes-activity-default-1440: partial: there is a Decisions filter now. No status changes or doc edits seen.
-- [ ] Notes-activity-private-1440: not checked: no private note and no second account.
+- [ ] Tasks-mytasks-default-1440: broken or missing: Group My tasks by project and milestone, not by status.
+- [ ] Notes-list-default-1440: broken or missing: Add the Interviews and Docs filters and "New note".
+- [ ] Notes-activity-default-1440: broken or missing: Put status changes and document edits in project Activity.
+- [ ] Notes-activity-private-1440: needs a second member or microphone: Needs a second member.
 - [x] A private note: a voice memo with no project shows "Private" and "Private to you", and AI applied none of its 4 tasks.
-- [ ] "From a private 1:1" on Work rows: not checked: a 1:1 needs a second member.
-- [ ] Note-1on1-1440 and Work-private-1on1-1440: not checked: no 1:1 made.
-- [ ] Flow-13: not checked: no voice memo made.
+- [ ] "From a private 1:1" on Work rows: needs a second member or microphone: A 1:1 needs a second member.
+- [ ] Note-1on1-1440 and Work-private-1on1-1440: needs a second member or microphone: A 1:1 needs a second member.
+- [ ] Flow-13: needs a second member or microphone: This flow records a 1:1.
 
 ## U15 Templates and new project
 
 - [x] Templates-1440: 35 built-in templates, filter chips and a read-only panel. No "New template".
 - [x] Templates-1024: names are whole. "For" and "Made by" are hidden, as on the board.
-- [ ] Template on a "New feature" row: partial: "Business request" made the feature and its 3 tasks. No BRD outline, and the panel says "No PRD yet".
+- [ ] Template on a "New feature" row: needs owner: Write the BRD headings, because the template has none yet.
 - [x] Template on a "New task" row and the top "New task" button: "Bug" made the task, 3 headings and 3 sub-tasks. The C key and palette still open the dialog with no menu, not rechecked.
-- [ ] Create-project-1440: partial: a full page with 6 presets and Blank, data rules, milestones and starter tasks. It made "Verify test project". No templates, preset suggestion, level words or Undo.
-- [ ] Create-project-ai-off-1024: not checked: AI-off switch not tried.
-- [ ] Create-palette-1440: partial: Ctrl K offers New task, Upload a recording, New note, and finds tasks.
-- [ ] Create-error-1440: not checked: no error forced.
+- [ ] Create-project-1440: broken or missing: Add the "Audio" data rule.
+- [x] Create-project-ai-off-1024: done: "AI Off" explains itself, fits at 1024 and made the project.
+- [x] Create-palette-1440: done: actions, "New task" from typed words and "Said in meetings".
+- [x] Create-error-1440: done: a forced error shows above the form and keeps the input.
 
 ## U16 Search and memory
 
-- [ ] Memory-default-1440 and -1024, -ai-off, -empty, -error, -no-access: missing: no Memory page.
+- [ ] Memory-default-1440 and -1024, -ai-off, -empty, -error, -no-access: broken or missing: Build the Memory page.
 
 ## U17 Ask
 
-- [ ] Ask-answer-1440 and -1024, Ask-sources-first, Ask-check-failed, Ask-audience-check, Ask-error, Ask-ai-off: missing: no Ask page.
+- [ ] Ask-answer-1440 and -1024, Ask-sources-first, Ask-check-failed, Ask-audience-check, Ask-error, Ask-ai-off: broken or missing: Build the Ask page.
 
 ## U18 Objectives, portfolio, insights
 
 - [x] Portfolio-default-1440: list, state, progress, "Move up" and "Move down", value, cost and expected ROI. Value columns show once one project has a value. No Timeline, and "Lead" stays empty.
 - [x] Portfolio-default-1024: Rank, Project, Progress, State and Due fit.
 - [x] Portfolio-by-objective-1440: groups by objective with key results on track, then "No objective".
-- [ ] Portfolio-panel-1440 and -1024: partial: milestone counts match Home, also at 1024. Comments not retested at 1024.
+- [x] Portfolio-panel-1440 and -1024: done: counts match Home, and a comment saved at 1024.
 - [x] Objectives-default-1440: new objective, preset, counted key result, typed value with a note, and history. Rows have no More menu.
 - [x] Objectives-default-1024: "Set by" and owner sit under each row, nothing wraps badly.
 - [x] Objectives-close-quarter-1440: explanation, targets, "Cancel", close and Reopen. The typed final value stays.
 - [x] Objectives-closed-1440: heading, "can be reopened for 14 days", "1 of 2 achieved", Achieved and Missed.
-- [ ] Objectives-new-preset-1440: partial: the preset adds 2 key results with no target.
+- [x] Objectives-new-preset-1440: done: the preset rows match the board.
 - [x] Insights-default-1440 and -1024: heading, Problems, Improvements, "Open project" and "Link objective" menus. Every row has the same warning icon. The "no target" row has no action button. "Needs none" and "Hide until next quarter" were not run.
 - [x] Home-value-panel-1440: done: "Objectives and value" with "Details", which shows Why, Value and Cost. Nothing saved.
 
 ## Version 1 items from PROPOSAL.md that no unit fully covers
 
-- [ ] Projects, tasks and docs in English and Vietnamese: not checked: only English seen, Docs not opened.
+- [ ] Projects, tasks and docs in English and Vietnamese: broken or missing: Fix Vietnamese search (UI-TEST 53). Docs were not checked.
 - [x] Upload a file from a phone or watch recorder (form says so, a .wav worked).
 - [x] Consent checkbox before upload.
-- [ ] Recording indicator: not checked: Neo blocks the microphone.
-- [ ] Separate task extraction for meeting, 1:1 and voice memo: not checked: sample output only.
-- [ ] Comments, mentions, one activity feed per project: partial: comments work. Mentions not checked. No feed.
-- [ ] No chat (ruling 21): partial: "Chat" is in the sidebar. Ask the owner if it stays.
-- [ ] 44 px targets on iPad: partial: Home, Roadmap, Decisions, Privacy and Scope controls pass at 1024. Note page task titles are 20 px.
-- [ ] Recording in iPad Safari: not checked: no iPad.
+- [ ] Recording indicator: needs a second member or microphone: Needs a microphone.
+- [ ] Separate task extraction for meeting, 1:1 and voice memo: needs a real key: The sample output is the same for all note types.
+- [ ] Comments, mentions, one activity feed per project: needs a second member or microphone: Mentions need a second member.
+- [ ] No chat (ruling 21): needs owner: Keep or switch off Chat on Settings, Features.
+- [ ] 44 px targets on iPad: broken or missing: Make the note page task title links 44 px tall.
+- [ ] Recording in iPad Safari: needs owner: Needs an iPad.
 
 ## Implement next
 
@@ -523,3 +523,37 @@ Seen on this PC at 1440 only, with a made-up base app and made-up data. Restart 
 - Row 48: only lines that start with `#` are drawn as headings. The rest of the doc stays plain text.
 - Row 50: an overdue task puts any milestone at risk, a blocked task only the current one (D89). Home and the project panel now both do this.
 - Row 52: the roadmap chart is at least 384 px wide, and the quarter view labels months only.
+
+## Second builder, lines marked broken or missing (not yet seen on the Pi)
+
+- `audit_events` insert only: the triggers that block update, delete and replace are already in `20261213000000_skeleton.sql`. Nothing was changed.
+- Project Activity now lists status changes (from the last 30 changed tasks) and the last edit of each project doc. A doc line reads "Someone", because the page list does not say who edited.
+- "New project" has the Audio rule, and the Audit and Hiring presets start on "Deleted after 7 days".
+
+## Builder notes, U16 search and U17 Ask (not yet seen on the Pi)
+
+Seen on this PC at 1440 and 1024 with a made-up base app and a fake local model. No real model was called. Restart the service to run `20261228000000_memory.sql`.
+
+- Built: `/projects/:id/memory` (status, counts, source panel, "Hide my private items", no-access, empty, unreadable doc, AI off), `/projects/:id/ask` and the answer page (sources first, check failed, model error, delete-proof sources), "Save as doc" with the audience check, the palette rows "Ask", "Project memory" and "In project memory", and 2 data map rows. "Said in meetings" now matches Vietnamese in any case.
+- Search by meaning runs only with OpenAI or Gemini as the language provider. Local, DeepSeek, Groq and OpenRouter search by words, so a local embedding model cannot be used yet.
+- The AI off and no model pages list saved answers. The "Ask" link is hidden only when the project's AI is off, so with no model it opens that page.
+- Memory reads the base app on each request, so it has no queue, "behind" or "rebuilding" state, and no "Read everything again". Task comments, table cells and attached files are not read.
+- Not built: "Go deeper", research, debate, suggest work, drafts, "Send to a person", "Put in the doc", "Stop", "Ask for access", questions ahead of note processing, the monthly question count, the memory line in "Privacy and data", and the organised Ask boards (L3).
+- Task search in the palette is the base app's, so this work does not cover UI-TEST 53.
+- A task or doc deleted in the base app leaves its stored passages in the service database. Search never reads them.
+- The likeness that counts as a meaning match (0.35) was not measured.
+- Invented wording: "No model is set.", the memory and Ask error lines, "This project has no doc space yet", and the palette heading "In project memory".
+
+## Builder notes, UI-TEST.md rows 53-55, 33 and 38, the PRD save, and work, notes, Home and task lines (not yet seen on the Pi)
+
+No box is ticked. Restart the service to run `20261228000000_job_times.sql`.
+
+- Row 53: search lower-cases every letter through a new SQLite function (`taskfilter/unicode_lower.go`). Not compiled or run, because this PC has no Go. Run `go test ./server/internal/taskfilter/` before the next build. Docs search was not checked.
+- Rows 33 and 38: reads are tried again after 500, 502 and 503. Home now shows "Project home could not load" with "Try again". Not tried under real load.
+- Row 54: below 1280 px a feature's Owner and Milestone sit above Breakdown, and in the side panel at every width. Row 55: the count column is wider.
+- PRD saved twice quickly (E2E.md): saves of one task now go one after another, and typed PRD text stays in the box when a save fails. Unit tests only.
+- Built: "Since the last meeting" lists decisions and done tasks, "Needs a decision" is above milestones, "New note" menu, "Docs" filter, My tasks grouped by project with the milestone on the row, AI-off empty Work sentence, taller note task links (not measured on an iPad).
+- My tasks keeps a display a person already saved, so they see the new grouping only after "Reset to default".
+- Minutes left: estimated from file size and the time earlier jobs took, so nothing shows until 1 job has finished. Unit tests only, with no speech model.
+- Not built: the "Interviews" filter. There is no interview note type, and SPEC puts Interview in version 2.
+- Invented: "Add a task or a feature." and the "1 minute left" form.
