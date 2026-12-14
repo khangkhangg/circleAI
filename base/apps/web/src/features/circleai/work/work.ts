@@ -103,3 +103,6 @@ export async function createSubtasks(task: string, titles: string[], create: (ti
   const one = failed.length === 1
   return `“${task}” was added, but not the sub-task${one ? '' : 's'} ${failed.join(', ')}. ${why} Check the list, then add ${one ? 'it' : 'them'} on the task page.`
 }
+
+// shortcut: Orbit has no field for why a task waits, so it is a "Blocked:" line in the description, until the base app has one
+export const waitingFor = (description?: string | null) => description?.match(/^Blocked: (.*?)\.?\s*$/m)?.[1]

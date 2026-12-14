@@ -3,21 +3,23 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useCurrentUser } from '@/features/auth/api'
 import { useProjects } from '@/features/tasks/api/projects'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
-import { Answer, AskInput, HowMade, SourceChip } from '../components/more'
+import { Answer, AskInput, HowMade } from '../components/more'
 import { ProofBlock } from '../components/proof'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { dayTime, shortDay } from '../inbox/words'
 import { MemoryPage, Questions, when, type Question } from '../memory/MemoryPage'
 import { useClip } from '../notes/useClip'
 import { clock } from '../notes/upload'
+import { AnswerMore, PutInDoc, StartRows, Written } from './AskExtras'
 import { ai } from '../work/api'
 
 export interface Source { n: number; kind: string; title: string; link: string; at: string; private: string | null; note_id: string | null; text: string | null; speaker: string | null; start: number | null }
 export interface Answered {
-  id: string; project_id: string; question: string; at: string; state: 'writing' | 'done' | 'weak' | 'nothing' | 'failed'; ai: 'on' | 'off' | 'no_model'
-  sentences: { text: string; sources: number[] }[]; sources: Source[]; read: number; used: number; removed: number; deleted: number; seconds: number | null; remote: boolean; typical: number | null
+  id: string; project_id: string; question: string; at: string; state: 'writing' | 'done' | 'weak' | 'nothing' | 'failed' | 'stopped'; kind: 'answer' | 'research' | 'suggest' | 'draft'; target: string | null; sent_by: string | null; ai: 'on' | 'off' | 'no_model'
+  sentences: { text: string; sources: number[]; at: number; heading?: string; title?: string; gap?: boolean; task_id?: string; declined?: boolean }[]; sources: Source[]; read: number; used: number; removed: number; deleted: number; seconds: number | null; remote: boolean; typical: number | null
 }
 
 const were = (count: number, why: string) => `${count} ${count === 1 ? 'sentence was' : 'sentences were'} removed, because ${count === 1 ? 'its source was' : 'their sources were'} ${why}.`
@@ -30,12 +32,12 @@ export function AskPage() {
   const path = `${workspace.id}/projects/${projectId}/asks`
   const project = useProjects(workspace.id).data?.find((item) => item.id === projectId)?.name ?? ''
   const found = useQuery({ queryKey: ['circleai', 'asks', path], queryFn: () => ai<{ questions: Question[]; ai: Answered['ai'] }>(path), retry: false })
-  const send = useMutation({ mutationFn: (question: string) => ai<{ id: string }>(path, 'POST', { question }), onSuccess: (made) => navigate(`/projects/${projectId}/ask/${made.id}`, { replace: true }) })
+  const send = useMutation({ mutationFn: (body: object) => ai<{ id: string }>(path, 'POST', body), onSuccess: (made) => navigate(`/projects/${projectId}/ask/${made.id}`, { replace: true }) })
   // the palette hands its words over in the history state, so a question never shows in an address
   const handed = (useLocation().state as { q?: string } | null)?.q
   const sent = useRef(false)
   useEffect(() => {
-    if (handed && found.data?.ai === 'on' && !sent.current) { sent.current = true; send.mutate(handed) }
+    if (handed && found.data?.ai === 'on' && !sent.current) { sent.current = true; send.mutate({ question: handed }) }
   }, [handed, found.data?.ai, send])
   if (found.isError) return <EmptyState locked title="You cannot see this project's memory." />
   if (!found.data) return <Skeleton />
@@ -43,8 +45,9 @@ export function AskPage() {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-6">
       <div className="flex max-w-240 flex-col gap-4">
-        <AskInput placeholder="Ask about this project" scope={project} disabled={send.isPending} onAsk={(question) => { if (question.trim()) send.mutate(question) }} />
+        <AskInput placeholder="Ask about this project" scope={project} disabled={send.isPending} onAsk={(question) => { if (question.trim()) send.mutate({ question }) }} />
         {send.error ? <p role="alert" className="text-sm text-destructive">{send.error.message}</p> : null}
+        <StartRows projectId={projectId} onStart={send.mutate} />
         {found.data.questions.length ? (
           <section className="flex flex-col gap-2">
             <h1 className="text-xl font-semibold">Your questions {found.data.questions.length}</h1>
@@ -60,6 +63,7 @@ export function AskPage() {
 export function AnswerPage() {
   const { projectId = '', questionId = '' } = useParams()
   const { workspace } = useWorkspace()
+  const user = useCurrentUser().data
   const navigate = useNavigate()
   const path = `${workspace.id}/asks/${questionId}`
   const found = useQuery({
@@ -72,6 +76,9 @@ export function AnswerPage() {
   const [check, setCheck] = useState<string>()
   const again = useMutation({ mutationFn: () => ai(`${path}/retry`, 'POST', {}), onSuccess: () => found.refetch() })
   const follow = useMutation({ mutationFn: (question: string) => ai<{ id: string }>(`${workspace.id}/projects/${projectId}/asks`, 'POST', { question }), onSuccess: (made) => navigate(`/projects/${projectId}/ask/${made.id}`) })
+  const stop = useMutation({ mutationFn: () => ai(`${path}/stop`, 'POST', {}), onSuccess: () => found.refetch() })
+  const deeper = useMutation({ mutationFn: () => ai<{ id: string }>(`${path}/deeper`, 'POST', {}), onSuccess: (made) => navigate(`/projects/${projectId}/ask/${made.id}`) })
+  const remove = useMutation({ mutationFn: () => ai(path, 'DELETE'), onSuccess: () => navigate(`/projects/${projectId}/ask`) })
   const save = useMutation({
     mutationFn: (rewrite: boolean) => ai<{ check?: string; doc_id?: string }>(`${path}/doc`, 'POST', { rewrite }),
     onSuccess: (made) => { if (made.doc_id) navigate(`/docs/${made.doc_id}`); else setCheck(made.check) },
@@ -118,12 +125,15 @@ export function AnswerPage() {
       <div className="flex min-w-0 flex-col gap-4 p-6 xl:flex-1 xl:overflow-y-auto">
         <div>
           <h1 className="text-xl font-semibold">{answer.question}</h1>
-          <p className="text-sm text-muted-foreground">Asked by you {shortDay(answer.at)} at {dayTime(answer.at)}. Only you can see this.</p>
+          <p className="text-sm text-muted-foreground">Asked by you {shortDay(answer.at)} at {dayTime(answer.at)}. Only you can see this.{answer.sent_by ? ` Sent by ${answer.sent_by}.` : ''}</p>
+          <AnswerMore path={path} onDelete={() => remove.mutate()} />
         </div>
         {answer.state === 'failed' ? (
           <Banner tone="error" action={answer.ai === 'on' ? <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>Try again</Button> : undefined}>The language model did not answer. Your question is kept.</Banner>
         ) : null}
         {answer.state === 'writing' ? <Answer line={`Writing the answer.${answer.typical ? ` The last jobs of this kind took ${Math.round(answer.typical)} seconds here.` : ''}`} sentences={[]} /> : null}
+        {answer.state === 'writing' ? <Button variant="outline" className="self-start" disabled={stop.isPending} onClick={() => stop.mutate()}>Stop</Button> : null}
+        {answer.state === 'stopped' ? <Banner tone="error" action={answer.ai === 'on' ? <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>Ask again</Button> : undefined}>Stopped</Banner> : null}
         {answer.state === 'nothing' ? <p className="text-lg">Nothing in this project's memory answers that.</p> : null}
         {answer.state === 'weak' ? (
           <Answer line={place} sentences={[{ text: "Not enough in this project's memory to answer." }]} note="The search found these sources. No sentence was written from them." />
@@ -131,15 +141,16 @@ export function AnswerPage() {
         {answer.state === 'done' ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-muted-foreground">Answer by AI. From this project's memory. {place}</p>
-            {answer.sentences.map((sentence, at) => (
-              <p key={at} className="text-lg">{sentence.text}{sentence.sources.map((n) => <SourceChip key={n} n={n} open={shown === n} onClick={() => setOpen(n)} />)}</p>
-            ))}
+            <Written answer={answer} path={path} shown={shown} onSource={setOpen} onChange={() => void found.refetch()} />
             {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
           </div>
         ) : null}
         {answer.state === 'done' || answer.state === 'weak' ? (
           <HowMade summary={`${answer.state === 'weak' ? `${answer.read} sources found, none used` : `${answer.read} pieces of text read, ${answer.used} used`}${answer.seconds === null ? '' : `, ${Math.round(answer.seconds)} seconds`}, ${answer.remote ? 'by the remote model' : 'on this server'}`} rows={[]} />
         ) : null}
+        {answer.state === 'done' && answer.kind === 'answer' && answer.ai === 'on' ? <Button variant="outline" className="self-start" disabled={deeper.isPending} onClick={() => deeper.mutate()}>Go deeper</Button> : null}
+        {deeper.error ? <p role="alert" className="text-sm text-destructive">{deeper.error.message}</p> : null}
+        {answer.state === 'done' && answer.kind === 'draft' && answer.target ? <PutInDoc answer={answer} path={path} asker={user?.display_name ?? 'you'} /> : null}
         {answer.state === 'done' && answer.sentences.length ? <Button variant="ghost" className="self-start" disabled={save.isPending} onClick={() => save.mutate(false)}>Save as doc</Button> : null}
         {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
         {answer.ai === 'on' ? <AskInput placeholder="Ask a follow-up" scope={project} disabled={follow.isPending} onAsk={(question) => { if (question.trim()) follow.mutate(question) }} /> : null}

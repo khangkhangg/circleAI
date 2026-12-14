@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -15,8 +15,9 @@ import { PANEL } from '../work/work'
 interface Source { id: string; title: string; link: string; at: string; private: boolean }
 export interface MemoryRow { kind: string; count: number; detail: string | null; last: string | null; sources: Source[] }
 export interface Memory { rows: MemoryRow[]; ai: 'on' | 'off' | 'no_model'; waiting: string[]; unreadable: { title: string; at: string | null }[]; newest: string | null; recordings: string }
-export interface Question { id: string; question: string; at: string; state: string; sources: number }
+export interface Question { id: string; question: string; at: string; state: string; sources: number; kind?: string; sent_by?: string | null }
 
+const KINDS: Record<string, string> = { answer: 'Answer', research: 'Research', suggest: 'Suggestions', draft: 'Draft' }
 export const when = (at: string | null) => (at ? `${shortDay(at)}, ${dayTime(at)}` : '')
 
 const LEFT_OUT = [
@@ -37,7 +38,7 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
   useRailWhile(Boolean(picked))
   if (found.isError) {
     return /cannot see|Not found/.test(found.error.message)
-      ? <EmptyState locked title="You cannot see this project's memory." />
+      ? <EmptyState locked title="You cannot see this project's memory." action={workspace.role === 'guest' ? undefined : <AskForAccess path={`${workspace.id}/projects/${projectId}`} />} />
       : <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>Memory could not load. Your changes are safe.</Banner>
   }
   if (!found.data) return <Skeleton />
@@ -103,6 +104,18 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
   )
 }
 
+/** D232: the secondary button of a no-access screen. */
+function AskForAccess({ path }: { path: string }) {
+  const send = useMutation({ mutationFn: () => ai<{ sent: boolean }>(`${path}/access-request`, 'POST', {}) })
+  if (send.data) return <p role="status" className="text-sm">{send.data.sent ? 'The workspace owner and admins were emailed.' : 'No email was sent. Ask the workspace owner to add you.'}</p>
+  return (
+    <>
+      <Button variant="outline" disabled={send.isPending} onClick={() => send.mutate()}>Ask for access</Button>
+      {send.error ? <p role="alert" className="text-sm text-destructive">{send.error.message}</p> : null}
+    </>
+  )
+}
+
 export function SavedAnswers({ projectId, questions }: { projectId: string; questions: Question[] }) {
   return (
     <section className="flex flex-col gap-2">
@@ -120,7 +133,7 @@ export function Questions({ projectId, questions }: { projectId: string; questio
       <p className={`${grid} py-2 text-xs font-medium text-muted-foreground`}><span>Kind</span><span>Question</span><span>Sources</span><span>When</span></p>
       {questions.map((item) => (
         <Link key={item.id} to={`/projects/${projectId}/ask/${item.id}`} className={`${grid} min-h-row text-sm hover:bg-hover`}>
-          <span className="text-muted-foreground">Answer</span>
+          <span className="text-muted-foreground">{KINDS[item.kind ?? 'answer']}</span>
           <span className="min-w-0 truncate">{item.question}</span>
           <span className="tabular-nums">{item.sources}</span>
           <span className="text-muted-foreground tabular-nums">{when(item.at)}</span>

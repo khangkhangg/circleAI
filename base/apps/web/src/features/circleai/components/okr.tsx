@@ -80,18 +80,27 @@ export function InsightRow({ icon, title, detail, owner, action, onAction, contr
 }
 
 /** C74: read only, and the row is the 1 target. Places are percents of the track. */
-export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: number[]; proposed?: number; today: number; className?: string }) {
+export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, label, grid = [], onOpen, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: number[]; proposed?: number; today: number; label?: string; grid?: number[]; onOpen?: () => void; className?: string }) {
+  const end = Math.max(to, proposed ?? to, ...diamonds)
   return (
-    <button type="button" className={cn(rowState(), 'w-full grid-cols-1 px-2 py-1 text-left', focusRing, className)}>
-      <span className="flex items-center gap-3">
-        <span className="w-6 text-muted-foreground">{rank}</span>
-        <span className="flex w-60 min-w-0 flex-col"><span className="flex items-center gap-2 font-medium">{name}<StatusBadge kind={badge} /></span>{detail ? <span className="text-sm text-muted-foreground">{detail}</span> : null}</span>
-        <svg className="h-10 flex-1" aria-hidden="true">
+    <button type="button" onClick={onOpen} className={cn('flex min-h-8 w-full border-b border-border text-left hover:bg-hover', focusRing, className)}>
+      <span className="flex w-72 shrink-0 gap-3 border-r border-border px-2 py-1">
+        <span className="w-6 shrink-0 leading-6 text-muted-foreground">{rank}</span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex items-center gap-2 font-medium"><span className="truncate">{name}</span><StatusBadge kind={badge} /></span>
+          {detail ? <span className="text-xs text-muted-foreground">{detail}</span> : null}
+        </span>
+      </span>
+      <span className="relative min-w-0 flex-1 self-stretch">
+        <svg className="absolute inset-0 size-full overflow-hidden" aria-hidden="true">
+          {grid.map((at) => <line key={at} x1={`${at}%`} x2={`${at}%`} y1="0" y2="100%" className="stroke-border" />)}
           <line x1={`${today}%`} x2={`${today}%`} y1="0" y2="100%" className="stroke-primary" />
-          <line x1={`${from}%`} x2={`${to}%`} y1="50%" y2="50%" strokeWidth="4" className="stroke-control-edge" />
-          <line x1={`${from}%`} x2={`${from + ((to - from) * done) / 100}%`} y1="50%" y2="50%" strokeWidth="4" className="stroke-foreground" />
-          {diamonds.map((at) => <svg key={at} x={`${at}%`} y="50%" overflow="visible"><path d="M0-6 6 0 0 6-6 0z" className="fill-foreground" /></svg>)}
-          {proposed === undefined ? null : <svg x={`${proposed}%`} y="20%" overflow="visible"><path d="M0-6 6 0 0 6-6 0z" className="fill-surface stroke-warn" /></svg>}
+          {/* 16 px down is the middle of the first line of the name */}
+          {to > from ? <rect x={`${from}%`} y={13} width={`${to - from}%`} height={6} rx={3} className="fill-hover stroke-control-edge" /> : null}
+          {to > from && done > 0 ? <rect x={`${from}%`} y={13} width={`${(to - from) * done}%`} height={6} rx={3} className="fill-foreground" /> : null}
+          {diamonds.map((at) => <svg key={at} x={`${at}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-foreground" /></svg>)}
+          {proposed === undefined ? null : <svg x={`${proposed}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-surface stroke-muted-foreground" /></svg>}
+          {label ? <text x={`${end}%`} dx={14} y={20} className="fill-foreground text-xs">{label}</text> : null}
         </svg>
       </span>
     </button>

@@ -1,93 +1,346 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
-import { TimelineBar } from '../components/work'
-import { TimelineRow, type TaskStatus } from '../components/lists'
-import { scale, ZOOMS, type Zoom } from './timeline'
+import { AiBadge, StatusBadge, ViewSwitch } from '../components/labels'
+import type { TaskStatus } from '../components/lists'
+import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DoneIcon, ProgressIcon, TodoIcon } from '../shell/icons'
+import { focusRing } from '../shell/Sidebar'
 import type { Link } from './links'
-import { shortDate, type Group } from './work'
+import { isoDay, scale, SCALES, timelineRows, type Row, type Zoom } from './timeline'
+import { shortDate, waitingFor, type Feature, type Group } from './work'
 
-const ROW = 'grid grid-cols-(--timeline-columns) min-h-row items-center border-b border-border'
+const ICONS = { todo: TodoIcon, 'in-progress': ProgressIcon, done: DoneIcon, blocked: BlockedIcon }
+const H = 32 // the height of a row, h-8
+const NAME = 'sticky left-0 z-10 flex h-8 w-60 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-70'
+// the chart has no room for the weekday
+const dayMonth = (date?: string | null) => shortDate(date).replace(/^\D+ /, '')
+const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+const month = (day: number, options: Intl.DateTimeFormatOptions) => new Date(day * 86_400_000).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
 
-/** Work-timeline-1440: milestones, features and tasks on weeks. A feature takes its dates from its tasks. */
-export function TimelineView({ groups, today, info, onOpen, links = [] }: {
-  links?: readonly Link[]
-  groups: Group[]
-  today: string
-  info: (task: TaskRecord) => { status: TaskStatus; overdue?: string }
-  onOpen: (task: TaskRecord) => void
-}) {
-  const [zoom, setZoom] = useState<Zoom>('month')
-  const { ticks, at } = scale(today, zoom)
-  const now = at(today)
-  const chart = useRef<HTMLDivElement>(null)
-  const [lines, setLines] = useState<{ d: string; late: boolean }[]>([])
-  useLayoutEffect(() => {
-    const box = chart.current?.getBoundingClientRect()
-    const end = (id: string) => {
-      const row = chart.current?.querySelector(`[data-task="${id}"]`)
-      const track = row?.querySelector('svg.h-row')?.getBoundingClientRect()
-      const due = all.find((item) => item.id === id)?.due_at
-      return box && track && due ? [track.left - box.left + (track.width * at(due)) / 100, track.top - box.top + track.height / 2] : undefined
-    }
-    const next = links.flatMap(({ blocker, blocked, late }) => {
-      const [from, to] = [end(blocker), end(blocked)]
-      return from && to ? [{ d: `M${from[0]} ${from[1]}H${from[0]! + 8}V${to[1]}H${to[0]}`, late }] : []
-    })
-    setLines((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next))
-  })
-  const all = groups.flatMap((group) => [...group.features.flatMap((feature) => feature.children), ...group.tasks])
-  const undated = all.filter((task) => !task.due_at)
+export interface Info { status: TaskStatus; late?: number; owner?: string; ai?: boolean }
 
-  const row = (item: TaskRecord) => (
-    <div key={item.id} data-task={item.id}><TimelineRow title={item.title} {...info(item)} at={at(item.due_at!)} today={now} onOpen={() => onOpen(item)} /></div>
+export function ZoomBar({ zoom, onZoom, onToday, names, className }: { zoom: Zoom; onZoom: (zoom: Zoom) => void; onToday: () => void; names: Record<Zoom, string>; className?: string }) {
+  return (
+    <div className={cn('flex items-center gap-2', className)}>
+      <ViewSwitch label="Zoom" views={(Object.keys(names) as Zoom[]).map((id) => ({ id, label: names[id] }))} value={zoom} onChange={(id) => onZoom(id as Zoom)} />
+      <Button variant="ghost" onClick={onToday}>Today</Button>
+    </div>
   )
+}
+
+const Diamond = ({ x, hollow }: { x: number; hollow?: boolean }) => <path d={`M${x - 8} ${H / 2}l8 -8 8 8 -8 8z`} className={hollow ? 'fill-surface stroke-muted-foreground' : 'fill-foreground'} />
+const Hatch = ({ from, to, height }: { from: number; to: number; height: number }) => <rect x={from} y={(H - height) / 2} width={Math.max(0, to - from)} height={height} fill="url(#timeline-late)" />
+/** HTML beside or over a bar, so badges and icons need no text measuring. */
+const Label = ({ from, to, end, className, children }: { from: number; to: number; end?: boolean; className?: string; children: ReactNode }) => (
+  <foreignObject x={from} y={0} width={Math.max(0, to - from)} height={H}>
+    <div className={cn('flex h-8 items-center gap-1 overflow-hidden text-xs whitespace-nowrap', end && 'justify-end', className)}>{children}</div>
+  </foreignObject>
+)
+const Owner = ({ name }: { name?: string }) => (name ? <span className="rounded-sm bg-hover px-1 text-2xs font-semibold">{initials(name)}</span> : null)
+const Waiting = ({ reason }: { reason: string }) => <span className="inline-flex items-center gap-1 font-medium text-destructive"><BlockedIcon className="size-3" />{reason}</span>
+
+/** Roadmap-default-1440 and Work-timeline-1440: a Gantt chart of milestones, features and tasks. */
+export function TimelineView({ groups, today, info, onOpen, links = [], kind = 'work', zoom = 'month', jump = 0, proposed = {}, only, picked = [], selected, onPick }: {
+  groups: Group[]; today: string; info: (task: TaskRecord) => Info; onOpen: (task: TaskRecord) => void; links?: readonly Link[]
+  kind?: 'roadmap' | 'work'; zoom?: Zoom; jump?: number; proposed?: Record<string, string>; only?: ReadonlySet<string>
+  /** the tasks of the chosen chain, and the one that was pressed */
+  picked?: readonly string[]; selected?: string; onPick?: (task: TaskRecord) => void
+}) {
+  const roadmap = kind === 'roadmap'
+  const box = useRef<HTMLDivElement>(null)
+  const names = useRef<HTMLDivElement>(null)
+  // the sizes stand in where nothing is laid out yet
+  const [view, setView] = useState(850)
+  const [left, setLeft] = useState(0)
+  const [toggled, setToggled] = useState<Record<string, boolean | undefined>>({})
+
+  const tasks = groups.flatMap((group) => [...group.features.flatMap((feature) => feature.children), ...group.tasks])
+  const targets = groups.flatMap((group) => (group.milestone?.target_at ? [group.milestone.target_at.slice(0, 10)] : [])).sort()
+  const launch = roadmap ? targets.at(-1) : undefined
+  const dates = [...tasks.flatMap((task) => [task.due_start_at, task.due_at]), ...targets, ...Object.values(proposed)].filter((date): date is string => Boolean(date))
+  const px = SCALES[kind][zoom]
+  // a narrow window keeps the same days before today as the 850 px chart of the 1440 board
+  const past = Math.min((SCALES[kind].past * 850) / view, 0.58)
+  const { x, width, home, start } = scale(today, px, past, view, dates)
+  const now = x(today) + px / 2
+
+  useLayoutEffect(() => {
+    const element = box.current!
+    const measure = () => {
+      const own = names.current!.offsetWidth
+      if (own && element.clientWidth > own) setView(element.clientWidth - own)
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(element)
+    return () => watch.disconnect()
+  }, [])
+  useEffect(() => {
+    // the scroll event that follows moves the labels and arrows
+    box.current!.scrollLeft = home
+  }, [home, jump, zoom])
+
+  const linked = new Set(links.flatMap((link) => [link.blocker, link.blocked]))
+  const current = groups.find((group) => group.milestone && group.done < group.total)
+  const listed = roadmap ? groups : groups.filter((group) => !group.total || group.done < group.total)
+  const rows = timelineRows(listed, {
+    toggled,
+    fold: picked.length > 0,
+    only,
+    shown: (task) => Boolean(only) || (info(task).status !== 'done' && (!roadmap || linked.has(task.id) || !task.parent_task_id)),
+    opens: (feature, group) => Boolean(only) || (roadmap ? zoom !== 'quarter' && feature.children.some((task) => linked.has(task.id) && info(task).status !== 'done') : group === current && feature.done < feature.total),
+  })
+  const undated = roadmap ? [] : tasks.filter((task) => !task.due_at)
+
+  // the header: months over week numbers, or quarters over months
+  const days = Array.from({ length: Math.ceil(width / px) + 1 }, (_, index) => Math.floor(start) + index)
+  const mondays = days.filter((day) => new Date(day * 86_400_000).getUTCDay() === 1)
+  const firsts = days.filter((day) => isoDay(day).endsWith('-01'))
+  const at = (day: number) => (day - start) * px
+  const quarter = (day: number) => `Q${Math.floor(Number(isoDay(day).slice(5, 7)) / 3.01) + 1} ${isoDay(day).slice(0, 4)}`
+  const named = (day: number, first: boolean) => {
+    if (zoom === 'quarter') return quarter(day)
+    // the first month of week zoom has its year, and so does a month of another year
+    return month(day, { month: 'long', ...((zoom === 'week' && first) || isoDay(day).slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) })
+  }
+  const starts = zoom === 'quarter' ? firsts.filter((day) => /-(01|04|07|10)-01$/.test(isoDay(day))) : firsts
+  const after = starts.filter((day) => at(day) >= left)
+  // the period the window opens inside is named at its left edge, when there is room before the next one
+  const opening = Math.ceil(left / px + start)
+  const top = (after[0] !== undefined && at(after[0]) < left + 130 ? after : [opening, ...after]).map((day, index) => ({ day, text: named(day, index === 0) }))
+  const ticks = (zoom === 'quarter' ? firsts : mondays).map((day) => ({ day, text: zoom === 'quarter' ? month(day, { month: 'short' }) : String(Number(isoDay(day).slice(8))) })).filter((tick) => Math.abs(at(tick.day) + 12 - now) > 34 && at(tick.day) >= left)
+  const launchAt = launch ? x(launch) + px / 2 : undefined
+  const launchOff = launchAt !== undefined && launchAt > left + view - 12
+  // the launch label wins over a month name it would print on
+  const narrow = view < 700
+  const launchText = launchOff ? left + view - (narrow ? 120 : 150) : (launchAt ?? Infinity) - 45
+  const done = roadmap ? [] : groups.filter((group) => group.total > 0 && group.done === group.total && group.milestone?.target_at)
+
+  const Grid = () => (
+    <>
+      {mondays.map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={H} className="stroke-border" />)}
+      {launchAt === undefined ? null : <line x1={launchAt} x2={launchAt} y1={0} y2={H} strokeDasharray="2 2" className="stroke-foreground" />}
+      <line x1={now} x2={now} y1={0} y2={H} className="stroke-primary" />
+    </>
+  )
+  /** An arrow for a row whose dates are all outside the window. */
+  const Off = ({ from, to }: { from: number; to: number }) => (
+    <>
+      {to < left ? <text x={left + 6} y={21} className="fill-muted-foreground text-sm">&larr;</text> : null}
+      {from > left + view ? <text x={left + view - 18} y={21} className="fill-muted-foreground text-sm">&rarr;</text> : null}
+    </>
+  )
+  /** A label goes right of its bar while it fits in the window, else left. */
+  const beside = (from: number, to: number, need: number, content: ReactNode, className?: string, taken?: 'right') =>
+    // nothing to name when the bar is left of the window
+    to < left ? null : from - need < left || (taken !== 'right' && to + need <= left + view)
+      ? <Label from={to + 8} to={to + 8 + need + 80} className={className}>{content}</Label>
+      : <Label from={from - need - 88} to={from - 8} end className={className}>{content}</Label>
+
+  /** The bar of a milestone or a feature: the done part black, the rest pale. */
+  const Summary = ({ from, to, share, diamond, late }: { from: number; to: number; share: number; diamond?: boolean; late?: boolean }) => (
+    <>
+      {to > from ? <rect x={from} y={13} width={to - from} height={6} rx={3} className="fill-hover stroke-control-edge" /> : null}
+      {to > from && share > 0 ? <rect x={from} y={13} width={(to - from) * share} height={6} rx={3} className="fill-foreground" /> : null}
+      {late && now > to ? <Hatch from={to + 4} to={now} height={6} /> : null}
+      {diamond ? <Diamond x={to} /> : null}
+    </>
+  )
+  const span = (items: TaskRecord[], end?: string | null) => {
+    const own = items.flatMap((task) => (task.due_at ? [(task.due_start_at ?? task.due_at).slice(0, 10)] : [])).sort()
+    const last = end?.slice(0, 10) ?? items.flatMap((task) => (task.due_at ? [task.due_at.slice(0, 10)] : [])).sort().at(-1)
+    return last ? { from: x(own[0] && own[0] < last ? own[0] : last) + (own[0] && own[0] < last ? 0 : px / 2), to: x(last) + px / 2 } : undefined
+  }
+  const chips = (feature: Feature) => {
+    const own = new Set(feature.children.map((task) => task.id))
+    const blocks = links.filter((link) => own.has(link.blocker) && !own.has(link.blocked)).length
+    const waits = links.filter((link) => own.has(link.blocked) && !own.has(link.blocker)).length
+    return [blocks ? `Blocks ${blocks}` : '', waits ? `Waits on ${waits}` : ''].filter(Boolean)
+  }
+
+  const milestone = ({ group }: Row & { kind: 'milestone' }) => {
+    const found = span([...group.features.flatMap((feature) => feature.children), ...group.tasks], group.milestone?.target_at)
+    if (!found) return null
+    const { from, to } = found
+    const next = group.milestone ? proposed[group.milestone.name] : undefined
+    const nextAt = next ? x(next) + px / 2 : undefined
+    const count = `${group.done} of ${group.total}`
+    const text = `${roadmap && group.milestone?.target_at ? `${dayMonth(group.milestone.target_at)}, ` : ''}${count}${next ? `. Proposed ${dayMonth(next)}` : ''}`
+    const end = nextAt === undefined ? to : Math.max(to, nextAt)
+    return (
+      <>
+        <Summary from={from} to={to} share={group.total ? group.done / group.total : 0} diamond={Boolean(group.milestone?.target_at)} />
+        {nextAt === undefined ? null : <Diamond x={nextAt} hollow />}
+        {beside(from, end + 8, text.length * 6.5, text, 'text-muted-foreground')}
+        <Off from={from} to={end} />
+      </>
+    )
+  }
+  const feature = ({ feature, open }: Row & { kind: 'feature' }) => {
+    const found = span(feature.children.length ? feature.children : [feature.task])
+    if (!found) return null
+    const { from, to } = found
+    const late = feature.children.filter((task) => info(task).late).length
+    const reason = feature.done ? undefined : feature.children.map((task) => (info(task).status === 'blocked' ? waitingFor(task.description) : undefined)).find(Boolean)
+    const text = `${feature.done} of ${feature.total}${late ? `, ${late} overdue` : ''}${roadmap ? '' : ', dates from tasks'}`
+    const marks = open ? [] : chips(feature)
+    const end = late ? Math.max(to, now) : to
+    return (
+      <>
+        <Summary from={from} to={to} share={feature.total ? feature.done / feature.total : 0} diamond={to - from < 1} late={late > 0} />
+        {reason && roadmap ? beside(from, end, reason.length * 6.5 + 20, <Waiting reason={reason} />) : beside(from, end + (to - from < 1 ? 8 : 0), text.length * 6.5 + marks.length * 70, <><span className={late ? 'font-medium text-destructive' : 'text-muted-foreground'}>{text}</span>{marks.map((mark) => <AiBadge key={mark}>{mark}</AiBadge>)}</>)}
+        <Off from={from} to={end} />
+      </>
+    )
+  }
+  const bar = (task: TaskRecord) => {
+    const due = x(task.due_at!)
+    const begins = task.due_start_at ? x(task.due_start_at) : undefined
+    return { due, from: begins !== undefined && begins <= due ? begins : undefined }
+  }
+  const taskRow = ({ task }: Row & { kind: 'task' }) => {
+    const { status, late, owner, ai } = info(task)
+    const finished = status === 'done'
+    const found = bar(task)
+    const from = finished ? undefined : found.from
+    const to = found.due + (from === undefined ? px / 2 : px)
+    const Icon = ICONS[status]
+    const reason = status === 'blocked' ? (roadmap ? waitingFor(task.description) ?? 'Blocked' : 'Blocked') : undefined
+    const badge = late ? <StatusBadge kind="overdue">{`Overdue ${plural(late, 'day')}`}</StatusBadge> : null
+    const who = <>{ai && !roadmap ? <AiBadge /> : null}<Owner name={owner} /></>
+    if (from === undefined) {
+      const text = <>{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}<span className="truncate">{task.title}</span><span className="text-muted-foreground">{dayMonth(task.due_at)}</span>{who}{badge}{reason ? <span className="font-medium text-destructive">{reason}</span> : null}</>
+      return (
+        <>
+          <Diamond x={to} />
+          {beside(to - 8, to + 8, task.title.length * 6.5 + 90 + (badge ? 100 : 0) + (reason?.length ?? 0) * 6.5, text)}
+          <Off from={to} to={to} />
+        </>
+      )
+    }
+    const wide = Math.max(12, to - from)
+    const inside = wide >= 140
+    const end = late ? Math.max(from + wide, now) : from + wide
+    const red = status === 'blocked' || Boolean(late)
+    const after = <>{badge}{reason ? <Waiting reason={reason} /> : null}</>
+    return (
+      <>
+        <rect x={from} y={4} width={wide} height={24} rx={5} strokeWidth={picked.includes(task.id) ? 2 : 1} className={cn(red ? 'fill-danger-tint stroke-destructive' : picked.includes(task.id) ? 'fill-hover stroke-foreground' : 'fill-hover stroke-control-edge')} />
+        {late && now > from + wide ? <Hatch from={from + wide + 4} to={now} height={24} /> : null}
+        {inside ? (
+          <>
+            <Label from={from + 8} to={from + wide - 8}><Icon className={cn('size-3', status === 'blocked' && 'text-destructive')} /><span className="min-w-0 flex-1 truncate">{task.title}</span>{who}</Label>
+            {reason || badge ? beside(from, end, (reason?.length ?? 0) * 6.5 + 110, after) : null}
+          </>
+        ) : beside(from, end, task.title.length * 6 + 30 + (badge ? 100 : 0) + (reason?.length ?? 0) * 6.5, <><span>{task.title}</span>{who}{after}</>, undefined,
+          // a late link arrives from the right, so the name goes left
+          links.some((link) => link.late && link.blocked === task.id) ? 'right' : undefined)}
+        <Off from={from} to={end} />
+      </>
+    )
+  }
+
+  // arrows between 2 bars that are both on screen
+  const place = new Map(rows.flatMap((row, index) => (row.kind === 'task' ? [[row.task.id, { ...bar(row.task), y: index * H + H / 2 }] as const] : [])))
+  const arrows = links.flatMap(({ blocker, blocked, late }): { key: string; late: boolean; line: string; head: string }[] => {
+    const [a, b] = [place.get(blocker), place.get(blocked)]
+    if (!a || !b) return []
+    const startOf = b.from ?? b.due
+    // a blocker that ends late comes back to the right end of the task it blocks
+    if (late) {
+      const [out, into] = [a.due + px, b.due + px]
+      return [{ key: `${blocker} ${blocked}`, late, line: `M${out} ${a.y}H${Math.max(out, into) + 8}V${b.y}H${into}`, head: `M${into} ${b.y}l7 -4v8z` }]
+    }
+    const down = b.y > a.y ? 1 : -1
+    return [{ key: `${blocker} ${blocked}`, late, line: `M${(a.from ?? a.due) + 8} ${a.y + down * 12}V${b.y - down * 16}H${startOf + 8}V${b.y - down * 12}`, head: `M${startOf + 8} ${b.y - down * 12}l-4 ${-down * 7}h8z` }]
+  })
+
+  const chevron = (id: string, open: boolean, title: string) => (
+    <button type="button" aria-label={`${open ? 'Close' : 'Open'} ${title}`} aria-expanded={open} onClick={() => setToggled((old) => ({ ...old, [id]: !open }))} className={cn('w-5 shrink-0 rounded-md', focusRing)}>
+      {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
+    </button>
+  )
+  const nameCell = (row: Row) => {
+    if (row.kind === 'milestone') {
+      const title = row.group.milestone?.name ?? 'No milestone'
+      return <div className={cn(NAME, 'bg-sunken pl-2 font-semibold')}>{chevron(row.id, row.open, title)}<span className="truncate">{title}</span></div>
+    }
+    if (row.kind === 'feature') {
+      return (
+        <div className={cn(NAME, 'bg-surface pl-6 font-medium')}>
+          {chevron(row.id, row.open, row.feature.task.title)}
+          <button type="button" className={cn('truncate rounded-sm text-left', focusRing)} onClick={() => onOpen(row.feature.task)}>{row.feature.task.title}</button>
+        </div>
+      )
+    }
+    if (row.kind === 'fold') {
+      const finished = row.hidden.filter((task) => info(task).status === 'done').length
+      const open = row.hidden.length - finished
+      const words = open ? `${open} to do${finished ? ` and ${plural(finished, 'done task')}` : ''}` : plural(finished, 'done task')
+      return <div className={cn(NAME, 'bg-surface pl-15 text-muted-foreground')}>{words}</div>
+    }
+    const { status, late } = info(row.task)
+    const Icon = ICONS[status]
+    return (
+      <button type="button" onClick={() => (onPick ?? onOpen)(row.task)} className={cn(NAME, row.depth === 2 ? 'pl-10' : 'pl-6', 'text-left', focusRing, selected === row.task.id ? 'bg-selected shadow-bar' : 'bg-surface hover:bg-hover')}>
+        <Icon className={cn((late || status === 'blocked') && 'text-destructive')} /><span className="truncate">{row.task.title}</span>
+      </button>
+    )
+  }
 
   return (
-    <div className="flex flex-col pb-4">
-      <div className="flex flex-wrap items-center gap-1 py-2" role="group" aria-label="Zoom">
-        {(Object.keys(ZOOMS) as Zoom[]).map((value) => <Button key={value} variant={zoom === value ? 'default' : 'outline'} aria-pressed={zoom === value} onClick={() => setZoom(value)}>{value[0]!.toUpperCase() + value.slice(1)}</Button>)}
-      </div>
-      <div className={ROW} aria-hidden="true">
-        <span className="px-2 font-medium">Task</span>
-        <span className="flex text-sm text-muted-foreground">{ticks.map((tick) => <span key={tick} className="min-w-0 flex-1 whitespace-nowrap">{Number(tick.slice(8)) <= 7 ? shortDate(tick).split(' ').slice(1).join(' ') : zoom === 'quarter' ? '' : Number(tick.slice(8))}</span>)}</span>
-      </div>
-      <div ref={chart} className="relative">
-      {groups.map((group) => (
-        <div key={group.milestone?.id ?? 'none'}>
-          <div className={ROW}>
-            <span className="truncate px-2 font-semibold max-md:whitespace-normal">{group.milestone?.name ?? 'No milestone'}</span>
-            <span className="text-sm text-muted-foreground">{group.done} of {group.total}{group.milestone?.target_at ? `, due ${shortDate(group.milestone.target_at)}` : ''}</span>
+    <div className="flex flex-col text-sm">
+      <div ref={box} onScroll={(event) => setLeft(event.currentTarget.scrollLeft)} className="overflow-x-auto">
+        {/* the chart is at least as wide as its dates, and narrow windows scroll it */}
+        <div className="relative w-max">
+          <div className="flex h-13 bg-sunken text-xs">
+            <div ref={names} className={cn(NAME, 'h-13 items-end bg-sunken px-2 pb-2 text-muted-foreground')}>{roadmap ? 'Milestone, feature, task' : 'Task'}</div>
+            <svg width={width} height={52} aria-hidden="true" className="shrink-0">
+              {top.filter((item) => Math.max(at(item.day), left) < launchText - 75 || at(item.day) > launchText + 130).map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}
+              {firsts.map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={28} className="stroke-border" />)}
+              {ticks.map((tick) => <text key={tick.day} x={at(tick.day) + 6} y={43} className="fill-muted-foreground">{tick.text}</text>)}
+              {done.filter((group) => x(group.milestone!.target_at!) > left + 110).map((group) => <text key={group.milestone!.id} x={x(group.milestone!.target_at!) - 6} y={18} className="fill-foreground font-medium">&#9670; {group.milestone!.name.split(' ')[0]}</text>)}
+              {launch ? <text x={launchOff ? left + view - 8 : launchAt!} y={18} textAnchor={launchOff ? 'end' : 'middle'} className="fill-foreground font-semibold">{`Launch ${dayMonth(launch)}${launchOff ? (narrow ? ', later' : ', off chart') : ''}`}</text> : null}
+              <rect x={now - 24} y={30} width={48} height={18} rx={9} className="fill-primary" />
+              <text x={now} y={43} textAnchor="middle" className="fill-primary-foreground font-semibold">{dayMonth(today)}</text>
+            </svg>
           </div>
-          {group.features.map((feature) => {
-            const dates = feature.children.flatMap((child) => (child.due_at ? [child.due_at.slice(0, 10)] : [])).sort()
-            const from = dates.length ? Math.max(0, at(dates[0]!)) : 0
-            const to = dates.length ? Math.min(100, at(dates.at(-1)!)) : 0
-            return (
-              <div key={feature.task.id}>
-                <button type="button" className={`${ROW} w-full text-left hover:bg-hover`} onClick={() => onOpen(feature.task)}>
-                  <span className="truncate px-2 font-medium max-md:whitespace-normal">{feature.task.title}</span>
-                  <span className="flex flex-col">
-                    {to > from ? <TimelineBar from={from} width={Math.max(1, to - from)} late={feature.badge === 'at-risk'} done={feature.badge === 'done'} /> : null}
-                    <span className="text-sm text-muted-foreground">{feature.done} of {feature.total}{dates.length ? ', dates from tasks' : ''}</span>
-                  </span>
-                </button>
-                {feature.children.filter((child) => child.due_at).map(row)}
+          <div className="relative">
+            {rows.map((row) => (
+              <div key={row.id} className={cn('flex h-8 border-b border-border', row.kind === 'milestone' && 'bg-sunken')}>
+                {nameCell(row)}
+                <svg width={width} height={H} aria-hidden="true" className="shrink-0 overflow-hidden">
+                  <Grid />
+                  {row.kind === 'milestone' ? milestone(row) : row.kind === 'feature' ? feature(row) : row.kind === 'task' ? taskRow(row) : null}
+                </svg>
               </div>
-            )
-          })}
-          {group.tasks.filter((item) => item.due_at).map(row)}
+            ))}
+            {/* clipped to the track, so no line runs through the names */}
+            <div className="pointer-events-none absolute top-0 left-60 xl:left-70">
+              <svg width={width} height={rows.length * H} aria-hidden="true" className="block overflow-hidden">
+                <defs>
+                  <pattern id="timeline-late" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width={2} height={6} className="fill-destructive opacity-40" />
+                  </pattern>
+                </defs>
+                {arrows.map((arrow) => (
+                  <g key={arrow.key} data-link={arrow.key} className={arrow.late ? 'stroke-destructive text-destructive' : 'stroke-muted-foreground text-muted-foreground'}>
+                    <path d={arrow.line} fill="none" />
+                    <path d={arrow.head} fill="currentColor" />
+                  </g>
+                ))}
+              </svg>
+            </div>
+          </div>
         </div>
-      ))}
-      <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
-        {lines.map((line) => <path key={line.d} d={line.d} fill="none" className={line.late ? 'stroke-destructive' : 'stroke-muted-foreground'} />)}
-      </svg>
       </div>
       {undated.length ? (
-        <div>
-          <h2 className="px-2 py-2 font-semibold">No dates ({undated.length})</h2>
-          {undated.map((item) => <button key={item.id} type="button" className="block min-h-row w-full border-b border-border px-2 text-left hover:bg-hover" onClick={() => onOpen(item)}>{item.title}</button>)}
-        </div>
+        <details>
+          <summary className={cn('flex h-8 cursor-pointer items-center px-6 text-muted-foreground', focusRing)}>No dates ({undated.length})</summary>
+          {undated.map((task) => <button key={task.id} type="button" className="block h-8 w-full border-b border-border px-6 text-left hover:bg-hover" onClick={() => onOpen(task)}>{task.title}</button>)}
+        </details>
       ) : null}
     </div>
   )

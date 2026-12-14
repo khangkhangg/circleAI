@@ -1,0 +1,145 @@
+import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useTeamMembers } from '@/features/workspaces/api'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { SourceChip } from '../components/more'
+import { MoreIcon } from '../shell/icons'
+import { DOC_TEMPLATES } from '../templates/builtin'
+import { useWork } from '../work/useWork'
+import { ai } from '../work/api'
+import type { Answered } from './AskPage'
+
+const STATUS = ['Progress', 'Waiting on you', 'Next', 'Decided this week', 'Proposed change'] // D227
+const PRD = DOC_TEMPLATES.find((item) => item.name.startsWith('Product requirements'))?.headings ?? []
+
+/** The start rows of Ask-list: research, suggested work and drafts. */
+export function StartRows({ projectId, onStart }: { projectId: string; onStart: (body: object) => void }) {
+  const [words, setWords] = useState<'research' | 'suggest'>()
+  const work = useWork(projectId)
+  const features = work.all.filter((task) => work.featureIds.has(task.id))
+  const row = 'min-h-row w-full justify-start'
+  return (
+    <div className="flex flex-col gap-1">
+      <Button variant="ghost" className={row} onClick={() => setWords('research')}>Research a question</Button>
+      <Button variant="ghost" className={row} onClick={() => setWords('suggest')}>Suggest work</Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" className={row}>Draft from a template</Button>} />
+        <DropdownMenuContent>
+          <DropdownMenuItem onClick={() => onStart({ kind: 'draft', question: 'Status update', headings: STATUS })}>Status update</DropdownMenuItem>
+          {features.map((feature) => <DropdownMenuItem key={feature.id} onClick={() => onStart({ kind: 'draft', question: `PRD for ${feature.title}`, headings: PRD, target: feature.id })}>PRD for {feature.title}</DropdownMenuItem>)}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {words ? (
+        <Dialog open onOpenChange={(still) => { if (!still) setWords(undefined) }}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{words === 'research' ? 'Research a question' : 'Suggest work'}</DialogTitle></DialogHeader>
+            <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); const question = String(new FormData(event.currentTarget).get('q') ?? '').trim(); if (question || words === 'suggest') { onStart({ kind: words, question }); setWords(undefined) } }}>
+              <input name="q" autoFocus className="min-h-control rounded-md border border-control-edge bg-surface px-2" aria-label={words === 'research' ? 'Question' : 'Goal'} placeholder={words === 'research' ? 'Question' : 'Goal. Empty means the current milestone'} />
+              <Button type="submit" className="self-end">Ask</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </div>
+  )
+}
+
+/** The sentences of an answer, research, draft or list of suggestions. */
+export function Written({ answer, path, shown, onSource, onChange }: { answer: Answered; path: string; shown?: number; onSource: (n: number) => void; onChange: () => void }) {
+  const decide = useMutation({ mutationFn: ({ action, at }: { action: 'accept' | 'decline'; at: number }) => ai(`${path}/${action}`, 'POST', { n: at }), onSuccess: onChange })
+  const chips = (sources: number[]) => sources.map((n) => <SourceChip key={n} n={n} open={shown === n} onClick={() => onSource(n)} />)
+  const gaps = answer.sentences.filter((sentence) => sentence.gap)
+  return (
+    <>
+      {answer.sentences.filter((sentence) => !sentence.gap).map((sentence, place, all) => (
+        <div key={place} className="flex flex-col gap-1">
+          {sentence.heading && sentence.heading !== all[place - 1]?.heading ? <h2 className="pt-2 text-lg font-semibold">{sentence.heading}</h2> : null}
+          {sentence.title ? <p className="text-lg font-medium">{sentence.title}</p> : null}
+          <p className="text-lg">{sentence.text}{chips(sentence.sources)}</p>
+          {!sentence.title ? null : sentence.task_id ? <Link className="flex min-h-control items-center text-sm text-primary underline" to={`/work/${answer.project_id}/${sentence.task_id}`}>Open the task</Link>
+            : sentence.declined ? <p className="text-sm text-muted-foreground">Declined</p>
+              : <div className="flex gap-2">
+                  <Button variant="outline" disabled={decide.isPending} onClick={() => decide.mutate({ action: 'accept', at: sentence.at })}>Accept task</Button>
+                  <Button variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ action: 'decline', at: sentence.at })}>Decline</Button>
+                </div>}
+        </div>
+      ))}
+      {gaps.length ? <section><h2 className="pt-2 text-lg font-semibold">What the material does not say</h2>{gaps.map((gap) => <p key={gap.text} className="text-base">{gap.text}</p>)}</section> : null}
+      {decide.error ? <p role="alert" className="text-sm text-destructive">{decide.error.message}</p> : null}
+    </>
+  )
+}
+
+/** "Put in the doc of <feature>": the draft shows first, and enters the doc on "Keep" only (D169). */
+export function PutInDoc({ answer, path, asker }: { answer: Answered; path: string; asker: string }) {
+  const navigate = useNavigate()
+  const work = useWork(answer.project_id)
+  const feature = work.all.find((task) => task.id === answer.target)
+  const [seen, setSeen] = useState<{ draft?: string; check?: string; rewrite?: boolean }>()
+  const put = useMutation({
+    mutationFn: (body: { keep?: boolean; rewrite?: boolean }) => ai<{ draft?: string; check?: string; task_id?: string }>(`${path}/put`, 'POST', body),
+    onSuccess: (made, body) => { if (body.keep && !made.check) navigate(`/work/${answer.project_id}/${answer.target}`); else setSeen({ ...made, rewrite: body.rewrite }) },
+  })
+  if (!feature) return null
+  return (
+    <>
+      <Button variant="outline" className="self-start" disabled={put.isPending} onClick={() => put.mutate({})}>Put in the doc of {feature.title}</Button>
+      {put.error && !seen ? <p role="alert" className="text-sm text-destructive">{put.error.message}</p> : null}
+      {seen ? (
+        <Dialog open onOpenChange={(still) => { if (!still) setSeen(undefined) }}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{seen.check ? 'Put in the doc?' : `Draft by AI, asked by ${asker}`}</DialogTitle></DialogHeader>
+            {seen.check ? <p className="text-sm">This answer used {seen.check}. It will be written again for the team without it.</p> : <p className="whitespace-pre-wrap text-sm">{seen.draft}</p>}
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setSeen(undefined)}>{seen.check ? 'Cancel' : 'Discard'}</Button>
+              {seen.check ? <Button autoFocus disabled={put.isPending} onClick={() => put.mutate({ rewrite: true })}>Write it again without it</Button>
+                : <Button disabled={put.isPending} onClick={() => put.mutate({ keep: true, rewrite: seen.rewrite })}>Keep</Button>}
+            </div>
+            {put.error ? <p role="alert" className="text-sm text-destructive">{put.error.message}</p> : null}
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </>
+  )
+}
+
+/** The "More" menu of an answer: "Send to a person" writes a copy checked for that person (D167). */
+export function AnswerMore({ path, onDelete }: { path: string; onDelete: () => void }) {
+  const { workspace } = useWorkspace()
+  const members = useTeamMembers(workspace.id)
+  const [sending, setSending] = useState(false)
+  const send = useMutation({ mutationFn: (body: { to: string; rewrite?: boolean }) => ai<{ sent?: string; check?: string; name?: string }>(`${path}/send`, 'POST', body) })
+  const close = () => { setSending(false); send.reset() }
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="More"><MoreIcon /></Button>} />
+        <DropdownMenuContent>
+          <DropdownMenuItem onClick={() => setSending(true)}>Send to a person</DropdownMenuItem>
+          <DropdownMenuItem onClick={onDelete}>Delete</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {sending ? (
+        <Dialog open onOpenChange={(still) => { if (!still) close() }}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Send to a person</DialogTitle></DialogHeader>
+            {send.data?.sent ? <p role="status" className="text-sm">Sent to {send.data.sent}. It is under their questions in Ask.</p> : (
+              <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); send.mutate({ to: String(new FormData(event.currentTarget).get('to')), rewrite: Boolean(send.data?.check) }) }}>
+                <select name="to" required aria-label="Person" className="min-h-control rounded-md border border-control-edge bg-surface px-2" onChange={() => send.reset()}>
+                  {(members.data ?? []).map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                </select>
+                {send.data?.check ? <p className="text-sm">This answer used {send.data.check}. It will be written again for {send.data.name} without it.</p> : null}
+                <Button type="submit" className="self-end" disabled={send.isPending}>{send.data?.check ? 'Write it again without it' : 'Send'}</Button>
+              </form>
+            )}
+            {send.error ? <p role="alert" className="text-sm text-destructive">{send.error.message}</p> : null}
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </>
+  )
+}

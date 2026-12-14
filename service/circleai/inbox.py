@@ -1,5 +1,6 @@
 """Proposals made from a recording: who may decide, what reaches Orbit, undo and restore."""
 import json
+import re
 import urllib.error
 import urllib.parse
 import uuid
@@ -345,14 +346,26 @@ def accept(db, reader, proposal_id, body, project_open, orbit):
     copy_comments(db, orbit, reader.workspace_id, proposal_id)
 
 
+def _quoted(comment):
+    """An outsider's words as quoted plain text: the base app reads a comment body as Markdown."""
+    def plain(line):
+        line = re.sub(r"([\\`*_\[\]<>#|~!@&])", r"\\\1", line)
+        return re.sub(r"^(\s*\d*)([-+=.)])", r"\1\\\2", line)
+
+    return "\n".join([f"{plain(' '.join(comment['author'].split()))} wrote on the proposal:", "",
+                      *(f"> {plain(line)}" for line in comment["body"].splitlines())])
+
+
 def copy_comments(db, orbit, workspace_id, proposal_id):
     """What was said on the proposal goes with the task. Only for a meeting: a private note's comments stay private."""
-    said = rows(db, "SELECT c.author, c.body, ch.orbit_id FROM proposal_comments c JOIN changes ch ON ch.proposal_id = c.proposal_id "
+    said = rows(db, "SELECT c.author, c.body, ch.orbit_id, "
+                    "EXISTS(SELECT 1 FROM shares s WHERE s.id = c.author_id) AS guest FROM proposal_comments c JOIN changes ch ON ch.proposal_id = c.proposal_id "
                     "JOIN proposals p ON p.id = c.proposal_id JOIN notes n ON n.id = p.note_id "
                     "WHERE c.proposal_id = ? AND ch.target IN ('created', 'task') AND n.type = 'meeting' AND n.project_id IS NOT NULL ORDER BY c.id", proposal_id)
     for comment in said:
         try:
-            orbit(f"/api/v1/workspaces/{workspace_id}/tasks/{comment['orbit_id']}/comments", "POST", {"body": f"{comment['author']} wrote on the proposal: {comment['body']}"})
+            orbit(f"/api/v1/workspaces/{workspace_id}/tasks/{comment['orbit_id']}/comments", "POST", {"body": _quoted(comment) if comment["guest"] else
+                   f"{comment['author']} wrote on the proposal: {comment['body']}"})
         except OSError:
             return  # the task is made already, and the comment stays readable on the proposal
 

@@ -63,3 +63,34 @@ test('a model that did not answer keeps the question', async () => {
   expect(await screen.findByText('The language model did not answer. Your question is kept.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
 })
+
+test('research offers gaps, a suggestion is accepted by its stored place, and writing can be stopped', async () => {
+  const sent: string[] = []
+  const research = { ...done, kind: 'research', sentences: [{ text: 'It is five.', heading: 'Money', sources: [1], at: 0 }, { text: 'Who pays.', gap: true, sources: [], at: 1 }] }
+  answer([[/\/asks\/q1$/, research]])
+  show('/projects/p1/ask/q1')
+  expect(await screen.findByText('What the material does not say')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Money' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Go deeper' })).toBeNull()
+  cleanup()
+  answer([[/\/accept$/, { task_id: 't1' }], [/\/asks\/q1$/, { ...done, kind: 'suggest', sentences: [{ title: 'Ask for the budget', text: 'Nobody owns it.', sources: [1], at: 2 }] }]])
+  const fetched = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => { sent.push(`${String(input)} ${init?.body ?? ''}`); return fetched(input, init) }) as typeof fetch
+  show('/projects/p1/ask/q1')
+  fireEvent.click(await screen.findByRole('button', { name: 'Accept task' }))
+  await screen.findByText('Ask for the budget')
+  expect(sent.some((line) => line.includes('/accept') && line.includes('"n":2'))).toBe(true)
+  cleanup()
+  answer([[/\/asks\/q1$/, { ...done, state: 'writing', sentences: [] }]])
+  show('/projects/p1/ask/q1')
+  expect(await screen.findByRole('button', { name: 'Stop' })).toBeTruthy()
+})
+
+test('a member without access can ask for it', async () => {
+  answer([[/\/memory$/, { error: 'Not found' }], [/access-request$/, { sent: false }]], 404)
+  show('/projects/p1/memory')
+  const ask = await screen.findByRole('button', { name: 'Ask for access' })
+  answer([[/access-request$/, { sent: false }]])
+  fireEvent.click(ask)
+  expect(await screen.findByText('No email was sent. Ask the workspace owner to add you.')).toBeTruthy()
+})

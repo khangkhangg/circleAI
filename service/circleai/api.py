@@ -28,6 +28,7 @@ SAMPLE = Path(__file__).parent.parent / "sample" / "meeting.json"
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 60  # seconds: a client that stops sending or reading is dropped
     def log_message(self, format, *args):
         # a guest link is a key, so it stays out of every log line, whatever the method
         hide = lambda text: re.sub(r"(guest/)[^\s\"'?#]+", r"\1-", text)
@@ -135,7 +136,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.circle_route(method, path, base, reader, user)
         if match := re.fullmatch(r"(?:projects/([\w-]+)/)?shares(?:/([\w-]+))?", path):
             return self.share_route(method, match[1], match[2], base, reader, user)
-        if match := re.fullmatch(r"projects/([\w-]+)/(memory|search|asks)|asks/([\w-]+)(?:/(retry|doc))?", path):
+        if method == "POST" and (match := re.fullmatch(r"projects/([\w-]+)/access-request", path)):
+            self.json_body()  # only this app can send JSON here
+            name = user.get("name") or user.get("display_name") or "Someone"
+            return privacy.ask_access(self.db(), reader, match[1], name, self.orbit, self.later)
+        if match := re.fullmatch(r"projects/([\w-]+)/(memory|search|asks)|asks/([\w-]+)(?:/(retry|doc|stop|deeper|send|accept|decline|put))?", path):
             return self.memory_route(method, match, reader)
         if path.startswith("settings/"):
             return self.settings_route(method, path[len("settings/"):], reader, user)
@@ -163,9 +168,14 @@ class Handler(BaseHTTPRequestHandler):
         # a guest link is a key, so it stays out of the log
         self.requestline = f"{method} /ai/guest/- HTTP/1.1"
         try:
-            if method != "GET" or not re.fullmatch(r"[\w-]+", token):
+            found = re.fullmatch(r"([\w-]+)(/replies)?", token)
+            if not found or method != ("POST" if found[2] else "GET"):
                 raise Refused(404, "Not found")
-            self.send(200, shares.public(self.db(), token))
+            if found[2]:
+                shares.link(self.db(), found[1])  # an unknown link is refused before its body is read
+                self.send(200, shares.reply(self.db(), found[1], self.json_body(8 * 1024)))
+            else:
+                self.send(200, shares.public(self.db(), found[1]))
         except Refused as error:
             self.send(error.status, {"error": error.message})
 
@@ -362,6 +372,18 @@ class Handler(BaseHTTPRequestHandler):
                 return ask.remove(db, reader, question_id, is_open)
             case ("POST", "question", "retry"):
                 return ask.retry(db, reader, question_id, self.orbit, self.base, is_open, later)
+            case ("POST", "question", "stop"):
+                return ask.stop(db, reader, question_id, is_open)
+            case ("POST", "question", "deeper"):
+                return ask.deeper(db, reader, question_id, self.orbit, self.base, is_open, later)
+            case ("POST", "question", "send"):
+                return ask.send(db, reader, question_id, body, self.orbit, self.base, is_open)
+            case ("POST", "question", "accept"):
+                return ask.accept(db, reader, question_id, body, self.orbit, self.base, is_open)
+            case ("POST", "question", "decline"):
+                return ask.decline(db, reader, question_id, body, is_open)
+            case ("POST", "question", "put"):
+                return ask.put(db, reader, question_id, body, self.orbit, self.base, is_open)
             case ("POST", "question", "doc"):
                 return ask.save(db, reader, question_id, body, self.orbit, self.base, is_open)
         raise Refused(404, "Not found")
@@ -411,7 +433,9 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and path == "inbox":
             return inbox.listing(db, reader, is_open, self.orbit, self.query.get("tab") == "applied")
         if method == "GET" and (match := re.fullmatch(r"tasks/([\w-]+)/proof", path)):
-            return inbox.of_task(db, reader, match[1], is_open, self.orbit)
+            # of_task refuses first when the reader cannot open the task
+            return {**inbox.of_task(db, reader, match[1], is_open, self.orbit),
+                    "guest": shares.guest_comments(db, reader.workspace_id, match[1])}
         match = re.fullmatch(r"proposals/([\w-]+)(?:/(accept|decline|restore|undo|comments|date))?", path)
         if match and method == "GET" and not match[2]:
             return inbox.one(db, reader, match[1], is_open)
@@ -487,7 +511,10 @@ class Handler(BaseHTTPRequestHandler):
         raise Refused(404, "Not found")
 
     def body(self, limit):
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise Refused(400, "The request length is not a number") from None
         if not 0 < length <= limit:
             raise Refused(413 if length else 400, "The request is empty or too large")
         return self.rfile.read(length)
@@ -498,7 +525,7 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(400, "Send JSON")
         try:
             body = json.loads(self.body(limit))
-        except ValueError:
+        except (ValueError, RecursionError):
             raise Refused(400, "Send JSON") from None
         if not isinstance(body, dict):
             raise Refused(400, "Send JSON")

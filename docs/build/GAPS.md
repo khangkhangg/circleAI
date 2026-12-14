@@ -607,3 +607,31 @@ No box is ticked. Restart the service to run `20261228000000_job_times.sql`.
 - Row 59: search shows "Ask" only when the project's AI is on. The word results stay.
 - Search by meaning: the language model has an optional "Embedding model" name, used with `/embeddings` on a local or other OpenAI-compatible address. A failed call falls back to words. This replaces the note above that local models search by words only. Tried against a fake server in tests only, and the 0.35 likeness threshold was not measured with any real model.
 - Invented: "Embedding model" and its 2 placeholders, and the no doc space message.
+
+## Builder notes, Ask, memory and guest (not yet seen on the Pi)
+
+Tested with unit tests and a fake model only. Nothing was viewed in a browser. Restart the service to run `20261229000000_ask_kinds.sql`, `20261229100000_comment_reads.sql` and `20261229200000_guest_replies.sql`.
+
+- Ask built: "Go deeper", research, suggested work with accept and decline, drafts from 2 templates, "Put in the doc", "Stop" and "Send to a person". "Stop" drops the reply when it arrives, so the model call still runs to its end.
+- Memory built: task comments and table cells are read, "Ask for access" on the no-access page, and question counts by kind for owners and admins. A changed comment can take 60 seconds to show.
+- "Ask for access" emails owners and admins, at most 1 time a day for each project. With no mail server, app address or `CIRCLEAI_ORBIT_DB` it sends nothing and says so.
+- Guest link built: comments, "Accept task" and "Decline" on proposals the lead picks, shared feature pages and "At risk" with a reason the guest may know.
+- A guest's "Accept task" makes no task, because the link has no sign-in. The lead reads the answer in the Inbox panel and decides there.
+- A guest sees only their own comments, not the team's replies. A comment on a shared task shows on the team's task page.
+- Not built: debate, organised questions, the monthly count export, "Read everything again", "Download the source list", guest audio clips, the guest note page and guest Work view. The export leaves out guest replies.
+- Invented wording: "Memory and questions", "Memory: N projects up to date.", "Waiting on the guest", "You accepted. <name> adds it to the plan.", "No email was sent. Ask the workspace owner to add you.", the access email and the audit lines for Ask.
+- Security review fixes: the reply limit, guest input checks, a 60 second request timeout, quoted guest comments and the access email. Suggested work is now written without private notes, and a suggestion that used one cannot be accepted.
+- `base/server` now writes guest links as `/guest/-` in its logs. The Go change and `platform_guest_test.go` were not built or run.
+- No board shows a way to hide a guest comment, so there is none.
+
+## Builder notes, Roadmap and timelines against the canvas
+
+- Roadmap, Work timeline and Projects timeline are now Gantt charts. Screenshots next to their boards are in `shots-pi/canvas/after/`.
+- The screenshots use made-up server answers from `e2e/seed.py`, with 3 Dec as today and added dates for done tasks. Nothing was checked on the Pi.
+- The Pi needs the new `service/circleai/portfolio.py`, because project bars now start at the first task.
+- Orbit has no field for why a task waits, so the app reads a `Blocked: ...` line in the task description.
+- Invented: chains are named after their first task, fold rows read "1 to do and 4 done tasks", and a second press on a selected task opens it. Narrow windows say "Launch 12 Feb, later". Today on Projects returns to the current quarter.
+- Features open by default when they have links (Roadmap, not at Quarter) or are in the current milestone (Work). The boards open a slightly different set.
+- Work timeline has no Select button, because selecting works only in the list.
+- Tasks-timeline-months is not built, because it disagrees with Work-timeline.
+- Projects timeline hides the value and ROI footer, which its board does not have.

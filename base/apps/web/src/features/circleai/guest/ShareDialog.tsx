@@ -9,18 +9,20 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { shortDay } from '../inbox/words'
 import { useOff } from '../switches'
 import { ai } from '../work/api'
+import { useInbox } from '../inbox/api'
 
 type Item = { id: string; title: string }
 interface Share { id: string; guest_name: string; email: string | null; expires_at: string }
 
 /** Flow-11: name the guest, pick what they see, then email the link or copy it. */
-export function ShareDialog({ projectId, tasks, onClose }: { projectId: string; tasks: Item[]; onClose: () => void }) {
+export function ShareDialog({ projectId, tasks, features = [], onClose }: { projectId: string; tasks: Item[]; features?: Item[]; onClose: () => void }) {
   const { workspace } = useWorkspace()
   const queryClient = useQueryClient()
   const path = `${workspace.id}/projects/${projectId}`
   const off = useOff(workspace.id)
   const shares = useQuery({ queryKey: ['circleai', 'shares', path], queryFn: () => ai<{ shares: Share[] }>(`${path}/shares`), retry: false })
   const decisions = useQuery({ queryKey: ['circleai', 'decisions', `${path}/decisions`], queryFn: () => ai<{ decisions: Item[] }>(`${path}/decisions`), enabled: !off.includes('decisions'), retry: false }).data?.decisions ?? []
+  const proposals = useInbox(workspace.id).data?.waiting?.filter((item) => item.project_id === projectId && item.kind === 'task') ?? []
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const [link, setLink] = useState<{ id: string; url: string; emailed: boolean }>()
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['circleai', 'shares'] })
@@ -54,7 +56,7 @@ export function ShareDialog({ projectId, tasks, onClose }: { projectId: string; 
           <form className="flex flex-col gap-3" onSubmit={(event) => {
             event.preventDefault()
             const form = new FormData(event.currentTarget)
-            create.mutate({ name: form.get('name'), email: form.get('email'), days: Number(form.get('days')), tasks: tasks.filter((item) => picked.has(item.id)).map((item) => item.id), decisions: decisions.filter((item) => picked.has(item.id)).map((item) => item.id) })
+            create.mutate({ name: form.get('name'), email: form.get('email'), days: Number(form.get('days')), tasks: tasks.filter((item) => picked.has(item.id)).map((item) => item.id), decisions: decisions.filter((item) => picked.has(item.id)).map((item) => item.id), features: features.filter((item) => picked.has(item.id)).map((item) => item.id), proposals: proposals.filter((item) => picked.has(item.id)).map((item) => item.id) })
           }}>
             <p className="text-sm text-muted-foreground">A guest sees progress, milestones, scope and only what you pick here. Never transcripts or recordings.</p>
             <label className="flex flex-col gap-1 text-sm">Name<Input name="name" required autoFocus /></label>
@@ -62,6 +64,8 @@ export function ShareDialog({ projectId, tasks, onClose }: { projectId: string; 
             <label className="flex flex-col gap-1 text-sm">The link works for
               <select name="days" defaultValue="30" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select>
             </label>
+            {pick('Waiting on the guest', proposals)}
+            {pick('Features', features)}
             {pick('Tasks', tasks)}
             {pick('Decisions', decisions)}
             {create.error ? <p role="alert" className="text-sm text-destructive">{create.error.message}</p> : null}

@@ -49,7 +49,6 @@ test('rows 47 and 48: a PRD gets a hint, draws its heading and can be edited aga
   await go(page, `/work/${shared().project}/${new URL(page.url()).searchParams.get('task')}`)
   const box = page.getByRole('textbox', { name: 'Product requirements' })
   await expect(box).toHaveAttribute('placeholder', /Requirements/)
-  // wait for each save: an edit made while one is still running is refused with a 409
   const patch = () => page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/tasks/'))
   const first = patch()
   await box.fill('## Goal\nPW test plain line')

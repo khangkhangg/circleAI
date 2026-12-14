@@ -1,54 +1,115 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { cn } from 'cn'
+import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Switch } from '@/components/ui/switch'
 import { useOff } from '../switches'
-import { useLinks } from '../work/useLinks'
+import { useLinks, useProposed } from '../work/useLinks'
 import { EmptyState, Skeleton } from '../components/states'
-import { TimelineView } from '../work/TimelineView'
+import { BlockedIcon } from '../shell/icons'
+import { chains, type Zoom } from '../work/timeline'
+import { TimelineView, ZoomBar } from '../work/TimelineView'
 import { useWork } from '../work/useWork'
-import { buildWork, overdueDays, shortDate, statusOf } from '../work/work'
-import { onlyLinked } from './headline'
+import { buildWork, overdueDays, statusOf, waitingFor } from '../work/work'
 import { roadmapLines } from './headline'
 
-/** Roadmap-default-1440 without task links: the milestones, features and tasks of 1 project on weeks. */
+const longDay = (date?: string | null) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') : '')
+
+const Arrow = ({ className }: { className?: string }) => (
+  <svg width={28} height={8} aria-hidden="true" className={className}><path d="M0 4H22" className="stroke-current" /><path d="M28 4l-8 -4v8z" fill="currentColor" /></svg>
+)
+
+/** Roadmap-default-1440: the milestones, features and tasks of 1 project on a Gantt chart, then what blocks what. */
 export function RoadmapPage() {
   const { projectId = '' } = useParams()
   const navigate = useNavigate()
   const work = useWork(projectId)
   const links = useLinks(work.workspace.id, work.all, work.statuses)
+  const proposed = useProposed(work.workspace.id, projectId)
   const linksOff = useOff(work.workspace.id).includes('task_links')
   const [only, setOnly] = useState(false)
+  const [zoom, setZoom] = useState<Zoom>('month')
+  const [jump, setJump] = useState(0)
+  const [selected, setSelected] = useState<string>()
+
   if (work.loading) return <Skeleton />
   const today = new Date().toLocaleDateString('en-CA')
   const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
   if (!work.milestones.length) return <EmptyState title="No milestones yet" sentence="Add milestones on the project Home, and they show here on weeks." />
-  const said = roadmapLines(work.project?.name ?? 'This project', groups.map((group) => ({ name: group.milestone?.name, due: group.milestone?.target_at?.slice(0, 10), done: group.done, total: group.total })), today)
+
+  const byId = new Map(work.all.map((task) => [task.id, task]))
+  const stuck = work.all.filter((task) => statusOf(task, work.statuses) === 'blocked' && waitingFor(task.description))
+  const table = chains(links, stuck.map((task) => task.id), (id) => byId.get(id)?.due_at)
+  const chain = selected ? table.find((rows) => rows.some((row) => row.id === selected || row.on === selected)) : undefined
+  const picked = chain ? [...new Set(chain.flatMap((row) => [row.id, row.on ?? row.id]))] : []
+  const late = table.flat().filter((row) => row.on && row.pushes).sort((a, b) => b.pushes - a.pushes).find((row) => links.some((link) => link.blocked === row.id && link.late))
+  const keep = new Set([...links.flatMap((link) => [link.blocker, link.blocked]), ...work.all.filter((task) => statusOf(task, work.statuses) === 'blocked').map((task) => task.id)])
+  const open = (task: TaskRecord) => navigate(`/work/${projectId}/${task.id}`)
+  // the first press lights the chain, the second opens the task
+  const pick = (task: TaskRecord) => (task.id !== selected && table.some((rows) => rows.some((row) => row.id === task.id || row.on === task.id)) ? setSelected(task.id) : open(task))
+
+  const current = groups.find((group) => group.milestone && group.done < group.total)
+  const said = roadmapLines(work.project?.name ?? 'This project', groups.map((group) => ({ name: group.milestone?.name, due: group.milestone?.target_at?.slice(0, 10), done: group.done, total: group.total })), today, {
+    late: late ? { title: byId.get(late.id)!.title, pushes: late.pushes } : undefined,
+    waiting: stuck.filter((task) => !links.some((link) => link.blocked === task.id)).length,
+    proposed: proposed[current?.milestone?.name ?? ''],
+  })
+  const total = groups.reduce((sum, group) => sum + group.total, 0)
+  const legend = [
+    links.length > 0 && <><Arrow />Blocks</>,
+    links.some((link) => link.late) && <><Arrow className="text-destructive" />Blocker is due after the task it blocks</>,
+    <><span aria-hidden="true" className="text-destructive">&#9585;&#9585;</span>Overdue</>,
+    <><BlockedIcon className="size-3 text-destructive" />Blocked</>,
+    <><span aria-hidden="true" className="text-base text-foreground">&#9670;</span>Date</>,
+    Object.keys(proposed).length > 0 && <><span aria-hidden="true" className="text-base">&#9671;</span>Proposed date</>,
+  ].filter(Boolean)
+
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto p-6">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5">
       <h1 className="text-xl font-semibold">{said.line}</h1>
-      <p className="text-sm text-muted-foreground">{said.note}</p>
+      <p className="text-sm text-muted-foreground">{only ? `${keep.size} tasks of ${total} have a link or are blocked.` : said.note}</p>
+      <div role="toolbar" aria-label="View options" className="flex flex-wrap items-center gap-2 py-2">
+        <ZoomBar zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Weeks', month: 'Months', quarter: 'Quarter' }} />
+        {linksOff ? null : <label className="ml-2 flex min-h-control items-center gap-2 text-sm"><Switch checked={only} onCheckedChange={setOnly} />Only linked and blocked</label>}
+      </div>
+      <TimelineView kind="roadmap" zoom={zoom} jump={jump} links={links} proposed={proposed} only={only ? keep : undefined} picked={picked} selected={selected} onPick={pick}
+        groups={groups} today={today} onOpen={open}
+        info={(task) => ({ status: statusOf(task, work.statuses), late: overdueDays(task, work.statuses, today), owner: work.nameOf(task) })} />
+      <ul aria-label="Legend" className="flex flex-wrap gap-x-6 gap-y-1 py-2 text-xs text-muted-foreground">
+        {legend.map((item, index) => <li key={index} className="flex items-center gap-2">{item}</li>)}
+      </ul>
       {linksOff ? null : (
-        <>
-          <section aria-label="Blocking" className="flex max-w-240 flex-col">
-            <h2 className="text-lg font-semibold">Blocking</h2>
-            {links.map((link) => {
-              const [stuck, on] = [link.blocked, link.blocker].map((id) => work.all.find((task) => task.id === id)!)
-              return (
-                <button key={`${link.blocker} ${link.blocked}`} type="button" onClick={() => navigate(`/work/${projectId}/${stuck!.id}`)} className="flex min-h-row flex-wrap items-center gap-x-3 border-b border-border text-left text-sm hover:bg-hover">
-                  <span className="font-medium">{stuck!.title}</span>
-                  <span>waits on {on!.title}</span>
-                  <span className="text-muted-foreground">{[work.nameOf(on!), shortDate(on!.due_at)].filter(Boolean).join(' · ')}</span>
-                  {link.pushes ? <span className="text-destructive">Pushes {link.pushes} {link.pushes === 1 ? 'day' : 'days'}</span> : null}
-                </button>
-              )
-            })}
-            {links.length ? null : <p className="text-sm text-muted-foreground">Nothing is blocking anything here.</p>}
-          </section>
-          <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={only} onCheckedChange={setOnly} />Only linked and blocked</label>
-        </>
+        <section aria-label="Blocking" className="flex flex-col pt-3">
+          <h2 className="text-lg font-semibold">Blocking</h2>
+          {table.length ? (
+            <>
+              <p className="pb-2 text-sm text-muted-foreground">Pushes is how far past its due date a task lands if it waits for its blocker.</p>
+              <table className="w-full text-left text-sm">
+                <thead className="bg-sunken text-xs text-muted-foreground">
+                  <tr className="h-8">{['What is stuck', 'Waits on', 'Owner', 'Due', 'Pushes'].map((name, index) => <th key={name} className={cn('px-2 font-medium', index < 2 && 'w-2/7')}>{name}</th>)}</tr>
+                </thead>
+                {table.map((rows, number) => (
+                  <tbody key={rows[0]!.id}>
+                    <tr className="h-8 border-b border-border text-xs font-semibold"><th colSpan={5} className="px-2">Chain {number + 1}. {byId.get(rows[0]!.on ?? rows[0]!.id)?.title}</th></tr>
+                    {rows.map((row) => {
+                      const task = byId.get(row.id)!
+                      return (
+                        <tr key={row.id} onClick={() => pick(task)} className={cn('h-12 cursor-pointer border-b border-border', selected === row.id ? 'bg-selected shadow-bar' : picked.includes(row.id) ? 'bg-sunken' : 'hover:bg-hover')}>
+                          <td className={cn('px-2 font-medium', ['pl-2', 'pl-6', 'pl-10'][Math.min(row.depth, 2)])}><button type="button" className="text-left">{task.title}</button></td>
+                          <td className="px-2">{row.on ? byId.get(row.on)?.title : waitingFor(task.description)}</td>
+                          <td className="px-2">{work.nameOf(task)}</td>
+                          <td className="px-2">{longDay(task.due_at)}</td>
+                          <td className={cn('px-2', row.pushes ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{row.pushes ? `${row.pushes} ${row.pushes === 1 ? 'day' : 'days'}` : row.blocks ? 'Nothing yet' : 'Nothing linked'}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                ))}
+              </table>
+            </>
+          ) : <p className="border-y border-border px-2 py-3 text-sm text-muted-foreground">Nothing is blocking anything here.</p>}
+        </section>
       )}
-      <TimelineView links={links} groups={only ? onlyLinked(groups, new Set([...links.flatMap((link) => [link.blocker, link.blocked]), ...work.all.filter((task) => statusOf(task, work.statuses) === 'blocked').map((task) => task.id)])) : groups} today={today} onOpen={(task) => navigate(`/work/${projectId}/${task.id}`)}
-        info={(task) => ({ status: statusOf(task, work.statuses), overdue: overdueDays(task, work.statuses, today) ? 'Overdue' : undefined })} />
     </div>
   )
 }

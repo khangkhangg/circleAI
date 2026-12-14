@@ -32,7 +32,7 @@ export function PrivacyPage() {
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState<string>()
   const query = new URLSearchParams(Object.entries(all ? { person, from, to } : {}).filter(([, value]) => value)).toString()
-  const summary = useQuery({ queryKey: ['circleai', 'privacy', workspace.id], queryFn: () => ai<{ private_notes: number; speech?: string | null; language?: string | null; mail?: boolean; outside?: string[]; licence?: string; export_by?: string }>(`${workspace.id}/privacy`), retry: false }).data
+  const summary = useQuery({ queryKey: ['circleai', 'privacy', workspace.id], queryFn: () => ai<{ private_notes: number; speech?: string | null; language?: string | null; mail?: boolean; outside?: string[]; licence?: string; export_by?: string; memory_projects?: number; questions?: { month: string; kind: string; n: number }[] }>(`${workspace.id}/privacy`), retry: false }).data
   const log = useQuery({ queryKey: ['circleai', 'audit', workspace.id, query], queryFn: () => ai<{ rows: Row[] }>(`${workspace.id}/audit${query ? `?${query}` : ''}`), enabled: admin, retry: false })
   const who = (row: Row) => (row.ai ? 'AI' : members.find((member) => member.id === row.actor_id)?.name ?? 'A former member')
   const rows = log.data?.rows ?? []
@@ -122,6 +122,15 @@ export function PrivacyPage() {
             {failed}
             {table(rows.slice(0, 6))}
           </section>
+          {summary?.questions ? (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-lg font-semibold">Memory and questions</h2>
+              <p>Memory: {summary.memory_projects === 1 ? '1 project' : `${summary.memory_projects} projects`} up to date.</p>
+              {summary.questions.length === 0 ? <p className="text-muted-foreground">No questions asked yet.</p> : [...new Set(summary.questions.map((row) => row.month))].map((month) => (
+                <p key={month}>{new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}: {summary.questions!.filter((row) => row.month === month).map((row) => `${row.n} ${row.kind}`).join(', ')}</p>
+              ))}
+            </section>
+          ) : null}
           <DataRules />
           <section className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">Export</h2>

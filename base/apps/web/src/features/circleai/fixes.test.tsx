@@ -182,8 +182,7 @@ test('activity names a linked task by its number', async () => {
 })
 
 test('the quarter view labels months only, and no date is cut off', () => {
-  const view = render(<TimelineView groups={[]} today="2026-12-14" info={() => ({ status: 'todo' })} onOpen={() => {}} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Quarter' }))
+  const view = render(<TimelineView groups={[]} today="2026-12-14" zoom="quarter" info={() => ({ status: 'todo' })} onOpen={() => {}} />)
   const labels = [...view.container.querySelectorAll('[aria-hidden="true"] span.flex-1')]
   expect(labels.filter((label) => /^\d+$/.test(label.textContent!))).toEqual([])
   expect(labels.some((label) => label.className.includes('truncate'))).toBe(false)

@@ -60,6 +60,16 @@ class Portfolio(unittest.TestCase):
         base = objectives.Base(self.db, HANA, two, "/b")
         self.assertIsNone(base.risk("p1", DEC3, "n"))
 
+    def test_a_projects_bar_starts_at_its_first_task_start(self):
+        def early(path, *rest):
+            found = orbit(path, *rest)
+            if "/tasks?" in path:
+                found["items"][0]["due_start_at"] = "2026-09-07T12:00:00Z"
+            return found
+
+        rows = portfolio.portfolio(objectives.Base(self.db, HANA, early, "/b"), "2026-Q4", DEC3)["projects"]
+        self.assertEqual(rows[0]["start"], "2026-09-07")
+
     def test_rank_moves_1_place_and_money_reaches_admins_and_the_lead(self):
         self.assertEqual([r["name"] for r in self.rows()], ["Meridian", "Lumen"])
         portfolio.rank_move(self.base(), "p2", "up")

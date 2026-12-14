@@ -12,16 +12,17 @@ import { ViewSwitch } from '../components/labels'
 import { ConditionChip, DisplayPanel, FeatureRow } from '../components/work'
 import { GroupHeader, TableHeader, TaskRow } from '../components/lists'
 import { Banner, EmptyState, Skeleton } from '../components/states'
-import { PlusIcon } from '../shell/icons'
+import { CheckIcon, ChevronDownIcon, FilterIcon, PlusIcon, SettingsIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { Choose } from '../planning/common'
 import type { Template } from '../templates/builtin'
 import { useTemplateChoices } from '../templates/saved'
 import { ItemPage } from './ItemPage'
 import { BoardView } from './BoardView'
-import { TimelineView } from './TimelineView'
+import { TimelineView, ZoomBar } from './TimelineView'
+import type { Zoom } from './timeline'
 import { linkChips } from './links'
-import { useLinks } from './useLinks'
+import { useLinks, useProposed } from './useLinks'
 import { StatusMenu, useWork } from './useWork'
 import { DUE, inView, matchesFilter, PRIORITY, SOURCE, VIEWS, type View } from './views'
 import { useBulkTasks } from '@/features/tasks/api/tasks'
@@ -64,6 +65,9 @@ export function WorkPage() {
   const links = useLinks(work.workspace.id, work.all, work.statuses)
   const [hidden, setHidden] = useState<string[]>([])
   const today = new Date().toLocaleDateString('en-CA')
+  const [zoom, setZoom] = useState<Zoom>('month')
+  const [jump, setJump] = useState(0)
+  const proposed = useProposed(work.workspace.id, params.get('view') === 'timeline' ? projectId : '')
   // C does what the header's "New task" does: the quick row in this project, with its templates
   useCommand('task.create', () => setParams((old) => { old.set('new', 'task'); return old }), { enabled: !work.loading && work.workspace.role !== 'guest' })
   const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
@@ -142,7 +146,8 @@ export function WorkPage() {
           adding={(id) => adding === `status ${id}` ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { status_id: id }, false, template) }} /> : null} />
       )
     }
-    if (view === 'timeline') return <TimelineView groups={groups} today={today} info={conditions} onOpen={openTask} links={links} />
+    if (view === 'timeline') return <TimelineView groups={groups} today={today} zoom={zoom} jump={jump} proposed={proposed} onOpen={openTask} links={links}
+      info={(task) => ({ status: statusOf(task, work.statuses), late: overdueDays(task, work.statuses, today), owner: work.nameOf(task), ai: work.aiIds.has(task.id) })} />
     if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
     return (
       <div role="table" aria-label="Work">
@@ -195,7 +200,7 @@ export function WorkPage() {
     <div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8">
       <div className="flex flex-wrap items-center gap-2 py-2">
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline">{VIEWS[preset]}</Button>} />
+            <DropdownMenuTrigger render={<Button variant="outline">{VIEWS[preset]}<ChevronDownIcon /></Button>} />
             <DropdownMenuContent>
               {(Object.keys(VIEWS) as View[]).map((id) => <DropdownMenuItem key={id} onClick={() => setParams((old) => { if (id === 'all') old.delete('show'); else old.set('show', id); return old })}>{VIEWS[id]}{id === 'all' ? '' : ` ${counted(id)}`}</DropdownMenuItem>)}
             </DropdownMenuContent>
@@ -203,7 +208,7 @@ export function WorkPage() {
           <ViewSwitch views={[{ id: 'list', label: 'List' }, { id: 'board', label: 'Board' }, { id: 'timeline', label: 'Timeline' }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline">Filter</Button>} />
+          <DropdownMenuTrigger render={<Button variant="outline"><FilterIcon />Filter</Button>} />
           <DropdownMenuContent>
             {(Object.keys(FIELDS) as Field[]).filter((field) => field !== 'source' || work.aiIds.size > 0).map((field) => (
               <DropdownMenuSub key={field}>
@@ -213,9 +218,9 @@ export function WorkPage() {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn((guest || view !== 'list') && 'hidden')}>Select</Button>
+        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn((guest || view !== 'list') && 'hidden')}><CheckIcon />Select</Button>
         <Popover open={display} onOpenChange={setDisplay}>
-            <PopoverTrigger render={<Button variant="outline">Display</Button>} />
+            <PopoverTrigger render={<Button variant="outline"><SettingsIcon />Display</Button>} />
             <PopoverContent align="start" className="w-auto p-0">
               <DisplayPanel rows={[{ label: 'Completed tasks', value: COMPLETED.find(([id]) => id === completed)![1] }]}
               // shortcut: a press moves to the next value, use a menu when a second setting has values
@@ -225,6 +230,7 @@ export function WorkPage() {
               onProperty={(name) => setHidden((old) => (old.includes(name) ? old.filter((item) => item !== name) : [...old, name]))} />
             </PopoverContent>
           </Popover>
+          {view === 'timeline' ? <ZoomBar className="ml-auto" zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Week', month: 'Month', quarter: 'Quarter' }} /> : null}
       </div>
       {filtered ? (
         <div className="flex flex-wrap gap-2 pb-2">

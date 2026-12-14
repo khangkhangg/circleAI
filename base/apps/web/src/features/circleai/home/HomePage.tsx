@@ -136,7 +136,7 @@ export function HomePage() {
         <div className="work-list flex max-w-240 flex-col gap-8">
           <section aria-label="Status" className="flex flex-col gap-1">
             {home.data?.can_edit ? <Button variant="outline" className="self-end" onClick={() => setSharing(true)}>Share</Button> : null}
-            {sharing ? <ShareDialog projectId={projectId} tasks={tasks} onClose={() => setSharing(false)} /> : null}
+            {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={() => setSharing(false)} /> : null}
             <p className="text-xl font-semibold">{done.length} of {tasks.length} tasks done{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</p>
             {tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} className="w-full" /> : null}
             {end ? <p className="text-xl font-semibold">Launch {longDate(end.date)}, {end.days >= 0 ? `in ${end.days} ${end.days === 1 ? 'day' : 'days'}` : `${-end.days} days ago`}</p> : null}

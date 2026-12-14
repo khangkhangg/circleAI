@@ -15,12 +15,14 @@ const test = base.test.extend({
     context.on('console', (m) => { if (m.type() === 'error') found.push(`console on ${at(m.page()?.url() ?? 'http://x/')}: ${m.text().slice(0, 300)}`) })
     context.on('weberror', (e) => found.push(`page error: ${e.error().message}`))
     context.on('requestfailed', (r) => { const why = r.failure()?.errorText; if (why !== 'net::ERR_ABORTED') found.push(`failed: ${r.method()} ${at(r.url())} ${why}`) })
+    // after a 429 the next load waits a full minute
+    context.on('response', (r) => { if (r.status() === 429) opened = Date.now() + 45_000 })
     context.on('response', (r) => { if (r.status() >= 400) found.push(`HTTP ${r.status()} ${r.request().method()} ${at(r.url())}`) })
     await use(found)
     const all = [...new Set(found)]
     if (all.length) fs.appendFileSync(path.join(tmp, 'findings.txt'), `## ${info.title}\n${all.join('\n')}\n`)
-    // reported once in docs/build/E2E.md: the CSP font error, and the 401 that tells the login page you are signed out
-    const unique = all.filter((line) => !/Loading the font 'data:|\/login: .*401|401 GET \/api\/v1\/auth\/me/.test(line))
+    // reported once in docs/build/E2E.md: the signed-out 401 on login, the CSP font error, and the New project 404 that has its own test
+    const unique = all.filter((line) => !/Loading the font 'data:|\/login: .*401|401 GET \/api\/v1\/auth\/me|projects\/new\/features|\/projects\/new: .*404/.test(line))
     base.expect.soft(unique, 'console errors and failed requests').toEqual([])
   }, { auto: true }],
 })
@@ -39,7 +41,7 @@ async function signIn(page) {
 let opened = 0
 async function go(page, url) {
   // loads are spaced out so the tests and a person on the same server stay under its rate limit
-  await page.waitForTimeout(Math.max(0, opened + 10_000 - Date.now()))
+  await page.waitForTimeout(Math.max(0, opened + 15_000 - Date.now()))
   opened = Date.now()
   let running = 0
   let quiet = Date.now()

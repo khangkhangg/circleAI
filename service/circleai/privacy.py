@@ -4,8 +4,9 @@ import io
 import json
 import zipfile
 
-from . import mail, notes, providers, settings
+from . import mail, notes, providers, settings, shares
 from .notes import Refused, rows
+from .readers import STAFF
 from .work import audit
 
 # what each audit action reads as; {} is the note it touched
@@ -30,6 +31,10 @@ WORDS = {
     "project.value": "Changed the value of a project", "project.serves": "Changed what a project serves",
     "project.preset_undo": "Undid the setup of a new project", "template.add": "Added a template",
     "template.change": "Changed a template", "template.delete": "Deleted a template",
+    "ask.answer": "Asked a question", "ask.research": "Asked for research", "ask.suggest": "Asked for suggested work",
+    "ask.draft": "Asked for a draft", "ask.retry": "Asked for an answer again", "ask.save": "Saved an answer as a doc",
+    "ask.send": "Sent an answer to a person", "ask.put": "Put a draft in a doc", "ask.accept": "Accepted a suggested task",
+    "access.ask": "Asked for access to a project",
 }
 
 
@@ -47,10 +52,55 @@ def summary(db, reader):
         return {"line": line, "remote": remote}
     count = db.execute("SELECT COUNT(*) FROM notes WHERE workspace_id = ? AND type = 'one_to_one'", (reader.workspace_id,)).fetchone()[0]
     chosen = settings.get(db, reader.workspace_id)
-    return {"private_notes": count, "line": line, "remote": remote, "licence": chosen["licence"],
+    counts = {}
+    if reader.role in ("owner", "admin"):  # D171: counts by kind for each month, never the words
+        counts = {"questions": rows(db, "SELECT substr(at, 1, 7) AS month, substr(action, 5) AS kind, COUNT(*) AS n "
+                                        "FROM audit_events WHERE workspace_id = ? AND action IN "
+                                        "('ask.answer', 'ask.research', 'ask.suggest', 'ask.draft') "
+                                        "GROUP BY 1, 2 ORDER BY 1 DESC, 2", reader.workspace_id),
+                  "memory_projects": db.execute("SELECT COUNT(DISTINCT project_id) FROM memory_passages "
+                                                "WHERE workspace_id = ?", (reader.workspace_id,)).fetchone()[0]}
+    return {**counts, "private_notes": count, "line": line, "remote": remote, "licence": chosen["licence"],
             "export_by": chosen["export_by"], "mail": bool(mail.account(db, reader.workspace_id)),
             "outside": [part for part in providers.PARTS if providers.public(chosen.get(part))["remote"]],
             **{part: providers.public(chosen.get(part))["name"] for part in providers.PARTS}}
+
+
+def ask_access(db, reader, project_id, name, orbit, later):
+    """D232 "Ask for access": 1 email to owners and admins, with the asker's name and a link."""
+    if reader.role not in STAFF:
+        raise Refused(403, "Guests cannot ask for access")
+    using, url = mail.account(db, reader.workspace_id), mail.app_url(db, reader.workspace_id)
+    if not using or not url:
+        return {"sent": False}
+    found = shares.exists(reader.workspace_id, project_id) if len(project_id) <= 64 else False
+    if found is None:  # without the base app's database a project cannot be checked, so nothing is sent
+        return {"sent": False}
+    # the same answer for a missing project, so that the button does not tell which ids exist
+    if not found:
+        return {"sent": True}
+    # checked and written in 1 statement, so that parallel presses send 1 email
+    recent = ("SELECT {} FROM audit_events WHERE workspace_id = ?1 AND actor_id = ?2 AND action = 'access.ask' "
+              "AND at >= datetime('now', '-1 day')")
+    if not db.execute("INSERT INTO audit_events (workspace_id, actor_id, action, target) "
+                      f"SELECT ?1, ?2, 'access.ask', ?3 WHERE ({recent.format('COUNT(*)')}) < 5 "
+                      f"AND NOT EXISTS ({recent.format('1')} AND target = ?3)",
+                      (reader.workspace_id, reader.user_id, project_id)).rowcount:
+        return {"sent": True}
+    name = " ".join("".join(c for c in name.replace("://", " ") if c.isprintable() or c.isspace()).split())[:80] or "Someone"
+    admins = [m["email"] for m in mail.members(orbit, reader.workspace_id)
+              if m["role"].lower() in ("owner", "admin") and m.get("email")]
+    text = f"{name} asked for access to a project.\n\n{url}/projects/{project_id}\n"
+
+    def job():
+        for address in admins:
+            try:
+                mail.send(using, address, "Someone asked for access", text)
+            except Refused as error:
+                print(f"No email sent: {error.message}")
+
+    later(job)
+    return {"sent": True}
 
 
 def audit_log(db, reader, project_open, person=None, start=None, end=None):

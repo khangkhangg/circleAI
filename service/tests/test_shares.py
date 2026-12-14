@@ -227,6 +227,12 @@ class GuestRoutes(unittest.TestCase):
                 self.status("/ai/guest/secretkey", method)
         self.assertNotIn("secretkey", log.getvalue())
 
+    def test_replies_are_the_1_write_and_keep_the_link_out_of_the_log(self):
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as log:
+            self.assertEqual(self.status("/ai/guest/secretkey/replies", "POST"), 404)
+            self.assertEqual(self.status("/ai/guest/secretkey/replies"), 404)
+        self.assertNotIn("secretkey", log.getvalue())
+
     def test_a_link_gives_no_writes_and_no_other_path(self):
         for method in ("POST", "PUT", "PATCH", "DELETE"):
             self.assertEqual(self.status("/ai/guest/nothing", method), 404)

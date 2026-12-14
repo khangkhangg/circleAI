@@ -80,7 +80,7 @@ def project_rows(base, period, today):
                "typed_by": own.get("typed_by") if money else None, "typed_at": own.get("typed_at") if money else None,
                "can_value": is_admin(reader) or lead_id == reader.user_id,
                "mine": lead_id == reader.user_id or any(reader.user_id in (t.get("assignee_ids") or []) and not t["done"] for t in tasks),
-               "start": (project.get("created_at") or "")[:10] or None,
+               "start": min((d[:10] for d in [project.get("created_at"), *(t.get("due_start_at") or t.get("due_at") for t in tasks), *(m.get("target_at") for m in milestones)] if d), default=None),
                "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
         if not reason and days is not None and 0 <= days <= DUE_SOON_DAYS and not finished:
             row["reason"] = f"{plural(days, 'day')} left, {plural(len(tasks) - done, 'task')} open"

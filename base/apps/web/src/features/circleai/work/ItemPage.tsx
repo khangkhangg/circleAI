@@ -55,11 +55,13 @@ const Section = ({ title, meta, children }: { title: string; meta?: string; chil
 
 export function Comments({ task, workspaceId, nameOf, events }: { task: TaskRecord; workspaceId: string; nameOf: (userId: string) => string; events?: { id: string; at: string; text: string }[] }) {
   const comments = useTaskComments(workspaceId, task.id)
+  const guests = useTaskProof(workspaceId, task.id).data?.guest ?? []
   const send = useCreateTaskComment(workspaceId, task.id, false)
   const [draft, setDraft] = useState('')
   const when = (at: string) => new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
   const lines = [
     ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <CommentLine key={comment.id} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)}>{comment.body}</CommentLine> })),
+    ...guests.map((comment, at) => ({ at: comment.at, line: <CommentLine key={`guest-${at}`} author={comment.author} at={when(comment.at)}>{comment.body}</CommentLine> })),
     ...(events ?? []).map((event) => ({ at: event.at, line: <p key={event.id} className="text-sm text-muted-foreground">{event.text} · {when(event.at)}</p> })),
   ].sort((a, b) => a.at.localeCompare(b.at))
   return (

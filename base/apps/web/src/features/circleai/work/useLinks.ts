@@ -3,6 +3,8 @@ import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { relationGroupOf } from '@/features/tasks/relationsLib'
 import { taskDetailQueries } from '@/features/tasks/api/tasks'
 import { useOff } from '../switches'
+import { usePlanning, type Portfolio } from '../planning/api'
+import { currentPeriod } from '../planning/words'
 import { openLinks, type Link } from './links'
 import type { statusOf } from './work'
 
@@ -15,4 +17,11 @@ export function useLinks(workspaceId: string, tasks: readonly TaskRecord[], stat
   const blockedBy = Object.fromEntries(waiting.map((task, index) => [task.id,
     (found[index]?.data ?? []).filter((relation) => relationGroupOf(relation) === 'blocked_by').map((relation) => relation.task.id)]))
   return openLinks(blockedBy, tasks, statuses)
+}
+
+/** The date a meeting proposed for each milestone, by name. The server leaves out what this person may not read. */
+export function useProposed(workspaceId: string, projectId: string): Record<string, string> {
+  const found = usePlanning<Portfolio>(workspaceId, `portfolio?period=${currentPeriod(new Date())}`, Boolean(projectId)).data
+  const project = found?.projects?.find((item) => item.id === projectId)
+  return Object.fromEntries(project?.milestones.flatMap((item) => (item.proposed ? [[item.name, item.proposed]] : [])) ?? [])
 }

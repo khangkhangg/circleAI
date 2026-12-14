@@ -1,19 +1,75 @@
-import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router'
-import { ProgressBar } from '../components/labels'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { ProgressBar, StatusBadge } from '../components/labels'
 import { EmptyState, Skeleton } from '../components/states'
 import { shortDay } from '../inbox/words'
 import { shortDate } from '../work/work'
 
+type Quote = { text: string; speaker: string; at: number } | null
+type Said = { kind: string; text: string; at: string }[]
+type Task = { id: string; title: string; status?: string; owner: string | null; due: string | null; quote: Quote; replies?: Said }
+type Send = (reply: { item: string; kind: 'comment' | 'accept' | 'decline'; text?: string }) => Promise<unknown>
 interface Shared {
+  risk?: { reason: string | null } | null
+  waiting?: { id: string; title: string; due: string | null; answer: string | null; quote: Quote; replies: Said }[]
+  features?: { id: string; title: string; milestone: string | null; done: number; total: number; text: string; at_risk: boolean; tasks: string[] }[]
   project: string; guest: string; by: string; expires_at: string; done: number; total: number
   milestones: { name: string; due: string | null; done: number; total: number }[]
   scope: { title: string; in_scope: number; moved_to: string | null }[]
-  tasks: { id: string; title: string; status?: string; owner: string | null; due: string | null; quote: { text: string; speaker: string; at: number } | null }[]
+  tasks: Task[]
   decisions: { id: string; title: string; by: string; at: string }[]
 }
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+
+const Said = ({ quote }: { quote: Quote }) => (quote ? <p className="text-sm">{quote.speaker}, {clock(quote.at)}: “{quote.text}”</p> : null)
+
+/** The guest's own comments on 1 item, and the box to add one (D143). */
+function Comments({ item, title, replies = [], send }: { item: string; title: string; replies?: Said; send: Send }) {
+  const post = useMutation({ mutationFn: (text: string) => send({ item, kind: 'comment', text }) })
+  return (
+    <div className="flex flex-col gap-1">
+      {replies.filter((reply) => reply.kind === 'comment').map((reply, at) => <p key={at} className="text-sm">You, {shortDay(reply.at)}: {reply.text}</p>)}
+      <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); const form = event.currentTarget; const text = String(new FormData(form).get('text') ?? '').trim(); if (text) post.mutate(text, { onSuccess: () => form.reset() }) }}>
+        <input name="text" maxLength={2000} aria-label={`Comment on ${title}`} placeholder="Add a comment" className="min-h-control min-w-0 flex-1 rounded-md border border-control-edge bg-surface px-2 text-sm" />
+        <Button type="submit" variant="outline" disabled={post.isPending}>Comment</Button>
+      </form>
+      {post.error ? <p role="alert" className="text-sm text-destructive">{post.error.message}</p> : null}
+    </div>
+  )
+}
+
+/** Home-guest-1024 "Waiting on you": yes or no to what the lead put in front of this guest (D3). */
+function Waiting({ item, by, send }: { item: NonNullable<Shared['waiting']>[number]; by: string; send: Send }) {
+  const answer = useMutation({ mutationFn: (kind: 'accept' | 'decline') => send({ item: item.id, kind }) })
+  return (
+    <div className="flex flex-col gap-2 border-b border-border py-2">
+      <p className="font-medium">{item.title}</p>
+      {item.due ? <p className="text-sm text-muted-foreground">Due {shortDate(item.due)}</p> : null}
+      <Said quote={item.quote} />
+      {item.answer ? <p role="status" className="text-sm">{item.answer === 'accept' ? `You accepted. ${by} adds it to the plan.` : 'You declined.'}</p> : (
+        <div className="flex gap-2">
+          <Button disabled={answer.isPending} onClick={() => answer.mutate('accept')}>Accept task</Button>
+          <Button variant="ghost" disabled={answer.isPending} onClick={() => answer.mutate('decline')}>Decline</Button>
+        </div>
+      )}
+      {answer.error ? <p role="alert" className="text-sm text-destructive">{answer.error.message}</p> : null}
+      <Comments item={item.id} title={item.title} replies={item.replies} send={send} />
+    </div>
+  )
+}
+
+function Tasks({ tasks, send }: { tasks: Task[]; send: Send }) {
+  return tasks.map((task) => (
+    <div key={task.id} className="flex flex-col gap-1 border-b border-border py-2">
+      <p className="font-medium">{task.title}</p>
+      <p className="text-sm text-muted-foreground">{[task.status, task.owner, task.due ? `Due ${shortDate(task.due)}` : ''].filter(Boolean).join(' · ')}</p>
+      <Said quote={task.quote} />
+      <Comments item={task.id} title={task.title} replies={task.replies} send={send} />
+    </div>
+  ))
+}
 
 /** Home-guest-1024 with no sign-in: what a lead shared, read only (D11, D91). */
 export function GuestPage() {
@@ -28,10 +84,33 @@ export function GuestPage() {
       return body
     },
   })
+  const [params] = useSearchParams()
+  const send: Send = async (reply) => {
+    const response = await fetch(`/ai/guest/${token}/replies`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reply) })
+    const body = (await response.json().catch(() => null)) as { error?: string } | null
+    if (!response.ok) throw new Error(body?.error ?? 'Not sent. Try again.')
+    await found.refetch()
+  }
   if (found.isError) return <EmptyState title="Cannot open this page" sentence={found.error.message} locked />
   if (!found.data) return <Skeleton />
   const page = found.data
   const scope = [['In scope', 1], ['Out of scope', 0]] as const
+  const feature = page.features?.find((item) => item.id === params.get('feature'))
+  if (feature) {
+    const seen = page.tasks.filter((task) => feature.tasks.includes(task.id))
+    return (
+      <main className="mx-auto flex h-screen w-full max-w-240 flex-col gap-6 overflow-y-auto p-6">
+        <header className="flex flex-col gap-1">
+          <Link to="." className="flex min-h-control items-center self-start text-sm text-primary underline">{page.project}</Link>
+          {feature.milestone ? <p className="text-sm text-muted-foreground">{feature.milestone}</p> : null}
+          <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">{feature.title}{feature.at_risk ? <StatusBadge kind="at-risk" /> : null}</h1>
+          <p>{feature.done} of {feature.total} tasks done. You see {seen.length} of the {feature.total} tasks.</p>
+        </header>
+        <section aria-label="Breakdown"><h2 className="text-lg font-semibold">Breakdown</h2><Tasks tasks={seen} send={send} /></section>
+        {feature.text ? <section aria-label="Doc"><p className="whitespace-pre-wrap">{feature.text}</p></section> : null}
+      </main>
+    )
+  }
   return (
     <main className="mx-auto flex h-screen w-full max-w-240 flex-col gap-8 overflow-y-auto p-6">
       <header>
@@ -41,17 +120,24 @@ export function GuestPage() {
       <section aria-label="Status" className="flex flex-col gap-2">
         <p className="text-xl font-semibold">{page.done} of {page.total} tasks done{page.total ? ` (${Math.round((page.done / page.total) * 100)}%)` : ''}</p>
         {page.total ? <ProgressBar done={page.done} total={page.total} count={false} className="w-full" /> : null}
+        {page.risk ? <p className="flex flex-wrap items-center gap-2"><StatusBadge kind="at-risk" />{page.risk.reason ? <span className="text-sm">{page.risk.reason}</span> : null}</p> : null}
       </section>
+      {page.waiting?.length ? (
+        <section aria-label="Waiting on you">
+          <h2 className="text-lg font-semibold">Waiting on you</h2>
+          {page.waiting.map((item) => <Waiting key={item.id} item={item} by={page.by} send={send} />)}
+        </section>
+      ) : null}
+      {page.features?.length ? (
+        <section aria-label="Features">
+          <h2 className="text-lg font-semibold">Features</h2>
+          {page.features.map((item) => <Link key={item.id} to={`?feature=${item.id}`} className="flex min-h-row items-center gap-3 border-b border-border text-primary underline">{item.title}{item.at_risk ? <StatusBadge kind="at-risk" /> : null}</Link>)}
+        </section>
+      ) : null}
       {page.tasks.length ? (
         <section aria-label="Tasks">
           <h2 className="text-lg font-semibold">Tasks</h2>
-          {page.tasks.map((task) => (
-            <div key={task.id} className="border-b border-border py-2">
-              <p className="font-medium">{task.title}</p>
-              <p className="text-sm text-muted-foreground">{[task.status, task.owner, task.due ? `Due ${shortDate(task.due)}` : ''].filter(Boolean).join(' · ')}</p>
-              {task.quote ? <p className="text-sm">{task.quote.speaker}, {clock(task.quote.at)}: “{task.quote.text}”</p> : null}
-            </div>
-          ))}
+          <Tasks tasks={page.tasks} send={send} />
         </section>
       ) : null}
       {page.milestones.length ? (

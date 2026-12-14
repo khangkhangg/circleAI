@@ -3,6 +3,8 @@ import hashlib
 import json
 import math
 import re
+import time
+import urllib.parse
 
 from . import decisions, inbox, providers, settings, switches
 from .context import ai_off
@@ -26,14 +28,42 @@ def check(reader, project_id, project_open):
         raise Refused(404, "Not found")
 
 
+def _inline(parts):
+    return "".join(part.get("text") or "".join(inner.get("text", "") for inner in part.get("content") or [])
+                   for part in parts)
+
+
 def block_texts(blocks):
-    """The text of each block of a doc. shortcut: table cells are left out, read them when docs use tables."""
+    """The text of each block of a doc, with 1 line for each table row."""
     for block in blocks or []:
         content = block.get("content")
         if isinstance(content, list):
-            yield "".join(part.get("text") or "".join(inner.get("text", "") for inner in part.get("content") or [])
-                          for part in content)
+            yield _inline(content)
+        elif isinstance(content, dict):
+            for row in content.get("rows") or []:
+                yield " | ".join(_inline(cell.get("content") or [] if isinstance(cell, dict) else cell)
+                                 for cell in row.get("cells") or [])
         yield from block_texts(block.get("children"))
+
+
+def comments(db, workspace_id, task_id, orbit, base):
+    """A task's comment texts. Whoever may open the project may read them."""
+    stored = db.execute("SELECT read_at, texts FROM comment_reads WHERE workspace_id = ? AND task_id = ?",
+                        (workspace_id, task_id)).fetchone()
+    # shortcut: a comment changes no task date, so an edit shows after 60 s, use a base app event when there is one
+    if stored and time.time() - stored[0] < 60:
+        return json.loads(stored[1])
+    texts, cursor = [], ""
+    try:
+        while cursor is not None:
+            page = orbit(f"{base}/tasks/{task_id}/comments?limit=100{cursor}")
+            texts += [item.get("body") or "" for item in page["items"]]
+            cursor = page.get("next_cursor") and "&cursor=" + urllib.parse.quote(page["next_cursor"])
+    except OSError:
+        return json.loads(stored[1]) if stored else []
+    db.execute("INSERT OR REPLACE INTO comment_reads VALUES (?, ?, ?, ?)",
+               (workspace_id, task_id, time.time(), json.dumps(texts)))
+    return texts
 
 
 def keep(db, workspace_id, project_id, source_id, version, texts):
@@ -107,7 +137,7 @@ def collect(db, reader, project_id, orbit, base, project_open):
         if task.get("due_at"):
             head += f" Due {task['due_at'][:10]}."
         add(task["id"], "Features" if task["id"] in marked else "Tasks", task["title"], f"/work/{project_id}/{task['id']}",
-            task.get("updated_at"), [head, task.get("description") or ""], sub=bool(task.get("parent_task_id")),
+            task.get("updated_at"), [head, task.get("description") or "", *comments(db, reader.workspace_id, task["id"], orbit, base)], sub=bool(task.get("parent_task_id")),
             body=bool((task.get("description") or "").strip()))
 
     if "decisions" not in switches.off(db, reader.workspace_id):

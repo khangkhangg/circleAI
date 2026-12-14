@@ -11,13 +11,15 @@ import { GroupHeader } from '../components/lists'
 import { ProjectRow } from '../components/okr'
 import { SidePanel } from '../components/overlays'
 import { Banner, EmptyState, Skeleton } from '../components/states'
-import { ChevronDownIcon } from '../shell/icons'
+import { ChevronDownIcon, PlusIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type InsightList, type Portfolio, type ProjectFacts } from './api'
 import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
 import { Timeline } from './PortfolioTimeline'
+import { fitZoom, periodStart, type Zoom } from './timeline'
+import { ViewSwitch } from '../components/labels'
 import { amount, count, currentPeriod, day, periodName, periods } from './words'
 import { projectLine, sortProjects, type SortKey } from './rows'
 
@@ -40,6 +42,7 @@ export function ProjectsPage() {
   const [picked, setPicked] = useState(params.get('project') ?? undefined)
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE) === '1')
   const [layout, setLayout] = useState(() => localStorage.getItem(LAYOUT) ?? 'list')
+  const [zoomed, setZoom] = useState<Zoom>()
   useRailWhile(Boolean(picked))
   if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>{found.error.message}</Banner>
   const data = found.data
@@ -50,6 +53,7 @@ export function ProjectsPage() {
   const done = rows.filter((row) => row.finished)
   const money = !hidden && data.projects.some((row) => row.value !== null)
   const selected = data.projects.find((row) => row.id === picked)
+  const zoom = zoomed ?? fitZoom(rows.flatMap((row) => (row.due ? [row.due] : [])), periodStart(data.period))
   const move = (row: ProjectFacts, direction: 'up' | 'down') => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction } }, {
     onSuccess: () => toast(`${row.name} is now ${row.rank + (direction === 'up' ? -1 : 1)} of ${data.projects.length}.`, { action: { label: 'Undo', onClick: () => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction: direction === 'up' ? 'down' : 'up' } }) } }),
   })
@@ -74,7 +78,7 @@ export function ProjectsPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <PageHeader page="projects" insights={insights?.problems.length} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>New project</Button>} />
+        <PageHeader page="projects" insights={insights?.problems.length} action={<Button render={<Link to="/projects/new" />} nativeButton={false}><PlusIcon />New project</Button>} />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
           <section aria-label="Where the workspace stands">
             <h1 className="text-xl font-semibold">{projectLine(data)} {data.projects.filter((row) => row.state === 'at_risk').slice(0, 2).map((row) => (
@@ -87,11 +91,19 @@ export function ProjectsPage() {
             <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />Mine</label>
             {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />By objective</label> : null}
             <Choose label="Period" value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
-            <Choose label="Layout" value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} options={[['list', 'List'], ['timeline', 'Timeline']]} />
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {layout === 'timeline' ? (
+                <>
+                  <ViewSwitch label="Zoom" views={[{ id: 'month', label: 'Month' }, { id: 'quarter', label: 'Quarter' }, { id: 'year', label: 'Year' }]} value={zoom} onChange={(next) => setZoom(next as Zoom)} />
+                  <Button variant="ghost" onClick={() => setParams({ period: currentPeriod(new Date()) })}>Today</Button>
+                </>
+              ) : null}
+              <ViewSwitch label="Layout" views={[{ id: 'list', label: 'List' }, { id: 'timeline', label: 'Timeline' }]} value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} />
+            </div>
           </div>
           {!data.projects.length ? (
             <EmptyState title="No projects yet" sentence="A project holds the notes, tasks and dates of one piece of work." action={<Button render={<Link to="/projects/new" />} nativeButton={false}>New project</Button>} />
-          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} onOpen={setPicked} /> : (
+          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
               <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
                 {header('rank', 'Rank', 'w-8')}<span className="w-44 @max-5xl:flex-1">Project</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : 'Serves'}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">Lead</span>}
@@ -114,7 +126,7 @@ export function ProjectsPage() {
               {done.length ? <section aria-label="Done"><GroupHeader name={`Done ${done.length}`} open />{done.map(line)}</section> : null}
             </div>
           )}
-          {data.sum ? (
+          {data.sum && layout !== 'timeline' ? (
             <div className="mt-auto md:sticky md:bottom-0 flex flex-wrap items-center gap-4 border-t border-border bg-surface py-2 text-sm">
               {hidden ? null : <span>{count(data.sum.projects, 'project')} with value and cost: value {amount(data.sum.value, 'money')}, cost {amount(data.sum.cost, 'money')}{data.sum.roi === null ? '' : `, expected ROI ${data.sum.roi}%`}.</span>}
               <label className="flex min-h-control items-center gap-2"><Switch checked={hidden} onCheckedChange={(on) => { setHidden(on); localStorage.setItem(HIDE, on ? '1' : '0') }} />Hide amounts</label>

@@ -27,7 +27,7 @@ export function useProposal(workspaceId: string, id: string | undefined) {
 
 export function useTaskProof(workspaceId: string, taskId: string, change = '') {
   // `change` moves with the task, so that "Undo ended" is read again after an edit
-  return useQuery({ placeholderData: keepPreviousData, queryKey: ['circleai', 'proof', workspaceId, taskId, change], queryFn: () => ai<{ proposal: Item | null }>(`${workspaceId}/tasks/${taskId}/proof`), retry: false })
+  return useQuery({ placeholderData: keepPreviousData, queryKey: ['circleai', 'proof', workspaceId, taskId, change], queryFn: () => ai<{ proposal: Item | null; guest?: { author: string; body: string; at: string }[] }>(`${workspaceId}/tasks/${taskId}/proof`), retry: false })
 }
 
 export function useProposalComment(workspaceId: string, id: string) {

@@ -71,9 +71,9 @@ export function FilterChips({ chips, value, onChange, mine, onMine }: { chips: C
   )
 }
 
-export function ViewSwitch({ views, value, onChange }: { views: Choice[]; value: string; onChange?: (id: string) => void }) {
+export function ViewSwitch({ views, value, onChange, label = 'View' }: { views: Choice[]; value: string; onChange?: (id: string) => void; label?: string }) {
   return (
-    <div role="group" aria-label="View" className="inline-flex">
+    <div role="group" aria-label={label} className="inline-flex">
       {views.map((view) => (
         <button key={view.id} type="button" aria-pressed={view.id === value} onClick={() => onChange?.(view.id)} className={cn('h-control border border-l-0 border-control-edge px-4 text-sm font-medium first:rounded-l-md first:border-l last:rounded-r-md', focusRing, view.id === value ? 'bg-hover' : 'bg-surface hover:bg-hover', view.className)}>{view.label}</button>
       ))}

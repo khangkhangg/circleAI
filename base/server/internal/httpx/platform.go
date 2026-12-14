@@ -150,7 +150,7 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	inner.Header = stripForwardingHeaders(r.Header)
 
-	slog.Debug("http request", "request_id", requestID, "method", r.Method, "path", path)
+	slog.Debug("http request", "request_id", requestID, "method", r.Method, "path", logPath(path))
 	p.next.ServeHTTP(pw, inner)
 	pw.finish()
 
@@ -168,7 +168,15 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		level = slog.LevelError
 	}
 	slog.Log(context.Background(), level, "http request failed", "request_id", requestID, "method", r.Method,
-		"path", path, "status", status, "cause", cause)
+		"path", logPath(path), "status", status, "cause", cause)
+}
+
+// logPath is path without what follows /guest/: a guest link is a key, so it stays out of the log.
+func logPath(path string) string {
+	if before, _, found := strings.Cut(path, "/guest/"); found {
+		return before + "/guest/-"
+	}
+	return path
 }
 
 // peerOf is the connection's peer address, canonical (a dual-stack listener gives IPv4 peers as ::ffff:a.b.c.d).
@@ -363,7 +371,7 @@ func (pw *platformWriter) timeOut(method string, timeout time.Duration) bool {
 		return false
 	}
 	pw.state = stateTimedOut
-	slog.Warn("request timed out", "request_id", pw.info.RequestID, "method", method, "path", pw.instance,
+	slog.Warn("request timed out", "request_id", pw.info.RequestID, "method", method, "path", logPath(pw.instance),
 		"timeout", timeout)
 	pw.p.writeProblem(pw.w, NewProblem(http.StatusRequestTimeout, "request_timeout", "Request timed out",
 		"The request took too long. Try again.", pw.instance, pw.info.RequestID), pw.info.Secure)

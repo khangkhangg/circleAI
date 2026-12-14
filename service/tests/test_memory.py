@@ -47,6 +47,8 @@ class Orbit:
         if method != "GET":
             self.written.append((method, path, body))
             return {"id": "new-page", "version": 1}
+        if path.split("?")[0].endswith("/comments"):
+            return {"items": [], "next_cursor": None}
         if path.endswith("/statuses"):
             return {"items": [{"id": "s1", "name": "Todo", "category": "unstarted"}]}
         if "/tasks?" in path:
