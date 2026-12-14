@@ -1,6 +1,6 @@
 # Gap list from the live app on the Pi
 
-Checked on 14 Dec 2026 in Neo at `http://localhost:5275`, signed in as Maya Okafor (workspace owner, project lead). Commit on the Pi: fbdca76. This pass rechecked the 6 open bugs and the Activity page only. No second account and no guest account. Neo blocks the microphone.
+Checked on 14 Dec 2026 in Neo at `http://localhost:5275`, signed in as Maya Okafor (workspace owner, project lead). Commit on the Pi: 6ad10c0. This pass rechecked the open bugs, New project, Activity and My tasks only. No second account and no guest account. Neo blocks the microphone.
 
 A tick means the thing was done and seen working on the Pi. It does not mean every pixel matches the board. U10, U11 and U13 to U18 were not rechecked after batch 1.
 
@@ -17,15 +17,16 @@ A tick means the thing was done and seen working on the Pi. It does not mean eve
 
 ## Fix first (bugs seen)
 
-1. Signed-in requests can return 401. Not fixed yet, a server change is coming. None was seen in this pass.
-2. A proposal comment took 80 seconds and showed only "Sending...". "Confirm names" took 32 seconds, the last upload step 39, and accept 6.
-3. Home says "1 blocked" in the risk line and "3 blocked" under Slipping. Work says "4 blocked" for the same milestone.
-4. Activity lists an accepted proposal as "AI added" a task, and has no line for the accept.
-5. Small: Context is a blank tab.
+1. My tasks "From meetings this week" shows "Undo" on tasks whose Undo has ended. The Inbox says "Undo ended when a person changed the task" for the same ones.
+2. An upload of 5.7 MB took over 3 minutes. The server log shows gaps of 79 and 48 seconds between pieces.
+3. After the restart, the first New project page took over a minute. `/api/v1/setup/status` took 55 seconds.
+4. Small: Context is a blank tab.
 
-Pi logs, 09:11 to 09:17 local: `server.log` had 21 "the database is busy" retries from the job worker and 2 from the rate limit. `service.log` had no errors. Neither log records request times, so no slow query can be named.
+Timings in this pass: New project with the "Client project" preset 33 seconds, comment 10, "Confirm names" 6.
 
-Fixed and seen: an upload finished with no 500, Thu's accept now says the task has no owner, board cards show a blocked icon, and the empty box on the timeline is gone.
+`server.log`, 09:39 to 09:50 local: 6 "database is busy" retries from the job worker, 10 "session activity not saved" and 2 rate limit lines, all SQLITE_BUSY. `service.log` had no 401.
+
+Fixed and seen: no 401, blocked counts agree on Home and Work (4 in M3, 6 in all), Activity has a line for each accept, and its comment and accept links open the task or the proposal.
 
 ## U01 Skeleton, sign-in, reader rules
 
@@ -151,11 +152,11 @@ Flow-07 and rules:
 
 ## U08 Home and scope
 
-- [ ] Home-default-1440: partial: task count, launch date, risk line, milestones with features, "Needs a decision", Slipping and Scope work. No progress bar, Share or "At risk" on features. The decision sits below the milestones.
+- [ ] Home-default-1440: partial: progress bar, task count, launch date, risk line, milestones, "Needs a decision", Slipping and Scope work. No Share or "At risk" on features. The decision sits below the milestones.
 - [x] Home-default-1024 and Home-portrait-768: the page fits and shows the same parts as 1440.
 - [ ] Home-panel-1024: not checked: no panel opened from Home.
 - [ ] Home-accepted-1440, Home-no-milestones-1440, Home-ai-off-1440: not checked: accept from Home not tried, the project has milestones, AI switch not tried.
-- [ ] Scope-list-1440 and Scope-list-1024: partial: scope is a section of Home with "In scope", "Out of scope" and "Add line", and 1 added line saved. No tasks done or change columns.
+- [ ] Scope-list-1440 and Scope-list-1024: partial: scope is a section of Home with "Tasks done" and "Change" columns. 1 added line saved. No separate scope page.
 - [ ] Scope-move-note-1440: not checked: no way to move a line was tried.
 
 ## U09 Board, timeline, links, roadmap
@@ -195,17 +196,19 @@ Flow-07 and rules:
 
 ## U14 My tasks, activity, notes list, 1:1, voice memo
 
-- [ ] Tasks-mytasks-default-1440: partial: a list by status works, in the old layout.
+- [ ] Tasks-mytasks-default-1440: partial: a list by status in the old layout, now with "From meetings this week" above it (bug 1).
 - [ ] Notes-list-default-1440: partial: the project Notes tab lists notes with type filters and task counts. No workspace list.
-- [ ] Notes-activity-default-1440: partial: Activity lists recordings, names, AI changes, scope and comments, with All, By AI and Comments. No Decisions filter, status changes or doc edits (bug 4). Comment links open the note.
+- [ ] Notes-activity-default-1440: partial: Activity lists recordings, names, AI changes, accepts, scope and comments, with All, By AI and Comments. No Decisions filter, status changes or doc edits.
 - [ ] Notes-activity-private-1440: not checked: no private note and no second account.
+- [x] A private note: a voice memo with no project shows "Private" and "Private to you", and AI applied none of its 4 tasks.
+- [ ] "From a private 1:1" on Work rows: not checked: a 1:1 needs a second member.
 - [ ] Note-1on1-1440 and Work-private-1on1-1440: not checked: no 1:1 made.
 - [ ] Flow-13: not checked: no voice memo made.
 
 ## U15 Templates and new project
 
 - [ ] Templates-1440 and -1024: missing.
-- [ ] Create-project-1440: partial: dialog has name and access only, no templates.
+- [ ] Create-project-1440: partial: a full page with 6 presets and Blank, data rules, milestones and starter tasks. It made "Verify test project". No templates, preset suggestion, level words or Undo.
 - [ ] Create-project-ai-off-1024: not checked: AI-off switch not tried.
 - [ ] Create-palette-1440: partial: Ctrl K offers New task, Upload a recording, New note, and finds tasks.
 - [ ] Create-error-1440: not checked: no error forced.
@@ -334,3 +337,16 @@ Pi recheck of fbdca76:
 - Activity: accepted proposals have their own line with the person's name, and comments link to the task, or to the proposal if there is no task.
 
 Not started: U18, U11, U13.
+- Added on 6ad10c0: project "Verify test project" (5 milestones, 8 tasks), and a private voice memo "Verify test" with 1 comment. The Inbox holds 16 waiting proposals.
+
+## Builder notes, batch 4 (not yet seen on the Pi)
+
+- Bug 1: "From meetings this week" now asks for the applied tab, so it shows "Undo ended" like the Inbox. That read asks the base app once per applied task, so My tasks can be slower on the Pi.
+- U18, built: `/objectives` (objectives, key results, check-ins, presets, close and reopen), `/projects` (list, By objective, rank, value and cost, panel) and `/insights`. The sidebar word "Projects" opens `/projects`.
+- U18, not built: Timeline, comments on objectives and projects, the More menus on objective rows (Move, Copy), "Save as preset", AI lines and "Suggest key results", Home "Objectives and value", the count of hidden insight rows and "Show again", the "Total grew" line, "Source deleted" line.
+- U15, built: Templates page at `/settings/templates` with 35 built-in templates (read only), and a "Template" menu on the New task and New feature rows.
+- U15, not built: saving, editing, duplicating and deleting templates, "Save as template", "New template", template buttons on an empty description, "More templates", the last-used order, the palette create row, the preset suggestion, level words, Undo after creating.
+- No spec gives the BRD headings, so "Business request" adds its 3 tasks and no outline. "Status update" shows 4 of its 5 headings for the same reason.
+- Stand-ins: the base app has no project lead or due date. The service stores the lead, and the last milestone date is the due date. A done milestone "by its date" uses the last change of its tasks.
+- Invented wording: "Pick the project", "Pick the milestone", "New key result", "Details", "No lead", "No project serves it.", "Nothing measures it.", "Open the project to set it.", "Nobody has typed a value.", and the error messages of the new routes.
+- Restart the service to run the new migration `20261220000000_planning.sql`.

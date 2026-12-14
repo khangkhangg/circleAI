@@ -1,0 +1,173 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { ProgressBar, StatusBadge } from '../components/labels'
+import { GroupHeader } from '../components/lists'
+import { ProjectRow } from '../components/okr'
+import { SidePanel } from '../components/overlays'
+import { Banner, EmptyState, Skeleton } from '../components/states'
+import { ChevronDownIcon } from '../shell/icons'
+import { useRailWhile } from '../shell/panelRail'
+import { PANEL } from '../work/work'
+import { usePlanning, useSave, type InsightList, type Portfolio, type ProjectFacts } from './api'
+import { Choose, PageHeader } from './common'
+import { amount, count, currentPeriod, day, periodName, periods } from './words'
+import { projectLine, sortProjects, type SortKey } from './rows'
+
+const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
+const HIDE = 'circleai.hide-amounts'
+
+/** Portfolio-default-1440: every project in 1 row, in rank order. */
+export function ProjectsPage() {
+  const { workspace } = useWorkspace()
+  const [params, setParams] = useSearchParams()
+  const period = params.get('period') ?? currentPeriod(new Date())
+  const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`)
+  const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
+  const save = useSave(workspace.id)
+  const [view, setView] = useState('all')
+  const [mine, setMine] = useState(false)
+  const [grouped, setGrouped] = useState(false)
+  const [sort, setSort] = useState<SortKey>('rank')
+  const [picked, setPicked] = useState(params.get('project') ?? undefined)
+  const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE) === '1')
+  useRailWhile(Boolean(picked))
+  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>{found.error.message}</Banner>
+  const data = found.data
+  if (!data) return <Skeleton />
+
+  const rows = sortProjects(data.projects.filter((row) => (view === 'all' || (view === 'risk' ? row.state === 'at_risk' : !row.serves.length)) && (!mine || row.mine)), sort)
+  const open = rows.filter((row) => !row.finished)
+  const done = rows.filter((row) => row.finished)
+  const money = !hidden && data.projects.some((row) => row.value !== null)
+  const selected = data.projects.find((row) => row.id === picked)
+  const move = (row: ProjectFacts, direction: 'up' | 'down') => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction } }, {
+    onSuccess: () => toast(`${row.name} is now ${row.rank + (direction === 'up' ? -1 : 1)} of ${data.projects.length}.`, { action: { label: 'Undo', onClick: () => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction: direction === 'up' ? 'down' : 'up' } }) } }),
+  })
+
+  const line = (row: ProjectFacts) => (
+    <ProjectRow key={row.id} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={Boolean(selected)}
+      rankMenu={data.can_rank && sort === 'rank' && !grouped && view === 'all' && !mine ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline" className="w-8 min-w-0" aria-label={`Rank ${row.rank}`} onClick={(event) => event.stopPropagation()} />}>{row.rank}</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem disabled={row.rank === 1} onClick={(event) => { event.stopPropagation(); move(row, 'up') }}>Move up</DropdownMenuItem>
+            <DropdownMenuItem disabled={row.rank === data.projects.length} onClick={(event) => { event.stopPropagation(); move(row, 'down') }}>Move down</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : undefined}
+      project={{ rank: row.rank, name: row.name, serves: row.serves[0]?.name ?? (row.hidden_objective ? 'Not shown to you' : 'No objective'), more: Math.max(row.serves.length - 1, 0), done: row.done, total: row.total,
+        badge: BADGE[row.state], due: row.due ? day(row.due) : 'No due date', lead: row.lead?.name ?? '',
+        value: money ? (row.value === null ? 'Not set' : amount(row.value, 'money')) : '', roi: money && row.roi !== null ? `${row.roi}%` : '', reason: row.reason ?? undefined }} />
+  )
+  const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{label}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <PageHeader page="projects" insights={insights?.problems.length} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>New project</Button>} />
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
+          <section aria-label="Where the workspace stands">
+            <h1 className="text-xl font-semibold">{projectLine(data)} {data.projects.filter((row) => row.state === 'at_risk').slice(0, 2).map((row) => (
+              <span key={row.id}><button type="button" className="text-primary underline" onClick={() => setPicked(row.id)}>{row.name}</button> is at risk. </span>
+            ))}{data.projects.filter((row) => row.state === 'at_risk').length > 2 ? `And ${data.projects.filter((row) => row.state === 'at_risk').length - 2} more at risk.` : ''}</h1>
+            <p className="text-sm text-muted-foreground">{periodName(period)}, {count(data.days_left, 'day')} left.{data.results ? ` ${data.on_track} of ${count(data.results, 'key result')} on track.` : ''}</p>
+          </section>
+          <div className="flex flex-wrap items-center gap-2">
+            <Choose label="View" value={view} onChange={setView} options={[['all', `All projects ${data.projects.length}`], ['risk', `At risk ${data.projects.filter((row) => row.state === 'at_risk').length}`], ['none', `No objective ${data.projects.filter((row) => !row.serves.length).length}`]]} />
+            <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />Mine</label>
+            {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />By objective</label> : null}
+            <Choose label="Period" value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+          </div>
+          {!data.projects.length ? (
+            <EmptyState title="No projects yet" sentence="A project holds the notes, tasks and dates of one piece of work." action={<Button render={<Link to="/projects/new" />} nativeButton={false}>New project</Button>} />
+          ) : (
+            <div className="flex flex-col">
+              <div className="flex gap-4 bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
+                {header('rank', 'Rank', 'w-8')}<span className="w-44">Project</span><span className="min-w-0 flex-1">{selected ? '' : 'Serves'}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span>Lead</span>}
+                {money && !selected ? <><span className="w-20 text-right max-lg:hidden">Value</span>{header('roi', 'ROI', 'w-10 max-lg:hidden')}</> : null}
+              </div>
+              {grouped ? (
+                <>
+                  {data.objectives.map((objective) => (
+                    <section key={objective.id} aria-label={objective.name}>
+                      <GroupHeader name={objective.name} open meta={<span className="text-sm text-muted-foreground">{count(open.filter((row) => objective.project_ids.includes(row.id)).length, 'project')}, {objective.on_track} of {count(objective.results, 'key result')} on track</span>} />
+                      {open.filter((row) => objective.project_ids.includes(row.id)).map(line)}
+                    </section>
+                  ))}
+                  {([['No objective', false], ['Not shown to you', true]] as const).map(([name, secret]) => {
+                    const loose = open.filter((row) => !row.serves.length && row.hidden_objective === secret)
+                    return loose.length ? <section key={name} aria-label={name}><GroupHeader name={name} open meta={<span className="text-sm text-muted-foreground">{count(loose.length, 'project')}</span>} />{loose.map(line)}</section> : null
+                  })}
+                </>
+              ) : open.map(line)}
+              {done.length ? <section aria-label="Done"><GroupHeader name={`Done ${done.length}`} open />{done.map(line)}</section> : null}
+            </div>
+          )}
+          {data.sum ? (
+            <div className="sticky bottom-0 mt-auto flex flex-wrap items-center gap-4 border-t border-border bg-surface py-2 text-sm">
+              {hidden ? null : <span>{count(data.sum.projects, 'project')} with value and cost: value {amount(data.sum.value, 'money')}, cost {amount(data.sum.cost, 'money')}{data.sum.roi === null ? '' : `, expected ROI ${data.sum.roi}%`}.</span>}
+              <label className="flex min-h-control items-center gap-2"><Switch checked={hidden} onCheckedChange={(on) => { setHidden(on); localStorage.setItem(HIDE, on ? '1' : '0') }} />Hide amounts</label>
+              <span className="text-muted-foreground">Expected ROI is value minus cost, over cost. Both numbers were typed, so this is a plan.</span>
+            </div>
+          ) : null}
+        </div>
+      </div>
+      {selected ? (
+        <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
+          <ProjectPanel key={selected.id} row={selected} data={data} period={period} hidden={hidden} admin={data.can_rank} onClose={() => setPicked(undefined)} />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{label}</span><span className="min-w-0 flex-1">{children}</span></div>
+
+function ProjectPanel({ row, data, period, hidden, admin, onClose }: { row: ProjectFacts; data: Portfolio; period: string; hidden: boolean; admin: boolean; onClose: () => void }) {
+  const { workspace } = useWorkspace()
+  const save = useSave(workspace.id)
+  const typed = (key: 'why' | 'value' | 'cost', label: string) => (
+    <Row label={label}>
+      {row.can_value ? <Input aria-label={label} defaultValue={row[key] ?? ''} maxLength={key === 'why' ? 120 : undefined} inputMode={key === 'why' ? 'text' : 'decimal'}
+        onBlur={(event) => { if (event.target.value !== String(row[key] ?? '')) save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { [key]: event.target.value } }) }} />
+        : key === 'why' ? row.why : row[key] === null ? 'Not set' : amount(row[key], 'money')}
+    </Row>
+  )
+  return (
+    <SidePanel label="Project" actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>Close panel</Button>}>
+      <Button variant="ghost" className="self-start" render={<Link to={`/projects/${row.id}/home`} />} nativeButton={false}>Open project</Button>
+      <h2 className="text-2xl font-semibold">{row.name}</h2>
+      <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[row.state]} />{row.reason}</p>
+      <ProgressBar done={row.done} total={row.total} />
+      <h3 className="text-lg font-semibold">Serves</h3>
+      {data.objectives.map((objective) => (
+        <label key={objective.id} className="flex min-h-control items-center gap-3 text-sm">
+          <Switch disabled={!row.can_value} checked={row.serves.some((item) => item.id === objective.id)}
+            onCheckedChange={(on) => save.mutate({ path: `projects/${row.id}/serves`, method: 'PATCH', body: { period, objective_ids: on ? [...row.serves.map((item) => item.id), objective.id] : row.serves.map((item) => item.id).filter((id) => id !== objective.id) } })} />
+          {objective.name}
+        </label>
+      ))}
+      {data.objectives.length ? null : <p className="text-sm text-muted-foreground">No objectives for {periodName(period)}</p>}
+      {row.feeds.length ? <Row label="Feeds">{row.feeds.join(', ')}</Row> : null}
+      <Row label="Rank">{row.rank} of {data.projects.length}</Row>
+      <Row label="Lead">{admin ? <Choose label="Lead" value={row.lead?.id ?? ''} onChange={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })} options={[['', 'No lead'], ...data.members.map((member): [string, string] => [member.id, member.name ?? ''])]} /> : row.lead?.name ?? 'No lead'}</Row>
+      <Row label="Dates">{row.due ? `Due ${day(row.due, true)}` : 'No due date'}</Row>
+      {typed('why', 'Why it matters')}
+      {row.money && !hidden ? (
+        <>
+          {typed('value', 'Value')}
+          {typed('cost', 'Cost')}
+          {row.roi === null ? null : <Row label="Expected ROI">{row.roi}%</Row>}
+          {row.typed_by && row.typed_at ? <p className="text-sm text-muted-foreground">Value minus cost, over cost. Typed by {row.typed_by} on {day(row.typed_at)}.</p> : null}
+        </>
+      ) : null}
+      {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : 'No date'}>{milestone.name}</Row>)}
+    </SidePanel>
+  )
+}

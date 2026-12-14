@@ -24,6 +24,8 @@ class Item:
 def can_read(reader: Reader, item: Item) -> bool:
     if reader.workspace_id != item.workspace_id or reader.role not in (*STAFF, "guest"):
         return False
+    if item.kind in ("planning", "admin_planning"):  # D173, D174: no guest, and owners and admins only for the hidden
+        return reader.role in (("owner", "admin") if item.kind == "admin_planning" else STAFF)
     listed = reader.user_id in item.people
     shared = reader.user_id in item.shared_with
     if item.kind == "one_to_one":

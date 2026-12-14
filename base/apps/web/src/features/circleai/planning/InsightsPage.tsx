@@ -1,0 +1,101 @@
+import { useNavigate, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { SectionHeader } from '../components/lists'
+import { InsightRow } from '../components/okr'
+import { Banner, EmptyState, Skeleton } from '../components/states'
+import { WarnIcon } from '../shell/icons'
+import { usePlanning, useSave, type Insight, type InsightList, type Objectives, type Portfolio } from './api'
+import { Choose, PageHeader } from './common'
+import { count, currentPeriod, periodName, periods } from './words'
+
+const BUTTON = { project: 'Open project', value: 'Add a value', link: 'Link objective', link_project: 'Link project' } as const
+
+/** Insights-default-1440: problems, improvements and due soon, computed by rules. */
+export function InsightsPage() {
+  const { workspace } = useWorkspace()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const period = params.get('period') ?? currentPeriod(new Date())
+  const found = usePlanning<InsightList>(workspace.id, `insights?period=${period}`)
+  const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`).data
+  const goals = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`).data
+  const save = useSave(workspace.id)
+  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>{found.error.message}</Banner>
+  const data = found.data
+  if (!data) return <Skeleton />
+
+  const open = (row: Insight) => void navigate(row.result_id ? `/objectives?period=${period}&result=${row.result_id}` : row.objective_id ? `/objectives?period=${period}` : `/projects?period=${period}&project=${row.project_id}`)
+  const link = (row: Insight, id: string, name: string) => {
+    const project = portfolio?.projects.find((item) => item.id === row.project_id)
+    const objective = goals?.objectives.find((item) => item.id === row.objective_id)
+    const served = project?.serves.map((item) => item.id) ?? []
+    const change = row.action === 'link'
+      ? (ids: string[]) => ({ path: `projects/${row.project_id}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })
+      : (ids: string[]) => ({ path: `objectives/${row.objective_id}`, method: 'PATCH', body: { project_ids: ids } })
+    const before = row.action === 'link' ? served : objective?.project_ids ?? []
+    save.mutate(change([...before, id]), {
+      onSuccess: () => toast(row.action === 'link' ? `${project?.name} now serves ${name}.` : `${name} now serves ${objective?.name}.`, { action: { label: 'Undo', onClick: () => save.mutate(change(before)) } }),
+    })
+  }
+
+  const action = (row: Insight) => {
+    if (row.action === 'link' || row.action === 'link_project') {
+      const choices = (row.action === 'link' ? goals?.objectives : goals?.projects) ?? []
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="secondary" />}>{BUTTON[row.action]}</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {choices.map((choice) => <DropdownMenuItem key={choice.id} onClick={() => link(row, choice.id, choice.name)}>{choice.name}</DropdownMenuItem>)}
+            {row.action === 'link' ? <DropdownMenuItem onClick={() => save.mutate({ path: 'insights/hide', body: { key: row.key, forever: true } })}>Needs none</DropdownMenuItem> : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )
+    }
+    if (!row.action) return null
+    return <Button variant="secondary" onClick={() => row.action === 'project' ? void navigate(`/projects/${row.project_id}/home`) : open(row)}>{BUTTON[row.action]}</Button>
+  }
+
+  const section = (title: string, rows: Insight[]) => rows.length ? (
+    <section aria-label={title} className="flex flex-col">
+      <SectionHeader title={title} meta={String(rows.length)} />
+      {rows.map((row) => (
+        <InsightRow key={row.key} icon={<WarnIcon />} title={row.title} detail={row.detail} owner={row.owner?.name ?? ''}
+          control={(
+            <span className="flex items-center gap-2">
+              {row.waiting_for ? <span className="text-sm text-muted-foreground">Waiting for {row.waiting_for}</span> : action(row)}
+              {row.can_hide ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger render={<Button variant="ghost" />}>More</DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onClick={() => save.mutate({ path: 'insights/hide', body: { key: row.key, forever: true } })}>Needs none</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => save.mutate({ path: 'insights/hide', body: { key: row.key, period } })}>Hide until next quarter</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
+            </span>
+          )}
+          onOpen={() => open(row)} />
+      ))}
+    </section>
+  ) : null
+
+  const total = data.problems.length + data.improvements.length + data.due.length
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <PageHeader page="insights" insights={period === currentPeriod(new Date()) ? data.problems.length : undefined} />
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <h1 className="text-xl font-semibold">{[data.problems.length ? count(data.problems.length, 'problem') : '', data.improvements.length ? count(data.improvements.length, 'improvement') : '', data.due.length ? `${data.due.length} due soon` : ''].filter(Boolean).join(', ') || periodName(period)}</h1>
+          <Choose label="Period" value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+        </div>
+        {total ? null : <EmptyState title="Nothing needs you today" sentence="No project is at risk and no key result is behind." />}
+        {section('Problems', data.problems)}
+        {section('Improvements', data.improvements)}
+        {section('Due soon', data.due)}
+      </div>
+    </div>
+  )
+}

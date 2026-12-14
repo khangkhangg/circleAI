@@ -1,0 +1,28 @@
+import type { Portfolio, ProjectFacts } from './api'
+import { count, day } from './words'
+
+export type SortKey = 'rank' | 'due' | 'progress' | 'state' | 'roi'
+
+const order: Record<SortKey, (row: ProjectFacts) => number | string> = {
+  rank: (row) => row.rank,
+  due: (row) => row.due ?? '9999',
+  progress: (row) => (row.total ? row.done / row.total : 0),
+  state: (row) => ['at_risk', 'on_track', 'done'].indexOf(row.state),
+  roi: (row) => -(row.roi ?? -Infinity),
+}
+
+export const sortProjects = (rows: ProjectFacts[], key: SortKey) => [...rows].sort((a, b) => {
+  const [first, second] = [order[key](a), order[key](b)]
+  return first < second ? -1 : first > second ? 1 : a.rank - b.rank
+})
+
+/** The headline holds no money (D182). */
+export function projectLine(data: Pick<Portfolio, 'projects' | 'starts_in' | 'period'>) {
+  const total = data.projects.length
+  if (data.starts_in) {
+    const first = new Date()
+    first.setDate(first.getDate() + data.starts_in)
+    return `${data.period} starts on ${day(first.toLocaleDateString('en-CA'))}, in ${count(data.starts_in, 'day')}. ${count(total, 'project')} ${total === 1 ? 'runs' : 'run'} into it.`
+  }
+  return `${count(total, 'project')}. ${data.projects.filter((row) => row.state !== 'at_risk').length} on track.`
+}

@@ -1,0 +1,46 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { ai } from '../work/api'
+
+export interface Named { id: string; name: string | null }
+export interface CheckIn { id: number; value: number; note: string | null; by_name: string; at: string }
+export interface KeyResult {
+  id: string; name: string; unit: 'number' | 'percent' | 'money' | 'done'; how: 'typed' | 'project' | 'milestone' | 'on_time' | 'sum'
+  project_id: string | null; milestone_id: string | null; start: number; target: number | null; actual: number | null; percent: number | null; expected: number | null
+  state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed'; reason: string | null; source: string | null; owner: Named; can_type: boolean; history: CheckIn[]
+}
+export interface Objective { id: string; name: string; visible: 'everyone' | 'admins'; owner: Named; project_ids: string[]; key_results: KeyResult[]; on_track: number }
+export interface Objectives {
+  period: string; start: string; end: string; days_left: number; starts_in: number; gone: number; ended: boolean; closed: { by_name: string; at: string } | null
+  can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string }[]; members: Named[]; objectives: Objective[]
+}
+
+export interface ProjectFacts {
+  id: string; name: string; rank: number; done: number; total: number; finished: boolean; state: 'done' | 'at_risk' | 'on_track'; reason: string | null
+  due: string | null; days: number | null; lead: Named | null; serves: { id: string; name: string }[]; hidden_objective: boolean; feeds: string[]
+  money: boolean; value: number | null; cost: number | null; why: string | null; roi: number | null; typed_by: string | null; typed_at: string | null
+  can_value: boolean; mine: boolean; milestones: { name: string; due: string | null }[]
+}
+export interface Portfolio {
+  period: string; days_left: number; starts_in: number; can_rank: boolean; projects: ProjectFacts[]
+  objectives: { id: string; name: string; project_ids: string[]; on_track: number; results: number }[]
+  on_track: number; results: number; members: Named[]; sum: { projects: number; value: number; cost: number; roi: number | null } | null
+}
+export interface Insight {
+  key: string; title: string; detail: string; owner: Named | null; action: 'project' | 'value' | 'link' | 'link_project' | null; waiting_for: string | null
+  project_id?: string; result_id?: string; objective_id?: string; can_hide?: boolean
+}
+export interface InsightList { problems: Insight[]; improvements: Insight[]; due: Insight[] }
+
+export function usePlanning<T>(workspaceId: string, path: string, enabled = true) {
+  return useQuery({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: false })
+}
+
+export function useSave(workspaceId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body?: object }) => ai<{ id?: string | number; ok?: boolean }>(`${workspaceId}/${path}`, method, method === 'DELETE' ? undefined : (body ?? {})),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['circleai', 'planning', workspaceId] }),
+    onError: (error) => toast.error(error.message),
+  })
+}

@@ -1,0 +1,420 @@
+"""Objectives and key results. Every number and state here is a rule, and no model writes any of them (D76)."""
+import math
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote
+
+from .notes import Refused, rows
+from .readers import Item, can_read
+from .work import audit, features
+
+UNITS, HOWS = ("number", "percent", "money", "done"), ("typed", "project", "milestone", "on_time", "sum")
+REOPEN_DAYS, QUIET_DAYS = 14, 14
+PRESETS = {  # D188: name, unit, how, target
+    "deliver": [("Tasks done in a milestone", "number", "milestone", None), ("Tasks done in a project", "number", "project", None)],
+    "income": [("Invoiced", "money", "typed", None), ("New clients signed", "number", "typed", None)],
+    "hire": [("People hired", "number", "typed", None), ("Interviews held", "number", "typed", None)],
+    "ship": [("Milestones done by their date", "number", "on_time", None), ("Open bugs at release", "number", "typed", 0)],
+    "keep": [("Clients on a retainer", "number", "typed", None), ("Projects delivered on the promised date", "number", "typed", None)],
+}
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def period_range(period):
+    year, _, part = str(period).partition("-Q")
+    try:
+        year, quarter = int(year), int(part) if part else 0
+        if not quarter:
+            return date(year, 1, 1), date(year, 12, 31)
+        end = date(year + (quarter == 4), quarter * 3 % 12 + 1, 1) - timedelta(1)
+        return date(year, quarter * 3 - 2, 1), end
+    except (ValueError, OverflowError):
+        raise Refused(400, "No such period") from None
+
+
+def gone(period, today):
+    """(days passed, days in all), and today counts as passed."""
+    start, end = period_range(period)
+    total = (end - start).days + 1
+    return min(max((today - start).days + 1, 0), total), total
+
+
+def paged(orbit, path):
+    cursor = ""
+    while cursor is not None:
+        page = orbit(f"{path}{'&' if '?' in path else '?'}limit=100{cursor}")
+        yield from page["items"]
+        cursor = page.get("next_cursor") and "&cursor=" + quote(page["next_cursor"])
+
+
+class Base:
+    """What the base app lets this reader see, read once per request."""
+
+    def __init__(self, db, reader, orbit, base):
+        self.db, self.reader, self.orbit, self.base = db, reader, orbit, base
+        self.projects = {p["id"]: p for p in paged(orbit, f"{base}/projects")}
+        self.members = {m["user_id"]: m["display_name"] for m in paged(orbit, f"{base}/members") if m["role"].lower() != "guest"}
+        self.cache = {}
+
+    def person(self, user_id):
+        return {"id": user_id, "name": self.members.get(user_id)}
+
+    def work(self, project_id):
+        """The counted tasks (no features or sub-tasks, D102) and the milestones of a project."""
+        if project_id not in self.cache:
+            path = f"{self.base}/projects/{project_id}"
+            statuses = {s["id"]: s for s in self.orbit(f"{path}/statuses")["items"]}
+            found = list(paged(self.orbit, f"{self.base}/tasks?project_id={project_id}"))
+            marked = set(features(self.db, self.reader.workspace_id, project_id))
+            tasks = []
+            for task in found:
+                status = statuses.get(task.get("status_id"), {})
+                parent = task.get("parent_task_id")
+                if task["id"] in marked or (parent and parent not in marked) or status.get("category") in ("cancelled", "duplicate"):
+                    continue
+                done = status.get("category") == "completed"
+                tasks.append({**task, "done": done, "is_blocked": not done and bool(task.get("blocked") or status.get("name") == "Blocked")})
+            milestones = sorted(self.orbit(f"{path}/milestones")["items"], key=lambda m: m.get("position", 0))
+            self.cache[project_id] = (tasks, milestones)
+        return self.cache[project_id]
+
+    def risk(self, project_id, today, milestone_id=None):
+        """D33 and D89: the reason a project or a milestone is at risk, or None."""
+        tasks, milestones = self.work(project_id)
+        current = next((m for m in milestones if (m["id"] == milestone_id if milestone_id else
+                        any(t.get("milestone_id") == m["id"] and not t["done"] for t in tasks))), None)
+        if not current:
+            return None
+        open_tasks = [t for t in tasks if t.get("milestone_id") == current["id"] and not t["done"]]
+        late = sum(1 for t in open_tasks if (t.get("due_at") or "9999")[:10] < today.isoformat())
+        blocked = sum(1 for t in open_tasks if t["is_blocked"])
+        counts = " and ".join(x for x in (f"{late} {'task' if late == 1 else 'tasks'} overdue" if late else "",
+                                          f"{blocked} blocked" if late and blocked else
+                                          f"{blocked} {'task' if blocked == 1 else 'tasks'} blocked" if blocked else "") if x)
+        proposed = self.db.execute(
+            "SELECT 1 FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? "
+            "AND p.kind = 'date_change' AND p.state = 'proposed' AND lower(p.title) = lower(?)",
+            (self.reader.workspace_id, project_id, current["name"])).fetchone()
+        passed = open_tasks and (current.get("target_at") or "9999")[:10] < today.isoformat()
+        said = ", and ".join(x for x in (counts and f"{counts} in {current['name']}", "a date change is proposed" if proposed else "",
+                                         f"{current['name']} is past its date" if passed and not counts else "") if x)
+        return said or None
+
+
+def is_admin(reader):
+    return reader.role in ("owner", "admin")
+
+
+def sees(reader, objective, unit=None):
+    """D173 and D174: a hidden objective and a money key result are for owners and admins."""
+    kind = "admin_planning" if objective["visible"] == "admins" or unit == "money" else "planning"
+    return can_read(reader, Item(objective["workspace_id"], kind))
+
+
+def objectives_of(db, reader, period):
+    found = rows(db, "SELECT * FROM objectives WHERE workspace_id = ? AND period = ? ORDER BY position", reader.workspace_id, period)
+    return [o for o in found if sees(reader, o)]
+
+
+def measure(base, objective, kr, today):
+    """(actual, target, source words, source state reason)."""
+    how, project_id = kr["how"], kr["project_id"]
+    if how == "sum":
+        quarters = rows(base.db, "SELECT k.*, o.visible, o.workspace_id, o.period FROM key_results k JOIN objectives o ON o.id = k.objective_id "
+                        "WHERE o.workspace_id = ? AND o.period LIKE ? AND k.unit = ? AND k.how != 'sum'",
+                        base.reader.workspace_id, objective["period"] + "-Q%", kr["unit"])
+        values = [measure(base, q, q, today)[0] for q in quarters if sees(base.reader, q, q["unit"])]
+        return sum(v for v in values if v is not None), kr["target"], "Sum of quarters", None
+    if how == "typed":
+        last = base.db.execute("SELECT value FROM check_ins WHERE key_result_id = ? ORDER BY id DESC LIMIT 1", (kr["id"],)).fetchone()
+        return (last[0] if last else None), kr["target"], None, None
+    if not project_id:
+        return None, None, "Pick the project", None
+    if project_id not in base.projects:  # D210: not even its name or its counts
+        return None, None, "Not shown to you", None
+    tasks, milestones = base.work(project_id)
+    name = base.projects[project_id]["name"]
+    if how == "on_time":
+        done = 0
+        for m in milestones:
+            own = [t for t in tasks if t.get("milestone_id") == m["id"]]
+            # shortcut: the base app keeps no completion time, so the last change of a done task stands for it
+            done += bool(own) and all(t["done"] and t["updated_at"][:10] <= (m.get("target_at") or "9999")[:10] for t in own)
+        return done, len(milestones), f"From {name}", base.risk(project_id, today)
+    if how == "milestone":
+        milestone = next((m for m in milestones if m["id"] == kr["milestone_id"]), None)
+        if not milestone:
+            return None, None, "Pick the milestone", None
+        tasks = [t for t in tasks if t.get("milestone_id") == milestone["id"]]
+        name = milestone["name"]
+    return (sum(1 for t in tasks if t["done"]), len(tasks), f"From {name}",
+            base.risk(project_id, today, kr["milestone_id"] if how == "milestone" else None))
+
+
+def amount(value, unit):
+    text = f"{value:,.0f}" if value == int(value) else f"{value:,.2f}"
+    return f"${text}" if unit == "money" else f"{text}%" if unit == "percent" else text
+
+
+def key_result(base, objective, kr, today, closed):
+    actual, target, source, reason = measure(base, objective, kr, today)
+    if closed and kr["result"]:
+        actual = kr["final"]
+    start, unit = kr["start"], kr["unit"]
+    target = 1 if unit == "done" else target
+    passed, total = gone(objective["period"], today)
+    percent = expected = None
+    if actual is not None and target is not None and (target != start or kr["how"] != "typed"):
+        span = target - start
+        percent = round(min(max((actual - start) / span, 0), 1) * 100) if span else 0
+        expected = start + math.copysign(math.floor(abs(span) * passed / total), span)  # D194: rounded down
+    reached = percent == 100 and target is not None and (actual >= target if target >= start else actual <= target)
+    why = None
+    if closed and kr["result"]:
+        state = kr["result"]
+    elif not passed:
+        state = "not_started"
+    elif actual is None:
+        state = "no_value"
+    elif reached:
+        state = "done"
+    elif kr["how"] not in ("typed", "sum"):
+        state, why = ("at_risk", reason) if reason else ("on_track", None)
+    else:
+        behind = expected is not None and (actual < expected if target >= start else actual > expected)
+        state = "at_risk" if behind and passed >= 14 else "on_track"  # D176
+        if state == "at_risk":
+            why = f"{amount(actual, unit)} of {amount(target, unit)}. {amount(expected, unit)} was expected by today."
+    history = rows(base.db, "SELECT id, value, note, by_name, at, by_id FROM check_ins WHERE key_result_id = ? ORDER BY id DESC", kr["id"])
+    mine = kr["owner_id"] == base.reader.user_id
+    return {**{k: kr[k] for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start")}, "target": target,
+            "actual": actual, "percent": percent, "expected": expected, "state": state, "reason": why, "source": source,
+            "owner": base.person(kr["owner_id"]), "can_type": mine and kr["how"] == "typed" and not closed, "history": history}
+
+
+def closing(db, workspace_id, period):
+    found = rows(db, "SELECT by_name, at FROM closed_periods WHERE workspace_id = ? AND period = ?", workspace_id, period)
+    return found[0] if found else None
+
+
+def view(base, period, today=None):
+    today, reader, db = today or date.today(), base.reader, base.db
+    if reader.role == "guest":
+        raise Refused(403, "You cannot see this page.")
+    start, end = period_range(period)
+    closed = closing(db, reader.workspace_id, period)
+    found = []
+    for objective in objectives_of(db, reader, period):
+        krs = rows(db, "SELECT * FROM key_results WHERE objective_id = ? ORDER BY position", objective["id"])
+        krs = [key_result(base, objective, kr, today, closed) for kr in krs if sees(reader, objective, kr["unit"])]
+        serving = [r[0] for r in db.execute("SELECT project_id FROM serves_links WHERE objective_id = ?", (objective["id"],))]
+        found.append({**{k: objective[k] for k in ("id", "name", "visible")}, "owner": base.person(objective["owner_id"]),
+                      "project_ids": [p for p in serving if p in base.projects], "key_results": krs,
+                      "on_track": sum(1 for k in krs if k["state"] in ("on_track", "done", "achieved"))})
+    passed, total = gone(period, today)
+    return {"period": period, "start": start.isoformat(), "end": end.isoformat(), "days_left": total - passed,
+            "starts_in": max((start - today).days, 0), "gone": round(passed * 100 / total), "ended": today > end,
+            "closed": closed, "can_edit": is_admin(reader) and not closed,
+            "can_reopen": bool(closed and is_admin(reader) and
+                               (today - date.fromisoformat(closed["at"][:10])).days <= REOPEN_DAYS),
+            "projects": [{"id": p["id"], "name": p["name"]} for p in base.projects.values()],
+            "members": [{"id": i, "name": n} for i, n in base.members.items()], "objectives": found}
+
+
+def editable(db, reader, objective_id):
+    if not is_admin(reader):
+        raise Refused(403, "Only owners and admins change objectives")
+    found = rows(db, "SELECT * FROM objectives WHERE id = ? AND workspace_id = ?", objective_id, reader.workspace_id)
+    if not found:
+        raise Refused(404, "Not found")
+    if closing(db, reader.workspace_id, found[0]["period"]):
+        raise Refused(409, "This period is closed")
+    return found[0]
+
+
+def text(value, message, limit=200):
+    value = str(value or "").strip()[:limit]
+    if not value:
+        raise Refused(400, message)
+    return value
+
+
+def number(value):
+    if value is None or value == "":
+        return None
+    try:
+        found = float(value)
+    except (TypeError, ValueError):
+        raise Refused(400, "Type a number") from None
+    if not math.isfinite(found):
+        raise Refused(400, "Type a number")
+    return found
+
+
+def add(db, reader, body):
+    if not is_admin(reader):
+        raise Refused(403, "Only owners and admins change objectives")
+    period, name = str(body.get("period")), text(body.get("name"), "Give the objective a name")
+    period_range(period)
+    if closing(db, reader.workspace_id, period):
+        raise Refused(409, "This period is closed")
+    visible = "admins" if body.get("visible") == "admins" else "everyone"
+    made = str(uuid.uuid4())
+    db.execute("INSERT INTO objectives VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM objectives))",
+               (made, reader.workspace_id, period, name, visible, reader.user_id))
+    audit(db, reader.workspace_id, reader.user_id, "objective.add", made)
+    return {"id": made}
+
+
+def change(base, objective_id, body):
+    db, reader = base.db, base.reader
+    objective = editable(db, reader, objective_id)
+    name = text(body.get("name", objective["name"]), "Give the objective a name")
+    visible = body.get("visible", objective["visible"])
+    owner = body.get("owner_id", objective["owner_id"])
+    if visible not in ("everyone", "admins") or ("owner_id" in body and owner not in base.members):
+        raise Refused(400, "That cannot be saved")
+    db.execute("UPDATE objectives SET name = ?, visible = ?, owner_id = ? WHERE id = ?", (name, visible, owner, objective_id))
+    if isinstance(body.get("project_ids"), list):
+        for project_id in base.projects:  # links to projects this reader cannot open stay
+            db.execute("DELETE FROM serves_links WHERE objective_id = ? AND project_id = ?", (objective_id, project_id))
+        for project_id in set(body["project_ids"]) & set(base.projects):
+            db.execute("INSERT INTO serves_links VALUES (?, ?, ?)", (reader.workspace_id, project_id, objective_id))
+    audit(db, reader.workspace_id, reader.user_id, "objective.change", objective_id)
+
+
+def remove(db, reader, objective_id):
+    editable(db, reader, objective_id)
+    db.execute("DELETE FROM check_ins WHERE key_result_id IN (SELECT id FROM key_results WHERE objective_id = ?)", (objective_id,))
+    db.execute("DELETE FROM key_results WHERE objective_id = ?", (objective_id,))
+    db.execute("DELETE FROM serves_links WHERE objective_id = ?", (objective_id,))
+    db.execute("DELETE FROM objectives WHERE id = ?", (objective_id,))
+    audit(db, reader.workspace_id, reader.user_id, "objective.delete", objective_id)
+
+
+def fields(base, kr, body):
+    merged = {**kr, **{k: body[k] for k in kr if k in body}}
+    merged["name"] = text(merged["name"], "Give the key result a name")
+    merged["start"], merged["target"] = number(merged["start"]) or 0.0, number(merged["target"])
+    if merged["unit"] not in UNITS or merged["how"] not in HOWS:
+        raise Refused(400, "That cannot be saved")
+    if merged["how"] == "typed" and merged["target"] == merged["start"] and merged["unit"] != "done":
+        if not (merged["start"] == 0 and "start" not in body):  # "Open bugs" with target 0 gets its start next
+            raise Refused(400, "The target must differ from the start.")
+    if merged["project_id"] and merged["project_id"] != kr["project_id"] and merged["project_id"] not in base.projects:
+        raise Refused(404, "Not found")
+    if "owner_id" in body and merged["owner_id"] not in base.members:
+        raise Refused(400, "That cannot be saved")
+    return merged
+
+
+COLUMNS = ("name", "unit", "how", "project_id", "milestone_id", "start", "target", "owner_id")
+
+
+def add_key_result(base, objective_id, body):
+    db, reader = base.db, base.reader
+    editable(db, reader, objective_id)
+    empty = {"name": None, "unit": "number", "how": "typed", "project_id": None, "milestone_id": None,
+             "start": 0.0, "target": None, "owner_id": reader.user_id}
+    kr = fields(base, empty, body)
+    made = str(uuid.uuid4())
+    db.execute(f"INSERT INTO key_results (id, objective_id, position, {', '.join(COLUMNS)}) VALUES (?, ?, "
+               "(SELECT COALESCE(MAX(position), 0) + 1 FROM key_results), ?, ?, ?, ?, ?, ?, ?, ?)",
+               (made, objective_id, *(kr[c] for c in COLUMNS)))
+    audit(db, reader.workspace_id, reader.user_id, "key_result.add", made)
+    return {"id": made}
+
+
+def preset(base, objective_id, name):
+    if name not in PRESETS:
+        raise Refused(404, "No such preset")
+    for title, unit, how, target in PRESETS[name]:
+        add_key_result(base, objective_id, {"name": title, "unit": unit, "how": how, "target": target})
+
+
+def find_key_result(db, reader, key_result_id):
+    found = rows(db, "SELECT k.*, o.visible, o.workspace_id, o.period FROM key_results k JOIN objectives o ON o.id = k.objective_id "
+                 "WHERE k.id = ? AND o.workspace_id = ?", key_result_id, reader.workspace_id)
+    if not found or not sees(reader, found[0], found[0]["unit"]):
+        raise Refused(404, "Not found")
+    return found[0]
+
+
+def change_key_result(base, key_result_id, body):
+    kr = find_key_result(base.db, base.reader, key_result_id)
+    editable(base.db, base.reader, kr["objective_id"])
+    merged = fields(base, kr, body)
+    base.db.execute(f"UPDATE key_results SET {', '.join(f'{c} = ?' for c in COLUMNS)} WHERE id = ?",
+                    (*(merged[c] for c in COLUMNS), key_result_id))
+    audit(base.db, base.reader.workspace_id, base.reader.user_id, "key_result.change", key_result_id)
+
+
+def remove_key_result(db, reader, key_result_id):
+    editable(db, reader, find_key_result(db, reader, key_result_id)["objective_id"])
+    db.execute("DELETE FROM check_ins WHERE key_result_id = ?", (key_result_id,))
+    db.execute("DELETE FROM key_results WHERE id = ?", (key_result_id,))
+    audit(db, reader.workspace_id, reader.user_id, "key_result.delete", key_result_id)
+
+
+def check_in(db, reader, key_result_id, body, name):
+    kr = find_key_result(db, reader, key_result_id)
+    if kr["owner_id"] != reader.user_id or kr["how"] != "typed":
+        raise Refused(403, "Only the owner of a typed key result types its value")
+    if closing(db, reader.workspace_id, kr["period"]):
+        raise Refused(409, "This period is closed")
+    value = number(body.get("value"))
+    if value is None:
+        raise Refused(400, "Type a number")
+    made = db.execute("INSERT INTO check_ins (key_result_id, value, note, by_id, by_name, at) VALUES (?, ?, ?, ?, ?, ?)",
+                      (key_result_id, value, str(body.get("note") or "").strip()[:500] or None, reader.user_id, name, now()))
+    audit(db, reader.workspace_id, reader.user_id, "key_result.check_in", key_result_id)
+    return {"id": made.lastrowid}
+
+
+def undo_check_in(db, reader, check_in_id):
+    found = rows(db, "SELECT c.*, o.period, o.workspace_id FROM check_ins c JOIN key_results k ON k.id = c.key_result_id "
+                 "JOIN objectives o ON o.id = k.objective_id WHERE c.id = ?", check_in_id)
+    if not found or found[0]["workspace_id"] != reader.workspace_id or found[0]["by_id"] != reader.user_id:
+        raise Refused(404, "Not found")
+    if closing(db, reader.workspace_id, found[0]["period"]):
+        raise Refused(409, "This period is closed")
+    db.execute("DELETE FROM check_ins WHERE id = ?", (check_in_id,))
+    audit(db, reader.workspace_id, reader.user_id, "key_result.undo", found[0]["key_result_id"])
+
+
+def close(base, period, body, name, today=None):
+    """D172: a key result at or past its target ends as achieved, and any other as missed."""
+    today, db, reader = today or date.today(), base.db, base.reader
+    if not is_admin(reader):
+        raise Refused(403, "Only owners and admins close a period")
+    if today <= period_range(period)[1]:
+        raise Refused(409, "This period has not ended")
+    if closing(db, reader.workspace_id, period):
+        raise Refused(409, "This period is closed")
+    values = body.get("values") if isinstance(body.get("values"), dict) else {}
+    for objective in objectives_of(db, reader, period):
+        for kr in rows(db, "SELECT * FROM key_results WHERE objective_id = ?", objective["id"]):
+            actual, target, _, _ = measure(base, objective, kr, today)
+            if kr["id"] in values:
+                actual = number(values[kr["id"]])
+            target = 1 if kr["unit"] == "done" else target
+            won = actual is not None and target is not None and (actual >= target if target >= kr["start"] else actual <= target)
+            db.execute("UPDATE key_results SET final = ?, result = ? WHERE id = ?",
+                       (actual, "achieved" if won else "missed", kr["id"]))
+    db.execute("INSERT INTO closed_periods VALUES (?, ?, ?, ?)", (reader.workspace_id, period, name, now()))
+    audit(db, reader.workspace_id, reader.user_id, "period.close", period)
+
+
+def reopen(db, reader, period, today=None):
+    closed = closing(db, reader.workspace_id, period)
+    if not is_admin(reader) or not closed:
+        raise Refused(403, "Only owners and admins reopen a closed period")
+    if ((today or date.today()) - date.fromisoformat(closed["at"][:10])).days > REOPEN_DAYS:
+        raise Refused(409, f"A period can be reopened for {REOPEN_DAYS} days")
+    db.execute("DELETE FROM closed_periods WHERE workspace_id = ? AND period = ?", (reader.workspace_id, period))
+    db.execute("UPDATE key_results SET final = NULL, result = NULL WHERE objective_id IN "
+               "(SELECT id FROM objectives WHERE workspace_id = ? AND period = ?)", (reader.workspace_id, period))
+    audit(db, reader.workspace_id, reader.user_id, "period.reopen", period)

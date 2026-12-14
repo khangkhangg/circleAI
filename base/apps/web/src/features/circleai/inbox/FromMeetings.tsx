@@ -9,7 +9,7 @@ import { fromMeetings, shortDay } from './words'
 /** The first group of Tasks-mytasks-default-1440. */
 export function FromMeetings() {
   const { workspace } = useWorkspace()
-  const inbox = useInbox(workspace.id).data
+  const inbox = useInbox(workspace.id, true).data // only the applied tab is checked for an ended Undo
   const decide = useDecide(workspace.id)
   const items = fromMeetings(inbox?.applied ?? [], new Date().toLocaleDateString('en-CA'))
   if (!items.length) return null

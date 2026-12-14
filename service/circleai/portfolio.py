@@ -1,0 +1,262 @@
+"""The portfolio (the page named "Projects") and Insights. Rules in code only, so both read the same with the AI off."""
+from datetime import date, datetime
+
+from .notes import Refused, rows
+from .objectives import QUIET_DAYS, amount, gone, is_admin, key_result, now, number, objectives_of, period_range, sees
+from .work import audit
+
+DUE_SOON_DAYS = 14
+
+
+def plural(n, word):
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def stored(base):
+    found = rows(base.db, "SELECT * FROM project_values WHERE workspace_id = ?", base.reader.workspace_id)
+    return {row["project_id"]: row for row in found}
+
+
+def ranked(base, kept):
+    """D181: the order among the projects this reader may open. A new project is last."""
+    return sorted(base.projects.values(), key=lambda p: (kept.get(p["id"], {}).get("rank") is None,
+                                                         kept.get(p["id"], {}).get("rank") or 0, p.get("created_at", "")))
+
+
+def goals(base, period, today):
+    """The objectives of a period this reader may see, with their key results."""
+    found = []
+    for objective in objectives_of(base.db, base.reader, period):
+        krs = rows(base.db, "SELECT * FROM key_results WHERE objective_id = ? ORDER BY position", objective["id"])
+        found.append({**objective, "key_results": [key_result(base, objective, kr, today, None) | {"owner_id": kr["owner_id"]}
+                                                   for kr in krs if sees(base.reader, objective, kr["unit"])],
+                      "project_ids": [r[0] for r in base.db.execute(
+                          "SELECT project_id FROM serves_links WHERE objective_id = ?", (objective["id"],))]})
+    return found
+
+
+def project_rows(base, period, today):
+    db, reader = base.db, base.reader
+    start, end = period_range(period)
+    kept, objectives = stored(base), goals(base, period, today)
+    found = []
+    for project in ranked(base, kept):
+        tasks, milestones = base.work(project["id"])
+        own = kept.get(project["id"], {})
+        due = max((m["target_at"][:10] for m in milestones if m.get("target_at")), default=None)
+        done = sum(1 for t in tasks if t["done"])
+        finished = bool(tasks) and done == len(tasks)
+        if project.get("created_at", "")[:10] > end.isoformat() or (due and due < start.isoformat() and finished):
+            continue
+        reason = None if finished else base.risk(project["id"], today)
+        days = (date.fromisoformat(due) - today).days if due else None
+        serves = [o for o in objectives if project["id"] in o["project_ids"]]
+        linked = db.execute("SELECT 1 FROM serves_links s JOIN objectives o ON o.id = s.objective_id "
+                            "WHERE s.project_id = ? AND o.period = ?", (project["id"], period)).fetchone()
+        lead_id = own.get("lead_id")
+        money = is_admin(reader) or lead_id == reader.user_id  # D173
+        value, cost = (own.get("value"), own.get("cost")) if money else (None, None)
+        row = {"id": project["id"], "name": project["name"], "rank": len(found) + 1, "done": done, "total": len(tasks),
+               "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
+               "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
+               "serves": [{"id": o["id"], "name": o["name"]} for o in serves], "hidden_objective": bool(linked) and not serves,
+               "feeds": [k["name"] for o in objectives for k in o["key_results"] if k["project_id"] == project["id"]],
+               "money": money, "value": value, "cost": cost, "why": own.get("why"),
+               "roi": round((value - cost) / cost * 100) if value is not None and cost else None,
+               "typed_by": own.get("typed_by") if money else None, "typed_at": own.get("typed_at") if money else None,
+               "can_value": is_admin(reader) or lead_id == reader.user_id,
+               "mine": lead_id == reader.user_id or any(reader.user_id in (t.get("assignee_ids") or []) and not t["done"] for t in tasks),
+               "milestones": [{"name": m["name"], "due": (m.get("target_at") or "")[:10] or None} for m in milestones]}
+        if not reason and days is not None and 0 <= days <= DUE_SOON_DAYS and not finished:
+            row["reason"] = f"{plural(days, 'day')} left, {plural(len(tasks) - done, 'task')} open"
+        found.append(row)
+    return found, objectives
+
+
+def portfolio(base, period, today=None):
+    today = today or date.today()
+    if base.reader.role == "guest":
+        raise Refused(403, "You cannot see this page.")
+    start, end = period_range(period)
+    found, objectives = project_rows(base, period, today)
+    passed, total = gone(period, today)
+    valued = [r for r in found if r["value"] is not None and r["cost"] is not None]
+    value, cost = sum(r["value"] for r in valued), sum(r["cost"] for r in valued)
+    results = [k for o in objectives for k in o["key_results"]]
+    return {"period": period, "days_left": total - passed, "starts_in": max((start - today).days, 0),
+            "can_rank": is_admin(base.reader), "projects": found,
+            "objectives": [{"id": o["id"], "name": o["name"], "project_ids": o["project_ids"],
+                            "on_track": sum(k["state"] in ("on_track", "done") for k in o["key_results"]),
+                            "results": len(o["key_results"])} for o in objectives],
+            "on_track": sum(k["state"] in ("on_track", "done") for k in results), "results": len(results),
+            "members": [{"id": i, "name": n} for i, n in base.members.items()],
+            "sum": {"projects": len(valued), "value": value, "cost": cost,
+                    "roi": round((value - cost) / cost * 100) if cost else None} if valued else None}
+
+
+def editable_project(base, project_id):
+    if project_id not in base.projects:
+        raise Refused(404, "Not found")
+    lead = stored(base).get(project_id, {}).get("lead_id")
+    if not is_admin(base.reader) and lead != base.reader.user_id:
+        raise Refused(403, "Only owners, admins and the project lead change this")
+
+
+def keep(base, project_id, **values):
+    ws = base.reader.workspace_id
+    base.db.execute("INSERT OR IGNORE INTO project_values (workspace_id, project_id) VALUES (?, ?)", (ws, project_id))
+    base.db.execute(f"UPDATE project_values SET {', '.join(f'{k} = ?' for k in values)} WHERE workspace_id = ? AND project_id = ?",
+                    (*values.values(), ws, project_id))
+
+
+def rank_move(base, project_id, direction):
+    """1 move at a time, so 2 admins cannot overwrite each other's order."""
+    if not is_admin(base.reader):
+        raise Refused(403, "Only owners and admins set the rank")
+    kept = stored(base)
+    order = [p["id"] for p in ranked(base, kept)]
+    if project_id not in order or direction not in ("up", "down"):
+        raise Refused(404, "Not found")
+    highest = max((row["rank"] or 0 for row in kept.values()), default=0)
+    ranks = {}
+    for found in order:
+        rank = kept.get(found, {}).get("rank")
+        if rank is None:
+            highest += 1
+            rank = highest
+            keep(base, found, rank=rank)
+        ranks[found] = rank
+    other = order.index(project_id) + (-1 if direction == "up" else 1)
+    if 0 <= other < len(order):
+        keep(base, project_id, rank=ranks[order[other]])
+        keep(base, order[other], rank=ranks[project_id])
+        audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.rank", project_id)
+
+
+def set_value(base, project_id, body, name):
+    editable_project(base, project_id)
+    values = {}
+    if "why" in body:
+        values["why"] = str(body["why"] or "").strip()[:120] or None
+    for key in ("value", "cost"):
+        if key in body:
+            values[key] = number(body[key])
+    if "lead_id" in body:
+        if not is_admin(base.reader) or (body["lead_id"] and body["lead_id"] not in base.members):
+            raise Refused(403, "Only owners and admins name the lead")
+        values["lead_id"] = body["lead_id"] or None
+    if not values:
+        return
+    if {"value", "cost"} & set(values):
+        values |= {"typed_by": name, "typed_at": now()}
+    keep(base, project_id, **values)
+    audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.value", project_id)
+
+
+def set_serves(base, project_id, body):
+    """Ticks what a project serves in 1 period. Links the reader cannot see stay."""
+    editable_project(base, project_id)
+    period_range(body.get("period"))
+    chosen = body.get("objective_ids")
+    if not isinstance(chosen, list):
+        raise Refused(400, "That cannot be saved")
+    for objective in objectives_of(base.db, base.reader, body["period"]):
+        base.db.execute("DELETE FROM serves_links WHERE project_id = ? AND objective_id = ?", (project_id, objective["id"]))
+        if objective["id"] in chosen:
+            base.db.execute("INSERT INTO serves_links VALUES (?, ?, ?)", (base.reader.workspace_id, project_id, objective["id"]))
+    audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.serves", project_id)
+
+
+def insights(base, period, today=None):
+    """The 9 rules of the Insights page. A row about something the reader may not see is not made."""
+    today, reader, db = today or date.today(), base.reader, base.db
+    if reader.role == "guest":
+        raise Refused(403, "You cannot see this page.")
+    projects, objectives = project_rows(base, period, today)
+    passed, _ = gone(period, today)
+    hidden = {r["key"] for r in rows(db, "SELECT key, until FROM insight_states WHERE workspace_id = ?", reader.workspace_id)
+              if r["until"] in (None, period)}
+    problems, improvements, due = [], [], []
+
+    def row(into, key, title, detail, owner=None, action=None, may=True, **more):
+        if key not in hidden:
+            into.append({"key": key, "title": title, "detail": detail, "owner": base.person(owner) if owner else None,
+                         "action": action if may else None,
+                         "waiting_for": None if may or not owner else base.members.get(owner), **more})
+
+    for p in projects:  # 1: at risk, in rank order
+        if p["state"] == "at_risk":
+            fed = f" It feeds {plural(len(p['feeds']), 'key result')}: {', '.join(p['feeds'])}." if p["feeds"] else ""
+            row(problems, f"risk:{p['id']}", f"{p['name']} is at risk", f"{p['reason']}.{fed}",
+                p["lead"] and p["lead"]["id"], "project", project_id=p["id"])
+    behind, quiet, unset = [], [], []
+    for o in objectives:
+        for k in o["key_results"]:
+            if k["how"] != "typed":
+                if k["target"] is None and k["how"] != "sum":
+                    unset.append((o, k))
+                continue
+            latest = k["history"][0] if k["history"] else None
+            age = (today - datetime.fromisoformat(latest["at"].replace("Z", "+00:00")).date()).days if latest else None
+            stale = age is not None and age > QUIET_DAYS
+            if k["state"] == "at_risk":
+                short = abs(k["expected"] - k["actual"]) / (abs(k["target"] - k["start"]) or 1)
+                behind.append((short, k, f" No new value for {age} days." if stale else ""))
+            elif stale and k["state"] not in ("done", "not_started"):
+                quiet.append((k, f"{k['name']} has no new value for {age} days",
+                              f"Last value {amount(k['actual'], k['unit'])} of {amount(k['target'], k['unit'])}, "
+                              f"typed by {latest['by_name']}."))
+            elif not latest and passed > 14 and k["target"] is not None:  # D176: never a problem
+                quiet.append((k, f"{k['name']} has no value yet", "Nobody has typed a value."))
+            if k["target"] is None:
+                unset.append((o, k))
+    for _, k, stale in sorted(behind, key=lambda found: -found[0]):  # 2 and 3
+        row(problems, f"behind:{k['id']}", f"{k['name']} is behind", k["reason"] + stale, k["owner"]["id"], "value",
+            k["can_type"], result_id=k["id"])
+    for p in projects:  # past its date with open tasks
+        if p["days"] is not None and p["days"] < 0 and not p["finished"] and p["state"] != "at_risk":
+            row(problems, f"late:{p['id']}", f"{p['name']} is {plural(-p['days'], 'day')} late",
+                f"{plural(p['total'] - p['done'], 'task')} open.", p["lead"] and p["lead"]["id"], "project", project_id=p["id"])
+    owner_of_workspace = reader.user_id if is_admin(reader) else None
+    for p in projects:  # 4: serves no objective
+        if objectives and not p["serves"] and not p["hidden_objective"] and not p["finished"]:
+            serving = sum(1 for other in projects if other["serves"])
+            lead = p["lead"] and p["lead"]["id"]
+            row(improvements, f"serves:{p['id']}", f"{p['name']} serves no objective",
+                f"{serving} of {plural(len(projects), 'project')} serve an objective.", lead or owner_of_workspace,
+                "link", p["can_value"], project_id=p["id"], can_hide=is_admin(reader))
+    for o in objectives:  # 5: an objective with no project
+        if not o["project_ids"]:
+            row(improvements, f"empty:{o['id']}", f"{o['name']} has no project", "No project serves it.", o["owner_id"],
+                "link_project", is_admin(reader), objective_id=o["id"], can_hide=is_admin(reader))
+    for k, title, detail in quiet:  # 6
+        row(improvements, f"quiet:{k['id']}", title, detail, k["owner"]["id"], "value", k["can_type"],
+            result_id=k["id"], can_hide=is_admin(reader))
+    for o in objectives:  # 7: no key result, or no target
+        if not o["key_results"] and not db.execute("SELECT 1 FROM key_results WHERE objective_id = ?", (o["id"],)).fetchone():
+            row(improvements, f"nokr:{o['id']}", f"{o['name']} has no key result", "Nothing measures it.", o["owner_id"],
+                objective_id=o["id"], can_hide=is_admin(reader))
+    for o, k in unset:
+        row(improvements, f"target:{k['id']}", f"{k['name']} has no target", o["name"], k["owner"]["id"],
+            result_id=k["id"], can_hide=is_admin(reader))
+    for p in projects:  # 8: no lead or no due date
+        missing = " and ".join(x for x in ("no lead" if not p["lead"] else "", "no due date" if not p["due"] else "") if x)
+        if missing and not p["finished"]:
+            row(improvements, f"setup:{p['id']}", f"{p['name']} has {missing}", "Open the project to set it.",
+                owner_of_workspace, "project", project_id=p["id"], can_hide=is_admin(reader))
+    for p in sorted(projects, key=lambda p: p["days"] if p["days"] is not None else 10**6):  # 9: due soon (D187)
+        if p["days"] is not None and 0 <= p["days"] <= DUE_SOON_DAYS and not p["finished"]:
+            open_tasks = plural(p["total"] - p["done"], "task")
+            row(due, f"due:{p['id']}", f"{p['name']} is due in {plural(p['days'], 'day')}",
+                f"{plural(p['days'], 'day')} left, {open_tasks} open.", p["lead"] and p["lead"]["id"], "project", project_id=p["id"])
+    return {"period": period, "problems": problems, "improvements": improvements, "due": due}
+
+
+def hide(db, reader, body):
+    """"Needs none" keeps a row away for good, "Hide until next quarter" for 1 period. A problem cannot be hidden."""
+    key = str(body.get("key") or "")
+    if reader.role not in ("owner", "admin") or key.partition(":")[0] not in ("serves", "empty", "quiet", "nokr", "target", "setup"):
+        raise Refused(403, "This row cannot be hidden")
+    until = None if body.get("forever") else str(body.get("period"))
+    db.execute("INSERT OR REPLACE INTO insight_states VALUES (?, ?, ?)", (reader.workspace_id, key[:100], until))
+    audit(db, reader.workspace_id, reader.user_id, "insight.hide", key[:100])

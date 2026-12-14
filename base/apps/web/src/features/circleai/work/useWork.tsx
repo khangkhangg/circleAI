@@ -12,6 +12,7 @@ import { BlockedIcon } from '../shell/icons'
 import { statusIcon } from '../shell/statusIcon'
 import { focusRing } from '../shell/Sidebar'
 import { useFeatures, useMarkFeature } from './api'
+import { templateFields, type Template } from '../templates/builtin'
 import { createItem, statusOf } from './work'
 
 /** Everything the work list and the task pages read for 1 project. */
@@ -35,15 +36,16 @@ export function useWork(projectId: string) {
   const patch = (task: TaskRecord, body: Omit<TaskUpdateBody, 'expected_version'>) =>
     update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: task.version } })
 
-  async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false) {
+  async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false, template?: Template) {
     const status = statusList.find((item) => item.category === 'unstarted') ?? statusList[0]
     setAddError(undefined)
     try {
-      await createItem({
-        create: () => create.mutateAsync({ title, project_id: projectId, status_id: status!.id, ...extra }),
+      const made = await createItem({
+        create: () => create.mutateAsync({ title, project_id: projectId, status_id: status!.id, ...(template ? templateFields(template, new Date().toLocaleDateString('en-CA')) : {}), ...extra }),
         mark: (taskId) => mark.mutateAsync({ taskId, on: true }),
         remove: (record) => remove.mutateAsync({ taskId: record.id, version: record.version }),
       }, feature)
+      for (const child of template?.tasks ?? []) await create.mutateAsync({ title: child, project_id: projectId, status_id: status!.id, parent_task_id: made.id })
     } catch (error) {
       const why = (error as Error).message || 'The server gave no reason.'
       const message = `"${title}" was not added. ${why} Check the list before you try again.`

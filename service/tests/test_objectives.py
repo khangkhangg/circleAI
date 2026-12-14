@@ -1,0 +1,88 @@
+import unittest
+from datetime import date
+
+from circleai import objectives
+from circleai.db import connect
+from circleai.notes import Refused
+from circleai.readers import Reader
+
+HANA, DANIEL = Reader("hana", "w1", "owner"), Reader("daniel", "w1", "member")
+GUEST = Reader("lukas", "w1", "guest")
+DEC3 = date(2026, 12, 3)  # 64 of 92 days of Q4
+
+
+def task(n, status="open", **more):
+    return {"id": f"t{n}", "status_id": status, "milestone_id": "m3", "updated_at": "2026-12-01", **more}
+
+
+def orbit(path, method="GET", body=None):
+    path = path.split("?")[0] if "tasks?" not in path else "tasks"
+    pages = {
+        "/b/projects": [{"id": "p1", "name": "Meridian patient portal"}],
+        "/b/members": [{"user_id": "hana", "display_name": "Hana Kimura", "role": "owner"},
+                       {"user_id": "daniel", "display_name": "Daniel Reyes", "role": "member"}],
+        "/b/projects/p1/statuses": [{"id": "open", "category": "unstarted"}, {"id": "done", "category": "completed"}],
+        "/b/projects/p1/milestones": [{"id": "m3", "name": "M3 Booking flow", "target_at": "2026-12-18"}],
+        "tasks": [task(1, "done"), task(2, "done"), task(3, due_at="2026-12-01"), task(4, blocked=True),
+                  task(5, "done", parent_task_id="t1")],
+    }
+    return {"items": pages[path], "next_cursor": None}
+
+
+class Objectives(unittest.TestCase):
+    def setUp(self):
+        self.db = connect(":memory:")
+
+    def base(self, reader=HANA):
+        return objectives.Base(self.db, reader, orbit, "/b")
+
+    def make(self, objective="Grow client income", visible="everyone", **kr):
+        made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": objective, "visible": visible})["id"]
+        kr = {"name": "Invoiced in Q4", "unit": "money", "target": 180000, **kr}
+        return made, objectives.add_key_result(self.base(), made, kr)["id"]
+
+    def view(self, reader=HANA, today=DEC3):
+        return objectives.view(self.base(reader), "2026-Q4", today)
+
+    def test_a_typed_value_under_the_expected_one_is_at_risk_and_can_be_undone(self):
+        _, kr = self.make()
+        self.assertEqual(self.view()["objectives"][0]["key_results"][0]["state"], "no_value")
+        made = objectives.check_in(self.db, HANA, kr, {"value": 122400}, "Hana Kimura")["id"]
+        found = self.view()["objectives"][0]["key_results"][0]
+        self.assertEqual((found["state"], found["percent"]), ("at_risk", 68))
+        self.assertEqual(found["reason"], "$122,400 of $180,000. $125,217 was expected by today.")
+        self.assertEqual(self.view(today=date(2026, 10, 13))["objectives"][0]["key_results"][0]["state"], "on_track")
+        with self.assertRaises(Refused):
+            objectives.check_in(self.db, DANIEL, kr, {"value": 1}, "Daniel Reyes")
+        objectives.undo_check_in(self.db, HANA, made)
+        self.assertEqual(self.view()["objectives"][0]["key_results"][0]["actual"], None)
+
+    def test_a_hidden_objective_and_a_money_result_reach_owners_and_admins_only(self):
+        self.make(visible="admins", unit="number")
+        _, money = self.make("Deliver on the promised dates")
+        self.assertEqual(len(self.view()["objectives"]), 2)
+        [seen] = self.view(DANIEL)["objectives"]
+        self.assertEqual((seen["name"], seen["key_results"]), ("Deliver on the promised dates", []))
+        with self.assertRaises(Refused):
+            objectives.check_in(self.db, DANIEL, money, {"value": 1}, "Daniel Reyes")
+        with self.assertRaises(Refused):
+            self.view(GUEST)
+        with self.assertRaises(Refused):
+            objectives.add(self.db, DANIEL, {"period": "2026-Q4", "name": "x"})
+
+    def test_a_counted_result_leaves_out_sub_tasks_and_takes_its_source_state(self):
+        self.make("Deliver", name="M3 tasks done", unit="number", how="milestone", project_id="p1", milestone_id="m3", target=None)
+        found = self.view()["objectives"][0]["key_results"][0]
+        self.assertEqual((found["actual"], found["target"], found["state"]), (2, 4, "at_risk"))
+        self.assertEqual(found["reason"], "1 task overdue and 1 blocked in M3 Booking flow")
+
+    def test_closing_keeps_achieved_and_missed_and_reopens_for_14_days(self):
+        _, kr = self.make()
+        objectives.check_in(self.db, HANA, kr, {"value": 176400}, "Hana Kimura")
+        with self.assertRaises(Refused):
+            objectives.close(self.base(), "2026-Q4", {}, "Hana Kimura", DEC3)
+        objectives.close(self.base(), "2026-Q4", {}, "Hana Kimura", date(2027, 1, 4))
+        found = self.view(today=date(2027, 1, 4))
+        self.assertEqual((found["objectives"][0]["key_results"][0]["state"], found["can_edit"]), ("missed", False))
+        with self.assertRaises(Refused):
+            objectives.reopen(self.db, HANA, "2026-Q4", date(2027, 3, 1))

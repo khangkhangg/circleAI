@@ -166,7 +166,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
               <Section title="Breakdown" meta={`${feature.total - feature.done} open`}>
                 <div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) !== 'done').map(openRow)}</div>
                 {feature.done ? <details><summary className="min-h-row cursor-pointer py-2">{feature.done} done</summary><div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) === 'done').map(openRow)}</div></details> : null}
-                {guest ? null : <div><AddRow label="New task" onAdd={(title) => void work.add(title, { parent_task_id: task.id })} /></div>}
+                {guest ? null : <div><AddRow label="New task" onAdd={(title, template) => void work.add(title, { parent_task_id: task.id }, false, template)} /></div>}
               </Section>
               <Section title="Product requirements (PRD)">{description || guest ? <p className="whitespace-pre-wrap text-lg">{description || 'No PRD yet.'}</p> : <Textarea aria-label="Product requirements" placeholder="No PRD yet." onBlur={(event) => { const text = event.target.value.trim(); if (text) set({ description: text }) }} />}</Section>
             </>

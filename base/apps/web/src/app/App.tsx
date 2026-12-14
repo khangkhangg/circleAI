@@ -22,6 +22,10 @@ import { TaskRoute } from '@/features/circleai/work/TaskRoute'
 import { ActivityPage } from '@/features/circleai/activity/ActivityPage'
 import { NewProjectPage } from '@/features/circleai/templates/NewProjectPage'
 import { WorkPage } from '@/features/circleai/work/WorkPage'
+import { ObjectivesPage } from '@/features/circleai/planning/ObjectivesPage'
+import { ProjectsPage } from '@/features/circleai/planning/ProjectsPage'
+import { InsightsPage } from '@/features/circleai/planning/InsightsPage'
+import { TemplatesPage } from '@/features/circleai/templates/TemplatesPage'
 import { NotFoundPage } from '@/features/not-found/NotFoundPage'
 import { TaskTrashPage } from '@/features/tasks/pages/TaskTrashPage'
 import { TrashedProjectPage, TrashedTaskPage } from '@/features/tasks/pages/TaskTrashPreviewPage'
@@ -149,6 +153,9 @@ export default function App() {
                 <Route path="inbox" element={<CircleInboxPage />} />
                 <Route path="inbox/:proposalId" element={<ProposalPage />} />
                 <Route path="projects/new" element={<NewProjectPage />} />
+                <Route path="objectives" element={<ObjectivesPage />} />
+                <Route path="projects" element={<ProjectsPage />} />
+                <Route path="insights" element={<InsightsPage />} />
                 <Route path="projects/:projectId/work" element={<WorkPage />} />
                 <Route path="work/:projectId/:taskId" element={<ItemPage />} />
                 <Route path="notes" element={<NotesPage />} />
@@ -230,6 +237,7 @@ export default function App() {
                   </Route>
                 </Route>
                 <Route path="settings" element={<SettingsLayout />}>
+                  <Route path="templates" element={<TemplatesPage />} />
                   <Route index element={<GeneralPage />} />
                   <Route path="general" element={<GeneralPage />} />
                   <Route path="privacy" element={<PrivacyPage />} />

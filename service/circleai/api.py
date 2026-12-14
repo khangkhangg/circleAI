@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import activity, home, inbox, notes, privacy, projects
+from . import activity, home, inbox, notes, objectives, portfolio, privacy, projects
 from .db import connect
 from .extract import sample_extractor
 from .models import FakeTranscriber
@@ -36,6 +36,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         self.handle_route("PUT")
+
+    def do_PATCH(self):
+        self.handle_route("PATCH")
 
     def do_DELETE(self):
         self.handle_route("DELETE")
@@ -111,6 +114,8 @@ class Handler(BaseHTTPRequestHandler):
             return "export.zip", data
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/activity", path)):
             return activity.feed(self.db(), reader, match[1], self.project_open)
+        if re.match(r"(objectives|key-results|check-ins|periods|portfolio|insights)(/|$)|projects/[\w-]+/(rank-move|value|serves)$", path):
+            return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)/move|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
         if path == "inbox" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
@@ -132,6 +137,55 @@ class Handler(BaseHTTPRequestHandler):
             home.set_date(db, reader, base, project_id, milestone_id, self.json_body(), self.orbit, name)
         else:
             raise Refused(404, "Not found")
+        return {"ok": True}
+
+    def planning_route(self, method, path, reader, user):
+        if reader.role == "guest":
+            raise Refused(403, "You cannot see this page.")
+        db, name = self.db(), user.get("name") or user.get("display_name") or "Someone"
+        base = functools.partial(objectives.Base, db, reader, self.orbit, self.base)
+        # a JSON body on every POST and PATCH, which a form on another site cannot send
+        body = self.json_body() if method in ("POST", "PATCH") else {}
+        parts = path.split("/")
+        match (method, parts):
+            case ("GET", ["objectives"]):
+                return objectives.view(base(), self.query.get("period"))
+            case ("POST", ["objectives"]):
+                return objectives.add(db, reader, body)
+            case ("PATCH", ["objectives", found]):
+                objectives.change(base(), found, body)
+            case ("DELETE", ["objectives", found]):
+                objectives.remove(db, reader, found)
+            case ("POST", ["objectives", found, "key-results"]):
+                return objectives.add_key_result(base(), found, body)
+            case ("POST", ["objectives", found, "preset"]):
+                objectives.preset(base(), found, body.get("preset"))
+            case ("PATCH", ["key-results", found]):
+                objectives.change_key_result(base(), found, body)
+            case ("DELETE", ["key-results", found]):
+                objectives.remove_key_result(db, reader, found)
+            case ("POST", ["key-results", found, "check-ins"]):
+                return objectives.check_in(db, reader, found, body, name)
+            case ("DELETE", ["check-ins", found]):
+                objectives.undo_check_in(db, reader, found)
+            case ("POST", ["periods", period, "close"]):
+                objectives.close(base(), period, body, name)
+            case ("POST", ["periods", period, "reopen"]):
+                objectives.reopen(db, reader, period)
+            case ("GET", ["portfolio"]):
+                return portfolio.portfolio(base(), self.query.get("period"))
+            case ("GET", ["insights"]):
+                return portfolio.insights(base(), self.query.get("period"))
+            case ("POST", ["insights", "hide"]):
+                portfolio.hide(db, reader, body)
+            case ("POST", ["projects", found, "rank-move"]):
+                portfolio.rank_move(base(), found, body.get("direction"))
+            case ("PATCH", ["projects", found, "value"]):
+                portfolio.set_value(base(), found, body, name)
+            case ("PATCH", ["projects", found, "serves"]):
+                portfolio.set_serves(base(), found, body)
+            case _:
+                raise Refused(404, "Not found")
         return {"ok": True}
 
     def inbox_route(self, method, path, reader, user):

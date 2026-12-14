@@ -18,6 +18,8 @@ Run these from this folder:
 | `circleai/models.py` | Transcriber and language model interfaces, with fakes |
 | `circleai/extract.py` | Turns a model reply into proposals and rejected items |
 | `circleai/inbox.py` | Proposals after speaker names: who may decide, writing to Orbit, undo and restore |
+| `circleai/objectives.py` | Objectives, key results, check-ins, and closing a period |
+| `circleai/portfolio.py` | The Projects page rows and the 9 Insights rules |
 | `score_s2.py` | Scorer for test S2 |
 | `sample/` | An invented meeting, labels and model output |
 

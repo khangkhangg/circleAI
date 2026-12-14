@@ -9,19 +9,19 @@ import { rowState } from './lists'
 export interface ProjectData { rank: number; name: string; serves: string; more?: number; done: number; total: number; badge: BadgeKind; due: string; lead: string; value: string; roi?: string; reason?: string }
 
 /** C70: line 2 gives the reason. */
-export function ProjectRow({ project, onOpen, onRank, selected, className }: { project: ProjectData; onOpen?: () => void; onRank?: () => void; selected?: boolean; className?: string }) {
+export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selected, className }: { project: ProjectData; onOpen?: () => void; onRank?: () => void; rankMenu?: ReactNode; compact?: boolean; selected?: boolean; className?: string }) {
   return (
     <div role="row" onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
       <div className="flex items-center gap-4">
-        {onRank ? <Button variant="outline" className="w-8 min-w-0" aria-label={`Rank ${project.rank}`} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground">{project.rank}</span>}
+        {rankMenu ?? (onRank ? <Button variant="outline" className="w-8 min-w-0" aria-label={`Rank ${project.rank}`} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground">{project.rank}</span>)}
         <button type="button" className={cn('w-44 truncate rounded-sm text-left font-medium', focusRing)}>{project.name}</button>
-        <span className="min-w-0 flex-1 truncate">{project.serves}{project.more ? <span className="text-muted-foreground"> and {project.more} more</span> : null}</span>
+        <span className={cn('min-w-0 flex-1 truncate', compact && 'invisible')}>{project.serves}{project.more ? <span className="text-muted-foreground"> and {project.more} more</span> : null}</span>
         <ProgressBar done={project.done} total={project.total} className="w-12" />
         <span className="w-24"><StatusBadge kind={project.badge} /></span>
         <span className="w-24 tabular-nums">{project.due}</span>
-        <Avatar name={project.lead} />
-        <span className="w-20 text-right tabular-nums max-lg:hidden">{project.value}</span>
-        <span className="w-10 tabular-nums max-lg:hidden">{project.roi}</span>
+        {compact ? null : project.lead ? <Avatar name={project.lead} /> : <span className="size-6" />}
+        <span className={cn('w-20 text-right tabular-nums max-lg:hidden', compact && 'hidden')}>{project.value}</span>
+        <span className={cn('w-10 tabular-nums max-lg:hidden', compact && 'hidden')}>{project.roi}</span>
       </div>
       {project.reason ? <p className="pl-12 text-sm text-muted-foreground">{project.reason}</p> : null}
     </div>
@@ -41,18 +41,18 @@ export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
 }
 
 /** C71: the Actual cell of a typed result turns into a number field. */
-export function KeyResultRow({ name, actual, target, percent, pace, badge, source, owner, note, editing, onEdit, className }: { name: string; actual: string; target?: string; percent?: number; pace: number; badge?: BadgeKind; source?: ReactNode; owner: string; note?: string; editing?: boolean; onEdit?: () => void; className?: string }) {
+export function KeyResultRow({ name, actual, target, percent, pace, badge, badgeText, source, owner, note, editing, onEdit, onSave, onCancel, onOpen, selected, className }: { name: string; actual: string; target?: string; percent?: number; pace: number; badge?: BadgeKind; badgeText?: string; source?: ReactNode; owner: string; note?: string; editing?: boolean; onEdit?: () => void; onSave?: (value: string) => void; onCancel?: () => void; onOpen?: () => void; selected?: boolean; className?: string }) {
   return (
-    <div className={cn(rowState(), 'grid-cols-1 gap-1 px-2 py-2', className)}>
-      <div className="flex items-center gap-4">
-        <span className="w-48 truncate pl-6">{name}</span>
-        <span className="flex w-52 items-center gap-1 tabular-nums">
-          {editing ? <Input aria-label={`Actual value of ${name}`} defaultValue={actual} className="w-24" /> : onEdit ? <Button variant="outline" onClick={onEdit}>{actual}</Button> : <span>{actual}</span>}
+    <div onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
+      <div className="flex flex-wrap items-center gap-4">
+        {onOpen ? <button type="button" className={cn('w-48 truncate rounded-sm pl-6 text-left', focusRing)}>{name}</button> : <span className="w-48 truncate pl-6">{name}</span>}
+        <span onClick={(event) => event.stopPropagation()} className="flex w-52 items-center gap-1 tabular-nums">
+          {editing ? <Input aria-label={`Actual value of ${name}`} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24" /> : onEdit ? <Button variant="outline" onClick={onEdit}>{actual}</Button> : <span>{actual}</span>}
           {target ? <span>of {target}</span> : null}
         </span>
         <PaceBar percent={percent ?? 0} pace={pace} />
-        <span className="w-28">{badge ? <StatusBadge kind={badge}>{percent === undefined ? 'No value yet' : undefined}</StatusBadge> : null}</span>
-        <span className="min-w-0 flex-1 text-sm text-muted-foreground">{source}</span>
+        <span className="w-28">{badge ? <StatusBadge kind={badge}>{badgeText ?? (percent === undefined ? 'No value yet' : undefined)}</StatusBadge> : null}</span>
+        <span className="min-w-32 flex-1 text-sm text-muted-foreground">{source}</span>
         <Avatar name={owner} />
       </div>
       {note ? <p className="pl-6 text-sm text-muted-foreground">{note}</p> : null}
@@ -61,13 +61,13 @@ export function KeyResultRow({ name, actual, target, percent, pace, badge, sourc
 }
 
 /** C73: a linked sentence, the owner and 1 button. Line 2 gives the numbers. */
-export function InsightRow({ icon, title, detail, owner, action, onAction, waitingFor, selected, className, children }: { icon: ReactNode; title: string; detail: string; owner: string; action?: string; onAction?: () => void; waitingFor?: string; selected?: boolean; className?: string; children?: ReactNode }) {
+export function InsightRow({ icon, title, detail, owner, action, onAction, control, onOpen, waitingFor, selected, className, children }: { icon: ReactNode; title: string; detail: string; owner: string; action?: string; onAction?: () => void; control?: ReactNode; onOpen?: () => void; waitingFor?: string; selected?: boolean; className?: string; children?: ReactNode }) {
   return (
     <div className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
       <div className="flex items-center gap-3">
-        {icon}<button type="button" className={cn('min-w-0 flex-1 truncate rounded-sm text-left font-medium', focusRing)}>{title}</button>
-        <Avatar name={owner} />
-        {waitingFor ? <span className="text-sm text-muted-foreground">Waiting for {waitingFor}</span> : <Button variant="outline" onClick={onAction}>{action}</Button>}
+        {icon}<button type="button" onClick={onOpen} className={cn('min-w-0 flex-1 truncate rounded-sm text-left font-medium', focusRing)}>{title}</button>
+        {owner ? <Avatar name={owner} /> : null}
+        {control ?? (waitingFor ? <span className="text-sm text-muted-foreground">Waiting for {waitingFor}</span> : <Button variant="outline" onClick={onAction}>{action}</Button>)}
       </div>
       <p className="pl-7 text-sm text-muted-foreground">{detail}</p>
       {children ? <div className="pl-7">{children}</div> : null}

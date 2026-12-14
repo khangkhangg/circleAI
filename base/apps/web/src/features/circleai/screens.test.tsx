@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { FromMeetings } from './inbox/FromMeetings'
 import { InboxPage } from './inbox/InboxPage'
 import { NotePage } from './notes/NotePage'
 import { ItemPage } from './work/ItemPage'
@@ -88,4 +89,13 @@ test('1 waiting item waits', async () => {
   answer([[/notes\/n1$/, { id: 'n1', title: 'Sync', type: 'meeting', state: 'done', created_at: '2026-12-14T09:00:00Z', lines: [], voices: {}, suggested: [], items: [{ ...item, state: 'proposed' }] }]])
   renderWithWorkspace(<Routes><Route path="/notes/:noteId" element={<NotePage />} /></Routes>, { path: '/notes/n1' })
   expect(await screen.findByText('1 task or change: 0 applied, 1 waits for a decision')).toBeTruthy()
+})
+
+test('My tasks shows why Undo ended instead of the button', async () => {
+  const done = { ...item, state: 'applied', mine: true, task_id: 't', decided_at: new Date().toISOString() }
+  const inbox = (more: object) => ({ waiting: [], applied: [{ ...done, ...more }], declined: [], unnamed: [] })
+  answer([[/inbox\?tab=applied$/, inbox({ can_undo: false, undo_ended: 'Undo ended when a person changed the task.' })], [/inbox$/, inbox({ can_undo: true })]])
+  renderWithWorkspace(<FromMeetings />, { path: '/' })
+  expect(await screen.findByText('Undo ended when a person changed the task.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
 })

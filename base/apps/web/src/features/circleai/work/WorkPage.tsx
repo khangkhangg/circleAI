@@ -11,6 +11,8 @@ import { GroupHeader, TableHeader, TaskRow } from '../components/lists'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { PlusIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
+import { Choose } from '../planning/common'
+import { FEATURE_TEMPLATES, TASK_TEMPLATES, type Template } from '../templates/builtin'
 import { ItemPage } from './ItemPage'
 import { BoardView } from './BoardView'
 import { TimelineView } from './TimelineView'
@@ -24,12 +26,15 @@ type Field = keyof typeof FIELDS
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-export function AddRow({ label, onAdd, start = false }: { label: string; onAdd: (title: string) => void; start?: boolean }) {
+export function AddRow({ label, onAdd, start = false }: { label: string; onAdd: (title: string, template?: Template) => void; start?: boolean }) {
   const [open, setOpen] = useState(start)
+  const [template, setTemplate] = useState('')
+  const choices = label === 'New feature' ? FEATURE_TEMPLATES : TASK_TEMPLATES
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{label}</Button>
   return (
-    <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim()); setOpen(false) }}>
+    <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); setOpen(false) }}>
       <Input name="title" aria-label={label} placeholder={label} autoFocus onKeyDown={(event) => event.key === 'Escape' && setOpen(false)} />
+      <Choose label="Template" value={template} onChange={setTemplate} options={[['', 'Template'], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />
       <Button type="submit" variant="outline">Add</Button>
     </form>
   )
@@ -99,11 +104,11 @@ export function WorkPage() {
           }}
           onMove={guest ? undefined : (task, id) => void work.patch(task, { status_id: id })}
           onAdd={guest ? undefined : (id) => setAdding(`status ${id}`)}
-          adding={(id) => adding === `status ${id}` ? <AddRow start label="New task" onAdd={(title) => { setAdding(undefined); void work.add(title, { status_id: id }) }} /> : null} />
+          adding={(id) => adding === `status ${id}` ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { status_id: id }, false, template) }} /> : null} />
       )
     }
     if (view === 'timeline') return <TimelineView groups={groups} today={today} info={conditions} onOpen={show} />
-    if (!work.all.length) return <AddRow start label="New task" onAdd={(title) => void work.add(title, {})} />
+    if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
     return (
       <div role="table" aria-label="Work">
         <TableHeader className={WORK_GRID} columns={['', 'Name', 'Owner', 'Due', 'Progress']} />
@@ -130,13 +135,13 @@ export function WorkPage() {
                           onAdd={guest ? undefined : () => { setAdding(feature.task.id); if (!isOpen) toggle(feature.task.id) }}
                           feature={{ name: feature.task.title, owner: shows('Owner') ? work.nameOf(feature.task) : undefined, done: feature.done, total: feature.total, badge: feature.badge === 'not-started' || feature.badge === 'started' ? undefined : feature.badge, reason: feature.reason }} />
                         {isOpen ? feature.children.filter(listed).map((task) => row(task, true)) : null}
-                        {adding === feature.task.id ? <AddRow start label="New task" onAdd={(title) => { setAdding(undefined); void work.add(title, { parent_task_id: feature.task.id }) }} /> : null}
+                        {adding === feature.task.id ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { parent_task_id: feature.task.id }, false, template) }} /> : null}
                       </div>
                     )
                   })}
                   {alone.map((task) => row(task, false))}
-                  {adding === id ? <AddRow start label="New task" onAdd={(title) => { setAdding(undefined); void work.add(title, { milestone_id: group.milestone?.id }) }} /> : null}
-                  {guest ? null : <div><AddRow label="New feature" onAdd={(title) => void work.add(title, { milestone_id: group.milestone?.id }, true)} /></div>}
+                  {adding === id ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { milestone_id: group.milestone?.id }, false, template) }} /> : null}
+                  {guest ? null : <div><AddRow label="New feature" onAdd={(title, template) => void work.add(title, { milestone_id: group.milestone?.id }, true, template)} /></div>}
                 </>
               ) : null}
             </div>

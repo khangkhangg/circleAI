@@ -1,0 +1,64 @@
+import unittest
+from datetime import date
+
+from circleai import objectives, portfolio
+from circleai.db import connect
+from circleai.notes import Refused
+from circleai.readers import Reader
+
+HANA, DANIEL = Reader("hana", "w1", "owner"), Reader("daniel", "w1", "member")
+DEC3 = date(2026, 12, 3)
+PROJECTS = [{"id": "p1", "name": "Meridian", "created_at": "2026-10-01"}, {"id": "p2", "name": "Lumen", "created_at": "2026-10-02"}]
+
+
+def orbit(path, method="GET", body=None):
+    if "/tasks?" in path:
+        blocked = "project_id=p1" in path
+        items = [{"id": "t1", "status_id": "open", "milestone_id": "m", "blocked": blocked, "updated_at": "2026-12-01"}]
+    elif path.endswith("/statuses"):
+        items = [{"id": "open", "category": "unstarted"}]
+    elif path.endswith("/milestones"):
+        items = [{"id": "m", "name": "M1", "target_at": "2027-02-12" if "/p1/" in path else "2026-12-11"}]
+    elif "/members" in path:
+        items = [{"user_id": "hana", "display_name": "Hana", "role": "owner"}, {"user_id": "daniel", "display_name": "Daniel", "role": "member"}]
+    else:
+        items = PROJECTS
+    return {"items": items, "next_cursor": None}
+
+
+class Portfolio(unittest.TestCase):
+    def setUp(self):
+        self.db = connect(":memory:")
+
+    def base(self, reader=HANA):
+        return objectives.Base(self.db, reader, orbit, "/b")
+
+    def rows(self, reader=HANA):
+        return portfolio.portfolio(self.base(reader), "2026-Q4", DEC3)["projects"]
+
+    def test_rank_moves_1_place_and_money_reaches_admins_and_the_lead(self):
+        self.assertEqual([r["name"] for r in self.rows()], ["Meridian", "Lumen"])
+        portfolio.rank_move(self.base(), "p2", "up")
+        self.assertEqual([(r["name"], r["rank"]) for r in self.rows()], [("Lumen", 1), ("Meridian", 2)])
+        portfolio.set_value(self.base(), "p1", {"value": 240000, "cost": 150000}, "Hana")
+        self.assertEqual(self.rows()[1]["roi"], 60)
+        self.assertEqual((self.rows(DANIEL)[1]["value"], self.rows(DANIEL)[1]["roi"]), (None, None))
+        with self.assertRaises(Refused):
+            portfolio.set_value(self.base(DANIEL), "p1", {"value": 1}, "Daniel")
+        portfolio.set_value(self.base(), "p1", {"lead_id": "daniel"}, "Hana")
+        self.assertEqual(self.rows(DANIEL)[1]["value"], 240000)
+
+    def test_insights_name_the_problem_and_hide_what_the_reader_may_not_see(self):
+        made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Income", "visible": "admins"})["id"]
+        kr = objectives.add_key_result(self.base(), made, {"name": "Invoiced", "unit": "money", "target": 100})["id"]
+        objectives.check_in(self.db, HANA, kr, {"value": 1}, "Hana")
+        found = portfolio.insights(self.base(), "2026-Q4", DEC3)
+        self.assertEqual([r["title"] for r in found["problems"]], ["Meridian is at risk", "Invoiced is behind"])
+        self.assertEqual([r["title"] for r in found["due"]], ["Lumen is due in 8 days"])
+        seen = portfolio.insights(self.base(DANIEL), "2026-Q4", DEC3)
+        self.assertEqual([r["title"] for r in seen["problems"]], ["Meridian is at risk"])
+        self.assertNotIn("Income", str(seen))
+        portfolio.hide(self.db, HANA, {"key": "setup:p1", "forever": True})
+        self.assertNotIn("setup:p1", str(portfolio.insights(self.base(), "2026-Q4", DEC3)))
+        with self.assertRaises(Refused):
+            portfolio.hide(self.db, HANA, {"key": "risk:p1"})

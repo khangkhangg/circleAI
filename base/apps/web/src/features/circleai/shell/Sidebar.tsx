@@ -99,7 +99,7 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
       ))}
 
       <div className="min-h-0 overflow-y-auto">
-        <div className="px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground">{guest ? 'Project' : 'Projects'}</div>
+        <div className="px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground">{guest ? 'Project' : <Link to="/projects" className={cn('rounded-sm hover:text-foreground', focusRing)}>Projects</Link>}</div>
         {projects.map((project) => {
           const active = project.id === activeProject
           const open = isOpen(project.id, active)
