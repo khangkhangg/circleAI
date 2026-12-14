@@ -1,46 +1,32 @@
 # Gap list from the live app on the Pi
 
-Checked on 14 Dec 2026 in Neo at `http://localhost:5275`, signed in as Maya Okafor (workspace owner, project lead). Commit on the Pi: 339d13e (batch 1). Dates were checked with a new upload made at 06:47 local. No second account and no guest account.
+Checked on 14 Dec 2026 in Neo at `http://localhost:5275`, signed in as Maya Okafor (workspace owner, project lead). Commit on the Pi: baab5dd (batch 2). Dates were checked with a new upload made at 08:20 local. No second account and no guest account. Neo blocks the microphone.
 
-A tick means the thing was done and seen working on the Pi. It does not mean every pixel matches the board. U07 to U18 were not rechecked after batch 1.
+A tick means the thing was done and seen working on the Pi. It does not mean every pixel matches the board. U10, U11 and U13 to U18 were not rechecked after batch 1.
 
-## Batch 1: what the builder left out
+## What the builder left out
 
-- Tasks already dated 1 day early keep that date. Older recordings count dates from their UTC day.
 - U02: old links wait for the owner.
-- Left out in U03: "All work" menu, "Select", the Grouping, Sub-grouping, Ordering and Show settings, Filter by Due, Feature, Source and Priority, saved views, PRD requirements, "From meetings". The panel keeps the page's field order.
-- Left out in U04 and U05: "Ask Maya" on the no-access note, the 30-day audio deletion line (deletion is not built), "Edit" on draft rows, the meeting end time.
-- Left out in U06: "Tell <name>", "Update that task". Comments on a proposal stay in the service and are not copied to the task.
-
-## Builder notes: bug round and batch 2 (not checked on the Pi)
-
-Bugs 1 to 9 have fixes. Bug 1: batch 1 never sent the meeting day from the browser. It does now, with one test from the upload form to the note screen. Bug 5: the cause is not confirmed. The database now uses WAL and the note load is tried once more.
-
-Also changed since the gaps below were written: U04 audio player on the note; U06 panel under the header, Accept and Decline on phone rows, proposal comments of a meeting are copied to the task, a new task starts as "Todo"; U03 AI badge on tasks a proposal created.
-
-Built, and what it leaves out:
-
-- U07: left out guests by name in "Who is in this meeting?", the people of a series filled in, the 1:1 and busy boards as drawn, real tests on Edge and iPad Safari. Pieces that wait for the network are kept in memory only.
-- U08: left out Share, the More menu, scope Rename, comments on a scope line or milestone, "Objectives and value" (waits for L4), "Accept all" for scope from a meeting, decisions under "Since the last meeting" (U10). An owner or admin stands in for the project lead.
-- U09: left out task links and Roadmap (owner), the milestone diamond and drag on the timeline (the due date field in the panel changes a date), the "Today" button, board grouping by anything but status.
-- U12: left out audio deletion and its timer (no clip cutter exists, so proof clips would be lost; K19), the remote model addresses (no model exists), the server check command, the guest view. The export is built while the request waits.
-- U03 still left out: the list at the top of this file, plus "At risk" line on the feature page, linked tasks, file upload, "Propose tasks". U05 "Edit" on draft rows. U04 meeting end time.
+- U03: "All work" menu, "Select", grouping and ordering settings, Filter by Due, Feature, Source and Priority, saved views, PRD requirements, "From meetings", "At risk" on the feature page, linked tasks, file upload, "Propose tasks". The panel keeps the page's field order.
+- U04 and U05: "Ask Maya" on the no-access note, the 30-day audio deletion line, "Edit" on draft rows, the meeting end time.
+- U06: "Tell <name>", "Update that task".
+- U07: guests by name, people of a series filled in, the 1:1 and busy boards, tests on Edge and iPad Safari. Unsent pieces are kept in memory only.
+- U08: Share, the More menu, scope Rename, comments on a scope line or milestone, "Objectives and value", "Accept all", decisions under "Since the last meeting".
+- U09: task links and Roadmap (owner), milestone diamond and drag on the timeline, "Today" button, board grouping other than status.
+- U12: audio deletion and its timer (K19), remote model addresses, server check command, guest view.
 
 ## Fix first (bugs seen)
 
-1. Spoken dates still resolve one day early. A new recording made 14 Dec at 06:47 (UTC: 13 Dec) shows "tomorrow: Mon 14 Dec" and "in two days: Tue 15 Dec". "by Friday" and "December 30" are right.
-2. The side panel on Work is cut off on the right: 52 px at 1440, more at 1024. With it open, task names shrink to nothing and "Blocked" overlaps the owner and date.
-3. Accept once returned 401. The app showed "Sign in first" and "CircleAI is unavailable", then opened My tasks. Nothing was accepted. A second try worked. `/api/v1/auth/me` took 22 to 27 seconds then.
-4. "Confirm names" took 110 seconds.
-5. The first load of a new note returned 500 after 34 seconds. "The note could not load" showed, and "Try again" worked.
-6. Undo stays on an open task page after you change the task. It goes only after you leave and reopen the page.
-7. At 1024 and 768 on Work, the "+" button covers the count "11 of 11", and the list scrolls sideways.
-8. At 1024 and 390, the Inbox group header wraps into a narrow column. At 390 the sample warning text spills out of its box.
-9. Small: "1 wait for a decision" should read "1 waits". Draft quote chips read "Speaker, 00:00" with no number. A feature page offers a "Feature" field.
+1. An upload failed at piece 5 of 6 with a 500 after 49 seconds. The page said "CircleAI could not finish that". "Try again" finished it.
+2. Requests still return 401 now and then while signed in (`/inbox` and `/recordings`, after 17 to 32 seconds). Accept worked this time.
+3. Accepting Thu's task says "Accepted. Thu has the task.", but the task shows "No owner". The owner list offers only Maya Okafor.
+4. "Confirm names" took 99 seconds. A proposal comment took 97 seconds and showed only "Sending...".
+5. Home says "4 blocked" in the risk line and "3 blocked" under Slipping.
+6. Small: Context is a blank tab. Board cards show no "Blocked" mark. The timeline has a small empty box above the first feature row.
 
-Slow, with nothing on screen to show work: a proposal comment took 43 seconds. A new feature took over 30 seconds to appear. Accept now takes about 10 seconds and Undo 3.
+Fixed and seen: spoken dates ("tomorrow: Tue 15 Dec", "in two days: Wed 16 Dec"), the Work side panel at 1024 and 1440, Undo going away on an open task page, the count and "+" on Work at 1024, the Inbox group header and sample warning at 1024 and 390, speaker numbers on draft chips, no "Feature" field on a feature page.
 
-Fixed and seen: task page Due and Start, "New feature" (made once, no error), proposals for older recordings, feature row children, the proof sentence on an accepted task, no Status or Due on a feature, upload progress, the space in the declined row, and full names on Work at 1024 with no panel open.
+Not seen again: the 500 on a new note's first load. "1 waits" is right in the code, but no note with exactly 1 waiting was on screen.
 
 ## U01 Skeleton, sign-in, reader rules
 
@@ -72,15 +58,15 @@ Fixed and seen: task page Due and Start, "New feature" (made once, no error), pr
 
 ## U03 Work and task pages
 
-- [ ] Work-list-1440: partial: milestones, features, counts, progress, overdue, Blocked, Filter (Status, Owner, Milestone) and Display work. No "All work" menu, Select, At risk, AI badges or link chips.
-- [ ] Work-list-1024: partial: names are full. The "+" covers the progress count (bug 7).
-- [ ] Work-list-panel-1440: partial: a row opens a side panel with "Open full page". The panel is cut off (bug 2). Fields sit below the comments.
+- [ ] Work-list-1440: partial: milestones, features, counts, overdue, Blocked, Filter and Display work. No "All work" menu, Select, At risk or link chips.
+- [ ] Work-list-1024: partial: list and side panel fit. Same missing parts as 1440.
+- [ ] Work-list-panel-1440: partial: the panel now fits, with "Open full page". Fields sit below the comments.
 - [x] Work-empty-1440: "No work yet" with "New task" on the General project.
 - [ ] Work-empty-ai-off-1440: not checked: AI-off switch not tried.
 - [ ] TaskPage-default-1440: partial: sub-tasks, comments, activity, Status, Owner, Due, Start, Feature, Milestone and "Added by" work. No linked tasks, link to requirement or file upload.
 - [ ] TaskPage-default-1024: partial: two columns and the full title work. Same missing parts as 1440.
 - [ ] TaskPage-links-1440: missing: no links.
-- [ ] Feature-default-1440: partial: title, progress, Breakdown, comments and a PRD text that saves work. No Status or Due now. No At risk line, "Propose tasks", "From meetings" or requirement list.
+- [ ] Feature-default-1440: partial: title, progress, Breakdown, comments and a PRD text that saves work. No At risk line, "Propose tasks", "From meetings" or requirement list.
 - [ ] Feature-default-1024: not checked: only 1440 opened.
 - [x] Feature-new-1440: "New feature" made "Verify test feature 2" with no error and no extra task. It was slow to appear.
 - [ ] Create-task-row-1024: not checked at 1024. The row works at 1440.
@@ -98,10 +84,10 @@ Fixed and seen: task page Due and Start, "New feature" (made once, no error), pr
 
 - [x] Flow-05-upload-recording: choose a file, title, project, consent, upload, transcript (sample text).
 - [ ] Record-processing-1440: partial: progress now climbs to 100%. The board's time estimate and processing row were not seen.
-- [ ] Note-default-1440: partial: title, date, speakers, task table, summary and transcript work. No audio player bar or decisions list seen.
-- [ ] Note-default-1024: partial: opened and the transcript works. Same missing parts as 1440.
+- [ ] Note-default-1440: partial: title, date, speakers, audio player (plays, 3:00), task table, summary and transcript work. No decisions list seen.
+- [ ] Note-default-1024: partial: opened and the transcript works. Player not opened at this width.
 - [ ] Note-transcript-1440: partial: lines, time links and the speaker change menu work. The pressed line highlights, but its sound was not measured.
-- [ ] Note-error-1440: partial: a load error with "Try again" worked once (bug 5). The failed transcript state was not seen.
+- [ ] Note-error-1440: partial: a load error with "Try again" worked on batch 1. The failed transcript state was not seen.
 - [ ] Note-no-access-1440: not checked: one account only.
 
 ## U05 Speaker names
@@ -115,8 +101,8 @@ Fixed and seen: task page Due and Start, "New feature" (made once, no error), pr
 
 Boards:
 
-- [ ] Inbox-default-1440: partial: tabs, rows, panel, proof, "Play 10 seconds" (stops by itself) and "Add a comment" work. The panel starts under the tabs, not the header.
-- [ ] Inbox-default-1024: partial: rail, list, panel, Play and comment field are there. The panel starts under the tabs. The group header wraps (bug 8).
+- [x] Inbox-default-1440: tabs, rows, panel under the header, proof, "Play 10 seconds", comment and buttons work.
+- [x] Inbox-default-1024: rail, list, panel under the header, Play, comment and accept work.
 - [ ] Inbox-applied-1440: partial: rows, badges, quote and footer note work. Play and comment are only on the task page that a row opens.
 - [ ] Inbox-declined-1440: partial: "Declined N", reason, "Undone" and Restore work. No "Tell <name> again" or guest mark.
 - [ ] Inbox-date-change-1440: not checked: the sample makes no milestone date change.
@@ -154,31 +140,32 @@ Flow-07 and rules:
 
 ## U07 Record in browser and phone
 
-- [ ] Record-default-1440: missing: "Record" opens the upload page.
-- [ ] Record-bar-1440: missing.
-- [ ] Record-bar-1024: missing.
-- [ ] Record-error-mic-1440: missing.
-- [ ] Record-tab-silent-1440: missing.
-- [ ] Record-safari-1024: missing.
-- [ ] Record-notice-member-1440: missing.
-- [ ] Record-phone-record-390: missing: bottom bar button only.
-- [ ] Record-phone-recording-390: missing.
-- [ ] Inbox-default-390: partial: list, tabs and bottom bar work. Rows have no Accept or Decline buttons, which the phone shell board shows.
+- [x] Record-default-1440: "Record" opens a panel with title, project, type, people, call switch, consent box, call line and upload link.
+- [ ] Record-bar-1440: not checked: Neo blocks the microphone, so nothing could be recorded.
+- [ ] Record-bar-1024: not checked: microphone blocked.
+- [x] Record-error-mic-1440: the blocked microphone message shows, with "Try again" and "Upload a recording".
+- [ ] Record-tab-silent-1440: not checked: needs a call tab and a microphone.
+- [ ] Record-safari-1024: not checked: no iPad Safari.
+- [ ] Record-notice-member-1440: not checked: needs a running recording and a second account.
+- [x] Record-phone-record-390: project, type, "Record" off until a type is picked, upload link. It opens full screen, without the bottom bar.
+- [ ] Record-phone-recording-390: not checked: microphone blocked.
 
 ## U08 Home and scope
 
-- [ ] Home-default-1440: missing: Home tab is blank.
-- [ ] Home-default-1024, Home-panel-1024, Home-portrait-768: missing.
-- [ ] Home-accepted-1440, Home-no-milestones-1440, Home-ai-off-1440: missing.
-- [ ] Scope-list-1440 and Scope-list-1024: missing: no scope page. Context tab is blank.
-- [ ] Scope-move-note-1440: missing.
+- [ ] Home-default-1440: partial: task count, launch date, risk line, milestones with features, "Needs a decision", Slipping and Scope work. No progress bar, Share or "At risk" on features. The decision sits below the milestones.
+- [x] Home-default-1024 and Home-portrait-768: the page fits and shows the same parts as 1440.
+- [ ] Home-panel-1024: not checked: no panel opened from Home.
+- [ ] Home-accepted-1440, Home-no-milestones-1440, Home-ai-off-1440: not checked: accept from Home not tried, the project has milestones, AI switch not tried.
+- [ ] Scope-list-1440 and Scope-list-1024: partial: scope is a section of Home with "In scope", "Out of scope" and "Add line", and 1 added line saved. No tasks done or change columns.
+- [ ] Scope-move-note-1440: not checked: no way to move a line was tried.
 
 ## U09 Board, timeline, links, roadmap
 
-- [ ] Work-board-1440 and Work-board-1024: missing: "Board" opens the old task list.
-- [ ] Work-board-drag-1440: missing.
-- [ ] Work-timeline-1440 and Work-timeline-links-1440: missing: "Timeline" opens the same old list.
-- [ ] Roadmap-default-1440, Roadmap-default-1024, Roadmap-no-links-1440: missing: Roadmap tab is blank.
+- [x] Work-board-1440 and Work-board-1024: status columns, cards with milestone, date, overdue and "AI" badge.
+- [x] Work-board-drag-1440: dragging a card from Backlog to Todo changed its status.
+- [x] Work-timeline-1440: Week, Month and Quarter, features, task diamonds and the today line.
+- [ ] Work-board-links-1440 and Work-timeline-links-1440: missing: links wait for the owner.
+- [ ] Roadmap-default-1440, Roadmap-default-1024, Roadmap-no-links-1440: missing: waits for the owner.
 
 ## U10 Decisions
 
@@ -193,11 +180,12 @@ Flow-07 and rules:
 
 ## U12 Privacy, audit, export, deletion
 
-- [ ] Setup-privacy-default-1440 and -1024: missing: no privacy page in Settings.
-- [ ] Setup-privacy-audit-all-1440: missing: no audit log page.
-- [ ] Setup-privacy-exporting-1440: partial: the old Export page exists. Not run, so it is unknown whether it holds recordings.
-- [ ] Data map page: missing.
-- [ ] Timed deletion of audio: not checked: no setting seen.
+- [x] Setup-privacy-default-1440: "Privacy and data" shows where data goes, the latest audit rows and "Export all data".
+- [ ] Setup-privacy-default-1024: not checked at 1024. The page fits at 768.
+- [x] Setup-privacy-audit-all-1440: all rows, From and To, person filter and "Download CSV" button. The file was not downloaded.
+- [ ] Setup-privacy-exporting-1440: not checked: the export downloads a file, which needs the owner's yes.
+- [x] Data map: the "Where your data goes" table.
+- [ ] Timed deletion of audio: missing: left out until the owner decides (K19).
 
 ## U13 Sign-up, self-host, invites
 
@@ -242,32 +230,29 @@ Flow-07 and rules:
 - [ ] Projects, tasks and docs in English and Vietnamese: not checked: only English seen, Docs not opened.
 - [x] Upload a file from a phone or watch recorder (form says so, a .wav worked).
 - [x] Consent checkbox before upload.
-- [ ] Recording indicator: missing with browser recording (U07).
+- [ ] Recording indicator: not checked: Neo blocks the microphone.
 - [ ] Separate task extraction for meeting, 1:1 and voice memo: not checked: sample output only.
 - [ ] Comments, mentions, one activity feed per project: partial: comments work. Mentions not checked. No feed.
 - [ ] No chat (ruling 21): partial: "Chat" is in the sidebar. Ask the owner if it stays.
 - [ ] 44 px targets on iPad: partial: true on the Inbox at 1024. Other screens not measured.
-- [ ] Recording in iPad Safari: missing with U07.
+- [ ] Recording in iPad Safari: not checked: no iPad.
 
 ## Implement next
 
 Fix the bugs above first. Then, in the plan's merge order:
 
-1. U04: audio player, decisions on the note page, processing estimate, failed transcript and no-access states, meeting end time.
-2. U03: "All work" menu, Select, grouping and ordering settings, more filters, saved views, At risk, AI badges, linked tasks, requirement links, file upload, feature requirements, "Propose tasks" and "From meetings".
+1. U03: "All work" menu, Select, grouping and ordering settings, more filters, saved views, At risk, linked tasks, requirement links, file upload, feature requirements, "Propose tasks" and "From meetings".
+2. U04: decisions on the note page, processing estimate, failed transcript and no-access states, meeting end time.
 3. U05: "Edit" on draft rows.
-4. U06: panel under the header, Accept and Decline on phone rows, "Tell <name> again", "Update that task", copy proposal comments to the task.
-5. U07: browser recording, indicator, errors, phone screens.
-6. U08: Home and scope.
-7. U09: Board and Timeline views (links wait for the owner).
-8. U12: privacy page, audit log, data map, export check.
-9. U14: notes list, activity feed, 1:1, voice memo, My tasks layout.
-10. U15: templates and new project.
-11. U18: portfolio, objectives, insights without AI text.
-12. U11: guest screens.
-13. U13: sign-up, self-host, invite screens.
+4. U06: "Tell <name> again", "Update that task".
+5. U08: Home progress bar, order and feature risk, scope columns and moving a line.
+6. U14: notes list, activity feed, 1:1, voice memo, My tasks layout.
+7. U15: templates and new project.
+8. U18: portfolio, objectives, insights without AI text.
+9. U11: guest screens.
+10. U13: sign-up, self-host, invite screens.
 
-U02 has nothing left to build now. The guest shell needs a guest account, and old links wait for the owner.
+U07 and U12 need a microphone, an iPad and a yes to download before they can be closed.
 
 ## Left out: blocked
 
@@ -304,3 +289,22 @@ All in "Meridian patient portal". Nothing that existed before was deleted. One s
 - Added on 339d13e: note "Verify test" made at 06:47, its comment, and its AI task "Send the revised quote to the client" (now In Progress, due 18 Dec).
 - Added on 339d13e: feature "Verify test feature 2" and the text "Verify test requirement" on "Verify test feature".
 - The Inbox now holds 8 waiting proposals from the test recordings.
+- Added on baab5dd: note "Verify test" made at 08:20, its AI task "Send the revised quote to the client", and the accepted task "Book the meeting room for the demo" (In Progress, with a comment).
+- Added on baab5dd: scope line "Verify test scope line". The stray task "Verify test feature" moved from Backlog to Todo.
+- The Inbox now holds 10 waiting proposals from the test recordings.
+
+## Builder notes, batch 3 (not yet seen on the Pi)
+
+Bugs, with what is proven. None was reproduced on the Pi.
+- 1, upload 500: a failed piece is now sent again up to 3 times. The cause is a guess (service database locked), so read the traceback in the service log. The service now keeps 1 database connection open.
+- 2, 401 while signed in: the service now asks the base app 5 times instead of 3, over 7.5 seconds. The base app still answers 401 when its database is busy (`server/internal/session`), which needs a Go change.
+- 3, Thu's task: the message now says the task has no owner because Thu is not a workspace member. The owner list shows workspace members, and there is only 1.
+- 4, slow names and comments: the screen no longer waits for a second load after saving. The save itself is still as slow as the base app.
+- 5 fixed: the risk line counts a late, blocked task as overdue only.
+- 6: Blocked icon on cards and rows, progress bar on Home, Tasks done and Change columns in scope, no bar for a 1-day feature. Context stays blank, because unit L1 is marked open.
+
+Batch 3 built: project Activity page and task counts in the notes list.
+- Activity leaves out task status changes and doc edits, because the base app has no project activity API.
+- Invented wording: the empty activity text, the scope lines and the no-owner message.
+
+Not built: My tasks layout, 1:1 and voice memo boards (U14), U15, U18, U11, U13.

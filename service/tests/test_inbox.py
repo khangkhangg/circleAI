@@ -1,7 +1,10 @@
 import json
 import shutil
 import tempfile
+import time
 import unittest
+from pathlib import Path
+from unittest import mock
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -95,7 +98,8 @@ class Inbox(unittest.TestCase):
         orbit.store = self.orbit = {"tasks": {}, "milestones": {}}
         files = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, files, True)
-        self.httpd = server(run(self, orbit), 0, files=files, inline=True)
+        self.url_of_orbit = run(self, orbit)
+        self.httpd = server(self.url_of_orbit, 0, files=files, inline=True)
         self.url = run(self, self.httpd)
 
     def call(self, method, path, body=None, who="maya"):
@@ -293,7 +297,8 @@ class Inbox(unittest.TestCase):
         self.name(self.upload())
         path = f"/proposals/{self.proposal('Update the privacy page')['id']}"
         self.assertEqual(self.call("POST", path + "/comments", {"body": " "})[0], 400)
-        self.assertEqual(self.call("POST", path + "/comments", {"body": "Check the date"})[0], 200)
+        status, made = self.call("POST", path + "/comments", {"body": "Check the date"})
+        self.assertEqual((status, made["body"], made["author"]), (200, "Check the date", "Maya"))
         self.assertEqual([c["body"] for c in self.call("GET", path)[1]["comments"]], ["Check the date"])
 
     def test_a_crash_answers_with_a_message(self):
@@ -305,6 +310,21 @@ class Inbox(unittest.TestCase):
     def test_1_busy_answer_from_the_base_app_is_asked_again(self):
         self.orbit["busy"] = 1
         self.assertEqual(self.call("GET", "/me")[0], 200)
+
+    def test_a_base_app_that_stays_busy_is_waited_for(self):
+        self.orbit["busy"] = 5
+        with mock.patch("circleai.api.time.sleep"):
+            self.assertEqual(self.call("GET", "/me")[0], 200)
+
+    def test_the_database_stays_open_between_requests(self):
+        # closing the last connection checkpoints the whole database, which blocks writers on a slow card
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = Path(folder) / "ai.sqlite"
+        self.url = run(self, server(self.url_of_orbit, 0, db_path=str(path), inline=True))
+        self.call("GET", "/notes")
+        time.sleep(0.5)  # the request connection closes after the answer is sent
+        self.assertTrue(path.with_name("ai.sqlite-wal").exists())
 
     def test_confirming_names_reads_the_statuses_once(self):
         note_id = self.upload()

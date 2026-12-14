@@ -201,10 +201,13 @@ def view(db, reader, note):
 
 
 def listing(db, reader, project_id, project_open):
-    found = rows(db, "SELECT n.*, COALESCE(j.state, 'uploading') AS state, (SELECT COUNT(DISTINCT speaker) FROM transcript_lines t WHERE t.note_id = n.id) AS people FROM notes n LEFT JOIN jobs j ON j.note_id = n.id "
+    found = rows(db, "SELECT n.*, COALESCE(j.state, 'uploading') AS state, (SELECT COUNT(DISTINCT speaker) FROM transcript_lines t WHERE t.note_id = n.id) AS people, "
+                     "(SELECT COUNT(*) FROM proposals p WHERE p.note_id = n.id AND p.state IN ('applied', 'accepted')) AS tasks, "
+                     "(SELECT COUNT(*) FROM proposals p WHERE p.note_id = n.id AND p.state = 'proposed') AS to_decide "
+                     "FROM notes n LEFT JOIN jobs j ON j.note_id = n.id "
                      "WHERE n.workspace_id = ? AND (? IS NULL OR n.project_id = ?) ORDER BY n.created_at DESC, n.rowid DESC",
                  reader.workspace_id, project_id, project_id)
-    return [{key: n[key] for key in ("id", "title", "type", "project_id", "created_at", "state", "created_by", "people")} for n in found if may_read(reader, n, project_open)]
+    return [{key: n[key] for key in ("id", "title", "type", "project_id", "created_at", "state", "created_by", "people", "tasks", "to_decide")} for n in found if may_read(reader, n, project_open)]
 
 
 def search(db, reader, words, project_open):

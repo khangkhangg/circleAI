@@ -1,0 +1,65 @@
+"""One project's activity, from what the service saw: recordings, AI changes, comments and scope."""
+from .notes import Refused, may_read, rows
+
+PRIVATE = {"one_to_one": "a private 1:1", "voice_memo": "a private voice memo"}
+
+
+def utc(at):
+    return at and at.replace(" ", "T").rstrip("Z") + "Z"
+
+
+def event(at, text, note_id=None, actor_id=None, by=None, ai=False, details=(), private=None):
+    return {"at": utc(at), "text": text, "note_id": note_id, "actor_id": actor_id, "by": by, "ai": ai,
+            "details": list(details), "private": private}
+
+
+def counted(count, word):
+    return f"{count} {word}{'' if count == 1 else 's'}"
+
+
+def feed(db, reader, project_id, project_open):
+    if reader.role == "guest":
+        raise Refused(403, "Guests have no activity page")
+    if not project_open(project_id):
+        raise Refused(404, "Not found")
+    where = (reader.workspace_id, project_id)
+    events = []
+    for note in rows(db, "SELECT * FROM notes WHERE workspace_id = ? AND project_id = ?", *where):
+        reads = may_read(reader, note, project_open)
+        added = rows(db, "SELECT p.title, MIN(a.at) AS at FROM proposals p JOIN changes c ON c.proposal_id = p.id "
+                         "JOIN audit_events a ON a.target = p.id AND a.action IN ('proposal.applied', 'proposal.accept') "
+                         "WHERE p.note_id = ? AND c.target = 'created' AND c.undone_at IS NULL "
+                         "AND p.state IN ('applied', 'accepted') GROUP BY p.id ORDER BY p.rowid", note["id"])
+        if not reads:
+            # D233: an outsider gets the tasks, with no note title, date or time
+            if added and note["type"] in PRIVATE:
+                events.append(event(None, f"AI added {counted(len(added), 'task')} from {PRIVATE[note['type']]}",
+                                    ai=True, details=[row["title"] for row in added],
+                                    private=f"From {PRIVATE[note['type']]}"))
+            continue
+        title, note_id = note["title"], note["id"]
+        done = rows(db, "SELECT action, actor_id, at FROM audit_events WHERE target = ? "
+                        "AND action IN ('note.create', 'note.names') ORDER BY id", note_id)
+        said = {row["action"]: row for row in done}
+        if made := said.get("note.create"):
+            events.append(event(made["at"], f"recorded {title}", note_id, made["actor_id"]))
+        if named := said.get("note.names"):
+            voices = db.execute("SELECT COUNT(*) FROM voices WHERE note_id = ?", (note_id,)).fetchone()[0]
+            events.append(event(named["at"], f"confirmed {counted(voices, 'name')}", note_id, named["actor_id"]))
+        if added:
+            events.append(event(added[0]["at"], f"AI added {counted(len(added), 'task')} from {title}", note_id,
+                                ai=True, details=[row["title"] for row in added]))
+        waiting = db.execute("SELECT COUNT(*) FROM proposals WHERE note_id = ? AND state = 'proposed'",
+                             (note_id,)).fetchone()[0]
+        if waiting and (named := said.get("note.names") or said.get("note.create")):
+            events.append(event(named["at"], f"AI proposed {counted(waiting, 'change')} from {title}. {waiting} wait",
+                                note_id, ai=True))
+        for comment in rows(db, "SELECT c.author_id, c.body, c.created_at, p.title FROM proposal_comments c "
+                                "JOIN proposals p ON p.id = c.proposal_id WHERE p.note_id = ?", note_id):
+            events.append(event(comment["created_at"], f'commented on "{comment["title"]}"', note_id,
+                                comment["author_id"], details=[comment["body"]]))
+    for row in rows(db, "SELECT h.what, h.by_name, h.at, l.title FROM scope_history h "
+                        "JOIN scope_lines l ON l.id = h.line_id WHERE l.workspace_id = ? AND l.project_id = ?", *where):
+        events.append(event(row["at"], f"changed scope: {row['title']}, {row['what'].lower()}", by=row["by_name"]))
+    # private lines sort last, so their place gives no hint of the time
+    return {"events": sorted(events, key=lambda item: item["at"] or "", reverse=True)}

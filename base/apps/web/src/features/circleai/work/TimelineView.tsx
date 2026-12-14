@@ -49,7 +49,7 @@ export function TimelineView({ groups, today, info, onOpen }: {
                 <button type="button" className={`${ROW} w-full text-left hover:bg-hover`} onClick={() => onOpen(feature.task)}>
                   <span className="truncate px-2 font-medium">{feature.task.title}</span>
                   <span className="flex flex-col">
-                    {dates.length && to >= from ? <TimelineBar from={from} width={Math.max(1, to - from)} late={feature.badge === 'at-risk'} done={feature.badge === 'done'} /> : null}
+                    {to > from ? <TimelineBar from={from} width={Math.max(1, to - from)} late={feature.badge === 'at-risk'} done={feature.badge === 'done'} /> : null}
                     <span className="text-sm text-muted-foreground">{feature.done} of {feature.total}{dates.length ? ', dates from tasks' : ''}</span>
                   </span>
                 </button>

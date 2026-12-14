@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { StatusBadge } from '../components/labels'
+import { ProgressBar, StatusBadge } from '../components/labels'
 import { SidePanel } from '../components/overlays'
 import { Banner, Skeleton } from '../components/states'
+import { shortDay } from '../inbox/words'
 import { shortDate, type Feature } from '../work/work'
 import { AddRow } from '../work/WorkPage'
 import type { ScopeLine, useHome, useHomeAction } from './api'
@@ -30,17 +31,20 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
         const lines = scope.filter((line) => line.in_scope === into)
         return (
           <div key={into} className="flex flex-col">
-            <h3 className="border-b border-border py-1 font-medium">{into ? 'In scope' : 'Out of scope'} {lines.length}</h3>
+            <div className="grid grid-cols-(--scope-columns) items-end gap-x-3 border-b border-border px-2 py-1">
+              <h3 className="font-medium">{into ? 'In scope' : 'Out of scope'} {lines.length}</h3>
+              {into ? <><span className="text-xs text-muted-foreground">Tasks done</span><span /><span className="text-xs text-muted-foreground narrow-list:hidden">Change</span></> : null}
+            </div>
             {lines.length ? null : <p className="py-2 text-muted-foreground">{into ? 'Nothing is in scope yet' : 'Nothing is ruled out yet'}</p>}
             {lines.map((line) => {
               const feature = features.find((item) => item.task.title.toLowerCase() === line.title.toLowerCase())
-              const change = lastMove(line)
+              const change = line.history.at(-1)
               return (
-                <button key={line.id} type="button" onClick={() => onPick(line.id)} className="flex min-h-row flex-wrap items-center gap-x-4 border-b border-border px-2 text-left hover:bg-hover">
-                  <span className="min-w-0 flex-1">{line.title}</span>
-                  {into && feature ? <span className="text-sm tabular-nums">{feature.done} of {feature.total}</span> : null}
-                  {into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}
-                  {change ? <span className="text-sm text-muted-foreground">{line.moved_to ? `Moved to ${line.moved_to}, ` : ''}{shortDate(change.at)}</span> : null}
+                <button key={line.id} type="button" onClick={() => onPick(line.id)} className="grid min-h-row grid-cols-(--scope-columns) items-center gap-x-3 border-b border-border px-2 text-left hover:bg-hover">
+                  <span className="min-w-0">{line.title}</span>
+                  <span>{into && feature ? <ProgressBar done={feature.done} total={feature.total} className="w-24 narrow-list:w-12" /> : null}</span>
+                  <span>{into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
+                  <span className="text-sm text-muted-foreground narrow-list:col-span-full">{change ? `${line.moved_to ? `Moved to ${line.moved_to},` : change.what} ${shortDay(change.at)}, ${change.by_name}` : ''}</span>
                 </button>
               )
             })}

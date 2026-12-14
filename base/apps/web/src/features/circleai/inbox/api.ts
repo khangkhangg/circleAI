@@ -33,8 +33,9 @@ export function useTaskProof(workspaceId: string, taskId: string, change = '') {
 export function useProposalComment(workspaceId: string, id: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: string) => ai(`${workspaceId}/proposals/${id}/comments`, 'POST', { body }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['circleai', 'proposal', workspaceId, id] }),
+    mutationFn: (body: string) => ai<ProposalComment>(`${workspaceId}/proposals/${id}/comments`, 'POST', { body }),
+    // shown from the answer: waiting for the proposal to load again doubles the wait on a slow server
+    onSuccess: (made) => queryClient.setQueryData<Item & Lines>(['circleai', 'proposal', workspaceId, id], (old) => old && { ...old, comments: [...(old.comments ?? []), made] }),
   })
 }
 

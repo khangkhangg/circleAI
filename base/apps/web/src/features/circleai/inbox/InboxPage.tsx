@@ -27,7 +27,7 @@ import { useDecide, useInbox, useProposal, useTaskProof, type Edit, type Item } 
 import { Decision } from './Decision'
 import { Proof } from './Proof'
 import { Talk } from './Talk'
-import { dayTime, daysBetween, firstName, inPlace, restoreNote, saidAbout, sentence, shortDay } from './words'
+import { acceptedText, dayTime, daysBetween, firstName, inPlace, restoreNote, saidAbout, sentence, shortDay } from './words'
 
 const TABS = ['decide', 'mentions', 'applied'] as const
 const PRIMARY = 'inbox-accept'
@@ -137,7 +137,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
     still.keep({ ...item, state: 'accepted', title: edit.title || item.title, due: edit.due ?? item.due, owner })
     const next = open[open.indexOf(item) + 1] ?? open.find((other) => other.id !== item.id)
     setPicked(next?.id)
-    setLive(item.kind === 'task' && owner.name ? `Accepted. ${firstName(owner.name)} has the task.` : 'Accepted.')
+    setLive(item.kind === 'task' ? acceptedText(owner) : 'Accepted.')
     document.getElementById(next ? `row-${next.id}` : 'inbox-list')?.focus()
   }
   function onKeyDown(event: KeyboardEvent, index: number) {

@@ -12,7 +12,8 @@ export function health(groups: readonly Group[], statuses: Statuses, today: stri
   const current = groups.find((group) => group.milestone && group.done < group.total)
   const open = current ? tasksOf(current) : []
   const late = open.filter((task) => overdueDays(task, statuses, today)).length
-  const blocked = open.filter((task) => statusOf(task, statuses) === 'blocked').length
+  // a late task counts as overdue only, as under Slipping
+  const blocked = open.filter((task) => statusOf(task, statuses) === 'blocked' && !overdueDays(task, statuses, today)).length
   if (!late && !blocked && !dateChange) return { current, atRisk: false }
   const counts = [late ? `${plural(late)} overdue` : '', blocked ? (late ? `${blocked} blocked` : `${plural(blocked)} blocked`) : ''].filter(Boolean).join(' and ')
   const reason = [counts ? `${counts} in ${current!.milestone!.name}` : '', dateChange ? 'a date change is proposed' : ''].filter(Boolean).join(', and ')

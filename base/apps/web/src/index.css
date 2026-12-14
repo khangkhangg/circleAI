@@ -713,12 +713,12 @@ html .bn-mobile-formatting-toolbar {
   --note-columns: 140px minmax(0,1fr) 200px 100px 180px;
   --group-columns: minmax(0, 1fr) 200px 140px 40px;
   --milestone-columns: minmax(0, 1fr) 90px 170px 100px;
-  --timeline-columns: minmax(0, 360px) 1fr;
+  --timeline-columns: minmax(0, 360px) 1fr; --scope-columns: minmax(0, 1fr) 180px 72px 320px;
 }
 /* Work-list-1024 and -panel: in a narrow list the name keeps the room, the owner is an avatar and progress is its count */
 .work-list { container: work / inline-size; }
 @container work (width < 56rem) {
-  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 96px; --milestone-columns: minmax(0, 1fr) 76px 64px 88px; }
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 96px; --milestone-columns: minmax(0, 1fr) 76px 64px 88px; --scope-columns: minmax(0, 1fr) 140px 72px; }
 }
 @custom-variant narrow-list (@container work (width < 56rem));
 

@@ -66,8 +66,9 @@ def comment(db, reader, proposal_id, author, body, project_open):
         raise Refused(403, "Only people who can read the note comment here")
     if not isinstance(body, str) or not body.strip():
         raise Refused(400, "Write a comment first")
-    db.execute("INSERT INTO proposal_comments (proposal_id, author_id, author, body) VALUES (?, ?, ?, ?)",
-               (proposal_id, reader.user_id, author, body.strip()[:2000]))
+    made = db.execute("INSERT INTO proposal_comments (proposal_id, author_id, author, body) VALUES (?, ?, ?, ?)",
+                      (proposal_id, reader.user_id, author, body.strip()[:2000]))
+    return rows(db, "SELECT id, author, body, created_at FROM proposal_comments WHERE id = ?", made.lastrowid)[0]
 
 
 def voices(db, note_id):

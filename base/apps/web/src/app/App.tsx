@@ -19,6 +19,7 @@ import { ItemPage } from '@/features/circleai/work/ItemPage'
 import { PrivacyPage } from '@/features/circleai/privacy/PrivacyPage'
 import { HomePage } from '@/features/circleai/home/HomePage'
 import { TaskRoute } from '@/features/circleai/work/TaskRoute'
+import { ActivityPage } from '@/features/circleai/activity/ActivityPage'
 import { WorkPage } from '@/features/circleai/work/WorkPage'
 import { NotFoundPage } from '@/features/not-found/NotFoundPage'
 import { TaskTrashPage } from '@/features/tasks/pages/TaskTrashPage'
@@ -152,6 +153,7 @@ export default function App() {
                 <Route path="notes/upload" element={<UploadPage />} />
                 <Route path="notes/:noteId" element={<NotePage />} />
                 <Route path="projects/:projectId/notes" element={<NotesPage />} />
+                <Route path="projects/:projectId/activity" element={<ActivityPage />} />
                 <Route path="projects/:projectId/home" element={<HomePage />} />
                 <Route path="projects/:projectId/:page" element={null} />
                 <Route path="tasks" element={<TasksPage />} />

@@ -8,10 +8,11 @@ import { useTeamMembers } from '@/features/workspaces/api'
 import { useProjects, useProjectStatuses } from '@/features/tasks/api/projects'
 import { useMilestones } from '@/features/tasks/api/milestones'
 import { useCreateTask, useDeleteTask, useTasks, useUpdateTask } from '@/features/tasks/api/tasks'
+import { BlockedIcon } from '../shell/icons'
 import { statusIcon } from '../shell/statusIcon'
 import { focusRing } from '../shell/Sidebar'
 import { useFeatures, useMarkFeature } from './api'
-import { createItem } from './work'
+import { createItem, statusOf } from './work'
 
 /** Everything the work list and the task pages read for 1 project. */
 export function useWork(projectId: string) {
@@ -77,10 +78,11 @@ export function useWork(projectId: string) {
 /** C43: the status button opens the project's statuses. */
 export function StatusMenu({ task, statuses, onPick }: { task: TaskRecord; statuses: TaskStatusDef[]; onPick: (statusId: string) => void }) {
   const current = statuses.find((status) => status.id === task.status_id)
+  const blocked = statusOf(task, statuses) === 'blocked'
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={`Status: ${current?.name ?? 'none'}`} onClick={(event) => event.stopPropagation()} className={`inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover ${focusRing}`}>
-        {statusIcon(current?.category as Parameters<typeof statusIcon>[0])}
+      <DropdownMenuTrigger aria-label={`Status: ${blocked ? 'Blocked' : current?.name ?? 'none'}`} onClick={(event) => event.stopPropagation()} className={`inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover ${focusRing}`}>
+        {blocked ? <BlockedIcon /> : statusIcon(current?.category as Parameters<typeof statusIcon>[0])}
       </DropdownMenuTrigger>
       <DropdownMenuContent onClick={(event) => event.stopPropagation()}>
         {statuses.map((status) => <DropdownMenuItem key={status.id} onClick={() => onPick(status.id)}>{status.name}</DropdownMenuItem>)}

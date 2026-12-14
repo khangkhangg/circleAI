@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { restoreUntil, saidAbout, sentence } from './words'
+import { acceptedText, restoreUntil, saidAbout, sentence } from './words'
 
 const owner = { name: 'Daniel Reyes', person_id: 'daniel' }
 
@@ -13,4 +13,10 @@ test('only the speaker reads that they said it', () => {
   const item = { owner, quote: { text: 'x', speaker: 'Daniel Reyes', person_id: 'daniel', at: 0 } }
   expect(saidAbout(item, 'daniel')).toBe('You said this about your own work.')
   expect(saidAbout(item, 'maya')).toBe('Daniel Reyes said this about their own work.')
+})
+
+test('an accepted task says who has it, or that nobody does', () => {
+  expect(acceptedText({ name: 'Daniel Reyes', person_id: 'd' })).toBe('Accepted. Daniel has the task.')
+  expect(acceptedText({ name: 'Thu', person_id: null })).toBe('Accepted. The task has no owner, because Thu is not a workspace member.')
+  expect(acceptedText({ name: null, person_id: null })).toBe('Accepted.')
 })

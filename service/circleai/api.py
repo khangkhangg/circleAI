@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import home, inbox, notes, privacy
+from . import activity, home, inbox, notes, privacy
 from .db import connect
 from .extract import sample_extractor
 from .models import FakeTranscriber
@@ -104,6 +104,8 @@ class Handler(BaseHTTPRequestHandler):
             self.json_body()  # only this app can send JSON here
             data = privacy.export(self.db(), self.server.files, reader, functools.cache(self.project_open))
             return "export.zip", data
+        if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/activity", path)):
+            return activity.feed(self.db(), reader, match[1], self.project_open)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)/move|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
         if path == "inbox" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
@@ -143,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
             inbox.accept(db, reader, match[1], body, is_open, self.orbit)
         elif match[2] == "comments":
             author = user.get("name") or user.get("display_name") or "Someone"
-            inbox.comment(db, reader, match[1], author, body.get("body"), is_open)
+            return inbox.comment(db, reader, match[1], author, body.get("body"), is_open)
         elif match[2] == "decline":
             inbox.decline(db, reader, match[1], body.get("reason"), is_open)
         elif match[2] == "restore":
@@ -270,7 +272,7 @@ class Handler(BaseHTTPRequestHandler):
         self.seen = getattr(self, "seen", {})
         if kept and path in self.seen:
             return self.seen[path]
-        for wait in (0.5, 1, None):
+        for wait in (0.5, 1, 2, 4, None):
             try:
                 with urllib.request.urlopen(request, timeout=60) as r:
                     text = r.read()
@@ -353,7 +355,8 @@ def server(orbit_url, port, db_path=None, files=None, transcriber=None, inline=F
     startup = connect(db_path)
     startup.execute("UPDATE jobs SET state = 'failed', error = 'The server restarted' WHERE state IN ('queued', 'running')")
     inbox.backfill(startup, httpd.extractor)
-    startup.close()
+    # kept open: closing the last connection checkpoints the database and blocks every writer
+    httpd.startup = startup
     return httpd
 
 

@@ -12,7 +12,10 @@ const GRID = 'grid-cols-(--note-columns) gap-3 px-3'
 
 function Result({ note }: { note: NoteSummary }) {
   if (note.state === 'failed') return <span className="text-destructive">Transcript failed</span>
-  if (note.state === 'done') return <span>Transcript ready</span>
+  if (note.state === 'done') {
+    const counts = [note.tasks ? `${note.tasks} ${note.tasks === 1 ? 'task' : 'tasks'}` : '', note.to_decide ? `${note.to_decide} to decide` : ''].filter(Boolean)
+    return <span>{counts.join(', ') || 'No tasks'}</span>
+  }
   return <span><StatusBadge kind="processing" /></span>
 }
 

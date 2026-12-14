@@ -6,7 +6,7 @@ export type NoteType = 'meeting' | 'one_to_one' | 'voice_memo'
 export const TYPE_LABEL: Record<NoteType, string> = { meeting: 'Meeting', one_to_one: '1:1', voice_memo: 'Voice memo' }
 export type NoteState = 'uploading' | 'queued' | 'running' | 'done' | 'failed'
 
-export interface NoteSummary { id: string; title: string; type: NoteType; project_id: string | null; created_at: string; state: NoteState; created_by: string; people: number }
+export interface NoteSummary { id: string; title: string; type: NoteType; project_id: string | null; created_at: string; state: NoteState; created_by: string; people: number; tasks?: number; to_decide?: number }
 export interface Line { seq: number; speaker: string; start: number; end: number; text: string }
 export interface Note extends NoteSummary {
   error: string | null
@@ -45,8 +45,14 @@ export function useNoteAction(workspaceId: string, noteId: string) {
   return useMutation({
     mutationFn: ({ path, method = 'POST', body = {} }: { path: string; method?: string; body?: object }) => ai(`${workspaceId}/notes/${noteId}/${path}`, method, body),
     // the button waits for this note only, and the other lists load behind it
-    onSuccess: () => {
+    onSuccess: (_, { path, body }) => {
       void queryClient.invalidateQueries({ queryKey: ['circleai'] })
+      // names show from what was sent: loading the note again takes as long as saving them on a slow server
+      if (path === 'names') {
+        const names = (body as { names: Note['voices'] }).names
+        queryClient.setQueryData<Note>(['circleai', 'note', workspaceId, noteId], (old) => old && { ...old, names_confirmed: true, voices: { ...old.voices, ...names } })
+        return
+      }
       return queryClient.invalidateQueries({ queryKey: ['circleai', 'note', workspaceId, noteId] }, { cancelRefetch: false })
     },
   })

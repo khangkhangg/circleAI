@@ -14,6 +14,12 @@ test('"At risk" shows its reason, from the current milestone only', () => {
   expect(health([group([task({})])], statuses, '2026-12-14', false)).toMatchObject({ atRisk: false })
 })
 
+test('the risk line never counts more blocked tasks than Slipping does', () => {
+  const tasks = [task({ blocked: true, due_at: '2026-12-01T12:00:00Z' }), task({ blocked: true })]
+  expect(health([group(tasks)], statuses, '2026-12-14', false).reason).toBe('1 task overdue and 1 blocked in M3 Booking flow')
+  expect(slipping(tasks, statuses, '2026-12-14').blocked).toBe(1)
+})
+
 test('slipping lists late and blocked work once, oldest first', () => {
   const found = slipping([task({ id: 'b', blocked: true }), task({ id: 'c', blocked: true, due_at: '2026-12-01T12:00:00Z' }), task({ id: 'd' })], statuses, '2026-12-14')
   expect(found.rows.map((row) => row.id)).toEqual(['c', 'b'])

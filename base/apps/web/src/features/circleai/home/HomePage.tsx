@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useCreateMilestone } from '@/features/tasks/api/milestones'
 import { cn } from '@/lib/utils'
-import { StatusBadge, type BadgeKind } from '../components/labels'
+import { ProgressBar, StatusBadge, type BadgeKind } from '../components/labels'
 import { MilestoneRow } from '../components/lists'
 import { SidePanel } from '../components/overlays'
 import { EmptyState, Skeleton } from '../components/states'
@@ -103,6 +103,7 @@ export function HomePage() {
         <div className="work-list flex max-w-240 flex-col gap-8">
           <section aria-label="Status" className="flex flex-col gap-1">
             <p className="text-xl font-semibold">{done.length} of {tasks.length} tasks done{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</p>
+            {tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} className="w-full" /> : null}
             {end ? <p className="text-xl font-semibold">Launch {longDate(end.date)}, {end.days >= 0 ? `in ${end.days} ${end.days === 1 ? 'day' : 'days'}` : `${-end.days} days ago`}</p> : null}
             {guest ? null : <p className="flex flex-wrap items-center gap-2"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason}</p>}
             {lines.length ? <p><a href="#scope" className="text-primary underline">Scope: {scopeCounts(lines)}</a></p> : null}
