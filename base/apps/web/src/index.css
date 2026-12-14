@@ -709,7 +709,7 @@ html .bn-mobile-formatting-toolbar {
   --palette-columns: 16px 1fr auto;
   --task-columns: 48px minmax(0, 1fr) 160px 140px;
   --work-columns: 48px minmax(0, 1fr) 160px 200px 180px;
-  --item-columns: minmax(0, 1fr) 160px 100px;
+  --item-columns: minmax(0, 1fr) 160px 140px;
   --note-columns: 140px minmax(0,1fr) 200px 100px 180px;
   --group-columns: minmax(0, 1fr) 200px 140px 40px;
   --milestone-columns: minmax(0, 1fr) 90px 170px 100px;

@@ -71,8 +71,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send(error.status, {"error": error.message})
         except urllib.error.HTTPError as error:
             error.close()
-            status = error.code if error.code in (401, 403, 404) else 502
-            self.send(status, {"error": {401: "Sign in first", 403: "No access", 404: "Not found"}.get(status, "The base app failed")})
+            status = error.code if error.code in (401, 403, 404, 429) else 502
+            words = {401: "Sign in first", 403: "No access", 404: "Not found", 429: "Too many requests. Try again in a moment."}
+            after = status == 429 and error.headers and error.headers.get("Retry-After")
+            self.send(status, {"error": words.get(status, "The base app failed")}, {"Retry-After": after} if after else {})
         except OSError:
             self.send(502, {"error": "The base app cannot be reached"})
         except Exception:
@@ -577,12 +579,14 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(source.read(last - first))
             offset += size
 
-    def send(self, status, body):
+    def send(self, status, body, headers={}):
         data = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(data)))
+        for name, value in headers.items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(data)
 

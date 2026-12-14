@@ -346,7 +346,8 @@ class Inbox(unittest.TestCase):
         self.assertEqual(self.call("GET", "/me")[0], 200)
 
     def test_a_base_app_that_stays_busy_is_waited_for(self):
-        self.orbit["busy"] = 5
+        # 2 reads run side by side, so 1 of them may get every busy answer: 4 is the most it outlasts
+        self.orbit["busy"] = 4
         with mock.patch("circleai.api.time.sleep"):
             self.assertEqual(self.call("GET", "/me")[0], 200)
 
@@ -367,6 +368,23 @@ class Inbox(unittest.TestCase):
 
         with mock.patch("circleai.api.time.sleep"), mock.patch("circleai.api.urllib.request.urlopen", drop_once):
             self.assertEqual(self.call("GET", "/me")[0], 200)
+
+    def test_a_rate_limit_of_the_base_app_is_passed_on(self):
+        limit = urllib.error.HTTPError("u", 429, "Too Many Requests", {"Retry-After": "7"}, None)
+        real = urllib.request.urlopen
+
+        def limited(request, *args, **kwargs):
+            if "/api/v1" in getattr(request, "full_url", ""):
+                raise limit
+            return real(request, *args, **kwargs)
+
+        with mock.patch("circleai.api.urllib.request.urlopen", limited):
+            try:
+                real(urllib.request.Request(self.url + "/ai/workspaces/w1/me", headers={"Cookie": "session=maya"}))
+                self.fail("answered")
+            except urllib.error.HTTPError as error:
+                self.assertEqual((error.code, error.headers["Retry-After"]), (429, "7"))
+                error.close()
 
     def test_many_visitors_at_once_are_not_turned_away(self):
         made = server("http://127.0.0.1:1", 0)

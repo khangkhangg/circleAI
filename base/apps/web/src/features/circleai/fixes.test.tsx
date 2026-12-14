@@ -12,6 +12,9 @@ import { AddRow } from './work/WorkPage'
 import { SpeakerField } from './components/more'
 import { ai } from './work/api'
 import { DecisionsPage } from './decisions/DecisionsPage'
+import { ContextPage } from './context/ContextPage'
+import { TemplatesPage } from './templates/TemplatesPage'
+import { PrivacyPage } from './privacy/PrivacyPage'
 import { ShareDialog } from './guest/ShareDialog'
 import { Files } from './work/Files'
 
@@ -112,3 +115,25 @@ test('meetings with the same name are told apart by day and time', async () => {
   expect(await screen.findByRole('option', { name: 'Verify test, Mon 14 Dec 09:05' })).toBeTruthy()
   expect(screen.getByRole('option', { name: 'Verify test, Mon 14 Dec 10:30' })).toBeTruthy()
 })
+
+test('a read the base app holds back with 429 waits and is sent again', async () => {
+  let tries = 0
+  globalThis.fetch = (async () => (++tries === 1 ? Response.json({ error: 'Too many requests' }, { status: 429, headers: { 'Retry-After': '1' } }) : Response.json({ ok: true }))) as unknown as typeof fetch
+  expect(await ai<{ ok: boolean }>('w1/inbox')).toEqual({ ok: true })
+})
+
+for (const [name, Page] of [['decisions', DecisionsPage], ['context', ContextPage]] as const)
+  test(`${name} switched off is never asked for`, async () => {
+    const calls: string[] = []
+    answer([[/\/features$/, { off: [name] }]], calls)
+    renderWithWorkspace(<Routes><Route path="/projects/:projectId/x" element={<Page />} /><Route path="/projects/:projectId/home" element={<p>Home here</p>} /></Routes>, { path: '/projects/p1/x' })
+    await screen.findByText('Home here')
+    expect(calls.filter((call) => call.endsWith(`/${name}`))).toEqual([])
+  })
+
+for (const [name, Page] of [['Templates', TemplatesPage], ['Privacy and data', PrivacyPage]] as const)
+  test(`${name} has a main area`, async () => {
+    answer([[/\/privacy$/, { private_notes: 0, line: '', remote: false, outside: [] }], [/\/presets$/, { presets: [] }], [/\/templates$/, { templates: [] }]])
+    renderWithWorkspace(<Page />)
+    expect(await screen.findByRole('main')).toBeTruthy()
+  })

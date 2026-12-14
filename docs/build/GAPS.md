@@ -508,3 +508,10 @@ Seen on this PC at 1440 only, with a made-up base app and made-up data. Restart 
 - Unproven row 42: not seen in a browser with enough projects and amounts.
 - Row 36: a blocked count uses the task status only, because SPEC says links never change a count.
 - Row 38: the message is on the CircleAI task page. The "database is locked" answer itself comes from the Go server, which is not changed.
+
+## Builder notes, E2E.md retest of d995382 (not yet seen on the Pi)
+
+- The 4 findings are fixed: note page width at 1024, no hidden-data request with Decisions or Context off, `/ai/` passes a 429 on and the web retries reads, and Templates and Privacy have a `main`.
+- Flaky test `test_a_base_app_that_stays_busy_is_waited_for`: 2 side-by-side reads shared 5 busy answers, so 1 read could get all 5. It now uses 4 (11 of 150 runs failed before, 0 after).
+- A busy base app answers 503 since e81b5dc, so only an older base app build can give a signed-in person a 401. Check that the Pi runs a build with e81b5dc.
+- This replaces the earlier note that the base app still answers 401 when busy.

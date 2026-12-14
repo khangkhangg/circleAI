@@ -11,7 +11,7 @@ import { SidePanel } from '../components/overlays'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { shortDay } from '../inbox/words'
 import { useRailWhile } from '../shell/panelRail'
-import { useOff } from '../switches'
+import { useSwitches } from '../switches'
 import { ai } from '../work/api'
 import { PANEL } from '../work/work'
 
@@ -36,8 +36,8 @@ export function ContextPage() {
   const { projectId = '' } = useParams()
   const { workspace } = useWorkspace()
   const queryClient = useQueryClient()
-  const off = useOff(workspace.id)
-  const found = useQuery({ queryKey: ['circleai', 'context', workspace.id, projectId], queryFn: () => ai<Context>(`${workspace.id}/projects/${projectId}/context`), retry: false })
+  const { off, known } = useSwitches(workspace.id)
+  const found = useQuery({ queryKey: ['circleai', 'context', workspace.id, projectId], queryFn: () => ai<Context>(`${workspace.id}/projects/${projectId}/context`), retry: false, enabled: known && !off.includes('context') })
   const project = useProjects(workspace.id).data?.find((item) => item.id === projectId)
   const [picked, setPicked] = useState<string>()
   const [editing, setEditing] = useState<{ id?: string; text: string }>()

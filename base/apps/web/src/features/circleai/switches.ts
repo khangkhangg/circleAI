@@ -10,10 +10,12 @@ export const SWITCHES = [
 export type Switch = (typeof SWITCHES)[number]['key']
 
 /** The CircleAI features this workspace turned off. All are on until the service says otherwise. */
-export function useOff(workspaceId: string): readonly string[] {
+export function useSwitches(workspaceId: string): { off: readonly string[]; known: boolean } {
   const found = useQuery({ queryKey: ['circleai', 'switches', workspaceId], queryFn: () => ai<{ off?: string[] }>(`${workspaceId}/features`), enabled: Boolean(workspaceId), retry: false, staleTime: 60_000 })
-  return found.data?.off ?? []
+  return { off: found.data?.off ?? [], known: !found.isPending }
 }
+
+export const useOff = (workspaceId: string) => useSwitches(workspaceId).off
 
 export function useSwitch(workspaceId: string) {
   const queryClient = useQueryClient()

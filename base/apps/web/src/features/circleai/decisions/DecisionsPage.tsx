@@ -13,7 +13,7 @@ import { dayTime, shortDay } from '../inbox/words'
 import { useNotes } from '../notes/api'
 import { Choose, PageHeader } from '../planning/common'
 import { useRailWhile } from '../shell/panelRail'
-import { useOff } from '../switches'
+import { useOff, useSwitches } from '../switches'
 import { ai } from '../work/api'
 import { PANEL, shortDate } from '../work/work'
 
@@ -40,9 +40,9 @@ export function DecisionsPage() {
   const { projectId } = useParams()
   const { workspace } = useWorkspace()
   const queryClient = useQueryClient()
-  const off = useOff(workspace.id)
+  const { off, known } = useSwitches(workspace.id)
   const path = projectId ? `${workspace.id}/projects/${projectId}/decisions` : `${workspace.id}/decisions`
-  const found = useQuery({ queryKey: ['circleai', 'decisions', path], queryFn: () => ai<{ decisions: Decision[]; ai_off: boolean }>(path), retry: false })
+  const found = useQuery({ queryKey: ['circleai', 'decisions', path], queryFn: () => ai<{ decisions: Decision[]; ai_off: boolean }>(path), retry: false, enabled: known && !off.includes('decisions') })
   const projects = useProjects(workspace.id).data ?? []
   const members = useTeamMembers(workspace.id).data ?? []
   const [picked, setPicked] = useState<string>()

@@ -23,10 +23,11 @@ export async function ai<T>(path: string, method = 'GET', body?: Blob | object, 
     body: raw ? body : body && JSON.stringify(body),
   })
   let response = await send()
-  // a busy server answers 502 for a moment. Only reads are sent again: a write may have happened
+  // a busy or rate limited server recovers in a moment. Only reads are sent again: a write may have happened
   for (const wait of [400, 1200]) {
-    if (method !== 'GET' || (response.status !== 502 && response.status !== 503)) break
-    await new Promise((done) => setTimeout(done, wait))
+    if (method !== 'GET' || ![429, 502, 503].includes(response.status)) break
+    const asked = Number(response.headers.get('Retry-After')) * 1000
+    await new Promise((done) => setTimeout(done, Math.min(asked || wait, 10_000)))
     response = await send()
   }
   if (!response.ok) {

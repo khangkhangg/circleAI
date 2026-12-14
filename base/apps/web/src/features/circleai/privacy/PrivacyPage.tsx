@@ -103,7 +103,7 @@ export function PrivacyPage() {
   }
 
   return (
-    <div className="flex w-full max-w-240 flex-col gap-8">
+    <main className="flex w-full max-w-240 flex-col gap-8">
       <header className="flex flex-col gap-2"><h2 className="text-2xl font-semibold">Privacy and data</h2><PrivacyLine {...privacy} /></header>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Where your data goes</h2>
@@ -131,6 +131,6 @@ export function PrivacyPage() {
           </section>
         </>
       ) : null}
-    </div>
+    </main>
   )
 }
