@@ -1,0 +1,61 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { listTaskRelations } from '@orbit/api/generated/sdk.gen'
+import type { TaskRecord } from '@orbit/api/generated/types.gen'
+import { apiClient } from '@/api/client'
+import { useAddTaskRelation, useRemoveTaskRelation, useTaskRelations } from '@/features/tasks/api/tasks'
+import { TaskPickerDialog } from '@/features/tasks/components/TaskPickerDialog'
+import { relatedTaskIds, relationGroupOf } from '@/features/tasks/relationsLib'
+import { LinkedTasks, type LinkedTask } from '../components/work'
+import { makesLoop } from './links'
+import { useOff } from '../switches'
+import type { useWork } from './useWork'
+import { reason, shortDate, statusOf } from './work'
+
+type Side = 'blocked_by' | 'blocks'
+
+/** TaskPage-links-1440: the tasks this one waits on and the tasks that wait on it. */
+export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work: ReturnType<typeof useWork>; readOnly?: boolean }) {
+  const workspaceId = work.workspace.id
+  const relations = useTaskRelations(workspaceId, task.id).data ?? []
+  const add = useAddTaskRelation(workspaceId, task.id)
+  const remove = useRemoveTaskRelation(workspaceId, task.id)
+  const [adding, setAdding] = useState<Side>()
+  const off = useOff(workspaceId).includes('task_links')
+  const side = (key: Side) => relations.filter((relation) => relationGroupOf(relation) === key).map((relation): LinkedTask => {
+    const other = work.all.find((item) => item.id === relation.task.id)
+    const due = other?.due_at
+    return {
+      id: relation.id, title: relation.task.title, status: other ? statusOf(other, work.statuses) : 'todo',
+      owner: other ? work.nameOf(other) : undefined, due: shortDate(due),
+      warning: key === 'blocked_by' && due && task.due_at && due > task.due_at ? 'Due after this task' : undefined,
+    }
+  })
+
+  // shortcut: the loop is checked in the browser only, move it to the server when the server can refuse it
+  const blockedBy = async (id: string) => {
+    const { data } = await listTaskRelations({ client: apiClient, path: { workspace_id: workspaceId, task_id: id }, throwOnError: true })
+    return data.filter((relation) => relationGroupOf(relation) === 'blocked_by').map((relation) => relation.task.id)
+  }
+  async function link(kind: Side, other: string) {
+    const [blocker, blocked] = kind === 'blocks' ? [task.id, other] : [other, task.id]
+    if (await makesLoop(blocker, blocked, blockedBy)) return void toast.error('Not linked. These tasks would wait on each other.')
+    await add.mutateAsync({ type: kind, task_id: other })
+  }
+  const failed = (error: Error) => toast.error(`Not saved. ${reason(error)}`)
+
+  if (off) return null
+  return (
+    <>
+      <LinkedTasks blockedBy={side('blocked_by')} blocks={side('blocks')} onAdd={readOnly ? undefined : setAdding}
+        onRemove={readOnly ? undefined : (linked) => {
+        const gone = relations.find((relation) => relation.id === linked.id)
+        remove.mutate(linked.id, { onError: failed, onSuccess: () => {
+          if (gone) toast('Link removed', { action: { label: 'Undo', onClick: () => void link(relationGroupOf(gone) as Side, gone.task.id).catch(failed) } })
+        } })
+      }} />
+      <TaskPickerDialog open={Boolean(adding)} onOpenChange={(open) => { if (!open) setAdding(undefined) }} title={adding === 'blocks' ? 'This task blocks...' : 'This task is blocked by...'}
+        statuses={work.statuses} excludeIds={[task.id, ...relatedTaskIds(relations)]} onSelect={(target) => { if (adding) void link(adding, target.id).catch(failed) }} />
+    </>
+  )
+}

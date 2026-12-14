@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,7 @@ import { Banner, EmptyState, Skeleton } from '../components/states'
 import { ai } from '../work/api'
 import { shortDate } from '../work/work'
 import { planOf, type Preset } from './plan'
+import { suggestPreset } from './suggest'
 
 const counted = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
@@ -48,12 +50,24 @@ export function NewProjectPage() {
     onSuccess: async (made) => {
       await Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.projects(workspace.id) }), queryClient.invalidateQueries({ queryKey: queryKeys.workspaces })])
       navigate(`/projects/${made.id}/home`)
+      if (picked !== 'Blank') offerUndo(made.id)
     },
   })
+  const offerUndo = (id: string) => {
+    const counts = preset ? planOf(preset, start) : undefined
+    toast(`Made from the preset ${picked}: ${counted(counts?.milestones.length ?? 0, 'milestone')}, ${counted(addTasks ? counts?.tasks ?? 0 : 0, 'task')}.`, {
+      duration: 600_000, closeButton: true,
+      action: { label: 'Undo', onClick: () => void ai<{ tasks: number; workstreams: number; milestones: number; kept: number }>(`${workspace.id}/projects/${id}/preset`, 'DELETE')
+        .then((gone) => toast(`${counted(gone.tasks, 'task')}, ${counted(gone.workstreams, 'workstream')} and ${counted(gone.milestones, 'milestone')} removed.${gone.kept ? ` ${counted(gone.kept, 'task')} you changed ${gone.kept === 1 ? 'stays' : 'stay'}.` : ''}`))
+        .catch((error: Error) => toast.error(`Not undone. ${error.message}`))
+        .finally(() => void queryClient.invalidateQueries()) },
+    })
+  }
   if (workspace.role === 'guest') return <EmptyState locked title="Guests cannot make projects." />
   if (presets.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void presets.refetch()}>Try again</Button>}>Presets could not load.</Banner>
   const preset = presets.data?.presets.find((item) => item.name === picked)
   if (!preset) return <Skeleton />
+  const suggested = suggestPreset(name)
   const plan = planOf(preset, start)
   const access = rules.access ?? preset.access
   const guests = rules.guests ?? (preset.guests ? 'allowed' : 'not')
@@ -73,6 +87,7 @@ export function NewProjectPage() {
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-1 font-medium">Project name<Input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></label>
+          {suggested && suggested.preset !== picked ? <p className="flex flex-wrap items-center gap-2 text-sm">The name has '{suggested.word}'.<Button type="button" variant="secondary" onClick={() => { setPicked(suggested.preset); setRules({}); setAddTasks(true) }}>Use {suggested.preset}</Button></p> : null}
           <label className="flex flex-col gap-1 font-medium">Starts<Input type="date" value={start} onChange={(event) => setStart(event.target.value)} /></label>
           <fieldset className="flex flex-col">
             <legend className="pb-1 font-medium">Start from</legend>

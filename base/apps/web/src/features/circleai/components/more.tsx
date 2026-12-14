@@ -25,7 +25,7 @@ export type SpeakerState =
   | { kind: 'outside'; value: string; note?: string }
 
 /** C33: 1 tap per voice (D51). */
-export function SpeakerField({ label, at, sample, state, onPlay, onPick, onMe, onOutside, onChange }: { label: string; at?: string; sample?: string; state: SpeakerState; onPlay?: () => void; onPick?: (name: string) => void; onMe?: () => void; onOutside?: (name: string) => void; onChange?: () => void }) {
+export function SpeakerField({ label, at, sample, state, playing, onPlay, onPick, onMe, onOutside, onChange }: { label: string; at?: string; sample?: string; state: SpeakerState; playing?: boolean; onPlay?: () => void; onPick?: (name: string) => void; onMe?: () => void; onOutside?: (name: string) => void; onChange?: () => void }) {
   const [other, setOther] = useState(false)
   return (
     <div role="group" aria-label={label} className="flex w-full flex-wrap items-center gap-3 border-b border-border px-3 py-2">
@@ -40,7 +40,7 @@ export function SpeakerField({ label, at, sample, state, onPlay, onPick, onMe, o
         ) : state.kind === 'open' ? (
           <>
             {state.hint ? <span className="text-sm text-muted-foreground">{state.hint}</span> : null}
-            {onPlay ? <Button variant="outline" onClick={onPlay}><PlayIcon />Play sample</Button> : null}
+            {onPlay ? <Button variant="outline" aria-pressed={playing} onClick={onPlay}>{playing ? null : <PlayIcon />}{playing ? 'Pause' : 'Play sample'}</Button> : null}
             {state.me ? <Button variant="outline" onClick={onMe}>This is me</Button> : null}
             {state.people.map((name) => <Button key={name} variant="outline" aria-pressed={name === state.suggested} onClick={() => onPick?.(name)} className={name === state.suggested ? 'border-foreground' : 'text-muted-foreground'}>{name === state.suggested ? <CheckIcon /> : null}{name.split(' ')[0]}</Button>)}
             <Button variant="outline" className="text-muted-foreground" onClick={() => setOther(true)}>Someone else</Button>

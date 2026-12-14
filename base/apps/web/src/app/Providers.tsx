@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
+import { CSPProvider } from '@base-ui/react/csp-provider'
 import { BrowserRouter, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { createApiClient, PAYMENT_REQUIRED_EVENT, UNAUTHORIZED_EVENT } from '@/api/client'
@@ -67,7 +68,8 @@ export function Providers({ children }: { children: ReactNode }) {
           <BrowserRouter>
             <UnauthorizedSessionHandler />
             <PaymentRequiredHandler />
-            <TooltipProvider>{children}</TooltipProvider>
+            {/* the content policy refuses runtime <style> elements. index.css has the 1 rule they held */}
+              <CSPProvider disableStyleElements><TooltipProvider>{children}</TooltipProvider></CSPProvider>
           </BrowserRouter>
         </QueryClientProvider>
       </ThemeProvider>

@@ -99,10 +99,10 @@ function useKept(listed: Item[]) {
   return { rows: found.rows, kept, keep, drop }
 }
 
-function Decided({ item, busy, onUndo, onRestore }: { item: Item; busy: boolean; onUndo: () => void; onRestore: () => void }) {
+function Decided({ item, named, busy, onUndo, onRestore }: { item: Item; named?: boolean; busy: boolean; onUndo: () => void; onRestore: () => void }) {
   return (
     <span className="flex shrink-0 items-center gap-2">
-      {item.state === 'applied' ? null : <StatusBadge kind={item.state === 'undone' ? 'undone' : 'accepted'} />}
+      {item.state === 'applied' || (named && item.state === 'accepted') ? null : <StatusBadge kind={item.state === 'undone' ? 'undone' : 'accepted'} />}
       {item.state === 'undone'
         ? <Button variant="ghost" disabled={busy} onClick={onRestore}>Restore</Button>
         : <Button variant="ghost" disabled={busy} onClick={onUndo}><UndoIcon />{busy ? 'Undoing...' : 'Undo'}</Button>}
@@ -186,7 +186,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
                   {/* Inbox-default-390: a phone decides on the row */}
                   {phone && item.can_decide ? (
                     <span className="flex gap-2">
-                      <Button disabled={decide.isPending} onClick={() => void decide.mutateAsync({ id: item.id, action: 'accept' }).then(() => onAccepted(item, {}), failed)}>{item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
+                      <Button disabled={decide.isPending} onClick={() => (item.kind === 'task' && !item.project_id ? setPicked(item.id) : void decide.mutateAsync({ id: item.id, action: 'accept' }).then(() => onAccepted(item, {}), failed))}>{item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
                       <Button variant="ghost" disabled={decide.isPending} onClick={() => void decide.mutateAsync({ id: item.id, action: 'decline' }).then(() => still.keep({ ...item, state: 'declined' }), failed)}>Decline</Button>
                     </span>
                   ) : null}
@@ -249,7 +249,7 @@ function Applied({ bar }: { bar: ReactNode }) {
                 <Chip item={item} onClick={() => item.note && navigate(`/notes/${item.note.id}`)} />
               </span>
               {still.kept[item.id] || item.can_undo
-                ? <Decided item={item} busy={decide.isPending && decide.variables?.id === item.id} onUndo={() => undo(item)} onRestore={() => restore(item)} />
+                ? <Decided item={item} named busy={decide.isPending && decide.variables?.id === item.id} onUndo={() => undo(item)} onRestore={() => restore(item)} />
                 : <span className="max-w-44 shrink-0 text-right text-sm text-muted-foreground">{item.undo_ended}</span>}
             </div>
           ))}

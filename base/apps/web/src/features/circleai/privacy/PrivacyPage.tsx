@@ -9,6 +9,8 @@ import { useTeamMembers } from '@/features/workspaces/api'
 import { useMailEnabled } from '@/features/mail/enabled'
 import { Banner, PrivacyLine } from '../components/states'
 import { ai } from '../work/api'
+import { usePrivacy } from '../settings/api'
+import { DataRules } from '../settings/DataRules'
 
 interface Row { at: string; actor_id: string; ai: boolean; what: string }
 
@@ -19,7 +21,8 @@ const quoted = (value: string) => `"${value.replaceAll('"', '""')}"`
 export function PrivacyPage() {
   const { workspace } = useWorkspace()
   const admin = workspace.role === 'owner' || workspace.role === 'admin'
-  const mail = useMailEnabled()
+  const baseMail = useMailEnabled()
+  const privacy = usePrivacy()
   const members = useTeamMembers(admin ? workspace.id : null).data ?? []
   const [params, setParams] = useSearchParams()
   const all = params.get('log') === 'all'
@@ -29,7 +32,7 @@ export function PrivacyPage() {
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState<string>()
   const query = new URLSearchParams(Object.entries(all ? { person, from, to } : {}).filter(([, value]) => value)).toString()
-  const summary = useQuery({ queryKey: ['circleai', 'privacy', workspace.id], queryFn: () => ai<{ private_notes: number }>(`${workspace.id}/privacy`), retry: false }).data
+  const summary = useQuery({ queryKey: ['circleai', 'privacy', workspace.id], queryFn: () => ai<{ private_notes: number; speech?: string | null; language?: string | null; mail?: boolean; outside?: string[]; licence?: string; export_by?: string }>(`${workspace.id}/privacy`), retry: false }).data
   const log = useQuery({ queryKey: ['circleai', 'audit', workspace.id, query], queryFn: () => ai<{ rows: Row[] }>(`${workspace.id}/audit${query ? `?${query}` : ''}`), enabled: admin, retry: false })
   const who = (row: Row) => (row.ai ? 'AI' : members.find((member) => member.id === row.actor_id)?.name ?? 'A former member')
   const rows = log.data?.rows ?? []
@@ -38,10 +41,10 @@ export function PrivacyPage() {
   const data: [string, string, string][] = [
     ['Recordings', 'This server', 'No'],
     ['Transcripts and notes', 'This server', 'No'],
-    ['Speech model', 'None installed. Sample text stands in.', 'No'],
-    ['Language model', 'None installed. Sample proposals stand in.', 'No'],
+    ['Speech model', summary?.speech ?? 'None set. Sample text stands in.', summary?.outside?.includes('speech') ? 'Yes' : 'No'],
+    ['Language model', summary?.language ?? 'None set. Sample proposals stand in.', summary?.outside?.includes('language') ? 'Yes' : 'No'],
     ['Backups', 'This server', 'No'],
-    ['Email (sign-in links)', mail ? 'The mail server set in Admin' : 'Mail is off', mail ? 'Yes' : 'No'],
+    ['Email (invites and notices)', summary?.mail ? 'Resend' : baseMail ? 'The mail server set in Admin' : 'Mail is off', summary?.mail || baseMail ? 'Yes. No task names, no quotes' : 'No'],
     ['Export files', 'The file you download', 'Yes, when you export'],
   ]
 
@@ -78,7 +81,7 @@ export function PrivacyPage() {
     return (
       <div className="flex w-full max-w-240 flex-col gap-3">
         <Button variant="link" className="self-start" onClick={() => setParams({})}>Privacy and data</Button>
-        <h1 className="text-2xl font-semibold">Audit log</h1>
+        <h2 className="text-2xl font-semibold">Audit log</h2>
         {admin ? (
           <>
             <div className="flex flex-wrap items-end gap-3">
@@ -101,7 +104,7 @@ export function PrivacyPage() {
 
   return (
     <div className="flex w-full max-w-240 flex-col gap-8">
-      <header className="flex flex-col gap-2"><h1 className="text-2xl font-semibold">Privacy and data</h1><PrivacyLine /></header>
+      <header className="flex flex-col gap-2"><h2 className="text-2xl font-semibold">Privacy and data</h2><PrivacyLine {...privacy} /></header>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Where your data goes</h2>
         <table aria-label="Where your data goes" className="w-full text-left">
@@ -109,6 +112,7 @@ export function PrivacyPage() {
           <tbody>{data.map(([name, place, leaves]) => <tr key={name} className="border-b border-border"><td className="py-2 pr-3">{name}</td><td className="pr-3">{place}</td><td>{leaves}</td></tr>)}</tbody>
         </table>
       </section>
+      {summary?.licence ? <section className="flex flex-col gap-2"><h2 className="text-lg font-semibold">Licence</h2><p className="whitespace-pre-wrap">{summary.licence}</p></section> : null}
       {admin ? (
         <>
           <section className="flex flex-col gap-2">
@@ -116,9 +120,10 @@ export function PrivacyPage() {
             {failed}
             {table(rows.slice(0, 6))}
           </section>
+          <DataRules />
           <section className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">Export</h2>
-            <Button className="self-start" disabled={exporting} onClick={() => void exportAll()}>{exporting ? 'Exporting...' : 'Export all data'}</Button>
+            <Button className="self-start" disabled={exporting || summary?.export_by === 'nobody' || (summary?.export_by === 'owner' && workspace.role !== 'owner')} onClick={() => void exportAll()}>{exporting ? 'Exporting...' : 'Export all data'}</Button>
             {exporting ? <p role="status">Building your export.</p> : null}
             {error ? <p role="alert" className="text-destructive">{error}</p> : null}
             {summary?.private_notes ? <p className="text-muted-foreground">{summary.private_notes} private 1:1 {summary.private_notes === 1 ? 'note is' : 'notes are'} not included.</p> : null}

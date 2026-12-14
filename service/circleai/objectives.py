@@ -179,6 +179,8 @@ def key_result(base, objective, kr, today, closed):
         state = "not_started"
     elif actual is None:
         state = "no_value"
+    elif target is None:
+        state = "no_target"
     elif reached:
         state = "done"
     elif kr["how"] not in ("typed", "sum"):
@@ -291,6 +293,7 @@ def remove(db, reader, objective_id):
     db.execute("DELETE FROM check_ins WHERE key_result_id IN (SELECT id FROM key_results WHERE objective_id = ?)", (objective_id,))
     db.execute("DELETE FROM key_results WHERE objective_id = ?", (objective_id,))
     db.execute("DELETE FROM serves_links WHERE objective_id = ?", (objective_id,))
+    db.execute("DELETE FROM planning_comments WHERE kind = 'objective' AND item_id = ?", (objective_id,))
     db.execute("DELETE FROM objectives WHERE id = ?", (objective_id,))
     audit(db, reader.workspace_id, reader.user_id, "objective.delete", objective_id)
 
@@ -422,3 +425,53 @@ def reopen(db, reader, period, today=None):
     db.execute("UPDATE key_results SET final = NULL, result = NULL WHERE objective_id IN "
                "(SELECT id FROM objectives WHERE workspace_id = ? AND period = ?)", (reader.workspace_id, period))
     audit(db, reader.workspace_id, reader.user_id, "period.reopen", period)
+
+
+def swap(db, table, item, siblings, direction):
+    """Moves 1 row 1 place among the rows its reader sees."""
+    if direction not in ("up", "down"):
+        raise Refused(400, "That cannot be saved")
+    order = [row["id"] for row in siblings]
+    other = order.index(item["id"]) + (-1 if direction == "up" else 1)
+    if 0 <= other < len(order):
+        db.execute(f"UPDATE {table} SET position = ? WHERE id = ?", (siblings[other]["position"], item["id"]))
+        db.execute(f"UPDATE {table} SET position = ? WHERE id = ?", (item["position"], order[other]))
+
+
+def move(db, reader, objective_id, direction):
+    objective = editable(db, reader, objective_id)
+    swap(db, "objectives", objective, objectives_of(db, reader, objective["period"]), direction)
+    audit(db, reader.workspace_id, reader.user_id, "objective.move", objective_id)
+
+
+def move_key_result(db, reader, key_result_id, direction):
+    kr = find_key_result(db, reader, key_result_id)
+    objective = editable(db, reader, kr["objective_id"])
+    found = rows(db, "SELECT * FROM key_results WHERE objective_id = ? ORDER BY position", kr["objective_id"])
+    swap(db, "key_results", kr, [k for k in found if sees(reader, objective, k["unit"])], direction)
+    audit(db, reader.workspace_id, reader.user_id, "key_result.move", key_result_id)
+
+
+def next_period(period):
+    year, _, quarter = period.partition("-Q")
+    if not quarter:
+        return str(int(year) + 1)
+    return f"{int(year) + (quarter == '4')}-Q{int(quarter) % 4 + 1}"
+
+
+def copy(db, reader, objective_id):
+    """The same objective in the next period, with no values yet. A closed period can be copied from."""
+    if not is_admin(reader):
+        raise Refused(403, "Only owners and admins change objectives")
+    found = rows(db, "SELECT * FROM objectives WHERE id = ? AND workspace_id = ?", objective_id, reader.workspace_id)
+    if not found:
+        raise Refused(404, "Not found")
+    objective = found[0]
+    made = add(db, reader, {**objective, "period": next_period(objective["period"])})["id"]
+    db.execute("UPDATE objectives SET owner_id = ? WHERE id = ?", (objective["owner_id"], made))
+    for kr in rows(db, "SELECT * FROM key_results WHERE objective_id = ? ORDER BY position", objective_id):
+        db.execute(f"INSERT INTO key_results (id, objective_id, position, {', '.join(COLUMNS)}) VALUES (?, ?, "
+                   f"(SELECT COALESCE(MAX(position), 0) + 1 FROM key_results), {', '.join('?' * len(COLUMNS))})",
+                   (str(uuid.uuid4()), made, *(kr[c] for c in COLUMNS)))
+    return {"id": made}
+

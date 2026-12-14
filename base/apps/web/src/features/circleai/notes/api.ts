@@ -13,6 +13,8 @@ export interface Note extends NoteSummary {
   error: string | null
   held: boolean
   names_confirmed: boolean
+  heard_by?: string | null
+  audio_deleted?: boolean
   can_name: boolean
   lines: Line[]
   voices: Record<string, { name: string; person_id: string | null; confirmed_by: string }>

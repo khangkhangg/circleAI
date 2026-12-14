@@ -120,7 +120,7 @@ export function useTasks(workspaceId: string, filters: TaskFilters = {}, { exhau
 }
 
 // shared by the hooks and prefetchTaskDetail, so a prefetch fills exactly the cache the task view reads
-function taskDetailQueries(workspaceId: string, taskId: string | undefined) {
+export function taskDetailQueries(workspaceId: string, taskId: string | undefined) {
   const id = taskId ?? ''
   const enabled = Boolean(taskId)
   return {

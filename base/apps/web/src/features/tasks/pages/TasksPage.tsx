@@ -450,7 +450,7 @@ function WorkspaceTasksPage() {
                     <DropdownMenuItem onClick={() => navigate('/tasks-import/trello')}><Import />Import from Trello</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <PaneTitle className="max-[899px]:min-w-0 max-[899px]:flex-1 max-[899px]:basis-0">{viewTitle}</PaneTitle>
+                <PaneTitle className="max-[899px]:flex-1 max-sm:order-first max-sm:basis-full">{viewTitle}</PaneTitle>
                 <div className="flex-1 max-[899px]:hidden" />
               </>
             )}

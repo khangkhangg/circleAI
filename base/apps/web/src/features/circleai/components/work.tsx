@@ -23,12 +23,12 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
       </span>
       <span className="flex min-w-0 items-center gap-2">
         <DocIcon />
-        <button type="button" className={cn('truncate rounded-sm text-left font-medium', focusRing, feature.badge === 'done' && 'text-muted-foreground')}>{feature.name}</button>
+        <button type="button" className={cn('truncate rounded-sm text-left font-medium max-md:whitespace-normal', focusRing, feature.badge === 'done' && 'text-muted-foreground')}>{feature.name}</button>
         {feature.blocked ? <StatusBadge kind="blocked">Blocked {feature.blocked}</StatusBadge> : feature.badge ? <StatusBadge kind={feature.badge} /> : null}
         {feature.reason ? <span className="truncate text-sm text-muted-foreground">{feature.reason}</span> : null}
       </span>
       <span className="min-w-0 max-md:hidden">{owner(feature.owner)}</span>
-      {dueCell ? <span /> : null}
+      {dueCell ? <span className="max-md:hidden" /> : null}
       <span className="flex items-center justify-between gap-2">
         {feature.total ? <ProgressBar done={feature.done} total={feature.total} className="w-12 narrow-list:hidden" /> : <span className="text-muted-foreground">No tasks yet</span>}
         {onAdd ? <Button variant="ghost" size="icon" aria-label={`Add task to ${feature.name}`} onClick={(event) => { event.stopPropagation(); onAdd() }}><PlusIcon /></Button> : null}
@@ -176,12 +176,16 @@ export function TimelineBar({ from, width, late, done, grips }: { from: number; 
 }
 
 /** C54: pinned to the bottom centre of the list while rows are selected. */
-export function SelectionBar({ count, actions, onClear, ordering, focus }: { count: number; actions: [string, (() => void)?][]; onClear?: () => void; ordering?: boolean; focus?: string }) {
+export function SelectionBar({ count, actions, onClear, ordering, focus }: { count: number; actions: [string, ((() => void) | [string, () => void][])?][]; onClear?: () => void; ordering?: boolean; focus?: string }) {
   return (
     <div role="toolbar" aria-label="Selection" className="flex w-fit items-center gap-1 rounded-lg border border-border bg-surface p-1 pl-3 shadow-float">
       <span className="mr-2 font-medium">{count} selected</span>
       {ordering ? <><Button variant="ghost" size="icon" aria-label="Move up">&uarr;</Button><Button variant="ghost" size="icon" aria-label="Move down">&darr;</Button></> : null}
-      {actions.map(([label, run]) => <Button key={label} variant="ghost" onClick={run} className={label === focus ? 'shadow-focus' : undefined}>{label}<ChevronDownIcon /></Button>)}
+      {actions.map(([label, run]) => {
+        const button = <Button key={label} variant="ghost" onClick={Array.isArray(run) ? undefined : run} className={label === focus ? 'shadow-focus' : undefined}>{label}<ChevronDownIcon /></Button>
+        if (!Array.isArray(run)) return button
+        return <DropdownMenu key={label}><DropdownMenuTrigger render={button} /><DropdownMenuContent>{run.map(([name, pick]) => <DropdownMenuItem key={name} onClick={pick}>{name}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+      })}
       <Button variant="ghost" onClick={onClear}>Clear</Button>
     </div>
   )

@@ -5,6 +5,7 @@ import uuid
 from datetime import date
 from pathlib import Path
 
+from . import settings
 from .readers import Item, can_read
 from .work import audit
 
@@ -58,12 +59,13 @@ def create(db, reader, body, project_open, by_name=""):
         raise Refused(400, "Everyone in the recording must have agreed")
     if kind == "one_to_one" and not second:
         raise Refused(400, "Name the second person of the 1:1")
+    limit = settings.get(db, reader.workspace_id)["max_upload_mb"]
     if live:
-        size = MAX_SIZE  # the cap, because the length is not known yet
+        size = limit * CHUNK  # the cap, because the length is not known yet
     if not isinstance(size, int) or size <= 0:
         raise Refused(400, "The file is empty")
-    if size > MAX_SIZE:
-        raise Refused(413, "The file is larger than 1 GB")
+    if size > limit * CHUNK:
+        raise Refused(413, f"The file is larger than {limit} MB")
     if project_id and not project_open(project_id):
         raise Refused(404, "Not found")
     note_id, recording_id = str(uuid.uuid4()), str(uuid.uuid4())
@@ -173,18 +175,20 @@ def process(db, files, note_id, transcriber, extractor):
         from . import inbox  # here, because inbox imports this module
         labels = {}
         lines = [(note_id, seq, labels.setdefault(s.speaker, f"Speaker {len(labels) + 1}"), s.start, s.end, s.text) for seq, s in enumerate(segments)]
+        said = inbox.ask(db, note_id, segments, extractor)
         db.execute("BEGIN")
+        db.execute("UPDATE notes SET heard_by = ? WHERE id = ?", (getattr(transcriber, "name", None), note_id))
         db.execute("DELETE FROM transcript_lines WHERE note_id = ?", (note_id,))
         db.executemany("INSERT INTO transcript_lines VALUES (?, ?, ?, ?, ?, ?)", lines)
         # D28: 2 voices in a "Meeting" may be a 1:1, so nothing moves until someone says
         db.execute("UPDATE notes SET held = (type = 'meeting' AND ?) WHERE id = ?", (len(labels) == 2, note_id))
-        inbox.draft(db, note_id, segments, labels, extractor)
+        inbox.draft(db, note_id, segments, labels, said)
         db.execute("UPDATE jobs SET state = 'done' WHERE note_id = ?", (note_id,))
         db.execute("COMMIT")
     except Exception as error:  # any model or file failure leaves a job that can run again
         if db.in_transaction:
             db.execute("ROLLBACK")
-        db.execute("UPDATE jobs SET state = 'failed', error = ? WHERE note_id = ?", (str(error)[:500], note_id))
+        db.execute("UPDATE jobs SET state = 'failed', error = ? WHERE note_id = ?", (getattr(error, "message", str(error))[:500], note_id))
 
 
 def view(db, reader, note):
@@ -192,7 +196,8 @@ def view(db, reader, note):
     voices = rows(db, "SELECT label, name, person_id, confirmed_by FROM voices WHERE note_id = ?", note["id"])
     suggested = [row[0] for row in db.execute("SELECT name FROM series_names WHERE workspace_id = ? AND project_id = ? AND series = ? ORDER BY name",
                                               (note["workspace_id"], note["project_id"] or "", note["title"].casefold()))]
-    return {**note, "names_confirmed": bool(note["names_confirmed"]), "held": bool(note["held"]),
+    gone = db.execute("SELECT audio_deleted_at FROM recordings WHERE note_id = ?", (note["id"],)).fetchone()
+    return {**note, "audio_deleted": bool(gone and gone[0]), "names_confirmed": bool(note["names_confirmed"]), "held": bool(note["held"]),
             "state": job[0] if job else "uploading", "error": job[1] if job else None,
             "lines": [{"seq": r["seq"], "speaker": r["speaker"], "start": r["start_s"], "end": r["end_s"], "text": r["text"]}
                       for r in rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? ORDER BY seq", note["id"])],
@@ -252,7 +257,10 @@ def confirm_names(db, reader, note, names):
 
 
 def this_is_me(db, reader, note, label, name):
-    if reader.role == "guest" or label not in labels_of(db, note["id"]):
+    # nothing proves who spoke, and a claimed voice brings its tasks, so only those who confirm names may claim
+    if not may_name(reader, note):
+        raise Refused(403, "Only the recorder or an admin can say who a voice is")
+    if label not in labels_of(db, note["id"]):
         raise Refused(400, "No such voice")
     set_voice(db, note["id"], label, name, reader.user_id, reader.user_id)
     audit(db, reader.workspace_id, reader.user_id, "note.this_is_me", note["id"])

@@ -1,3 +1,4 @@
+import { usePrivacy } from '../settings/api'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -13,6 +14,7 @@ import { MoreIcon } from '../shell/icons'
 import { useNote, useNoteAction, type Note } from './api'
 import { clock } from './upload'
 import { useClip } from './useClip'
+import { DueCell } from './DueCell'
 import { StatusBadge, AiBadge } from '../components/labels'
 import { QuoteChip } from '../components/proof'
 import type { Item } from '../inbox/api'
@@ -48,13 +50,14 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
           return (
             <SpeakerField key={label} label={label} at={clock(sample.start)} sample={sample.text}
               state={known && (!open || !note.can_name) ? { kind: 'named', name: known.name }
-                : { kind: 'open', people: note.can_name ? people : [], suggested: choice ?? known?.name, me: !spoke && !note.names_confirmed }}
+                : { kind: 'open', people: note.can_name ? people : [], suggested: choice ?? known?.name, me: note.can_name && !spoke && !note.names_confirmed }}
               onPick={(name) => choose(label, name)} onOutside={(name) => choose(label, name)}
-              onMe={() => run.mutate({ path: 'me', body: { label } })} onPlay={() => clip.toggle(note.id, sample.start, 10)} />
+              onMe={() => run.mutate({ path: 'me', body: { label } })} playing={clip.second(note.id, sample.start) !== undefined} onPlay={() => clip.toggle(note.id, sample.start, 10)} />
           )
         })}
       </div>
       {note.can_name && open ? <Button className="self-start" disabled={!Object.keys(names).length || run.isPending} onClick={() => { setChanging(false); run.mutate({ path: 'names', body: { names } }) }}>{run.isPending ? 'Confirming...' : 'Confirm names'}</Button> : null}
+      {changing ? <Button variant="ghost" className="self-start" onClick={() => { setChanging(false); setPicked({}) }}>Cancel</Button> : null}
     </section>
   )
 }
@@ -62,7 +65,7 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
 const ITEM_GRID = 'grid gap-2 border-b border-border py-3 sm:grid-cols-(--item-columns)'
 
 /** Note-default and Note-drafts: the tasks and date changes that came out of this meeting. */
-function Items({ title, items }: { title: string; items: Item[] }) {
+function Items({ title, items, noteId, clip }: { title: string; items: Item[]; noteId: string; clip: ReturnType<typeof useClip> }) {
   return (
     <section className="flex max-w-3xl flex-col">
       <h2 className="text-xl font-semibold">{title}</h2>
@@ -76,11 +79,11 @@ function Items({ title, items }: { title: string; items: Item[] }) {
                 {item.state === 'proposed' ? <Link to={`/inbox/${item.id}`}>{name}</Link> : name}
                 {item.state === 'applied' ? <AiBadge /> : <StatusBadge kind={item.state} />}
               </span>
-              {item.quote ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} /> : null}
+              {item.quote ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} playing={clip.second(noteId, item.quote.at) !== undefined} onClick={() => clip.toggle(noteId, item.quote!.at, 10)} /> : null}
               {item.words && item.due ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}
             </span>
             <span>{item.owner.name ?? 'No owner'}</span>
-            <span>{item.due ? shortDay(item.due) : 'No date'}</span>
+            <DueCell item={item} />
           </div>
         )
       })}
@@ -90,6 +93,7 @@ function Items({ title, items }: { title: string; items: Item[] }) {
 
 /** The note: processing state, who spoke, and the transcript with its times. */
 export function NotePage() {
+  const privacy = usePrivacy()
   const { noteId = '' } = useParams()
   const { workspace } = useWorkspace()
   const members = useTeamMembers(workspace.id)
@@ -117,18 +121,19 @@ export function NotePage() {
   const open = transcript ?? !items.length
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {note.state === 'failed' ? <Banner tone="error" action={<Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>Try again</Button>}>The transcript failed. The audio is safe.</Banner> : null}
       <div className="flex flex-col gap-6 p-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{note.title}</h1>
         <p>{new Date(note.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}{labels.length ? `, ${labels.length} speakers` : ''}</p>
         {note.type === 'meeting' ? null : <p className="flex items-center gap-2"><StatusBadge kind="private" />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : 'Private to you'}</p>}
-        <PrivacyLine className="px-0" />
+        <PrivacyLine className="px-0" {...privacy} />
       </header>
       {note.state === 'uploading' ? null : <audio controls preload="none" aria-label="Recording" src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />}
       {note.state === 'queued' || note.state === 'running' || note.state === 'uploading' ? <ProcessingSteps states={[note.state === 'running' ? 'running' : 'waiting', 'waiting', 'waiting']} /> : null}
-      {note.state === 'done' ? <Banner tone="warning">Sample transcript. No speech model is installed on this server, so this is not what your recording says.</Banner> : null}
+      {note.state === 'done' && !note.heard_by ? <Banner tone="warning">Sample transcript. No speech model is set, so this is not what your recording says.</Banner> : null}
+      {note.audio_deleted ? <Banner tone="note">The audio was deleted. Only the 10-second proof clips still play.</Banner> : null}
       {note.held && note.can_name ? (
         <section className="flex max-w-3xl flex-col items-start gap-2">
           <h2 className="text-xl font-semibold">Only 2 people spoke. Is this a 1:1?</h2>
@@ -143,10 +148,10 @@ export function NotePage() {
         </section>
       ) : null}
       {note.lines.length && !note.held ? <Speakers note={note} run={run} /> : null}
-        {drafts.length ? <Items title={`Tasks and changes, ${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`} items={drafts} /> : null}
+        {drafts.length ? <Items title={`Tasks and changes, ${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`} items={drafts} noteId={note.id} clip={clip} /> : null}
         {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? 'task or change' : 'tasks and changes'}: {applied.length} applied, {waiting.length} {waiting.length === 1 ? 'waits' : 'wait'} for a decision</p> : null}
-        {waiting.length ? <Items title="Waits for a decision" items={waiting} /> : null}
-        {applied.length ? <details className="max-w-3xl"><summary className="min-h-row cursor-pointer py-2">{applied.length} applied</summary><Items title="Applied" items={applied} /></details> : null}
+        {waiting.length ? <Items title="Waits for a decision" items={waiting} noteId={note.id} clip={clip} /> : null}
+        {applied.length ? <details className="max-w-3xl"><summary className="min-h-row cursor-pointer py-2">{applied.length} applied</summary><Items title="Applied" items={applied} noteId={note.id} clip={clip} /></details> : null}
         {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">Summary</h2><p>{note.summary}</p></section> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
@@ -170,6 +175,6 @@ export function NotePage() {
         </section>
       ) : null}
       </div>
-    </div>
+    </main>
   )
 }

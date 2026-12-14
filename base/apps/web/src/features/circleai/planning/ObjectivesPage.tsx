@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useProjectsMilestones } from '@/features/tasks/api/milestones'
@@ -16,10 +17,12 @@ import { Banner, EmptyState, Skeleton } from '../components/states'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives } from './api'
+import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
-import { amount, count, currentPeriod, day, headline, periodName, periods } from './words'
+import { amount, count, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
 
-const BADGE: Record<KeyResult['state'], [BadgeKind, string]> = {
+// a result with no target has nothing to be on track for, so it gets no badge
+const BADGE: Partial<Record<KeyResult['state'], [BadgeKind, string]>> = {
   not_started: ['not-started', 'Not started'], no_value: ['todo', 'No value yet'], done: ['done', 'Done'],
   on_track: ['on-track', 'On track'], at_risk: ['at-risk', 'At risk'], achieved: ['done', 'Achieved'], missed: ['declined', 'Missed'],
 }
@@ -28,12 +31,23 @@ const UNITS: [string, string][] = [['number', 'Number'], ['percent', 'Percent'],
 const HOWS: [string, string][] = [['typed', 'Typed'], ['project', 'Tasks done in a project'], ['milestone', 'Tasks done in a milestone'], ['on_time', 'Milestones done by their date'], ['sum', 'Sum of its quarter key results']]
 const VISIBLE: [string, string][] = [['everyone', 'Everyone'], ['admins', 'Owners and admins']]
 
+const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time') && !result.project_id
 const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? `Typed ${day(result.history[0].at)}` : 'Typed')
+
+function More({ name, items }: { name: string; items: [string, () => void][] }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={`More for ${name}`} />}>More</DropdownMenuTrigger>
+      <DropdownMenuContent>{items.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}</DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 /** Objectives-default-1440 and its state boards. */
 export function ObjectivesPage() {
   const { workspace } = useWorkspace()
   const me = useCurrentUser().data?.id
+  const admin = workspace.role === 'owner' || workspace.role === 'admin'
   const [params, setParams] = useSearchParams()
   const period = params.get('period') ?? currentPeriod(new Date())
   const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`)
@@ -46,6 +60,7 @@ export function ObjectivesPage() {
   const [typing, setTyping] = useState<string>()
   const [adding, setAdding] = useState(false)
   const [closing, setClosing] = useState(false)
+  const [removing, setRemoving] = useState<{ path: string; name: string }>()
   useRailWhile(Boolean(picked.result || picked.objective))
   if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>{found.error.message}</Banner>
   const data = found.data
@@ -84,12 +99,23 @@ export function ObjectivesPage() {
             <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />Mine</label>
             <Choose label="Period" value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
           </div>
+              {adding ? (
+                <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={(event) => {
+                  event.preventDefault()
+                  const name = String(new FormData(event.currentTarget).get('name'))
+                  save.mutate({ path: 'objectives', body: { period, name } }, { onSuccess: (made) => { setAdding(false); setPicked({ objective: String(made.id) }) } })
+                }}>
+                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">Objective name<Input name="name" required autoFocus onKeyDown={(event) => { if (event.key === 'Escape') setAdding(false) }} /></label>
+                  <Button type="submit" disabled={save.isPending}>Add</Button>
+              <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
+                </form>
+              ) : null}
           {!data.objectives.length && !adding ? (
             <EmptyState title={`No objectives for ${periodName(period)}`} sentence="An objective says what you want to reach. Its key results are the numbers that show it."
               action={data.can_edit ? <Button onClick={() => setAdding(true)}>New objective</Button> : undefined} />
           ) : (
             <div className="@container flex flex-col">
-              <div aria-hidden className="flex flex-wrap gap-4 @max-2xl:gap-2 bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
+              <div aria-hidden className="flex flex-wrap gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
                 <span className="w-48 pl-6 @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0">Key result</span><span className="w-52 @max-2xl:w-44">Actual</span><span className="w-24 @max-2xl:hidden">Progress</span><span className="w-28 @max-2xl:w-24">State</span><span className="flex-1 @max-5xl:hidden">Set by</span><span className="@max-5xl:hidden">Owner</span>
               </div>
               {objectives.map((item) => (
@@ -105,17 +131,30 @@ export function ObjectivesPage() {
                       <Avatar name={item.owner.name ?? 'Former member'} />
                     </span>} /></div>
                   <Button variant="ghost" onClick={() => setPicked({ objective: item.id })}>Details</Button>
+                  {data.can_edit || (data.closed && admin) ? <More name={item.name} items={data.can_edit ? [
+                    ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } })],
+                    ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } })],
+                    [`Copy to ${periodName(nextPeriod(period))}`, () => save.mutate({ path: `objectives/${item.id}/copy` })],
+                    ['Delete objective', () => setRemoving({ path: `objectives/${item.id}`, name: item.name })],
+                  ] : [[`Copy to ${periodName(nextPeriod(period))}`, () => save.mutate({ path: `objectives/${item.id}/copy` })]]} /> : null}
                   </div>
                   {closedRows.includes(item.id) ? null : item.key_results.filter(shown).map((result) => (
-                    <KeyResultRow key={result.id} name={result.name}
-                      actual={result.actual === null ? '' : amount(result.actual, result.unit)}
+                    <div key={result.id} className="flex items-start gap-2">
+                    <KeyResultRow className="min-w-0 flex-1" name={result.name}
+                      actual={unsourced(result) ? 'Pick source' : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
-                      percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[result.state][0]} badgeText={BADGE[result.state][1]}
-                      source={setBy(result)} owner={result.owner.name ?? 'Former member'} note={result.reason ?? undefined}
+                      percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[result.state]?.[0]} badgeText={BADGE[result.state]?.[1]}
+                      source={unsourced(result) ? 'No source yet' : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? `Counted. Asks for the project${result.how === 'milestone' ? ', then the milestone' : ''}.` : result.reason ?? undefined}
                       editing={typing === result.id} selected={picked.result === result.id}
-                      onEdit={result.can_type ? () => setTyping(result.id) : undefined}
+                      onEdit={result.can_type ? () => setTyping(result.id) : unsourced(result) && data.can_edit ? () => setPicked({ result: result.id }) : undefined}
                       onSave={(value) => checkIn(result, value)} onCancel={() => setTyping(undefined)}
                       onOpen={() => setPicked({ result: result.id })} />
+                      {data.can_edit ? <More name={result.name} items={[
+                        ['Move up', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'up' } })],
+                        ['Move down', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'down' } })],
+                        ['Delete key result', () => setRemoving({ path: `key-results/${result.id}`, name: result.name })],
+                      ]} /> : null}
+                    </div>
                   ))}
                   {!item.key_results.length && data.can_edit ? (
                     <div className="flex flex-wrap gap-2 border-b border-border py-2 pl-6">
@@ -124,26 +163,26 @@ export function ObjectivesPage() {
                   ) : null}
                 </section>
               ))}
-              {adding ? (
-                <form className="flex gap-2 py-2" onSubmit={(event) => {
-                  event.preventDefault()
-                  const name = String(new FormData(event.currentTarget).get('name'))
-                  save.mutate({ path: 'objectives', body: { period, name } }, { onSuccess: (made) => { setAdding(false); setPicked({ objective: String(made.id) }) } })
-                }}>
-                  <Input name="name" aria-label="Objective name" required autoFocus onKeyDown={(event) => { if (event.key === 'Escape') setAdding(false) }} />
-                  <Button type="submit" disabled={save.isPending}>Add</Button>
-                </form>
-              ) : null}
             </div>
           )}
         </div>
       </div>
       {selected || objective ? (
         <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
-          {selected ? <ResultPanel key={selected.id} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} />
+          {selected ? <ResultPanel key={selected.id} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} onDelete={() => setRemoving({ path: `key-results/${selected.id}`, name: selected.name })} />
             : <ObjectivePanel key={objective!.id} objective={objective!} data={data} onClose={() => setPicked({})} />}
         </div>
       ) : null}
+      <Dialog open={Boolean(removing)} onOpenChange={() => setRemoving(undefined)}>
+        <DialogContent>
+          <DialogTitle>Delete {removing?.name}</DialogTitle>
+          <p className="text-sm">This deletes it with its values and check-ins.</p>
+          <div className="flex justify-end gap-2">
+            <Button autoFocus onClick={() => setRemoving(undefined)}>Keep</Button>
+            <Button variant="destructive" onClick={() => removing && save.mutate({ path: removing.path, method: 'DELETE' }, { onSuccess: () => { setRemoving(undefined); setPicked({}) } })}>Delete</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={closing} onOpenChange={setClosing}>
         <DialogContent className="sm:max-w-xl">
           <DialogTitle>Close {periodName(period)}</DialogTitle>
@@ -183,7 +222,7 @@ function CloseRow({ result }: { result: KeyResult }) {
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{label}</span><span className="min-w-0 flex-1">{children}</span></div>
 
-function ResultPanel({ result, data, onClose, onCheckIn }: { result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string) => void }) {
+function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string) => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
   const [draft, setDraft] = useState({ name: result.name, unit: result.unit as string, how: result.how as string, project_id: result.project_id ?? '', milestone_id: result.milestone_id ?? '', start: String(result.start), target: String(result.target ?? ''), owner_id: result.owner.id })
@@ -193,7 +232,7 @@ function ResultPanel({ result, data, onClose, onCheckIn }: { result: KeyResult; 
   return (
     <SidePanel label="Key result" actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>Close panel</Button>}>
       <h2 className="text-2xl font-semibold">{result.name}</h2>
-      <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[result.state][0]}>{BADGE[result.state][1]}</StatusBadge>{result.reason}</p>
+      {BADGE[result.state] ? <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[result.state]![0]}>{BADGE[result.state]![1]}</StatusBadge>{result.reason}</p> : null}
       {result.percent === null ? null : <PaceBar percent={result.percent} pace={data.gone} />}
       {result.expected === null ? null : <p className="text-sm text-muted-foreground">Pace today: {data.gone}%. Expected by today: {amount(result.expected, result.unit)}.</p>}
       {result.how === 'typed' ? null : <p className="text-sm">{result.source}. This number is counted. Open the project to change it.</p>}
@@ -225,7 +264,7 @@ function ResultPanel({ result, data, onClose, onCheckIn }: { result: KeyResult; 
           <Row label="Owner"><Choose label="Owner" value={draft.owner_id} onChange={set('owner_id')} options={data.members.map((member) => [member.id, member.name ?? ''])} /></Row>
           <div className="flex gap-2">
             <Button type="submit" variant="outline" disabled={save.isPending}>Save changes</Button>
-            <Button type="button" variant="ghost" onClick={() => save.mutate({ path: `key-results/${result.id}`, method: 'DELETE' }, { onSuccess: onClose })}>Delete key result</Button>
+            <Button type="button" variant="ghost" onClick={onDelete}>Delete key result</Button>
           </div>
         </form>
       ) : (
@@ -265,6 +304,7 @@ function ObjectivePanel({ objective, data, onClose }: { objective: Objective; da
         </label>
       ))}
       {data.can_edit ? <Button variant="ghost" className="self-start" onClick={() => setDeleting(true)}>Delete objective</Button> : null}
+      <Comments key={objective.id} kind="objective" id={objective.id} />
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent>
           <DialogTitle>Delete {objective.name}</DialogTitle>

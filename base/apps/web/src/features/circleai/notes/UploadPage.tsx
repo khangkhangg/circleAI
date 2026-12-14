@@ -1,3 +1,4 @@
+import { usePrivacy } from '../settings/api'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -33,6 +34,7 @@ const WHO: Record<NoteType, string> = {
 
 /** Flow 5: pick the file, its type and who was there, tick consent, then upload. */
 export function UploadPage() {
+  const privacy = usePrivacy()
   const { workspace } = useWorkspace()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -79,7 +81,7 @@ export function UploadPage() {
     <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto p-6">
       <div className="flex w-full max-w-lg flex-col gap-4">
         <h1 className="text-2xl font-semibold">Upload a recording</h1>
-        <PrivacyLine />
+        <PrivacyLine {...privacy} />
         {file ? (
           percent !== undefined ? <UploadArea file={file.name} percent={percent} error={error} onRetry={() => void send()} onCancel={() => navigate(-1)} /> : (
             <p className="flex items-center justify-between rounded-md border border-border p-3"><span>{file.name}</span><Button variant="ghost" onClick={() => setFile(undefined)}>Change file</Button></p>

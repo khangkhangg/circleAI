@@ -6,12 +6,12 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { SectionHeader } from '../components/lists'
 import { InsightRow } from '../components/okr'
 import { Banner, EmptyState, Skeleton } from '../components/states'
-import { WarnIcon } from '../shell/icons'
+import { TodoIcon, WarnIcon } from '../shell/icons'
 import { usePlanning, useSave, type Insight, type InsightList, type Objectives, type Portfolio } from './api'
 import { Choose, PageHeader } from './common'
 import { count, currentPeriod, periodName, periods } from './words'
 
-const BUTTON = { project: 'Open project', value: 'Add a value', link: 'Link objective', link_project: 'Link project' } as const
+const BUTTON = { project: 'Open project', value: 'Add a value', link: 'Link objective', link_project: 'Link project', target: 'Set target' } as const
 
 /** Insights-default-1440: problems, improvements and due soon, computed by rules. */
 export function InsightsPage() {
@@ -62,7 +62,7 @@ export function InsightsPage() {
     <section aria-label={title} className="flex flex-col">
       <SectionHeader title={title} meta={String(rows.length)} />
       {rows.map((row) => (
-        <InsightRow key={row.key} icon={<WarnIcon />} title={row.title} detail={row.detail} owner={row.owner?.name ?? ''}
+        <InsightRow key={row.key} icon={title === 'Problems' ? <WarnIcon /> : <TodoIcon />} title={row.title} detail={row.detail} owner={row.owner?.name ?? ''}
           control={(
             <span className="flex items-center gap-2">
               {row.waiting_for ? <span className="text-sm text-muted-foreground">Waiting for {row.waiting_for}</span> : action(row)}

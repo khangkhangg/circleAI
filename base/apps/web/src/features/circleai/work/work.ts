@@ -10,7 +10,7 @@ const dropped = (task: TaskRecord, statuses: Statuses) => ['cancelled', 'duplica
 export function statusOf(task: TaskRecord, statuses: Statuses): TaskStatus {
   const now = category(task, statuses)
   if (now === 'completed') return 'done'
-  if (task.blocked || statuses.find((status) => status.id === task.status_id)?.name === 'Blocked') return 'blocked'
+  if (statuses.find((status) => status.id === task.status_id)?.name === 'Blocked') return 'blocked'
   return now === 'started' ? 'in-progress' : 'todo'
 }
 
@@ -21,7 +21,7 @@ export function overdueDays(task: TaskRecord, statuses: Statuses, today: string)
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
-export interface Feature { task: TaskRecord; children: TaskRecord[]; done: number; total: number; badge: BadgeKind; reason?: string }
+export interface Feature { task: TaskRecord; children: TaskRecord[]; done: number; total: number; badge: BadgeKind; reason?: string; riskTask?: string }
 export interface Group { milestone: TaskMilestone | null; features: Feature[]; tasks: TaskRecord[]; done: number; total: number; blocked: number }
 
 function featureOf(task: TaskRecord, all: readonly TaskRecord[], statuses: Statuses, today: string): Feature {
@@ -31,7 +31,8 @@ function featureOf(task: TaskRecord, all: readonly TaskRecord[], statuses: Statu
   const blocked = children.filter((child) => statusOf(child, statuses) === 'blocked').length
   const badge: BadgeKind = late || blocked ? 'at-risk' : children.length && done === children.length ? 'done' : children.some((child) => statusOf(child, statuses) !== 'todo') ? 'started' : 'not-started'
   const reason = late ? `${plural(late, 'task')} overdue` : blocked ? `${plural(blocked, 'task')} blocked` : undefined
-  return { task, children, done, total: children.length, badge, reason }
+  const risky = children.filter((child) => (late ? overdueDays(child, statuses, today) > 0 : statusOf(child, statuses) === 'blocked'))
+  return { task, children, done, total: children.length, badge, reason, riskTask: (late || blocked) && risky.length === 1 ? risky[0]!.title : undefined }
 }
 
 /** Milestone groups. Counts hold tasks only: no features and no sub-tasks (D102). */

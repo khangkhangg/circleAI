@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { cn } from 'cn'
-import { ChevronDownIcon, ChevronRightIcon, DocIcon, InboxIcon, PanelIcon, PlusIcon, SearchIcon, ServerIcon, SettingsIcon, TasksIcon, UserIcon } from './icons'
+import { ChevronDownIcon, ChevronRightIcon, DocIcon, DoneIcon, InboxIcon, PanelIcon, PlusIcon, ProgressIcon, SearchIcon, ServerIcon, SettingsIcon, TasksIcon, UserIcon, WarnIcon } from './icons'
 import type { Doc, Project, Role } from './model'
 
 export interface SidebarProps {
@@ -18,6 +18,8 @@ export interface SidebarProps {
   onNewProject?: () => void
   // the app passes its own menus in place of the plain buttons
   workspaceMenu?: ReactNode
+  logo?: string | null
+  privacy?: string
   accountMenu?: ReactNode
   // Orbit's own features that the workspace has on
   links?: { to: string; label: string; icon: ReactNode }[]
@@ -29,7 +31,7 @@ const row = cn('mx-2 flex h-control shrink-0 items-center gap-2 rounded-md px-2 
 // shortcut: fixed text, read it from the live settings when the data page is built (U12)
 export const PRIVACY = 'Local models, no data leaves this server'
 
-export function Sidebar({ role, workspace, user, projects, activeProject, inbox, myTasks, onSearch, onRecord, onCollapse, onNewProject, workspaceMenu, accountMenu, links, bell }: SidebarProps) {
+export function Sidebar({ role, workspace, user, projects, activeProject, inbox, myTasks, onSearch, onRecord, onCollapse, onNewProject, workspaceMenu, accountMenu, links, bell, logo, privacy = PRIVACY }: SidebarProps) {
   const guest = role === 'guest'
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const isOpen = (id: string, fallback: boolean) => toggled[id] ?? fallback
@@ -60,6 +62,7 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
   return (
     <nav aria-label="Main" className="flex h-full w-sidebar shrink-0 flex-col border-r border-border bg-sunken pb-2">
       <div className="flex h-header shrink-0 items-center gap-1 px-2">
+        {logo ? <img src={logo} alt="" className="size-6 shrink-0 rounded-sm object-contain" /> : null}
         {guest ? (
           <span className="px-2 text-base font-semibold">{workspace}</span>
         ) : (
@@ -93,13 +96,18 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
         <TasksIcon />
         My tasks{myTasks ? <span className="ml-auto tabular-nums">{myTasks}</span> : null}
       </Link>
+      {guest ? null : <>
+        <Link {...at('/projects')}><ProgressIcon />Projects</Link>
+        <Link {...at('/objectives')}><DoneIcon />Objectives</Link>
+        <Link {...at('/insights')}><WarnIcon />Insights</Link>
+      </>}
 
       {guest ? null : links?.map((link) => (
         <Link key={link.to} {...at(link.to)}>{link.icon}{link.label}</Link>
       ))}
 
       <div className="min-h-0 overflow-y-auto">
-        <div className="px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground">{guest ? 'Project' : <Link to="/projects" className={cn('rounded-sm hover:text-foreground', focusRing)}>Projects</Link>}</div>
+        <div className="px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground">{guest ? 'Project' : 'Projects'}</div>
         {projects.map((project) => {
           const active = project.id === activeProject
           const open = isOpen(project.id, active)
@@ -129,7 +137,7 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
       <div className="flex shrink-0 flex-col border-t border-border pt-2">
         <p className="flex min-h-control items-center gap-2 px-3 py-1 text-sm text-muted-foreground">
           <ServerIcon />
-          <span>{PRIVACY}</span>
+          <span>{privacy}</span>
         </p>
         {role === 'owner' || role === 'admin' ? (
           <Link to="/settings/members" className={row}>

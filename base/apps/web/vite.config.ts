@@ -111,6 +111,8 @@ export default defineConfig({
       },
     },
   ],
+  // an inlined font is a data: address, which the content policy (default-src 'self') refuses
+  build: { assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined) },
   server: {
     port: 8888,
     allowedHosts: ['.ts.net'],

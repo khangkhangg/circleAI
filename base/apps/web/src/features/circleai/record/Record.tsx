@@ -1,3 +1,4 @@
+import { usePrivacy } from '../settings/api'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -53,6 +54,7 @@ function Choice({ label, value, items, onPick }: { label: string; value: string;
 
 /** D6, D7: the Record panel and the recording bar live above every page, so a meeting can start anywhere. */
 export function RecordProvider({ children }: { children: ReactNode }) {
+  const privacy = usePrivacy()
   const phone = useWidthBelow(768)
   const projectId = useLocation().pathname.match(/\/projects\/([^/]+)/)?.[1]
   const { workspace } = useWorkspace()
@@ -238,7 +240,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
         <div role="dialog" aria-label="Record" className="fixed top-14 bottom-2 left-60 z-40 flex w-90 flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-surface p-4 shadow-float max-lg:left-14 max-md:inset-0 max-md:w-full max-md:rounded-none"
           onKeyDown={(event) => event.key === 'Escape' && setPanel(false)}>
           <div className="flex items-center justify-between"><h2 className="text-xl font-semibold">Record</h2><Button variant="ghost" onClick={() => setPanel(false)}>Close</Button></div>
-          <PrivacyLine />
+          <PrivacyLine {...privacy} />
           {other && !anyway ? (
             <>
               <p>{other.by_name} is recording {other.title}</p>

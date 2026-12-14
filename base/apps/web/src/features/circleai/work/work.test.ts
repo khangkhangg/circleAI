@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
 import { buildWork, childrenToDetach } from './work'
 
-const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted' }, { id: 'doing', name: 'In progress', category: 'started' }, { id: 'done', name: 'Done', category: 'completed' }, { id: 'no', name: 'Cancelled', category: 'cancelled' }]
+const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted' }, { id: 'doing', name: 'In progress', category: 'started' }, { id: 'done', name: 'Done', category: 'completed' }, { id: 'no', name: 'Cancelled', category: 'cancelled' }, { id: 'stuck', name: 'Blocked', category: 'started' }]
 const task = (id: string, extra: Partial<TaskRecord> = {}) => ({ id, title: id, status_id: 'todo', parent_task_id: null, milestone_id: null, due_at: null, blocked: false, ...extra }) as TaskRecord
 const m3 = { id: 'm3', name: 'M3' } as TaskMilestone
 const today = '2026-12-03'
@@ -29,9 +29,15 @@ test('feature state follows its tasks and nobody sets it', () => {
   expect(state([task('x', { parent_task_id: 'f', status_id: 'doing' })]).badge).toBe('started')
   expect(state([task('x', { parent_task_id: 'f', status_id: 'done' })]).badge).toBe('done')
   expect(state([task('x', { parent_task_id: 'f', due_at: '2026-12-01' })])).toMatchObject({ badge: 'at-risk', reason: '1 task overdue' })
-  expect(state([task('x', { parent_task_id: 'f', blocked: true })])).toMatchObject({ badge: 'at-risk', reason: '1 task blocked' })
+  expect(state([task('x', { parent_task_id: 'f', status_id: 'stuck' })])).toMatchObject({ badge: 'at-risk', reason: '1 task blocked' })
 })
 
 test('every task of a feature is detached before the feature is deleted', () => {
   expect(childrenToDetach(tasks, 'feature').map((t) => t.id)).toEqual(['a', 'b', 'dropped'])
+})
+
+test('an at-risk feature names the one task that is late', () => {
+  const late = [task('f', { milestone_id: 'm3' }), task('one', { parent_task_id: 'f', due_at: '2026-12-01T12:00:00Z' }), task('two', { parent_task_id: 'f' })]
+  const [group] = buildWork(late, new Set(['f']), [m3], statuses, today)
+  expect([group?.features[0]?.reason, group?.features[0]?.riskTask]).toEqual(['1 task overdue', 'one'])
 })

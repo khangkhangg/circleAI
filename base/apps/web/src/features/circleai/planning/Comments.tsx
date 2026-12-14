@@ -1,0 +1,30 @@
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { CommentLine } from '../components/lists'
+import { usePlanning, useSave } from './api'
+import { day } from './words'
+
+interface Comment { id: number; author: string; body: string; created_at: string }
+
+/** The comment box of an objective or project panel. A failed save keeps the text and shows a message. */
+export function Comments({ kind, id }: { kind: 'objective' | 'project'; id: string }) {
+  const { workspace } = useWorkspace()
+  const path = `comments/${kind}/${id}`
+  const found = usePlanning<{ comments: Comment[] }>(workspace.id, path)
+  const save = useSave(workspace.id)
+  return (
+    <section className="flex flex-col gap-2">
+      {found.data?.comments.map((comment) => <CommentLine key={comment.id} author={comment.author} at={day(comment.created_at)}>{comment.body}</CommentLine>)}
+      <form className="flex flex-col items-start gap-2" onSubmit={(event) => {
+        event.preventDefault()
+        const form = event.currentTarget
+        const body = String(new FormData(form).get('comment') ?? '').trim()
+        if (body) save.mutate({ path, body: { body } }, { onSuccess: () => form.reset() })
+      }}>
+        <label className="flex w-full flex-col gap-1 text-sm font-medium">Comment<Textarea name="comment" /></label>
+        <Button type="submit" variant="outline" disabled={save.isPending}>Comment</Button>
+      </form>
+    </section>
+  )
+}

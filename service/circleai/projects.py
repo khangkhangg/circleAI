@@ -1,5 +1,8 @@
 """New project from a preset: everything in it is made, or nothing is (U15)."""
+import json
+import time
 import urllib.error
+import urllib.parse
 from datetime import date, timedelta
 
 from .inbox import day, first_status
@@ -90,14 +93,18 @@ def fill(db, reader, orbit, base, project_id, chosen, start, add_tasks):
     if not chosen["milestones"]:
         return
     status = first_status(orbit, base, project_id)
+    parents, milestones = {}, []
 
     def task(title, **where):
-        return orbit(f"{base}/tasks", "POST", {"project_id": project_id, "status_id": status, "title": title, **where})
+        made = orbit(f"{base}/tasks", "POST", {"project_id": project_id, "status_id": status, "title": title, **where})
+        parents[made["id"]] = where.get("parent_task_id")
+        return made
 
     for stage in chosen["milestones"]:
         due = (start + timedelta(weeks=stage["weeks"])).isoformat()
         milestone = orbit(f"{base}/projects/{project_id}/milestones", "POST",
                           {"name": stage["name"], "target_at": day(due)})["id"]
+        milestones.append(milestone)
         for stream in stage["workstreams"]:
             parent = task(stream["name"], milestone_id=milestone)["id"]
             mark(db, reader.workspace_id, parent, project_id, reader.user_id)
@@ -105,6 +112,70 @@ def fill(db, reader, orbit, base, project_id, chosen, start, add_tasks):
                 task(title, parent_task_id=parent)
         for title in stage["tasks"] if add_tasks else []:
             task(title, milestone_id=milestone)
+    remember(db, reader, orbit, base, project_id, parents, milestones)
+
+
+UNDO_SECONDS = 600
+
+
+def stamp(item):
+    return item.get("version", item.get("updated_at"))
+
+
+def current(orbit, base, project_id):
+    """The tasks and milestones of the project as they are now, by ID."""
+    tasks, cursor = {}, ""
+    while cursor is not None:
+        page = orbit(f"{base}/tasks?project_id={project_id}&limit=100{cursor}")
+        tasks |= {t["id"]: t for t in page["items"]}
+        cursor = page.get("next_cursor") and "&cursor=" + urllib.parse.quote(page["next_cursor"])
+    found = orbit(f"{base}/projects/{project_id}/milestones")["items"]
+    return tasks, {m["id"]: m for m in found}
+
+
+def remember(db, reader, orbit, base, project_id, parents, milestones):
+    """Versions are read after everything is made, because adding a sub-task may change its parent."""
+    tasks, found = current(orbit, base, project_id)
+    made = {"tasks": [{"id": i, "parent": p, "version": stamp(tasks[i])} for i, p in parents.items() if i in tasks],
+            "milestones": [{"id": i, "version": stamp(found[i])} for i in milestones if i in found]}
+    db.execute("INSERT OR REPLACE INTO preset_runs VALUES (?, ?, ?, ?, ?)",
+               (reader.workspace_id, project_id, reader.user_id, json.dumps(made), int(time.time())))
+
+
+def undo_preset(db, reader, orbit, project_id):
+    """Removes what nobody changed, and keeps the project and its data rules."""
+    where = (reader.workspace_id, project_id)
+    run = db.execute("SELECT maker_id, made, at FROM preset_runs WHERE workspace_id = ? AND project_id = ?", where).fetchone()
+    if not run or run[0] != reader.user_id:
+        raise Refused(404, "Not found")
+    if time.time() - run[2] > UNDO_SECONDS:
+        raise Refused(409, "Undo ended 10 minutes after the project was made")
+    base = f"/api/v1/workspaces/{reader.workspace_id}"
+    made = json.loads(run[1])
+    tasks, milestones = current(orbit, base, project_id)
+    made_ids = {t["id"] for t in made["tasks"]}
+    keep = {t["id"] for t in made["tasks"] if t["id"] in tasks and stamp(tasks[t["id"]]) != t["version"]}
+    # deleting a parent deletes its sub-tasks, so a parent of anything kept stays
+    keep |= {t.get("parent_task_id") for i, t in tasks.items() if i in keep or i not in made_ids}
+    removed = workstreams = 0
+    for task in reversed(made["tasks"]):
+        if task["id"] not in tasks or task["id"] in keep:
+            continue
+        orbit(f"{base}/tasks/{task['id']}?expected_version={tasks[task['id']]['version']}", "DELETE")
+        parent = any(t["parent"] == task["id"] for t in made["tasks"])
+        workstreams, removed = workstreams + parent, removed + (not parent)
+        db.execute("DELETE FROM feature_marks WHERE workspace_id = ? AND task_id = ?", (reader.workspace_id, task["id"]))
+    used = {t.get("milestone_id") for i, t in tasks.items() if i in keep or i not in made_ids}
+    gone = 0
+    for item in made["milestones"]:
+        now = milestones.get(item["id"])
+        if now and item["id"] not in used and stamp(now) == item["version"]:
+            query = f"?expected_version={now['version']}" if "version" in now else ""
+            orbit(f"{base}/projects/{project_id}/milestones/{item['id']}{query}", "DELETE")
+            gone += 1
+    db.execute("DELETE FROM preset_runs WHERE workspace_id = ? AND project_id = ?", where)
+    audit(db, reader.workspace_id, reader.user_id, "project.preset_undo", project_id)
+    return {"tasks": removed, "workstreams": workstreams, "milestones": gone, "kept": len(keep & made_ids)}
 
 
 def undo(db, reader, orbit, base, project):

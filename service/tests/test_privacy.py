@@ -23,13 +23,13 @@ class Privacy(unittest.TestCase):
         notes.add_chunk(self.db, self.files, notes.recording(self.db, reader, made["recording_id"]), 0, b"abc")
 
     def test_the_log_hides_a_private_title_from_anyone_outside_its_2_people(self):
-        rows = [row["what"] for row in privacy.audit_log(self.db, MAYA)]
+        rows = [row["what"] for row in privacy.audit_log(self.db, MAYA, lambda _: True)]
         self.assertEqual(rows, ["Added the recording of A private note", "Added the recording of Weekly sync"])
-        self.assertEqual([row["what"] for row in privacy.audit_log(self.db, Reader("priya", "w1", "admin"), person="daniel")],
+        self.assertEqual([row["what"] for row in privacy.audit_log(self.db, Reader("priya", "w1", "admin"), lambda _: True, person="daniel")],
                          ["Added the recording of Daniel and Priya"])
 
     def test_members_cannot_read_the_log_or_export(self):
-        for call in (lambda: privacy.audit_log(self.db, DANIEL), lambda: privacy.export(self.db, self.files, DANIEL, lambda _: True)):
+        for call in (lambda: privacy.audit_log(self.db, DANIEL, lambda _: True), lambda: privacy.export(self.db, self.files, DANIEL, lambda _: True)):
             with self.assertRaises(notes.Refused):
                 call()
 

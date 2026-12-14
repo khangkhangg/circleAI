@@ -20,7 +20,7 @@ function shell(role: Role) {
 describe('shell links per role', () => {
   test('member', () => {
     const links = shell('member')
-    for (const name of ['Inbox', 'My tasks', 'Home', 'Work', 'Roadmap', 'Notes', 'Decisions', 'Context', 'Activity', 'Settings']) expect(links).toContain(name)
+    for (const name of ['Inbox', 'My tasks', 'Projects', 'Objectives', 'Insights', 'Home', 'Work', 'Roadmap', 'Notes', 'Decisions', 'Context', 'Activity', 'Settings']) expect(links).toContain(name)
     expect(links).not.toContain('Invite people')
     expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()
   })

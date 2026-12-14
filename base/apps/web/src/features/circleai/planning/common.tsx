@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
 import { cn } from '@/lib/utils'
+import { useOff } from '../switches'
 
 export function Choose({ label, value, options, onChange, className }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void; className?: string }) {
   return (
@@ -13,8 +15,9 @@ export function Choose({ label, value, options, onChange, className }: { label: 
 }
 
 /** C10a: the workspace pages and the 1 primary button. */
-export function PageHeader({ page, insights, action }: { page: 'projects' | 'objectives' | 'insights'; insights?: number; action?: ReactNode }) {
-  const pages = [['projects', 'Projects'], ['objectives', 'Objectives'], ['insights', insights ? `Insights ${insights}` : 'Insights']] as const
+export function PageHeader({ page, insights, action }: { page: 'projects' | 'objectives' | 'insights' | 'decisions'; insights?: number; action?: ReactNode }) {
+  const off = useOff(useContext(WorkspaceContext)?.workspace.id ?? '')
+  const pages = [['projects', 'Projects'], ['objectives', 'Objectives'], ['insights', insights ? `Insights ${insights}` : 'Insights'], ...(off.includes('decisions') ? [] : [['decisions', 'Decisions'] as const])] as const
   return (
     <header className="flex min-h-header flex-wrap items-center gap-4 border-b border-border px-6">
       <nav aria-label="Workspace pages" className="flex gap-4">

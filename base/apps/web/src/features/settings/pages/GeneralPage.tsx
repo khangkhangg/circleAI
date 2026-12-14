@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { WorkspaceCard } from '@/features/circleai/settings/WorkspaceCard'
 import { UnsavedBar } from '@/components/common/UnsavedBar'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
@@ -43,6 +44,7 @@ export function GeneralPage() {
         {renameSlow ? <p role="status">Saving workspace…</p> : null}
       </SettingsCard> : null}
 
+      <WorkspaceCard />
       <WorkspaceLeave key={workspace.id} />
       {version ? <p className="text-center text-xs text-muted-foreground tabular-nums">CircleAI v{version}</p> : null}
       {dirty ? (

@@ -11,6 +11,9 @@ import { EmptyState, Skeleton } from '../components/states'
 import { useDecide, useInbox } from '../inbox/api'
 import { sentence } from '../inbox/words'
 import { useNotes } from '../notes/api'
+import { ShareDialog } from '../guest/ShareDialog'
+import { InviteDialog } from '../setup/InviteDialog'
+import { ValuePanel, ValueSection } from '../planning/ValueSection'
 import { useRailWhile } from '../shell/panelRail'
 import { useWork } from '../work/useWork'
 import { buildWork, dateFromInput, overdueDays, PANEL, shortDate, statusOf, type Group } from '../work/work'
@@ -37,7 +40,10 @@ export function HomePage() {
   const [picked, setPicked] = useState<{ milestone?: string; line?: string }>({})
   const [showDone, setShowDone] = useState(false)
   const [adding, setAdding] = useState(false)
-  useRailWhile(Boolean(picked.milestone || picked.line))
+  const [showValue, setShowValue] = useState(false)
+  const [sharing, setSharing] = useState(false)
+  const [inviting, setInviting] = useState(false)
+  useRailWhile(Boolean(picked.milestone || picked.line || showValue))
   if (work.loading) return <Skeleton />
 
   const today = new Date().toLocaleDateString('en-CA')
@@ -74,6 +80,8 @@ export function HomePage() {
           </form>
         ) : null}
         {create.error ? <p role="alert" className="text-center text-destructive">{create.error.message}</p> : null}
+        {work.workspace.permissions.includes('members.manage') ? <Button variant="ghost" className="self-center" onClick={() => setInviting(true)}>Invite people</Button> : null}
+        {inviting ? <InviteDialog onClose={() => setInviting(false)} /> : null}
       </div>
     )
   }
@@ -89,7 +97,7 @@ export function HomePage() {
         {isCurrent ? group.features.map((feature) => (
           <button key={feature.task.id} type="button" onClick={() => open(feature.task.id)} className="flex min-h-row w-full items-center gap-3 border-b border-border pr-2 pl-8 text-left hover:bg-hover">
             <span className="min-w-0 flex-1 truncate">{feature.task.title}</span>
-            {feature.reason ? <span className="text-sm text-muted-foreground">{feature.reason}</span> : null}
+            {feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}{feature.reason ? <span className="text-sm text-muted-foreground">{feature.reason}</span> : null}
             <span className="text-sm tabular-nums">{feature.done} of {feature.total}</span>
           </button>
         )) : null}
@@ -102,16 +110,18 @@ export function HomePage() {
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-6">
         <div className="work-list flex max-w-240 flex-col gap-8">
           <section aria-label="Status" className="flex flex-col gap-1">
+            {home.data?.can_edit ? <Button variant="outline" className="self-end" onClick={() => setSharing(true)}>Share</Button> : null}
+            {sharing ? <ShareDialog projectId={projectId} tasks={tasks} onClose={() => setSharing(false)} /> : null}
             <p className="text-xl font-semibold">{done.length} of {tasks.length} tasks done{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</p>
             {tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} className="w-full" /> : null}
             {end ? <p className="text-xl font-semibold">Launch {longDate(end.date)}, {end.days >= 0 ? `in ${end.days} ${end.days === 1 ? 'day' : 'days'}` : `${-end.days} days ago`}</p> : null}
             {guest ? null : <p className="flex flex-wrap items-center gap-2"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason}</p>}
-            {lines.length ? <p><a href="#scope" className="text-primary underline">Scope: {scopeCounts(lines)}</a></p> : null}
+            {lines.length ? <p><Link to={`/projects/${projectId}/scope`} className="text-primary underline touch:inline-flex touch:min-h-control touch:items-center">Scope: {scopeCounts(lines)}</Link></p> : null}
           </section>
 
           <section aria-label="Milestones" className="flex flex-col">
             <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Milestones</h2><span className="text-sm text-muted-foreground">{closed.length} of {milestones.length} done</span>
-              <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-primary underline">Open timeline</Link></div>
+              <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-primary underline touch:inline-flex touch:min-h-control touch:items-center">Open timeline</Link></div>
             {closed.length ? <Button variant="ghost" className="self-start" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>Done {closed.length}</Button> : null}
             {showDone ? closed.map(row) : null}
             {milestones.filter((group) => !closed.includes(group)).map(row)}
@@ -127,7 +137,7 @@ export function HomePage() {
                   <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: first.id, action: 'accept' })}>{decide.isPending ? 'Accepting...' : first.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
                   <Button variant="outline" render={<Link to={`/inbox/${first.id}`} />} nativeButton={false}>Edit</Button>
                   <Button variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: first.id, action: 'decline' })}>Decline</Button>
-                  {waiting.length > 1 ? <Link to="/inbox" className="ml-auto text-primary underline">{waiting.length - 1} more in Inbox</Link> : null}
+                  {waiting.length > 1 ? <Link to="/inbox" className="ml-auto text-primary underline touch:inline-flex touch:min-h-control touch:items-center">{waiting.length - 1} more in Inbox</Link> : null}
                 </div>
                 {decide.error ? <p role="alert" className="text-destructive">{decide.error.message}</p> : null}
               </div>
@@ -147,11 +157,13 @@ export function HomePage() {
                   </button>
                 )
               })}
-              {late.rows.length > 5 ? <Link to={`/projects/${projectId}/work`} className="p-2 text-primary underline">All {late.rows.length} in Work</Link> : null}
+              {late.rows.length > 5 ? <Link to={`/projects/${projectId}/work`} className="p-2 text-primary underline touch:inline-flex touch:min-h-control touch:items-center">All {late.rows.length} in Work</Link> : null}
             </section>
           ) : null}
 
           <ScopeSection home={home} action={action} features={groups.flatMap((group) => group.features)} onPick={(line) => setPicked({ line })} />
+
+          {guest ? null : <ValueSection projectId={projectId} onDetails={() => { setPicked({}); setShowValue(true) }} />}
 
           {since.length && meeting ? (
             <section aria-label="Since the last meeting" className="flex flex-col">
@@ -167,6 +179,7 @@ export function HomePage() {
           ) : null}
         </div>
       </div>
+      {showValue && !panelLine && !panelGroup ? <ValuePanel projectId={projectId} onClose={() => setShowValue(false)} /> : null}
       {panelLine || panelGroup ? (
         <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL)}>
           {panelLine ? <ScopePanel key={panelLine.id} line={panelLine} canEdit={Boolean(home.data?.can_edit)} action={action} onClose={() => setPicked({})} /> : null}

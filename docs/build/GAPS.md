@@ -414,3 +414,83 @@ Needs a second member, microphone or other setup to check:
 
 Can be checked now, but was not: AI-off switches, deleted items, the C key and palette "New task".
 
+
+## Builder notes, second builder (not yet seen on the Pi)
+
+Seen on this PC against a local base server with a new test account, at 1440 only, and not every control was clicked.
+
+- U18 built: portfolio Timeline, comments on objectives and projects, More menus (move, copy to the next period, delete), panel "Feeds" and milestone counts and states, "Pick source" on counted preset results, Home "Objectives and value". "Why it matters" now reaches only those who see money.
+- U18 differs from the boards: the timeline has no "Today" button or strip scrolling, and Home "Details" opens the portfolio project panel with no Save or Cancel.
+- U15 built: New template, edit, duplicate, delete, "Save as template" on tasks and features, saved templates in the "New task" and "New feature" menus, preset suggestion, Undo for 10 minutes, palette create row.
+- U15 not built: "Save as preset", "Save as template" on docs, the mention to the maker after sharing, saved objective templates, use of note outlines by the AI.
+- U15 limit: a task from a private note can be picked for "This project" in the dialog, and the server then refuses it.
+- U09 built: `/projects/:id/roadmap` on the Work timeline view. Task links, "Blocking", "Only linked and blocked" are not built.
+- U14 built: project docs in the notes list. No workspace docs, no Interviews chip. The "Decisions" activity filter waits for U10.
+- Not started: U11 guest screens, U13 sign-up and invite screens, U10 Decisions, Context page, task and roadmap links, and their switches.
+- Invented wording: "No milestones yet", the roadmap headline sentences, "This deletes it with its values and check-ins.", and the template form's error messages.
+- Restart the service to run the migrations `20261221100000`, `20261221200000`.
+
+## Builder notes, batch A (not yet seen on the Pi)
+
+- Bugs: a failed comment now says "Not saved." and the reason under the box. A typed key result with no target gets no state badge or bar, and is not counted as on track.
+- U03 built: the "All work" menu (All work, Mine, Overdue, Blocked), Select with a bar for status, owner, due and feature, filters for due, feature, source and priority, the at-risk task name, linked tasks, "Add a file", requirement counts and chips, "Link to requirement", "Propose tasks" and "From meetings".
+- U04 to U08 built: "Edit" for the date on note rows, an "At risk" badge on Home features, and the scope page at `/projects/:id/scope`. Moving a line already worked in the panel.
+- U03 not built: saved views in the "All work" menu, "Waits on" and "Blocks" chips on rows, and the AI link suggestion.
+- Not built: note decisions (needs U10, which is marked open, and a model), the processing estimate (no speech model to time), "Tell <name> again" (mail), Share (guest screens).
+- With no model, "Propose tasks" uses each requirement line as the title. A link loop is refused in the browser only.
+- Invented wording: the due choices, "Link to requirement: <line>", "In the <feature> PRD: <line>", "Not linked. These tasks would wait on each other.".
+- Restart the service to run the new migration `20261222000000_requirements.sql`.
+- Checked locally at 1440 only.
+
+## Builder notes, AI, email and workspace settings (not yet seen on the Pi)
+
+Built: `/settings/ai`, `/settings/email`, logo, licence text and upload limit on Settings, and audio deletion and export rights on Privacy and data. Restart the service to run `20261224000000_settings.sql`.
+
+- No real AI or mail service was called, so provider addresses, default model names and request shapes are unproven.
+- Speaker lines come from the provider. OpenAI's diarize model and Gemini give speakers, and Groq's Whisper gives 1 speaker.
+- A recording is sent whole, so providers with a 25 MB limit refuse long ones.
+- There is no email sign-in link, because the base app has none. The 24-hour name reminder and guest emails are not built.
+- Without `ffmpeg`, audio that has proofs is kept. Cutting was tested with a stand-in only.
+- The base app's own export is not covered by "Who can export all data".
+- A workspace admin can point a model address at any host the server reaches.
+- Invented: the licence text shows on Privacy and data, the logo sits beside the workspace name, only the owner changes export rights, and the email and warning wording.
+
+
+## Second builder, UI-TEST fixes for Projects, Objectives, Insights and Templates (not yet seen on the Pi)
+
+- Fixed: sidebar and palette entries, names at 390, confirm before "Delete key result" and "Delete template", new objective field at the top with a label and Cancel, named value buttons, "No lead", "Set target" and a lighter icon on Insights.
+- "Business request" now says that no BRD headings are written yet. The headings need the owner.
+- Not fixed, other owners: the audit log codes such as "key_result.add", and the phone bottom bar (row 10, owner call).
+
+## Builder notes, decisions, context, links, guest and invite (not yet seen on the Pi)
+
+Seen on this PC at 1440 only, with a made-up base app and made-up data. Restart the service to run `20261225000000_decisions.sql` and `20261226000000_shares.sql`.
+
+- U10 built: `/projects/:id/decisions`, `/decisions`, the panel, "Add decision", "Add task", state from linked tasks, replacing, and the Activity "Decisions" filter. Moving a scope line records a decision.
+- U10 not built: decisions taken from meetings, their quotes and "Play 10 seconds", because the extraction step returns no decisions. An accepted date change records no decision.
+- Context built: `/projects/:id/context` with data rules, 5 sections, history, restore, and "Used by N decisions" from the "Based on" pick in "Add decision".
+- Context not built: AI proposals, "Conflicts with", the Memory section and "Change in project settings". The header says "The team reads this before it acts on this project", because no model reads the page yet. Owners and admins edit, standing in for the lead.
+- Links built: "Waits on" and "Blocks" chips, lines on the Work timeline and Roadmap, the "Blocking" list, "Only linked and blocked", and Undo on remove. A link no longer turns a task "Blocked", so Home and Work count only the typed status (D236).
+- Links not built: chain highlight, the "waits for" line on blocked cards, and the server-side loop refusal.
+- U11 built: "Share" on the project home, and a public page at `/guest/:token`. The page is a copy made with the sharer's sign-in, and it is updated when someone opens "Share" again. Guests cannot accept, decline, comment or play clips, and the page has no "At risk" or feature pages. It differs from the guest boards, which show a signed-in guest.
+- A guest link is in the URL, so check that the server in front of the app does not log `/guest/` or `/ai/guest/` paths. The service itself does not log them.
+- U13 built: "Invite people" on a project home with no milestones. The base app sends the email, or the dialog shows a link to copy. Hosted sign-up and self-host setup are not built, because the base app has no sign-up by emailed link.
+- Switches: "Decisions", "Context" and "Task links" are under Settings, Features, on by default. The service refuses decisions and context when off. Task links are only hidden, because they live in the base app.
+- Invented wording: the add, share and invite dialogs, "Link removed", "Turn off link", "A page was shared with you", and the guest page lines.
+
+## Builder notes, E2E.md and UI-TEST.md fixes (not yet seen on the Pi)
+
+- E2E 1 to 4 fixed. CSP policy unchanged: fonts are no longer inlined as `data:` (`vite.config.ts`), and Base UI adds no `<style>` element (`CSPProvider`, with its rule in `index.css`).
+- UI-TEST rows fixed: 1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 16, 17, 18, 19, 31, 32, 33, 34. Settings pages have 1 `h1`, and note pages have a `main`.
+- Row 4: not changed, the titles are already links. Row 10: needs an owner decision. Rows 15 and 30: not touched.
+- The `view-preferences/preset:mine` 404 is left: it is the base server's answer for "no saved preference", and changing it needs a Go change.
+- A note with no project stays private when its item is accepted. The task goes to the picked project (`proposals.task_project_id`, migration `20261227000000_task_project.sql`).
+- A quote on a note page plays 10 seconds. D8 says a click opens the side panel, which the note page does not have.
+
+## Builder notes, security review fixes (not yet seen on the Pi)
+
+- Before deploy, set `CIRCLEAI_ORBIT_DB` to the base app's SQLite file, or no guest link is made or served. A Postgres base app has no such check, so guest links stay off there.
+- "This is me" now works only for the recorder, owners and admins, which narrows D15.
+- Only the server owner sets a model address, or lists it in `CIRCLEAI_MODEL_URLS`.
+- Open: `decisions.json` in the export still includes decisions of projects the admin cannot open.
+

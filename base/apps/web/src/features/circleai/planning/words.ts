@@ -12,6 +12,11 @@ export function periods(today: Date) {
   return [...quarters, String(year), String(year + 1)]
 }
 
+export const nextPeriod = (period: string) => {
+  const [year, quarter] = period.split('-Q')
+  return quarter ? `${Number(year) + (quarter === '4' ? 1 : 0)}-Q${(Number(quarter) % 4) + 1}` : String(Number(year) + 1)
+}
+
 export const currentPeriod = (today: Date) => periods(today)[1]!
 
 export function amount(value: number, unit: string) {

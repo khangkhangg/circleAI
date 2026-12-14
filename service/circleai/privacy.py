@@ -4,18 +4,23 @@ import io
 import json
 import zipfile
 
-from . import notes
+from . import mail, notes, providers, settings
 from .notes import Refused, rows
 from .work import audit
 
 # what each audit action reads as; {} is the note it touched
 WORDS = {
+    "settings.ai": "Changed the AI models", "settings.mail": "Changed the email settings",
+    "settings.workspace": "Changed the workspace settings",
     "note.create": "Added the recording of {}", "note.names": "Names confirmed in {}", "note.this_is_me": "Named their own voice in {}",
     "note.type": "Changed the type of {}", "note.line": "Corrected a speaker in {}",
     "proposal.accept": "Accepted a proposal from {}", "proposal.applied": "A change from {} was applied by AI", "proposal.decline": "Declined a proposal from {}",
     "proposal.restore": "Restored a proposal from {}", "proposal.undo": "Undid a change from {}",
     "feature.mark": "Marked a task as a feature", "feature.unmark": "Removed a feature mark",
     "scope.add": "Added a scope line", "scope.move": "Moved a scope line", "milestone.date": "Changed a milestone date", "data.export": "Exported all data", "project.create": "Made a project",
+    "decision.add": "Added a decision", "share.add": "Shared a page with a guest",
+    "share.revoke": "Turned off a guest link", "share.email": "Emailed a guest link", "context.add": "Added a context entry",
+    "context.change": "Changed a context entry", "context.remove": "Removed a context entry",
 }
 
 
@@ -26,20 +31,29 @@ def admin(reader):
 
 def summary(db, reader):
     """What the page says beside the data table and the export button."""
+    if reader.role not in ("owner", "admin", "member", "guest"):
+        raise Refused(403, "You cannot see this page.")
+    line, remote = providers.line(db, reader.workspace_id)
+    if reader.role == "guest":
+        return {"line": line, "remote": remote}
     count = db.execute("SELECT COUNT(*) FROM notes WHERE workspace_id = ? AND type = 'one_to_one'", (reader.workspace_id,)).fetchone()[0]
-    return {"private_notes": count}
+    chosen = settings.get(db, reader.workspace_id)
+    return {"private_notes": count, "line": line, "remote": remote, "licence": chosen["licence"],
+            "export_by": chosen["export_by"], "mail": bool(mail.account(db, reader.workspace_id)),
+            "outside": [part for part in providers.PARTS if providers.public(chosen.get(part))["remote"]],
+            **{part: providers.public(chosen.get(part))["name"] for part in providers.PARTS}}
 
 
-def audit_log(db, reader, person=None, start=None, end=None):
+def audit_log(db, reader, project_open, person=None, start=None, end=None):
     admin(reader)
-    found = rows(db, "SELECT a.id, a.at, a.actor_id, a.action, n.title, n.type, n.created_by, n.second_person FROM audit_events a "
+    found = rows(db, "SELECT a.id, a.at, a.actor_id, a.action, n.title, n.type, n.created_by, n.second_person, n.workspace_id, n.project_id FROM audit_events a "
                      "LEFT JOIN proposals p ON p.id = a.target LEFT JOIN notes n ON n.id = COALESCE(p.note_id, a.target) "
                      "WHERE a.workspace_id = ? AND (? IS NULL OR a.actor_id = ?) AND date(a.at) >= COALESCE(?, '0000') AND date(a.at) <= COALESCE(?, '9999') "
                      "ORDER BY a.id DESC", reader.workspace_id, person, person, start, end)
     out = []
     for row in found:
         title = row["title"] or "a note"
-        if row["type"] == "one_to_one" and reader.user_id not in (row["created_by"], row["second_person"]):
+        if row["type"] and not notes.may_read(reader, row, project_open):
             title = "A private note"
         out.append({"at": row["at"], "actor_id": row["actor_id"], "ai": row["action"] == "proposal.applied",
                     "what": WORDS.get(row["action"], row["action"]).format(title)})
@@ -49,6 +63,9 @@ def audit_log(db, reader, person=None, start=None, end=None):
 def export(db, files, reader, project_open):
     """One zip with every note this admin may read, except private 1:1 notes (D47)."""
     admin(reader)
+    allowed = settings.get(db, reader.workspace_id)["export_by"]
+    if allowed == "nobody" or (allowed == "owner" and reader.role != "owner"):
+        raise Refused(403, "Export is switched off." if allowed == "nobody" else "Only the owner can export.")
     out = io.BytesIO()
     # shortcut: built in memory while the request waits, so a large workspace needs an export job
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as made:
@@ -65,12 +82,21 @@ def export(db, files, reader, project_open):
         made.writestr("notes.json", json.dumps(kept, indent=1, ensure_ascii=False))
         for table in ("scope_lines", "milestone_date_history"):
             made.writestr(f"{table}.json", json.dumps(rows(db, f"SELECT * FROM {table} WHERE workspace_id = ?", reader.workspace_id), indent=1, ensure_ascii=False))
+        # a decision from a note left out of the export stays out with it
+        ids = {note["id"] for note in kept} | {None}
+        made.writestr("decisions.json", json.dumps(
+            [d for d in rows(db, "SELECT * FROM decisions WHERE workspace_id = ?", reader.workspace_id)
+             if d["note_id"] in ids and project_open(d["project_id"])], indent=1, ensure_ascii=False))
+        made.writestr("context.json", json.dumps([c for c in rows(
+            db, "SELECT e.project_id, e.section, e.removed, v.* FROM context_versions v JOIN context_entries e "
+                "ON e.id = v.entry_id WHERE e.workspace_id = ?", reader.workspace_id)
+            if project_open(c["project_id"])], indent=1, ensure_ascii=False))
         log = io.StringIO()
         writer = csv.writer(log)
         writer.writerow(["when", "who", "what"])
         # a private title must not leave in the log either
         outsider = type(reader)("", reader.workspace_id, reader.role)
-        writer.writerows([row["at"], row["actor_id"], row["what"]] for row in audit_log(db, outsider))
+        writer.writerows([row["at"], row["actor_id"], row["what"]] for row in audit_log(db, outsider, project_open))
         made.writestr("audit-log.csv", log.getvalue())
     audit(db, reader.workspace_id, reader.user_id, "data.export", None)
     return out.getvalue()

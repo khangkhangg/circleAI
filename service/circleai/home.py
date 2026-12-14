@@ -2,6 +2,7 @@
 import uuid
 from datetime import date
 
+from . import decisions
 from .notes import Refused, rows
 from .work import audit
 
@@ -45,7 +46,7 @@ def move(db, reader, project_id, line_id, body, by_name):
     note = str(body.get("note") or "").strip()[:300]
     if not note:
         raise Refused(400, "Say why it is moving")
-    found = rows(db, "SELECT in_scope FROM scope_lines WHERE id = ? AND workspace_id = ? AND project_id = ?", line_id, reader.workspace_id, project_id)
+    found = rows(db, "SELECT in_scope, title FROM scope_lines WHERE id = ? AND workspace_id = ? AND project_id = ?", line_id, reader.workspace_id, project_id)
     if not found:
         raise Refused(404, "Not found")
     into = not found[0]["in_scope"]
@@ -54,6 +55,7 @@ def move(db, reader, project_id, line_id, body, by_name):
     db.execute("INSERT INTO scope_history (line_id, what, note, by_name) VALUES (?, ?, ?, ?)",
                (line_id, "Moved into scope" if into else "Moved out of scope", note, by_name))
     audit(db, reader.workspace_id, reader.user_id, "scope.move", line_id)
+    decisions.record_scope(db, reader, project_id, found[0]["title"], into, moved_to, note, by_name)
 
 
 def set_date(db, reader, base, project_id, milestone_id, body, orbit, by_name):

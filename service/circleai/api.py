@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import activity, home, inbox, notes, objectives, portfolio, privacy, projects
+from . import activity, comments, context, decisions, home, inbox, mail, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, templates
 from .db import connect
 from .extract import sample_extractor
 from .models import FakeTranscriber
@@ -28,6 +28,12 @@ SAMPLE = Path(__file__).parent.parent / "sample" / "meeting.json"
 
 
 class Handler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        # a guest link is a key, so it stays out of every log line, whatever the method
+        hide = lambda text: re.sub(r"(guest/)[^\s\"'?#]+", r"\1-", text)
+        self.requestline = hide(getattr(self, "requestline", ""))  # newer Pythons log it directly
+        super().log_message("%s", hide(format % args))
+
     def do_GET(self):
         self.handle_route("GET")
 
@@ -47,6 +53,8 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and self.path == "/ai/health":
             return self.send(200, {"ok": True})
         url = urllib.parse.urlsplit(self.path)
+        if url.path.startswith("/ai/guest/"):
+            return self.guest_route(method, url.path.removeprefix("/ai/guest/"))
         self.query = dict(urllib.parse.parse_qsl(url.query))
         route = re.fullmatch(r"/ai/workspaces/([\w-]+)/(.+)", url.path)
         try:
@@ -108,27 +116,113 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 mark(self.db(), workspace_id, task["id"], task["project_id"], reader.user_id)
             return {"ok": True}
+        if match := re.fullmatch(r"(features|tasks)/([\w-]+)/(requirements|requirement|declined)", path):
+            return self.requirement_route(method, match, base, reader, user)
         if method == "GET" and path == "presets":
             return {"presets": projects.PRESETS}
         if method == "POST" and path == "projects":
             return projects.create(self.db(), reader, self.json_body(), self.orbit)
+        if method == "DELETE" and (match := re.fullmatch(r"projects/([\w-]+)/preset", path)):
+            if not self.project_open(match[1]):
+                raise Refused(404, "Not found")
+            return projects.undo_preset(self.db(), reader, self.orbit, match[1])
+        if match := re.fullmatch(r"templates(?:/([\w-]+))?", path):
+            return self.template_route(method, match[1], reader, user)
+        if path == "features" or re.fullmatch(r"(projects/[\w-]+/)?(decisions|context)(/.*)?", path):
+            return self.circle_route(method, path, base, reader, user)
+        if match := re.fullmatch(r"(?:projects/([\w-]+)/)?shares(?:/([\w-]+))?", path):
+            return self.share_route(method, match[1], match[2], base, reader, user)
+        if path.startswith("settings/"):
+            return self.settings_route(method, path[len("settings/"):], reader, user)
         if method == "GET" and path == "privacy":
             return privacy.summary(self.db(), reader)
         if method == "GET" and path == "audit":
-            return {"rows": privacy.audit_log(self.db(), reader, self.query.get("person"), self.query.get("from"), self.query.get("to"))}
+            return {"rows": privacy.audit_log(self.db(), reader, functools.cache(self.project_open),
+                                              self.query.get("person"), self.query.get("from"), self.query.get("to"))}
         if method == "POST" and path == "export":
             self.json_body()  # only this app can send JSON here
             data = privacy.export(self.db(), self.server.files, reader, functools.cache(self.project_open))
             return "export.zip", data
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/activity", path)):
             return activity.feed(self.db(), reader, match[1], self.project_open)
-        if re.match(r"(objectives|key-results|check-ins|periods|portfolio|insights)(/|$)|projects/[\w-]+/(rank-move|value|serves)$", path):
+        if re.match(r"(comments|objectives|key-results|check-ins|periods|portfolio|insights)(/|$)|projects/[\w-]+/(rank-move|value|serves)$", path):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)/move|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
         if path == "inbox" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
             return self.inbox_route(method, path, reader, user)
         return self.note_route(method, path, reader, user)
+
+    def guest_route(self, method, token):
+        """The one path with no sign-in. It reads the service's own copy and never the base app."""
+        # a guest link is a key, so it stays out of the log
+        self.requestline = f"{method} /ai/guest/- HTTP/1.1"
+        try:
+            if method != "GET" or not re.fullmatch(r"[\w-]+", token):
+                raise Refused(404, "Not found")
+            self.send(200, shares.public(self.db(), token))
+        except Refused as error:
+            self.send(error.status, {"error": error.message})
+
+    def share_route(self, method, project_id, share_id, base, reader, user):
+        db, name = self.db(), user.get("name") or user.get("display_name") or "Someone"
+        is_open = functools.cache(self.project_open)
+        body = self.json_body() if method == "POST" else {}
+        if method == "POST" and project_id and not share_id:
+            return shares.create(db, reader, project_id, body, name, is_open, self.orbit, base)
+        if method == "GET" and project_id and not share_id:
+            return shares.listing(db, reader, project_id, is_open, self.orbit, base)
+        if method != "DELETE" or project_id or not share_id:
+            raise Refused(404, "Not found")
+        shares.revoke(db, reader, share_id)
+        return {"ok": True}
+
+    def circle_route(self, method, path, base, reader, user):
+        db, name = self.db(), user.get("name") or user.get("display_name") or "Someone"
+        is_open = functools.cache(self.project_open)
+        # a JSON body on every write, which a form on another site cannot send
+        body = self.json_body() if method in ("POST", "PUT", "PATCH") else {}
+        if path == "features":
+            if method == "PUT":
+                return switches.switch(db, reader, body)
+            return {"off": switches.off(db, reader.workspace_id)}
+        parts = path.split("/")
+        project_id = parts[1] if parts[0] == "projects" else None
+        kind, *rest = parts[2:] if project_id else parts
+        switches.require(db, reader.workspace_id, kind)
+        match (method, kind, project_id, rest):
+            case ("GET", "decisions", _, []):
+                return decisions.listing(db, reader, project_id, is_open, self.orbit, base)
+            case ("POST", "decisions", str(), []):
+                return decisions.add(db, reader, project_id, body, name, is_open)
+            case ("POST", "decisions", None, [found, "tasks"]):
+                return decisions.add_task(db, reader, found, body, self.orbit, base, is_open)
+            case ("GET", "context", str(), []):
+                return context.view(db, reader, project_id, is_open)
+            case ("POST", "context", str(), []):
+                return context.add(db, reader, project_id, body, name, is_open)
+            case ("PATCH", "context", None, [found]):
+                context.change(db, reader, found, body, name, is_open)
+            case ("DELETE", "context", None, [found]):
+                context.remove(db, reader, found, is_open)
+            case _:
+                raise Refused(404, "Not found")
+        return {"ok": True}
+
+    def template_route(self, method, template_id, reader, user):
+        db, name = self.db(), user.get("name") or user.get("display_name") or "Someone"
+        is_open = functools.cache(self.project_open)
+        if method == "GET" and not template_id:
+            return templates.listing(db, reader, is_open)
+        if method == "POST" and not template_id:
+            return templates.add(db, reader, self.json_body(), is_open, name)
+        if method == "PATCH" and template_id:
+            templates.change(db, reader, template_id, self.json_body(), is_open, name)
+        elif method == "DELETE" and template_id:
+            templates.remove(db, reader, template_id, is_open)
+        else:
+            raise Refused(404, "Not found")
+        return {"ok": True}
 
     def home_route(self, method, match, base, reader, user):
         project_id, what, line_id, milestone_id = match[1], match[2], match[3], match[4]
@@ -156,6 +250,16 @@ class Handler(BaseHTTPRequestHandler):
         body = self.json_body() if method in ("POST", "PATCH") else {}
         parts = path.split("/")
         match (method, parts):
+            case ("GET", ["comments", kind, found]):
+                return {"comments": comments.listing(base(), kind, found)}
+            case ("POST", ["comments", kind, found]):
+                comments.add(base(), kind, found, body.get("body"), name)
+            case ("POST", ["objectives", found, "move"]):
+                objectives.move(db, reader, found, body.get("direction"))
+            case ("POST", ["objectives", found, "copy"]):
+                return objectives.copy(db, reader, found)
+            case ("POST", ["key-results", found, "move"]):
+                objectives.move_key_result(db, reader, found, body.get("direction"))
             case ("GET", ["objectives"]):
                 return objectives.view(base(), self.query.get("period"))
             case ("POST", ["objectives"]):
@@ -196,20 +300,90 @@ class Handler(BaseHTTPRequestHandler):
                 raise Refused(404, "Not found")
         return {"ok": True}
 
+    def requirement_route(self, method, match, base, reader, user):
+        if reader.role == "guest":  # D91: a guest gets no proof chips and writes nothing
+            raise Refused(403, "You cannot see this page.")
+        body = self.json_body() if method != "GET" else {}
+        if method == "PUT" and match[3] == "requirement" and not re.fullmatch(r"[\w-]+", str(body.get("feature_id"))):
+            raise Refused(400, "Name the feature.")
+        db, what = self.db(), match[3]
+        task = self.orbit(f"{base}/tasks/{match[2]}")  # refuses a task this person cannot read
+        if method == "GET" and what == "requirements":
+            found, declined = requirements.links(db, reader.workspace_id, match[2])
+            ids = [match[2], *filter(None, self.query.get("tasks", "").split(","))][:500]
+            meetings = requirements.meetings(db, reader, task["project_id"], ids, functools.cache(self.project_open))
+            return {"links": found, "declined": declined, "meetings": meetings}
+        line = str(body.get("line") or "").strip()[:500]
+        if not line:
+            raise Refused(400, "Name the requirement line.")
+        if method == "PUT" and what == "requirement":
+            feature = self.orbit(f"{base}/tasks/{body.get('feature_id')}")
+            if task.get("parent_task_id") != feature["id"]:
+                raise Refused(400, "Only a task of this feature can follow its requirements.")
+            requirements.link(db, reader.workspace_id, feature["id"], task["id"], line, reader.user_id)
+        elif method == "POST" and what == "declined":
+            requirements.decline(db, reader.workspace_id, task["id"], line, reader.user_id)
+        else:
+            raise Refused(404, "Not found")
+        return {"ok": True}
+
+    def settings_route(self, method, what, reader, user):
+        db = self.db()
+        # a JSON body on every write, which a form on another site cannot send; a logo needs the room
+        body = self.json_body(512 * 1024) if method in ("PUT", "POST") else {}
+        match (method, what):
+            case ("GET", "ai"):
+                return providers.view(db, reader)
+            case ("PUT", "ai"):
+                return providers.configure(db, reader, body, user.get("root") is True)
+            case ("POST", "ai/test"):
+                return providers.test(db, reader, body.get("part"))
+            case ("GET", "email"):
+                return mail.view(db, reader)
+            case ("PUT", "email"):
+                key, sender = mail.configure(db, reader, body)
+                base = self.give_base_mail(mail.smtp(key, sender)) if key and sender else None
+                return {**mail.view(db, reader), "base": base}
+            case ("POST", "email/test"):
+                return mail.test(db, reader, user.get("email"))
+            case ("GET", "workspace"):
+                return settings.view(db, reader)
+            case ("PUT", "workspace"):
+                return settings.change(db, reader, body)
+        raise Refused(404, "Not found")
+
+    def later(self, job):
+        if self.server.inline:
+            job()
+        else:
+            threading.Thread(target=job, daemon=True).start()
+
+    def give_base_mail(self, server_settings):
+        """The base app sends invites and password recovery itself, and only its own owner may change how."""
+        try:
+            self.orbit("/api/v1/admin/settings/smtp", "PUT", server_settings)
+        except urllib.error.HTTPError as error:
+            error.close()
+            return "not_allowed" if error.code == 403 else "failed"
+        return "set"
+
     def inbox_route(self, method, path, reader, user):
         db, is_open = self.db(), functools.cache(self.project_open)
         if method == "GET" and path == "inbox":
             return inbox.listing(db, reader, is_open, self.orbit, self.query.get("tab") == "applied")
         if method == "GET" and (match := re.fullmatch(r"tasks/([\w-]+)/proof", path)):
             return inbox.of_task(db, reader, match[1], is_open, self.orbit)
-        match = re.fullmatch(r"proposals/([\w-]+)(?:/(accept|decline|restore|undo|comments))?", path)
+        match = re.fullmatch(r"proposals/([\w-]+)(?:/(accept|decline|restore|undo|comments|date))?", path)
         if match and method == "GET" and not match[2]:
             return inbox.one(db, reader, match[1], is_open)
         if not match or method != "POST" or not match[2]:
             raise Refused(404, "Not found")
         body = self.json_body()
-        if match[2] == "accept":
+        if match[2] == "date":
+            inbox.set_date(db, reader, match[1], body.get("due"), is_open)
+        elif match[2] == "accept":
             inbox.accept(db, reader, match[1], body, is_open, self.orbit)
+            mail.accepted_for(db, self.orbit, reader, match[1], self.later)
         elif match[2] == "comments":
             author = user.get("name") or user.get("display_name") or "Someone"
             return inbox.comment(db, reader, match[1], author, body.get("body"), is_open)
@@ -252,11 +426,13 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and action == "audio":
                 return notes.audio(db, files, note["id"])
             if method == "POST" and action == "retry":
+                self.json_body()  # a form on another site cannot send JSON
                 notes.retry(db, note["id"])
                 self.start_job(note["id"])
             elif method == "POST" and action == "names":
                 notes.confirm_names(db, reader, note, self.json_body().get("names"))
                 inbox.activate(db, reader, note["id"], self.orbit, is_open)
+                mail.items_waiting(db, self.orbit, reader, note, self.later)
             elif method == "POST" and action == "me":
                 label = self.json_body().get("label")
                 notes.this_is_me(db, reader, note, label, user.get("name") or user.get("display_name") or "Me")
@@ -277,12 +453,12 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(413 if length else 400, "The request is empty or too large")
         return self.rfile.read(length)
 
-    def json_body(self):
+    def json_body(self, limit=64 * 1024):
         # a form on another site cannot send this type without a preflight
         if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
             raise Refused(400, "Send JSON")
         try:
-            body = json.loads(self.body(64 * 1024))
+            body = json.loads(self.body(limit))
         except ValueError:
             raise Refused(400, "Send JSON") from None
         if not isinstance(body, dict):
@@ -307,7 +483,8 @@ class Handler(BaseHTTPRequestHandler):
         def job():
             db = connect(server.db_path)
             try:
-                notes.process(db, server.files, note_id, server.transcriber, server.extractor)
+                notes.process(db, server.files, note_id,
+                              *providers.for_note(db, note_id, server.transcriber, server.extractor))
             finally:
                 db.close()
 
@@ -430,5 +607,7 @@ def server(orbit_url, port, db_path=None, files=None, transcriber=None, inline=F
 
 
 if __name__ == "__main__":
-    server(os.environ.get("CIRCLEAI_ORBIT_URL", "http://127.0.0.1:8080"), int(os.environ.get("CIRCLEAI_PORT", "8787")),
-           os.environ.get("CIRCLEAI_DB", "circleai.sqlite"), files=os.environ.get("CIRCLEAI_FILES")).serve_forever()
+    httpd = server(os.environ.get("CIRCLEAI_ORBIT_URL", "http://127.0.0.1:8080"), int(os.environ.get("CIRCLEAI_PORT", "8787")),
+           os.environ.get("CIRCLEAI_DB", "circleai.sqlite"), files=os.environ.get("CIRCLEAI_FILES"))
+    threading.Thread(target=retention.run_hourly, args=(httpd.db_path, httpd.files), daemon=True).start()
+    httpd.serve_forever()

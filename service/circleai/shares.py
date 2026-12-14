@@ -1,0 +1,228 @@
+"""Guest shares (U11): a link that opens a read-only page with what a lead chose, and nothing else.
+
+A guest has no account. The page is a copy made with the sharer's sign-in, because the public
+request has none to read the base app with."""
+import contextlib
+import hashlib
+import json
+import os
+import re
+import secrets
+import sqlite3
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from . import decisions, home, inbox, mail, settings
+from .notes import Refused, rows
+from .readers import Item, Reader, can_read
+from .work import audit, features
+
+DAYS = (7, 30, 90)
+EMAILS_PER_DAY = 20
+GONE = "This link does not work. Ask the person who sent it for a new one."
+
+
+def _time(value):
+    return value.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _now():
+    return datetime.now(timezone.utc)
+
+
+def _hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _guests_allowed(db, workspace_id, project_id):
+    found = db.execute("SELECT guests FROM project_rules WHERE workspace_id = ? AND project_id = ?",
+                       (workspace_id, project_id)).fetchone()
+    return not found or bool(found[0])
+
+
+def _existing(workspace_id, project_id):
+    """The ids of the project's live tasks and milestones, read from the base app's database, or None.
+
+    The public request has no sign-in to ask the base app with. None also when it cannot be checked."""
+    path = os.environ.get("CIRCLEAI_ORBIT_DB")
+    if not path:
+        return None
+    try:
+        with contextlib.closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True,
+                                                timeout=5)) as base:
+            if not base.execute("SELECT 1 FROM projects p JOIN workspaces w ON w.id = p.workspace_id "
+                                "WHERE p.id = ? AND w.id = ? AND p.deleted_at IS NULL AND w.deleted_at IS NULL",
+                                (project_id, workspace_id)).fetchone():
+                return None
+            return {row[0] for sql in ("SELECT id FROM tasks WHERE project_id = ? AND deleted_at IS NULL",
+                                       "SELECT id FROM task_milestones WHERE project_id = ?")
+                    for row in base.execute(sql, (project_id,))}
+    except sqlite3.Error:
+        return None
+
+
+def _shareable(db, note_id, project_id):
+    """Words leave only while their note is a meeting of the shared project (D12)."""
+    return bool(db.execute("SELECT 1 FROM notes WHERE id = ? AND type = 'meeting' AND project_id = ?",
+                           (note_id, project_id)).fetchone())
+
+
+def _check(db, reader, project_id, project_open):
+    if not home.can_edit(reader):
+        raise Refused(403, "Only the project lead, an owner or an admin can share.")
+    if not project_open(project_id):
+        raise Refused(404, "Not found")
+
+
+def _projects(orbit, base):
+    cursor = ""
+    while cursor is not None:
+        page = orbit(f"{base}/projects?limit=100{cursor}")
+        yield from page["items"]
+        cursor = page.get("next_cursor") and f"&cursor={page['next_cursor']}"
+
+
+def _quote(db, reader, task_id, project_id, project_open, orbit):
+    """What was said, with the note it came from so that each view can check it again."""
+    found = inbox.of_task(db, reader, task_id, project_open, orbit)["proposal"]
+    if not found or not found["quote"] or not _shareable(db, found["note"]["id"], project_id):
+        return None
+    return {key: found["quote"][key] for key in ("text", "speaker", "at")} | {"note": found["note"]["id"]}
+
+
+def _snapshot(db, reader, project_id, task_ids, decision_ids, project_open, orbit, base):
+    project = next((p for p in _projects(orbit, base) if p["id"] == project_id), None)
+    if not project:
+        raise Refused(404, "Not found")
+    statuses = {s["id"]: s for s in orbit(f"{base}/projects/{project_id}/statuses")["items"]}
+    tasks = {t["id"]: t for t in inbox.project_tasks(orbit, base, project_id)}
+    marked = set(features(db, reader.workspace_id, project_id))
+    category = lambda task: statuses.get(task["status_id"], {}).get("category")
+    # D102: features and sub-tasks are not counted
+    counted = [t for t in tasks.values() if t["id"] not in marked and category(t) not in ("cancelled", "duplicate")
+               and (not t.get("parent_task_id") or t["parent_task_id"] in marked)]
+    done = lambda some: {"done": sum(category(t) == "completed" for t in some), "total": len(some)}
+    names = {m["user_id"]: m.get("name") or m.get("display_name") for m in mail.members(orbit, reader.workspace_id)}
+    milestones = [{"id": m["id"], "name": m["name"], "due": m.get("target_at"),
+                   **done([t for t in counted if t.get("milestone_id") == m["id"]])}
+                  for m in orbit(f"{base}/projects/{project_id}/milestones")["items"]]
+    scope = rows(db, "SELECT title, in_scope, moved_to FROM scope_lines WHERE workspace_id = ? AND project_id = ? "
+                     "ORDER BY created_at, rowid", reader.workspace_id, project_id)
+    shared = [{"id": t["id"], "title": t["title"], "due": t.get("due_at"),
+               "status": statuses.get(t["status_id"], {}).get("name"),
+               "owner": next((names[a] for a in t.get("assignee_ids") or [] if a in names), None),
+               "quote": _quote(db, reader, t["id"], project_id, project_open, orbit)}
+              for t in (tasks.get(i) for i in task_ids) if t]
+    decided = [{"id": d["id"], "title": d["title"], "by": d["by_name"], "at": d["at"]}
+               for d in decisions.visible(db, reader, project_id, project_open)
+               if d["id"] in decision_ids and (not d["note_id"] or _shareable(db, d["note_id"], project_id))]
+    return {"project": project["name"], **done(counted), "milestones": milestones, "scope": scope,
+            "tasks": shared, "decisions": decided}
+
+
+def _ids(value):
+    if not isinstance(value, list) or len(value) > 200 or not all(isinstance(item, str) for item in value):
+        raise Refused(400, "Pick what to share from the list")
+    return value
+
+
+def create(db, reader, project_id, body, by_name, project_open, orbit, base):
+    _check(db, reader, project_id, project_open)
+    if _existing(reader.workspace_id, project_id) is None:
+        raise Refused(409, "Guest links need CIRCLEAI_ORBIT_DB on this server, the path of the base app's "
+                           "database, so that a deleted project's link stops working.")
+    if not _guests_allowed(db, reader.workspace_id, project_id):
+        raise Refused(403, "This project does not allow guests.")
+    name, email = str(body.get("name") or "").strip()[:100], str(body.get("email") or "").strip()
+    days = body.get("days", 30)
+    if not name or days not in DAYS:
+        raise Refused(400, "Name the guest and pick how long the link works")
+    if email and not re.fullmatch(mail.ADDRESS, email):
+        raise Refused(400, "Type the address as name@example.com")
+    task_ids, decision_ids = _ids(body.get("tasks", [])), _ids(body.get("decisions", []))
+    snapshot = _snapshot(db, reader, project_id, task_ids, decision_ids, project_open, orbit, base)
+    token, made = secrets.token_urlsafe(32), str(uuid.uuid4())
+    db.execute("INSERT INTO shares (id, workspace_id, project_id, token_hash, guest_name, email, task_ids, "
+               "decision_ids, snapshot, by_name, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               (made, reader.workspace_id, project_id, _hash(token), name, email or None, json.dumps(task_ids),
+                json.dumps(decision_ids), json.dumps(snapshot), by_name, _time(_now() + timedelta(days=days))))
+    audit(db, reader.workspace_id, reader.user_id, "share.add", made)
+    return {"id": made, "path": f"/guest/{token}", "emailed": _email(db, reader.workspace_id, reader.user_id, made, email, by_name, token)}
+
+
+def _within_limit(db, workspace_id, user_id, share_id):
+    """Counted first and then compared, so that 2 requests at once cannot both pass."""
+    audit(db, workspace_id, user_id, "share.email", share_id)
+    # the server's key is shared by every workspace, so its limit is too
+    shared = not (settings.get(db, workspace_id).get("mail") or {}).get("key")
+    return db.execute("SELECT COUNT(*) FROM audit_events WHERE action = 'share.email' AND (? OR workspace_id = ?) "
+                      "AND at >= datetime('now', '-1 day')", (shared, workspace_id)).fetchone()[0] <= EMAILS_PER_DAY
+
+
+def _email(db, workspace_id, user_id, share_id, email, by_name, token):
+    """D48: the email names no project and carries no content."""
+    using = mail.account(db, workspace_id)
+    url = mail.app_url(db, workspace_id)
+    if not email or not using or not url or not _within_limit(db, workspace_id, user_id, share_id):
+        return False
+    try:
+        mail.send(using, email, "A page was shared with you",
+                  f"{by_name} shared a page with you.\n\n{url}/guest/{token}\n")
+    except Refused:
+        return False
+    return True
+
+
+def listing(db, reader, project_id, project_open, orbit, base):
+    """The links that still work. Their copies are brought up to date while someone signed in is here."""
+    _check(db, reader, project_id, project_open)
+    found = rows(db, "SELECT * FROM shares WHERE workspace_id = ? AND project_id = ? AND revoked_at IS NULL "
+                     "AND expires_at > ? ORDER BY rowid DESC", reader.workspace_id, project_id, _time(_now()))
+    for row in found:
+        # shortcut: reads the project once per link, read it once per request when a project has many links
+        snapshot = _snapshot(db, reader, project_id, json.loads(row["task_ids"]), json.loads(row["decision_ids"]),
+                             project_open, orbit, base)
+        db.execute("UPDATE shares SET snapshot = ? WHERE id = ?", (json.dumps(snapshot), row["id"]))
+    return {"shares": [{key: row[key] for key in ("id", "guest_name", "email", "expires_at", "by_name")}
+                       for row in found]}
+
+
+def revoke(db, reader, share_id):
+    """By id alone, so that a link of a project that can no longer be opened can still be turned off."""
+    if not home.can_edit(reader):
+        raise Refused(403, "Only the project lead, an owner or an admin can share.")
+    done = db.execute("UPDATE shares SET revoked_at = ? WHERE id = ? AND workspace_id = ?",
+                      (_time(_now()), share_id, reader.workspace_id))
+    if not done.rowcount:
+        raise Refused(404, "Not found")
+    audit(db, reader.workspace_id, reader.user_id, "share.revoke", share_id)
+
+
+def public(db, token):
+    """What the holder of a link sees. Every item passes can_read as a guest it was shared with."""
+    found = rows(db, "SELECT * FROM shares WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?",
+                 _hash(token), _time(_now()))
+    if not found or not _guests_allowed(db, found[0]["workspace_id"], found[0]["project_id"]):
+        raise Refused(404, GONE)
+    share = found[0]
+    alive = _existing(share["workspace_id"], share["project_id"])
+    if alive is None:
+        raise Refused(404, GONE)
+    guest = Reader(share["id"], share["workspace_id"], "guest")
+    may = lambda kind: can_read(guest, Item(share["workspace_id"], kind, shared_with=frozenset({share["id"]})))
+    if not may("project"):
+        raise Refused(404, GONE)
+    copy = json.loads(share["snapshot"])
+    copy["milestones"] = [{key: value for key, value in m.items() if key != "id"}
+                          for m in copy["milestones"] if m.get("id") in alive]
+    copy["tasks"] = [t for t in copy["tasks"] if t["id"] in alive] if may("task") else []
+    for task in copy["tasks"]:
+        said = task.get("quote")
+        task["quote"] = {key: said[key] for key in ("text", "speaker", "at")} \
+            if said and _shareable(db, said.get("note"), share["project_id"]) else None
+    noted = dict(db.execute("SELECT id, note_id FROM decisions WHERE workspace_id = ? AND project_id = ?",
+                            (share["workspace_id"], share["project_id"])))
+    copy["decisions"] = [d for d in copy["decisions"] if d["id"] in noted and (
+        not noted[d["id"]] or _shareable(db, noted[d["id"]], share["project_id"]))] if may("decision") else []
+    return {**copy, "guest": share["guest_name"], "by": share["by_name"], "expires_at": share["expires_at"]}

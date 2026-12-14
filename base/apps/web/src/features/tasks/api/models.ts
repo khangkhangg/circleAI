@@ -321,6 +321,17 @@ export type SubIssueWire = {
 }
 const keyRef = (ref: WireRef): TaskKeyRef => ({ id: ref.id, title: ref.title, projectKey: ref.project_key, number: ref.number })
 
+export const attachmentView = (attachment: AttachmentRecord): Attachment => ({
+  id: attachment.id,
+  fileName: attachment.display_name,
+  mimeType: attachment.media_type,
+  fileSize: attachment.byte_size,
+  url: attachment.comment_id
+    ? `/api/v1/workspaces/${attachment.workspace_id}/tasks/${attachment.task_id}/comments/${attachment.comment_id}/attachments/${attachment.id}/download`
+    : `/api/v1/workspaces/${attachment.workspace_id}/tasks/${attachment.task_id}/attachments/${attachment.id}/download`,
+  deleted: attachment.deleted,
+})
+
 export function taskFromRecord(
   record: TaskRecord,
   project: ProjectRecord | undefined,
@@ -335,16 +346,6 @@ export function taskFromRecord(
   const projectFor = (projectId: string | undefined) => projectId
     ? projects.find((item) => item.id === projectId) ?? (project?.id === projectId ? project : undefined)
     : project
-  const attachmentView = (attachment: AttachmentRecord): Attachment => ({
-    id: attachment.id,
-    fileName: attachment.display_name,
-    mimeType: attachment.media_type,
-    fileSize: attachment.byte_size,
-    url: attachment.comment_id
-      ? `/api/v1/workspaces/${attachment.workspace_id}/tasks/${attachment.task_id}/comments/${attachment.comment_id}/attachments/${attachment.id}/download`
-      : `/api/v1/workspaces/${attachment.workspace_id}/tasks/${attachment.task_id}/attachments/${attachment.id}/download`,
-    deleted: attachment.deleted,
-  })
   const priority: TaskPriority = ['none', 'low', 'medium', 'high', 'urgent'].includes(record.priority)
     ? record.priority as TaskPriority
     : 'none'

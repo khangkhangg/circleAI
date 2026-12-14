@@ -15,7 +15,8 @@ afterEach(() => { cleanup(); globalThis.fetch = originalFetch })
 const answer = (routes: [RegExp, unknown][]) => {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-    return Response.json(routes.find(([path]) => path.test(url))?.[1] ?? { items: [], next_cursor: null })
+    const empty: [RegExp, unknown][] = [[/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }]]
+    return Response.json([...routes, ...empty].find(([path]) => path.test(url))?.[1] ?? { items: [], next_cursor: null })
   }) as typeof fetch
 }
 
@@ -44,7 +45,7 @@ test('a note lists its drafts and its summary', async () => {
 })
 
 test('an accepted row stays, and the message says who has the task', async () => {
-  const waiting = { ...item, state: 'proposed', owner: { name: 'Daniel Reyes', person_id: 'd' } }
+  const waiting = { ...item, state: 'proposed', project_id: 'p1', owner: { name: 'Daniel Reyes', person_id: 'd' } }
   answer([
     [/inbox$/, { waiting: [waiting], applied: [], declined: [], unnamed: [] }],
     [/proposals\/i1$/, { ...waiting, lines: [], comments: [] }],

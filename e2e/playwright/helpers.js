@@ -1,0 +1,54 @@
+const fs = require('fs')
+const os = require('os')
+const path = require('path')
+const base = require('@playwright/test')
+
+const tmp = path.join(os.tmpdir(), 'circleai-pw')
+const sharedFile = path.join(tmp, 'shared.json')
+const wait = 120_000
+
+/** Fails a journey that passed its steps but logged console errors or failed requests. */
+const test = base.test.extend({
+  problems: [async ({ context }, use, info) => {
+    const found = []
+    const at = (url) => new URL(url).pathname
+    context.on('console', (m) => { if (m.type() === 'error') found.push(`console on ${at(m.page()?.url() ?? 'http://x/')}: ${m.text().slice(0, 300)}`) })
+    context.on('weberror', (e) => found.push(`page error: ${e.error().message}`))
+    context.on('requestfailed', (r) => { const why = r.failure()?.errorText; if (why !== 'net::ERR_ABORTED') found.push(`failed: ${r.method()} ${at(r.url())} ${why}`) })
+    context.on('response', (r) => { if (r.status() >= 400) found.push(`HTTP ${r.status()} ${r.request().method()} ${at(r.url())}`) })
+    await use(found)
+    // known on every page and reported once in docs/build/E2E.md: the CSP font error, and the 401 that tells the login page you are signed out
+    const unique = [...new Set(found)].filter((line) => !/Loading the font 'data:|\/login: .*401|401 GET \/api\/v1\/auth\/me/.test(line))
+    if (unique.length) fs.appendFileSync(path.join(tmp, 'findings.txt'), `## ${info.title}\n${unique.join('\n')}\n`)
+    base.expect.soft(unique, 'console errors and failed requests').toEqual([])
+  }, { auto: true }],
+})
+
+async function signIn(page) {
+  const { CIRCLEAI_EMAIL: email, CIRCLEAI_PASSWORD: password } = process.env
+  if (!email || !password) throw new Error('Set CIRCLEAI_EMAIL and CIRCLEAI_PASSWORD, or use run.sh')
+  await page.goto('/login', { timeout: wait })
+  await page.getByLabel('Email').fill(email, { timeout: wait })
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: wait })
+}
+
+/** Opens a page and waits until no API call has been running for 2 seconds. */
+async function go(page, url) {
+  let running = 0
+  let quiet = Date.now()
+  const api = (r) => ['fetch', 'xhr'].includes(r.resourceType())
+  const start = (r) => { if (api(r)) running++ }
+  const end = (r) => { if (api(r)) { running--; quiet = Date.now() } }
+  page.on('request', start).on('requestfinished', end).on('requestfailed', end)
+  await page.goto(url)
+  const stop = Date.now() + 90_000
+  while (Date.now() < stop && (running > 0 || Date.now() - quiet < 2000)) await page.waitForTimeout(250)
+  page.off('request', start).off('requestfinished', end).off('requestfailed', end)
+}
+
+const shared = () => (fs.existsSync(sharedFile) ? JSON.parse(fs.readFileSync(sharedFile, 'utf8')) : {})
+const share = (values) => fs.writeFileSync(sharedFile, JSON.stringify({ ...shared(), ...values }))
+
+module.exports = { test, expect: base.expect, signIn, go, shared, share, tmp }

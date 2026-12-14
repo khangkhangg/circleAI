@@ -142,10 +142,10 @@ export function TaskRow({ task, statuses, labels, users, assignees, project, mil
             </Button>
           </Tip>
           <span aria-hidden className="shrink-0 text-muted-foreground/50">›</span>
-          <span className="min-w-0 flex-1 truncate font-medium"><LinkifiedText text={task.title || 'Untitled'} /></span>
+          <span className="min-w-0 flex-1 truncate font-medium max-sm:whitespace-normal"><LinkifiedText text={task.title || 'Untitled'} /></span>
         </span>
       ) : (
-        <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium"><LinkifiedText text={task.title || 'Untitled'} /></span>
+        <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium max-sm:whitespace-normal"><LinkifiedText text={task.title || 'Untitled'} /></span>
       )}
       {has('labels') && task.labels.length > 0 ? (
         <span className="flex shrink-0 gap-1 max-[1099px]:hidden">
@@ -167,11 +167,11 @@ export function TaskRow({ task, statuses, labels, users, assignees, project, mil
           {(task.subIssueCount ?? 0) > 0 ? <SubIssueProgress closed={task.subIssueClosedCount ?? 0} total={task.subIssueCount ?? 0} color={completedStatusColor(statuses, task.projectId)} /> : null}
         </span>
       ) : null}
-      {has('project') ? <span className="flex w-[4.5rem] shrink-0 max-[1099px]:hidden"><ProjectChip project={project} className="max-w-full text-xs" /></span> : null}
+      {has('project') ? <span className="flex w-36 shrink-0 max-[1099px]:hidden"><ProjectChip project={project} className="max-w-full text-xs" /></span> : null}
       {has('milestone') ? <span className="flex w-[5.5rem] shrink-0 max-[1099px]:hidden"><MilestoneChip milestone={milestone} className="max-w-full text-xs" /></span> : null}
       {has('cycle') ? <span className="flex w-[4.5rem] shrink-0 max-[1099px]:hidden"><CycleChip cycle={cycle} className="max-w-full text-xs" /></span> : null}
       {has('estimate') ? <span className="flex w-12 shrink-0 max-[640px]:hidden"><EstimateChip task={task} className="text-xs" /></span> : null}
-      {has('due_date') ? <DueDatePicker task={task} status={status} className="w-[4.25rem] shrink-0 text-xs max-[640px]:hidden" /> : null}
+      {has('due_date') ? <DueDatePicker task={task} status={status} className="w-[4.25rem] shrink-0 text-xs" /> : null}
       {/* at most two circles (28px) so the slot stays narrow */}
       {has('assignee') ? <AssigneePicker task={task} users={users} max={assignees.length > 2 ? 1 : 2} className="w-7 justify-end" /> : null}
       {has('created') ? <DateStamp property="created" iso={task.createdAt} className="min-w-[44px] text-right text-xs text-muted-foreground/70 max-[480px]:hidden" /> : null}

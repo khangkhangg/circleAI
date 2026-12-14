@@ -1,0 +1,73 @@
+import { useState } from 'react'
+import { confirmAction } from '@/components/common/confirmAction'
+import { SettingsCard } from '@/components/common/SettingsCard'
+import { Button } from '@/components/ui/button'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Banner } from '../components/states'
+import { useSave, useSettings, type Provider } from './api'
+
+const NAMES: Record<string, string> = {
+  none: 'None (sample text)', local: 'Local or self-hosted address', openai: 'OpenAI', deepseek: 'DeepSeek', gemini: 'Gemini', groq: 'Groq', openrouter: 'OpenRouter',
+}
+const CHOICES = {
+  language: Object.keys(NAMES),
+  speech: ['none', 'local', 'openai', 'gemini', 'groq'],
+}
+const HERE = /^https?:\/\/(localhost|127\.|10\.|192\.168\.|\[::1\])/
+
+export function ProviderCard({ part, saved }: { part: 'language' | 'speech'; saved: Provider }) {
+  const [provider, setProvider] = useState(saved.provider)
+  const [address, setAddress] = useState(saved.base_url)
+  const [model, setModel] = useState(saved.model)
+  const [key, setKey] = useState('')
+  const save = useSave('ai')
+  const test = useSave('ai/test', 'POST')
+  const local = provider === 'local'
+  const cloud = provider !== 'none' && !local
+  const sent = part === 'speech' ? 'audio' : 'text'
+  const changed = provider !== saved.provider || model !== saved.model || key !== '' || (local && address !== saved.base_url)
+  async function submit() {
+    const leaves = cloud || (local && !HERE.test(address))
+    if (leaves && !await confirmAction({ title: `Send meeting ${sent} outside this server?`, description: `The provider receives the meeting ${sent}.`, confirmLabel: 'Save' })) return
+    test.reset()
+    save.mutate({ part, provider, base_url: local ? address : '', model, key })
+  }
+  return (
+    <SettingsCard title={part === 'speech' ? 'Speech to text' : 'Language model'}>
+      <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+        <Field><FieldLabel htmlFor={`${part}-provider`}>Provider</FieldLabel>
+          <Select items={CHOICES[part].map((value) => ({ value, label: NAMES[value] }))} value={provider} onValueChange={(next) => { setProvider(String(next)); setKey(''); if (next !== saved.provider) setModel('') }}>
+            <SelectTrigger id={`${part}-provider`}><SelectValue /></SelectTrigger>
+            <SelectContent>{CHOICES[part].map((value) => <SelectItem key={value} value={value}>{NAMES[value]}</SelectItem>)}</SelectContent>
+          </Select>
+        </Field>
+        {cloud || (local && saved.remote) ? <Banner tone="warning">{cloud ? NAMES[provider] : saved.name} receives the meeting {sent}. It leaves this server.</Banner> : null}
+        {local ? <Field><FieldLabel htmlFor={`${part}-address`}>Address</FieldLabel><Input id={`${part}-address`} required placeholder="http://127.0.0.1:11434/v1" value={address} onChange={(event) => setAddress(event.target.value)} /></Field> : null}
+        {provider !== 'none' ? <>
+          <Field><FieldLabel htmlFor={`${part}-model`}>Model</FieldLabel><Input id={`${part}-model`} required={local} placeholder={local ? 'Model name' : 'Leave empty for the usual model'} value={model} onChange={(event) => setModel(event.target.value)} /></Field>
+          <Field><FieldLabel htmlFor={`${part}-key`}>API key</FieldLabel><PasswordInput id={`${part}-key`} autoComplete="new-password" placeholder={saved.has_key && provider === saved.provider ? 'Saved. Leave empty to keep it.' : local ? 'Only if the server needs one' : ''} value={key} onChange={(event) => setKey(event.target.value)} /></Field>
+        </> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" disabled={save.isPending}>Save</Button>
+          {saved.provider !== 'none' ? <Button type="button" variant="outline" disabled={changed || test.isPending} onClick={() => test.mutate({ part })}>{test.isPending ? 'Testing...' : 'Test connection'}</Button> : null}
+          {test.isSuccess && !changed ? <span role="status" className="text-sm">Connection works.</span> : null}
+        </div>
+        {save.error || test.error ? <p role="alert" className="text-sm text-destructive">{(save.error ?? test.error)!.message}</p> : null}
+      </form>
+    </SettingsCard>
+  )
+}
+
+export function AiSettingsPage() {
+  const query = useSettings<{ language: Provider; speech: Provider }>('ai')
+  if (query.error) return <p role="alert">{query.error.message}</p>
+  if (!query.data) return null
+  return (
+    <>
+      {(['speech', 'language'] as const).map((part) => <ProviderCard key={`${part} ${JSON.stringify(query.data[part])}`} part={part} saved={query.data[part]} />)}
+    </>
+  )
+}

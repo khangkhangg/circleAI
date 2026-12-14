@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { FilterChips } from '../components/labels'
 import { GroupHeader } from '../components/lists'
@@ -10,7 +11,14 @@ import { PANEL } from '../work/work'
 import { DOC_TEMPLATES, FEATURE_TEMPLATES, NOTE_TEMPLATES, OBJECTIVE_TEMPLATES, TASK_TEMPLATES, type Template } from './builtin'
 import { usePlanning } from '../planning/api'
 import { planOf, type Preset } from './plan'
+import { fillsOf, useSavedTemplates, type Kind } from './saved'
+import { draftOf, TemplateForm, type Draft } from './TemplateForm'
+import { useSave } from '../planning/api'
+import { day } from '../planning/words'
 
+type Row = Template & { own?: ReturnType<typeof useSavedTemplates>[number] }
+
+const FOR = { me: 'Only me', project: 'This project', workspace: 'Whole workspace' }
 const BUILT_IN = [
   { id: 'objective', label: 'Objective', kind: 'Objective', rows: OBJECTIVE_TEMPLATES },
   { id: 'feature', label: 'Feature', kind: 'Feature', rows: FEATURE_TEMPLATES },
@@ -25,19 +33,23 @@ export function TemplatesPage() {
   const [kind, setKind] = useState('all')
   const [closed, setClosed] = useState<string[]>([])
   const [picked, setPicked] = useState<{ kind: string; name: string }>()
+  const [draft, setDraft] = useState<Draft>()
+  const [removing, setRemoving] = useState<{ id: string; name: string }>()
+  const saved = useSavedTemplates()
+  const save = useSave(workspace.id)
   useRailWhile(Boolean(picked))
   const presets = usePlanning<{ presets: Preset[] }>(workspace.id, 'presets', workspace.role !== 'guest').data?.presets.filter((item) => item.name !== 'Blank') ?? []
   if (workspace.role === 'guest') return <EmptyState title="You cannot see templates." locked />
   const presetRows: Template[] = presets.map((item) => ({ name: item.name, fills: `${item.milestones.length} milestones, ${planOf(item, '').tasks} tasks, 4 data rules` }))
-  const KINDS = [{ id: 'preset', label: 'Project presets', kind: 'Project preset', rows: presetRows }, ...BUILT_IN]
+  const KINDS: { id: string; label: string; kind: string; rows: Row[] }[] = [{ id: 'preset', label: 'Project presets', kind: 'Project preset', rows: presetRows }, ...BUILT_IN.map((item) => ({ ...item, rows: [...item.rows, ...saved.filter((own) => own.kind === item.id).map((own) => ({ name: own.name, fills: fillsOf(own), headings: own.headings, tasks: own.tasks, own }))] }))]
   const total = KINDS.reduce((sum, group) => sum + group.rows.length, 0)
   const group = KINDS.find((item) => item.id === picked?.kind)
-  const template = group?.rows.find((row) => row.name === picked?.name)
+  const template = group?.rows.find((row) => (row.own?.id ?? row.name) === picked?.name)
   const preset = picked?.kind === 'preset' ? presets.find((item) => item.name === picked.name) : undefined
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
-        <h1 className="text-xl font-semibold">Templates</h1>
+        <div className="flex items-center gap-2"><h2 className="mr-auto text-xl font-semibold">Templates</h2><Button onClick={() => setDraft({ kind: 'task', name: '', scope: 'me', project_id: null, headings: [], tasks: [] })}>New template</Button></div>
         <FilterChips value={kind} onChange={setKind} chips={[{ id: 'all', label: `All ${total}` }, ...KINDS.map((item) => ({ id: item.id, label: `${item.label} ${item.rows.length}` }))]} />
         <div className="@container template-list">
           <div role="row" className="sticky top-0 z-10 grid h-8 grid-cols-(--template-columns) items-center gap-3 bg-sunken px-2 text-xs font-medium text-muted-foreground">
@@ -48,8 +60,8 @@ export function TemplatesPage() {
               <GroupHeader name={`${item.label} ${item.rows.length}`} open={!closed.includes(item.id)}
                 onToggle={() => setClosed((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])} />
               {closed.includes(item.id) ? null : item.rows.map((row) => (
-                <button key={row.name} type="button" onClick={() => setPicked({ kind: item.id, name: row.name })} className={"grid min-h-row w-full grid-cols-(--template-columns) items-center gap-3 border-b border-border px-2 text-left text-sm hover:bg-hover"}>
-                  <span className="truncate font-medium">{row.name}</span><span className="text-muted-foreground">{row.fills}</span><span className="template-extra">Whole workspace</span><span className="template-extra">Built in</span>
+                <button key={row.own?.id ?? row.name} type="button" onClick={() => setPicked({ kind: item.id, name: row.own?.id ?? row.name })} className={"grid min-h-row w-full grid-cols-(--template-columns) items-center gap-3 border-b border-border px-2 text-left text-sm hover:bg-hover"}>
+                  <span className="truncate font-medium">{row.name}</span><span className="text-muted-foreground">{row.fills}</span><span className="template-extra">{FOR[row.own?.scope ?? 'workspace']}</span><span className="template-extra">{row.own?.maker_name ?? 'Built in'}</span>
                 </button>
               ))}
             </section>
@@ -60,7 +72,7 @@ export function TemplatesPage() {
         <div className={`sticky top-0 flex max-h-screen min-w-0 flex-col self-start bg-surface ${PANEL}`}>
           <SidePanel label="Template" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>Close panel</Button>}>
             <h2 className="text-2xl font-semibold">{template.name}</h2>
-            <p className="text-sm text-muted-foreground">{group.kind}. {template.fills}. For the whole workspace. Built in.</p>
+            <p className="text-sm text-muted-foreground">{group.kind}. {template.fills}. For {FOR[template.own?.scope ?? 'workspace'].toLowerCase()}. {template.own ? `Made by ${template.own.maker_name}. Changed by ${template.own.changed_by}, ${day(template.own.changed_at)}.` : 'Built in.'}</p>
             {preset ? (
               <>
                 <h3 className="text-lg font-semibold">Data rules</h3>
@@ -74,6 +86,7 @@ export function TemplatesPage() {
                 ))}
               </>
             ) : null}
+            {template.outline && !template.headings ? <p className="text-sm text-muted-foreground">No {template.outline} headings are written yet, so it adds only the tasks.</p> : null}
             {template.headings ? <ul className="text-sm">{template.headings.map((heading) => <li key={heading}>{heading}</li>)}</ul> : null}
             {template.tasks ? (
               <>
@@ -81,9 +94,25 @@ export function TemplatesPage() {
                 <ul className="text-sm">{template.tasks.map((task) => <li key={task}>{task}</li>)}</ul>
               </>
             ) : null}
+            <div className="flex flex-wrap gap-2 pt-2">
+              {template.own?.can_edit ? <Button variant="outline" onClick={() => template.own && setDraft(draftOf(template.own))}>Edit</Button> : null}
+              {group.id === 'preset' || group.id === 'objective' ? null : <Button variant="secondary" onClick={() => setDraft({ kind: group.id as Kind, name: `${template.name} copy`, scope: 'me', project_id: null, headings: template.headings ?? [], tasks: template.tasks ?? [] })}>Duplicate</Button>}
+              {template.own?.can_edit ? <Button variant="ghost" onClick={() => template.own && setRemoving(template.own)}>Delete template</Button> : null}
+            </div>
           </SidePanel>
         </div>
       ) : null}
+      <Dialog open={Boolean(removing)} onOpenChange={() => setRemoving(undefined)}>
+        <DialogContent>
+          <DialogTitle>Delete {removing?.name}</DialogTitle>
+          <p className="text-sm">Items made from it stay.</p>
+          <div className="flex justify-end gap-2">
+            <Button autoFocus onClick={() => setRemoving(undefined)}>Keep</Button>
+            <Button variant="destructive" onClick={() => removing && save.mutate({ path: `templates/${removing.id}`, method: 'DELETE' }, { onSuccess: () => { setRemoving(undefined); setPicked(undefined) } })}>Delete</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {draft ? <TemplateForm draft={draft} onClose={() => setDraft(undefined)} /> : null}
     </div>
   )
 }

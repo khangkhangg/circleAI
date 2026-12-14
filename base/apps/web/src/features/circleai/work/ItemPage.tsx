@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { confirmAction } from '@/components/common/confirmAction'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
@@ -19,11 +20,17 @@ import { SidePanel } from '../components/overlays'
 import { CloseIcon, ExternalIcon, MoreIcon } from '../shell/icons'
 import { StatusMenu, useWork } from './useWork'
 import { AddRow } from './WorkPage'
+import { draftFromTask } from '../templates/fromTask'
+import { TemplateForm, type Draft } from '../templates/TemplateForm'
+import { LinkedSection } from './LinkedSection'
+import { Files } from './Files'
+import { Meetings, Requirements, useFeatureFacts } from './Requirements'
+import { requirementLines } from './doclines'
 import { useCurrentUser } from '@/features/auth/api'
 import { useDecide, useTaskProof } from '../inbox/api'
 import { Proof } from '../inbox/Proof'
 import { saidAbout, shortDay } from '../inbox/words'
-import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, shortDate, statusOf } from './work'
+import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, reason, shortDate, statusOf } from './work'
 
 function Field({ label, value, options, onPick, disabled }: { label: string; value: string; options: [string, string][]; onPick: (value: string) => void; disabled?: boolean }) {
   const items = options.map(([id, name]) => ({ value: id, label: name }))
@@ -48,6 +55,7 @@ const Section = ({ title, meta, children }: { title: string; meta?: string; chil
 export function Comments({ task, workspaceId, nameOf, events }: { task: TaskRecord; workspaceId: string; nameOf: (userId: string) => string; events?: { id: string; at: string; text: string }[] }) {
   const comments = useTaskComments(workspaceId, task.id)
   const send = useCreateTaskComment(workspaceId, task.id, false)
+  const [draft, setDraft] = useState('')
   const when = (at: string) => new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
   const lines = [
     ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <CommentLine key={comment.id} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)}>{comment.body}</CommentLine> })),
@@ -60,10 +68,11 @@ export function Comments({ task, workspaceId, nameOf, events }: { task: TaskReco
         event.preventDefault()
         const form = event.currentTarget
         const text = String(new FormData(form).get('comment') ?? '').trim()
-        if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => form.reset(), onError: (error) => toast.error(error.message) })
+        if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
-        <label className="flex w-full flex-col gap-1 font-medium">Add a comment<Textarea name="comment" /></label>
-        <Button type="submit" variant="outline" disabled={send.isPending}>{send.isPending ? 'Sending...' : 'Comment'}</Button>
+        <label className="flex w-full flex-col gap-1 font-medium">Add a comment<Textarea name="comment" onChange={(event) => setDraft(event.target.value)} /></label>
+        <Button type="submit" variant="outline" disabled={send.isPending || !draft.trim()}>{send.isPending ? 'Sending...' : 'Comment'}</Button>
+        {send.error !== null ? <p role="alert" className="text-sm text-destructive">Not saved. {reason(send.error)}</p> : null}
       </form>
     </Section>
   )
@@ -82,6 +91,11 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const proof = useTaskProof(work.workspace.id, taskId, `${work.all.find((item) => item.id === taskId)?.version}:${work.all.filter((item) => item.parent_task_id === taskId).length}`).data?.proposal
   const decide = useDecide(work.workspace.id)
   const me = useCurrentUser().data?.id ?? ''
+  const ownFeature = work.all.find((item) => item.id === task?.parent_task_id && work.featureIds.has(item.id))
+  const featureId = task && work.featureIds.has(task.id) ? task.id : ownFeature?.id ?? ''
+  const featureTasks = work.all.filter((item) => item.parent_task_id === featureId).map((item) => item.id)
+  const facts = useFeatureFacts(work.workspace.id, featureId, featureTasks, work.workspace.role !==  'guest')
+  const [template, setTemplate] = useState<Draft>()
   if (work.loading) return <Skeleton />
   if (!task) return <EmptyState locked title="You cannot see this task." />
 
@@ -100,6 +114,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const workPage = `/projects/${projectId}/work`
 
   async function deleteIt() {
+    const lost = isFeature ? 'Its tasks stay.' : 'Its sub-tasks and comments go with it.'
+    if (!(await confirmAction({ title: isFeature ? 'Delete feature?' : 'Delete task?', description: `"${task!.title}" is deleted. ${lost}`, confirmLabel: 'Delete', danger: true }))) return
     // D105: a feature's tasks stay
     for (const child of isFeature ? childrenToDetach(work.all, task!.id) : []) await work.patch(child, { parent_task_id: null, milestone_id: task!.milestone_id })
     if (isFeature) await work.mark.mutateAsync({ taskId: task!.id, on: false })
@@ -145,30 +161,35 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   )
 
   const menu = (
+    <>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="More"><MoreIcon /></Button>} />
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => navigate(`/tasks/${task.id}?all=1`)}>All fields and attachments</DropdownMenuItem>
-          {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(error.message) })}>{isFeature ? 'Make it a task' : 'Make it a feature'}</DropdownMenuItem>}
+          {guest || !ownFeature ? null : requirementLines(ownFeature.description).map((line) => <DropdownMenuItem key={line.at} onClick={() => void facts.link(task.id, line.text).catch(() => {})}>Link to requirement: {line.text}</DropdownMenuItem>)}
+        {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(error.message) })}>{isFeature ? 'Make it a task' : 'Make it a feature'}</DropdownMenuItem>}
+          {guest ? null : <DropdownMenuItem onClick={() => setTemplate(draftFromTask(task, isFeature, children))}>Save as template</DropdownMenuItem>}
           {guest ? null : <DropdownMenuItem onClick={() => void deleteIt().catch((error: Error) => toast.error(error.message))}>{isFeature ? 'Delete feature, keep its tasks' : 'Delete task'}</DropdownMenuItem>}
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu>{template ? <TemplateForm draft={template} onClose={() => setTemplate(undefined)} /> : null}
+    </>
   )
   const main = (
     <div className="work-list flex min-w-0 max-w-3xl flex-1 flex-col gap-6">
           <h1 className="text-2xl font-semibold">
-            <textarea aria-label="Title" key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none field-sizing-content rounded-md bg-transparent outline-none focus-visible:shadow-focus" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) set({ title }) }} />
+            <textarea aria-label="Title" key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none overflow-hidden field-sizing-content rounded-md bg-transparent outline-none focus-visible:shadow-focus" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) set({ title }) }} />
           </h1>
           {feature ? (
             <>
-              <p className="flex items-center gap-2"><StatusBadge kind={feature.badge} />{feature.reason ? <span className="text-muted-foreground">{feature.reason}</span> : null}</p>
+              <p className="flex items-center gap-2"><StatusBadge kind={feature.badge} />{feature.reason ? <span className="text-muted-foreground">{feature.riskTask ? `${feature.reason}: ${feature.riskTask}` : feature.reason}</span> : null}</p>
               <ProgressBar done={feature.done} total={feature.total} className="w-full max-w-xl" />
               <Section title="Breakdown" meta={`${feature.total - feature.done} open`}>
                 <div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) !== 'done').map(openRow)}</div>
                 {feature.done ? <details><summary className="min-h-row cursor-pointer py-2">{feature.done} done</summary><div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) === 'done').map(openRow)}</div></details> : null}
                 {guest ? null : <div><AddRow label="New task" onAdd={(title, template) => void work.add(title, { parent_task_id: task.id }, false, template)} /></div>}
               </Section>
-              <Section title="Product requirements (PRD)">{description || guest ? <p className="whitespace-pre-wrap text-lg">{description || 'No PRD yet.'}</p> : <Textarea aria-label="Product requirements" placeholder="No PRD yet." onBlur={(event) => { const text = event.target.value.trim(); if (text) set({ description: text }) }} />}</Section>
+              <Section title="Product requirements (PRD)">{description ? <Requirements feature={task} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : guest ? <p className="text-lg">No PRD yet.</p> : <Textarea aria-label="Product requirements" placeholder="No PRD yet." onBlur={(event) => { const text = event.target.value.trim(); if (text) set({ description: text }) }} />}</Section>
+          <Meetings facts={facts.data} />
             </>
           ) : (
             <>
@@ -191,10 +212,13 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
                   {guest ? null : <AddSubtask onAdd={(title) => void work.add(title, { parent_task_id: task.id })} />}
                 </div>
               </Section>
-              <Section title="Description"><p className="whitespace-pre-wrap text-lg">{description || 'No description.'}</p></Section>
+              {facts.data?.links.filter((link) => link.task_id === task.id).map((link) => <p key={link.line} className="text-sm">In the {ownFeature?.title} PRD: {link.line}</p>)}
+          <LinkedSection task={task} work={work} readOnly={guest} />
+          <Section title="Description"><p className="whitespace-pre-wrap text-lg">{description || 'No description.'}</p></Section>
             </>
           )}
-          <Comments task={task} workspaceId={work.workspace.id} nameOf={person} events={events} />
+          {isFeature ? null : <Files workspaceId={work.workspace.id} taskId={task.id} readOnly={guest} />}
+      <Comments task={task} workspaceId={work.workspace.id} nameOf={person} events={events} />
     </div>
   )
 

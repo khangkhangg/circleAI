@@ -158,9 +158,43 @@ class Inbox(unittest.TestCase):
         self.assertEqual([(item["state"], item["decided_by"], item["can_undo"]) for item in applied],
                          [("applied", None, True)] * 2)
 
+    def test_a_feature_lists_the_meetings_behind_its_tasks_to_readers_only(self):
+        self.name(self.upload())
+        self.orbit["tasks"]["f1"] = {"id": "f1", "project_id": "p1", "version": 1}
+        made = ",".join(id for id in self.orbit["tasks"] if id != "f1")
+        status, found = self.call("GET", f"/features/f1/requirements?tasks={made}")
+        self.assertEqual((status, [m["note"]["title"] for m in found["meetings"]], len(found["meetings"][0]["quotes"])), (200, ["Weekly sync"], 2))
+        self.sql("UPDATE notes SET type = 'one_to_one', second_person = 'priya'")
+        self.assertEqual(self.call("GET", f"/features/f1/requirements?tasks={made}", who="daniel")[1]["meetings"], [])
+
+    def test_only_the_lead_or_the_owner_corrects_a_drafts_date(self):
+        note_id = self.upload()
+        draft = self.call("GET", f"/notes/{note_id}")[1]["items"][0]
+        self.assertEqual(self.call("POST", f"/proposals/{draft['id']}/date", {"due": "2027-01-05"}, who="daniel")[0], 403)
+        self.assertEqual(self.call("POST", f"/proposals/{draft['id']}/date", {"due": "soon"})[0], 400)
+        self.assertEqual(self.call("POST", f"/proposals/{draft['id']}/date", {"due": "2027-01-05"})[0], 200)
+        self.assertEqual(self.call("GET", f"/notes/{note_id}")[1]["items"][0]["due"], "2027-01-05")
+
+    def test_accepting_from_a_note_with_no_project_needs_a_project_and_keeps_the_note_private(self):
+        self.name(self.upload(project_id=None))
+        item = self.proposal("Book")
+        path = f"/proposals/{item['id']}/accept"
+        self.assertEqual(self.call("POST", path, {})[0], 400)
+        self.assertEqual(self.call("POST", path, {"project_id": "p1"})[0], 200)
+        task = next(task for task in self.orbit["tasks"].values() if task["title"].startswith("Book"))
+        self.assertEqual(task["project_id"], "p1")
+        self.assertEqual(self.call("GET", f"/notes/{item['note']['id']}", who="daniel")[0], 404)
+        self.assertEqual(self.call("POST", f"/proposals/{item['id']}/undo", {})[0], 200)
+
+    def test_the_applied_list_says_when_the_task_is_gone(self):
+        self.name(self.upload())
+        self.orbit["tasks"].clear()
+        rows = self.lists(tab="?tab=applied")["applied"]
+        self.assertEqual({(row["task_id"], row["undo_ended"], row["can_undo"]) for row in rows}, {(None, "Task deleted", False)})
+
     def test_this_is_me_applies_that_speakers_own_item_only(self):
         note_id = self.upload()
-        self.call("POST", f"/notes/{note_id}/me", {"label": "Speaker 1"}, "priya")
+        self.call("POST", f"/notes/{note_id}/me", {"label": "Speaker 1"}, "maya")
         self.assertEqual(self.titles(), ["Send the revised quote to the client"])
         self.assertEqual(self.lists()["waiting"], [])
 

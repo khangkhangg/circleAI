@@ -36,10 +36,15 @@ export function GroupHeader({ name, meta, open, onToggle, due, done, total, onAd
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}<span className={cn('font-semibold', !wrap && 'truncate')}>{name}</span>{meta ? <span className={cn('text-muted-foreground', !wrap && 'truncate')}>{meta}</span> : null}
     </button>
   )
-  if (!grid) return <div className={cn(rowBase, 'px-1 hover:bg-hover')}>{title}</div>
+  if (!grid) return (
+    <div className={cn(rowBase, 'px-1 hover:bg-hover')}>
+      {title}
+      {onAdd ? <Button variant="ghost" size="icon" className="ml-auto" aria-label={`Add to ${name}`} onClick={onAdd}><PlusIcon /></Button> : null}
+    </div>
+  )
   return (
     <div className={cn(rowBase, 'hover:bg-hover', grid)}>
-      <span className="flex min-w-0 px-1">{title}</span>
+      <span className="flex min-w-0 px-1 max-md:col-span-full">{title}</span>
       <span className="tabular-nums">{due}</span>
       <span className="font-semibold">{total === undefined ? null : <ProgressBar done={done ?? 0} total={total} className="w-20 narrow-list:hidden" />}</span>
       {onAdd ? <Button variant="ghost" size="icon" aria-label={`Add to ${name}`} onClick={onAdd}><PlusIcon /></Button> : <span />}
@@ -74,7 +79,7 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
       </span>
       <span className={cn('flex min-w-0 flex-col gap-1 py-1', indent && 'pl-8')}>
         <span className="flex min-w-0 items-center gap-2">
-          <button type="button" className={cn('min-w-0 truncate rounded-sm text-left', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
+          <button type="button" className={cn('min-w-0 truncate rounded-sm text-left max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
           {task.ai ? <AiBadge /> : null}
           {task.unread ? <StatusBadge kind="new" /> : null}
           {task.badge ? <StatusBadge kind={task.badge} /> : null}
@@ -108,8 +113,8 @@ export function TreeRow({ to, title, level, open, onToggle, current, className }
 export function MilestoneRow({ name, due, done, total, badge, selected, className, children }: { name: string; due: string; done: number; total: number; badge?: BadgeKind; selected?: boolean; className?: string; children?: ReactNode }) {
   return (
     <div className={cn(rowState(selected), 'grid-cols-(--milestone-columns) gap-2 px-2', className)}>
-      <span className="min-w-0"><span className="block truncate font-medium narrow-list:whitespace-normal">{name}</span>{children}</span>
-      <span className="tabular-nums">{due}</span>
+      <span className="min-w-0 max-md:col-span-full"><span className="block truncate font-medium narrow-list:whitespace-normal">{name}</span>{children}</span>
+      <span className="whitespace-nowrap tabular-nums">{due}</span>
       <ProgressBar done={done} total={total} className="w-20 narrow-list:hidden" />
       <span>{badge ? <StatusBadge kind={badge} /> : null}</span>
     </div>

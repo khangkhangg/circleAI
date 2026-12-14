@@ -15,7 +15,7 @@ export interface Item {
 export interface ProposalComment { id: number; author: string; body: string; created_at: string }
 export interface Lines { lines: { seq: number; at: number; speaker: string; text: string; quoted: boolean }[]; comments?: ProposalComment[] }
 export interface Inbox { waiting: Item[]; applied: Item[]; declined: Item[]; unnamed: { note_id: string; title: string; voices: number; drafts: number }[] }
-export interface Edit { title?: string; due?: string; person_id?: string; owner_name?: string; reason?: string }
+export interface Edit { title?: string; due?: string; person_id?: string; owner_name?: string; reason?: string; project_id?: string }
 
 export function useInbox(workspaceId: string, applied = false, enabled = true) {
   return useQuery({ queryKey: ['circleai', 'inbox', workspaceId, applied], queryFn: () => ai<Inbox>(`${workspaceId}/inbox${applied ? '?tab=applied' : ''}`), enabled, retry: false, refetchInterval: 30_000 })

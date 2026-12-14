@@ -160,12 +160,12 @@ class Notes(unittest.TestCase):
         # the next meeting of the series suggests the names, not voices
         self.assertEqual(self.note(self.upload()["note_id"])[1]["suggested"], ["Daniel", "Dr. Weber"])
 
-    def test_this_is_me_names_your_own_voice_only(self):
+    def test_only_those_who_may_name_can_claim_a_voice(self):
         note_id = self.upload()["note_id"]
-        self.assertEqual(self.call("POST", f"/notes/{note_id}/me", {"label": "Speaker 2"}, "session=priya")[0], 200)
-        note = self.note(note_id)[1]
-        self.assertEqual(note["voices"]["Speaker 2"], {"name": "Priya", "person_id": "priya", "confirmed_by": "priya"})
-        self.assertFalse(note["names_confirmed"])
+        self.assertEqual(self.call("POST", f"/notes/{note_id}/me", {"label": "Speaker 2"}, "session=priya")[0], 403)
+        self.assertEqual(self.note(note_id)[1]["voices"], {})
+        self.assertEqual(self.call("POST", f"/notes/{note_id}/me", {"label": "Speaker 2"})[0], 200)
+        self.assertEqual(self.note(note_id)[1]["voices"]["Speaker 2"]["person_id"], "maya")
 
     def test_2_voices_in_a_meeting_hold_it_until_someone_says_what_it_is(self):
         note_id = self.upload()["note_id"]

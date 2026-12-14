@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
+import { useProjects } from '@/features/tasks/api/projects'
 import { useDecide, type Edit, type Item } from './api'
 
 /** Accept, edit or decline 1 proposal (D65, D202). The buttons name the thing. */
@@ -15,6 +16,8 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
   const [mode, setMode] = useState<'edit' | 'decline' | null>(null)
   const [edit, setEdit] = useState<Edit>({})
   const [reason, setReason] = useState('')
+  const projects = (useProjects(workspace.id).data ?? []).map((project) => ({ value: project.id, label: project.name }))
+  const homeless = item.kind === 'task' && !item.project_id
   const failed = (error: Error) => toast.error(error.message)
   const owners = [{ value: '', label: 'No owner' }, ...members.map((member) => ({ value: member.id, label: member.name }))]
   // a promise still settles when the panel moves on, which drops the callbacks of `mutate`
@@ -39,10 +42,19 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
           <label className="flex flex-col gap-1 font-medium">Due date<Input type="date" defaultValue={item.due ?? ''} onChange={(event) => setEdit({ ...edit, due: event.target.value })} /></label>
         </div>
       ) : null}
+      {homeless ? (
+        <div className="flex flex-col gap-1">
+          <span className="font-medium">Project</span>
+          <Select items={projects} value={edit.project_id ?? ''} onValueChange={(id) => setEdit({ ...edit, project_id: String(id ?? '') })}>
+            <SelectTrigger aria-label="Project" className="w-full"><SelectValue placeholder="Pick a project" /></SelectTrigger>
+            <SelectContent>{projects.map((project) => <SelectItem key={project.value} value={project.value}>{project.label}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+      ) : null}
       {mode === 'decline' ? <label className="flex flex-col gap-1 font-medium">Reason (optional)<Input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} /></label> : null}
       <div className="flex flex-wrap gap-2">
-        <Button id={primaryId} disabled={decide.isPending} onClick={accept}>{busy === 'accept' ? 'Accepting...' : item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
-        <Button variant="outline" aria-expanded={mode === 'edit'} onClick={() => { setMode(mode === 'edit' ? null : 'edit'); setEdit({}) }}>Edit</Button>
+        <Button id={primaryId} disabled={decide.isPending || (homeless && !edit.project_id)} onClick={accept}>{busy === 'accept' ? 'Accepting...' : item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
+        <Button variant="outline" aria-expanded={mode === 'edit'} onClick={() => { setMode(mode === 'edit' ? null : 'edit'); setEdit({ project_id: edit.project_id }) }}>Edit</Button>
         <Button variant="ghost" disabled={decide.isPending} onClick={() => (mode === 'decline' ? decide.mutate({ id: item.id, action: 'decline', body: { reason } }, { onError: failed }) : setMode('decline'))}>{busy === 'decline' ? 'Declining...' : 'Decline'}</Button>
       </div>
     </div>

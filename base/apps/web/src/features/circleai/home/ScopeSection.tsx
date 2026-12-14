@@ -32,7 +32,7 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
         return (
           <div key={into} className="flex flex-col">
             <div className="grid grid-cols-(--scope-columns) items-end gap-x-3 border-b border-border px-2 py-1">
-              <h3 className="font-medium">{into ? 'In scope' : 'Out of scope'} {lines.length}</h3>
+              <h3 className="font-medium whitespace-nowrap">{into ? 'In scope' : 'Out of scope'} {lines.length}</h3>
               {into ? <><span className="text-xs text-muted-foreground">Tasks done</span><span /><span className="text-xs text-muted-foreground narrow-list:hidden">Change</span></> : null}
             </div>
             {lines.length ? null : <p className="py-2 text-muted-foreground">{into ? 'Nothing is in scope yet' : 'Nothing is ruled out yet'}</p>}

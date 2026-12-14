@@ -44,6 +44,8 @@ const AREAS: Record<SettingsAreaName, SettingsArea> = {
         items: [
           { to: '/settings', label: 'General', icon: Settings, end: true },
         { to: '/settings/privacy', label: 'Privacy and data', icon: Lock },
+          { to: '/settings/ai', label: 'AI models', icon: Cpu, permission: 'workspace.update' },
+          { to: '/settings/email', label: 'Email', icon: Mail, permission: 'workspace.update' },
         { to: '/settings/templates', label: 'Templates', icon: ClipboardText },
         { to: '/settings/features', label: 'Features', icon: ShieldCheck, permission: 'workspace.update' },
           { to: '/settings/members', label: 'Members', icon: Users },

@@ -35,9 +35,9 @@ export function PrivateSource({ label = 'From a private 1:1' }: { label?: string
 }
 
 /** C15 short form, used in rows. */
-export function QuoteChip({ who, at, text, onClick, className }: { who: string; at: string; text: string; onClick?: () => void; className?: string }) {
+export function QuoteChip({ who, at, text, onClick, playing, className }: { who: string; at: string; text: string; onClick?: () => void; playing?: boolean; className?: string }) {
   return (
-    <button type="button" onClick={onClick} className={cn('inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs text-muted-foreground hover:bg-hover touch:min-h-control', focusRing, className)}>
+    <button type="button" onClick={onClick} aria-pressed={playing} className={cn(playing && 'bg-selected', 'inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs text-muted-foreground hover:bg-hover touch:min-h-control', focusRing, className)}>
       <QuoteIcon className="size-3" /><span className="truncate">{who}, {at}: "{text}"</span>
     </button>
   )

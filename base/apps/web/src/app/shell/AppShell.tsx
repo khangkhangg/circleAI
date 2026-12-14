@@ -1,3 +1,4 @@
+import { usePrivacy, useSettings } from '@/features/circleai/settings/api'
 import { ProcessingBar } from '@/features/circleai/notes/ProcessingBar'
 import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
 import { useShortcutBindings } from '@/shortcuts/useShortcutBindings'
@@ -43,6 +44,7 @@ import { RecordProvider, RecordStatus } from '@/features/circleai/record/Record'
 import { Header } from '@/features/circleai/shell/Header'
 import { PlusIcon } from '@/features/circleai/shell/icons'
 import { projectLinks } from '@/features/circleai/shell/model'
+import { useOff } from '@/features/circleai/switches'
 
 /** The signed-in app. With no workspace, `WorkspaceProvider` lets in only Admin (operators) and account settings. */
 export function AppShell() {
@@ -106,7 +108,10 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const openRecord = useRecord().open
   const projects = orderProjects(useProjects(workspace.id).data ?? [], useProjectOrder(workspace.id).data ?? [])
   const disabled = useDisabledFeatures()
+  const off = useOff(workspace.id)
   const mail = useMailEnabled()
+  const privacy = usePrivacy()
+  const logo = useSettings<{ logo: string | null }>('workspace').data?.logo
   const data = useSidebarData(workspace.id, user?.id ?? '', projects.map((item) => item.id), workspace.role === 'guest')
 
   if (isDisabledPath(pathname, disabled)) return <Navigate to="/my-tasks" replace />
@@ -116,7 +121,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const activeProject = pathname.match(/^\/(?:tasks\/)?projects\/([^/]+)/)?.[1] ?? new URLSearchParams(search).get('project') ?? undefined
   const project = projects.find((item) => item.id === activeProject)
   const page = pathname.startsWith('/notes') ? 'notes' : pathname.startsWith('/projects/') ? pathname.split('/')[3] : 'work'
-  const links = project ? projectLinks(workspace.role, project.id) : []
+  const links = project ? projectLinks(workspace.role, project.id, off) : []
   const current = links.find((link) => link.to.endsWith(`/${page}`))?.label
 
   return (
@@ -133,6 +138,8 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           onSearch,
           onNewProject: () => navigate('/projects/new'), onRecord: workspace.role === 'guest' ? undefined : openRecord,
           workspaceMenu: <WorkspaceSwitcher />,
+          logo,
+          privacy: privacy.text,
           accountMenu: <UserMenu />,
           links: orbitLinks(disabled, mail),
           bell: disabled.includes('bell') ? null : <ActivityBell unread={Boolean(data.unread)} />,

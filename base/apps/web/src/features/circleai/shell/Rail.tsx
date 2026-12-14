@@ -6,7 +6,7 @@ import { Avatar, focusRing, PRIVACY, type SidebarProps } from './Sidebar'
 
 const item = cn('relative flex size-control shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover', focusRing)
 
-export function Rail({ role, user, inbox, onSearch, onRecord, onExpand, current }: SidebarProps & { onExpand: () => void; current: 'inbox' | 'my-tasks' | 'projects' }) {
+export function Rail({ role, user, inbox, onSearch, onRecord, onExpand, current, privacy = PRIVACY }: SidebarProps & { onExpand: () => void; current: 'inbox' | 'my-tasks' | 'projects' }) {
   const here = (name: string) => cn(item, current === name && 'bg-selected text-foreground shadow-bar')
   const link = (name: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, count?: number) => (
     <Link to={`/${name}`} aria-label={label} aria-current={current === name ? 'page' : undefined} className={here(name)}>
@@ -30,7 +30,7 @@ export function Rail({ role, user, inbox, onSearch, onRecord, onExpand, current 
         <PanelIcon />
       </button>
       <div className="flex-1" />
-      <span role="img" aria-label={PRIVACY} title={PRIVACY} className={item}>
+      <span role="img" aria-label={privacy} title={privacy} className={item}>
         <ServerIcon />
       </span>
       <Link to="/profile" aria-label={`${user}, account`} className={item}>

@@ -7,7 +7,7 @@ export interface CheckIn { id: number; value: number; note: string | null; by_na
 export interface KeyResult {
   id: string; name: string; unit: 'number' | 'percent' | 'money' | 'done'; how: 'typed' | 'project' | 'milestone' | 'on_time' | 'sum'
   project_id: string | null; milestone_id: string | null; start: number; target: number | null; actual: number | null; percent: number | null; expected: number | null
-  state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed'; reason: string | null; source: string | null; owner: Named; can_type: boolean; history: CheckIn[]
+  state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed' | 'no_target'; reason: string | null; source: string | null; owner: Named; can_type: boolean; history: CheckIn[]
 }
 export interface Objective { id: string; name: string; visible: 'everyone' | 'admins'; owner: Named; project_ids: string[]; key_results: KeyResult[]; on_track: number }
 export interface Objectives {
@@ -19,7 +19,7 @@ export interface ProjectFacts {
   id: string; name: string; rank: number; done: number; total: number; finished: boolean; state: 'done' | 'at_risk' | 'on_track'; reason: string | null
   due: string | null; days: number | null; lead: Named | null; serves: { id: string; name: string }[]; hidden_objective: boolean; feeds: string[]
   money: boolean; value: number | null; cost: number | null; why: string | null; roi: number | null; typed_by: string | null; typed_at: string | null
-  can_value: boolean; mine: boolean; milestones: { name: string; due: string | null }[]
+  can_value: boolean; mine: boolean; start: string | null; milestones: { name: string; due: string | null; done: number; total: number; state: string; proposed: string | null }[]
 }
 export interface Portfolio {
   period: string; days_left: number; starts_in: number; can_rank: boolean; projects: ProjectFacts[]
@@ -27,7 +27,7 @@ export interface Portfolio {
   on_track: number; results: number; members: Named[]; sum: { projects: number; value: number; cost: number; roi: number | null } | null
 }
 export interface Insight {
-  key: string; title: string; detail: string; owner: Named | null; action: 'project' | 'value' | 'link' | 'link_project' | null; waiting_for: string | null
+  key: string; title: string; detail: string; owner: Named | null; action: 'project' | 'value' | 'link' | 'link_project' | 'target' | null; waiting_for: string | null
   project_id?: string; result_id?: string; objective_id?: string; can_hide?: boolean
 }
 export interface InsightList { problems: Insight[]; improvements: Insight[]; due: Insight[] }

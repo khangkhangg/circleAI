@@ -9,7 +9,7 @@ def features(db, workspace_id, project_id):
 def ai_tasks(db, workspace_id, project_id):
     """Tasks a proposal created and nobody undid, for the AI badge."""
     found = db.execute("SELECT c.orbit_id FROM changes c JOIN proposals p ON p.id = c.proposal_id JOIN notes n ON n.id = p.note_id "
-                       "WHERE n.workspace_id = ? AND n.project_id = ? AND c.target = 'created' AND c.undone_at IS NULL ORDER BY c.id", (workspace_id, project_id))
+                       "WHERE n.workspace_id = ? AND COALESCE(p.task_project_id, n.project_id) = ? AND c.target = 'created' AND c.undone_at IS NULL ORDER BY c.id", (workspace_id, project_id))
     return [row[0] for row in found]
 
 

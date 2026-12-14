@@ -15,12 +15,15 @@ import { ChevronDownIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type InsightList, type Portfolio, type ProjectFacts } from './api'
+import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
+import { Timeline } from './PortfolioTimeline'
 import { amount, count, currentPeriod, day, periodName, periods } from './words'
 import { projectLine, sortProjects, type SortKey } from './rows'
 
 const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
 const HIDE = 'circleai.hide-amounts'
+const LAYOUT = 'circleai.portfolio-layout'
 
 /** Portfolio-default-1440: every project in 1 row, in rank order. */
 export function ProjectsPage() {
@@ -36,6 +39,7 @@ export function ProjectsPage() {
   const [sort, setSort] = useState<SortKey>('rank')
   const [picked, setPicked] = useState(params.get('project') ?? undefined)
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE) === '1')
+  const [layout, setLayout] = useState(() => localStorage.getItem(LAYOUT) ?? 'list')
   useRailWhile(Boolean(picked))
   if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>{found.error.message}</Banner>
   const data = found.data
@@ -83,13 +87,14 @@ export function ProjectsPage() {
             <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />Mine</label>
             {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />By objective</label> : null}
             <Choose label="Period" value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+            <Choose label="Layout" value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} options={[['list', 'List'], ['timeline', 'Timeline']]} />
           </div>
           {!data.projects.length ? (
             <EmptyState title="No projects yet" sentence="A project holds the notes, tasks and dates of one piece of work." action={<Button render={<Link to="/projects/new" />} nativeButton={false}>New project</Button>} />
-          ) : (
+          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
-              <div className="flex gap-4 @max-2xl:gap-2 bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                {header('rank', 'Rank', 'w-8')}<span className="w-44 @max-5xl:flex-1">Project</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : 'Serves'}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span className="@max-5xl:hidden">Lead</span>}
+              <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
+                {header('rank', 'Rank', 'w-8')}<span className="w-44 @max-5xl:flex-1">Project</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : 'Serves'}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">Lead</span>}
                 {money && !selected ? <><span className="w-20 text-right @max-5xl:hidden">Value</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
               </div>
               {grouped ? (
@@ -129,7 +134,7 @@ export function ProjectsPage() {
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{label}</span><span className="min-w-0 flex-1">{children}</span></div>
 
-function ProjectPanel({ row, data, period, hidden, admin, onClose }: { row: ProjectFacts; data: Portfolio; period: string; hidden: boolean; admin: boolean; onClose: () => void }) {
+export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { row: ProjectFacts; data: Portfolio; period: string; hidden: boolean; admin: boolean; onClose: () => void }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
   const typed = (key: 'why' | 'value' | 'cost', label: string) => (
@@ -154,7 +159,7 @@ function ProjectPanel({ row, data, period, hidden, admin, onClose }: { row: Proj
         </label>
       ))}
       {data.objectives.length ? null : <p className="text-sm text-muted-foreground">No objectives for {periodName(period)}</p>}
-      {row.feeds.length ? <Row label="Feeds">{row.feeds.join(', ')}</Row> : null}
+      {row.feeds.length ? <Row label="Feeds">{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</Row> : null}
       <Row label="Rank">{row.rank} of {data.projects.length}</Row>
       <Row label="Lead">{admin ? <Choose label="Lead" value={row.lead?.id ?? ''} onChange={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })} options={[['', 'No lead'], ...data.members.map((member): [string, string] => [member.id, member.name ?? ''])]} /> : row.lead?.name ?? 'No lead'}</Row>
       <Row label="Dates">{row.due ? `Due ${day(row.due, true)}` : 'No due date'}</Row>
@@ -167,7 +172,8 @@ function ProjectPanel({ row, data, period, hidden, admin, onClose }: { row: Proj
           {row.typed_by && row.typed_at ? <p className="text-sm text-muted-foreground">Value minus cost, over cost. Typed by {row.typed_by} on {day(row.typed_at)}.</p> : null}
         </>
       ) : null}
-      {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : 'No date'}>{milestone.name}</Row>)}
+      {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : 'No date'}>{milestone.name}, {milestone.done} of {milestone.total}, {milestone.state}</Row>)}
+      <Comments key={row.id} kind="project" id={row.id} />
     </SidePanel>
   )
 }

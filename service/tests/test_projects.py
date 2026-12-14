@@ -8,7 +8,9 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from circleai.api import server
+from circleai import projects
 from circleai.db import connect
+from circleai.readers import Reader
 from tests.test_notes import PEOPLE, run
 
 
@@ -40,6 +42,8 @@ class FakeOrbit(BaseHTTPRequestHandler):
                 return self.send(409)
             store["project"] = body
             return self.send(201, {"id": "p9", "version": 1, **body})
+        if method == "GET" and (path == "tasks" or path.endswith("milestones")):
+            return self.send(200, {"items": store["tasks" if path == "tasks" else "milestones"], "next_cursor": None})
         if path.endswith("/statuses"):
             return self.send(200, {"items": [{"id": "s1", "name": "Todo", "category": "unstarted"}]})
         if store["fail_at"] == len(store["tasks"]) and path == "tasks":
@@ -57,6 +61,26 @@ class FakeOrbit(BaseHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+
+class Undo(unittest.TestCase):
+    def test_removes_only_what_nobody_changed(self):
+        db, deleted = connect(":memory:"), []
+        tasks = {i: {"id": i, "version": 1, "parent_task_id": p, "milestone_id": m}
+                 for i, p, m in (("w", None, "m1"), ("s", "w", None), ("t", None, "m2"))}
+
+        def orbit(path, method="GET", body=None):
+            if method == "DELETE":
+                return deleted.append(path.split("?")[0].rsplit("/", 1)[1])
+            found = [{"id": i, "version": 1} for i in ("m1", "m2")] if "milestones" in path else list(tasks.values())
+            return {"items": [dict(item) for item in found], "next_cursor": None}
+
+        reader = Reader("u1", "w1", "owner")
+        projects.remember(db, reader, orbit, "/api/v1/workspaces/w1", "p1", {"w": None, "s": "w", "t": None}, ["m1", "m2"])
+        tasks["s"]["version"] = 2
+        self.assertEqual(projects.undo_preset(db, reader, orbit, "p1"),
+                         {"tasks": 1, "workstreams": 0, "milestones": 1, "kept": 2})
+        self.assertEqual(deleted, ["t", "m2"])
 
 
 class Projects(unittest.TestCase):

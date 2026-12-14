@@ -35,6 +35,20 @@ def goals(base, period, today):
     return found
 
 
+def milestone_line(base, project_id, milestone, tasks, today):
+    own = [t for t in tasks if t.get("milestone_id") == milestone["id"]]
+    done = sum(1 for t in own if t["done"])
+    # only a meeting's date change is shown, so a private note gives nothing away
+    proposed = base.db.execute(
+        "SELECT p.due FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? "
+        "AND n.type = 'meeting' AND p.kind = 'date_change' AND p.state = 'proposed' AND lower(p.title) = lower(?)",
+        (base.reader.workspace_id, project_id, milestone["name"])).fetchone()
+    state = ("Done" if own and done == len(own) else "At risk" if base.risk(project_id, today, milestone["id"])
+             else "Started" if done else "Not started")
+    return {"name": milestone["name"], "due": (milestone.get("target_at") or "")[:10] or None, "done": done,
+            "total": len(own), "state": state, "proposed": proposed[0] if proposed else None}
+
+
 def project_rows(base, period, today):
     db, reader = base.db, base.reader
     start, end = period_range(period)
@@ -61,12 +75,13 @@ def project_rows(base, period, today):
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
                "serves": [{"id": o["id"], "name": o["name"]} for o in serves], "hidden_objective": bool(linked) and not serves,
                "feeds": [k["name"] for o in objectives for k in o["key_results"] if k["project_id"] == project["id"]],
-               "money": money, "value": value, "cost": cost, "why": own.get("why"),
+               "money": money, "value": value, "cost": cost, "why": own.get("why") if money else None,
                "roi": round((value - cost) / cost * 100) if value is not None and cost else None,
                "typed_by": own.get("typed_by") if money else None, "typed_at": own.get("typed_at") if money else None,
                "can_value": is_admin(reader) or lead_id == reader.user_id,
                "mine": lead_id == reader.user_id or any(reader.user_id in (t.get("assignee_ids") or []) and not t["done"] for t in tasks),
-               "milestones": [{"name": m["name"], "due": (m.get("target_at") or "")[:10] or None} for m in milestones]}
+               "start": (project.get("created_at") or "")[:10] or None,
+               "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
         if not reason and days is not None and 0 <= days <= DUE_SOON_DAYS and not finished:
             row["reason"] = f"{plural(days, 'day')} left, {plural(len(tasks) - done, 'task')} open"
         found.append(row)
@@ -238,7 +253,7 @@ def insights(base, period, today=None):
                 objective_id=o["id"], can_hide=is_admin(reader))
     for o, k in unset:
         row(improvements, f"target:{k['id']}", f"{k['name']} has no target", o["name"], k["owner"]["id"],
-            result_id=k["id"], can_hide=is_admin(reader))
+            action="target" if is_admin(reader) else None, result_id=k["id"], can_hide=is_admin(reader))
     for p in projects:  # 8: no lead or no due date
         missing = " and ".join(x for x in ("no lead" if not p["lead"] else "", "no due date" if not p["due"] else "") if x)
         if missing and not p["finished"]:

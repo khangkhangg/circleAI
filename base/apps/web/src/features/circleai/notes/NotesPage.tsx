@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { usePageTree } from '@/features/docs/api/pages'
+import { useTeamspaces } from '@/features/docs/api/teamspaces'
+import { pageTitle } from '@/features/docs/pageTree'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -25,15 +28,20 @@ export function NotesPage() {
   const navigate = useNavigate()
   const notes = useNotes(workspace.id, projectId)
   const [type, setType] = useState('all')
+  const teamspaces = useTeamspaces(workspace.id).data ?? []
+  const tree = usePageTree(workspace.id, Boolean(projectId)).data ?? []
+  // a project's docs are the pages of its teamspace
+  const space = teamspaces.find((item) => item.project_id === projectId)
+  const docs = projectId && space ? tree.filter((page) => page.teamspace_id === space.id) : []
   const upload = workspace.role === 'guest' ? undefined : <Button onClick={() => navigate(`/notes/upload${projectId ? `?project=${projectId}` : ''}`)}>Upload a recording</Button>
   if (notes.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void notes.refetch()}>Try again</Button>}>Notes could not load.</Banner>
   if (!notes.data) return <Skeleton />
   const all = notes.data.notes
-  if (!all.length) return <EmptyState title="No notes yet" sentence="Upload a recording and read what was said." action={upload} />
+  if (!all.length && !docs.length) return <EmptyState title="No notes yet" sentence="Upload a recording and read what was said." action={upload} />
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <FilterChips value={type} onChange={setType} chips={CHIPS.map((chip) => ({ id: chip.id, label: `${chip.label} ${all.filter((note) => chip.id === 'all' || note.type === chip.id).length}` }))} />
+        <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: `${chip.label} ${chip.id === 'all' ? all.length + docs.length : all.filter((note) => chip.id === 'all' || note.type === chip.id).length}` })), ...(docs.length ? [{ id: 'doc', label: `Docs ${docs.length}` }] : [])]} />
         {upload}
       </div>
       <div role="table" aria-label="Notes" className="overflow-x-auto">
@@ -47,6 +55,14 @@ export function NotesPage() {
             <span role="cell"><Result note={note} /></span>
           </Link>
         ))}
+        {type === 'all' || type === 'doc' ? docs.map((page) => (
+          <Link role="row" key={page.id} to={`/docs/${page.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
+            <span role="cell" className="text-muted-foreground">Doc</span>
+            <span role="cell" className="truncate font-medium">{pageTitle(page)}</span>
+            <span role="cell" className="tabular-nums">Edited {new Date(page.updated_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            <span role="cell" /><span role="cell" />
+          </Link>
+        )) : null}
       </div>
     </div>
   )

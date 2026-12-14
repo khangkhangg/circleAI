@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useCommand } from '@/shortcuts/useCommand'
+import { toast } from 'sonner'
 import { useParams, useSearchParams } from 'react-router'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
@@ -12,16 +15,23 @@ import { Banner, EmptyState, Skeleton } from '../components/states'
 import { PlusIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { Choose } from '../planning/common'
-import { FEATURE_TEMPLATES, TASK_TEMPLATES, type Template } from '../templates/builtin'
+import type { Template } from '../templates/builtin'
+import { useTemplateChoices } from '../templates/saved'
 import { ItemPage } from './ItemPage'
 import { BoardView } from './BoardView'
 import { TimelineView } from './TimelineView'
+import { linkChips } from './links'
+import { useLinks } from './useLinks'
 import { StatusMenu, useWork } from './useWork'
-import { buildWork, overdueDays, PANEL, shortDate, shownRow, statusOf, type Completed } from './work'
+import { DUE, inView, matchesFilter, PRIORITY, SOURCE, VIEWS, type View } from './views'
+import { useBulkTasks } from '@/features/tasks/api/tasks'
+import { useCurrentUser } from '@/features/auth/api'
+import { SelectionBar } from '../components/work'
+import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, type Completed } from './work'
 
 const WORK_GRID = 'grid-cols-(--work-columns)'
 const COMPLETED: [Completed, string][] = [['all', 'All'], ['week', 'Past week'], ['month', 'Past month'], ['none', 'None']]
-const FIELDS = { status: 'Status', owner: 'Owner', milestone: 'Milestone' } as const
+const FIELDS = { status: 'Status', owner: 'Owner', due: 'Due', milestone: 'Milestone', feature: 'Feature', source: 'Source', priority: 'Priority' } as const
 type Field = keyof typeof FIELDS
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -29,12 +39,12 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 export function AddRow({ label, onAdd, start = false, onClose }: { label: string; onAdd: (title: string, template?: Template) => void; start?: boolean; onClose?: () => void }) {
   const [open, setOpen] = useState(start)
   const [template, setTemplate] = useState('')
-  const choices = label === 'New feature' ? FEATURE_TEMPLATES : TASK_TEMPLATES
+  const choices = useTemplateChoices(label === 'New feature' ? 'feature' : 'task', useParams().projectId ?? '')
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{label}</Button>
   return (
     <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); setOpen(false); onClose?.() }}>
       <Input name="title" aria-label={label} placeholder={label} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
-      <Choose label="Template" value={template} onChange={setTemplate} options={[['', 'Template'], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />
+      {label === 'Add line' ? null : <Choose label="Template" value={template} onChange={setTemplate} options={[['', 'Template'], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />}
       <Button type="submit" variant="outline">Add</Button>
     </form>
   )
@@ -51,39 +61,59 @@ export function WorkPage() {
   const [display, setDisplay] = useState(false)
   const [completed, setCompleted] = useState<Completed>('week')
   const [emptyGroups, setEmptyGroups] = useState(true)
+  const links = useLinks(work.workspace.id, work.all, work.statuses)
   const [hidden, setHidden] = useState<string[]>([])
   const today = new Date().toLocaleDateString('en-CA')
+  // C does what the header's "New task" does: the quick row in this project, with its templates
+  useCommand('task.create', () => setParams((old) => { old.set('new', 'task'); return old }), { enabled: !work.loading && work.workspace.role !== 'guest' })
   const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
   const current = groups.find((group) => group.milestone && group.done < group.total) ?? groups[0]
   const open = (id: string, byDefault: boolean) => byDefault !== toggled.has(id)
   const toggle = (id: string) => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })
   const picked = params.get('task')
   useRailWhile(Boolean(picked))
-  const show = (task: TaskRecord) => setParams((old) => { old.set('task', task.id); return old })
+  const openTask = (task: TaskRecord) => setParams((old) => { old.set('task', task.id); return old })
   const choices: Record<Field, [string, string][]> = {
     status: work.statuses.map((status) => [status.id, status.name]),
     owner: work.members.map((member) => [member.id, member.name]),
     milestone: work.milestones.map((milestone) => [milestone.id, milestone.name]),
+    due: DUE,
+    feature: [['none', 'No feature'], ...work.all.filter((task) => work.featureIds.has(task.id)).map((task): [string, string] => [task.id, task.title])],
+    source: SOURCE,
+    priority: PRIORITY,
   }
-  const filtered = Object.keys(filter).length > 0
-  const matches = (task: TaskRecord) => (!filter.status || task.status_id === filter.status)
-    && (!filter.owner || task.assignee_ids.includes(filter.owner))
+  const me = useCurrentUser().data?.id ?? ''
+  const preset = (params.get('show') ?? 'all') as View
+  const [selecting, setSelecting] = useState(false)
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
+  const bulk = useBulkTasks(work.workspace.id)
+  const filtered = Object.keys(filter).length > 0 || preset !== 'all'
+  const matches = (task: TaskRecord) => matchesFilter(task, filter, work.aiIds, work.statuses, today) && inView(task, preset, me, work.statuses, today)
   const listed = (task: TaskRecord) => shownRow(task, completed, work.statuses, today) && matches(task)
   const shows = (name: string) => !hidden.includes(name)
   const guest = work.workspace.role === 'guest'
 
+  const tick = (id: string) => setTicked((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })
   const row = (task: TaskRecord, indent: boolean) => {
     const late = overdueDays(task, work.statuses, today)
     const status = statusOf(task, work.statuses)
     return (
-      <TaskRow key={task.id} grid={WORK_GRID} indent={indent} onOpen={() => show(task)}
+      <TaskRow key={task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
+        ticked={selecting ? ticked.has(task.id) : undefined} onTick={() => tick(task.id)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
-        task={{ title: task.title, note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows('Owner') ? work.nameOf(task) : undefined, due: shows('Due') ? shortDate(task.due_at) : '', overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows('Sub-tasks') && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
+        task={{ ...linkChips(links, task.id), title: task.title, note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows('Owner') ? work.nameOf(task) : undefined, due: shows('Due') ? shortDate(task.due_at) : '', overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows('Sub-tasks') && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
     )
   }
 
   const view = params.get('view') ?? 'list'
-  const leaves = groups.flatMap((group) => [...group.features.flatMap((feature) => feature.children), ...group.tasks]).filter(listed)
+  const every = groups.flatMap((group) => [...group.features.flatMap((feature) => feature.children), ...group.tasks])
+  const leaves = every.filter(listed)
+  const features = groups.flatMap((group) => group.features.map((feature): [string, string] => [feature.task.id, feature.task.title]))
+  const counted = (view: View) => every.filter((task) => shownRow(task, completed, work.statuses, today) && inView(task, view, me, work.statuses, today)).length
+  const change = (body: { status_id?: string; assignee_ids?: string[]; due_at?: string | null; parent_task_id?: string | null }) => bulk.mutate(
+    work.all.filter((task) => ticked.has(task.id)).map((task) => ({ id: task.id, expected_version: task.version, ...body })),
+    { onSuccess: () => setTicked(new Set()), onError: (error) => toast.error(`Not saved. ${reason(error)}`) })
+  const inDays = (days: number) => dateFromInput(new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10))
   const conditions = (task: TaskRecord) => {
     const late = overdueDays(task, work.statuses, today)
     return { status: statusOf(task, work.statuses), overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined }
@@ -102,21 +132,21 @@ export function WorkPage() {
     }
     if (view === 'board') {
       return (
-        <BoardView statuses={work.statuses} tasks={leaves} emptyColumns={emptyGroups} onOpen={show}
+        <BoardView statuses={work.statuses} tasks={leaves} emptyColumns={emptyGroups} onOpen={openTask}
           card={(task) => {
             const feature = work.all.find((item) => item.id === task.parent_task_id)?.title ?? work.milestones.find((item) => item.id === task.milestone_id)?.name
-            return { title: task.title, ai: work.aiIds.has(task.id), ...conditions(task), owner: shows('Owner') ? work.nameOf(task) : undefined, feature, due: shows('Due') ? shortDate(task.due_at) : undefined }
+            return { ...linkChips(links, task.id), title: task.title, ai: work.aiIds.has(task.id), ...conditions(task), owner: shows('Owner') ? work.nameOf(task) : undefined, feature, due: shows('Due') ? shortDate(task.due_at) : undefined }
           }}
           onMove={guest ? undefined : (task, id) => void work.patch(task, { status_id: id })}
           onAdd={guest ? undefined : (id) => setAdding(`status ${id}`)}
           adding={(id) => adding === `status ${id}` ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { status_id: id }, false, template) }} /> : null} />
       )
     }
-    if (view === 'timeline') return <TimelineView groups={groups} today={today} info={conditions} onOpen={show} />
+    if (view === 'timeline') return <TimelineView groups={groups} today={today} info={conditions} onOpen={openTask} links={links} />
     if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
     return (
       <div role="table" aria-label="Work">
-        <TableHeader className={WORK_GRID} columns={['', 'Name', 'Owner', 'Due', 'Progress']} />
+        <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', 'Name', 'Owner', 'Due', 'Progress']} />
         {groups.map((group) => {
           const features = group.features.filter((feature) => !filtered || feature.children.some(listed))
           const alone = group.tasks.filter(listed)
@@ -137,7 +167,7 @@ export function WorkPage() {
                     const isOpen = filtered || open(feature.task.id, feature.badge === 'at-risk')
                     return (
                       <div key={feature.task.id}>
-                        <FeatureRow dueCell grid={WORK_GRID} open={isOpen} onToggle={() => toggle(feature.task.id)} onOpen={() => show(feature.task)}
+                        <FeatureRow dueCell grid={WORK_GRID} open={isOpen} onToggle={() => toggle(feature.task.id)} onOpen={() => openTask(feature.task)}
                           onAdd={guest ? undefined : () => { setAdding(feature.task.id); if (!isOpen) toggle(feature.task.id) }}
                           feature={{ name: feature.task.title, owner: shows('Owner') ? work.nameOf(feature.task) : undefined, done: feature.done, total: feature.total, badge: feature.badge === 'not-started' || feature.badge === 'started' ? undefined : feature.badge, reason: feature.reason }} />
                         {isOpen ? feature.children.filter(listed).map((task) => row(task, true)) : null}
@@ -164,12 +194,18 @@ export function WorkPage() {
     <div className="flex min-h-0 min-w-0 flex-1">
     <div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8">
       <div className="flex flex-wrap items-center gap-2 py-2">
-        <ViewSwitch views={[{ id: 'list', label: 'List' }, { id: 'board', label: 'Board' }, { id: 'timeline', label: 'Timeline' }]} value={view}
-          onChange={(next) => setParams(next === 'list' ? {} : { view: next })} />
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline">{VIEWS[preset]}</Button>} />
+            <DropdownMenuContent>
+              {(Object.keys(VIEWS) as View[]).map((id) => <DropdownMenuItem key={id} onClick={() => setParams((old) => { if (id === 'all') old.delete('show'); else old.set('show', id); return old })}>{VIEWS[id]}{id === 'all' ? '' : ` ${counted(id)}`}</DropdownMenuItem>)}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <ViewSwitch views={[{ id: 'list', label: 'List' }, { id: 'board', label: 'Board' }, { id: 'timeline', label: 'Timeline' }]} value={view}
+          onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline">Filter</Button>} />
           <DropdownMenuContent>
-            {(Object.keys(FIELDS) as Field[]).map((field) => (
+            {(Object.keys(FIELDS) as Field[]).filter((field) => field !== 'source' || work.aiIds.size > 0).map((field) => (
               <DropdownMenuSub key={field}>
                 <DropdownMenuSubTrigger>{FIELDS[field]}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>{choices[field].map(([id, name]) => <DropdownMenuItem key={id} onClick={() => setFilter((old) => ({ ...old, [field]: id }))}>{name}</DropdownMenuItem>)}</DropdownMenuSubContent>
@@ -177,21 +213,22 @@ export function WorkPage() {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="outline" aria-expanded={display} onClick={() => setDisplay(!display)}>Display</Button>
+        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn((guest || view !== 'list') && 'hidden')}>Select</Button>
+        <Popover open={display} onOpenChange={setDisplay}>
+            <PopoverTrigger render={<Button variant="outline">Display</Button>} />
+            <PopoverContent align="start" className="w-auto p-0">
+              <DisplayPanel rows={[{ label: 'Completed tasks', value: COMPLETED.find(([id]) => id === completed)![1] }]}
+              // shortcut: a press moves to the next value, use a menu when a second setting has values
+              onRow={() => setCompleted(COMPLETED[(COMPLETED.findIndex(([id]) => id === completed) + 1) % COMPLETED.length]![0])}
+              emptyGroups={emptyGroups} onEmptyGroups={setEmptyGroups}
+              properties={['Owner', 'Due', 'Sub-tasks'].map((name): [string, boolean] => [name, shows(name)])}
+              onProperty={(name) => setHidden((old) => (old.includes(name) ? old.filter((item) => item !== name) : [...old, name]))} />
+            </PopoverContent>
+          </Popover>
       </div>
       {filtered ? (
         <div className="flex flex-wrap gap-2 pb-2">
           {(Object.keys(filter) as Field[]).map((field) => <ConditionChip key={field} field={FIELDS[field]} value={choices[field].find(([id]) => id === filter[field])?.[1] ?? ''} onRemove={() => setFilter(({ [field]: _, ...rest }) => rest)} />)}
-        </div>
-      ) : null}
-      {display ? (
-        <div className="pb-2">
-          <DisplayPanel rows={[{ label: 'Completed tasks', value: COMPLETED.find(([id]) => id === completed)![1] }]}
-            // shortcut: a press moves to the next value, use a menu when a second setting has values
-            onRow={() => setCompleted(COMPLETED[(COMPLETED.findIndex(([id]) => id === completed) + 1) % COMPLETED.length]![0])}
-            emptyGroups={emptyGroups} onEmptyGroups={setEmptyGroups}
-            properties={['Owner', 'Due', 'Sub-tasks'].map((name): [string, boolean] => [name, shows(name)])}
-            onProperty={(name) => setHidden((old) => (old.includes(name) ? old.filter((item) => item !== name) : [...old, name]))} />
         </div>
       ) : null}
       {work.adding ? <p role="status" className="text-sm text-muted-foreground">Adding "{work.adding}"...</p> : null}
@@ -199,6 +236,12 @@ export function WorkPage() {
       {work.featureError ? <Banner tone="warning">Features cannot load. {work.featureError}.</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
       {body()}
+        {selecting && ticked.size && view === 'list' ? <div className="sticky bottom-4 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} actions={[
+          ['Status', work.statuses.map((status): [string, () => void] => [status.name, () => change({ status_id: status.id })])],
+          ['Owner', [['No owner', () => change({ assignee_ids: [] })], ...work.members.map((member): [string, () => void] => [member.name, () => change({ assignee_ids: [member.id] })])]],
+          ['Due', [['Today', () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], ['No date', () => change({ due_at: null })]]],
+          ['Feature', [['No feature', () => change({ parent_task_id: null })], ...features.map(([id, title]): [string, () => void] => [title, () => change({ parent_task_id: id })])]],
+        ]} /></div> : null}
       {nothing ? <EmptyState title="No work matches these filters." action={<Button variant="outline" onClick={() => setFilter({})}>Clear filters</Button>} /> : null}
     </div>
     {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL)}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}

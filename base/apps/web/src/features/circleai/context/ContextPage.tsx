@@ -1,0 +1,143 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link, Navigate, useParams } from 'react-router'
+import { confirmAction } from '@/components/common/confirmAction'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Textarea } from '@/components/ui/textarea'
+import { useProjects } from '@/features/tasks/api/projects'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { SidePanel } from '../components/overlays'
+import { Banner, EmptyState, Skeleton } from '../components/states'
+import { shortDay } from '../inbox/words'
+import { useRailWhile } from '../shell/panelRail'
+import { useOff } from '../switches'
+import { ai } from '../work/api'
+import { PANEL } from '../work/work'
+
+const SECTIONS = [
+  ['brief', 'Brief', 'What the project is'],
+  ['rules', 'Rules', 'How the team works'],
+  ['guardrails', 'Guardrails', 'What the AI must never do'],
+  ['policies', 'Policies', 'What the client and the studio must do'],
+  ['glossary', 'Glossary', 'Words with one meaning here'],
+] as const
+
+interface Entry { id: string; section: string; versions: { text: string; by_name: string; at: string }[]; used_by: { id: string; title: string; by: string; at: string }[] }
+interface Context {
+  entries: Entry[]; can_edit: boolean
+  rules: { access: string; guests: number | null; ai: string; audio_delete_days: number | null; remote: boolean; line: string }
+}
+
+const used = (count: number) => (count ? `Used by ${count} ${count === 1 ? 'decision' : 'decisions'}` : 'Not used yet')
+
+/** Context-default-1440: what the team reads before it acts on a project (D238). */
+export function ContextPage() {
+  const { projectId = '' } = useParams()
+  const { workspace } = useWorkspace()
+  const queryClient = useQueryClient()
+  const off = useOff(workspace.id)
+  const found = useQuery({ queryKey: ['circleai', 'context', workspace.id, projectId], queryFn: () => ai<Context>(`${workspace.id}/projects/${projectId}/context`), retry: false })
+  const project = useProjects(workspace.id).data?.find((item) => item.id === projectId)
+  const [picked, setPicked] = useState<string>()
+  const [editing, setEditing] = useState<{ id?: string; text: string }>()
+  useRailWhile(Boolean(picked))
+  const act = useMutation({
+    mutationFn: ({ id, method, body }: { id?: string; method: string; body?: object }) =>
+      ai(id ? `${workspace.id}/context/${id}` : `${workspace.id}/projects/${projectId}/context`, method, body),
+    onSuccess: () => { setEditing(undefined); void queryClient.invalidateQueries({ queryKey: ['circleai', 'context'] }) },
+  })
+  if (off.includes('context')) return <Navigate to={`/projects/${projectId}/home`} replace />
+  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>{found.error.message}</Banner>
+  if (!found.data) return <Skeleton />
+  const { entries, rules, can_edit: canEdit } = found.data
+  const open = entries.find((item) => item.id === picked)
+  const data = [
+    ['Who can open it', rules.access === 'invited' ? 'Invited people' : 'Everyone in the workspace', ''],
+    ['Guests', rules.guests === 0 ? 'Not allowed' : 'Allowed', ''],
+    ['AI', rules.ai === 'off' ? 'Off in this project' : 'As the workspace', rules.ai === 'off' ? 'No summary and no proposed tasks.' : rules.remote ? rules.line : 'Local models run on this server.'],
+    ['Audio', rules.audio_delete_days ? `Deleted after ${rules.audio_delete_days} days` : 'Kept', ''],
+    ['Outside AI', 'Not allowed', 'Cloud connections cannot see this project.'],
+  ]
+  const add = canEdit ? <Button onClick={() => setEditing({ text: '' })}>Add entry</Button> : null
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
+        <div className="flex flex-wrap items-center gap-3"><h1 className="text-xl font-semibold">Context</h1><span className="ml-auto">{entries.length ? add : null}</span></div>
+        <p className="text-sm text-muted-foreground">The team reads this before it acts on this project.</p>
+        <section aria-label="Data rules" className="max-w-240">
+          <h2 className="text-lg font-semibold">Data rules</h2>
+          <dl>
+            {data.map(([label, value, note]) => (
+              <div key={label} className="flex flex-wrap gap-x-4 border-b border-border py-2 text-sm">
+                <dt className="w-40 text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd><dd className="text-muted-foreground">{note}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        {entries.length ? SECTIONS.map(([id, name, about]) => (
+          <section key={id} aria-label={name} className="max-w-240">
+            <h2 className="text-lg font-semibold">{name}</h2>
+            <p className="text-sm text-muted-foreground">{about}</p>
+            {entries.filter((item) => item.section === id).map((item) => (
+              <button key={item.id} type="button" onClick={() => setPicked(item.id)} className="flex min-h-row w-full flex-col gap-1 border-b border-border py-2 text-left hover:bg-hover">
+                <span>{item.versions[0]!.text}</span>
+                <span className="flex gap-3 text-sm text-muted-foreground"><span>{item.versions[0]!.by_name} · {shortDay(item.versions[0]!.at)}</span><span>{used(item.used_by.length)}</span></span>
+              </button>
+            ))}
+          </section>
+        )) : <EmptyState title="No context yet" sentence="Add the brief, rules, guardrails, policies and words this project needs." action={add} />}
+      </div>
+      {open ? (
+        <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
+          <SidePanel label="Context entry" className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>Close panel</Button>}>
+            <h2 className="text-xl font-semibold">{open.versions[0]!.text}</h2>
+            <p className="text-sm">Section {SECTIONS.find(([id]) => id === open.section)?.[1]}</p>
+            <p className="text-sm">Changed by {open.versions[0]!.by_name}, {shortDay(open.versions[0]!.at)}</p>
+            <p className="text-sm">Project {project?.name}</p>
+            <h3 className="font-semibold">History</h3>
+            {open.versions.map((version, index) => (
+              <div key={index} className="flex flex-col gap-1 border-b border-border pb-2 text-sm">
+                <span>{version.text}</span>
+                <span className="text-muted-foreground">{version.by_name} · {shortDay(version.at)}{index ? '' : ' · Current'}</span>
+                {index && canEdit ? <Button variant="outline" className="self-start" disabled={act.isPending} onClick={() => act.mutate({ id: open.id, method: 'PATCH', body: { text: version.text } })}>Restore</Button> : null}
+              </div>
+            ))}
+            <h3 className="font-semibold">{used(open.used_by.length)}</h3>
+            {open.used_by.map((item) => <Link key={item.id} className="text-sm text-primary underline" to={`/projects/${projectId}/decisions`}>{item.title} · {item.by} · {shortDay(item.at)}</Link>)}
+            {canEdit ? (
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]!.text })}>Edit</Button>
+                <Button variant="ghost" onClick={async () => {
+                  if (!await confirmAction({ title: 'Remove this entry?', description: 'It leaves the page. Its history is kept.', confirmLabel: 'Remove', danger: true })) return
+                  act.mutate({ id: open.id, method: 'DELETE' })
+                  setPicked(undefined)
+                }}>Remove</Button>
+              </div>
+            ) : null}
+          </SidePanel>
+        </div>
+      ) : null}
+      {editing ? (
+        <Dialog open onOpenChange={(next) => { if (!next) setEditing(undefined) }}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{editing.id ? 'Edit entry' : 'Add entry'}</DialogTitle></DialogHeader>
+            <form className="flex flex-col gap-3" onSubmit={(event) => {
+              event.preventDefault()
+              act.mutate({ id: editing.id, method: editing.id ? 'PATCH' : 'POST', body: Object.fromEntries(new FormData(event.currentTarget)) })
+            }}>
+              {editing.id ? null : (
+                <label className="flex flex-col gap-1 text-sm">Section
+                  <select name="section" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm">{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+                </label>
+              )}
+              <label className="flex flex-col gap-1 text-sm">Entry<Textarea name="text" defaultValue={editing.text} required autoFocus /></label>
+              {act.error ? <p role="alert" className="text-sm text-destructive">{act.error.message}</p> : null}
+              <Button type="submit" disabled={act.isPending}>Save</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </div>
+  )
+}

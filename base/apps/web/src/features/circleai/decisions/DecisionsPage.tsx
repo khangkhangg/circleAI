@@ -1,0 +1,201 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactNode } from 'react'
+import { Link, Navigate, useParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { useProjects } from '@/features/tasks/api/projects'
+import { useTeamMembers } from '@/features/workspaces/api'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { SidePanel } from '../components/overlays'
+import { Banner, EmptyState, Skeleton } from '../components/states'
+import { dayTime, shortDay } from '../inbox/words'
+import { useNotes } from '../notes/api'
+import { Choose, PageHeader } from '../planning/common'
+import { useRailWhile } from '../shell/panelRail'
+import { useOff } from '../switches'
+import { ai } from '../work/api'
+import { PANEL, shortDate } from '../work/work'
+
+interface Followed { kind: 'change' | 'task'; id?: string; text?: string; title?: string; by?: string; at?: string; owner_ids?: string[]; due?: string | null; status?: string; done: boolean }
+type Ref = { id: string; title: string } | null
+export interface Decision {
+  id: string; project_id: string; title: string; why: string | null; by: string; at: string
+  meeting: { id: string; title: string; met_on: string | null; created_at: string } | null
+  followed: Followed[]; state: string; replaces: Ref; replaced_by: Ref; entry: { id: string; text: string } | null
+}
+
+const PAGE = 5
+const SELECT = 'min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm'
+
+export function headline(shown: readonly Decision[], aiOff: boolean): string {
+  const meetings = new Set(shown.flatMap((item) => (item.meeting ? [item.meeting.id] : []))).size
+  const bare = shown.filter((item) => !item.followed.length).length
+  const start = aiOff ? 'AI is off, so people add decisions by hand.' : `${shown.length} newest, from ${meetings} ${meetings === 1 ? 'meeting' : 'meetings'}.`
+  return bare ? `${start} ${bare} ${bare === 1 ? 'has' : 'have'} nothing following it yet.` : start
+}
+
+/** Decisions-project-1440 and Decisions-all-1440: newest first, each with what followed (D237). */
+export function DecisionsPage() {
+  const { projectId } = useParams()
+  const { workspace } = useWorkspace()
+  const queryClient = useQueryClient()
+  const off = useOff(workspace.id)
+  const path = projectId ? `${workspace.id}/projects/${projectId}/decisions` : `${workspace.id}/decisions`
+  const found = useQuery({ queryKey: ['circleai', 'decisions', path], queryFn: () => ai<{ decisions: Decision[]; ai_off: boolean }>(path), retry: false })
+  const projects = useProjects(workspace.id).data ?? []
+  const members = useTeamMembers(workspace.id).data ?? []
+  const [picked, setPicked] = useState<string>()
+  const [adding, setAdding] = useState(false)
+  const [count, setCount] = useState(PAGE)
+  const [project, setProject] = useState('all')
+  const [person, setPerson] = useState('all')
+  const [state, setState] = useState('all')
+  useRailWhile(Boolean(picked))
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['circleai', 'decisions'] })
+  if (off.includes('decisions')) return <Navigate to={projectId ? `/projects/${projectId}/home` : '/projects'} replace />
+  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>{found.error.message}</Banner>
+  if (!found.data) return <Skeleton />
+  const all = found.data.decisions
+  const rows = all.filter((item) => (project === 'all' || item.project_id === project) && (person === 'all' || item.by === person) && (state === 'all' || item.state.startsWith(state)))
+  const shown = rows.slice(0, count)
+  const open = all.find((item) => item.id === picked)
+  const projectName = (id: string) => projects.find((item) => item.id === id)?.name ?? ''
+  const names = (ids: string[] = []) => ids.map((id) => members.find((member) => member.id === id)?.name).filter(Boolean).join(', ')
+  const followed = (item: Decision): ReactNode => (
+    <div className="flex flex-col gap-1">
+      <span className="text-sm font-medium">What followed</span>
+      {item.followed.map((done, index) => (
+        <p key={done.id ?? index} className="text-sm">
+          {done.kind === 'task' ? <Link className="text-primary underline" to={`/work/${item.project_id}/${done.id}`}>{done.title}</Link> : done.text}
+          <span className="text-muted-foreground">
+            {done.kind === 'task'
+              ? [names(done.owner_ids), done.status, done.due ? `Due ${shortDate(done.due)}` : ''].filter(Boolean).map((part) => ` · ${part}`).join('')
+              : ` · Done · Changed by ${done.by}, ${shortDay(done.at!)}`}
+          </span>
+        </p>
+      ))}
+      {item.followed.length ? null : <p className="text-sm text-muted-foreground">Nothing followed yet</p>}
+      {item.followed.length ? null : <AddTask workspaceId={workspace.id} decisionId={item.id} onAdded={refresh} />}
+    </div>
+  )
+  const facts = (item: Decision) => (
+    <>
+      <p className="text-sm text-muted-foreground">
+        {item.by} · {shortDay(item.at)}, {dayTime(item.at)}
+        {projectId ? '' : ` · ${projectName(item.project_id)}`}
+        {item.meeting ? <> · <Link className="text-primary underline" to={`/notes/${item.meeting.id}`}>{item.meeting.title}</Link></> : null}
+      </p>
+      {item.why ? <p className="text-sm"><span className="font-medium">Why </span>{item.why}</p> : null}
+      {item.replaces ? <p className="text-sm">Replaces {item.replaces.title}</p> : null}
+      {item.replaced_by ? <p className="text-sm">Replaced by {item.replaced_by.title}</p> : null}
+      {item.entry ? <p className="text-sm">Based on <Link className="text-primary underline" to={`/projects/${item.project_id}/context`}>{item.entry.text}</Link></p> : null}
+    </>
+  )
+  const add = <Button onClick={() => setAdding(true)}>Add decision</Button>
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {projectId ? null : <PageHeader page="decisions" action={add} />}
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
+          {all.length ? (
+            <>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-xl font-semibold">Decisions</h1>
+                {projectId ? <span className="ml-auto">{add}</span> : null}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {projectId ? headline(shown, found.data.ai_off) : 'Only from meetings and projects you can open. A decision from a private 1:1 shows only to its 2 people.'}
+              </p>
+              {projectId ? null : (
+                <div className="flex flex-wrap gap-2">
+                  <Choose label="Project" value={project} onChange={setProject} options={[['all', 'Project: All'], ...[...new Set(all.map((item) => item.project_id))].map((id): [string, string] => [id, projectName(id)])]} />
+                  <Choose label="Person" value={person} onChange={setPerson} options={[['all', 'Person: Anyone'], ...[...new Set(all.map((item) => item.by))].map((name): [string, string] => [name, name])]} />
+                  <Choose label="State" value={state} onChange={setState} options={[['all', 'State: Any'], ['Done', 'Done'], ['In progress', 'In progress'], ['Not started', 'Not started']]} />
+                </div>
+              )}
+              <ul className="flex max-w-240 flex-col">
+                {shown.map((item, index) => (
+                  <li key={item.id} className="flex flex-col gap-2 border-b border-border py-3">
+                    {shortDay(item.at) !== (index ? shortDay(shown[index - 1]!.at) : '') ? <h2 className="text-sm font-medium text-muted-foreground">{shortDay(item.at)}</h2> : null}
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button type="button" className="min-h-control text-left font-medium hover:underline" onClick={() => setPicked(item.id)}>{item.title}</button>
+                      <span className="text-sm text-muted-foreground">{item.state}</span>
+                    </div>
+                    {facts(item)}
+                    {followed(item)}
+                  </li>
+                ))}
+              </ul>
+              {rows.length > count ? <Button variant="ghost" className="self-start" onClick={() => setCount(count + PAGE)}>Show earlier decisions</Button> : null}
+            </>
+          ) : <EmptyState title="No decisions yet" sentence="Decisions from meetings, and ones you add by hand, show here with what followed." action={add} />}
+        </div>
+      </div>
+      {open ? (
+        <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
+          <SidePanel label="Decision" className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>Close panel</Button>}>
+            <h2 className="text-xl font-semibold">{open.title}</h2>
+            {facts(open)}
+            <p className="text-sm">State {open.state}</p>
+            <p className="text-sm">Project {projectName(open.project_id)}</p>
+            {followed(open)}
+            {open.followed.length ? <AddTask workspaceId={workspace.id} decisionId={open.id} onAdded={refresh} /> : null}
+            {open.meeting ? <Button variant="outline" className="self-start" render={<Link to={`/notes/${open.meeting.id}`} />} nativeButton={false}>Open meeting</Button> : null}
+          </SidePanel>
+        </div>
+      ) : null}
+      {adding ? <AddDecision projectId={projectId} decisions={all} onClose={() => setAdding(false)} onAdded={() => { setAdding(false); void refresh() }} /> : null}
+    </div>
+  )
+}
+
+function AddTask({ workspaceId, decisionId, onAdded }: { workspaceId: string; decisionId: string; onAdded: () => void }) {
+  const [typing, setTyping] = useState(false)
+  const save = useMutation({ mutationFn: (title: string) => ai(`${workspaceId}/decisions/${decisionId}/tasks`, 'POST', { title }), onSuccess: () => { setTyping(false); onAdded() } })
+  if (!typing) return <Button variant="outline" className="self-start" onClick={() => setTyping(true)}>Add task</Button>
+  return (
+    <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); save.mutate(String(new FormData(event.currentTarget).get('title'))) }}>
+      <Input name="title" aria-label="Task title" required autoFocus className="min-w-0 flex-1" />
+      <Button type="submit" disabled={save.isPending}>Add task</Button>
+      {save.error ? <p role="alert" className="w-full text-sm text-destructive">{save.error.message}</p> : null}
+    </form>
+  )
+}
+
+function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: string; decisions: readonly Decision[]; onClose: () => void; onAdded: () => void }) {
+  const { workspace } = useWorkspace()
+  const projects = useProjects(workspace.id).data ?? []
+  const off = useOff(workspace.id)
+  const [chosen, setChosen] = useState(projectId ?? '')
+  const project = chosen || projects[0]?.id || ''
+  const notes = useNotes(workspace.id, project || undefined).data?.notes ?? []
+  const entries = useQuery({ queryKey: ['circleai', 'context', workspace.id, project], queryFn: () => ai<{ entries: { id: string; versions: { text: string }[] }[] }>(`${workspace.id}/projects/${project}/context`), enabled: Boolean(project) && !off.includes('context'), retry: false }).data?.entries ?? []
+  const save = useMutation({ mutationFn: (body: object) => ai(`${workspace.id}/projects/${project}/decisions`, 'POST', body), onSuccess: onAdded })
+  const pick = (name: string, label: string, options: { id: string; title: string }[]) => (options.length ? (
+    <label className="flex flex-col gap-1 text-sm">{label}
+      <select name={name} className={SELECT}><option value="">None</option>{options.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+    </label>
+  ) : null)
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Add decision</DialogTitle></DialogHeader>
+        <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); save.mutate(Object.fromEntries(new FormData(event.currentTarget))) }}>
+          <label className="flex flex-col gap-1 text-sm">Decision<Input name="title" required autoFocus /></label>
+          <label className="flex flex-col gap-1 text-sm">Why<Input name="why" /></label>
+          {projectId ? null : (
+            <label className="flex flex-col gap-1 text-sm">Project
+              <select className={SELECT} value={project} onChange={(event) => setChosen(event.target.value)}>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+            </label>
+          )}
+          {pick('note_id', 'Meeting', notes)}
+          {pick('replaces', 'Replaces', decisions.filter((item) => item.project_id === project && !item.replaced_by))}
+          {pick('entry_id', 'Based on', entries.map((item) => ({ id: item.id, title: item.versions[0]!.text })))}
+          {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
+          <Button type="submit" disabled={save.isPending || !project}>Add decision</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

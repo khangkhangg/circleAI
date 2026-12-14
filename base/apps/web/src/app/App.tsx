@@ -17,12 +17,19 @@ import { NotesPage } from '@/features/circleai/notes/NotesPage'
 import { UploadPage } from '@/features/circleai/notes/UploadPage'
 import { ItemPage } from '@/features/circleai/work/ItemPage'
 import { PrivacyPage } from '@/features/circleai/privacy/PrivacyPage'
+import { AiSettingsPage } from '@/features/circleai/settings/AiSettingsPage'
+import { EmailSettingsPage } from '@/features/circleai/settings/EmailSettingsPage'
 import { HomePage } from '@/features/circleai/home/HomePage'
+import { ScopePage } from '@/features/circleai/home/ScopePage'
 import { TaskRoute } from '@/features/circleai/work/TaskRoute'
+import { ContextPage } from '@/features/circleai/context/ContextPage'
+import { DecisionsPage } from '@/features/circleai/decisions/DecisionsPage'
+import { GuestPage } from '@/features/circleai/guest/GuestPage'
 import { ActivityPage } from '@/features/circleai/activity/ActivityPage'
 import { NewProjectPage } from '@/features/circleai/templates/NewProjectPage'
 import { WorkPage } from '@/features/circleai/work/WorkPage'
 import { ObjectivesPage } from '@/features/circleai/planning/ObjectivesPage'
+import { RoadmapPage } from '@/features/circleai/roadmap/RoadmapPage'
 import { ProjectsPage } from '@/features/circleai/planning/ProjectsPage'
 import { InsightsPage } from '@/features/circleai/planning/InsightsPage'
 import { TemplatesPage } from '@/features/circleai/templates/TemplatesPage'
@@ -130,6 +137,8 @@ export default function App() {
       <Routes>
         {/* sample data screens for checking the boards, never built into the app */}
         {Preview ? <Route path="preview/*" element={<Suspense><Preview /></Suspense>} /> : null}
+        {/* a guest link needs no sign-in, and works for a signed-in person too */}
+        <Route path="guest/:token" element={<GuestPage />} />
         <Route element={<GuestGate />}>
           <Route path="setup" element={<SetupPage />} />
           <Route path="login" element={<LoginPage />} />
@@ -164,6 +173,11 @@ export default function App() {
                 <Route path="projects/:projectId/notes" element={<NotesPage />} />
                 <Route path="projects/:projectId/activity" element={<ActivityPage />} />
                 <Route path="projects/:projectId/home" element={<HomePage />} />
+                <Route path="projects/:projectId/scope" element={<ScopePage />} />
+                <Route path="projects/:projectId/roadmap" element={<RoadmapPage />} />
+                <Route path="decisions" element={<DecisionsPage />} />
+                <Route path="projects/:projectId/decisions" element={<DecisionsPage />} />
+                <Route path="projects/:projectId/context" element={<ContextPage />} />
                 <Route path="projects/:projectId/:page" element={null} />
                 <Route path="tasks" element={<TasksPage />} />
                 <Route path="tasks/projects/:projectId/settings/:section?" element={<ProjectSettingsPage />} />
@@ -241,6 +255,8 @@ export default function App() {
                   <Route index element={<GeneralPage />} />
                   <Route path="general" element={<GeneralPage />} />
                   <Route path="privacy" element={<PrivacyPage />} />
+                  <Route path="ai" element={<AiSettingsPage />} />
+                  <Route path="email" element={<EmailSettingsPage />} />
                   {/* labels belong to a project now: each project's settings has them */}
                   <Route path="labels" element={<Navigate to="/tasks" replace />} />
                   <Route path="emoji" element={<EmojiPage />} />

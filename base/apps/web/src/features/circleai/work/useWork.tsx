@@ -51,6 +51,7 @@ export function useWork(projectId: string) {
         toast.error(missed)
         void tasks.refetch()
       }
+      return made
     } catch (error) {
       const why = reason(error as Error)
       const message = `"${title}" was not added. ${why} Check the list before you try again.`

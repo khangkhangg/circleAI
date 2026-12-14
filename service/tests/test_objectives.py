@@ -57,6 +57,12 @@ class Objectives(unittest.TestCase):
         objectives.undo_check_in(self.db, HANA, made)
         self.assertEqual(self.view()["objectives"][0]["key_results"][0]["actual"], None)
 
+    def test_a_typed_value_with_no_target_is_not_on_track(self):
+        _, kr = self.make(unit="number", target=None)
+        objectives.check_in(self.db, HANA, kr, {"value": 5}, "Hana Kimura")
+        found = self.view()["objectives"][0]
+        self.assertEqual((found["key_results"][0]["state"], found["on_track"]), ("no_target", 0))
+
     def test_a_hidden_objective_and_a_money_result_reach_owners_and_admins_only(self):
         self.make(visible="admins", unit="number")
         _, money = self.make("Deliver on the promised dates")

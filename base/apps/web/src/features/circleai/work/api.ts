@@ -16,12 +16,19 @@ function put(url: string, body: Blob, onSent: (bytes: number) => void) {
 export async function ai<T>(path: string, method = 'GET', body?: Blob | object, onSent?: (bytes: number) => void): Promise<T> {
   const raw = body instanceof Blob
   const url = `/ai/workspaces/${path}`
-  const response = raw && onSent ? await put(url, body, onSent) : await fetch(url, {
+  const send = () => raw && onSent ? put(url, body, onSent) : fetch(url, {
     method,
     credentials: 'same-origin',
     headers: body ? { 'Content-Type': raw ? 'application/octet-stream' : 'application/json' } : undefined,
     body: raw ? body : body && JSON.stringify(body),
   })
+  let response = await send()
+  // a busy server answers 502 for a moment. Only reads are sent again: a write may have happened
+  for (const wait of [400, 1200]) {
+    if (method !== 'GET' || (response.status !== 502 && response.status !== 503)) break
+    await new Promise((done) => setTimeout(done, wait))
+    response = await send()
+  }
   if (!response.ok) {
     const message = ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? 'The CircleAI service cannot be reached'
     throw Object.assign(new Error(message), { status: response.status })

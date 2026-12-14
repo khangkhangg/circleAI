@@ -22,12 +22,18 @@ def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def draft(db, note_id, segments, labels, extractor):
+def ask(db, note_id, segments, extractor):
+    """The model's reply and whether it is a sample. Called outside a transaction, as a model can take minutes."""
+    off = db.execute("SELECT 1 FROM notes n JOIN project_rules p ON p.workspace_id = n.workspace_id "
+                     "AND p.project_id = n.project_id WHERE n.id = ? AND p.ai = 'off'", (note_id,)).fetchone()
+    # D124: AI off stops the language model
+    return "{}" if off else extractor(segments), getattr(extractor, "sample", False)
+
+
+def draft(db, note_id, segments, labels, said):
     """Items wait as drafts until names are confirmed (D15). Code drops quotes that nobody said."""
     note = rows(db, "SELECT * FROM notes WHERE id = ?", note_id)[0]
-    off = db.execute("SELECT 1 FROM project_rules WHERE workspace_id = ? AND project_id = ? AND ai = 'off'",
-                     (note["workspace_id"], note["project_id"])).fetchone()
-    reply = "{}" if off else extractor(segments)  # D124: AI off stops the language model
+    reply, sample = said
     found, _ = extract.propose(segments, date.fromisoformat(note["met_on"] or note["created_at"][:10]), reply)
     db.execute("UPDATE notes SET drafted = 1, summary = ? WHERE id = ?", (json.loads(reply).get("summary"), note_id))
     # only a failed job runs again, so nothing here has been decided yet
@@ -38,7 +44,7 @@ def draft(db, note_id, segments, labels, extractor):
         db.execute("INSERT INTO proposals (id, note_id, kind, title, owner, own, due, words, sample) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                    (proposal_id, note_id, item.kind, (item.title or item.target)[:500],
                     None if own else labels.get(item.owner, item.owner), own,
-                    item.due and item.due.isoformat(), item.due and item.date_words, getattr(extractor, "sample", False)))
+                    item.due and item.due.isoformat(), item.due and item.date_words, sample))
         seq = segments.index(quotes.find_segment(item.quote, item.speaker, item.time, segments))
         db.execute("INSERT INTO proofs (proposal_id, seq, quote) VALUES (?, ?, ?)", (proposal_id, seq, item.quote))
 
@@ -50,7 +56,7 @@ def backfill(db, extractor):
         stored = rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? ORDER BY seq", note["id"])
         segments = [Segment(line["speaker"], line["start_s"], line["end_s"], line["text"]) for line in stored]
         labels = {line["speaker"]: line["speaker"] for line in stored}
-        draft(db, note["id"], segments, labels, extractor)
+        draft(db, note["id"], segments, labels, ask(db, note["id"], segments, extractor))
         if note["names_confirmed"] and not note["held"]:
             db.execute("UPDATE proposals SET state = 'proposed' WHERE note_id = ?", (note["id"],))
 
@@ -95,7 +101,7 @@ def item(db, reader, row, project_open):
     lead = reads and (reader.user_id == row["created_by"] or reader.role in ("owner", "admin"))
     speaker = named.get(row["speaker"], {})
     found = {key: row[key] for key in ("id", "kind", "state", "title", "due", "words", "was", "open_tasks", "reason", "decided_by")}
-    found |= {"sample": bool(row["sample"]), "project_id": row["project_id"],
+    found |= {"sample": bool(row["sample"]), "project_id": row["task_project_id"] or row["project_id"],
               "owner": {"name": name, "person_id": person}, "lead": lead, "mine": mine, "reads": reads,
               "can_decide": lead or (mine and row["kind"] == "task"), "private": None,
               "note": None, "quote": None, "decided_at": None, "created_at": None}
@@ -138,8 +144,10 @@ def listing(db, reader, project_open, orbit, check_applied=False):
             change = latest(db, row["id"])
             seen |= {"task_id": change["orbit_id"] if change["target"] != "milestone" else None,
                      "can_undo": may_undo(reader, seen), "undo_ended": None}
-            if check_applied and change["target"] != "milestone" and moved_on(orbit, reader, change):
+            if check_applied and change["target"] != "milestone" and (moved := moved_on(orbit, reader, change)):
                 seen |= {"can_undo": False, "undo_ended": ENDED.format("task")}
+                if moved == "gone":
+                    seen |= {"task_id": None, "undo_ended": "Task deleted"}
             lists["applied"].append(seen)
         elif row["state"] in ("declined", "undone") and involved:
             if row["state"] == "undone" or row["decided_at"] >= oldest:
@@ -177,7 +185,7 @@ def of_task(db, reader, task_id, project_open, orbit):
         return {"proposal": None}
     seen = item(db, reader, found[0], project_open)
     change = latest(db, seen["id"])
-    ended = task["version"] != change["version"] or added_to(orbit, reader, found[0]["project_id"], change)
+    ended = task["version"] != change["version"] or added_to(orbit, reader, found[0]["task_project_id"] or found[0]["project_id"], change)
     return {"proposal": {**seen, "can_undo": may_undo(reader, seen) and not ended,
                          "undo_ended": ENDED.format("task") if ended else None,
                          "version": change["version"]}}
@@ -192,7 +200,7 @@ def moved_on(orbit, reader, change):
         task = orbit(f"/api/v1/workspaces/{reader.workspace_id}/tasks/{change['orbit_id']}")
     except urllib.error.HTTPError as error:
         error.close()
-        return True
+        return "gone" if error.code == 404 else True
     return task["version"] != change["version"]
 
 
@@ -315,6 +323,13 @@ def accept(db, reader, proposal_id, body, project_open, orbit):
         raise Refused(403, "Only the project lead gives a task to someone else")
     if row["kind"] == "date_change" and not due:
         raise Refused(400, "A date change needs a date")
+    if not row["project_id"] and row["kind"] == "task":
+        picked = body.get("project_id")
+        if not isinstance(picked, str) or not picked or not project_open(picked):
+            raise Refused(400, "Pick a project for this task")
+        # not the note's project: that would show a private note to the project (can_read)
+        db.execute("UPDATE proposals SET task_project_id = ? WHERE id = ?", (picked, proposal_id))
+        row = {**row, "project_id": picked}
     move(db, proposal_id, ("proposed",), "accepted", reader.user_id)
     try:
         write(db, orbit, reader.workspace_id, row, title, person, due)
@@ -334,12 +349,28 @@ def copy_comments(db, orbit, workspace_id, proposal_id):
     """What was said on the proposal goes with the task. Only for a meeting: a private note's comments stay private."""
     said = rows(db, "SELECT c.author, c.body, ch.orbit_id FROM proposal_comments c JOIN changes ch ON ch.proposal_id = c.proposal_id "
                     "JOIN proposals p ON p.id = c.proposal_id JOIN notes n ON n.id = p.note_id "
-                    "WHERE c.proposal_id = ? AND ch.target IN ('created', 'task') AND n.type = 'meeting' ORDER BY c.id", proposal_id)
+                    "WHERE c.proposal_id = ? AND ch.target IN ('created', 'task') AND n.type = 'meeting' AND n.project_id IS NOT NULL ORDER BY c.id", proposal_id)
     for comment in said:
         try:
             orbit(f"/api/v1/workspaces/{workspace_id}/tasks/{comment['orbit_id']}/comments", "POST", {"body": f"{comment['author']} wrote on the proposal: {comment['body']}"})
         except OSError:
             return  # the task is made already, and the comment stays readable on the proposal
+
+
+def set_date(db, reader, proposal_id, due, project_open):
+    """The lead or the owner corrects the date of an item that is not a task yet, drafts included."""
+    try:
+        due = date.fromisoformat(due).isoformat() if due else None
+    except (TypeError, ValueError):
+        raise Refused(400, "Pick a date") from None
+    found = rows(db, SELECT + "WHERE p.id = ? AND n.workspace_id = ? AND p.state IN ('draft', 'proposed')", proposal_id, reader.workspace_id)
+    seen = found and item(db, reader, found[0], project_open)
+    if not seen or not seen["reads"]:
+        raise Refused(404, "Not found")
+    if not seen["can_decide"]:
+        raise Refused(403, "Someone else decides this")
+    db.execute("UPDATE proposals SET due = ?, words = NULL WHERE id = ?", (due, proposal_id))
+    audit(db, reader.workspace_id, reader.user_id, "proposal.date", proposal_id)
 
 
 def decline(db, reader, proposal_id, reason, project_open):
@@ -369,9 +400,9 @@ def undo(db, reader, proposal_id, project_open, orbit):
         raise Refused(409, "There is nothing to undo")
     change = latest(db, proposal_id)
     base = f"/api/v1/workspaces/{reader.workspace_id}"
-    path = (f"{base}/projects/{row['project_id']}/milestones/{change['orbit_id']}" if change["target"] == "milestone"
+    path = (f"{base}/projects/{row['task_project_id'] or row['project_id']}/milestones/{change['orbit_id']}" if change["target"] == "milestone"
             else f"{base}/tasks/{change['orbit_id']}")
-    if added_to(orbit, reader, row["project_id"], change):
+    if added_to(orbit, reader, row["task_project_id"] or row["project_id"], change):
         raise Refused(409, ENDED.format("task"))
     move(db, proposal_id, (row["state"],), "undone", reader.user_id)
     try:

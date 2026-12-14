@@ -43,8 +43,20 @@ Label files are lists of `{"owner", "due", "quote", "speaker", "time"}`, where `
 
 Tasks match when both quotes come from the same segment and share at least half of the shorter quote's words. Check the matches by hand before you choose a model. S2 has no pass mark yet.
 
+## Settings, models and email
+
+An owner or admin sets these under Settings. API keys are stored in the service database as plain text, so protect that file. The API never sends a key back.
+
+- AI models are in "AI models". Speech and language providers are "none" (the samples), an OpenAI-compatible address, or OpenAI, DeepSeek, Gemini, Groq and OpenRouter.
+- Email uses Resend. The variables `RESEND_API_KEY` and `RESEND_FROM` are used while no key is saved.
+- Only the server owner can set a model address. `CIRCLEAI_MODEL_URLS` lists, with commas, addresses that other admins may pick.
+- Guest links need `CIRCLEAI_ORBIT_DB`, the path of the base app's SQLite database, which is only read. Without it no link is made or served.
+- With the `RESEND_API_KEY` key, email links use `CIRCLEAI_PUBLIC_URL` only. Guest link emails stop at 20 a day.
+- `CIRCLEAI_PUBLIC_URL` is the address put in notice emails when none is saved.
+- The base app sends invites and password recovery itself. Saving a key as the server owner sets its mail server. For the variable fallback there, set `ORBIT_SMTP_HOST=smtp.resend.com`, `ORBIT_SMTP_PORT=465`, `ORBIT_SMTP_SECURITY=tls`, `ORBIT_SMTP_USERNAME=resend`, `ORBIT_SMTP_PASSWORD` and `ORBIT_SMTP_FROM`.
+- Audio deletion runs every hour. Cutting proof clips needs `ffmpeg`, so without it audio with proofs is kept.
+
 ## Not built
 
-- Real speech and language models, speaker split and the prompt.
-- Proof clips.
+- A bundled speech or language model, and our own speaker split. Speaker lines come from the provider.
 - Vietnamese date words.

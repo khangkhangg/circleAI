@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
+import { useCurrentUser } from '@/features/auth/api'
+import { useCreateTask, useDeleteTask } from '@/features/tasks/api/tasks'
 import { useLocation, useNavigate } from 'react-router'
 import { format } from 'date-fns'
 import { useCreatePage, usePageSearch, usePageTree } from '@/features/docs/api/pages'
 import { useTeamspaces } from '@/features/docs/api/teamspaces'
 import { pageTitle } from '@/features/docs/pageTree'
-import { useProjects } from '@/features/tasks/api/projects'
+import { useProjects, useProjectStatuses } from '@/features/tasks/api/projects'
 import { useTaskReferences } from '@/features/tasks/taskReferences'
 import { useMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -42,6 +45,19 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     return projects.find((item) => item.id === projectId)?.name
   }
 
+  const statuses = useProjectStatuses(workspace.id, project?.id).data ?? []
+  const me = useCurrentUser().data?.id
+  const create = useCreateTask(workspace.id)
+  const remove = useDeleteTask(workspace.id)
+  // the create row: 3 letters or more, on a project page, so the task has a place
+  const status = statuses.find((item) => item.category === 'unstarted') ?? statuses[0]
+  const createNow = project && status && workspace.role !== 'guest' && typed.length >= 3 ? () => {
+    onClose()
+    create.mutateAsync({ title: typed, project_id: project.id, status_id: status.id, assignee_ids: me ? [me] : [] })
+      .then((made) => toast(`Task added to ${project.name}. No milestone. Owner: you.`, { duration: 10_000, action: { label: 'Undo', onClick: () => remove.mutate({ taskId: made.id, version: made.version }) }, cancel: { label: 'Open', onClick: () => navigate(`/work/${project.id}/${made.id}`) } }))
+      .catch(() => toast.error(`The task was not saved. Try again.`))
+  } : undefined
+
   const groups: PaletteGroup[] = [
     { heading: 'Do', items: matching([
       { id: 'new-task', icon: <PlusIcon />, title: 'New task', onSelect: run(onNewTask) },
@@ -51,6 +67,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     { heading: 'Go to', items: matching([
       { id: 'inbox', icon: <InboxIcon />, title: 'Inbox', onSelect: go('/inbox') },
       { id: 'my-tasks', icon: <TasksIcon />, title: 'My tasks', onSelect: go('/my-tasks') },
+      ...(workspace.role === 'guest' ? [] : [['projects', 'Projects'], ['objectives', 'Objectives'], ['insights', 'Insights']].map(([id, title]) => ({ id: id!, icon: <DocIcon />, title: title!, onSelect: go(`/${id}`) }))),
       ...(project ? projectLinks(workspace.role, project.id).map((link) => ({ id: link.to, icon: <DocIcon />, title: link.label, meta: project.name, onSelect: go(link.to) })) : []),
     ]) },
     { heading: 'Tasks', items: typed ? (tasks.data ?? []).map((task) => ({
@@ -72,5 +89,10 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     }) : [] },
     { heading: 'Said in meetings', items: typed ? said.map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <DocIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
   ]
-  return <PaletteView query={query} onQueryChange={setQuery} groups={groups} onClose={onClose} />
+  if (createNow) groups.push({ heading: 'Create', items: [{ id: 'create-now', icon: <PlusIcon />, title: `New task '${typed}' in ${project!.name}`, meta: 'Ctrl Enter', onSelect: createNow }] })
+  return (
+    <div onKeyDownCapture={(event) => { if (createNow && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.stopPropagation(); createNow() } }}>
+      <PaletteView query={query} onQueryChange={setQuery} groups={groups} onClose={onClose} />
+    </div>
+  )
 }

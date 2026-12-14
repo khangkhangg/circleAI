@@ -1,4 +1,5 @@
 """One project's activity, from what the service saw: recordings, AI changes, comments and scope."""
+from . import decisions, switches
 from .notes import Refused, may_read, rows
 
 PRIVATE = {"one_to_one": "a private 1:1", "voice_memo": "a private voice memo"}
@@ -8,9 +9,9 @@ def utc(at):
     return at and at.replace(" ", "T").rstrip("Z") + "Z"
 
 
-def event(at, text, link=None, actor_id=None, by=None, ai=False, details=(), private=None):
+def event(at, text, link=None, actor_id=None, by=None, ai=False, details=(), private=None, decision=False):
     return {"at": utc(at), "text": text, "link": link, "actor_id": actor_id, "by": by, "ai": ai,
-            "details": list(details), "private": private}
+            "details": list(details), "private": private, "decision": decision}
 
 
 def counted(count, word):
@@ -81,5 +82,9 @@ def feed(db, reader, project_id, project_open):
     for row in rows(db, "SELECT h.what, h.by_name, h.at, l.title FROM scope_history h "
                         "JOIN scope_lines l ON l.id = h.line_id WHERE l.workspace_id = ? AND l.project_id = ?", *where):
         events.append(event(row["at"], f"changed scope: {row['title']}, {row['what'].lower()}", by=row["by_name"]))
+    if "decisions" not in switches.off(db, reader.workspace_id):
+        for row in decisions.visible(db, reader, project_id, project_open):
+            events.append(event(row["at"], f'added the decision "{row["title"]}"', f"/projects/{project_id}/decisions",
+                                by=row["by_name"], decision=True))
     # private lines sort last, so their place gives no hint of the time
     return {"events": sorted(events, key=lambda item: item["at"] or "", reverse=True)}
