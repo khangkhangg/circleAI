@@ -137,9 +137,10 @@ func openSqlite(ctx context.Context, c Config) (*Database, error) {
 		lockFile.Close()
 		return nil, fmt.Errorf("failed to open database ownership lock %s: %w", c.Path, unwrapPathError(err))
 	}
+	// synchronous NORMAL: in WAL a sync per commit holds the write lock for as long as the disk takes.
 	// _txlock=immediate: a write transaction (BeginTx without ReadOnly) starts with BEGIN IMMEDIATE, and
 	// Transaction asks for ReadOnly to get a plain deferred BEGIN. See Database.Transaction.
-	dsn := fmt.Sprintf("file:%s?mode=rwc&_pragma=foreign_keys(1)&_pragma=busy_timeout(%d)&_txlock=immediate",
+	dsn := fmt.Sprintf("file:%s?mode=rwc&_pragma=foreign_keys(1)&_pragma=busy_timeout(%d)&_pragma=synchronous(NORMAL)&_txlock=immediate",
 		percentEncodePath(absolute), c.BusyTimeout.Milliseconds())
 	connector, err := newSqliteConnector(dsn)
 	if err != nil {

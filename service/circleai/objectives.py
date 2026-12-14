@@ -398,8 +398,12 @@ def close(base, period, body, name, today=None):
     for objective in objectives_of(db, reader, period):
         for kr in rows(db, "SELECT * FROM key_results WHERE objective_id = ?", objective["id"]):
             actual, target, _, _ = measure(base, objective, kr, today)
-            if kr["id"] in values:
-                actual = number(values[kr["id"]])
+            if kr["how"] == "typed" and kr["id"] in values:
+                typed = number(values[kr["id"]])
+                if typed is not None and typed != actual:  # a check-in, so Reopen keeps it
+                    db.execute("INSERT INTO check_ins (key_result_id, value, note, by_id, by_name, at) VALUES (?, ?, NULL, ?, ?, ?)",
+                               (kr["id"], typed, reader.user_id, name, now()))
+                actual = typed
             target = 1 if kr["unit"] == "done" else target
             won = actual is not None and target is not None and (actual >= target if target >= kr["start"] else actual <= target)
             db.execute("UPDATE key_results SET final = ?, result = ? WHERE id = ?",

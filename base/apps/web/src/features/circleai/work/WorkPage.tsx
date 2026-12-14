@@ -26,14 +26,14 @@ type Field = keyof typeof FIELDS
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-export function AddRow({ label, onAdd, start = false }: { label: string; onAdd: (title: string, template?: Template) => void; start?: boolean }) {
+export function AddRow({ label, onAdd, start = false, onClose }: { label: string; onAdd: (title: string, template?: Template) => void; start?: boolean; onClose?: () => void }) {
   const [open, setOpen] = useState(start)
   const [template, setTemplate] = useState('')
   const choices = label === 'New feature' ? FEATURE_TEMPLATES : TASK_TEMPLATES
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{label}</Button>
   return (
-    <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); setOpen(false) }}>
-      <Input name="title" aria-label={label} placeholder={label} autoFocus onKeyDown={(event) => event.key === 'Escape' && setOpen(false)} />
+    <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); setOpen(false); onClose?.() }}>
+      <Input name="title" aria-label={label} placeholder={label} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
       <Choose label="Template" value={template} onChange={setTemplate} options={[['', 'Template'], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />
       <Button type="submit" variant="outline">Add</Button>
     </form>
@@ -89,6 +89,11 @@ export function WorkPage() {
     return { status: statusOf(task, work.statuses), overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined }
   }
 
+  // the header's "New task" button (AppShell) opens this row at the top of the current milestone
+  const fromHeader = !guest && params.get('new') === 'task'
+  const inGroup = view === 'list' && work.all.length > 0 && current !== undefined
+  const headerRow = <AddRow start label="New task" onClose={() => setParams((old) => { old.delete('new'); return old })} onAdd={(title, template) => void work.add(title, { milestone_id: current?.milestone?.id }, false, template)} />
+
   const body = () => {
     if (work.failed) return <Banner tone="error" action={<Button variant="outline" onClick={work.failed}>Try again</Button>}>Tasks could not load. Your changes are safe.</Banner>
     if (work.loading) return <Skeleton />
@@ -125,6 +130,7 @@ export function WorkPage() {
             <div key={id} role="rowgroup">
               <GroupHeader grid="grid-cols-(--group-columns)" name={group.milestone?.name ?? 'No milestone'} meta={parts} open={groupOpen} onToggle={() => toggle(id)}
                 due={shortDate(group.milestone?.target_at)} done={group.done} total={group.total} onAdd={guest ? undefined : () => { setAdding(id); if (!groupOpen) toggle(id) }} />
+              {fromHeader && group === current ? headerRow : null}
               {groupOpen ? (
                 <>
                   {features.map((feature) => {
@@ -191,6 +197,7 @@ export function WorkPage() {
       {work.adding ? <p role="status" className="text-sm text-muted-foreground">Adding "{work.adding}"...</p> : null}
       {work.addError ? <Banner tone="error">{work.addError}</Banner> : null}
       {work.featureError ? <Banner tone="warning">Features cannot load. {work.featureError}.</Banner> : null}
+      {fromHeader && !inGroup ? headerRow : null}
       {body()}
       {nothing ? <EmptyState title="No work matches these filters." action={<Button variant="outline" onClick={() => setFilter({})}>Clear filters</Button>} /> : null}
     </div>

@@ -33,6 +33,13 @@ class Database(unittest.TestCase):
             db.close()
         self.assertEqual(mode, "wal")
 
+    def test_a_commit_does_not_wait_for_the_disk(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = connect(Path(folder, "ai.sqlite"))
+            level = db.execute("PRAGMA synchronous").fetchone()[0]
+            db.close()
+        self.assertEqual(level, 1)  # NORMAL: a sync on each commit held the write lock for seconds on an SD card
+
 
 if __name__ == "__main__":
     unittest.main()

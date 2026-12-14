@@ -88,9 +88,9 @@ export function ObjectivesPage() {
             <EmptyState title={`No objectives for ${periodName(period)}`} sentence="An objective says what you want to reach. Its key results are the numbers that show it."
               action={data.can_edit ? <Button onClick={() => setAdding(true)}>New objective</Button> : undefined} />
           ) : (
-            <div className="flex flex-col">
-              <div aria-hidden className="flex flex-wrap gap-4 bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                <span className="w-48 pl-6">Key result</span><span className="w-52">Actual</span><span className="w-24">Progress</span><span className="w-28">State</span><span className="flex-1">Set by</span><span>Owner</span>
+            <div className="@container flex flex-col">
+              <div aria-hidden className="flex flex-wrap gap-4 @max-2xl:gap-2 bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
+                <span className="w-48 pl-6 @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0">Key result</span><span className="w-52 @max-2xl:w-44">Actual</span><span className="w-24 @max-2xl:hidden">Progress</span><span className="w-28 @max-2xl:w-24">State</span><span className="flex-1 @max-5xl:hidden">Set by</span><span className="@max-5xl:hidden">Owner</span>
               </div>
               {objectives.map((item) => (
                 <section key={item.id} aria-label={item.name}>
@@ -100,7 +100,7 @@ export function ObjectivesPage() {
                     onAdd={data.can_edit ? () => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => setPicked({ result: String(made.id) }) }) : undefined}
                     meta={<span className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted-foreground">
                       {item.visible === 'admins' ? <StatusBadge kind="private">Owners and admins</StatusBadge> : null}
-                      <span>{item.key_results.length ? `${item.on_track} of ${item.key_results.length} on track` : 'No key results yet'}</span>
+                      <span>{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : 'No key results yet'}</span>
                       <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
                       <Avatar name={item.owner.name ?? 'Former member'} />
                     </span>} /></div>
@@ -145,15 +145,19 @@ export function ObjectivesPage() {
         </div>
       ) : null}
       <Dialog open={closing} onOpenChange={setClosing}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-xl">
           <DialogTitle>Close {periodName(period)}</DialogTitle>
           <form className="flex flex-col gap-3" onSubmit={(event) => {
             event.preventDefault()
             const values = Object.fromEntries(new FormData(event.currentTarget))
             save.mutate({ path: `periods/${period}/close`, body: { values } }, { onSuccess: () => setClosing(false) })
           }}>
-            {results.map((result) => <CloseRow key={result.id} result={result} />)}
-            <Button type="submit" disabled={save.isPending}>Close {periodName(period)}</Button>
+            <p className="text-sm text-muted-foreground">Each key result ends as Achieved when it is at or past its target, and as Missed when it is not. Check the final values first. You can reopen the {period.includes('-Q') ? 'quarter' : 'year'} for 14 days.</p>
+            <div>{results.map((result) => <CloseRow key={result.id} result={result} />)}</div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setClosing(false)}>Cancel</Button>
+              <Button type="submit" disabled={save.isPending}>Close {periodName(period)}</Button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
@@ -165,12 +169,15 @@ export function ObjectivesPage() {
 function CloseRow({ result }: { result: KeyResult }) {
   const [value, setValue] = useState(String(result.actual ?? ''))
   const reached = result.target !== null && value !== '' && (result.target >= result.start ? Number(value) >= result.target : Number(value) <= result.target)
+  const target = result.target === null ? '' : `of ${amount(result.target, result.unit)}`
   return (
-    <label className="flex items-center gap-3 text-sm">
+    <div className="flex min-h-row items-center gap-3 border-b border-border text-sm">
       <span className="min-w-0 flex-1">{result.name}</span>
-      <Input name={result.id} value={value} onChange={(event) => setValue(event.target.value)} inputMode="decimal" className="w-24" />
+      {/* only a typed value can be changed: a counted one comes from its source */}
+      {result.how === 'typed' ? <><Input name={result.id} aria-label={result.name} value={value} onChange={(event) => setValue(event.target.value)} inputMode="decimal" className="w-24" /><span className="w-24 text-muted-foreground">{target}</span></>
+        : <span className="w-52 text-muted-foreground">{`${result.actual === null ? 'No value' : amount(result.actual, result.unit)} ${target}`}</span>}
       <span className="w-20 text-muted-foreground">{reached ? 'Achieved' : 'Missed'}</span>
-    </label>
+    </div>
   )
 }
 

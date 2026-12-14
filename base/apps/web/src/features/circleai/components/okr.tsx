@@ -12,16 +12,16 @@ export interface ProjectData { rank: number; name: string; serves: string; more?
 export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selected, className }: { project: ProjectData; onOpen?: () => void; onRank?: () => void; rankMenu?: ReactNode; compact?: boolean; selected?: boolean; className?: string }) {
   return (
     <div role="row" onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 @max-2xl:gap-2">
         {rankMenu ?? (onRank ? <Button variant="outline" className="w-8 min-w-0" aria-label={`Rank ${project.rank}`} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground">{project.rank}</span>)}
-        <button type="button" className={cn('w-44 truncate rounded-sm text-left font-medium', focusRing)}>{project.name}</button>
-        <span className={cn('min-w-0 flex-1 truncate', compact && 'invisible')}>{project.serves}{project.more ? <span className="text-muted-foreground"> and {project.more} more</span> : null}</span>
+        <button type="button" className={cn('w-44 truncate @max-5xl:flex-1 rounded-sm text-left font-medium', focusRing)}>{project.name}</button>
+        <span className={cn('min-w-0 flex-1 truncate @max-5xl:hidden', compact && 'invisible')}>{project.serves}{project.more ? <span className="text-muted-foreground"> and {project.more} more</span> : null}</span>
         <ProgressBar done={project.done} total={project.total} className="w-12" />
         <span className="w-24"><StatusBadge kind={project.badge} /></span>
         <span className="w-24 tabular-nums">{project.due}</span>
-        {compact ? null : project.lead ? <Avatar name={project.lead} /> : <span className="size-6" />}
-        <span className={cn('w-20 text-right tabular-nums max-lg:hidden', compact && 'hidden')}>{project.value}</span>
-        <span className={cn('w-10 tabular-nums max-lg:hidden', compact && 'hidden')}>{project.roi}</span>
+        {compact ? null : <span className="flex w-6 @max-5xl:hidden">{project.lead ? <Avatar name={project.lead} /> : null}</span>}
+        <span className={cn('w-20 text-right tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.value}</span>
+        <span className={cn('w-10 tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.roi}</span>
       </div>
       {project.reason ? <p className="pl-12 text-sm text-muted-foreground">{project.reason}</p> : null}
     </div>
@@ -44,16 +44,20 @@ export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
 export function KeyResultRow({ name, actual, target, percent, pace, badge, badgeText, source, owner, note, editing, onEdit, onSave, onCancel, onOpen, selected, className }: { name: string; actual: string; target?: string; percent?: number; pace: number; badge?: BadgeKind; badgeText?: string; source?: ReactNode; owner: string; note?: string; editing?: boolean; onEdit?: () => void; onSave?: (value: string) => void; onCancel?: () => void; onOpen?: () => void; selected?: boolean; className?: string }) {
   return (
     <div onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
-      <div className="flex flex-wrap items-center gap-4">
-        {onOpen ? <button type="button" className={cn('w-48 truncate rounded-sm pl-6 text-left', focusRing)}>{name}</button> : <span className="w-48 truncate pl-6">{name}</span>}
-        <span onClick={(event) => event.stopPropagation()} className="flex w-52 items-center gap-1 tabular-nums">
-          {editing ? <Input aria-label={`Actual value of ${name}`} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24" /> : onEdit ? <Button variant="outline" onClick={onEdit}>{actual}</Button> : <span>{actual}</span>}
-          {target ? <span>of {target}</span> : null}
+      <div className="flex flex-wrap items-center gap-4 @max-2xl:gap-2">
+        {onOpen ? <button type="button" className={cn('w-48 truncate @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0 rounded-sm pl-6 text-left', focusRing)}>{name}</button> : <span className="w-48 truncate pl-6 @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0">{name}</span>}
+        <span onClick={(event) => event.stopPropagation()} className="flex w-52 items-center gap-1 tabular-nums @max-2xl:w-44">
+          {editing ? <Input aria-label={`Actual value of ${name}`} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-2xl:w-20" /> : onEdit ? <Button variant="outline" onClick={onEdit}>{actual}</Button> : <span>{actual}</span>}
+          {target ? <span className="whitespace-nowrap">of {target}</span> : null}
         </span>
-        <PaceBar percent={percent ?? 0} pace={pace} />
-        <span className="w-28">{badge ? <StatusBadge kind={badge}>{badgeText ?? (percent === undefined ? 'No value yet' : undefined)}</StatusBadge> : null}</span>
-        <span className="min-w-32 flex-1 text-sm text-muted-foreground">{source}</span>
-        <Avatar name={owner} />
+        <span className="contents @max-2xl:hidden"><PaceBar percent={percent ?? 0} pace={pace} /></span>
+        <span className="w-28 @max-2xl:w-24">{badge ? <StatusBadge kind={badge}>{badgeText ?? (percent === undefined ? 'No value yet' : undefined)}</StatusBadge> : null}</span>
+        <span className="flex min-w-32 flex-1 items-center gap-4 text-sm text-muted-foreground @max-5xl:basis-full @max-5xl:pl-6">
+          {percent === undefined ? null : <span className="hidden tabular-nums @max-2xl:inline">{percent}%</span>}
+          <span className="min-w-0 flex-1 @max-5xl:flex-none">{source}</span>
+          <Avatar name={owner} />
+          <span className="hidden @max-5xl:inline">{owner}</span>
+        </span>
       </div>
       {note ? <p className="pl-6 text-sm text-muted-foreground">{note}</p> : null}
     </div>

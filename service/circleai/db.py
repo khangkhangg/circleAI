@@ -9,6 +9,8 @@ def connect(path):
     if not str(path).startswith("file:") and str(path) != ":memory:":
         # readers go on while a job writes, which else fails them after the timeout
         db.execute("PRAGMA journal_mode=WAL")
+    # no disk sync per commit: it held the write lock for seconds on an SD card, and WAL stays consistent without it
+    db.execute("PRAGMA synchronous=NORMAL")
     db.execute("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)")
     done = {row[0] for row in db.execute("SELECT name FROM schema_migrations")}
     for file in sorted(MIGRATIONS.glob("*.sql")):

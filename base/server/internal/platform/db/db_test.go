@@ -13,6 +13,18 @@ import (
 	"github.com/coollabsio/orbit/server/internal/platform/config"
 )
 
+// A sync on every commit holds SQLite's one write lock for as long as the disk takes, so WAL syncs at checkpoints.
+func TestSqliteCommitsDoNotSyncTheDisk(t *testing.T) {
+	database := openTestSqlite(t)
+	var level int
+	if err := database.Pool().QueryRowContext(context.Background(), "PRAGMA synchronous").Scan(&level); err != nil {
+		t.Fatal(err)
+	}
+	if level != 1 {
+		t.Fatalf("synchronous = %d, want 1 (NORMAL)", level)
+	}
+}
+
 // Transaction relies on modernc's _txlock=immediate skipping IMMEDIATE for a ReadOnly BeginTx: a plain
 // transaction must not take the write lock, and must still write.
 func TestSqliteWriteTransactionsTakeTheWriteLockAndPlainOnesDoNot(t *testing.T) {

@@ -7,6 +7,7 @@ import { InboxPage } from './inbox/InboxPage'
 import { NotePage } from './notes/NotePage'
 import { ItemPage } from './work/ItemPage'
 import { WorkPage } from './work/WorkPage'
+import { ObjectivesPage } from './planning/ObjectivesPage'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { cleanup(); globalThis.fetch = originalFetch })
@@ -99,3 +100,24 @@ test('My tasks shows why Undo ended instead of the button', async () => {
   expect(await screen.findByText('Undo ended when a person changed the task.')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
 })
+
+test('the header New task button opens the quick row with its Template menu', async () => {
+  answer([[/statuses/, { items: [{ id: 'todo', name: 'Todo', category: 'unstarted' }] }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes>, { path: '/projects/p1/work?new=task' })
+  expect(await screen.findByRole('textbox', { name: 'New task' })).toBeTruthy()
+  expect(screen.getByRole('combobox', { name: 'Template' })).toBeTruthy()
+})
+
+test('the close dialog explains the words, shows each target and can be cancelled', async () => {
+  const result = (id: string, how: string, actual: number) => ({ id, name: id, how, unit: 'number', start: 0, target: 6, actual, state: 'on_track', history: [], owner: { id: 'u', name: 'Hana' }, source: null, can_type: false })
+  answer([[/insights/, { problems: [], improvements: [] }], [/objectives\?/, { period: '2026-Q4', ended: true, end: '2026-12-31', closed: null, can_edit: true, starts_in: 0, days_left: 0, gone: 100, projects: [], members: [],
+    objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner: { id: 'u', name: 'Hana' }, key_results: [result('Interviews', 'typed', 6), result('Booking tasks', 'milestone', 4)] }] }]])
+  renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Close quarter' }))
+  expect(await screen.findByText(/You can reopen the quarter for 14 days/)).toBeTruthy()
+  expect(screen.getByRole('textbox', { name: 'Interviews' })).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: 'Booking tasks' })).toBeNull()
+  expect(screen.getByText('4 of 6')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+})
+

@@ -102,7 +102,6 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const { workspace } = useWorkspace()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
-  const openNewTask = useOpenNewTask()
   const user = useCurrentUser().data
   const openRecord = useRecord().open
   const projects = orderProjects(useProjects(workspace.id).data ?? [], useProjectOrder(workspace.id).data ?? [])
@@ -148,7 +147,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
               label={project.name}
               links={links}
               current={current}
-              action={current === 'Work' ? <Button onClick={() => openNewTask()}><PlusIcon />New task</Button> : null}
+              action={current === 'Work' ? <Button onClick={() => { const next = new URLSearchParams(search); next.set('new', 'task'); navigate({ search: next.toString() }) }}><PlusIcon />New task</Button> : null}
             /></div>
           ) : null}
           </>

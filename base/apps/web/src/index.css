@@ -715,6 +715,14 @@ html .bn-mobile-formatting-toolbar {
   --milestone-columns: minmax(0, 1fr) 90px 170px 100px;
   --timeline-columns: minmax(0, 360px) 1fr; --scope-columns: minmax(0, 1fr) 180px 72px 320px;
 }
+/* Templates-1440 and -1024: a narrow list keeps the name and what it fills in */
+.template-list > * { --template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 180px 140px; }
+@container (width < 760px) {
+  .template-list > * { --template-columns: minmax(0, 1fr) 360px; }
+  .template-list .template-extra { display: none; }
+}
+@container (width < 500px) { .template-list > * { --template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
 /* Work-list-1024 and -panel: in a narrow list the name keeps the room, the owner is an avatar and progress is its count */
 .work-list { container: work / inline-size; }
 @container work (width < 56rem) {

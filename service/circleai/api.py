@@ -72,13 +72,21 @@ class Handler(BaseHTTPRequestHandler):
             self.send(500, {"error": "CircleAI could not finish that. Try again."})
 
     def route(self, method, workspace_id, path):
-        # both are needed and the base app can be slow, so they are asked together
-        with ThreadPoolExecutor(1) as beside:
-            listed = beside.submit(self.orbit, "/api/v1/workspaces")
-            user = self.orbit("/api/v1/auth/me")
-            workspace = next((w for w in listed.result() if w["id"] == workspace_id), None)
-        if not workspace:
-            raise Refused(403, "Not a member of this workspace")
+        # a piece of audio reuses the sign-in of the last minute: asking again left a minute between pieces on a slow server
+        key = (self.headers.get("Cookie"), workspace_id)
+        piece = method == "PUT" and re.fullmatch(r"recordings/[\w-]+/chunks/\d+", path)
+        known = self.server.signed_in.get(key) if piece else None
+        if known and time.monotonic() - known[0] < 60:
+            _, user, workspace = known
+        else:
+            # both are needed and the base app can be slow, so they are asked together
+            with ThreadPoolExecutor(1) as beside:
+                listed = beside.submit(self.orbit, "/api/v1/workspaces")
+                user = self.orbit("/api/v1/auth/me")
+                workspace = next((w for w in listed.result() if w["id"] == workspace_id), None)
+            if not workspace:
+                raise Refused(403, "Not a member of this workspace")
+            self.server.signed_in[key] = (time.monotonic(), user, workspace)
         reader = Reader(user["id"], workspace_id, workspace["role"])
         base = f"/api/v1/workspaces/{workspace_id}"
         self.base = base
@@ -401,6 +409,7 @@ class Handler(BaseHTTPRequestHandler):
 def server(orbit_url, port, db_path=None, files=None, transcriber=None, inline=False, extractor=None):
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     httpd.orbit_url = orbit_url
+    httpd.signed_in = {}
     if db_path is None:  # tests: a shared in-memory database that lives as long as the server
         db_path = f"file:circleai-{uuid.uuid4()}?mode=memory&cache=shared"
         httpd.memory = connect(db_path)

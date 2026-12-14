@@ -41,6 +41,7 @@ export function useSave(workspaceId: string) {
   return useMutation({
     mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body?: object }) => ai<{ id?: string | number; ok?: boolean }>(`${workspaceId}/${path}`, method, method === 'DELETE' ? undefined : (body ?? {})),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['circleai', 'planning', workspaceId] }),
-    onError: (error) => toast.error(error.message),
+    // stays on screen: a save can fail half a minute after the person looked away
+    onError: (error) => toast.error(`Not saved. ${error.message}`, { duration: Infinity, closeButton: true }),
   })
 }

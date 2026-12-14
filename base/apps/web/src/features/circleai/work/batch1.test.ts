@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { sendFile } from '../notes/upload'
-import { createItem, dateFromInput, dateInInput, shownRow } from './work'
+import { createItem, createSubtasks, dateFromInput, dateInInput, shownRow } from './work'
 
 test('a task with a due date fills the date field, and the picked day is saved', () => {
   expect(dateInInput('2026-12-20T12:00:00.000Z')).toBe('2026-12-20')
@@ -15,6 +15,17 @@ test('a feature that cannot be marked leaves no plain task behind', async () => 
   const failing = createItem({ create: async () => ({ id: 't1' }), mark: async () => { throw new Error('no') }, remove: async ({ id }) => { removed.push(id) } }, true)
   await expect(failing).rejects.toThrow('no')
   expect(removed).toEqual(['t1'])
+})
+
+test('a sub-task that fails does not stop the rest, and the message says the task was added', async () => {
+  const tried: string[] = []
+  const message = await createSubtasks('Login bug', ['Reproduce it', 'Fix it', 'Test the fix'], async (title) => {
+    tried.push(title)
+    if (title === 'Fix it') throw new Error('Busy.')
+  })
+  expect(tried).toEqual(['Reproduce it', 'Fix it', 'Test the fix'])
+  expect(message).toBe('“Login bug” was added, but not the sub-task “Fix it”. Busy. Check the list, then add it on the task page.')
+  expect(await createSubtasks('Login bug', ['Fix it'], async () => {})).toBeUndefined()
 })
 
 test('done tasks stay on the list for a week', () => {

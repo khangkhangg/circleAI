@@ -76,6 +76,14 @@ class Objectives(unittest.TestCase):
         self.assertEqual((found["actual"], found["target"], found["state"]), (2, 4, "at_risk"))
         self.assertEqual(found["reason"], "1 task overdue and 1 blocked in M3 Booking flow")
 
+    def test_a_value_typed_in_the_close_dialog_is_still_there_after_reopen(self):
+        _, kr = self.make()
+        objectives.check_in(self.db, HANA, kr, {"value": 176400}, "Hana Kimura")
+        objectives.close(self.base(), "2026-Q4", {"values": {kr: "181000"}}, "Hana Kimura", date(2027, 1, 4))
+        objectives.reopen(self.db, HANA, "2026-Q4", DEC3)  # the close is stamped with the real clock
+        [found] = self.view(today=date(2027, 1, 5))["objectives"][0]["key_results"]
+        self.assertEqual((found["actual"], len(found["history"])), (181000, 2))
+
     def test_closing_keeps_achieved_and_missed_and_reopens_for_14_days(self):
         _, kr = self.make()
         objectives.check_in(self.db, HANA, kr, {"value": 176400}, "Hana Kimura")

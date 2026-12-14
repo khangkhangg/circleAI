@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { FilterChips } from '../components/labels'
-import { GroupHeader, TableHeader } from '../components/lists'
+import { GroupHeader } from '../components/lists'
 import { SidePanel } from '../components/overlays'
 import { EmptyState } from '../components/states'
 import { useRailWhile } from '../shell/panelRail'
@@ -40,15 +39,17 @@ export function TemplatesPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
         <h1 className="text-xl font-semibold">Templates</h1>
         <FilterChips value={kind} onChange={setKind} chips={[{ id: 'all', label: `All ${total}` }, ...KINDS.map((item) => ({ id: item.id, label: `${item.label} ${item.rows.length}` }))]} />
-        <div>
-          <TableHeader className={cn('gap-3 px-2', template ? 'grid-cols-2' : 'grid-cols-4')} columns={template ? ['Name', 'Fills in'] : ['Name', 'Fills in', 'For', 'Made by']} />
+        <div className="@container template-list">
+          <div role="row" className="sticky top-0 z-10 grid h-8 grid-cols-(--template-columns) items-center gap-3 bg-sunken px-2 text-xs font-medium text-muted-foreground">
+            <span role="columnheader">Name</span><span role="columnheader">Fills in</span><span role="columnheader" className="template-extra">For</span><span role="columnheader" className="template-extra">Made by</span>
+          </div>
           {KINDS.filter((item) => kind === 'all' || item.id === kind).map((item) => (
             <section key={item.id} aria-label={item.label}>
               <GroupHeader name={`${item.label} ${item.rows.length}`} open={!closed.includes(item.id)}
                 onToggle={() => setClosed((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])} />
               {closed.includes(item.id) ? null : item.rows.map((row) => (
-                <button key={row.name} type="button" onClick={() => setPicked({ kind: item.id, name: row.name })} className={cn('grid min-h-row w-full items-center gap-3 border-b border-border px-2 text-left text-sm hover:bg-hover', template ? 'grid-cols-2' : 'grid-cols-4')}>
-                  <span className="truncate font-medium">{row.name}</span><span className="text-muted-foreground">{row.fills}</span>{template ? null : <><span>Whole workspace</span><span>Built in</span></>}
+                <button key={row.name} type="button" onClick={() => setPicked({ kind: item.id, name: row.name })} className={"grid min-h-row w-full grid-cols-(--template-columns) items-center gap-3 border-b border-border px-2 text-left text-sm hover:bg-hover"}>
+                  <span className="truncate font-medium">{row.name}</span><span className="text-muted-foreground">{row.fills}</span><span className="template-extra">Whole workspace</span><span className="template-extra">Built in</span>
                 </button>
               ))}
             </section>

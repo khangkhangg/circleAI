@@ -19,7 +19,10 @@ SEGMENTS = [Segment("Linh", 0, 9, "I will send the quote by Friday."), Segment("
 
 
 class FakeOrbit(BaseHTTPRequestHandler):
+    asked = []
+
     def do_GET(self):
+        self.asked.append(self.path)
         who = PEOPLE.get(self.headers.get("Cookie"))
         if not who:
             return self.send(401, {})
@@ -99,6 +102,14 @@ class Notes(unittest.TestCase):
         status, note = self.note(self.upload()["note_id"])
         self.assertEqual((status, note["state"]), (200, "done"))
         self.assertEqual([(line["speaker"], line["start"]) for line in note["lines"]], [("Speaker 1", 0), ("Speaker 2", 9)])
+
+    def test_a_piece_of_audio_does_not_wait_for_the_base_app_again(self):
+        _, made = self.new()
+        path = f"/recordings/{made['recording_id']}/chunks"
+        FakeOrbit.asked.clear()
+        self.assertEqual([self.call("PUT", f"{path}/{seq}", b"abc")[0] for seq in (0, 1)], [200, 200])
+        self.assertEqual(FakeOrbit.asked, [])
+        self.assertEqual(self.call("PUT", f"{path}/1", b"abc", cookie="session=nobody")[0], 401)
 
     def test_a_repeated_chunk_is_stored_once(self):
         _, made = self.new()

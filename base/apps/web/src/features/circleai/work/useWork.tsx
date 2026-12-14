@@ -13,7 +13,7 @@ import { statusIcon } from '../shell/statusIcon'
 import { focusRing } from '../shell/Sidebar'
 import { useFeatures, useMarkFeature } from './api'
 import { templateFields, type Template } from '../templates/builtin'
-import { createItem, statusOf } from './work'
+import { createItem, createSubtasks, reason, statusOf } from './work'
 
 /** Everything the work list and the task pages read for 1 project. */
 export function useWork(projectId: string) {
@@ -45,9 +45,14 @@ export function useWork(projectId: string) {
         mark: (taskId) => mark.mutateAsync({ taskId, on: true }),
         remove: (record) => remove.mutateAsync({ taskId: record.id, version: record.version }),
       }, feature)
-      for (const child of template?.tasks ?? []) await create.mutateAsync({ title: child, project_id: projectId, status_id: status!.id, parent_task_id: made.id })
+      const missed = await createSubtasks(title, template?.tasks ?? [], (child) => create.mutateAsync({ title: child, project_id: projectId, status_id: status!.id, parent_task_id: made.id }))
+      if (missed) {
+        setAddError(missed)
+        toast.error(missed)
+        void tasks.refetch()
+      }
     } catch (error) {
-      const why = (error as Error).message || 'The server gave no reason.'
+      const why = reason(error as Error)
       const message = `"${title}" was not added. ${why} Check the list before you try again.`
       setAddError(message)
       toast.error(message)

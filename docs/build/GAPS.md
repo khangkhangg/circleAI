@@ -1,6 +1,6 @@
 # Gap list from the live app on the Pi
 
-Checked on 14 Dec 2026 in Neo at `http://localhost:5275`, signed in as Maya Okafor (workspace owner, project lead). Commit on the Pi: 6ad10c0. This pass rechecked the open bugs, New project, Activity and My tasks only. No second account and no guest account. Neo blocks the microphone.
+Checked on 14 Dec 2026 in Neo at `http://localhost:5275`, signed in as Maya Okafor (workspace owner, project lead). Commit on the Pi: 5d3ffc4. This pass rechecked the My tasks Undo state, /objectives, /projects, /insights, /settings/templates and the Template menus. Other sections date from 6ad10c0 or earlier. No second account and no guest account. The Pi load average was 9 to 13 during this pass, so times are high.
 
 A tick means the thing was done and seen working on the Pi. It does not mean every pixel matches the board. U10, U11 and U13 to U18 were not rechecked after batch 1.
 
@@ -17,16 +17,20 @@ A tick means the thing was done and seen working on the Pi. It does not mean eve
 
 ## Fix first (bugs seen)
 
-1. My tasks "From meetings this week" shows "Undo" on tasks whose Undo has ended. The Inbox says "Undo ended when a person changed the task" for the same ones.
-2. An upload of 5.7 MB took over 3 minutes. The server log shows gaps of 79 and 48 seconds between pieces.
-3. After the restart, the first New project page took over a minute. `/api/v1/setup/status` took 55 seconds.
-4. Small: Context is a blank tab.
+1. Saves fail with "database is locked". A key result value and a project cost each got a 500 after about 30 seconds. The screen showed no error. A second try saved.
+2. "Verify test bug" from the Bug template got 1 of its 3 sub-tasks. The message says the task "was not added", but it was added. It asks for a request ID and shows none.
+3. Projects at 1024: the "Serves" column has no width. Its header overlaps "Progress" and the objective names are hidden.
+4. Close quarter: a final value typed in the dialog shows on the closed page. After Reopen it is gone.
+5. Objectives: "Set by" and "Owner" wrap to a second line at 1024, and at 1440 with the panel open.
+6. Templates at 1024: names are cut off, for example "Product rele...". The board hides "For" and "Made by" there.
+7. The top "New task" button opens a dialog with no Template menu. On "Verify test project" it picked project General.
+8. Older, not rechecked: a 5.7 MB upload took over 3 minutes. The first New project page after a restart took over a minute. Context is a blank tab.
 
-Timings in this pass: New project with the "Client project" preset 33 seconds, comment 10, "Confirm names" 6.
+Times in this pass: key result save 31 seconds, project value save 51, rank move over 35, new feature from a template 24. `/api/v1/setup/status` took 36 to 62 seconds on full page loads.
 
-`server.log`, 09:39 to 09:50 local: 6 "database is busy" retries from the job worker, 10 "session activity not saved" and 2 rate limit lines, all SQLITE_BUSY. `service.log` had no 401.
+`server.log` from the 10:30 restart to 11:12: 60 SQLITE_BUSY lines. 54 are "session activity not saved", 4 rate limit, 1 job worker, 1 failed request (`POST /tasks`, 500). `service.log` had 2 answers with 500, 6 with 502 and no 401. One 502 was a rank move.
 
-Fixed and seen: no 401, blocked counts agree on Home and Work (4 in M3, 6 in all), Activity has a line for each accept, and its comment and accept links open the task or the proposal.
+Fixed and seen: My tasks "From meetings this week" now shows "Undo ended" on the same two tasks as the Inbox, and "Undo" on the other two.
 
 ## U01 Skeleton, sign-in, reader rules
 
@@ -196,7 +200,7 @@ Flow-07 and rules:
 
 ## U14 My tasks, activity, notes list, 1:1, voice memo
 
-- [ ] Tasks-mytasks-default-1440: partial: a list by status in the old layout, now with "From meetings this week" above it (bug 1).
+- [ ] Tasks-mytasks-default-1440: partial: a list by status in the old layout, now with "From meetings this week" above it. Undo state matches the Inbox.
 - [ ] Notes-list-default-1440: partial: the project Notes tab lists notes with type filters and task counts. No workspace list.
 - [ ] Notes-activity-default-1440: partial: Activity lists recordings, names, AI changes, accepts, scope and comments, with All, By AI and Comments. No Decisions filter, status changes or doc edits.
 - [ ] Notes-activity-private-1440: not checked: no private note and no second account.
@@ -207,7 +211,10 @@ Flow-07 and rules:
 
 ## U15 Templates and new project
 
-- [ ] Templates-1440 and -1024: missing.
+- [x] Templates-1440: 35 built-in templates, filter chips and a read-only panel. No "New template".
+- [ ] Templates-1024: partial: names are cut off and "For" and "Made by" stay (bug 6).
+- [ ] Template on a "New feature" row: partial: "Business request" made the feature and its 3 tasks. No BRD outline, and the panel says "No PRD yet".
+- [ ] Template on a "New task" row: partial: "Bug" made the task, 3 headings and 1 of 3 sub-tasks (bug 2). The top "New task" dialog has no menu.
 - [ ] Create-project-1440: partial: a full page with 6 presets and Blank, data rules, milestones and starter tasks. It made "Verify test project". No templates, preset suggestion, level words or Undo.
 - [ ] Create-project-ai-off-1024: not checked: AI-off switch not tried.
 - [ ] Create-palette-1440: partial: Ctrl K offers New task, Upload a recording, New note, and finds tasks.
@@ -223,9 +230,16 @@ Flow-07 and rules:
 
 ## U18 Objectives, portfolio, insights
 
-- [ ] Portfolio-default-1440 and -1024: missing.
-- [ ] Objectives-default-1440, -1024, Objectives-close-quarter-1440: missing.
-- [ ] Insights-default-1440 and -1024: missing.
+- [x] Portfolio-default-1440: list, state, progress, "Move up" and "Move down", value, cost and expected ROI. Value columns show once one project has a value. No Timeline, and "Lead" stays empty.
+- [ ] Portfolio-default-1024: partial: "Serves" is hidden (bug 3). Value and ROI stay, where the board drops them.
+- [x] Portfolio-by-objective-1440: groups by objective with key results on track, then "No objective".
+- [ ] Portfolio-panel-1440 and -1024: partial: serves switches, rank, lead, dates, why, value, cost, ROI and milestones work. No "Feeds", comment, or milestone counts and states.
+- [x] Objectives-default-1440: new objective, preset, counted key result, typed value with a note, and history. Rows have no More menu.
+- [ ] Objectives-default-1024: partial: "Set by" and "Owner" wrap (bug 5).
+- [ ] Objectives-close-quarter-1440: partial: close and Reopen work. The dialog has no explanation, no targets and no "Cancel". The typed final value is lost on Reopen (bug 4).
+- [ ] Objectives-closed-1440: partial: heading, Missed and read only panel work. No "can be reopened for 14 days" line. Groups say "on track", not "achieved".
+- [ ] Objectives-new-preset-1440: partial: the preset adds 2 key results with no target.
+- [x] Insights-default-1440 and -1024: heading, Problems, Improvements, "Open project" and "Link objective" menus. Every row has the same warning icon. The "no target" row has no action button. "Needs none" and "Hide until next quarter" were not run.
 - [ ] Home-value-panel-1440: missing.
 
 ## Version 1 items from PROPOSAL.md that no unit fully covers
@@ -250,8 +264,8 @@ Fix the bugs above first. Then, in the plan's merge order:
 4. U06: "Tell <name> again", "Update that task".
 5. U08: Home progress bar, order and feature risk, scope columns and moving a line.
 6. U14: notes list, activity feed, 1:1, voice memo, My tasks layout.
-7. U15: templates and new project.
-8. U18: portfolio, objectives, insights without AI text.
+7. U15: the rest of templates (save, edit, new, BRD outline), Template in the New task dialog, Templates at 1024.
+8. U18: fix the locked saves and the 1024 tables, keep the final value on Reopen, then Timeline, comments and More menus.
 9. U11: guest screens.
 10. U13: sign-up, self-host, invite screens.
 
@@ -281,10 +295,10 @@ Owner decision:
 
 ## Test data left on the Pi
 
-All in "Meridian patient portal". Nothing that existed before was deleted. One seeded view changed: the M3 count now includes the items below.
+Unless noted, in "Meridian patient portal". Nothing that existed before was deleted. One seeded view changed: the M3 count now includes the items below.
 
 - Feature "Verify test feature", with task "Verify test task" (Done) and sub-task and comment. I tried to set its due date to 20 Dec and do not know if it saved.
-- Stray plain task "Verify test feature" (bug 3).
+- Stray plain task "Verify test feature".
 - Two notes "Verify test" with speakers named Maya, Daniel and Thu.
 - Task "Verify test privacy page" (In Progress, due 30 Dec).
 - One waiting proposal "Book the meeting room for the demo" for Thu.
@@ -295,6 +309,10 @@ All in "Meridian patient portal". Nothing that existed before was deleted. One s
 - Added on baab5dd: note "Verify test" made at 08:20, its AI task "Send the revised quote to the client", and the accepted task "Book the meeting room for the demo" (In Progress, with a comment).
 - Added on baab5dd: scope line "Verify test scope line". The stray task "Verify test feature" moved from Backlog to Todo.
 - The Inbox now holds 10 waiting proposals from the test recordings.
+- From the 5d3ffc4 pass: objective "Verify test objective" (Q4, serves "Verify test project", 2 key results, one reads M3 Booking flow).
+- Objective "Verify test old objective" (Q3, closed once and reopened, one typed value with note "Verify test check-in").
+- "Verify test project" now has value 1,000 and cost 500. Feature "Verify test business request" with 3 tasks. Task "Verify test bug" with 1 sub-task.
+- I linked Meridian to the test objective, then unlinked it. I moved a project rank and moved it back.
 
 ## Builder notes, batch 3 (not yet seen on the Pi)
 
@@ -339,7 +357,7 @@ Pi recheck of fbdca76:
 Not started: U18, U11, U13.
 - Added on 6ad10c0: project "Verify test project" (5 milestones, 8 tasks), and a private voice memo "Verify test" with 1 comment. The Inbox holds 16 waiting proposals.
 
-## Builder notes, batch 4 (not yet seen on the Pi)
+## Builder notes, batch 4 (seen on the Pi in the 5d3ffc4 pass, results above)
 
 - Bug 1: "From meetings this week" now asks for the applied tab, so it shows "Undo ended" like the Inbox. That read asks the base app once per applied task, so My tasks can be slower on the Pi.
 - U18, built: `/objectives` (objectives, key results, check-ins, presets, close and reopen), `/projects` (list, By objective, rank, value and cost, panel) and `/insights`. The sidebar word "Projects" opens `/projects`.
@@ -350,3 +368,13 @@ Not started: U18, U11, U13.
 - Stand-ins: the base app has no project lead or due date. The service stores the lead, and the last milestone date is the due date. A done milestone "by its date" uses the last change of its tasks.
 - Invented wording: "Pick the project", "Pick the milestone", "New key result", "Details", "No lead", "No project serves it.", "Nothing measures it.", "Open the project to set it.", "Nobody has typed a value.", and the error messages of the new routes.
 - Restart the service to run the new migration `20261220000000_planning.sql`.
+
+## Builder notes, batch 5 (not yet seen on the Pi)
+
+- 1, locked saves: both 500s came from the CircleAI service, which answers 500 after its 30 second lock wait. The base app never turns into a 500 there (the service answers 502 for it). Both databases now use `synchronous=NORMAL`, so a commit no longer waits for the SD card. That this is why the lock was held so long is not proven: no long transaction was found. The Go change and its test were not built or run here. A power cut can now lose the last saves, not damage the database.
+- 1, errors: a failed planning save now says "Not saved." and the reason, and stays until closed.
+- 2: a failed sub-task no longer stops the rest. The message says the task was added, names the missing sub-tasks and shows the request ID. The 500 itself was a busy database.
+- 3: the three tables fit 1024, seen locally with and without the panel. Template columns are chosen by the list width, because the settings menu takes room the board does not have.
+- 4: built from the boards. A typed final value is saved as a check-in, so Reopen keeps it. Counted results cannot be changed in the dialog.
+- 5: the header "New task" button on Work now opens the quick row with its Template menu, as `Work.md` says. The C key and the palette still open the dialog.
+- 8, upload: each piece asked the base app twice. A sign-in confirmed in the last minute is now reused for audio pieces only, so a signed-out person can still add pieces to their own recording for up to 1 minute. The Pi time was not measured.

@@ -81,3 +81,24 @@ export function shownRow(task: TaskRecord, completed: Completed, statuses: Statu
 
 /** The side panel beside a list. It covers a narrow window. */
 export const PANEL = 'w-panel shrink-0 border-l border-border max-panel:fixed max-panel:inset-0 max-panel:z-30 max-panel:w-full'
+
+/** The server's words for a failure, with the request ID those words may ask for. */
+export function reason(error: Error & { problem?: { request_id?: string } }) {
+  const request = error.problem?.request_id
+  return `${error.message || 'The server gave no reason.'}${request ? ` Request ID: ${request}.` : ''}`
+}
+
+/** Every sub-task is tried after the task is saved. The message names the ones that failed, so no one adds the task twice. */
+export async function createSubtasks(task: string, titles: string[], create: (title: string) => Promise<unknown>) {
+  const failed: string[] = []
+  let why = ''
+  for (const title of titles) {
+    await create(title).catch((error: Error) => {
+      failed.push(`“${title}”`)
+      why = reason(error)
+    })
+  }
+  if (!failed.length) return undefined
+  const one = failed.length === 1
+  return `“${task}” was added, but not the sub-task${one ? '' : 's'} ${failed.join(', ')}. ${why} Check the list, then add ${one ? 'it' : 'them'} on the task page.`
+}

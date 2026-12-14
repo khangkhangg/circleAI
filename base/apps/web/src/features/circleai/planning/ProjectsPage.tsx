@@ -87,10 +87,10 @@ export function ProjectsPage() {
           {!data.projects.length ? (
             <EmptyState title="No projects yet" sentence="A project holds the notes, tasks and dates of one piece of work." action={<Button render={<Link to="/projects/new" />} nativeButton={false}>New project</Button>} />
           ) : (
-            <div className="flex flex-col">
-              <div className="flex gap-4 bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                {header('rank', 'Rank', 'w-8')}<span className="w-44">Project</span><span className="min-w-0 flex-1">{selected ? '' : 'Serves'}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span>Lead</span>}
-                {money && !selected ? <><span className="w-20 text-right max-lg:hidden">Value</span>{header('roi', 'ROI', 'w-10 max-lg:hidden')}</> : null}
+            <div className="@container flex flex-col">
+              <div className="flex gap-4 @max-2xl:gap-2 bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
+                {header('rank', 'Rank', 'w-8')}<span className="w-44 @max-5xl:flex-1">Project</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : 'Serves'}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span className="@max-5xl:hidden">Lead</span>}
+                {money && !selected ? <><span className="w-20 text-right @max-5xl:hidden">Value</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
               </div>
               {grouped ? (
                 <>

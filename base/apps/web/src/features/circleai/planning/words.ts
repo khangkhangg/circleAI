@@ -27,7 +27,7 @@ export function headline(data: Objectives) {
   const quiet = { risk: [], note: '' }
   if (data.closed) {
     const achieved = results.filter((result) => result.state === 'achieved').length
-    return { line: `${name}: ${achieved} achieved, ${results.length - achieved} missed. Closed by ${data.closed.by_name} on ${day(data.closed.at, true)}.`, ...quiet }
+    return { line: `${name}: ${achieved} achieved, ${results.length - achieved} missed. Closed by ${data.closed.by_name} on ${day(data.closed.at, true)}.`, ...quiet, note: data.can_reopen ? `Read only. This ${data.period.includes('-Q') ? 'quarter' : 'year'} can be reopened for 14 days.` : 'Read only.' }
   }
   if (data.starts_in) return { line: `${name} starts on ${day(data.start)}, in ${count(data.starts_in, 'day')}. ${count(data.objectives.length, 'objective')}, ${count(results.length, 'key result')}.`, ...quiet }
   if (data.ended) return { line: `${name} ended on ${day(data.end)}. ${count(results.length, 'key result')} to close.`, ...quiet }
