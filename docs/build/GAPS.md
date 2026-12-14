@@ -1,6 +1,6 @@
 # Gap list from the live app on the Pi
 
-Checked on 14 Dec 2026 in Neo at `http://localhost:5275`, signed in as Maya Okafor (workspace owner, project lead). Commit on the Pi: baab5dd (batch 2). Dates were checked with a new upload made at 08:20 local. No second account and no guest account. Neo blocks the microphone.
+Checked on 14 Dec 2026 in Neo at `http://localhost:5275`, signed in as Maya Okafor (workspace owner, project lead). Commit on the Pi: fbdca76. This pass rechecked the 6 open bugs and the Activity page only. No second account and no guest account. Neo blocks the microphone.
 
 A tick means the thing was done and seen working on the Pi. It does not mean every pixel matches the board. U10, U11 and U13 to U18 were not rechecked after batch 1.
 
@@ -17,16 +17,15 @@ A tick means the thing was done and seen working on the Pi. It does not mean eve
 
 ## Fix first (bugs seen)
 
-1. An upload failed at piece 5 of 6 with a 500 after 49 seconds. The page said "CircleAI could not finish that". "Try again" finished it.
-2. Requests still return 401 now and then while signed in (`/inbox` and `/recordings`, after 17 to 32 seconds). Accept worked this time.
-3. Accepting Thu's task says "Accepted. Thu has the task.", but the task shows "No owner". The owner list offers only Maya Okafor.
-4. "Confirm names" took 99 seconds. A proposal comment took 97 seconds and showed only "Sending...".
-5. Home says "4 blocked" in the risk line and "3 blocked" under Slipping.
-6. Small: Context is a blank tab. Board cards show no "Blocked" mark. The timeline has a small empty box above the first feature row.
+1. Signed-in requests can return 401. Not fixed yet, a server change is coming. None was seen in this pass.
+2. A proposal comment took 80 seconds and showed only "Sending...". "Confirm names" took 32 seconds, the last upload step 39, and accept 6.
+3. Home says "1 blocked" in the risk line and "3 blocked" under Slipping. Work says "4 blocked" for the same milestone.
+4. Activity lists an accepted proposal as "AI added" a task, and has no line for the accept.
+5. Small: Context is a blank tab.
 
-Fixed and seen: spoken dates ("tomorrow: Tue 15 Dec", "in two days: Wed 16 Dec"), the Work side panel at 1024 and 1440, Undo going away on an open task page, the count and "+" on Work at 1024, the Inbox group header and sample warning at 1024 and 390, speaker numbers on draft chips, no "Feature" field on a feature page.
+Pi logs, 09:11 to 09:17 local: `server.log` had 21 "the database is busy" retries from the job worker and 2 from the rate limit. `service.log` had no errors. Neither log records request times, so no slow query can be named.
 
-Not seen again: the 500 on a new note's first load. "1 waits" is right in the code, but no note with exactly 1 waiting was on screen.
+Fixed and seen: an upload finished with no 500, Thu's accept now says the task has no owner, board cards show a blocked icon, and the empty box on the timeline is gone.
 
 ## U01 Skeleton, sign-in, reader rules
 
@@ -83,7 +82,7 @@ Not seen again: the 500 on a new note's first load. "1 waits" is right in the co
 ## U04 Upload and transcript
 
 - [x] Flow-05-upload-recording: choose a file, title, project, consent, upload, transcript (sample text).
-- [ ] Record-processing-1440: partial: progress now climbs to 100%. The board's time estimate and processing row were not seen.
+- [ ] Record-processing-1440: partial: progress climbs, then the note shows the three processing steps. No time estimate seen.
 - [ ] Note-default-1440: partial: title, date, speakers, audio player (plays, 3:00), task table, summary and transcript work. No decisions list seen.
 - [ ] Note-default-1024: partial: opened and the transcript works. Player not opened at this width.
 - [ ] Note-transcript-1440: partial: lines, time links and the speaker change menu work. The pressed line highlights, but its sound was not measured.
@@ -197,8 +196,9 @@ Flow-07 and rules:
 ## U14 My tasks, activity, notes list, 1:1, voice memo
 
 - [ ] Tasks-mytasks-default-1440: partial: a list by status works, in the old layout.
-- [ ] Notes-list-default-1440: partial: the project Notes tab lists notes with type filters. No workspace list.
-- [ ] Notes-activity-default-1440 and -private-1440: missing: Activity tab is blank.
+- [ ] Notes-list-default-1440: partial: the project Notes tab lists notes with type filters and task counts. No workspace list.
+- [ ] Notes-activity-default-1440: partial: Activity lists recordings, names, AI changes, scope and comments, with All, By AI and Comments. No Decisions filter, status changes or doc edits (bug 4). Comment links open the note.
+- [ ] Notes-activity-private-1440: not checked: no private note and no second account.
 - [ ] Note-1on1-1440 and Work-private-1on1-1440: not checked: no 1:1 made.
 - [ ] Flow-13: not checked: no voice memo made.
 
@@ -318,3 +318,19 @@ Not built: My tasks layout, 1:1 and voice memo boards (U14), U15, U18, U11, U13.
 - SPEC line 119 says outsiders get no count of 1:1 tasks, but board Notes-activity-private-1440 shows one. The build follows the board.
 
 Not started: U15, U18, U11, U13.
+- Added on fbdca76: note "Verify test" made at 09:15, 1 comment, and the accepted task "Book the meeting room for the demo" plus 1 AI task.
+
+## Builder notes, batch 3 part 3 (not yet seen on the Pi)
+
+U15, built in part: New project at `/projects/new`, with 6 presets and Blank, 3 data rules, milestones, workstreams, starter tasks and the error screen. It was viewed with made-up data only.
+- Remaining in U15: the Templates page and its 37 templates, saving and editing templates, "New feature" and "New task" templates, the palette create row, the preset suggestion from the name, the level word menu, the preset's doc and note outlines, Undo after creating, and "Set up this project" on an empty home.
+- The Audio rule row is left out, because nothing deletes audio yet.
+- The Guests rule is saved, but nothing reads it until U11.
+- On a slow server a preset takes a long time, because each milestone and task is a separate call.
+
+Pi recheck of fbdca76:
+- Slow comment: the job worker took SQLite's write lock about 10 times a second or more, even with no job. It now reads first. This is unproven as the cause, and the Go change and its test were not built or run here. The log's "database is busy" lines show the worker waiting on the lock, so something else also held it for over 5 seconds. A likely reason is the disk sync on each commit on the SD card, which was not measured.
+- Blocked counts: the risk line, Slipping and Work now count every blocked task. Slipping says "in all milestones".
+- Activity: accepted proposals have their own line with the person's name, and comments link to the task, or to the proposal if there is no task.
+
+Not started: U18, U11, U13.

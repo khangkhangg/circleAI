@@ -24,10 +24,24 @@ class Activity(unittest.TestCase):
         self.assertIn("AI proposed 2 changes from Weekly sync. 2 wait", texts)
         self.assertIn('commented on "Update the privacy page"', texts)
 
+    def test_an_accepted_proposal_names_who_accepted_it_and_links_to_the_task(self):
+        self.name(self.upload())
+        item = self.proposal("Update the privacy page")
+        self.call("POST", f"/proposals/{item['id']}/comments", {"body": "Check the date"})
+        waiting = [e["link"] for e in self.feed() if e["text"].startswith("commented")]
+        self.assertEqual(waiting, [f"/inbox/{item['id']}"])
+        self.assertEqual(self.call("POST", f"/proposals/{item['id']}/accept", {})[0], 200)
+        events = {e["text"]: e for e in self.feed()}
+        self.assertIn("AI added 2 tasks from Weekly sync", events)
+        accepted = events['accepted "Update the privacy page" from Weekly sync']
+        self.assertEqual((accepted["actor_id"], accepted["ai"]), ("maya", False))
+        self.assertRegex(accepted["link"], "^/tasks/t")
+        self.assertEqual(events['commented on "Update the privacy page"']["link"], accepted["link"])
+
     def test_an_outsider_of_a_1_to_1_gets_the_tasks_with_no_time_and_no_title(self):
         self.name(self.upload(type="one_to_one", second_person="daniel", title="Maya and Daniel"))
         events = self.feed("priya")
-        self.assertEqual([(e["text"], e["at"], e["note_id"]) for e in events],
+        self.assertEqual([(e["text"], e["at"], e["link"]) for e in events],
                          [("AI added 2 tasks from a private 1:1", None, None)])
         self.assertNotIn("Maya and Daniel", str(events))
 

@@ -8,8 +8,8 @@ def utc(at):
     return at and at.replace(" ", "T").rstrip("Z") + "Z"
 
 
-def event(at, text, note_id=None, actor_id=None, by=None, ai=False, details=(), private=None):
-    return {"at": utc(at), "text": text, "note_id": note_id, "actor_id": actor_id, "by": by, "ai": ai,
+def event(at, text, link=None, actor_id=None, by=None, ai=False, details=(), private=None):
+    return {"at": utc(at), "text": text, "link": link, "actor_id": actor_id, "by": by, "ai": ai,
             "details": list(details), "private": private}
 
 
@@ -35,37 +35,48 @@ def feed(db, reader, project_id, project_open):
     events = []
     for note in rows(db, "SELECT * FROM notes WHERE workspace_id = ? AND project_id = ?", *where):
         reads = may_read(reader, note, project_open)
-        added = rows(db, "SELECT p.title, MIN(a.at) AS at FROM proposals p JOIN changes c ON c.proposal_id = p.id "
-                         "JOIN audit_events a ON a.target = p.id AND a.action IN ('proposal.applied', 'proposal.accept') "
-                         "WHERE p.note_id = ? AND c.target = 'created' AND c.undone_at IS NULL "
-                         "AND p.state IN ('applied', 'accepted') GROUP BY p.id ORDER BY p.rowid", note["id"])
+        decided = rows(db, "SELECT p.id, p.title, p.state, a.actor_id, MIN(a.at) AS at, "
+                           "CASE WHEN c.target != 'milestone' THEN c.orbit_id END AS task_id, c.target "
+                           "FROM proposals p JOIN changes c ON c.proposal_id = p.id AND c.undone_at IS NULL "
+                           "JOIN audit_events a ON a.target = p.id AND a.action IN ('proposal.applied', 'proposal.accept') "
+                           "WHERE p.note_id = ? AND p.state IN ('applied', 'accepted') GROUP BY p.id ORDER BY p.rowid", note["id"])
+        added = [row for row in decided if row["state"] == "applied" and row["target"] == "created"]
         if not reads:
             # D233: an outsider gets the tasks, with no note title, date or time
-            if added and note["type"] in PRIVATE:
-                events.append(event(None, f"AI added {counted(len(added), 'task')} from {PRIVATE[note['type']]}",
-                                    ai=True, details=[row["title"] for row in added],
-                                    private=f"From {PRIVATE[note['type']]}"))
+            if note["type"] in PRIVATE:
+                private = f"From {PRIVATE[note['type']]}"
+                for who, done, state in (("AI added ", "", "applied"), ("", " accepted", "accepted")):
+                    made = [row for row in decided if row["state"] == state and row["target"] == "created"]
+                    if made:
+                        events.append(event(None, f"{who}{counted(len(made), 'task')}{done} from {PRIVATE[note['type']]}",
+                                            ai=state == "applied", details=[row["title"] for row in made], private=private))
             continue
         title, note_id = note["title"], note["id"]
+        page = f"/notes/{note_id}"
         done = rows(db, "SELECT action, actor_id, at FROM audit_events WHERE target = ? "
                         "AND action IN ('note.create', 'note.names') ORDER BY id", note_id)
         said = {row["action"]: row for row in done}
         if made := said.get("note.create"):
-            events.append(event(made["at"], f"recorded {title}", note_id, made["actor_id"]))
+            events.append(event(made["at"], f"recorded {title}", page, made["actor_id"]))
         if named := said.get("note.names"):
             voices = db.execute("SELECT COUNT(*) FROM voices WHERE note_id = ?", (note_id,)).fetchone()[0]
-            events.append(event(named["at"], f"confirmed {counted(voices, 'name')}", note_id, named["actor_id"]))
+            events.append(event(named["at"], f"confirmed {counted(voices, 'name')}", page, named["actor_id"]))
         if added:
-            events.append(event(added[0]["at"], f"AI added {counted(len(added), 'task')} from {title}", note_id,
+            events.append(event(added[0]["at"], f"AI added {counted(len(added), 'task')} from {title}", page,
                                 ai=True, details=[row["title"] for row in added]))
+        for row in decided:
+            if row["state"] == "accepted":
+                events.append(event(row["at"], f'accepted "{row["title"]}" from {title}',
+                                    f"/tasks/{row['task_id']}" if row["task_id"] else page, row["actor_id"]))
         waiting = db.execute("SELECT COUNT(*) FROM proposals WHERE note_id = ? AND state = 'proposed'",
                              (note_id,)).fetchone()[0]
         if waiting and (named := said.get("note.names") or said.get("note.create")):
             events.append(event(named["at"], f"AI proposed {counted(waiting, 'change')} from {title}. {waiting} wait",
-                                note_id, ai=True))
-        for comment in rows(db, "SELECT c.author_id, c.body, c.created_at, p.title FROM proposal_comments c "
+                                page, ai=True))
+        links = {row["id"]: f"/tasks/{row['task_id']}" for row in decided if row["task_id"]}
+        for comment in rows(db, "SELECT c.author_id, c.body, c.created_at, p.title, p.id FROM proposal_comments c "
                                 "JOIN proposals p ON p.id = c.proposal_id WHERE p.note_id = ?", note_id):
-            events.append(event(comment["created_at"], f'commented on "{comment["title"]}"', note_id,
+            events.append(event(comment["created_at"], f'commented on "{comment["title"]}"', links.get(comment["id"], f"/inbox/{comment['id']}"),
                                 comment["author_id"], details=[comment["body"]]))
     for row in rows(db, "SELECT h.what, h.by_name, h.at, l.title FROM scope_history h "
                         "JOIN scope_lines l ON l.id = h.line_id WHERE l.workspace_id = ? AND l.project_id = ?", *where):

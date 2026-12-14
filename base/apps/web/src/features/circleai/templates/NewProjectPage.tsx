@@ -1,0 +1,112 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { queryKeys } from '@/api/queryKeys'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { projectDraft } from '@/features/tasks/api/projectDraft'
+import { useProjects } from '@/features/tasks/api/projects'
+import { Banner, EmptyState, Skeleton } from '../components/states'
+import { ai } from '../work/api'
+import { shortDate } from '../work/work'
+import { planOf, type Preset } from './plan'
+
+const counted = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+
+function Rule({ label, value, items, note, onPick }: { label: string; value: string; items: { value: string; label: string }[]; note: string; onPick: (value: string) => void }) {
+  return (
+    <div className="flex min-h-row flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-1">
+      <span className="w-40 font-medium">{label}</span>
+      <Select items={items} value={value} onValueChange={(next) => onPick(String(next))}>
+        <SelectTrigger aria-label={label} className="w-60"><SelectValue /></SelectTrigger>
+        <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+      </Select>
+      <span className="min-w-60 flex-1 text-sm text-muted-foreground">{note}</span>
+    </div>
+  )
+}
+
+/** Create-project-1440, -ai-off-1024 and Create-error-1440: the preset on the left, what it makes on the right. */
+export function NewProjectPage() {
+  const { workspace } = useWorkspace()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const projects = useProjects(workspace.id)
+  const presets = useQuery({ queryKey: ['circleai', 'presets', workspace.id], queryFn: () => ai<{ presets: Preset[] }>(`${workspace.id}/presets`), retry: false })
+  const [name, setName] = useState('')
+  const [start, setStart] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const [picked, setPicked] = useState('Blank')
+  const [rules, setRules] = useState<{ access?: string; guests?: string; ai?: string }>({})
+  const [addTasks, setAddTasks] = useState(true)
+  const create = useMutation({
+    mutationFn: (body: object) => ai<{ id: string }>(`${workspace.id}/projects`, 'POST', body),
+    // the workspace too: the creator's rights in the new project come with it
+    onSuccess: async (made) => {
+      await Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.projects(workspace.id) }), queryClient.invalidateQueries({ queryKey: queryKeys.workspaces })])
+      navigate(`/projects/${made.id}/home`)
+    },
+  })
+  if (workspace.role === 'guest') return <EmptyState locked title="Guests cannot make projects." />
+  if (presets.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void presets.refetch()}>Try again</Button>}>Presets could not load.</Banner>
+  const preset = presets.data?.presets.find((item) => item.name === picked)
+  if (!preset) return <Skeleton />
+  const plan = planOf(preset, start)
+  const access = rules.access ?? preset.access
+  const guests = rules.guests ?? (preset.guests ? 'allowed' : 'not')
+  const model = rules.ai ?? 'workspace'
+  const send = () => create.mutate({
+    project: projectDraft(name.trim(), (projects.data ?? []).map((project) => project.key)),
+    preset: picked, start, access, guests: guests === 'allowed', ai: model, add_tasks: addTasks,
+  })
+  return (
+    <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6" onSubmit={(event) => { event.preventDefault(); send() }}>
+      <header className="flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto text-2xl font-semibold">New project</h1>
+        <Button type="button" variant="ghost" disabled={create.isPending} onClick={() => navigate(-1)}>Cancel</Button>
+        <Button type="submit" disabled={!name.trim() || !start || !projects.data || create.isPending}>{create.isPending ? 'Creating...' : 'Create project'}</Button>
+      </header>
+      {create.error ? <Banner tone="error">{create.error.message}</Banner> : null}
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1 font-medium">Project name<Input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></label>
+          <label className="flex flex-col gap-1 font-medium">Starts<Input type="date" value={start} onChange={(event) => setStart(event.target.value)} /></label>
+          <fieldset className="flex flex-col">
+            <legend className="pb-1 font-medium">Start from</legend>
+            <RadioGroup value={picked} onValueChange={(next) => { setPicked(String(next)); setRules({}); setAddTasks(true) }} className="gap-0">
+              {presets.data!.presets.map((item) => (
+                <label key={item.name} className="flex min-h-row items-center gap-3 border-b border-border px-2 has-data-checked:bg-selected"><RadioGroupItem value={item.name} />{item.name}</label>
+              ))}
+            </RadioGroup>
+          </fieldset>
+        </div>
+        <div className="flex flex-col gap-6 lg:col-span-2">
+          <section aria-label="Data rules" className="flex flex-col">
+            <h2 className="pb-1 text-lg font-semibold">Data rules</h2>
+            <Rule label="Who can open it" value={access} items={[{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'invited', label: 'Invited people only' }]} note="The workspace default is everyone." onPick={(value) => setRules({ ...rules, access: value })} />
+            <Rule label="Guests" value={guests} items={[{ value: 'allowed', label: 'Allowed' }, { value: 'not', label: 'Not allowed' }]} note="The workspace allows guests." onPick={(value) => setRules({ ...rules, guests: value })} />
+            <Rule label="AI" value={model} items={[{ value: 'workspace', label: 'As the workspace' }, { value: 'off', label: 'Off' }]} note={model === 'off' ? 'Recordings still become text on this server. No summary and no proposed tasks.' : 'Local models. No data leaves this server.'} onPick={(value) => setRules({ ...rules, ai: value })} />
+          </section>
+          {plan.milestones.length ? (
+            <section aria-label="Milestones" className="flex flex-col">
+              <h2 className="pb-1 text-lg font-semibold">Milestones <span className="text-sm font-normal text-muted-foreground">{plan.milestones.length}</span></h2>
+              {plan.milestones.map((milestone) => (
+                <div key={milestone.name} className="flex min-h-row flex-wrap items-center gap-4 border-b border-border px-2">
+                  <span className="min-w-40 flex-1">{milestone.name}</span>
+                  <span className="text-sm text-muted-foreground">{counted(addTasks ? milestone.count : 0, 'task')}</span>
+                  <span className="text-sm tabular-nums">{milestone.due ? `${shortDate(milestone.due)} ${milestone.due.slice(0, 4)}` : ''}</span>
+                  {milestone.workstreams.length ? <span className="w-full pb-1 text-sm text-muted-foreground">{preset.word}s: {milestone.workstreams.map((stream) => stream.name).join(', ')}</span> : null}
+                </div>
+              ))}
+              <label className="flex min-h-control items-center gap-2 pt-2"><Checkbox checked={addTasks} onCheckedChange={(on) => setAddTasks(on === true)} />Add the {plan.tasks} starter tasks</label>
+              <p className="text-sm text-muted-foreground">Starter tasks have no owner and no date. You can change every line later.</p>
+            </section>
+          ) : <p className="text-muted-foreground">No milestones or tasks are added.</p>}
+        </div>
+      </div>
+    </form>
+  )
+}

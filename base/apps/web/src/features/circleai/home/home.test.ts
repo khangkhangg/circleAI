@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { health, slipping } from './home'
-import type { Group } from '../work/work'
+import { buildWork, type Group } from '../work/work'
 
 const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted' }, { id: 'done', name: 'Done', category: 'completed' }]
 const task = (more: object) => ({ id: 'a', status_id: 'todo', blocked: false, due_at: null, ...more }) as never
@@ -14,14 +14,15 @@ test('"At risk" shows its reason, from the current milestone only', () => {
   expect(health([group([task({})])], statuses, '2026-12-14', false)).toMatchObject({ atRisk: false })
 })
 
-test('the risk line never counts more blocked tasks than Slipping does', () => {
+test('the risk line, Slipping and Work count every blocked task, late or not', () => {
   const tasks = [task({ blocked: true, due_at: '2026-12-01T12:00:00Z' }), task({ blocked: true })]
-  expect(health([group(tasks)], statuses, '2026-12-14', false).reason).toBe('1 task overdue and 1 blocked in M3 Booking flow')
-  expect(slipping(tasks, statuses, '2026-12-14').blocked).toBe(1)
+  expect(health([group(tasks)], statuses, '2026-12-14', false).reason).toBe('1 task overdue and 2 blocked in M3 Booking flow')
+  expect(slipping(tasks, statuses, '2026-12-14').blocked).toBe(2)
+  expect(buildWork(tasks, new Set(), [], statuses, '2026-12-14')[0]!.blocked).toBe(2)
 })
 
 test('slipping lists late and blocked work once, oldest first', () => {
   const found = slipping([task({ id: 'b', blocked: true }), task({ id: 'c', blocked: true, due_at: '2026-12-01T12:00:00Z' }), task({ id: 'd' })], statuses, '2026-12-14')
   expect(found.rows.map((row) => row.id)).toEqual(['c', 'b'])
-  expect([found.late, found.blocked]).toEqual([1, 1])
+  expect([found.late, found.blocked]).toEqual([1, 2])
 })

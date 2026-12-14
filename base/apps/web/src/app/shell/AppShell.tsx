@@ -36,7 +36,6 @@ import { NoWorkspaceShell } from './NoWorkspaceShell'
 import { orderProjects } from '@orbit/api/projectOrder'
 import { useCurrentUser } from '@/features/auth/api'
 import { useProjectOrder, useProjects } from '@/features/tasks/api/projects'
-import { NewProjectModal } from '@/features/tasks/components/NewProjectModal'
 import { Button } from '@/components/ui/button'
 import { ShellFrame } from '@/features/circleai/shell/ShellFrame'
 import { useRecord } from '@/features/circleai/record/context'
@@ -107,7 +106,6 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const user = useCurrentUser().data
   const openRecord = useRecord().open
   const projects = orderProjects(useProjects(workspace.id).data ?? [], useProjectOrder(workspace.id).data ?? [])
-  const [creating, setCreating] = useState(false)
   const disabled = useDisabledFeatures()
   const mail = useMailEnabled()
   const data = useSidebarData(workspace.id, user?.id ?? '', projects.map((item) => item.id), workspace.role === 'guest')
@@ -134,7 +132,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           projects: projects.map(({ id, name }) => ({ id, name, docs: data.docs[id] })),
           activeProject: project?.id,
           onSearch,
-          onNewProject: () => setCreating(true), onRecord: workspace.role === 'guest' ? undefined : openRecord,
+          onNewProject: () => navigate('/projects/new'), onRecord: workspace.role === 'guest' ? undefined : openRecord,
           workspaceMenu: <WorkspaceSwitcher />,
           accountMenu: <UserMenu />,
           links: orbitLinks(disabled, mail),
@@ -168,7 +166,6 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           ) : <Outlet />}
         </ErrorBoundary>
       </ShellFrame>
-      {creating ? <NewProjectModal onClose={() => setCreating(false)} onCreated={(created) => { setCreating(false); navigate(`/projects/${created.id}/home`) }} /> : null}
     </>
   )
 }

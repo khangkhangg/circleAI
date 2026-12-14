@@ -126,6 +126,13 @@ func (s *JobStore) Get(ctx context.Context, jobID id.ID) (*Job, error) {
 // Claim takes the first claimable job in claim order (priority, available_at, created_at, id) that the kind
 // limits let run: a queued job that is due, or a running job whose lease expired. Nil when there is none.
 func (s *JobStore) Claim(ctx context.Context, now timestamp.Millis, selection ClaimSelection) (*Claim, error) {
+	// Read first: with nothing due, the write transaction would only hold up the writes of requests.
+	var due bool
+	if err := s.database.Pool().QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM jobs WHERE "+
+		"(state = 'queued' AND available_at <= $1) OR (state = 'running' AND lease_expires_at <= $2))",
+		int64(now), int64(now)).Scan(&due); err != nil || !due {
+		return nil, err
+	}
 	tx, err := s.database.JobsTransaction(ctx)
 	if err != nil {
 		return nil, err

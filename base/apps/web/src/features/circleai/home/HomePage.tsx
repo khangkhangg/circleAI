@@ -136,7 +136,7 @@ export function HomePage() {
 
           {!guest && late.rows.length ? (
             <section aria-label="Slipping" className="flex flex-col">
-              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Slipping</h2><span className="text-sm text-muted-foreground">{late.late} overdue, {late.blocked} blocked</span></div>
+              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-lg font-semibold">Slipping</h2><span className="text-sm text-muted-foreground">{late.late} overdue, {late.blocked} blocked in all milestones</span></div>
               {late.rows.slice(0, 5).map((task) => {
                 const days = overdueDays(task, work.statuses, today)
                 return (

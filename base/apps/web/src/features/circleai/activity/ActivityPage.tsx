@@ -9,7 +9,7 @@ import { Banner, EmptyState, Skeleton } from '../components/states'
 import { shortDay } from '../inbox/words'
 import { ai } from '../work/api'
 
-export interface Activity { at: string | null; text: string; note_id: string | null; actor_id: string | null; by: string | null; ai: boolean; details: string[]; private: string | null }
+export interface Activity { at: string | null; text: string; link: string | null; actor_id: string | null; by: string | null; ai: boolean; details: string[]; private: string | null }
 
 const CHIPS = [{ id: 'all', label: 'All' }, { id: 'ai', label: 'By AI' }, { id: 'comments', label: 'Comments' }]
 const time = (at: string) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -38,7 +38,7 @@ export function ActivityPage() {
               <div key={index} className="flex min-h-row items-start gap-3 border-b border-border py-2">
                 {event.ai ? <AiBadge /> : <Avatar name={name} />}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <p>{event.ai ? '' : <span className="font-medium">{name} </span>}{event.note_id ? <Link to={`/notes/${event.note_id}`} className="hover:underline">{event.text}</Link> : event.text}</p>
+                  <p>{event.ai ? '' : <span className="font-medium">{name} </span>}{event.link ? <Link to={event.link} className="hover:underline">{event.text}</Link> : event.text}</p>
                   {event.details.map((detail, at) => <p key={at} className="text-sm text-muted-foreground">{detail}</p>)}
                 </div>
                 {event.at ? <time dateTime={event.at} className="text-sm text-muted-foreground tabular-nums">{time(event.at)}</time> : null}

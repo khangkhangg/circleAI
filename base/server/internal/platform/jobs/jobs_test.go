@@ -593,3 +593,21 @@ func TestKindPolicyConflictsAreRejected(t *testing.T) {
 		t.Fatalf("redacted %s", redacted)
 	}
 }
+
+// The worker claims 10 times a second, so a queue with nothing due must not take SQLite's one write lock.
+func TestClaimWithNothingDueTakesNoWriteLock(t *testing.T) {
+	database := openSqlite(t)
+	store := NewJobStore(database)
+	mustEnqueue(t, store, testJob("later", PriorityNormal, 5_000))
+	writer, err := database.JobsTransaction(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer writer.Rollback()
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if claim, err := store.Claim(ctx, 1_000, ClaimAny); err != nil || claim != nil {
+		t.Fatalf("claim = %+v, err = %v", claim, err)
+	}
+}

@@ -15,7 +15,7 @@ WORDS = {
     "proposal.accept": "Accepted a proposal from {}", "proposal.applied": "A change from {} was applied by AI", "proposal.decline": "Declined a proposal from {}",
     "proposal.restore": "Restored a proposal from {}", "proposal.undo": "Undid a change from {}",
     "feature.mark": "Marked a task as a feature", "feature.unmark": "Removed a feature mark",
-    "scope.add": "Added a scope line", "scope.move": "Moved a scope line", "milestone.date": "Changed a milestone date", "data.export": "Exported all data",
+    "scope.add": "Added a scope line", "scope.move": "Moved a scope line", "milestone.date": "Changed a milestone date", "data.export": "Exported all data", "project.create": "Made a project",
 }
 
 

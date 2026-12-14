@@ -216,6 +216,13 @@ def day(value):
     return value and f"{value}T12:00:00.000Z"  # noon, so the date reads the same in nearby time zones
 
 
+def first_status(orbit, base, project_id):
+    statuses = orbit(f"{base}/projects/{project_id}/statuses")["items"]
+    unstarted = [s for s in statuses if s["category"] == "unstarted"]
+    # the boards start a new task as "To do", which the base app lists after "Backlog"
+    return next((s for s in unstarted if s.get("name", "").replace(" ", "").lower() == "todo"), (unstarted or statuses)[0])["id"]
+
+
 def target_of(orbit, base, project_id, name):
     """The milestone, else the task, that a date change names."""
     for milestone in orbit(f"{base}/projects/{project_id}/milestones")["items"]:
@@ -235,11 +242,7 @@ def write(db, orbit, workspace_id, row, title, person, due):
     base = f"/api/v1/workspaces/{workspace_id}"
     old = None
     if row["kind"] == "task":
-        statuses = orbit(f"{base}/projects/{project_id}/statuses")["items"]
-        unstarted = [s for s in statuses if s["category"] == "unstarted"]
-        # the boards start a new task as "To do", which the base app lists after "Backlog"
-        status = next((s for s in unstarted if s.get("name", "").replace(" ", "").lower() == "todo"), (unstarted or statuses)[0])
-        body = {"project_id": project_id, "status_id": status["id"], "title": title,
+        body = {"project_id": project_id, "status_id": first_status(orbit, base, project_id), "title": title,
                 "assignee_ids": [person] if person else []}
         if due:
             body["due_at"] = day(due)

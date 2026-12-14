@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import activity, home, inbox, notes, privacy
+from . import activity, home, inbox, notes, privacy, projects
 from .db import connect
 from .extract import sample_extractor
 from .models import FakeTranscriber
@@ -97,6 +97,10 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 mark(self.db(), workspace_id, task["id"], task["project_id"], reader.user_id)
             return {"ok": True}
+        if method == "GET" and path == "presets":
+            return {"presets": projects.PRESETS}
+        if method == "POST" and path == "projects":
+            return projects.create(self.db(), reader, self.json_body(), self.orbit)
         if method == "GET" and path == "privacy":
             return privacy.summary(self.db(), reader)
         if method == "GET" and path == "audit":

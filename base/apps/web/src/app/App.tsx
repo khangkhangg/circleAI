@@ -20,6 +20,7 @@ import { PrivacyPage } from '@/features/circleai/privacy/PrivacyPage'
 import { HomePage } from '@/features/circleai/home/HomePage'
 import { TaskRoute } from '@/features/circleai/work/TaskRoute'
 import { ActivityPage } from '@/features/circleai/activity/ActivityPage'
+import { NewProjectPage } from '@/features/circleai/templates/NewProjectPage'
 import { WorkPage } from '@/features/circleai/work/WorkPage'
 import { NotFoundPage } from '@/features/not-found/NotFoundPage'
 import { TaskTrashPage } from '@/features/tasks/pages/TaskTrashPage'
@@ -147,6 +148,7 @@ export default function App() {
                 <Route path="my-tasks" element={<Navigate to="/tasks?view=mine" replace />} />
                 <Route path="inbox" element={<CircleInboxPage />} />
                 <Route path="inbox/:proposalId" element={<ProposalPage />} />
+                <Route path="projects/new" element={<NewProjectPage />} />
                 <Route path="projects/:projectId/work" element={<WorkPage />} />
                 <Route path="work/:projectId/:taskId" element={<ItemPage />} />
                 <Route path="notes" element={<NotesPage />} />

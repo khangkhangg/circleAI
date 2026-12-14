@@ -12,8 +12,8 @@ export function health(groups: readonly Group[], statuses: Statuses, today: stri
   const current = groups.find((group) => group.milestone && group.done < group.total)
   const open = current ? tasksOf(current) : []
   const late = open.filter((task) => overdueDays(task, statuses, today)).length
-  // a late task counts as overdue only, as under Slipping
-  const blocked = open.filter((task) => statusOf(task, statuses) === 'blocked' && !overdueDays(task, statuses, today)).length
+  // every blocked task, late or not, as Work and Slipping count them
+  const blocked = open.filter((task) => statusOf(task, statuses) === 'blocked').length
   if (!late && !blocked && !dateChange) return { current, atRisk: false }
   const counts = [late ? `${plural(late)} overdue` : '', blocked ? (late ? `${blocked} blocked` : `${plural(blocked)} blocked`) : ''].filter(Boolean).join(' and ')
   const reason = [counts ? `${counts} in ${current!.milestone!.name}` : '', dateChange ? 'a date change is proposed' : ''].filter(Boolean).join(', and ')
@@ -24,7 +24,7 @@ export function health(groups: readonly Group[], statuses: Statuses, today: stri
 export function slipping(tasks: readonly TaskRecord[], statuses: Statuses, today: string) {
   const late = tasks.filter((task) => overdueDays(task, statuses, today))
   const blocked = tasks.filter((task) => statusOf(task, statuses) === 'blocked' && !late.includes(task))
-  return { rows: [...late, ...blocked].sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9')), late: late.length, blocked: blocked.length }
+  return { rows: [...late, ...blocked].sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9')), late: late.length, blocked: tasks.filter((task) => statusOf(task, statuses) === 'blocked').length }
 }
 
 /** The launch is the last milestone date. */
