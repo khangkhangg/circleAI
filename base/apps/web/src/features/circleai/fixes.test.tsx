@@ -337,3 +337,12 @@ test('"Write a doc" in a project with no doc space says how to link one and make
   expect(await screen.findByText(/This project has no doc space/)).toBeTruthy()
   expect(calls.some((call) => call.startsWith('POST') && call.includes('pages'))).toBe(false)
 })
+
+test('the comment box on the task page fills its row and does not shrink', async () => {
+  openItem([item()], [[/features$/, { features: [] }]])
+  const box = await screen.findByPlaceholderText('Write a comment')
+  expect(box.tagName).toBe('TEXTAREA')
+  for (const name of ['w-full', 'min-w-0', 'flex-1', 'min-h-20']) expect(box.classList.contains(name)).toBe(true)
+  expect(box.classList.contains('min-h-24')).toBe(false)
+  expect(box.parentElement?.classList.contains('w-full')).toBe(true)
+})

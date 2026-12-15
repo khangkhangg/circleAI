@@ -198,6 +198,8 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
       <Row label="Rank">{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</Row>
       <Row label="Lead">{admin ? <Choose label={t('Lead')} value={row.lead?.id ?? ''} onChange={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })} options={[['', 'No lead'], ...data.members.map((member): [string, string] => [member.id, member.name ?? ''])]} /> : row.lead?.name ?? t('No lead')}</Row>
       <Row label="Dates">{row.due ? t('Due {n1}', { n1: day(row.due, true) }) : t('No due date')}</Row>
+      {row.meeting ? <Row label="Last meeting">{row.meeting.title}, {day(row.meeting.at)}</Row> : null}
+      {row.proposal?.quote ? <Row label="Proposed date">&ldquo;{row.proposal.quote}&rdquo;</Row> : null}
       {typed('why', 'Why it matters')}
       {row.money && !hidden ? (
         <>

@@ -8,7 +8,7 @@ import { locale, t } from '@/features/circleai/i18n'
 
 const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
 // the track starts after the name column and its gap
-const TRACK = 'absolute inset-y-0 right-0 left-75 xl:left-90'
+const TRACK = 'absolute inset-y-0 right-32 left-75 xl:left-90'
 
 const dayMonth = (value: string) => day(value).replace(/^\D+ /, '')
 // a Today pill is 48 px wide, so Vietnamese shows day/month in numbers
@@ -41,6 +41,7 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
   const strip = useRef<HTMLDivElement>(null)
   const [track, setTrack] = useState(1000)
   useLayoutEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return
     const watch = new ResizeObserver(() => setTrack(strip.current!.clientWidth || 1000))
     watch.observe(strip.current!)
     return () => watch.disconnect()
@@ -50,9 +51,9 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
     const current = row.milestones.find((milestone) => milestone.total === 0 || milestone.done < milestone.total)
     const proposed = row.milestones.find((milestone) => milestone.proposed)?.proposed
     return (
-      <div key={row.id} className="relative" aria-describedby={card?.row.id === row.id ? 'project-card' : undefined} onMouseEnter={(event) => show(row, event.currentTarget, 300)} onMouseLeave={hide}
+      <div key={row.id} className="relative flex" aria-describedby={card?.row.id === row.id ? 'project-card' : undefined} onMouseEnter={(event) => show(row, event.currentTarget, 300)} onMouseLeave={hide}
       onFocus={(event) => show(row, event.currentTarget, 0)} onBlur={hide}>
-      <ProjectTimelineRow rank={row.rank} name={row.name} badge={BADGE[row.state]} onOpen={() => onOpen(row.id)}
+      <ProjectTimelineRow className="min-w-0 flex-1" rank={row.rank} name={row.name} badge={BADGE[row.state]} onOpen={() => onOpen(row.id)}
         detail={[row.reason, row.flags?.map((flag) => flag.title).filter(Boolean).join(', '), current?.due ? t('Next {name}, {n1}', { name: current.name, n1: day(current.due) }) : null].filter(Boolean).join(' · ')}
         lead={row.lead?.name ?? undefined} late={row.state !== 'done' && row.days !== null && row.days < 0}
         objective={row.serves[0]?.name ?? (row.hidden_objective ? t('Not shown to you') : t('No objective'))}
@@ -63,7 +64,7 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
           track={track} from={where(row.start ?? start)} to={where(row.due ?? row.start ?? start)}
         done={row.total ? row.done / row.total : 0} diamonds={row.milestones.flatMap((milestone) => (milestone.due && on(milestone.due) ? [{ at: where(milestone.due), state: milestone.state }] : []))}
         proposed={proposed && on(proposed) ? where(proposed) : undefined} today={today} grid={grid} />
-      {flagText(row) ? <span className="pointer-events-none absolute top-2 right-2 inline-flex h-5 items-center rounded-md bg-danger-tint px-2 text-xs font-medium text-destructive">{flagText(row)}</span> : null}
+      <span className="flex w-32 shrink-0 items-center px-2">{flagText(row) ? <span title={flagText(row)} className="truncate rounded-md bg-danger-tint px-2 text-xs font-medium leading-5 text-destructive">{flagText(row)}</span> : null}</span>
     </div>
     )
   }

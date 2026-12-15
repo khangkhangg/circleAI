@@ -812,6 +812,30 @@ New findings:
 15. Low. In the panel the properties block now sits above the title. Fix: title first, then a properties row, then comments. Test: the heading is the first item under the panel top bar.
 16. Low. On a single task, the list behind the open panel hides Owner (and the Done chip). Linear keeps owner. Fix: hide Progress first, or collapse to icons. Test: Owner is visible at 1413 with the panel open.
 
+### Recheck at 9042d31 (16 Dec 2026, Neo, 1528 px, my "UX test" projects only)
+
+Settings reads "CircleAI v0.6.0 · 9042d31".
+
+Verified:
+
+- 15 (properties after the title): the title comes first, then Status, Owner, Due, Start, Feature, Milestone, Added by.
+- 10 (relative time): activity reads "created task · 2 hours ago". Old rows still say "In Progress" (they were written before the fix, so a new status change is needed to see "In progress").
+- 16 (Owner in a narrow list): with the panel open, the list shows an avatar-only "MO" in the Owner column once an owner is set, and the "Owner" label is hidden. Fine.
+- 5 (keys, real key events sent through CDP with `code: "Slash"`): `?` opens "Keyboard shortcuts" with a search box and sections (General, Navigation, with `G` then `A` or `T`), and `/` opens the palette. Neo's own `press("/")` does not send the physical code, so it shows nothing: that is a tool limit, not an app bug.
+- Objective chips on Projects: now "All objectives" dropdown, 3 chips and "+13 more" (before: 16 chips over 4 lines). Good.
+- Row click panel: has "Open project", "Open roadmap", "Serves" with the current objective and "0 of 3 key results on track", "Change objectives" with the toggle list under it, and "Late and blocked" (3 tasks with "Overdue by 16 d").
+
+Still failing:
+
+- 14 (comment box): the textarea is still 25 px wide and 287 px tall, so "Write a comment" prints one letter per line. Cause from the DOM: the textarea has class `flex ... px-3 py-2` with no `flex-1` or `w-full`, inside a `flex w-full items-start gap-2` row, so it shrinks to its padding. Fix: add `flex-1 min-w-0` (or `w-full`) to the textarea, keep `min-h-20`. Test: width at least 300 px at 1413 and 390. Panel and full page both.
+- Projects hover card: not seen. Pointer events reached the page (pointerenter on the chart section) and I held the pointer on the Meridian bar for 700 ms, but no card appeared. Keyboard focus on a row shows a focus ring and no card, and the bars are SVG rects with no `tabindex`, so there is nothing to focus. Escape could not be tested. Needs a check by hand, because Neo's agent overlay sits over the page.
+- Panel "Last meeting": not shown for Meridian (it has meeting notes). Check by hand or tell me where it should appear.
+
+New findings:
+
+17. Medium. Projects, Month: on Meridian the count label "42 of 87" is cut by the new "3 late" chip ("42 of 8" then the chip, then a clipped arrow chip). Fix: move the chip before the count, or drop the chip into the second line. Test: no label overlaps at 1413 and 1765.
+18. Low. A new objective chip bar helps, but "+13 more" opens a popover that I did not walk. Check that keyboard users can open it.
+
 ### Motion and interaction guidelines (proposal)
 
 - Durations: 120 ms for hover, press, focus, tooltip and menu close. 200 ms for popovers, menus, dialogs and side panels opening. 320 ms for the largest moves (full-height panel, view change). Nothing above 400 ms except a loading bar.

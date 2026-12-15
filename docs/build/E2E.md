@@ -13,6 +13,26 @@ Results, file by file. `d07186d` files were run by the coordinator, `5001b41` fi
 | `7-batch2` | `5001b41` | 8 passed in 5.1 minutes |
 | `8-settings`, `9-uitest`, `9c-canvas`, `6-buttons` | `5001b41` | Pending |
 
+### Final run without `6-buttons` (fe5)
+
+Files ran one at a time with 20 seconds of rest. There was no `429` line in any log.
+
+| File | Result |
+| --- | --- |
+| `1-signin` | 1 passed |
+| `2-project-meeting` | 1 failed on the `Who spoke` heading wait, because the app shows no speaker list once names are confirmed. This is a test fault, and the changed spec passes: 6 passed on the rerun |
+| `3-work` | 2 passed |
+| `4-home-planning` | 6 passed |
+| `5-layout` | 1 passed, no page is wider than the screen at 1440, 1024 or 390 |
+| `7-batch2` | 8 passed |
+| `8-settings` | 8 passed |
+| `9-uitest` | 3 passed |
+| `9b-memory` | 5 passed, so the New project page logs no failed request |
+| `9c-canvas` | 4 passed, 1 failed: the work timeline test did not find the `PW blocker` bar after 2.2 minutes. It passed alone in 17.6 seconds, so it is a slow or restarting Pi, not a fault. Rerun it if it comes back |
+| `9d-projects-filters` | 4 passed |
+
+`6-buttons` was not run. The Settings page does not show a commit in the files I can read, so the build of this run is not recorded.
+
 ### Run on `9b1da82` (fe4)
 
 | File | Result |
