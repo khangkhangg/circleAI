@@ -31,7 +31,7 @@ export function scale(today: string, px: number, past: number, view: number, shi
 export function side(from: number, to: number, need: number, left: number, right: number, before = false) {
   const after = right - to - 10
   const ahead = from - left - 8
-  const end = (before && ahead >= Math.min(need, 160)) || (need > after && ahead > after)
+  const end = (before && ahead >= need) || (need > after && ahead > after)
   return end ? { from: left + 8, to: from - 8, end } : { from: to + 10, to: right, end }
 }
 

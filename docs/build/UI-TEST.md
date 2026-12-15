@@ -89,6 +89,11 @@ Severity: high means a flow cannot be finished or fails silently. Medium means i
 | 79 | Projects timeline | 1765 | Pick Year | The "Dec" month label hides behind the Today pill | Both readable | low | | | | | open (new) |
 | 80 | Work, Timeline | 1765 | Display, turn on Show links | "Blocked" sits right of the blocked bar, beside the red line | The label left of the bar so the line leaves clear, as on the board | low | | | | | open (new) |
 | 81 | Roadmap, Work, Projects timelines | 1440 to 1024 | Resize the window | Not tested: Neo cannot size a window and zoom keys do nothing. Pictures are at 1765 | Lines and labels redraw in the right places | medium | | | | | not tested |
+| 82 | Work, Timeline, Quarter | 1765 | Pick Quarter | A grid line runs through the header label "Q3 2026" | A clean label | low | | | | | open (new) |
+| 83 | Portfolio, Timeline | 1765 | Pick Month | The count labels ("0 of 17", "42 of 87") are jammed against the bar end at the right edge, "0 of 0" is crossed by the Today line, and Meridian's bar has no left arrow | The label to the right of the bar with a gap, and an arrow | medium | | | | | open (new) |
+| 84 | Roadmap, Work timeline | 1765 | Months or Quarter, or Show links on | The task "Fix the timezone bug in slot picker" shows "MO, 11 d late" and loses its name (Quarter also drops the name of "Connect clinic calendar API") | The name and initials beside the chip, as on the board | medium | | | | | open (new) |
+| 85 | Roadmap, Work timeline | 1765 | Pick Weeks | The off-chart arrows are about 6 px and sit on top of the bar's start or end | A full arrow in its own space | low | | | | | open (new) |
+| 86 | Roadmap | 1765 | Months or Quarter | The last header label is still cut ("Ma", "Q2 2") (row 75 not fixed) | Whole labels | low | | | | | open (row 75 still there) |
 
 ## Passed at 101ddf4
 

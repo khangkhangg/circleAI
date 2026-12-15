@@ -16,3 +16,8 @@ test('a count by a bar that runs to the edge stays on the bar line, in a ground 
 test('a count by a short bar sits right of it', () => {
   expect(row(40).querySelector('text')!.getAttribute('text-anchor')).toBe('start')
 })
+
+test('a bar that starts before the window has an arrow', () => {
+  const box = render(<ProjectTimelineRow rank={1} name="P" badge="on-track" detail="" from={0} to={50} done={0} diamonds={[]} today={50} offLeft />).container
+  expect(box.textContent).toContain('←')
+})

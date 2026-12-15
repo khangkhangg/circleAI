@@ -63,7 +63,8 @@ test('general settings save unchanged values', async ({ page }) => {
 test('audio deletion asks first, and Cancel saves nothing', async ({ page }) => {
   const writes = await guard(page)
   await go(page, '/settings/privacy')
-  await page.getByRole('radio', { name: '90 days' }).click()
+  await page.getByRole('combobox', { name: 'Delete audio after' }).click()
+  await page.getByRole('option', { name: '90 days' }).click()
   await page.locator('form').filter({ hasText: 'Audio deletion' }).getByRole('button', { name: 'Save' }).click()
   const box = confirmBox(page, 'Delete audio after 90 days?')
   await box.getByRole('button', { name: 'Cancel' }).click()

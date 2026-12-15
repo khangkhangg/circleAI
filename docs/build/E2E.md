@@ -1,30 +1,53 @@
 # End-to-end tests with Playwright
 
-On commit `a60c304`, all 34 journeys pass, including rows 46, 47, 48, 50 and 51 of `UI-TEST.md`. The problems left are a PRD edit that can be lost, a `404` and the request rate limit.
+On commit `d29784e`, 46 tests ran on 15 Dec 2026. After the test fixes below, every test passed when run on its own, except the 2 app faults 1 and 2 below. The `6-buttons` test was not rerun after its fix, which takes 30 minutes.
 
-The run was on 14 Dec 2026 against the live app at `http://localhost:5275`, which is the Raspberry Pi. No speech or language model is set, so meetings get a sample transcript and sample proposals. These runs show nothing about transcription or proposal quality.
+The run was against the live app at `http://localhost:5275`, which is the Raspberry Pi. No speech or language model is set, so meetings get a sample transcript and sample proposals. These runs show nothing about transcription or proposal quality.
 
-## Problems
+The first pass ran in 6 groups and had 15 failures. 5 were the 9c-canvas tests, which no earlier run had covered, 6 were the rate limit, and the rest are the faults below.
 
-### 1. A second PRD edit can be lost
+## App faults
 
-If you edit a PRD again before the first save finishes, the app answers `409 (Conflict)`. After a reload, the second edit is gone. The code shows an error message for this, but the test did not check that it appears.
+### 1. The New project page asks for features of project "new"
 
-The row 47 journey passes when it waits for each save. On the Pi a save can take several seconds, so a fast typist can meet this.
+`GET /ai/workspaces/ID/projects/new/features` answers `404` each time the page opens. `9b-memory` "the New project page logs no failed request" fails on it. The other tests hide this line on purpose, so only that one test shows it.
 
-### 2. `/tasks?view=mine` logs a `404`
+### 2. The project Home page is wider than the screen at 390
 
-The request for `view-preferences/preset%3Amine` still answers `404`.
+At 390 wide, the Milestones list on `/projects/<id>/home` is 409 pixels wide inside a 342 pixel box, so the `Not started` chips are cut off. `5-layout` fails on it every time. At 1440 and 1024 the page fits.
 
-### 3. The rate limit can still be reached
+### 3. `/tasks?view=mine` logs a `404`
 
-The tests now wait at least 10 seconds between page loads. The journeys had no `429`, but the button test still got `429 Too Many Requests` around Insights, after it reloaded pages following clicks. The Neo tester uses the same account, so they may have seen errors during that 23 minute test.
+The request for `view-preferences/preset%3Amine` still answers `404`. The `6-buttons` run found it again.
+
+### 4. The rate limit is reached by the tests
+
+A `429 Too Many Requests` cascade, on `/api/v1/auth/me`, then on every call, hit 6 tests in the first pass, and all 6 passed when rerun alone after a 70 second pause. This is the app working as set, not a test fault, but the tests keep going into it. A full run needs about 70 seconds of rest between files, which `run.sh` does not do. The 30 minute button test hit it too, in Insights and Portfolio.
+
+### 5. A second PRD edit can be lost
+
+If you edit a PRD again before the first save finishes, the app answers `409 (Conflict)`. After a reload, the second edit is gone. `9b-memory` "a second PRD edit made while the first is saving is kept" passed this time, 38.9 seconds. The earlier note still stands for a fast typist, because on the Pi a save can take several seconds.
+
+## Test faults found and fixed
+
+| Test | What was wrong | Fix |
+| --- | --- | --- |
+| `9c-canvas`, all 5 | `POST /tasks` answered `400` because the body had no `status_id`, which the server requires | The setup reads the project statuses and sends the first. The failure message now holds the response text |
+| `9c-canvas` roadmap | The milestone text `1 to do` became `0 of 4` | Expect `0 of 4` |
+| `9c-canvas` roadmap and Work timeline | Link lines now run from the bottom of one bar to the top of the next, and the arrow end sits 2.5 pixels short | Check those points, with 3 pixels of room |
+| `9c-canvas` roadmap and Work timeline | Features start closed, and a resize closes them again, so the bars are not in the page | Open `PW feature` first |
+| `9c-canvas` Work timeline at 1024 | Rows are `h-11` at 1024, so the `h-8` selector found nothing | The selector takes both |
+| `9c-canvas` guest | `PW guest task comment` shows twice on the task page | Check the first one |
+| `8-settings` audio deletion | The `90 days` radio buttons became a drop-down | Open `Delete audio after` and pick the option |
+| `6-buttons` | 5 Inbox quotes on an open row, and `Rank` as the current sort, count as dead buttons, as the last run already said | They are not clicked |
+
+## Link lines after a resize
+
+Resizing the Meridian roadmap from 1440 to 1024 keeps the link lines on their bars. The pictures are `roadmap-resize-before-1440.png` and `roadmap-resize-after-1024.png` in `docs/build/shots-pi/canvas/live3/`.
 
 ## Fixed since the last run
 
-- The note page fits at 1024, and all 25 pages have no sideways scroll at 1440, 1024 or 390.
-- Switched-off Decisions and Context pages log no `403`.
-- A rate limit now answers `429` on `/ai/` addresses, not `502`.
+- Home, Work and the roadmap match the canvas more closely, and `9c-canvas` now covers them.
 
 ## Rows from UI-TEST.md
 
@@ -62,7 +85,7 @@ Row 50 only reads the Meridian project. No `Verify test` data was changed by any
 
 ## Button test
 
-The test clicked 193 buttons and found no real dead button. Its 3 reports are false alarms, because 2 Inbox quotes belong to an already selected row and `Rank` is the current sort order.
+The test clicked 298 buttons and found no real dead button. Its 6 reports are false alarms, because 5 Inbox quotes belong to an already selected row and `Rank` is the current sort order. The test now skips those.
 
 ## Not covered
 

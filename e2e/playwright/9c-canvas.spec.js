@@ -7,7 +7,7 @@ const URL = 'http://localhost:5275'
 /** Calls the app as the signed-in user, to make this file's own data. */
 async function call(page, method, url, data) {
   const reply = await page.request.fetch(url, { method, data, headers: { Origin: URL }, timeout: 120_000 })
-  expect(reply.status(), `${method} ${url}`).toBeLessThan(400)
+  expect(reply.status(), `${method} ${url} ${await reply.text()}`).toBeLessThan(400)
   return reply.status() === 204 ? null : reply.json().catch(() => null)
 }
 
@@ -23,7 +23,10 @@ async function canvas(page) {
   const base = `${root}/projects/${project}`
   const first = (await call(page, 'POST', `${base}/milestones`, { name: 'PW M1', target_at: day(30) })).id
   const last = (await call(page, 'POST', `${base}/milestones`, { name: 'PW M2 Launch', target_at: day(200) })).id
-  const task = async (title, extra) => (await call(page, 'POST', `${root}/tasks`, { project_id: project, title, ...extra })).id
+  // the task body needs a status, which no other call here supplies
+  const statuses = await call(page, 'GET', `${base}/statuses`)
+  const status_id = (statuses.items ?? statuses)[0].id
+  const task = async (title, extra) => (await call(page, 'POST', `${root}/tasks`, { project_id: project, status_id, title, ...extra })).id
   const feature = await task('PW feature', { milestone_id: first })
   await call(page, 'PUT', `/ai/workspaces/${workspace}/tasks/${feature}/feature`, {})
   const child = (title, start, due) => task(title, { milestone_id: first, parent_task_id: feature, due_start_at: day(start), due_at: day(due) })
@@ -39,12 +42,15 @@ async function canvas(page) {
 }
 
 const chart = (page) => page.locator('div.overflow-x-auto').filter({ hasText: 'PW blocker' }).first()
-const bar = (page, title) => chart(page).locator('div.h-8.border-b').filter({ has: page.getByRole('button', { name: title, exact: true }) }).locator('rect[height="24"]')
+const bar = (page, title) => chart(page).locator('div.border-b:is(.h-8, .h-11)').filter({ has: page.getByRole('button', { name: title, exact: true }) }).locator('rect[height="24"]')
 const box = (locator) => locator.boundingBox()
 const near = (actual, wanted, what, by = 1.5) => expect.soft(Math.abs(actual - wanted), `${what}: ${actual} against ${wanted}`).toBeLessThanOrEqual(by)
 
 /** The widths follow the dates, and both link lines meet their bars. */
 async function drawn(page, made, px, when) {
+  // features start closed on the timelines, and a resize closes them again
+  const open = page.getByRole('button', { name: 'Open PW feature' })
+  if (await open.count()) await open.click()
   await expect(bar(page, 'PW blocker')).toBeVisible()
   const [blocker, blocked, next] = await Promise.all(['PW blocker', 'PW blocked', 'PW next'].map((t) => box(bar(page, t))))
   near(blocker.width, 16 * px, `${when}, width of the 16 day bar`)
@@ -53,13 +59,13 @@ async function drawn(page, made, px, when) {
   await expect(chart(page).locator('g[data-link]')).toHaveCount(2)
   const line = (from, to) => box(chart(page).locator(`g[data-link="${from} ${to}"] path`).first())
   const late = await line(made.blocker, made.blocked)
-  near(late.x, blocked.x + blocked.width, `${when}, late line ends at the blocked bar`)
+  near(late.x, blocked.x + blocked.width, `${when}, late line ends at the blocked bar`, 3)
   near(late.x + late.width, blocker.x + blocker.width + 8, `${when}, late line starts at the blocker bar`, 9)
   near(Math.min(late.y, late.y + late.height), Math.min(blocker.y, blocked.y) + 12, `${when}, late line top row`, 3)
   near(late.y + late.height, Math.max(blocker.y, blocked.y) + 12, `${when}, late line bottom row`, 3)
   const onTime = await line(made.blocked, made.next)
-  near(onTime.y, Math.min(blocked.y, next.y) + 12, `${when}, second line top row`, 7)
-  near(onTime.y + onTime.height, Math.max(blocked.y, next.y) + 12, `${when}, second line bottom row`, 7)
+  near(onTime.y, blocked.y + 24, `${when}, second line starts at the bottom of the blocked bar`, 3)
+  near(onTime.y + onTime.height, next.y, `${when}, second line ends at the top of the next bar`, 3)
   await expect(chart(page).locator(`g[data-link="${made.blocker} ${made.blocked}"]`)).toHaveClass(/stroke-destructive/)
   await expect(chart(page).locator(`g[data-link="${made.blocked} ${made.next}"]`)).not.toHaveClass(/stroke-destructive/)
 }
@@ -72,7 +78,7 @@ test('roadmap: headline, bars, link lines, scrolling, zoom and resize to 1024', 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('PW blocked waits on a task due 12 days after it.')
   await expect(page.getByRole('list', { name: 'Legend' })).toContainText('Blocker is due after the task it blocks')
   await expect(page.getByRole('region', { name: 'Blocking' })).toContainText('12 days')
-  await expect(chart(page)).toContainText('1 to do')
+  await expect(chart(page)).toContainText('0 of 4')
   await drawn(page, made, 6.75, 'Months at 1440')
 
   const scroller = chart(page)
@@ -276,7 +282,7 @@ test('guest: comment, accept and decline, then the lead reads them', async ({ pa
     expect.soft(errors, 'guest page console errors').toEqual([])
 
     await go(page, `/work/${made.project}/${made.blocker}`)
-    await expect(page.getByText('PW guest task comment')).toBeVisible()
+    await expect(page.getByText('PW guest task comment').first()).toBeVisible()
     await expect(page.getByText(`${guestName} (guest)`).first()).toBeVisible()
     const { waiting: inbox } = await call(page, 'GET', `/ai/workspaces/${made.workspace}/inbox`)
     for (const [title, words] of [[titles[0], 'Accepted'], [titles[1], 'Declined']]) {

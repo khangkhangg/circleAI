@@ -1,107 +1,62 @@
 # Canvas against the live app
 
-Timeline sections below were redone on 15 Dec 2026 against `http://localhost:5275` (Pi, commit 64eef89), signed in as Maya Okafor in my own Neo tab. The "Other screens" section further down is older (commit 94c9e9e) and was not touched.
-
-Live pictures are in `shots-pi/canvas/live2/`. Board pictures are `shots-pi/canvas/after/board-<board>.jpg` (the board files have not changed).
+Timeline sections below were redone on 15 Dec 2026. Board pictures (`shots-pi/canvas/after/board-*.jpg`) were compared one by one with the Playwright pictures in `shots-pi/canvas/live3/` (1440 wide, some 1024). Then every control was pressed in my own Neo tab on `http://localhost:5275` (Pi), signed in as Maya Okafor. The "Other screens" section further down is older (commit 94c9e9e) and was not touched.
 
 ## Limits of this pass
 
-- Width: Neo has no way to size a window (the windows tool only lists, creates and closes), browser zoom keys do nothing, and the debugging-protocol override was ruled out. So every live picture is at the window width, 1765 px (two use a 1200 px scaled copy). The boards are 1440 px. The 1440 to 1024 resize was NOT done. The 1024 board (Roadmap-default-1024) is not judged.
-- Project: boards use "Meridian patient portal". The Pi has a project with that name, so it was used, but its data is different (see "From the Pi's data").
-- Not done: Roadmap-open-feature and the "done tasks" fold inside a feature (no Pi feature has done tasks). Tasks-timeline-months was skipped as asked.
+- Neo cannot size its window, so my live checks are at 1765 px. The 1024 pictures were only skimmed, not judged.
+- Open-feature: no Pi feature has done tasks and no "Slot picker" exists, so Roadmap-open-feature is not judged.
+- `live3/roadmap-blocked-selected-1440.png` is a copy of the "only linked" picture and shows no selection. The picture is wrong, the app is not: selecting a task in Neo works (see below).
+- "Show links" was turned back off after the test.
 
-## From the Pi's data and not from the code
+## From the Pi's data and not from the code (not counted)
 
-- Today is 15 Dec on the Pi and 3 Dec on the boards, so 11 tasks are overdue (red bars, hatching, "Overdue n days") where the boards show 1.
-- Meridian has 87 tasks (board 76), every task is owned by Maya (so every chip reads MO, and the Blocking table owner column reads Maya Okafor), and its tasks sit directly under M3, M4, M5 and a "No milestone" group. The four "Verify test feature" rows are empty test features.
-- No task has a proposed date, so there is no hollow "Proposed" diamond, no "Proposed 22 Dec" label and no "Proposed date" legend item.
-- No feature has links, so there are no "Blocks 2" or "Waits on 1" chips.
-- M1 and M2 show a diamond but no black bar. Not confirmed whether their tasks lack start dates (likely data); a builder should check one task's dates.
-- The Portfolio has 14 projects, most are test projects with five milestone diamonds and no progress. Insights tab reads 1, the board 3. The board is signed in as Hana, the Pi as Maya.
-
-## Fixed since the last pass (confirmed)
-
-1. Roadmap and Work timeline now fit the width. No sideways scroll (the chart and its container are both 1457 px wide).
-2. Opening M1 shows a "11 done tasks" fold row.
-3. Roadmap link lines go round the labels and enter the blocked task's chip from the right, as on the board.
-4. Work toolbar has Select, Display (with Show links), Filter, All work.
-5. Portfolio at Month starts near today, not at the right edge.
+- Today is 15 Dec on the Pi, 3 Dec on the boards, so 11 tasks are overdue (red bars, hatching, "Overdue n days") and the "11 d late" pill shows where the board shows a name.
+- Meridian has 87 tasks (board 76), all owned by Maya, so every chip reads MO. Tasks sit directly under milestones and a "No milestone" group, and four empty "Verify test feature" rows show.
+- M1 and M2 show a diamond and no bar. No task has a proposed date or a link chip ("Blocks 2", "Waits on 1"). No blocked task has a waiting reason.
+- The Portfolio has 33 projects, most of them test projects with five diamonds and no progress. The board has 4 projects and is signed in as Hana.
 
 ## Verdicts
 
-| Board | Verdict |
+| Screen | Verdict |
 | --- | --- |
-| Roadmap-default-1440 | Partly |
-| Roadmap-default-1024 | Not judged, no resize |
-| Roadmap-quarter-1440 | Partly |
-| Roadmap-open-feature-1440 | Partly (Weeks zoom only) |
-| Roadmap-blocked-only-1440 | Matches, apart from data |
-| Roadmap-chain-selected-1440 | Partly |
-| Roadmap-no-links-1440 | Partly |
-| Work-timeline-1440 | Matches, apart from data |
-| Work-timeline-links-1440 | Partly |
-| Portfolio-timeline-1440 | Partly |
+| Roadmap, Months (board default) | Partly |
+| Roadmap, Weeks | Partly |
+| Roadmap, Quarter | Partly |
+| Roadmap, Only linked and blocked | Partly, close |
+| Roadmap, task selected (chain) | Matches (behaviour checked in Neo) |
+| Roadmap, open feature | Not judged |
+| Work timeline, links off | Matches, apart from data |
+| Work timeline, Show links on | Partly |
+| Portfolio timeline, Month | No match |
+| Portfolio timeline, Quarter | Matches, apart from data |
+| Portfolio timeline, Year | Matches, apart from data |
 
-## Differences a builder can act on
+## Differences caused by code, shortest first
 
-### Roadmap-default-1440 and Roadmap-quarter-1440 (live: `roadmap-months-top-1765`, `roadmap-months-bottom-1765`, `roadmap-quarter-1765`)
+1. Work Quarter header: a grid line runs through the "Q3 2026" label.
+2. Roadmap Months and Quarter header: the last label is cut at the right edge ("Ma", "A", "Q2 2"). The boards end on a whole label.
+3. Portfolio Month: a bar that starts before the chart (Meridian) is flush at the rank column with no left arrow.
+4. Roadmap Weeks and Work Week: the off-chart arrows are tiny (about 6 px) and sit on top of the bar's start ("←" on the M3 bar) or end ("→" on M5). The board draws a full arrow in its own space.
+5. Roadmap and Work with a link line (Months, Quarter, Only linked, task selected, Show links): the blocked-by task "Fix the timezone bug in slot picker" loses its name. The left label reads "MO, 11 d late" and the board shows the name and initials. Quarter also shows only "MO" beside "Connect clinic calendar API".
+6. Portfolio Month: the count labels ("0 of 17", "42 of 87") are jammed against the bar's end cap at the right edge and read "0 of.17". The board puts the label to the right of the bar with a gap. "0 of 0" is crossed by the Today line.
 
-1. Month header at the right edge is cut: "April" shows as "A" or "Ap" at the chart edge. The board ends on a day label, so no label is cut.
-2. Quarter zoom: the label "Fix the timezone bug in slot picker" starts flush at the left edge of the chart, and "Connect clinic calendar API" touches the right edge of its bar with no gap. The board leaves a gap of about 8 px.
-3. Weeks zoom (and Weeks in Work): a bar that starts left of the chart is cut with no arrow. Only diamond rows get the left arrow. The board draws an arrow on the row. Same for M2 at Weeks.
-4. Weeks zoom header: "Launch 12 Feb, off chart" is cut at the right edge ("off chart" runs out). The board shows it whole.
-5. The shell shows a bell icon next to the workspace name, an "Ask" tab and extra sidebar links (Objectives, Insights, Chat, Docs, Views). The boards have none of these. Known, not a timeline fault.
-6. Blocking table: at this width the columns spread out evenly (Waits on at 707 px, Owner at 1118). Board columns are 612 and 952 at 1440. Check this at 1440 before changing.
+## Fixed since the last pass (confirmed in Neo)
 
-Data only: M1 and M2 no bar, tasks directly under milestones, red overdue bars, no Proposed diamond, no chips on features, "No milestone" group.
+- Work, Show links: "Blocked" is now left of the blocked bar, clear of the red line (was 80).
+- Work Week: every row that runs off the left has an arrow, not only diamonds (partly 76). Roadmap Weeks still has them only on M1 and M3, which is correct for its data.
+- Portfolio Year: the month hidden behind the Today pill matches the board ("Nov, Today pill, Jan") (was 79).
+- Portfolio Month header now shows Dec and Jan, not crowded (the header part of 78).
+- Roadmap: selecting a task heavies the outline of the whole chain, highlights its row and its Blocking row, closes M4. Escape clears it. M1 and M2 open a "11 done tasks" and "16 done tasks" row.
+- Roadmap and Work fit the width with no sideways scroll.
+- Portfolio "By objective" now groups rows (was 62).
 
-### Roadmap-open-feature-1440
+## Clicked in Neo, all at 1765 px
 
-7. Only the Weeks zoom could be compared. See 3 and 4. The feature "Slot picker" with done tasks and "Overdue 2 days" pill could not be built from the Pi data.
-
-### Roadmap-blocked-only-1440 (`roadmap-only-linked-1765`)
-
-Layout, subtitle ("6 tasks of 87 have a link or are blocked"), red link into the chip, grey links with arrowheads, legend and Blocking table all match. No code difference found. Data: no feature rows, pink fills because the tasks are overdue.
-
-### Roadmap-chain-selected-1440 (`roadmap-chain-selected-1765`)
-
-8. Selecting a task highlights its row in the left list (blue edge) and its row in the Blocking table, and closes M4, as on the board. The selected bar's outline is not heavier than other bars in the picture; the board draws about 2 px black. Check with a zoom.
-9. Escape clears the chain and reopens M4 (works). The board's "n done tasks" fold rows in the chain could not be tested (data).
-
-### Roadmap-no-links-1440 (`roadmap-pw-test-no-links-1765`, Pi project "PW test 12-14 05:29")
-
-10. The legend (Overdue, Blocked, Date), the Blocking line "Nothing is blocking anything here." and the toolbar match. The project opens at Months, the board at Weeks. Bars: milestones show only a diamond (data).
-
-### Work-timeline-1440 (`work-timeline-month-1765`)
-
-Toolbar (All work, List, Board, Timeline, Filter, Display, Select, Week, Month, Quarter, Today, New task), the header M2 marker, feature bars with "dates from tasks", in-bar labels, hatching and the "Blocked" label all match. Differences:
-
-11. Week zoom (`work-timeline-week-1765`): bars start off the left edge with no arrow (same as 3).
-12. Quarter zoom: the "Fix the timezone bug" label sits left of its bar and runs to the chart's left edge. Not on the board.
-
-### Work-timeline-links-1440 (`work-timeline-links-month-1765`, Display, Show links on)
-
-13. "Blocked" sits right of the blocked bar and the red line starts from the same side, beside the label. The board puts "Blocked" left of the bar, so the line leaves clear of the text.
-14. The red link enters the Fix chip from the right with an arrowhead, and grey links drop to Build and Set up staging with arrowheads, as on the board.
-15. Show links is off by default and lives in Display. The board's default picture also has no lines, so this agrees.
-
-### Portfolio-timeline-1440 (`portfolio-quarter-1765`, `portfolio-month-1200`, `portfolio-year-1765`)
-
-At Quarter the toolbar order (All projects, Mine, By objective, period, Month, Quarter, Year, Today, List, Timeline), row heights, "At risk" and "On track" pills, rank column and today pill match.
-
-16. Month zoom: the label ("0 of 17") drops under the bar at the right edge, over the next row, and the bar of Meridian runs off the left edge. The board puts the label to the right of the bar.
-17. Month zoom header: "Nov" and "Dec" labels crowd at the left, side by side.
-18. Year zoom: the month label "Dec" is hidden behind the Today pill (reads "D" then the pill).
-19. A bell icon next to the workspace name (live only, see 5).
-
-## Clicked on these screens
-
-All at 1765 px. Not at 1024 or 390.
-
-- Portfolio: Month, Quarter, Year (work), Today (no visible change), Mine and By objective (rows filter, then group under objective headings; both switched back), View and Period lists open with their options (a value was not chosen), List and Timeline (switch), row click (side panel with "Open project" and "Close panel", closed). Zoom was left on Year, as found.
-- Roadmap: Weeks, Months, Quarter, Today (no visible change, the chart already fits), Only linked and blocked (works, count text changes), M1 arrow (opens "11 done tasks"), task row (selects the chain), Escape (clears it). Feature arrows were not pressed. Zoom left on Months, switch off.
-- Work, Timeline: All work menu (All work, Mine 39, Overdue 9, Blocked 3 shown, none chosen), Filter menu (Status, Owner, Due, Milestone, Feature, Source, Priority shown, none chosen), Display (Show empty groups, Show links; links turned on then off), Select (checkboxes appear, then off), List, Board, Timeline, Week, Month, Quarter, Today. "New task" was not pressed because it creates data. Layout left on List, zoom on Month.
-- Resize 1440 to 1024: not possible, see Limits.
+- Portfolio (`/projects`, Timeline): Month, Quarter, Year, Today (no visible move, the chart already fits), Mine on and off, By objective on and off (groups under objective headings), List, Timeline. The View and Period lists were found but not opened this time.
+- Roadmap: Weeks, Months, Quarter, Today (no visible move), Only linked and blocked on and off, arrows on M1, M2, M3, M4 and M5, task row (selects the chain), Escape. All worked, nothing broke. Zoom was left on Weeks.
+- Work, Timeline: Week, Month, Quarter, Today (no visible move), Filter menu (opens, Escape closes), All work menu (opens, Escape closes), Display (opens, Show links on and off, Escape closes), Select on and off, then Month and Quarter again. All worked. Zoom was left on Quarter. "New task" and "Delete" were not pressed because they change data.
+- Not tested: resize to 1024 or 390, a feature with done tasks, a proposed date.
 
 ## Other screens
 

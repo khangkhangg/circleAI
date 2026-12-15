@@ -142,15 +142,21 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     </>
   )
   /** An arrow on a row that runs off the window. Pressing it brings the row in. */
+  // a label needs 8 px a letter, and the grid lines keep clear of it
+  const shownTop = top.filter((item) => (Math.max(at(item.day), left) < launchText - 75 || at(item.day) > launchText + 130) && Math.max(at(item.day), left) + 16 + item.text.length * 8 < left + view)
+  const crossed = (day: number) => shownTop.some((item) => at(day) > Math.max(at(item.day), left) - 2 && at(day) < Math.max(at(item.day), left) + 12 + item.text.length * 8)
   const Off = ({ from, to }: { from: number; to: number }) => {
-    // the ground keeps the arrow readable over a black bar
+    // a chip, so the arrow stays clear of the bar under it
     const arrow = (x: number, glyph: string, days: number) => (
-      <text x={x} y={mid + 5} paintOrder="stroke" onClick={() => setMoved({ home, days: shift + days })} className="cursor-pointer fill-foreground stroke-surface stroke-2 text-sm">{glyph}</text>
+      <g onClick={() => setMoved({ home, days: shift + days })} className="cursor-pointer">
+        <rect x={x - 11} y={mid - 11} width={22} height={22} rx={5} className="fill-surface stroke-border" />
+        <text x={x} y={mid + 5} textAnchor="middle" className="fill-foreground text-base">{glyph}</text>
+      </g>
     )
     return (
       <>
-        {from < left ? arrow(left + 6, '\u2190', (from - left - view * 0.3) / px) : null}
-        {to > left + view ? arrow(left + view - 18, '\u2192', (from - left - view * 0.3) / px) : null}
+        {from < left ? arrow(left + 16, '\u2190', (from - left - view * 0.3) / px) : null}
+        {to > left + view ? arrow(left + view - 16, '\u2192', (from - left - view * 0.3) / px) : null}
       </>
     )
   }
@@ -249,7 +255,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
       return (
         <>
           <Diamond x={to} mid={mid} />
-          {beside(to - 8, to + 8, (reason ?? task.title).length * 6.5 + 80 + (badge ? 100 : 0), text, 'bg-surface', back, <>{who}{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
+          {beside(to - 8, to + 8, (reason ?? task.title).length * 6.5 + 80 + (badge ? 100 : 0), text, 'bg-surface', back, <>{title}{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
           <Off from={to} to={to} />
         </>
       )
@@ -269,7 +275,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
             <Label from={Math.max(from, left) + 8} to={Math.min(from + wide, left + view) - 8} mid={mid}><Icon className={cn('size-3 shrink-0', status === 'blocked' && 'text-destructive')} />{title}{who}</Label>
             {reason || badge ? beside(from, end, (reason?.length ?? 0) * 6.5 + 110, after, 'bg-surface', back, <>{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>) : null}
           </>
-        ) : beside(from, end, task.title.length * 6 + 30 + (badge ? 100 : 0) + (reason?.length ?? 0) * 6.5, <>{title}{who}{after}</>, 'bg-surface', back, <>{who}{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
+        ) : beside(from, end, task.title.length * 6 + 30 + (badge ? 100 : 0) + (reason?.length ?? 0) * 6.5, <>{title}{who}{after}</>, 'bg-surface', back, <>{title}{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
         <Off from={from} to={end} />
       </>
     )
@@ -338,8 +344,8 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
           <div className="flex h-13 bg-sunken text-xs">
             <div ref={names} className={cn(NAME, 'h-13 max-xl:h-13 items-end bg-sunken px-2 pb-2 text-muted-foreground')}>{roadmap ? 'Milestone, feature, task' : 'Task'}</div>
             <svg width={width} height={52} aria-hidden="true" className="shrink-0">
-              {top.filter((item) => at(item.day) + 8 + item.text.length * 7 < left + view && Math.max(at(item.day), left) < launchText - 75 || at(item.day) > launchText + 130).map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}
-              {firsts.map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={28} className="stroke-border" />)}
+              {shownTop.map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}
+              {firsts.filter((day) => !crossed(day)).map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={28} className="stroke-border" />)}
               {ticks.map((tick) => <text key={tick.day} x={at(tick.day) + 6} y={43} className="fill-muted-foreground">{tick.text}</text>)}
               {done.filter((group) => x(group.milestone!.target_at!) > left + 110).map((group) => <text key={group.milestone!.id} x={x(group.milestone!.target_at!) - 6} y={18} className="fill-foreground font-medium">&#9670; {group.milestone!.name.split(' ')[0]}</text>)}
               {launch ? <text x={launchOff ? left + view - 8 : launchAt!} y={18} textAnchor={launchOff ? 'end' : 'middle'} className="fill-foreground font-semibold">{`Launch ${dayMonth(launch)}${launchOff ? (narrow ? ', later' : ', off chart') : ''}`}</text> : null}

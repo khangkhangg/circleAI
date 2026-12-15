@@ -80,7 +80,7 @@ export function InsightRow({ icon, title, detail, owner, action, onAction, contr
 }
 
 /** C74: read only, and the row is the 1 target. Places are percents of the track. */
-export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, label, grid = [], onOpen, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: number[]; proposed?: number; today: number; label?: string; grid?: number[]; onOpen?: () => void; className?: string }) {
+export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, label, grid = [], offLeft, onOpen, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: number[]; proposed?: number; today: number; label?: string; grid?: number[]; offLeft?: boolean; onOpen?: () => void; className?: string }) {
   const end = Math.max(to, proposed ?? to, ...diamonds)
   return (
     <button type="button" onClick={onOpen} className={cn('flex min-h-8 w-full border-b border-border text-left hover:bg-hover', focusRing, className)}>
@@ -100,8 +100,9 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
           {to > from && done > 0 ? <rect x={`${from}%`} y={13} width={`${(to - from) * done}%`} height={6} rx={3} className="fill-foreground" /> : null}
           {diamonds.map((at) => <svg key={at} x={`${at}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-foreground" /></svg>)}
           {proposed === undefined ? null : <svg x={`${proposed}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-surface stroke-muted-foreground" /></svg>}
-          {/* at the right edge the count sits on the bar, in a ground of its own */}
-          {label ? <text x={`${Math.min(end, 100)}%`} dx={end > 80 ? -8 : 14} y={20} textAnchor={end > 80 ? 'end' : 'start'} paintOrder="stroke" className={cn('fill-foreground text-xs', end > 80 && 'stroke-surface stroke-4')}>{label}</text> : null}
+          {/* the count has a ground, so a bar or the Today line does not cross it */}
+          {offLeft ? <g><rect x={3} y={5} width={22} height={22} rx={5} className="fill-surface stroke-border" /><text x={14} y={21} textAnchor="middle" className="fill-foreground text-base">&larr;</text></g> : null}
+          {label ? <text x={`${Math.min(end, 100)}%`} dx={end > 80 ? -16 : 14} y={20} textAnchor={end > 80 ? 'end' : 'start'} paintOrder="stroke" className="fill-foreground stroke-surface stroke-4 text-xs">{label}</text> : null}
         </svg>
       </span>
     </button>

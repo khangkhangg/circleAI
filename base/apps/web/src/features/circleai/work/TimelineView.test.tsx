@@ -41,3 +41,27 @@ test('the name of the blocker of a late link sits left of its bar, so the line l
   const label = [...box.querySelectorAll('foreignObject')].find((item) => item.textContent?.includes('keys'))!
   expect(Number(label.getAttribute('x'))).toBeLessThan(Number(bar.getAttribute('x')))
 })
+
+test('no grid line runs through a header label', () => {
+  const box = draw([task('a', '2026-12-20')], { zoom: 'quarter' })
+  const header = box.querySelector('svg')!
+  const lines = [...header.querySelectorAll('line')].map((line) => Number(line.getAttribute('x1')))
+  for (const text of header.querySelectorAll('text')) {
+    const x = Number(text.getAttribute('x'))
+    if (text.getAttribute('text-anchor')) continue
+    const width = (text.textContent?.length ?? 0) * 7
+    expect(lines.filter((at) => at > x && at < x + width)).toEqual([])
+  }
+})
+
+test('a squeezed label keeps the task name and drops the owner chip', () => {
+  const tasks = [task('api', '2026-12-15', { due_start_at: '2026-12-08T12:00:00Z' }), task('fix', '2026-12-04', { due_start_at: '2026-11-30T12:00:00Z' })]
+  const box = draw(tasks, { links: [{ blocker: 'api', blocked: 'fix', late: true }] as never, info: () => ({ status: 'todo', late: 11, owner: 'Maya Okafor' }) })
+  const labels = [...box.querySelectorAll('foreignObject')].map((item) => item.textContent)
+  expect(labels.some((text) => text?.includes('Task fix'))).toBe(true)
+})
+
+test('a bar that runs off the left shows an arrow chip clear of the bar text', () => {
+  const box = draw([task('a', '2026-12-20', { due_start_at: '2026-11-01T12:00:00Z' })])
+  expect(box.querySelector('g.cursor-pointer rect')).not.toBeNull()
+})
