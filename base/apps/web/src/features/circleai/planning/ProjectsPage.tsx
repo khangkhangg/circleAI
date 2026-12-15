@@ -94,6 +94,12 @@ export function ProjectsPage() {
               <span key={row.id}><button type="button" className="text-primary underline" onClick={() => setPicked(row.id)}>{row.name}</button> {t('is at risk.')} </span>
             ))}{data.projects.filter((row) => row.state === 'at_risk').length > 2 ? t('And {n1} more at risk.', { n1: data.projects.filter((row) => row.state === 'at_risk').length - 2 }) : ''}</h1>
             <div className="flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : t(', {n1} left', { n1: count(data.days_left, 'day') })}.{data.results ? t(' {on_track} of {n2} on track.', { on_track: data.on_track, n2: count(data.results, 'key result') }) : ''}</p><PeopleFilter people={peopleOn(data.projects)} picked={people} onChange={setPeople} /></div>
+            {objectives.length || people.length ? (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                {t('Showing {n1} of {n2} projects.', { n1: data.projects.filter((row) => matches(row, { objectives, people })).length, n2: data.projects.length })}
+                <Button variant="ghost" onClick={() => { setObjectives([]); setPeople([]) }}>{t('Clear filters')}</Button>
+              </p>
+            ) : null}
           </section>
           <div className="flex flex-wrap items-center gap-2">
             <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All projects {length}', { length: data.projects.length })], ['risk', t('At risk {length}', { length: data.projects.filter((row) => row.state === 'at_risk').length })], ['none', t('No objective {length}', { length: data.projects.filter((row) => !row.serves.length).length })]]} />

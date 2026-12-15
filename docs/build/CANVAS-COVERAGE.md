@@ -1,6 +1,6 @@
 # Canvas coverage (Neo verifier)
 
-One row per board. Live screen means the page in the app on the Pi (`http://localhost:5275`, Maya, Meridian). Owner: builder means a code difference, data means the Pi lacks the data. Details of each difference are in `CANVAS-DIFF.md` ("Recheck at fe75dd2") and `UI-TEST.md` rows 114 to 130.
+One row per board. Live screen means the page in the app on the Pi (`http://localhost:5275`, Maya, Meridian). Owner: builder means a code difference, data means the Pi lacks the data. Details of each difference are in `CANVAS-DIFF.md` ("Recheck at fe75dd2") and `UI-TEST.md` rows 114 to 124 and 150 to 154.
 
 Neo cannot open `file:` URLs, so a board with no picture in `shots-pi/canvas/after/` is judged from its `.dc.html` text only (marked "text"). Ask the Playwright agent for pictures to judge layout.
 
@@ -11,8 +11,10 @@ Neo cannot open `file:` URLs, so a board with no picture in `shots-pi/canvas/aft
 | Tasks-timeline-months-1440 | Work, Timeline, Month | fe75dd2 | match | See the timeline sections of CANVAS-DIFF.md | - |
 | Work-list-1440 | Work, List | fe75dd2 | match | Row 116 | builder |
 | Work-board-1440 | Work, Board | fe75dd2 | partly | Row 121 | builder |
-| Home-value-panel-1440 | Home, "Details" panel | 5001b41 not on Pi, fe75dd2 | partly (text) | The panel lists a "Serves" toggle per objective, board has "Objectives and value" and a key results list. Value, Cost, Return are separate fields without "(planned)" text. No Save and Cancel pair seen. Needs a Playwright picture | builder |
-| Portfolio-timeline-improved-1440, -1024, hover-card, click-panel (1440, 1024), click-modal, objectives-all, objectives-picker | Projects, Timeline | Pi has no 5001b41 | not judged | The Pi still shows the older Projects page: wrapped rows of one chip per objective, one chip under each project, no "+N more", no people avatars | - |
+| Home-value-panel-1440 | Home, "Details" panel | fe75dd2 (row 151) | partly (text) | The panel lists a "Serves" toggle per objective, board has "Objectives and value" and a key results list. Value, Cost, Return are separate fields without "(planned)" text. No Save and Cancel pair seen. Needs a Playwright picture | builder |
+| Portfolio-timeline-improved-1440, -1024 | Projects, Timeline | 5001b41 | no | Chip row invisible (row 152), people filter row 154. People avatar present (one) | builder |
+| Portfolio-timeline-objectives-picker-1440 | Projects, picker | 5001b41 | partly (script only) | Row 153 | builder |
+| Portfolio-timeline-objectives-all-1440, hover-card, click-panel (1440, 1024), click-modal | Projects | 5001b41 | not judged | Need board pictures from the Playwright agent (asked) and a visible chip row | - |
 | Notes-list-default-1440 | Project, Notes | fe75dd2 | match | Row 115 | builder |
 | Notes-activity-default-1440 | Project, Activity | fe75dd2 | match | Row 114 | builder |
 | Note-default-1440 | Note page | fe75dd2 | partly | Row 119 | builder |

@@ -1,0 +1,13 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, render } from '@testing-library/react'
+import { ObjectiveChips } from './ObjectiveChips'
+
+afterEach(cleanup)
+
+test('the chip row keeps its height and shows the picker chip before it is measured', () => {
+  const box = render(<ObjectiveChips objectives={[{ id: 'a', name: 'Grow' }]} picked={[]} onChange={() => {}} />).container
+  const row = box.firstElementChild!
+  expect(row.className).toContain('shrink-0')
+  expect(row.className).toContain('min-h-8')
+  expect(box.textContent).toContain('All objectives')
+})

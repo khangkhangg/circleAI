@@ -1250,4 +1250,5 @@ export const vi: Record<string, string> = {
   'No one matches.': 'Không có ai khớp.',
   '+{n1} more': '+{n1} nữa',
   '{n1} more people': '{n1} người nữa',
+  'Showing {n1} of {n2} projects.': 'Đang hiện {n1} trên {n2} dự án.',
 }

@@ -91,7 +91,7 @@ export function SearchPicker({
                     >
                       {multiple ? <CheckMark checked={checked} /> : null}
                       {option.icon}
-                      <span className="min-w-0 flex-1 truncate">{mark(option.label, query)}</span>
+                      <span title={option.label} className="min-w-0 flex-1 truncate">{mark(option.label, query)}</span>
                       {option.hint ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{option.hint}</span> : null}
                     </CommandItem>
                   )
