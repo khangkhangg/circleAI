@@ -807,3 +807,4 @@ Not tested: toast motion (no safe action produced one), row hover timing, Inbox 
 - [x] UX 1 list columns (built, not yet verified: `.work-list` rows transition `grid-template-columns` at `--dur-base`; the Owner column stays as its avatar when the panel opens; the browser may not interpolate `minmax()` tracks, so check it).
 - [x] UX 3 progress bar (built, not yet verified: `app/shell/RouteProgress.tsx`, 2 px bar after 150 ms from `useIsFetching()` and route changes, test added).
 - [x] UX 2 optimistic (partly: status change was already optimistic with rollback in `useUpdateTask`; it now toasts "Could not save. Try again." except on a version conflict. Create task is not optimistic).
+- [x] UX 8 header "New task" on an empty project (built, not yet verified: the header row is the only add row, the empty block is hidden while it shows; test in `screens.test.tsx`).
