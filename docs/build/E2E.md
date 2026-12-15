@@ -13,6 +13,16 @@ Results, file by file. `d07186d` files were run by the coordinator, `5001b41` fi
 | `7-batch2` | `5001b41` | 8 passed in 5.1 minutes |
 | `8-settings`, `9-uitest`, `9c-canvas`, `6-buttons` | `5001b41` | Pending |
 
+### Run on `c6e4471`
+
+The commit shows on `/settings` as `CircleAI v0.6.0 · c6e4471`, not on `/settings/general`.
+
+| File | Result |
+| --- | --- |
+| `9e-projects-panel` | 3 passed. The hover card now closes on `Escape`, so that app fault is fixed |
+| `9d-projects-filters` | 4 passed |
+| `5-layout` | 1 passed in 6.7 minutes, no page is wider than the screen at 1440, 1024 or 390 |
+
 ### Run after `9042d31`, with the new `9e-projects-panel`
 
 `9c-canvas` 5 passed, `2-project-meeting` 6 passed, `9d-projects-filters` 4 passed. The commit in Settings could not be read: no text with `CircleAI v` or a 7 character commit is in the page.

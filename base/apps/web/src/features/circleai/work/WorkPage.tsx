@@ -105,7 +105,7 @@ export function WorkPage() {
     const late = overdueDays(task, work.statuses, today)
     const status = statusOf(task, work.statuses)
     return (
-      <TaskRow key={task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
+      <TaskRow key={task.id} selected={picked === task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
         ticked={selecting ? ticked.has(task.id) : undefined} onTick={() => tick(task.id)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
         task={{ ...linkChips(links, task.id), title: task.title, note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, due: shows(t('Due')) ? shortDate(task.due_at) : '', overdue: late ? t('Overdue {late}', { late: tn(late, '{count} day', '{count} days') }) : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows(t('Sub-tasks')) && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />

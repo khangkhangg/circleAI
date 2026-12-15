@@ -199,7 +199,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
   const addedFact = fact('Added by', `${addedBy}, ${shortDay(task.created_at)}`)
   const properties = (
-    <aside className={cn('flex w-full shrink-0 flex-col gap-4', !panel && 'w-72 border-l border-border pl-6')}>
+    <aside className={cn('w-full shrink-0 gap-4', panel ? 'grid grid-cols-2' : 'flex w-72 flex-col border-l border-border pl-6')}>
       {statusField}{ownerField}{dueField}{startField}{featureField}{milestoneField}{addedFact}
     </aside>
   )

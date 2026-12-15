@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ProjectTimelineRow } from '../components/okr'
 import type { Portfolio, ProjectFacts } from './api'
-import { axis, behindPill, frame, periodStart, place, type Zoom } from './timeline'
+import { axis, behindPill, thin, frame, periodStart, place, type Zoom } from './timeline'
 import { ProjectCard, flagText, placeCard } from './ProjectCard'
 import { day } from './words'
 import { locale, t } from '@/features/circleai/i18n'
@@ -19,7 +19,7 @@ const Key = ({ className, children }: { className: string; children: string }) =
 )
 
 /** Portfolio-timeline-1440: every project on 1 strip of days, read only. */
-export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfolio; rows: ProjectFacts[]; sections?: { name: string; rows: ProjectFacts[] }[]; zoom: Zoom; onOpen: (id: string) => void }) {
+export function Timeline({ data, rows, sections, zoom, compact, onOpen }: { compact?: boolean; data: Portfolio; rows: ProjectFacts[]; sections?: { name: string; rows: ProjectFacts[] }[]; zoom: Zoom; onOpen: (id: string) => void }) {
   const at = new Date().toLocaleDateString('en-CA')
   const dates = data.projects.flatMap((row) => [row.due, ...row.milestones.flatMap((milestone) => [milestone.due, milestone.proposed])]).filter((date): date is string => Boolean(date))
   const { start, days } = frame(periodStart(data.period), zoom, at, dates)
@@ -73,7 +73,7 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
           track={track} from={where(row.start ?? start)} to={where(row.due ?? row.start ?? start)}
         done={row.total ? row.done / row.total : 0} diamonds={row.milestones.flatMap((milestone) => (milestone.due && on(milestone.due) ? [{ at: where(milestone.due), state: milestone.state }] : []))}
         proposed={proposed && on(proposed) ? where(proposed) : undefined} today={today} grid={grid} />
-      <span className="flex w-24 shrink-0 items-center px-2">{flagText(row) ? <span title={flagText(row)} className="flex flex-col rounded-md bg-danger-tint px-2 text-xs font-medium leading-5 text-destructive">{flagText(row).split(', ').map((part) => <span key={part}>{part}</span>)}</span> : null}</span>
+      {compact ? null : <span className="flex w-24 shrink-0 items-center px-2">{flagText(row) ? <span title={flagText(row)} className="flex flex-col rounded-md bg-danger-tint px-2 text-xs font-medium leading-5 text-destructive">{flagText(row).split(', ').map((part) => <span key={part}>{part}</span>)}</span> : null}</span>}
     </div>
     )
   }
@@ -84,10 +84,10 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
       <div className="overflow-x-auto"><div className="relative flex flex-col max-md:min-w-240">
         <div className="relative h-13 bg-sunken text-xs">
           <span className="absolute bottom-2 left-2 flex gap-3 font-medium text-muted-foreground"><span className="w-8 shrink-0 whitespace-nowrap [html[lang=vi]_&]:w-14">{t('Rank')}</span>{t('Project')}</span>
-          <div ref={strip} className={TRACK}>
+          <div ref={strip} className={compact ? TRACK.replace('right-24', 'right-0') : TRACK}>
             <svg width="100%" height="100%" role="img" aria-label={t('Months')}>
-              {top.map((item) => <text key={item.at} x={`${item.at}%`} dx={8} y={18} className="fill-foreground font-semibold">{item.name}</text>)}
-              {bottom.filter((item) => !behindPill(item.at, today, track)).map((item) => <text key={item.at} x={`${item.at}%`} dx={6} y={43} className="fill-muted-foreground">{item.name}</text>)}
+              {thin(top, track).map((item) => <text key={item.at} x={`${item.at}%`} dx={8} y={18} className="fill-foreground font-semibold">{item.name}</text>)}
+              {thin(bottom.filter((item) => !behindPill(item.at, today, track)), track).map((item) => <text key={item.at} x={`${item.at}%`} dx={6} y={43} className="fill-muted-foreground">{item.name}</text>)}
               {on(at) ? (
                 <svg x={`${today}%`} overflow="visible">
                   <rect x={-24} y={30} width={48} height={18} rx={9} className="fill-primary" />

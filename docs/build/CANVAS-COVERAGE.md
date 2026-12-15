@@ -16,11 +16,14 @@ Neo cannot open `file:` URLs, so a board with no picture in `shots-pi/canvas/aft
 | Portfolio-timeline-objectives-picker-1440 | Projects, picker | 9b1da82 | partly (text) | Row 153: no "N selected", "N of M match", "Done", or project counts | builder |
 | Portfolio-timeline-improved-1440 (picture) | Projects, Timeline | 1633b84 | partly | Row 155 | builder |
 | Portfolio-timeline-objectives-all-1440 | Projects, "+N more" | 1633b84 | partly | Row 158 | builder |
-| Portfolio-timeline-hover-card-1440 | Projects | newer Pi build (picture live6) | match | Footer line missing (row 156) | builder |
-| Portfolio-timeline-click-panel-1440, click-modal-1440 | Projects | 1633b84 | no | Row 157 | builder |
-| Tasks-table-panel-1440 | Work, List, task panel | 1633b84 | partly | Row 159 | builder |
+| Portfolio-timeline-hover-card-1440 | Projects | d6c7667 (live6 pictures) | match | Row 156 closed | - |
+| Portfolio-timeline-click-panel-1440, -1024 | Projects, bar click | d6c7667 (Neo and live6 pictures) | partly | Rows 157, 162 (1024: chart squeezed to about 100 px) | builder |
+| Portfolio-timeline-click-modal-1440 | Projects | d6c7667 | no | Not reachable (row 157) | builder |
+| Portfolio-timeline-objectives-picker-1440 | Projects, picker | live6 picture | match | Row 153: pinned No objective row not seen | - |
+| Tasks-table-panel-1440 | Work, List, task panel | d6c7667 | partly | Row 159 (title first now, fields one column) | builder |
 | Connect-default-1440 and the other Connect boards | Settings | 1633b84 | no | Row 160 (page missing) | builder |
-| Ask-answer, Ask-panel, guest and no-access boards | Ask, guest link | not checked | - | Pi has no model, so no answer. A guest link was not opened (no shares made) | - |
+| Ask-answer, Ask-panel | Ask | not checked | - | Pi has no model | data |
+| Home-guest-1024, Tasks-guest-1024, Note-guest-1440, Home-no-access-1024 | Guest page | d6c7667 | not tested | Row 161: needs a share | - |
 | Notes-list-default-1440 | Project, Notes | fe75dd2 | match | Row 115 | builder |
 | Notes-activity-default-1440 | Project, Activity | fe75dd2 | match | Row 114 | builder |
 | Note-default-1440 | Note page | fe75dd2 | partly | Row 119 | builder |

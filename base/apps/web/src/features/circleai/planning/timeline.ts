@@ -62,3 +62,14 @@ export const behindPill = (at: number, today: number, track: number) => {
   const dx = ((at - today) / 100) * track
   return dx > -56 && dx < 24
 }
+
+/** Labels whose words fit before the next label starts; the others are left out. */
+export const thin = <T extends { name: string; at: number }>(items: T[], track: number) => {
+  let free = -Infinity
+  return items.filter((item) => {
+    const x = (item.at * track) / 100
+    if (x < free) return false
+    free = x + item.name.length * 7 + 8
+    return true
+  })
+}

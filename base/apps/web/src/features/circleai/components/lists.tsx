@@ -73,7 +73,7 @@ export const TASK_GRID = 'grid-cols-(--task-columns)'
 /** C7: a click anywhere opens the task. */
 export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid = TASK_GRID, className, indent, leading }: { task: TaskRowData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; ticked?: boolean; onTick?: (ticked: boolean) => void; grid?: string; className?: string; indent?: boolean; leading?: ReactNode }) {
   return (
-    <div role="row" onClick={onOpen} className={cn(rowState(selected || ticked), grid, onOpen && 'cursor-pointer', className)}>
+    <div role="row" aria-selected={selected || undefined} onClick={onOpen} className={cn(rowState(selected || ticked), grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex items-center justify-center">
         {ticked === undefined ? null : <Checkbox aria-label={t('Select {title}', { title: task.title })} checked={ticked} onCheckedChange={onTick} onClick={(event) => event.stopPropagation()} />}
         {leading ?? <StatusButton status={task.status} onClick={onStatus} />}

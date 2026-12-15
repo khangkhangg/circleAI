@@ -6,7 +6,7 @@ import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { Providers } from '@/app/Providers'
 import { registerConfirmationHandler } from '@/components/common/confirmAction'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
-import { GroupHeader } from './components/lists'
+import { GroupHeader, TaskRow } from './components/lists'
 import { NotePage } from './notes/NotePage'
 import { ItemPage } from './work/ItemPage'
 import { AddRow, WorkPage } from './work/WorkPage'
@@ -348,4 +348,20 @@ test('the comment box on the task page fills its row and does not shrink', async
   const side = [...box.parentElement!.children].find((child) => child !== box)!
   expect(side.classList.contains('shrink-0')).toBe(true)
   expect(side.classList.contains('w-full')).toBe(false)
+})
+
+test('a selected task row is marked and highlighted', () => {
+  const { container } = render(<TaskRow task={{ id: 'a', title: 'Fix it', status: 'todo' } as never} selected onOpen={() => {}} />)
+  const row = container.querySelector('[role="row"]')!
+  expect(row.getAttribute('aria-selected')).toBe('true')
+  expect(row.className).toContain('bg-selected')
+})
+
+test('the task panel pairs Status with Owner and shows the quote of an applied task', async () => {
+  const proposal = { id: 'p1', kind: 'task', state: 'applied', title: 'Fix it', due: null, words: null, was: null, open_tasks: null, reason: null, decided_by: null, decided_at: null, created_at: '2026-12-14T09:00:00Z', owner: { name: null, person_id: null }, project_id: 'p1', sample: false, lead: false, mine: false, reads: true, can_decide: false, note: { id: 'n1', title: 'Weekly sync', date: '2026-12-14' }, quote: { text: 'I will fix it by Friday', speaker: 'Priya', person_id: null, at: 33 }, private: false, task_id: 't', can_undo: false, undo_ended: null, version: 1, guest_answer: null }
+  answer([[/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/proof$/, { proposal }], [/\/features$/, { features: [] }], [/\/tasks\/t$/, item()], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
+  renderWithWorkspace(<Routes><Route path="/work/:projectId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes>, { path: '/work/p1' })
+  expect(await screen.findByText(/I will fix it by Friday/)).toBeTruthy()
+  const grid = (await screen.findByText('Status')).closest('aside')!
+  expect(grid.classList.contains('grid-cols-2')).toBe(true)
 })

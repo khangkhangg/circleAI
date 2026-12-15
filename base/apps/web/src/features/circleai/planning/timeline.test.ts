@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { axis, behindPill, fitZoom, frame, months, periodStart, place } from './timeline'
+import { axis, behindPill, thin, fitZoom, frame, months, periodStart, place } from './timeline'
 
 test('the track starts with the period and opens at the widest step that fits', () => {
   expect(periodStart('2026-Q4')).toBe('2026-10-01')
@@ -34,4 +34,10 @@ test('a month name close left of the Today pill is hidden, by pixels not percent
   expect(behindPill(40, 50, 450)).toBe(true)
   expect(behindPill(40, 50, 1000)).toBe(false)
   expect(behindPill(60, 50, 1000)).toBe(false)
+})
+
+test('a label that would run into the next one is dropped', () => {
+  const months = ['Oct', 'Nov', 'Dec', 'Jan'].map((name, index) => ({ name, at: index * 8 }))
+  expect(thin(months, 1000).map((item) => item.name)).toEqual(['Oct', 'Nov', 'Dec', 'Jan'])
+  expect(thin(months, 200).map((item) => item.name)).toEqual(['Oct', 'Dec'])
 })

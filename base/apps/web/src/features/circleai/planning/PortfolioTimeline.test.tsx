@@ -50,3 +50,8 @@ test('the late and blocked pill has a gutter of its own, so it never covers the 
   expect(pill.parentElement!.className).toContain('w-24')
   expect(pill.parentElement!.previousElementSibling!.tagName).toBe('BUTTON')
 })
+
+test('with the side panel open the pill column goes, so the chart keeps its width', () => {
+  const box = render(<Timeline data={data} rows={[row]} zoom="quarter" compact onOpen={() => {}} />).container
+  expect(box.querySelector('[title="3 late"]')).toBeNull()
+})

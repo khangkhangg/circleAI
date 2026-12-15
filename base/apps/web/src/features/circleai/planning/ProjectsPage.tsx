@@ -16,7 +16,7 @@ import { GroupHeader } from '../components/lists'
 import { ProjectRow } from '../components/okr'
 import { SidePanel } from '../components/overlays'
 import { Banner, EmptyState, Skeleton } from '../components/states'
-import { ChevronDownIcon, PlusIcon } from '../shell/icons'
+import { ChevronDownIcon, CloseIcon, PlusIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type InsightList, type Portfolio, type ProjectFacts } from './api'
@@ -120,7 +120,7 @@ export function ProjectsPage() {
           {data.objectives.length ? <ObjectiveChips objectives={data.objectives} rows={data.projects} picked={objectives} onChange={setObjectives} /> : null}
             {!data.projects.length ? (
             <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
-          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
+          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected)} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
               <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
                 {header('rank', 'Rank', 'w-8 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
@@ -167,6 +167,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
   const [change, setChange] = useState(false)
+  const [details, setDetails] = useState(false)
   const typed = (key: 'why' | 'value' | 'cost', label: string) => (
     <Row label={t(label)}>
       {row.can_value ? <Input aria-label={t(label)} defaultValue={row[key] ?? ''} maxLength={key === 'why' ? 120 : undefined} inputMode={key === 'why' ? 'text' : 'decimal'}
@@ -175,13 +176,11 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
     </Row>
   )
   return (
-    <SidePanel label={t('Project')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
+    <SidePanel label={t('Project')} actions={<Button variant="ghost" className="ml-auto size-8 min-w-0 p-0" aria-label={t('Close panel')} onClick={onClose}><CloseIcon className="size-4" /></Button>}>
       <Button variant="ghost" className="self-start" render={<Link to={`/projects/${row.id}/home`} />} nativeButton={false}>{t('Open project')}</Button>
       <h2 className="text-2xl font-semibold">{row.name}</h2>
       <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[row.state]} />{row.reason}</p>
       <ProgressBar done={row.done} total={row.total} />
-      {row.feeds.length ? <Row label="Feeds">{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</Row> : null}
-      <Row label="Rank">{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</Row>
       <Row label="Lead">{admin ? <Choose label={t('Lead')} value={row.lead?.id ?? ''} onChange={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })} options={[['', 'No lead'], ...data.members.map((member): [string, string] => [member.id, member.name ?? ''])]} /> : row.lead?.name ?? t('No lead')}</Row>
       <Row label="Dates">{row.due ? t('Due {n1}', { n1: day(row.due, true) }) : t('No due date')}</Row>
       {row.meeting ? <Row label="Last meeting">{row.meeting.title}, {day(row.meeting.at)}</Row> : null}
@@ -215,17 +214,8 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
           ) : null}
         </>
       ) : null}
-      {typed('why', 'Why it matters')}
-      {row.money && !hidden ? (
-        <>
-          {typed('value', 'Value')}
-          {typed('cost', 'Cost')}
-          {row.roi === null ? null : <Row label="Expected ROI">{row.roi}%</Row>}
-          {row.typed_by && row.typed_at ? <p className="text-sm text-muted-foreground">{t('Value minus cost, over cost. Typed by')} {row.typed_by} {t('on')} {day(row.typed_at)}.</p> : null}
-        </>
-      ) : null}
       {row.flags?.length ? <h3 className="text-lg font-semibold">{t('Late and blocked')}</h3> : null}
-      {row.flags?.map((flag) => (
+      {row.flags?.slice(0, 3).map((flag) => (
         <div key={flag.task_id} className="text-sm">
           <p className="font-medium">{flag.title}</p>
           <p className="text-muted-foreground">{[flagDetail(flag), flag.owner].filter(Boolean).join(' · ')}</p>
@@ -242,6 +232,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
         </label>
       ))}
       {data.objectives.length ? null : <p className="text-sm text-muted-foreground">{t('No objectives for')} {periodName(period)}</p>}</> : null}
+      <h3 className="text-lg font-semibold">{t('Milestones')}</h3>
       {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}{milestone.proposed ? ` ${t('Proposed {n1}.', { n1: day(milestone.proposed) })}` : ''}</Row>)}
       {row.people?.length ? <h3 className="text-lg font-semibold">{t('People')}</h3> : null}
       {row.people?.map((person) => <p key={person.id} className="flex items-center gap-2 text-sm"><Avatar name={person.name ?? ''} />{person.name}</p>)}
@@ -249,6 +240,19 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
         <Button variant="outline" render={<Link to={`/projects/${row.id}/roadmap`} />} nativeButton={false}>{t('Open roadmap')}</Button>
         {row.proposal ? <Button variant="outline" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button> : null}
       </div>
+      <Button variant="ghost" className="self-start" aria-expanded={details} onClick={() => setDetails(!details)}>{t('Details')}</Button>
+      {details ? <>{row.feeds.length ? <Row label="Feeds">{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</Row> : null}
+      <Row label="Rank">{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</Row>
+      {typed('why', 'Why it matters')}
+      {row.money && !hidden ? (
+        <>
+          {typed('value', 'Value')}
+          {typed('cost', 'Cost')}
+          {row.roi === null ? null : <Row label="Expected ROI">{row.roi}%</Row>}
+          {row.typed_by && row.typed_at ? <p className="text-sm text-muted-foreground">{t('Value minus cost, over cost. Typed by')} {row.typed_by} {t('on')} {day(row.typed_at)}.</p> : null}
+        </>
+      ) : null}
+      </> : null}
       <Comments key={row.id} kind="project" id={row.id} />
     </SidePanel>
   )
