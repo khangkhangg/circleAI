@@ -107,6 +107,7 @@ test('the header New task button opens the quick row with its Template menu', as
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes>, { path: '/projects/p1/work?new=task' })
   expect(await screen.findByRole('textbox', { name: 'New task' })).toBeTruthy()
   expect(screen.getByRole('combobox', { name: 'Template' })).toBeTruthy()
+    expect(screen.queryByText('No work yet')).toBeNull()
 })
 
 test('the close dialog explains the words, shows each target and can be cancelled', async () => {

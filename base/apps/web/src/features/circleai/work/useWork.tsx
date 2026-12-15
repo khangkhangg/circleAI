@@ -7,6 +7,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useProjects, useProjectStatuses } from '@/features/tasks/api/projects'
 import { useMilestones } from '@/features/tasks/api/milestones'
+import { isTaskVersionConflict } from '@/features/tasks/api/conflicts'
 import { useCreateTask, useDeleteTask, useTasks, useUpdateTask } from '@/features/tasks/api/tasks'
 import { BlockedIcon } from '../shell/icons'
 import { statusIcon } from '../shell/statusIcon'
@@ -41,7 +42,10 @@ export function useWork(projectId: string) {
     const save = before.then((version) => update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: Math.max(task.version, version) } }))
     saving.current.set(task.id, save.then((record) => record.version))
     saving.current.get(task.id)!.catch(() => {})
-    return save
+    return save.catch((error) => {
+      if (!isTaskVersionConflict(error)) toast.error(t('Could not save. Try again.'))
+      throw error
+    })
   }
 
   async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false, template?: Template) {

@@ -43,7 +43,7 @@ export function SearchPicker({
   selected,
   onSelect,
   multiple = false,
-  closeOnSelect = !multiple, footer,
+  closeOnSelect = !multiple, footer, matchText,
   tip,
   className,
 }: {
@@ -57,7 +57,9 @@ export function SearchPicker({
   multiple?: boolean
   closeOnSelect?: boolean
   /** Extra controls under the list, such as Select all. */
-  footer?: ReactNode
+  footer?: ReactNode | ((close: () => void) => ReactNode)
+  /** A line under the list while text is typed, such as "3 of 9 match". */
+  matchText?: (shown: number, total: number) => ReactNode
   /** A tooltip on the trigger. */
   tip?: string
   className?: string
@@ -99,7 +101,8 @@ export function SearchPicker({
               </CommandGroup>
             ) : null}
           </CommandList>
-          {footer}
+          {query.trim() && matchText ? <p className="px-3 py-1 text-xs text-muted-foreground">{matchText(shown.length, options.length)}</p> : null}
+          {typeof footer === 'function' ? footer(() => setOpen(false)) : footer}
         </Command>
       </PopoverContent>
     </Popover>

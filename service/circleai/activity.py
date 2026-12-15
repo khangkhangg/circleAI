@@ -64,7 +64,7 @@ def base_events(reader, project_id, orbit):
         for page, editor in itertools.zip_longest(docs, editors):
             title, editor = f'"{page["title"] or "Untitled"}"', editor or {}
             events.append(event(page["updated_at"], f"edited the doc {title}" if editor else f"The doc {title} was edited",
-                                f"/docs/{page['id']}", editor.get("id"), editor.get("display_name")))
+                                f"/docs/{page['id']}", editor.get("id"), (editor.get("display_name") or editor.get("name"))))
     return events
 
 

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useProjects } from '@/features/tasks/api/projects'
@@ -100,7 +100,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach }: { task: 
         const text = String(new FormData(form).get('comment') ?? '').trim()
         if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
-        <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label><div className="flex items-start gap-2"><Textarea ref={input} rows={1} id="comment-box" className="min-h-control min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} />{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant="outline" disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>)}</div></div>
+        <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label><div className="flex items-start gap-2"><Textarea ref={input} rows={1} id="comment-box" placeholder={t('Write a comment')} className="min-h-control min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} />{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant={draft.trim() ? 'default' : 'outline'} disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>)}</div></div>
         {send.error !== null ? <p role="alert" className="text-sm text-destructive">{t('Not saved.')} {reason(send.error)}</p> : null}
       </form>
     </Section>
@@ -113,6 +113,15 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const projectId = params.projectId ?? ''
   const taskId = panel?.taskId ?? params.taskId ?? ''
   const navigate = useNavigate()
+  const closePanel = panel?.onClose
+  useEffect(() => {
+    if (!closePanel) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !(event.target as HTMLElement | null)?.closest('input, textarea, [role="dialog"], [role="menu"]')) closePanel()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [closePanel])
   const work = useWork(projectId)
   const remove = useDeleteTask(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
@@ -309,7 +318,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={panel.onClose}><CloseIcon /></Button>
       </>
     )
-    return <SidePanel label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={actions}>{main}{feature ? null : properties}</SidePanel>
+    return <SidePanel label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={actions}>{panel && !feature ? properties : null}{main}{panel || feature ? null : properties}</SidePanel>
   }
 
   return (

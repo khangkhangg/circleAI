@@ -16,7 +16,7 @@ export function Skeleton({ rows = 6, onRetry, after = 10_000 }: { rows?: number;
   }, [onRetry, after])
   if (slow) return <EmptyState title={t('This is taking longer than usual.')} action={<Button onClick={onRetry}>{t('Try again')}</Button>} />
   return (
-    <ul aria-label={t('Loading')} className="w-full">
+    <ul aria-label={t('Loading')} className="w-full animate-skeleton-in">
       {Array.from({ length: rows }, (_, row) => (
         <li key={row} className="flex h-row items-center gap-3 border-b border-border px-3"><span className="size-4 rounded-full bg-hover" /><span className="h-2 w-full max-w-md rounded-full bg-hover" /></li>
       ))}

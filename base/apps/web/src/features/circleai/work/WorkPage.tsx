@@ -134,6 +134,7 @@ export function WorkPage() {
   const body = () => {
     if (work.failed) return <Banner tone="error" action={<Button variant="outline" onClick={work.failed}>{t('Try again')}</Button>}>{t('Tasks could not load. Your changes are safe.')}</Banner>
     if (work.loading) return <Skeleton />
+    if (!work.all.length && fromHeader) return null // the header row is the add row
     if (!work.all.length && adding !== 'empty') {
       return <EmptyState title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
     }
@@ -256,7 +257,7 @@ export function WorkPage() {
         ]} /></div> : null}
       {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => setFilter({})}>{t('Clear filters')}</Button>} /> : null}
     </div>
-    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
+    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface animate-panel-enter', PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
     </div>
   )
 }

@@ -66,7 +66,7 @@ export function NewProjectPage() {
     })
   }
   if (workspace.role === 'guest') return <EmptyState locked title={t('Guests cannot make projects.')} />
-  if (presets.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void presets.refetch()}>{t('Try again')}</Button>}>{t('Presets could not load.')}</Banner>
+  if (presets.isError) return <div className="flex min-h-0 flex-1 flex-col gap-4 p-6"><h1 className="text-2xl font-semibold">{t('New project')}</h1><Banner tone="error" action={<Button variant="outline" onClick={() => void presets.refetch()}>{t('Try again')}</Button>}>{t('Presets could not load.')}</Banner></div>
   const preset = presets.data?.presets.find((item) => item.name === picked)
   if (!preset) return <Skeleton />
   const suggested = suggestPreset(name)

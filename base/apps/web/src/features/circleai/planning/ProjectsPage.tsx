@@ -116,7 +116,7 @@ export function ProjectsPage() {
               <ViewSwitch label="Layout" views={[{ id: 'list', label: t('List') }, { id: 'timeline', label: t('Timeline') }]} value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} />
             </div>
           </div>
-          {data.objectives.length ? <ObjectiveChips objectives={data.objectives} picked={objectives} onChange={setObjectives} /> : null}
+          {data.objectives.length ? <ObjectiveChips objectives={data.objectives} rows={data.projects} picked={objectives} onChange={setObjectives} /> : null}
             {!data.projects.length ? (
             <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (

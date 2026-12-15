@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import type { ProjectFacts } from './api'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
+import { count } from './words'
 import { t } from '@/features/circleai/i18n'
 import { ChevronDownIcon } from '../shell/icons'
-import { NO_OBJECTIVE, visibleChips } from './filters'
+import { NO_OBJECTIVE, objectiveCounts, visibleChips } from './filters'
 
 /** One row of objective chips. The picker chip chooses many, "+N more" holds the ones that did not fit. */
-export function ObjectiveChips({ objectives, picked, onChange }: {
-  objectives: { id: string; name: string }[]; picked: string[]; onChange: (ids: string[]) => void
+export function ObjectiveChips({ objectives, rows, picked, onChange }: {
+  objectives: { id: string; name: string }[]; rows: ProjectFacts[]; picked: string[]; onChange: (ids: string[]) => void
 }) {
   const row = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(1000)
@@ -18,6 +20,7 @@ export function ObjectiveChips({ objectives, picked, onChange }: {
     return () => watch.disconnect()
   }, [])
   const items = [...objectives, { id: NO_OBJECTIVE, name: t('No objective') }]
+  const counts = objectiveCounts(rows, items.map((item) => item.id))
   const toggle = (id: string) => onChange(picked.includes(id) ? picked.filter((item) => item !== id) : [...picked, id])
   const shown = visibleChips(items, picked, width)
   const label = !picked.length ? t('All objectives')
@@ -26,11 +29,14 @@ export function ObjectiveChips({ objectives, picked, onChange }: {
   const picker = (trigger: ReactElement) => (
     <SearchPicker
       className="w-80" trigger={trigger} label={t('Objective')} placeholder={t('Find an objective')} emptyText={t('No objective matches.')} multiple
-      options={items.map((item) => ({ value: item.id, label: item.name }))} selected={picked} onSelect={toggle}
-      footer={(
-        <div className="flex gap-1 border-t border-border p-1">
+      options={items.map((item) => ({ value: item.id, label: item.name, hint: count(counts[item.id], 'project') }))}
+      matchText={(shown, total) => t('{n1} of {n2} match', { n1: shown, n2: total })} selected={picked} onSelect={toggle}
+      footer={(close) => (
+        <div className="flex items-center gap-1 border-t border-border p-1">
           <Button variant="ghost" onClick={() => onChange(items.map((item) => item.id))}>{t('Select all')}</Button>
           <Button variant="ghost" onClick={() => onChange([])}>{t('Clear')}</Button>
+          {picked.length ? <span className="ml-auto text-xs text-muted-foreground">{t('{n1} selected', { n1: picked.length })}</span> : null}
+          <Button variant="ghost" className={picked.length ? undefined : 'ml-auto'} onClick={close}>{t('Done')}</Button>
         </div>
       )}
     />

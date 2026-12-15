@@ -17,7 +17,13 @@ import { locale, t } from '@/features/circleai/i18n'
 export interface Activity { at: string | null; text: string; link: string | null; actor_id: string | null; by: string | null; ai: boolean; decision?: boolean; details: string[]; private: string | null }
 
 const CHIPS = [{ id: 'all', label: 'All' }, { id: 'decisions', label: t('Decisions') }, { id: 'ai', label: 'By AI' }, { id: 'comments', label: 'Comments' }]
-const time = (at: string) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+const time = (at: string) => {
+  const ms = Date.parse(at) - Date.now()
+  if (Math.abs(ms) >= 7 * 864e5) return clock(at)
+  const [unit, size] = Math.abs(ms) >= 864e5 ? (['day', 864e5] as const) : Math.abs(ms) >= 36e5 ? (['hour', 36e5] as const) : (['minute', 6e4] as const)
+  return new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(Math.round(ms / size), unit)
+}
+const clock = (at: string) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
 
 /** Notes-activity-default-1440 and -private-1440: newest first, by day. Private lines have no day or time (D233). */
 export function ActivityPage() {
@@ -55,7 +61,7 @@ export function ActivityPage() {
                   <p>{event.ai || !(event.by || event.actor_id) ? '' : <span className="font-medium">{name} </span>}{event.link ? <Link to={event.link} className="hover:underline">{event.text}</Link> : event.text}</p>
                   {(opened.includes(`${day}/${index}`) ? event.details : []).map((detail, at) => <p key={at} className="text-sm text-muted-foreground">{detail}</p>)}
                 </div>
-                {event.at ? <time dateTime={event.at} className="text-sm text-muted-foreground tabular-nums">{time(event.at)}</time> : null}
+                {event.at ? <time dateTime={event.at} title={new Date(event.at).toLocaleString(locale())} className="text-sm text-muted-foreground tabular-nums">{time(event.at)}</time> : null}
               </div>
               </Fragment>
             )

@@ -795,3 +795,15 @@ Not tested: toast motion (no safe action produced one), row hover timing, Inbox 
 - Feedback rule: any click that takes over 100 ms shows a pending state in the same frame, over 300 ms shows a skeleton or bar, and over 1 s shows a toast on failure with "Try again".
 - Updates: write to the screen first, then the server, and roll back with a toast.
 - Keyboard: every layer closes with Escape, every menu item shows its key, and focus returns to the trigger on close.
+
+- [x] UX 4 motion tokens (built, not yet verified: `--dur-fast`, `--dur-base`, `--dur-slow` in `index.css`; `motion.test.ts` fails on raw durations; the only raw one moved).
+- [x] UX 10 activity time (built, not yet verified: relative within 7 days, full date in the title; "In progress" wording was not changed).
+- [x] UX 13 commit footer (built, not yet verified: "CircleAI v0.6.0 · <7 chars>" from `VITE_COMMIT`, set to `github.sha` in the web build step of `.github/workflows/test.yml`).
+- [x] UX 1 task panel motion (built, not yet verified: `animate-panel-enter` slides 16 px and fades at `--dur-base` with `--ease-out`; reduced motion is handled by the global rule; the list behind still loses its Owner column as before, not changed).
+- [x] UX 6 task panel layout (built, not yet verified: in the side panel the properties block now sits above the comments; the comment box has the placeholder "Write a comment" and its button turns primary when there is text).
+- [x] UX 5 keyboard (built, not yet verified: Escape closes the task panel unless a field, dialog or menu has focus; "?" and "/" already exist in `src/shortcuts/commands.ts`; G then I/W/P is not added because G I, G W and G P already mean Mail, Week and Profile).
+- [x] UX 3 loading (built, not yet verified: Skeleton rows fade in after 150 ms; the New project presets error now keeps the page title; not built: the top progress bar, because the app uses plain `<Routes>` with no router pending state).
+- [x] UX 8 empty state (already true in code: with "adding" open the empty block is replaced by the add row).
+- [x] UX 1 list columns (built, not yet verified: `.work-list` rows transition `grid-template-columns` at `--dur-base`; the Owner column stays as its avatar when the panel opens; the browser may not interpolate `minmax()` tracks, so check it).
+- [x] UX 3 progress bar (built, not yet verified: `app/shell/RouteProgress.tsx`, 2 px bar after 150 ms from `useIsFetching()` and route changes, test added).
+- [x] UX 2 optimistic (partly: status change was already optimistic with rollback in `useUpdateTask`; it now toasts "Could not save. Try again." except on a version conflict. Create task is not optimistic).

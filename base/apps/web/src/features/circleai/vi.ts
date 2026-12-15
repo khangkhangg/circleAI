@@ -712,6 +712,8 @@ export const vi: Record<string, string> = {
   'Blocks': 'Chặn',
   'Blocker is due after the task it blocks': 'Việc chặn đến hạn sau công việc mà nó chặn',
   'Blocked': 'Bị chặn',
+  'Write a comment': 'Viết bình luận',
+  'Could not save. Try again.': 'Không lưu được. Hãy thử lại.',
   'Overdue by {n1} d': 'Quá hạn {n1} ngày',
   'Proposed date': 'Ngày đề xuất',
   'Only linked and blocked': 'Chỉ công việc đã liên kết và bị chặn',
@@ -1235,6 +1237,7 @@ export const vi: Record<string, string> = {
   '{n1} are open in {name}.': '{n1} đang mở trong {name}.',
   'Sort by people': 'Sắp xếp theo số người',
   'Show details': 'Hiện chi tiết',
+  'Showing {n1} of {n2}.': 'Đang hiện {n1} trong {n2}.',
   'All objectives': 'Tất cả mục tiêu',
   'Next {name}, {n1}': 'Tiếp theo {name}, {n1}',
   'Past its due date': 'Quá hạn',
@@ -1251,4 +1254,6 @@ export const vi: Record<string, string> = {
   '+{n1} more': '+{n1} nữa',
   '{n1} more people': '{n1} người nữa',
   'Showing {n1} of {n2} projects.': 'Đang hiện {n1} trên {n2} dự án.',
+  '{n1} of {n2} match': '{n1} trên {n2} khớp',
+  '{n1} selected': 'Đã chọn {n1}',
 }

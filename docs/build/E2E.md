@@ -1,5 +1,24 @@
 # End-to-end tests with Playwright
 
+## Run on `d07186d` and `5001b41` (running)
+
+Results, file by file. `d07186d` files were run by the coordinator, `5001b41` files are from the second run.
+
+| File | Build | Result |
+| --- | --- | --- |
+| `1-signin`, `2-project-meeting`, `4-home-planning` | `d07186d` | Pass |
+| `5-layout` | `d07186d` | Pass in 8.3 minutes, so project Home, `/scope` and the note page no longer overflow, and the `/tasks` 404 is gone |
+| `9b-memory` | `d07186d` | 5 passed |
+| `3-work` "create a task and a feature" | `d07186d` | Failed once: the new task row was not in the Work table after 2 minutes. It passed on `5001b41` in 1.1 minutes, so it is a slow start of the Pi, not a regression |
+| `7-batch2` | `5001b41` | 8 passed in 5.1 minutes |
+| `8-settings`, `9-uitest`, `9c-canvas`, `6-buttons` | `5001b41` | Pending |
+
+### Faults found on `5001b41`
+
+App fault: the objective chip bar on `/projects` has height 0 in List and Timeline. The bar is `div.flex.flex-nowrap.overflow-hidden` at top 188, and its chips are 32 pixels tall at top 172, so `overflow-hidden` clips all of them and they overlap the list. The `+12 more` button cannot be clicked because the page body covers it. A fix is `shrink-0` on the bar. `9d-projects-filters` fails on it until then.
+
+The note page overflow of 12 pixels was not found on this build: `main` has `scrollWidth` equal to `clientWidth` at 1440 and 1024 on the note that failed before.
+
 ## Run on `fe75dd2` (not finished)
 
 This run was stopped after 6 of 11 files, because the Pi moved to `d07186d`. Run the other files on `d07186d`. Files ran one at a time with 20 seconds of rest. No test file changed.

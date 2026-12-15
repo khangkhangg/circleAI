@@ -98,7 +98,8 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
                 <Link className="flex min-h-control items-center text-primary underline" to={source.link}>{t('Open')}</Link>
               </p>
             ))}
-          </SidePanel>
+          {open.sources.length < open.count ? <p className="px-3 py-2 text-sm text-muted-foreground">{t('Showing {n1} of {n2}.', { n1: open.sources.length, n2: open.count })}</p> : null}
+        </SidePanel>
         </div>
       ) : null}
     </div>

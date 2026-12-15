@@ -46,7 +46,7 @@ export function GeneralPage() {
 
       <WorkspaceCard />
       <WorkspaceLeave key={workspace.id} />
-      {version ? <p className="text-center text-xs text-muted-foreground tabular-nums">CircleAI v{version}</p> : null}
+      {version ? <p className="text-center text-xs text-muted-foreground tabular-nums">CircleAI v{version}{import.meta.env.VITE_COMMIT ? ` · ${String(import.meta.env.VITE_COMMIT).slice(0, 7)}` : ''}</p> : null}
       {dirty ? (
         <UnsavedBar
           onReset={() => { if (renameWorkspace.isPending) return; setNameDraft(null); renameWorkspace.reset() }}

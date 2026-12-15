@@ -1,0 +1,21 @@
+import { expect, test } from 'bun:test'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    return entry.isDirectory() ? files(path) : /\.(tsx|css)$/.test(entry.name) && !/\.test\./.test(entry.name) ? [path] : []
+  })
+
+test('screens use the duration tokens, not raw times', () => {
+  const raw = /(?:transition|animation)[^;\n]*\b\d*\.?\d+m?s\b|duration-\[/
+  const bad = files(import.meta.dir).filter((file) => raw.test(readFileSync(file, 'utf8')))
+  expect(bad).toEqual([])
+})
+
+test('list columns glide and the progress bar uses a token', () => {
+  const css = readFileSync(join(import.meta.dir, '../../index.css'), 'utf8')
+  expect(css).toMatch(/grid-cols-'\] \{\s*transition: grid-template-columns var\(--dur-base\)/)
+  expect(css).toContain('--animate-progress')
+})

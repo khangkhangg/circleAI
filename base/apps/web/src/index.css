@@ -239,6 +239,9 @@
  * `ease-drawer` is the iOS-like sheet curve. Enter/exit: ease-out. On-screen movement: ease-in-out.
  */
 @theme {
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -728,6 +731,11 @@ html .bn-mobile-formatting-toolbar {
 
 /* Work-list-1024 and -panel: in a narrow list the name keeps the room, the owner is an avatar and progress is its count */
 .work-list { container: work / inline-size; }
+
+/* the columns glide when the side panel narrows the list */
+.work-list [class*='grid-cols-'] {
+  transition: grid-template-columns var(--dur-base) var(--ease-out);
+}
 @container work (width < 56rem) {
   .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 96px; --scope-columns: minmax(0, 12rem) 176px 88px minmax(0, 1fr); }
 }
@@ -852,3 +860,34 @@ html .bn-mobile-formatting-toolbar {
 html[lang='vi'] { --milestone-columns: minmax(0, 1fr) 132px 170px 100px; }
 html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 170px 100px; }
 @container work (width < 56rem) { html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 144px 100px; } }
+
+/* task side panel: slides 16px and fades in */
+@theme {
+  --animate-panel-enter: panel-enter var(--dur-base) var(--ease-out) both;
+}
+/* skeleton rows stay hidden for 150ms so quick loads do not flash */
+@theme {
+  --animate-skeleton-in: skeleton-in var(--dur-fast) var(--ease-out) 150ms both;
+}
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+@theme {
+  --animate-progress: progress 1500ms var(--ease-in-out) infinite;
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0.1);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}

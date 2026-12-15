@@ -1,5 +1,6 @@
 import { Breadcrumb } from '@/features/circleai/components/labels'
 import { usePrivacy, useSettings } from '@/features/circleai/settings/api'
+import { RouteProgress } from './RouteProgress'
 import { ProcessingBar } from '@/features/circleai/notes/ProcessingBar'
 import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
 import { useShortcutBindings } from '@/shortcuts/useShortcutBindings'
@@ -172,7 +173,8 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           </>
         }
       >
-        <ProcessingBar />
+        <RouteProgress />
+          <ProcessingBar />
         <ConnectionBanner live={live} />
         <ReadOnlyBanner />
         <ErrorBoundary resetKey={pathname}>

@@ -34,3 +34,7 @@ export function peopleOn(rows: ProjectFacts[]) {
   for (const item of rows.flatMap((row) => row.people ?? [])) found.set(item.id, { ...item, count: (found.get(item.id)?.count ?? 0) + 1 })
   return [...found.values()].sort((a, b) => b.count - a.count)
 }
+
+/** How many of the rows serve each objective id, "No objective" included. */
+export const objectiveCounts = (rows: ProjectFacts[], ids: string[]) =>
+  Object.fromEntries(ids.map((id) => [id, rows.filter((row) => serves(row, id)).length]))

@@ -12,8 +12,8 @@ Neo cannot open `file:` URLs, so a board with no picture in `shots-pi/canvas/aft
 | Work-list-1440 | Work, List | fe75dd2 | match | Row 116 | builder |
 | Work-board-1440 | Work, Board | fe75dd2 | partly | Row 121 | builder |
 | Home-value-panel-1440 | Home, "Details" panel | fe75dd2 (row 151) | partly (text) | The panel lists a "Serves" toggle per objective, board has "Objectives and value" and a key results list. Value, Cost, Return are separate fields without "(planned)" text. No Save and Cancel pair seen. Needs a Playwright picture | builder |
-| Portfolio-timeline-improved-1440, -1024 | Projects, Timeline | 5001b41 | no | Chip row invisible (row 152), people filter row 154. People avatar present (one) | builder |
-| Portfolio-timeline-objectives-picker-1440 | Projects, picker | 5001b41 | partly (script only) | Row 153 | builder |
+| Portfolio-timeline-improved-1440, -1024 | Projects, Timeline | 9b1da82 | partly (text, no picture) | Chip row, "+N more", avatar and "Showing N of M" now work (rows 152, 154 closed) | - |
+| Portfolio-timeline-objectives-picker-1440 | Projects, picker | 9b1da82 | partly (text) | Row 153: no "N selected", "N of M match", "Done", or project counts | builder |
 | Portfolio-timeline-objectives-all-1440, hover-card, click-panel (1440, 1024), click-modal | Projects | 5001b41 | not judged | Need board pictures from the Playwright agent (asked) and a visible chip row | - |
 | Notes-list-default-1440 | Project, Notes | fe75dd2 | match | Row 115 | builder |
 | Notes-activity-default-1440 | Project, Activity | fe75dd2 | match | Row 114 | builder |

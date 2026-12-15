@@ -28,3 +28,9 @@ class BaseActivity(unittest.TestCase):
         silent = activity.base_events(Reader("maya", "w1", "member"), "p1", lambda path: {} if path == f"{B}/pages/d1" else
                                       {"items": ANSWERS[path], "next_cursor": None})[-1]
         self.assertEqual((silent["text"], silent["actor_id"], silent["by"]), ('The doc "Plan" was edited', None, None))
+
+    def test_an_editor_known_only_by_name_is_still_named(self):
+        answers = {**ANSWERS, f"{B}/pages/d1": {"updated_by_user": {"id": "priya", "name": "Priya Nair"}}}
+        ask = lambda path: answers[path] if path.endswith("/d1") and "pages" in path else {"items": answers[path], "next_cursor": None}
+        found = activity.base_events(Reader("maya", "w1", "member"), "p1", ask)
+        self.assertEqual(found[-1]["by"], "Priya Nair")
