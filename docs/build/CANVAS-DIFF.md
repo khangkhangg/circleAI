@@ -1,6 +1,6 @@
 # Canvas against the live app
 
-Timeline sections below were redone on 15 Dec 2026 and the six code differences were rechecked at 8eb1350 the same day. Board pictures (`shots-pi/canvas/after/board-*.jpg`) were compared one by one with the Playwright pictures in `shots-pi/canvas/live3/` (1440 wide, some 1024). Then every control was pressed in my own Neo tab on `http://localhost:5275` (Pi), signed in as Maya Okafor. The "Other screens" section further down is older (commit 94c9e9e) and was not touched.
+Timeline sections below were redone on 15 Dec 2026 and rechecked at bf0b10e the same day. Board pictures (`shots-pi/canvas/after/board-*.jpg`) were compared one by one with the Playwright pictures in `shots-pi/canvas/live3/` (1440 wide, some 1024). Then every control was pressed in my own Neo tab on `http://localhost:5275` (Pi), signed in as Maya Okafor. The "Other screens" section further down is older (commit 94c9e9e) and was not touched.
 
 ## Limits of this pass
 
@@ -21,29 +21,28 @@ Timeline sections below were redone on 15 Dec 2026 and the six code differences 
 | Screen | Verdict |
 | --- | --- |
 | Roadmap, Months (board default) | Matches, apart from data |
-| Roadmap, Weeks | Partly, close |
+| Roadmap, Weeks | Matches, apart from data (one small dot, item 3) |
 | Roadmap, Quarter | Matches, apart from data |
 | Roadmap, Only linked and blocked | Matches, apart from data |
 | Roadmap, task selected (chain) | Matches (behaviour checked in Neo) |
 | Roadmap, open feature | Not judged |
 | Work timeline, links off | Matches, apart from data |
-| Work timeline, Show links on | Not rechecked |
-| Portfolio timeline, Month | Partly |
+| Work timeline, Show links on | Partly (item 4) |
+| Work timeline, Week | No board picture. Arrow chips are full, no code difference besides item 3 |
+| Portfolio timeline, Month | Partly (item 2) |
 | Portfolio timeline, Quarter | Matches, apart from data |
 | Portfolio timeline, Year | Matches, apart from data |
 
 ## Differences caused by code, shortest first
 
-Rechecked in Neo at 8eb1350 on 15 Dec 2026 (1765 px, Maya). Items 1, 2, 4 and 5 are fixed. Items 3 and 6 are only partly fixed.
+Rechecked in Neo at bf0b10e on 15 Dec 2026 (1765 px, Maya). The four asked-for fixes are confirmed: Meridian full left arrow chip (22 px square, no dot), counts clear of bar ends, "Build reschedule and cancel screens" whole in Weeks, "Fix the timezone bug in slot picker" whole in Quarter with links. Four small differences remain.
 
-1. Fixed. Work Quarter header: the "Q3 2026" label is clear of the grid line.
-2. Fixed. Roadmap Months, Quarter and Weeks: the last header label is whole ("29", "May", "Launch 12 Feb, off chart").
-3. Partly. Portfolio Month: Meridian now has a left arrow, but it is a tiny "←" with a black dot at the rank column edge, not the board's full arrow.
-4. Fixed. Roadmap Weeks: off-chart arrows are full chips in their own space (M1 and M3).
-5. Fixed. With link lines the blocked-by task keeps its name ("Fix the timezone bug in slot picker, MO, Overdue 11 days") in Months, Quarter, Only linked and task selected. In Quarter the name is cut ("Fix the timezone bug in slot pic...").
-6. Not fixed. Portfolio Month: "42 of 87" and "0 of 17" still touch the bar end at the right edge ("0 of.17"), and the "0 of 0" on row 10 is still crossed by the Today line.
+1. Fixed at bf0b10e. Portfolio Month: Meridian has the full left arrow chip. "42 of 87" and "0 of 17" sit right of a right-arrow chip, clear of the bar end. Roadmap Weeks shows "Build reschedule and cancel screens" whole beside the chip. Roadmap Quarter with links shows "Fix the timezone bug in slot picker" whole. Earlier fixes (Work Quarter header, last header labels, off-chart chips, blocked-by names) still hold.
+2. Portfolio Month and Quarter: the Today line still crosses the "0 of 0" label on rows 1 and 10 (label spans x 920-954 and 944-977, line at 949, Month). Counts of "0 of 0" rows should start right of the line.
+3. Roadmap Weeks and Work Week: on bars that start off chart (Roadmap M3, Work M3 and the "Verify test feature 3" row) a small dash or dot sits just left of the arrow chip, on the chart edge. The board has only the chip.
+4. Work Month with Show links on: the label "Fix the timezone bug in slot picker" starts at the red link line, so the line touches the first letters. On the board the label sits left of the bar and the line leaves clear.
 
-Also seen: in Weeks, "Build reschedule and cancel screens" has its name only inside the bar (cut to "Build reschedule and ca..."), and the right side shows only "Overdue 4 days".
+Pi data, not counted: Portfolio Month has no board picture (the board is Quarter, which matches), and Work Week has no board picture.
 
 ## Fixed since the last pass (confirmed in Neo)
 
@@ -60,6 +59,7 @@ Also seen: in Weeks, "Build reschedule and cancel screens" has its name only ins
 - Portfolio (`/projects`, Timeline): Month, Quarter, Year, Today (no visible move, the chart already fits), Mine on and off, By objective on and off (groups under objective headings), List, Timeline. The View and Period lists were found but not opened this time.
 - Roadmap: Weeks, Months, Quarter, Today (no visible move), Only linked and blocked on and off, arrows on M1, M2, M3, M4 and M5, task row (selects the chain), Escape. All worked, nothing broke. Zoom was left on Weeks.
 - Work, Timeline: Week, Month, Quarter, Today (no visible move), Filter menu (opens, Escape closes), All work menu (opens, Escape closes), Display (opens, Show links on and off, Escape closes), Select on and off, then Month and Quarter again. All worked. Zoom was left on Quarter. "New task" and "Delete" were not pressed because they change data.
+- Second pass at bf0b10e: Portfolio Month, Quarter, Today, Mine, By objective, List, Timeline, All projects and Period menus (open, Escape closes). Roadmap Weeks, Months, Quarter, Today, Only linked and blocked on and off, task row select, Escape. Work Timeline Display, Show links on, Filter, All work, Select on and off, Week, Month, Quarter, Today. All worked. Display and Filter menus draw about a second after the click.
 - Not tested: resize to 1024 or 390, a feature with done tasks, a proposed date.
 
 ## Other screens

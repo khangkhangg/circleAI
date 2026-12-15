@@ -73,3 +73,7 @@ test('features list earliest first, and those without dates last', () => {
 test('a label cut short on the left keeps 8 px from the edge', () => {
   expect(side(300, 400, 900, 0, 450).from).toBe(8)
 })
+
+test('the name of a link target keeps 20 px from the line when it goes right', () => {
+  expect(side(40, 90, 100, 0, 800, true)).toEqual({ from: 110, to: 800, end: false })
+})

@@ -105,7 +105,7 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
           {label ? (
             <svg x={`${Math.min(end, 100)}%`} overflow="visible">
               {/* a ground, so the bar end and the Today line do not touch the count */}
-              <rect x={end > 80 ? -label.length * 6.5 - 28 : 8} y={5} width={label.length * 6.5 + 18} height={22} rx={6} className="fill-surface" />
+              <rect x={end > 80 ? -label.length * 6.5 - 28 : 8} y={3} width={label.length * 6.5 + 18} height={26} rx={6} className="fill-surface" />
               <text x={end > 80 ? -18 : 17} y={20} textAnchor={end > 80 ? 'end' : 'start'} className="fill-foreground text-xs">{label}</text>
             </svg>
           ) : null}

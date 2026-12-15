@@ -73,3 +73,9 @@ test('the roadmap names a bar outside it when the name would not fit inside', ()
   const label = [...box.querySelectorAll('foreignObject')].find((item) => item.textContent?.includes('Build reschedule'))!
   expect(Number(label.getAttribute('x'))).toBeGreaterThanOrEqual(Number(bar.getAttribute('x')) + Number(bar.getAttribute('width')))
 })
+
+test('the arrow chip covers the bar cap at the chart edge', () => {
+  const box = draw([task('a', '2026-12-20', { due_start_at: '2026-11-01T12:00:00Z' })])
+  const chip = box.querySelector('g.cursor-pointer rect')!
+  expect(Number(chip.getAttribute('x'))).toBeLessThanOrEqual(0)
+})

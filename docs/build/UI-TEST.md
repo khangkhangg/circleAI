@@ -98,6 +98,10 @@ Severity: high means a flow cannot be finished or fails silently. Medium means i
 | 88 | Projects timeline | 1765 | Pick Month | Row 83 is partly fixed: Meridian has a left arrow, but it is tiny. "42 of 87" and "0 of 17" still touch the bar end and "0 of 0" on row 10 is crossed by Today | The label right of the bar with a gap, and a full arrow | medium | | | | | open (row 83 still there) |
 | 89 | Roadmap | 1765 | Pick Weeks | "Build reschedule and cancel screens" shows its name only inside the bar, cut to "Build reschedule and ca...". The right side reads only "Overdue 4 days" | The whole name beside the chip | low | | | | | open (new) |
 | 90 | Roadmap | 1765 | Pick Quarter | The blocked-by label reads "Fix the timezone bug in slot pic..." (row 84 fixed, but the name is cut) | The whole name | low | | | | | open (new) |
+| 91 | Timeline fixes | 1765 | Recheck at bf0b10e | Fixed: rows 88 (Meridian full left arrow chip, counts clear of bar ends), 89 (whole name in Roadmap Weeks) and 90 (whole name in Roadmap Quarter with links). All controls on Portfolio, Roadmap and Work timeline worked | - | - | | | | | fixed |
+| 92 | Portfolio, Timeline | 1765 | Pick Month or Quarter | The Today line still crosses "0 of 0" on rows 1 and 10 (row 83, last part) | The label right of the line | low | | | | | open (row 83 still there) |
+| 93 | Roadmap, Work timeline | 1765 | Pick Weeks (Work: Week) | A small dash or dot sits left of the arrow chip on M3 and "Verify test feature 3" | Only the chip | low | | | | | open (new) |
+| 94 | Work, Timeline | 1765 | Show links on, pick Month | The red link line touches the start of the label "Fix the timezone bug in slot picker" | A gap, or the label left of the bar as on the board | low | | | | | open (new) |
 
 ## Passed at 101ddf4
 

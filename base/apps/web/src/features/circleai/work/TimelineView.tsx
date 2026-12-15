@@ -155,8 +155,8 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     )
     return (
       <>
-        {from < left ? arrow(left + 16, '\u2190', (from - left - view * 0.3) / px) : null}
-        {to > left + view ? arrow(left + view - 16, '\u2192', (from - left - view * 0.3) / px) : null}
+        {from < left ? arrow(left + 11, '\u2190', (from - left - view * 0.3) / px) : null}
+        {to > left + view ? arrow(left + view - 11, '\u2192', (from - left - view * 0.3) / px) : null}
       </>
     )
   }
