@@ -136,9 +136,9 @@ export function HomePage() {
     return (
       <div key={id}>
         <div className="flex items-center border-b border-border hover:bg-hover">
-          <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? 'Close' : 'Open'} ${group.milestone!.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
+          <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? t('Close') : t('Open')} ${group.milestone!.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPicked({ milestone: id })}>
-            <MilestoneRow className="border-0" name={group.milestone!.name} due={shortDate(group.milestone!.target_at) || 'No date'} done={group.done} total={group.total}
+            <MilestoneRow className="border-0" name={group.milestone!.name} due={shortDate(group.milestone!.target_at) || t('No date')} done={group.done} total={group.total}
               badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id}>{moved?.due ? <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{t('Proposed')} {shortDate(moved.due)}{moved.quote ? <span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{firstName(moved.quote.speaker)}, {clock(moved.quote.at)}</span> : null}</span> : null}</MilestoneRow>
           </button>
         </div>

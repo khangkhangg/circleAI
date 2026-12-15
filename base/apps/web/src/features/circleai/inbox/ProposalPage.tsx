@@ -24,13 +24,13 @@ export function ProposalPage({ sampleId }: { sampleId?: string }) {
   const item = query.data
   if (!item && query.isError) return <EmptyState locked title={t('You cannot see this task.')} />
   if (!item) return <Skeleton />
-  const project = projects?.find((found) => found.id === item.project_id)?.name ?? 'No project'
+  const project = projects?.find((found) => found.id === item.project_id)?.name ?? t('No project')
   const due = item.due ? shortDay(item.due) : null
   const status = item.state === 'proposed' || item.state === 'declined' || item.state === 'undone' ? item.state : 'accepted'
   const fields: [string, ReactNode][] = [
     ['Status', <StatusBadge key="status" kind={status} />],
-    ['Owner', item.owner.name ?? 'No owner'],
-    ['Due', due ? <span key="due" className="flex flex-col">{due}{item.words ? <span className="text-sm text-muted-foreground">{item.words}: {due}</span> : null}</span> : 'No date'],
+    [t('Owner'), item.owner.name ?? t('No owner')],
+    [t('Due'), due ? <span key="due" className="flex flex-col">{due}{item.words ? <span className="text-sm text-muted-foreground">{item.words}: {due}</span> : null}</span> : t('No date')],
     ['Added by', item.created_at ? `AI, ${shortDay(item.created_at)}` : 'AI'],
   ]
   return (

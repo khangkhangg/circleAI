@@ -25,16 +25,16 @@ import { t } from '@/features/circleai/i18n'
 
 // a result with no target has nothing to be on track for, so it gets no badge
 const BADGE: Partial<Record<KeyResult['state'], [BadgeKind, string]>> = {
-  not_started: ['not-started', 'Not started'], no_value: ['todo', 'No value yet'], done: ['done', 'Done'],
-  on_track: ['on-track', 'On track'], at_risk: ['at-risk', 'At risk'], achieved: ['done', 'Achieved'], missed: ['declined', 'Missed'],
+  not_started: ['not-started', t('Not started')], no_value: ['todo', 'No value yet'], done: ['done', t('Done')],
+  on_track: ['on-track', t('On track')], at_risk: ['at-risk', t('At risk')], achieved: ['done', 'Achieved'], missed: ['declined', 'Missed'],
 }
-const PRESETS: [string, string][] = [['deliver', 'Deliver on time'], ['income', 'Grow income'], ['hire', 'Hire'], ['ship', 'Ship a release'], ['keep', 'Keep clients']]
-const UNITS: [string, string][] = [['number', 'Number'], ['percent', 'Percent'], ['money', 'Money'], ['done', 'Done or not']]
-const HOWS: [string, string][] = [['typed', 'Typed'], ['project', 'Tasks done in a project'], ['milestone', 'Tasks done in a milestone'], ['on_time', 'Milestones done by their date'], ['sum', 'Sum of its quarter key results']]
+const PRESETS: [string, string][] = [['deliver', t('Deliver on time')], ['income', t('Grow income')], ['hire', t('Hire')], ['ship', t('Ship a release')], ['keep', t('Keep clients')]]
+const UNITS: [string, string][] = [['number', 'Number'], ['percent', 'Percent'], ['money', t('Money')], ['done', 'Done or not']]
+const HOWS: [string, string][] = [['typed', t('Typed')], ['project', 'Tasks done in a project'], ['milestone', 'Tasks done in a milestone'], ['on_time', 'Milestones done by their date'], ['sum', 'Sum of its quarter key results']]
 const VISIBLE: [string, string][] = [['everyone', 'Everyone'], ['admins', 'Owners and admins']]
 
 const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time') && !result.project_id
-const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? t('Typed {n1}', { n1: day(result.history[0].at) }) : 'Typed')
+const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? t('Typed {n1}', { n1: day(result.history[0].at) }) : t('Typed'))
 
 function More({ name, items }: { name: string; items: [string, () => void][] }) {
   return (
@@ -143,10 +143,10 @@ export function ObjectivesPage() {
                   {closedRows.includes(item.id) ? null : item.key_results.filter(shown).map((result) => (
                     <div key={result.id} className="flex items-center gap-2 border-b border-border">
                     <KeyResultRow className="min-w-0 flex-1 border-b-0" name={result.name}
-                      actual={unsourced(result) ? 'Pick source' : result.actual === null ? '' : amount(result.actual, result.unit)}
+                      actual={unsourced(result) ? t('Pick source') : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
                       percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[result.state]?.[0]} badgeText={BADGE[result.state]?.[1]}
-                      source={unsourced(result) ? 'No source yet' : result.how !== 'typed' && result.project_id ? <Link to={`/projects/${result.project_id}/home`} className="text-primary underline">{setBy(result)}</Link> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? `Counted. Asks for the project${result.how === 'milestone' ? ', then the milestone' : ''}.` : result.reason ?? undefined}
+                      source={unsourced(result) ? t('No source yet') : result.how !== 'typed' && result.project_id ? <Link to={`/projects/${result.project_id}/home`} className="text-primary underline">{setBy(result)}</Link> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? t('Counted. Asks for the project{word}.', { word: (result.how === 'milestone' ? t(', then the milestone') : '') }) : result.reason ?? undefined}
                       editing={typing === result.id} selected={picked.result === result.id}
                       onEdit={result.can_type ? () => setTyping(result.id) : unsourced(result) && data.can_edit ? () => setPicked({ result: result.id }) : undefined}
                       onSave={(value) => checkIn(result, value)} onCancel={() => setTyping(undefined)}
@@ -217,7 +217,7 @@ function CloseRow({ result }: { result: KeyResult }) {
       <span className="min-w-0 flex-1">{result.name}</span>
       {/* only a typed value can be changed: a counted one comes from its source */}
       {result.how === 'typed' ? <><Input name={result.id} aria-label={result.name} value={value} onChange={(event) => setValue(event.target.value)} inputMode="decimal" className="w-24" /><span className="w-24 text-muted-foreground">{target}</span></>
-        : <span className="w-52 text-muted-foreground">{`${result.actual === null ? 'No value' : amount(result.actual, result.unit)} ${target}`}</span>}
+        : <span className="w-52 text-muted-foreground">{`${result.actual === null ? t('No value') : amount(result.actual, result.unit)} ${target}`}</span>}
       <span className="w-20 text-muted-foreground">{reached ? t('Achieved') : t('Missed')}</span>
     </div>
   )
@@ -257,14 +257,14 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
           const body = { ...draft, project_id: draft.project_id || null, milestone_id: draft.milestone_id || null, target: draft.target || null }
           save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body })
         }}>
-          <Row label="Name"><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
+          <Row label={t('Name')}><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
           <Row label="Start"><Input aria-label={t('Start')} value={draft.start} onChange={(event) => set('start')(event.target.value)} inputMode="decimal" /></Row>
           {counted ? null : <Row label="Target"><Input aria-label={t('Target')} value={draft.target} onChange={(event) => set('target')(event.target.value)} inputMode="decimal" /></Row>}
           <Row label="Unit"><Choose label={t('Unit')} value={draft.unit} onChange={set('unit')} options={UNITS} /></Row>
           <Row label="How it is set"><Choose label={t('How it is set')} value={draft.how} onChange={set('how')} options={data.period.includes('-Q') ? HOWS.filter(([id]) => id !== 'sum') : HOWS} /></Row>
           {counted ? <Row label="Project"><Choose label={t('Project')} value={draft.project_id} onChange={set('project_id')} options={[['', 'Pick the project'], ...data.projects.map((project): [string, string] => [project.id, project.name])]} /></Row> : null}
-          {draft.how === 'milestone' && draft.project_id ? <Row label="Milestone"><Choose label={t('Milestone')} value={draft.milestone_id} onChange={set('milestone_id')} options={[['', 'Pick the milestone'], ...milestones.map((milestone): [string, string] => [milestone.id, milestone.name])]} /></Row> : null}
-          <Row label="Owner"><Choose label={t('Owner')} value={draft.owner_id} onChange={set('owner_id')} options={data.members.map((member) => [member.id, member.name ?? ''])} /></Row>
+          {draft.how === 'milestone' && draft.project_id ? <Row label={t('Milestone')}><Choose label={t('Milestone')} value={draft.milestone_id} onChange={set('milestone_id')} options={[['', 'Pick the milestone'], ...milestones.map((milestone): [string, string] => [milestone.id, milestone.name])]} /></Row> : null}
+          <Row label={t('Owner')}><Choose label={t('Owner')} value={draft.owner_id} onChange={set('owner_id')} options={data.members.map((member) => [member.id, member.name ?? ''])} /></Row>
           <div className="flex gap-2">
             <Button type="submit" variant="outline" disabled={save.isPending}>{t('Save changes')}</Button>
             <Button type="button" variant="ghost" onClick={onDelete}>{t('Delete key result')}</Button>
@@ -275,7 +275,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
           <Row label="Start">{amount(result.start, result.unit)}</Row>
           <Row label="Target">{result.target === null ? t('Not set') : amount(result.target, result.unit)}</Row>
           <Row label="How it is set">{HOWS.find(([id]) => id === result.how)![1]}</Row>
-          <Row label="Owner">{result.owner.name}</Row>
+          <Row label={t('Owner')}>{result.owner.name}</Row>
         </div>
       )}
       {result.history.length ? <h3 className="text-lg font-semibold">{t('History')}</h3> : null}
@@ -296,7 +296,7 @@ function ObjectivePanel({ objective, data, onClose }: { objective: Objective; da
         ? <Input aria-label={t('Name')} defaultValue={objective.name} onBlur={(event) => { if (event.target.value !== objective.name) change({ name: event.target.value }) }} />
         : <h2 className="text-2xl font-semibold">{objective.name}</h2>}
       <Row label="Period">{periodName(data.period)}</Row>
-      <Row label="Owner">{data.can_edit ? <Choose label={t('Owner')} value={objective.owner.id} onChange={(owner_id) => change({ owner_id })} options={data.members.map((member) => [member.id, member.name ?? ''])} /> : objective.owner.name}</Row>
+      <Row label={t('Owner')}>{data.can_edit ? <Choose label={t('Owner')} value={objective.owner.id} onChange={(owner_id) => change({ owner_id })} options={data.members.map((member) => [member.id, member.name ?? ''])} /> : objective.owner.name}</Row>
       <Row label="Visible to">{data.can_edit ? <Choose label={t('Visible to')} value={objective.visible} onChange={(visible) => change({ visible })} options={VISIBLE} /> : VISIBLE.find(([id]) => id === objective.visible)![1]}</Row>
       <h3 className="text-lg font-semibold">{t('Projects')}</h3>
       {data.projects.map((project) => (

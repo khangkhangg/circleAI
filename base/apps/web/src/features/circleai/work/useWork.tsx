@@ -99,7 +99,7 @@ export function StatusMenu({ task, statuses, onPick }: { task: TaskRecord; statu
   const blocked = statusOf(task, statuses) === 'blocked'
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={`Status: ${blocked ? 'Blocked' : current?.name ?? 'none'}`} onClick={(event) => event.stopPropagation()} className={`inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover ${focusRing}`}>
+      <DropdownMenuTrigger aria-label={`Status: ${blocked ? t('Blocked') : current?.name ?? 'none'}`} onClick={(event) => event.stopPropagation()} className={`inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover ${focusRing}`}>
         {blocked ? <BlockedIcon /> : statusIcon(current?.category as Parameters<typeof statusIcon>[0])}
       </DropdownMenuTrigger>
       <DropdownMenuContent onClick={(event) => event.stopPropagation()}>

@@ -99,13 +99,13 @@ export function MemoryLine({ state, title, note, detail, onOpen, className }: { 
 
 /** C61: a 24 px number at the end of its sentence. */
 export function SourceChip({ n, open, locked, onClick, className }: { n: number; open?: boolean; locked?: boolean; onClick?: () => void; className?: string }) {
-  return <button type="button" aria-label={`${locked ? 'Private source' : 'Source'} ${n}`} aria-expanded={open} onClick={onClick} className={cn('ml-1 inline-flex size-6 items-center justify-center rounded-md border text-xs font-medium touch:size-control', focusRing, open ? 'border-primary bg-selected' : 'border-control-edge', className)}>{locked ? '○ ' : ''}{n}</button>
+  return <button type="button" aria-label={`${locked ? t('Private source') : t('Source')} ${n}`} aria-expanded={open} onClick={onClick} className={cn('ml-1 inline-flex size-6 items-center justify-center rounded-md border text-xs font-medium touch:size-control', focusRing, open ? 'border-primary bg-selected' : 'border-control-edge', className)}>{locked ? '○ ' : ''}{n}</button>
 }
 
 export interface Sentence { text: string; sources?: number[] }
 
 /** C62: the badge line, then sentences with source chips. No blinking cursor. */
-export function Answer({ badge = 'Answer by AI', line, sentences, action, note }: { badge?: string; line: string; sentences: Sentence[]; action?: { label: string; onClick?: () => void }; note?: string }) {
+export function Answer({ badge = t('Answer by AI'), line, sentences, action, note }: { badge?: string; line: string; sentences: Sentence[]; action?: { label: string; onClick?: () => void }; note?: string }) {
   return (
     <div className="flex w-full max-w-2xl flex-col items-start gap-2">
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span className="rounded-md border border-control-edge px-1.5 text-2xs font-medium">{badge}</span>{line}{action ? <Button variant="outline" onClick={action.onClick}>{t(action.label)}</Button> : null}</p>

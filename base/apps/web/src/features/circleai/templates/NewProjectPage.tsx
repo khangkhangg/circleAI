@@ -43,7 +43,7 @@ export function NewProjectPage() {
   const presets = useQuery({ queryKey: ['circleai', 'presets', workspace.id], queryFn: () => ai<{ presets: Preset[] }>(`${workspace.id}/presets`), retry: false })
   const [name, setName] = useState('')
   const [start, setStart] = useState(() => new Date().toLocaleDateString('en-CA'))
-  const [picked, setPicked] = useState('Blank')
+  const [picked, setPicked] = useState(t('Blank'))
   const [rules, setRules] = useState<{ access?: string; guests?: string; ai?: string; audio?: string }>({})
   const [addTasks, setAddTasks] = useState(true)
   const create = useMutation({
@@ -60,7 +60,7 @@ export function NewProjectPage() {
     toast(`Made from the preset ${picked}: ${counted(counts?.milestones.length ?? 0, 'milestone')}, ${counted(addTasks ? counts?.tasks ?? 0 : 0, 'task')}.`, {
       duration: 600_000, closeButton: true,
       action: { label: t('Undo'), onClick: () => void ai<{ tasks: number; workstreams: number; milestones: number; kept: number }>(`${workspace.id}/projects/${id}/preset`, 'DELETE')
-        .then((gone) => toast(`${counted(gone.tasks, 'task')}, ${counted(gone.workstreams, 'workstream')} and ${counted(gone.milestones, 'milestone')} removed.${gone.kept ? ` ${counted(gone.kept, 'task')} you changed ${gone.kept === 1 ? 'stays' : 'stay'}.` : ''}`))
+        .then((gone) => toast(`${counted(gone.tasks, 'task')}, ${counted(gone.workstreams, 'workstream')} and ${counted(gone.milestones, 'milestone')} removed.${gone.kept ? t(' {n1} you changed {word}.', { n1: counted(gone.kept, 'task'), word: (gone.kept === 1 ? t('stays') : t('stay')) }) : ''}`))
         .catch((error: Error) => toast.error(t('Not undone. {message}', { message: error.message })))
         .finally(() => void queryClient.invalidateQueries()) },
     })
@@ -104,9 +104,9 @@ export function NewProjectPage() {
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section aria-label={t('Data rules')} className="flex flex-col">
             <h2 className="pb-1 text-lg font-semibold">{t('Data rules')}</h2>
-            <Rule label={t('Who can open it')} value={access} items={[{ value: 'workspace', label: t('Everyone in the workspace') }, { value: 'invited', label: t('Invited people only') }]} note="The workspace default is everyone." onPick={(value) => setRules({ ...rules, access: value })} />
-            <Rule label={t('Guests')} value={guests} items={[{ value: 'allowed', label: t('Allowed') }, { value: 'not', label: t('Not allowed') }]} note="The workspace allows guests." onPick={(value) => setRules({ ...rules, guests: value })} />
-            <Rule label={t('AI')} value={model} items={[{ value: 'workspace', label: t('As the workspace') }, { value: 'off', label: t('Off') }]} note={model === 'off' ? 'Recordings still become text on this server. No summary and no proposed tasks.' : 'Local models. No data leaves this server.'} onPick={(value) => setRules({ ...rules, ai: value })} />
+            <Rule label={t('Who can open it')} value={access} items={[{ value: 'workspace', label: t('Everyone in the workspace') }, { value: 'invited', label: t('Invited people only') }]} note={t('The workspace default is everyone.')} onPick={(value) => setRules({ ...rules, access: value })} />
+            <Rule label={t('Guests')} value={guests} items={[{ value: 'allowed', label: t('Allowed') }, { value: 'not', label: t('Not allowed') }]} note={t('The workspace allows guests.')} onPick={(value) => setRules({ ...rules, guests: value })} />
+            <Rule label={t('AI')} value={model} items={[{ value: 'workspace', label: t('As the workspace') }, { value: 'off', label: t('Off') }]} note={model === 'off' ? 'Recordings still become text on this server. No summary and no proposed tasks.' : t('Local models. No data leaves this server.')} onPick={(value) => setRules({ ...rules, ai: value })} />
             <Rule label={t('Audio')} value={audio} items={[{ value: 'workspace', label: t('As the workspace') }, { value: '7', label: t('Deleted after 7 days') }]} note={audio === '7' ? 'Recordings here are deleted for good after 7 days.' : 'Recordings are kept as the workspace keeps them.'} onPick={(value) => setRules({ ...rules, audio: value })} />
           </section>
           {plan.milestones.length ? (

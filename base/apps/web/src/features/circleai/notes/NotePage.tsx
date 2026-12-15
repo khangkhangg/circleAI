@@ -8,6 +8,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useCurrentUser } from '@/features/auth/api'
 import { SpeakerField } from '../components/more'
+import { HeaderActions } from '../shell/HeaderActions'
 import { ProcessingSteps, TranscriptLine } from '../components/proof'
 import { Banner, EmptyState, PrivacyLine, Skeleton } from '../components/states'
 import { MoreIcon, ChevronRightIcon } from '../shell/icons'
@@ -19,18 +20,19 @@ import { StatusBadge, AiBadge, Avatar } from '../components/labels'
 import { QuoteChip } from '../components/proof'
 import type { Item } from '../inbox/api'
 import { dayTime, firstName, sentence, shortDay } from '../inbox/words'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 
 type Name = { name: string; person_id?: string | null }
 
-function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAction> }) {
+function Speakers({ note, run, changing, setChanging }: { note: Note; run: ReturnType<typeof useNoteAction>; changing: boolean; setChanging: (on: boolean) => void }) {
   const { workspace } = useWorkspace()
   const members = useTeamMembers(workspace.id)
   const me = useCurrentUser()
   const [picked, setPicked] = useState<Record<string, Name>>({})
-  const [changing, setChanging] = useState(false)
   const clip = useClip()
   const open = !note.names_confirmed || changing
+  // a named note keeps no list on the page: Change names sits in the top bar
+  if (!open && note.can_name) return null
   const labels = [...new Set(note.lines.map((line) => line.speaker))].sort()
   const people = [...new Set([...note.suggested, ...(members.data ?? []).map((member) => member.name)])]
   const choose = (label: string, name: string) => setPicked((old) => ({ ...old, [label]: { name, person_id: members.data?.find((member) => member.name === name)?.id } }))
@@ -104,6 +106,7 @@ export function NotePage() {
   const clip = useClip()
   const me = useCurrentUser().data?.id
   const [transcript, setTranscript] = useState<boolean>()
+  const [changing, setChanging] = useState(false)
   // the shell draws the project's tabs from the address
   const [search, setSearch] = useSearchParams()
   const project = query.data?.project_id
@@ -130,6 +133,7 @@ export function NotePage() {
 
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+      {note.can_name && note.names_confirmed && !changing && note.lines.length && !note.held ? <HeaderActions><Button variant="ghost" onClick={() => setChanging(true)}>{t('Change names')}</Button></HeaderActions> : null}
       {note.state === 'failed' ? <Banner tone="error" action={<Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button>}>{t('The transcript failed. The audio is safe.')}</Banner> : null}
       <div className="flex flex-col gap-6 p-6">
       <header className="flex flex-col gap-1">
@@ -155,8 +159,8 @@ export function NotePage() {
           </span>
         </section>
       ) : null}
-      {note.lines.length && !note.held ? <Speakers note={note} run={run} /> : null}
-        {drafts.length ? <Items title={`Tasks and changes, ${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`} items={drafts} noteId={note.id} clip={clip} /> : null}
+      {note.lines.length && !note.held ? <Speakers note={note} run={run} changing={changing} setChanging={setChanging} /> : null}
+        {drafts.length ? <Items title={t('Tasks and changes, {length}', { length: tn(drafts.length, '{count} draft', '{count} drafts') })} items={drafts} noteId={note.id} clip={clip} /> : null}
         {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? t('task or change') : t('tasks and changes')}: {applied.length} {t('applied,')} {waiting.length} {waiting.length === 1 ? t('waits') : t('wait')} {t('for a decision')}</p> : null}
         {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} /> : null}
         {applied.length ? <details className="group max-w-3xl"><summary className="flex min-h-row cursor-pointer list-none items-center gap-2 py-2"><ChevronRightIcon className="group-open:rotate-90" />{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} /></details> : null}

@@ -29,6 +29,7 @@ import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { chatEnabled, docsHidden } from './productNavigation'
 import { hostsPageList } from './sidebarSlot'
 import { projectSettingsGroups, projectSettingsPath, projectSettingsProjectOf } from '@/features/tasks/projectSettingsNav'
+import { t } from '@/features/circleai/i18n'
 
 const WORKSPACE_LINKS = [
   { to: '/', label: 'Home', icon: Home, enabled: true },
@@ -94,7 +95,7 @@ function UpdateAvailableItem() {
         rel="noopener noreferrer"
       >
         <SidebarNavTile icon={Download} />
-        <SidebarNavLabel>{label}</SidebarNavLabel>
+        <SidebarNavLabel>{t(label)}</SidebarNavLabel>
         <span aria-hidden="true" className="relative flex size-2 shrink-0 group-data-[collapsed=true]/sidebar-nav:absolute group-data-[collapsed=true]/sidebar-nav:top-0.5 group-data-[collapsed=true]/sidebar-nav:right-0.5 group-data-[collapsed=true]/sidebar-nav:size-2.5">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-75 motion-reduce:hidden" />
           <span className="relative inline-flex size-full rounded-full bg-primary group-data-[collapsed=true]/sidebar-nav:ring-2 group-data-[collapsed=true]/sidebar-nav:ring-sidebar" />
@@ -120,7 +121,7 @@ function AdminAlertsItem({ onNavigate }: { onNavigate?: () => void }) {
         onClick={onNavigate}
       >
         <SidebarNavTile tone="neutral"><Danger className="text-destructive" /></SidebarNavTile>
-        <SidebarNavLabel>{label}</SidebarNavLabel>
+        <SidebarNavLabel>{t(label)}</SidebarNavLabel>
       </Link>
     </Tip>
   )
@@ -175,7 +176,7 @@ function SidebarNavItem({
         {...props}
       >
         <SidebarNavTile icon={Icon} tone={tone} />
-        <SidebarNavLabel>{label}</SidebarNavLabel>
+        <SidebarNavLabel>{t(label)}</SidebarNavLabel>
         {trailing ? <span aria-hidden="true" className="flex shrink-0 group-data-[collapsed=true]/sidebar-nav:hidden">{trailing}</span> : null}
         {badge > 0 ? (
           <span
@@ -201,7 +202,7 @@ function SidebarNavItem({
 function SidebarNavComingSoon({ icon: Icon, label }: { icon: SidebarNavIcon; label: string }) {
   const collapsed = useContext(SidebarNavCollapsed)
   return (
-    <Tip label={collapsed ? `${label} — Coming soon` : undefined} side="right">
+    <Tip label={collapsed ? `${t(label)} — Coming soon` : undefined} side="right">
       <Button
         data-slot="sidebar-nav-item"
         variant="ghost"
@@ -209,7 +210,7 @@ function SidebarNavComingSoon({ icon: Icon, label }: { icon: SidebarNavIcon; lab
         disabled
       >
         <SidebarNavTile icon={Icon} />
-        <SidebarNavLabel>{label}</SidebarNavLabel>
+        <SidebarNavLabel>{t(label)}</SidebarNavLabel>
         <span className="ml-auto text-[0.625rem] text-muted-foreground/70 group-data-[collapsed=true]/sidebar-nav:hidden">Coming soon</span>
       </Button>
     </Tip>
@@ -507,7 +508,7 @@ function BackToApp({ label, fallback = '/', onNavigate, onBack }: { label: strin
         <span className="flex h-4 w-[30px] shrink-0 items-center justify-center flat:w-[18px]">
           <ChevronDown className="size-3 rotate-90 text-primary dark:text-sidebar-nav" />
         </span>
-        <span className="min-w-0 flex-1 truncate pr-6 text-center font-medium text-foreground group-data-[collapsed=true]/sidebar-nav:hidden">{label}</span>
+        <span className="min-w-0 flex-1 truncate pr-6 text-center font-medium text-foreground group-data-[collapsed=true]/sidebar-nav:hidden">{t(label)}</span>
       </>
     ),
   }

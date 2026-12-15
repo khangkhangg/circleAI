@@ -46,7 +46,8 @@ import { Header } from '@/features/circleai/shell/Header'
 import { PlusIcon } from '@/features/circleai/shell/icons'
 import { projectLinks } from '@/features/circleai/shell/model'
 import { useOff } from '@/features/circleai/switches'
-import { useLanguage, useLanguageSync } from '@/features/circleai/i18n'
+import { useLanguage } from '@/features/circleai/i18n'
+import { useLanguageSync } from '@/features/circleai/useLanguageSync'
 import { useFeatures } from '@/features/circleai/work/api'
 
 /** The signed-in app. With no workspace, `WorkspaceProvider` lets in only Admin (operators) and account settings. */

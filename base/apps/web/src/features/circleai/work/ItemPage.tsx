@@ -144,7 +144,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const parent = work.all.find((item) => item.id === task.parent_task_id)
   const inFeature = parent && work.featureIds.has(parent.id) ? parent : undefined
   const milestone = work.milestones.find((item) => item.id === (inFeature ?? task).milestone_id)
-  const milestones: [string, string][] = [['', 'No milestone'], ...work.milestones.map((item): [string, string] => [item.id, item.name])]
+  const milestones: [string, string][] = [['', t('No milestone')], ...work.milestones.map((item): [string, string] => [item.id, item.name])]
   const set = (body: Parameters<typeof work.patch>[1]) => void work.patch(task, body).catch((error: Error) => toast.error(error.message))
   const children = work.all.filter((item) => item.parent_task_id === task.id)
   const statusBy = (category: string) => work.statuses.find((status) => status.category === category)?.id
@@ -179,14 +179,14 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const fact = (label: string, value: string) => <div className="flex flex-col gap-1"><span className="font-medium">{t(label)}</span><span>{value}</span></div>
   const column = 'work-list flex min-w-0 max-w-3xl flex-col gap-6'
   const icon = (name: string, mark: ReactNode) => <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className="flex">{mark}</span><span className="truncate">{name}</span></span>
-  const owned: [string, ReactNode][] = [['', 'No owner'], ...work.members.map((member): [string, ReactNode] => [member.id, icon(member.name, <Avatar name={member.name} />)])]
+  const owned: [string, ReactNode][] = [['', t('No owner')], ...work.members.map((member): [string, ReactNode] => [member.id, icon(member.name, <Avatar name={member.name} />)])]
   const inStrip = narrow && !panel
   const statusField = <Field label={t('Status')} bare={inStrip} disabled={guest} value={task.status_id} options={work.statuses.map((status) => [status.id, icon(sentenceCase(status.name), status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category))])} onPick={(id) => set({ status_id: id })} />
   const ownerField = <Field label={t('Owner')} bare={inStrip} disabled={guest} value={task.assignee_ids[0] ?? ''} options={owned} onPick={(id) => set({ assignee_ids: id ? [id] : [] })} />
   const dueField = <DateField label={t('Due')} bare={inStrip} disabled={guest} value={task.due_at} onPick={(day) => set({ due_at: dateFromInput(day) })} />
   const startField = <DateField label={t('Start')} disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
-  const featureField = parent && !inFeature ? null : <Field label={t('Feature')} disabled={guest} value={inFeature?.id ?? ''} options={[['', 'No feature'], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, ReactNode] => [item.id, icon(item.title, <LayersIcon />)])]} onPick={(id) => set({ parent_task_id: id || null })} />
-  const milestoneField = inFeature ? fact('Milestone', milestone?.name ?? 'No milestone') : <Field label={t('Milestone')} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
+  const featureField = parent && !inFeature ? null : <Field label={t('Feature')} disabled={guest} value={inFeature?.id ?? ''} options={[['', t('No feature')], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, ReactNode] => [item.id, icon(item.title, <LayersIcon />)])]} onPick={(id) => set({ parent_task_id: id || null })} />
+  const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
   const addedFact = fact('Added by', `${addedBy}, ${shortDay(task.created_at)}`)
   const properties = (
     <aside className={cn('flex w-full shrink-0 flex-col gap-4', !panel && 'w-72 border-l border-border pl-6')}>
@@ -281,7 +281,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
             {proof.decided_by ? <StatusBadge kind="accepted">{t('Accepted by')} {work.members.find((member) => member.id === proof.decided_by)?.name ?? t('someone')}</StatusBadge> : <AiBadge>{t('Applied by AI')}</AiBadge>}
             {saidAbout(proof, me)}
           </p>
-          <Proof item={proof} note={undoable ? (proof.kind === 'task' ? 'Undo removes this task.' : 'Undo puts the old date back.') : proof.undo_ended ?? undefined}
+          <Proof item={proof} note={undoable ? (proof.kind === 'task' ? t('Undo removes this task.') : 'Undo puts the old date back.') : proof.undo_ended ?? undefined}
             onUndo={undoable ? () => decide.mutate({ id: proof.id, action: 'undo' }, { onSuccess: () => { if (proof.kind === 'task') navigate(workPage) }, onError: (error) => toast.error(error.message) }) : undefined} />
         </section>
       ) : null}
@@ -289,7 +289,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <div>
           {children.map((item) => <SubtaskRow key={item.id} title={item.title} done={statusOf(item, work.statuses) === 'done'} owner={item.assignee_ids[0] === task.assignee_ids[0] ? undefined : work.nameOf(item)}
             onToggle={guest ? undefined : (done) => { const id = statusBy(done ? 'completed' : 'unstarted'); if (id) void work.patch(item, { status_id: id }) }}
-            actions={guest ? undefined : [['Open', () => navigate(`/work/${projectId}/${item.id}`)], ['Make it a task', () => void work.patch(item, { parent_task_id: null, milestone_id: milestone?.id ?? null })]]} />)}
+            actions={guest ? undefined : [[t('Open'), () => navigate(`/work/${projectId}/${item.id}`)], ['Make it a task', () => void work.patch(item, { parent_task_id: null, milestone_id: milestone?.id ?? null })]]} />)}
           {guest ? null : <AddSubtask onAdd={(title) => void work.add(title, { parent_task_id: task.id })} />}
         </div>
       </Section>

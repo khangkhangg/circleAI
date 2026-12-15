@@ -64,7 +64,7 @@ export function NotesPage() {
         {add ? <HeaderActions>{add}</HeaderActions> : null}
       </div>
       <div role="table" aria-label={t('Notes')} className="overflow-x-auto">
-        <TableHeader className={GRID} columns={['Type', 'Note', 'When', <button key="people" type="button" aria-label={t('Sort by people')} onClick={() => setByPeople(!byPeople)} className="inline-flex items-center gap-1 text-left">{t('People')}<ChevronDownIcon /></button>, 'Result']} />
+        <TableHeader className={GRID} columns={[t('Type'), t('Note'), t('When'), <button key="people" type="button" aria-label={t('Sort by people')} onClick={() => setByPeople(!byPeople)} className="inline-flex items-center gap-1 text-left">{t('People')}<ChevronDownIcon /></button>, t('Result')]} />
         {[...all.filter((note) => type === 'all' || note.type === type).map((note) => ({ at: note.created_at, people: note.people, row: (
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="flex items-center gap-2">{note.type === 'voice_memo' ? <MicIcon /> : <UsersIcon />}{t(TYPE_LABEL[note.type])}</span>

@@ -11,7 +11,7 @@ import { useSave, useSettings, type Provider } from './api'
 import { t } from '@/features/circleai/i18n'
 
 const NAMES: Record<string, string> = {
-  none: 'None (sample text)', local: 'Local or self-hosted address', openai: 'OpenAI', deepseek: 'DeepSeek', gemini: 'Gemini', groq: 'Groq', openrouter: 'OpenRouter',
+  none: 'None (sample text)', local: t('Local or self-hosted address'), openai: 'OpenAI', deepseek: 'DeepSeek', gemini: 'Gemini', groq: 'Groq', openrouter: 'OpenRouter',
 }
 const CHOICES = {
   language: Object.keys(NAMES),
@@ -33,7 +33,7 @@ export function ProviderCard({ part, saved }: { part: 'language' | 'speech'; sav
   const changed = provider !== saved.provider || embedding !== (saved.embedding ?? '') || model !== saved.model || key !== '' || (local && address !== saved.base_url)
   async function submit() {
     const leaves = cloud || (local && !HERE.test(address))
-    if (leaves && !await confirmAction({ title: `Send meeting ${sent} outside this server?`, description: t('The provider receives the meeting {sent}.', { sent }), confirmLabel: 'Save' })) return
+    if (leaves && !await confirmAction({ title: `Send meeting ${sent} outside this server?`, description: t('The provider receives the meeting {sent}.', { sent }), confirmLabel: t('Save') })) return
     test.reset()
     save.mutate({ part, provider, base_url: local ? address : '', model, key, embedding })
   }

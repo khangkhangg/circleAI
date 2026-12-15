@@ -67,8 +67,8 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
             </label>
             {pick('Waiting on the guest', proposals)}
             {pick('Features', features)}
-            {pick('Tasks', tasks)}
-            {pick('Decisions', decisions)}
+            {pick(t('Tasks'), tasks)}
+            {pick(t('Decisions'), decisions)}
             {create.error ? <p role="alert" className="text-sm text-destructive">{create.error.message}</p> : null}
             <Button type="submit" disabled={create.isPending}>{t('Create link')}</Button>
           </form>

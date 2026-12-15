@@ -33,8 +33,8 @@ import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownR
 import { t, tn } from '@/features/circleai/i18n'
 
 const WORK_GRID = 'grid-cols-(--work-columns)'
-const COMPLETED: [Completed, string][] = [['all', 'All'], ['week', 'Past week'], ['month', 'Past month'], ['none', 'None']]
-const FIELDS = { status: 'Status', owner: 'Owner', due: 'Due', milestone: 'Milestone', feature: 'Feature', source: 'Source', priority: 'Priority' } as const
+const COMPLETED: [Completed, string][] = [['all', 'All'], ['week', t('Past week')], ['month', 'Past month'], ['none', t('None')]]
+const FIELDS = { status: 'Status', owner: t('Owner'), due: t('Due'), milestone: t('Milestone'), feature: t('Feature'), source: t('Source'), priority: t('Priority') } as const
 type Field = keyof typeof FIELDS
 
 const count = (n: number, word: string) => tn(n, `{count} ${word}`, `{count} ${word}s`)
@@ -47,7 +47,7 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
   return (
     <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); setOpen(false); onClose?.() }}>
       <Input name="title" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
-      {label === 'Add line' ? null : <Choose label={t('Template')} value={template} onChange={setTemplate} options={[['', 'Template'], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />}
+      {label === 'Add line' ? null : <Choose label={t('Template')} value={template} onChange={setTemplate} options={[['', t('Template')], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />}
       <Button type="submit" variant="outline">{t('Add')}</Button>
     </form>
   )
@@ -85,7 +85,7 @@ export function WorkPage() {
     owner: work.members.map((member) => [member.id, member.name]),
     milestone: work.milestones.map((milestone) => [milestone.id, milestone.name]),
     due: DUE,
-    feature: [['none', 'No feature'], ...work.all.filter((task) => work.featureIds.has(task.id)).map((task): [string, string] => [task.id, task.title])],
+    feature: [['none', t('No feature')], ...work.all.filter((task) => work.featureIds.has(task.id)).map((task): [string, string] => [task.id, task.title])],
     source: SOURCE,
     priority: PRIORITY,
   }
@@ -108,7 +108,7 @@ export function WorkPage() {
       <TaskRow key={task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
         ticked={selecting ? ticked.has(task.id) : undefined} onTick={() => tick(task.id)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
-        task={{ ...linkChips(links, task.id), title: task.title, note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows('Owner') ? work.nameOf(task) : undefined, due: shows('Due') ? shortDate(task.due_at) : '', overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows('Sub-tasks') && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
+        task={{ ...linkChips(links, task.id), title: task.title, note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, due: shows(t('Due')) ? shortDate(task.due_at) : '', overdue: late ? t('Overdue {late}', { late: tn(late, '{count} day', '{count} days') }) : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows(t('Sub-tasks')) && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
     )
   }
 
@@ -123,7 +123,7 @@ export function WorkPage() {
   const inDays = (days: number) => dateFromInput(new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10))
   const conditions = (task: TaskRecord) => {
     const late = overdueDays(task, work.statuses, today)
-    return { status: statusOf(task, work.statuses), overdue: late ? `Overdue ${late} ${late === 1 ? 'day' : 'days'}` : undefined }
+    return { status: statusOf(task, work.statuses), overdue: late ? t('Overdue {late}', { late: tn(late, '{count} day', '{count} days') }) : undefined }
   }
 
   // the header's "New task" button (AppShell) opens this row at the top of the current milestone
@@ -139,10 +139,10 @@ export function WorkPage() {
     }
     if (view === 'board') {
       return (
-        <BoardView statuses={work.statuses} tasks={leaves} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
+        <BoardView ticked={selecting ? ticked : undefined} onTick={selecting ? tick : undefined} statuses={work.statuses} tasks={leaves} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
           card={(task) => {
             const feature = work.all.find((item) => item.id === task.parent_task_id)?.title ?? work.milestones.find((item) => item.id === task.milestone_id)?.name
-            return { ...linkChips(links, task.id), title: task.title, ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows('Owner') ? work.nameOf(task) : undefined, feature, due: shows('Due') ? shortDate(task.due_at) : undefined }
+            return { ...linkChips(links, task.id), title: task.title, ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined }
           }}
           onMove={guest ? undefined : (task, id) => void work.patch(task, { status_id: id })}
           onAdd={guest ? undefined : (id) => setAdding(t('status {id}', { id }))}
@@ -154,7 +154,7 @@ export function WorkPage() {
     if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
     return (
       <div role="table" aria-label={t('Work')}>
-        <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', 'Name', <span key="owner" className="narrow-list:sr-only">{t('Owner')}</span>, 'Due', 'Progress']} />
+        <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', t('Name'), <span key="owner" className="narrow-list:sr-only">{t('Owner')}</span>, t('Due'), t('Progress')]} />
         {groups.map((group) => {
           const features = group.features.filter((feature) => !filtered || feature.children.some(listed))
           const alone = group.tasks.filter(listed)
@@ -168,7 +168,7 @@ export function WorkPage() {
           const parts = [group.features.length ? count(group.features.length, 'feature') : '', group.tasks.length ? count(group.tasks.length, 'task') : '', group.blocked ? t('{blocked} blocked', { blocked: group.blocked }) : ''].filter(Boolean).join(', ')
           return (
             <div key={id} role="rowgroup">
-              <GroupHeader grid="grid-cols-(--group-columns)" name={group.milestone?.name ?? 'No milestone'} meta={parts} open={groupOpen} onToggle={() => toggle(id)}
+              <GroupHeader grid="grid-cols-(--group-columns)" name={group.milestone?.name ?? t('No milestone')} meta={parts} open={groupOpen} onToggle={() => toggle(id)}
                 due={shortDate(group.milestone?.target_at)} done={group.done} total={group.total} onAdd={guest ? undefined : () => { setAdding(id); if (!groupOpen) toggle(id) }} />
               {fromHeader && group === current ? headerRow : null}
               {groupOpen ? (
@@ -179,7 +179,7 @@ export function WorkPage() {
                       <div key={feature.task.id}>
                         <FeatureRow dueCell grid={WORK_GRID} open={isOpen} onToggle={() => toggle(feature.task.id)} onOpen={() => openTask(feature.task)}
                           onAdd={guest ? undefined : () => { setAdding(feature.task.id); if (!isOpen) toggle(feature.task.id) }}
-                          feature={{ name: feature.task.title, owner: shows('Owner') ? work.nameOf(feature.task) : undefined, done: feature.done, total: feature.total, badge: feature.badge === 'not-started' || feature.badge === 'started' ? undefined : feature.badge, reason: feature.reason }} />
+                          feature={{ name: feature.task.title, owner: shows(t('Owner')) ? work.nameOf(feature.task) : undefined, done: feature.done, total: feature.total, badge: feature.badge === 'not-started' || feature.badge === 'started' ? undefined : feature.badge, reason: feature.reason }} />
                         {isOpen ? feature.children.filter(listed).map((task) => row(task, true)) : null}
                         {adding === feature.task.id ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { parent_task_id: feature.task.id }, false, template) }} /> : null}
                       </div>
@@ -230,12 +230,12 @@ export function WorkPage() {
               // shortcut: a press moves to the next value, use a menu when a second setting has values
               onRow={() => setCompleted(COMPLETED[(COMPLETED.findIndex(([id]) => id === completed) + 1) % COMPLETED.length]![0])}
               emptyGroups={emptyGroups} onEmptyGroups={setEmptyGroups}
-              properties={['Owner', 'Due', 'Sub-tasks'].map((name): [string, boolean] => [name, shows(name)])}
+              properties={[t('Owner'), t('Due'), t('Sub-tasks')].map((name): [string, boolean] => [name, shows(name)])}
               onProperty={(name) => setHidden((old) => (old.includes(name) ? old.filter((item) => item !== name) : [...old, name]))} />
               {view === 'timeline' ? <label className="flex min-h-control items-center justify-between border-t border-border px-3 text-sm">{t('Show links')}<Switch checked={showLinks} onCheckedChange={setShowLinks} /></label> : null}
     </PopoverContent>
           </Popover>
-        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn((guest || view === 'board') && 'hidden')}><CheckIcon />{t('Select')}</Button>
+        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn(guest && 'hidden')}><CheckIcon />{t('Select')}</Button>
           {view === 'timeline' ? <ZoomBar className="ml-auto" zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Week', month: 'Month', quarter: 'Quarter' }} /> : null}
       </div>
       {filtered ? (
@@ -248,11 +248,11 @@ export function WorkPage() {
       {work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
       {body()}
-        {selecting && ticked.size && view !== 'board' ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} actions={[
+        {selecting && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} actions={[
           ['Status', work.statuses.map((status): [string, () => void] => [status.name, () => change({ status_id: status.id })])],
-          ['Owner', [['No owner', () => change({ assignee_ids: [] })], ...work.members.map((member): [string, () => void] => [member.name, () => change({ assignee_ids: [member.id] })])]],
-          ['Due', [['Today', () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], ['No date', () => change({ due_at: null })]]],
-          ['Feature', [['No feature', () => change({ parent_task_id: null })], ...features.map(([id, title]): [string, () => void] => [title, () => change({ parent_task_id: id })])]],
+          [t('Owner'), [[t('No owner'), () => change({ assignee_ids: [] })], ...work.members.map((member): [string, () => void] => [member.name, () => change({ assignee_ids: [member.id] })])]],
+          [t('Due'), [[t('Today'), () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], [t('No date'), () => change({ due_at: null })]]],
+          [t('Feature'), [[t('No feature'), () => change({ parent_task_id: null })], ...features.map(([id, title]): [string, () => void] => [title, () => change({ parent_task_id: id })])]],
         ]} /></div> : null}
       {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => setFilter({})}>{t('Clear filters')}</Button>} /> : null}
     </div>

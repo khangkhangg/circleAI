@@ -1,11 +1,12 @@
-import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
-import { useSwitches } from './switches'
+import { useSyncExternalStore, type ReactNode } from 'react'
 import { vi } from './vi'
 
 // shortcut: one copy of the last language for the whole browser, so a first paint matches; it is corrected once the workspace answers
 const KEPT = 'circleai.language'
 let language: 'en' | 'vi' = (() => { try { return globalThis.localStorage?.getItem(KEPT) === 'vi' ? 'vi' : 'en' } catch { return 'en' } })()
 const listeners = new Set<() => void>()
+
+export const getLanguage = () => language
 
 export function setLanguage(next: 'en' | 'vi') {
   if (next === language) return
@@ -29,15 +30,6 @@ const subscribe = (listener: () => void) => (listeners.add(listener), () => void
 // shortcut: the shell remounts when the language changes, so t() needs no hook; replace if a screen must keep its state across a switch
 export function useLanguage() {
   return useSyncExternalStore(subscribe, () => language)
-}
-
-// The "english" switch off means Vietnamese, so a workspace that never touched it stays English.
-export function useLanguageSync(workspaceId: string) {
-  const { off, known } = useSwitches(workspaceId)
-  const vietnamese = off.includes('english')
-  useEffect(() => {
-    if (known) setLanguage(vietnamese ? 'vi' : 'en')
-  }, [known, vietnamese])
 }
 
 // Vietnamese has no plural, so its table holds one line for the plural key.

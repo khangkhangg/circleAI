@@ -753,3 +753,11 @@ Open owner questions:
 - `html[lang]` follows the language. Vietnamese widens the Rank column on Projects and the milestone date column, and the Today pill on the Projects timeline shows day/month in numbers.
 - Not fixed: the Features page first description line (I could not reproduce it without a browser) and the Roadmap and Work name column that ends names in "..." (all rows share one grid, so a max-content name column would misalign rows).
 - New wording to check: "Việc chặn đến hạn sau công việc mà nó chặn", "Đợi", "Đã nhập" for Typed, "Do người dùng nhập" for Typed by, "Mục" for Entry and Section.
+
+## Builder notes, Vietnamese screen text round four (not yet seen on the Pi)
+
+- Words held in module-level lists are now wrapped with `t()` where they are defined. Because they are read once at load, a changed language reloads the page, and the kept copy in the browser makes the next load right (`useLanguageSync.ts`). Plural spots built in template strings use `tn`.
+- Strings sent to the server stay English on purpose: the Ask "Status update" and "PRD for ..." questions and the draft headings, the Decisions filter values, template preset names in `suggest.ts`.
+- A test (`vi.coverage.test.ts`) fails when a `t('...')` or `tn(...)` text has no line in `vi.ts`. The Month labels on the Projects and Work timelines follow the language, so Vietnamese shows "thg 1" there.
+- Wording to check: "đang chạy" for runs/run, "vẫn được giữ" for stays/stay, "Sắp có" for Coming soon, "Tuần của tôi" for My week, and the sentence pieces built from fragments (the "s", "it", "them" words).
+- Not translated yet: some words on the base app's own sidebar sections, and about 125 words the render check still found in English on screens whose fixtures were not set up for Vietnamese (such as Records, Templates permissions and Context rows).

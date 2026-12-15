@@ -7,7 +7,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useSave, useSettings, type Workspace } from './api'
 import { t } from '@/features/circleai/i18n'
 
-const WHO = { admins: 'Owner and admins', owner: 'Owner only', nobody: 'Nobody' }
+const WHO = { admins: t('Owner and admins'), owner: 'Owner only', nobody: 'Nobody' }
 
 function Form({ saved, owner }: { saved: Workspace; owner: boolean }) {
   const [days, setDays] = useState(saved.audio_days ?? null)
@@ -15,7 +15,7 @@ function Form({ saved, owner }: { saved: Workspace; owner: boolean }) {
   const [who, setWho] = useState(saved.export_by ?? 'admins')
   const save = useSave('workspace')
   async function submit() {
-    if (days && !await confirmAction({ title: `Delete audio after ${days} days?`, description: clips ? 'Older audio and its proof clips are deleted for good.' : 'Older audio is deleted for good. The 10-second proof clips are kept.', confirmLabel: 'Save', danger: true })) return
+    if (days && !await confirmAction({ title: `Delete audio after ${days} days?`, description: clips ? 'Older audio and its proof clips are deleted for good.' : 'Older audio is deleted for good. The 10-second proof clips are kept.', confirmLabel: t('Save'), danger: true })) return
     save.mutate({ audio_days: days, delete_clips: clips, ...(owner ? { export_by: who } : {}) })
   }
   return (
@@ -23,7 +23,7 @@ function Form({ saved, owner }: { saved: Workspace; owner: boolean }) {
       <h2 id="audio-deletion" className="text-lg font-semibold">{t('Audio deletion')}</h2>
       <div className="flex flex-col items-start gap-1">
         <span id="delete-after">{t('Delete audio after')}</span>
-        <Select items={[7, 30, 90, 0].map((value) => ({ value: String(value), label: value ? t('{value} days', { value }) : 'Never' }))} value={String(days ?? 0)} onValueChange={(next) => setDays(Number(next) || null)}>
+        <Select items={[7, 30, 90, 0].map((value) => ({ value: String(value), label: value ? t('{value} days', { value }) : t('Never') }))} value={String(days ?? 0)} onValueChange={(next) => setDays(Number(next) || null)}>
           <SelectTrigger aria-labelledby="delete-after" className="w-full max-w-100"><SelectValue /></SelectTrigger>
           <SelectContent>{[7, 30, 90, 0].map((value) => <SelectItem key={value} value={String(value)}>{value ? t('{value} days', { value }) : t('Never')}</SelectItem>)}</SelectContent>
         </Select>

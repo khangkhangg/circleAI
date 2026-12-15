@@ -1,5 +1,23 @@
 # End-to-end tests with Playwright
 
+## Run on `fe75dd2` (not finished)
+
+This run was stopped after 6 of 11 files, because the Pi moved to `d07186d`. Run the other files on `d07186d`. Files ran one at a time with 20 seconds of rest. No test file changed.
+
+| File | Result |
+| --- | --- |
+| `1-signin` | 1 passed |
+| `2-project-meeting` | 6 passed |
+| `3-work` | 2 passed |
+| `4-home-planning` | 6 passed |
+| `5-layout` | 1 failed, 4 app faults: project Home and `/scope` at 390 are 414 wide in a 342 box, the note page is 12 pixels too wide at 1440 and 1024, and `/tasks` logs the `404` on `view-preferences/preset%3Amine` |
+| `6-buttons` | 1 failed after 48.4 minutes: the same `404`, plus `502 Bad Gateway` lines on Insights, Projects, Templates and the event sockets. The `502` lines look like the tunnel or Pi dropping, so rerun this file |
+| `7-batch2`, `8-settings`, `9-uitest`, `9b-memory`, `9c-canvas` | Not finished, rerun on `d07186d` |
+
+`9b-memory` and the 429 count were not reached. Pictures for the canvas screens are in `docs/build/shots-pi/canvas/live5/`, 30 files taken on `66ebffa`.
+
+## Run on `6e205bd`
+
 On commit `6e205bd`, 46 tests ran on 15 Dec 2026 in 11 files, with 70 seconds of rest between files. 43 passed and 3 failed. All 3 failures are app faults: 1, 2 and 3 below. No test fault was found this time, so no test file changed.
 
 The run was against the live app at `http://localhost:5275`, which is the Raspberry Pi. No speech or language model is set, so meetings get a sample transcript and sample proposals. These runs show nothing about transcription or proposal quality.

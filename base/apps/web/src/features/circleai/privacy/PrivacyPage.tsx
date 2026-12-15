@@ -45,17 +45,17 @@ export function PrivacyPage() {
 
   // the table says only what is true on this server today
   const data: [string, string, string][] = [
-    ['Recordings', 'This server', 'No'],
-    ['Proof clips (10 seconds each)', 'This server', 'No'],
-    ['Transcripts and notes', 'This server', 'No'],
-    ['Speech model', summary?.speech ?? 'None set. Sample text stands in.', summary?.outside?.includes('speech') ? 'Yes' : 'No'],
-    ['Language model', summary?.language ?? 'None set. Sample proposals stand in.', summary?.outside?.includes('language') ? 'Yes' : 'No'],
-    ['Project memory, a search index of notes, docs, tasks and decisions', 'This server', summary?.outside?.includes('language') ? 'Yes' : 'No'],
-    ['Questions and answers', 'This server', summary?.outside?.includes('language') ? 'Yes' : 'No'],
-    ['Backups', 'This server', 'No'],
-    ['Email (invites and notices)', summary?.mail ? 'Resend' : baseMail ? 'The mail server set in Admin' : 'Mail is off', summary?.mail || baseMail ? 'Yes. No task names, no quotes' : 'No'],
-    ['Unsent audio on a member\'s device', 'That device, until it uploads', 'Not on this server yet'],
-    ['Export files', 'The file you download. It holds guest replies and monthly question counts', 'Yes, when you export'],
+    [t('Recordings'), t('This server'), t('No')],
+    [t('Proof clips (10 seconds each)'), t('This server'), t('No')],
+    [t('Transcripts and notes'), t('This server'), t('No')],
+    [t('Speech model'), summary?.speech ?? t('None set. Sample text stands in.'), summary?.outside?.includes('speech') ? 'Yes' : t('No')],
+    [t('Language model'), summary?.language ?? t('None set. Sample proposals stand in.'), summary?.outside?.includes('language') ? 'Yes' : t('No')],
+    [t('Project memory, a search index of notes, docs, tasks and decisions'), t('This server'), summary?.outside?.includes('language') ? 'Yes' : t('No')],
+    [t('Questions and answers'), t('This server'), summary?.outside?.includes('language') ? 'Yes' : t('No')],
+    [t('Backups'), t('This server'), t('No')],
+    [t('Email (invites and notices)'), summary?.mail ? 'Resend' : baseMail ? 'The mail server set in Admin' : t('Mail is off'), summary?.mail || baseMail ? 'Yes. No task names, no quotes' : t('No')],
+    [t('Unsent audio on a member\'s device'), t('That device, until it uploads'), t('Not on this server yet')],
+    [t('Export files'), t('The file you download. It holds guest replies and monthly question counts'), t('Yes, when you export')],
   ]
 
   async function exportAll() {

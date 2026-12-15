@@ -29,7 +29,7 @@ import { Decision } from './Decision'
 import { Proof } from './Proof'
 import { Talk } from './Talk'
 import { acceptedText, dayTime, daysBetween, firstName, inPlace, restoreNote, saidAbout, sentence, shortDay } from './words'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 
 const TABS = ['decide', 'mentions', 'applied'] as const
 const PRIMARY = 'inbox-accept'
@@ -49,7 +49,7 @@ function Group({ items, meta, children }: { items: Item[]; meta: string[]; child
           <h2 className="font-semibold">{items[0].note?.title ?? project ?? t('No project')}</h2>
           <p className="text-sm text-muted-foreground">{[...(items[0].note ? [project, shortDay(items[0].note.date)] : []), ...meta].filter(Boolean).join(' · ')}</p>
         </div>
-      ) : <GroupHeader wrap name={project ?? 'No project'} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />}
+      ) : <GroupHeader wrap name={project ?? t('No project')} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />}
       {open || phone ? children : null}
     </section>
   )
@@ -69,7 +69,7 @@ function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () 
   const days = item.was && item.due ? daysBetween(item.was, item.due) : 0
   const clip = useClip()
   const who = item.kind === 'date_change' ? 'Only the project lead decides a milestone date.'
-    : [item.mine ? 'Waits for you.' : item.owner.name ? t('Waits for {name}.', { name: item.owner.name }) : 'Has no owner.', item.lead && !item.mine ? 'You can decide as project lead.' : ''].join(' ')
+    : [item.mine ? 'Waits for you.' : item.owner.name ? t('Waits for {name}.', { name: item.owner.name }) : t('Has no owner.'), item.lead && !item.mine ? 'You can decide as project lead.' : ''].join(' ')
   return (
     <SidePanel label={t('Proposal')} className="flex-1" actions={<Button variant="ghost" size="icon" aria-label={t('Close panel')} className="ml-auto" onClick={onClose}><CloseIcon /></Button>} footer={<Decision key={item.id} item={item} primaryId={PRIMARY} onAccepted={onAccepted} />}>
       <p className="flex items-start gap-2"><AiBadge>{t('AI proposes')}</AiBadge><span className="min-w-0 flex-1">{who}</span></p>
@@ -79,8 +79,8 @@ function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () 
         <h3 className="text-xs font-medium text-muted-foreground">{t('What will change')}</h3>
         {item.kind === 'task'
           ? <Facts rows={[
-              ['Owner', item.owner.name ? <span key="owner" className="flex items-center gap-2"><Avatar name={item.owner.name} />{item.owner.name}</span> : 'No owner'],
-              ['Due', item.due ? <span key="due" className="flex flex-col"><span>{shortDay(item.due)}</span>{item.words ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}</span> : 'No date'],
+              [t('Owner'), item.owner.name ? <span key="owner" className="flex items-center gap-2"><Avatar name={item.owner.name} />{item.owner.name}</span> : t('No owner')],
+              [t('Due'), item.due ? <span key="due" className="flex flex-col"><span>{shortDay(item.due)}</span>{item.words ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}</span> : t('No date')],
             ]} />
           : <>
               {days ? <p>{t('Moves')} {item.title} {t('by')} {Math.abs(days)} {Math.abs(days) === 1 ? t('day') : t('days')}{days < 0 ? t(' earlier') : ''}.</p> : null}
@@ -180,7 +180,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
           const due = items.flatMap((item) => (item.due ? [item.due] : [])).sort()[0]
           const left = due ? daysBetween(today, due) : null
           return (
-            <Group key={key} items={items} meta={[...(age > 0 ? [`waiting ${age} ${age === 1 ? 'day' : 'days'}`] : []), ...(left === null || left < 0 ? [] : [`first due in ${left} ${left === 1 ? 'day' : 'days'}`])]}>
+            <Group key={key} items={items} meta={[...(age > 0 ? [t('waiting {age}', { age: tn(age, '{count} day', '{count} days') })] : []), ...(left === null || left < 0 ? [] : [t('first due in {left}', { left: tn(left, '{count} day', '{count} days') })])]}>
               {items.map((item) => kept[item.id] ? (
                 <div key={item.id} className="flex min-h-row items-center justify-between gap-3 border-b border-border p-3">
                   <span className="min-w-0">{sentence({ ...item, state: 'proposed' })}</span>
@@ -292,9 +292,9 @@ function MentionPanel({ taskId, onClose }: { taskId: string; onClose: () => void
       {proof ? <><p className="flex flex-wrap items-center gap-2"><AiBadge>{t('Applied by AI')}</AiBadge>{saidAbout(proof, me)}</p><Proof item={proof} note={proof.undo_ended ?? undefined} /></> : null}
       <Facts rows={[
         ['Status', work.statuses.find((status) => status.id === task.status_id)?.name ?? statusOf(task, work.statuses)],
-        ['Owner', work.nameOf(task) ?? 'No owner'],
-        ['Due', shortDate(task.due_at) || 'No date'],
-        ['Milestone', work.milestones.find((item) => item.id === task.milestone_id)?.name ?? 'No milestone'],
+        [t('Owner'), work.nameOf(task) ?? t('No owner')],
+        [t('Due'), shortDate(task.due_at) || t('No date')],
+        [t('Milestone'), work.milestones.find((item) => item.id === task.milestone_id)?.name ?? t('No milestone')],
       ]} />
       <Comments task={task} workspaceId={workspace.id} nameOf={(id) => work.members.find((member) => member.id === id)?.name ?? 'Someone'} />
     </SidePanel>
@@ -339,7 +339,7 @@ export function InboxPage() {
   const tabs = [
     { id: 'decide', label: counted('To decide', (inbox?.waiting.length ?? 0) + (inbox?.unnamed.length ?? 0)) },
     { id: 'mentions', label: counted('Mentions', mentions.filter((item) => !item.read_at).length) },
-    { id: 'applied', label: counted('Applied by AI', inbox?.applied.length ?? 0) },
+    { id: 'applied', label: counted(t('Applied by AI'), inbox?.applied.length ?? 0) },
   ]
   // the tabs sit in the list's column, so that the side panel starts under the header
   const bar = <div className="shrink-0"><Tabs tabs={tabs} value={tab} onChange={(id) => setParams(id === 'decide' ? {} : { tab: id }, { replace: true })} /></div>

@@ -1,3 +1,5 @@
+import { locale } from '@/features/circleai/i18n'
+
 export type Zoom = 'month' | 'quarter' | 'year'
 /** How many days the track shows at each step of 16, 5 and 2 px a day on the 784 px track. */
 export const ZOOM_DAYS: Record<Zoom, number> = { month: 49, quarter: 182, year: 392 }
@@ -31,7 +33,7 @@ export function months(start: string, length: number) {
   const found: { name: string; at: number }[] = []
   const date = new Date(`${start}T00:00:00Z`)
   while (days(start, date.toISOString()) < length) {
-    found.push({ name: date.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }), at: place(date.toISOString(), start, length) })
+    found.push({ name: date.toLocaleDateString(locale(), { month: 'short', timeZone: 'UTC' }), at: place(date.toISOString(), start, length) })
     date.setUTCMonth(date.getUTCMonth() + 1, 1)
   }
   return found

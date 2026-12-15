@@ -92,7 +92,7 @@ export function RoadmapPage() {
               <p className="pb-2 text-sm text-muted-foreground">{t('Pushes is how far past its due date a task lands if it waits for its blocker.')}</p>
               <table className="w-full table-fixed text-left text-sm">
                 <thead className="bg-sunken text-xs text-muted-foreground">
-                  <tr className="h-8">{['What is stuck', 'Waits on', 'Owner', 'Due', 'Pushes'].map((name, index) => <th key={name} className={cn('px-2 font-medium', BLOCKING_COLUMNS[index])}>{name}</th>)}</tr>
+                  <tr className="h-8">{['What is stuck', 'Waits on', t('Owner'), t('Due'), 'Pushes'].map((name, index) => <th key={name} className={cn('px-2 font-medium', BLOCKING_COLUMNS[index])}>{name}</th>)}</tr>
                 </thead>
                 {table.map((rows, number) => (
                   <tbody key={rows[0]!.id}>

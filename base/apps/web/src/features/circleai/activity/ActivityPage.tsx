@@ -16,7 +16,7 @@ import { locale, t } from '@/features/circleai/i18n'
 
 export interface Activity { at: string | null; text: string; link: string | null; actor_id: string | null; by: string | null; ai: boolean; decision?: boolean; details: string[]; private: string | null }
 
-const CHIPS = [{ id: 'all', label: 'All' }, { id: 'decisions', label: 'Decisions' }, { id: 'ai', label: 'By AI' }, { id: 'comments', label: 'Comments' }]
+const CHIPS = [{ id: 'all', label: 'All' }, { id: 'decisions', label: t('Decisions') }, { id: 'ai', label: 'By AI' }, { id: 'comments', label: 'Comments' }]
 const time = (at: string) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
 
 /** Notes-activity-default-1440 and -private-1440: newest first, by day. Private lines have no day or time (D233). */

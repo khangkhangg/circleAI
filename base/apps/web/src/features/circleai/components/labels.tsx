@@ -14,13 +14,13 @@ export function Avatar({ name, size = 24, guest }: { name: string; size?: 24 | 3
 const plain = 'bg-hover text-muted-foreground'
 // C12: an icon and a word, the colour is extra
 const BADGES = {
-  todo: ['To do', TodoIcon, plain], 'in-progress': ['In progress', ProgressIcon, 'bg-hover text-foreground'], done: ['Done', DoneIcon, 'bg-ok-tint text-ok'],
-  blocked: ['Blocked', BlockedIcon, 'bg-danger-tint text-destructive'], overdue: ['Overdue', WarnIcon, 'bg-danger-tint text-destructive'],
-  'at-risk': ['At risk', WarnIcon, 'bg-warn-tint text-warn'], 'on-track': ['On track', DoneIcon, 'bg-ok-tint text-ok'],
-  started: ['Started', ProgressIcon, 'bg-hover text-foreground'], 'not-started': ['Not started', TodoIcon, plain],
-  proposed: ['Proposed', QuoteIcon, 'bg-warn-tint text-warn'], draft: ['Draft, waiting for names', TodoIcon, plain],
-  accepted: ['Accepted', CheckIcon, plain], declined: ['Declined', CloseIcon, plain], undone: ['Undone', UndoIcon, plain],
-  new: ['New', null, 'bg-selected text-primary'], private: ['Private', LockIcon, plain], processing: ['Processing', SpinnerIcon, plain],
+  todo: [t('To do'), TodoIcon, plain], 'in-progress': [t('In progress'), ProgressIcon, 'bg-hover text-foreground'], done: [t('Done'), DoneIcon, 'bg-ok-tint text-ok'],
+  blocked: [t('Blocked'), BlockedIcon, 'bg-danger-tint text-destructive'], overdue: [t('Overdue'), WarnIcon, 'bg-danger-tint text-destructive'],
+  'at-risk': [t('At risk'), WarnIcon, 'bg-warn-tint text-warn'], 'on-track': [t('On track'), DoneIcon, 'bg-ok-tint text-ok'],
+  started: [t('Started'), ProgressIcon, 'bg-hover text-foreground'], 'not-started': [t('Not started'), TodoIcon, plain],
+  proposed: [t('Proposed'), QuoteIcon, 'bg-warn-tint text-warn'], draft: [t('Draft, waiting for names'), TodoIcon, plain],
+  accepted: [t('Accepted'), CheckIcon, plain], declined: [t('Declined'), CloseIcon, plain], undone: [t('Undone'), UndoIcon, plain],
+  new: [t('New'), null, 'bg-selected text-primary'], private: [t('Private'), LockIcon, plain], processing: [t('Processing'), SpinnerIcon, plain],
 } as const
 
 export type BadgeKind = keyof typeof BADGES

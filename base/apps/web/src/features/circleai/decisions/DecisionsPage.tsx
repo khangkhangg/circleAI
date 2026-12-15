@@ -20,7 +20,7 @@ import { useRailWhile } from '../shell/panelRail'
 import { useOff, useSwitches } from '../switches'
 import { ai } from '../work/api'
 import { PANEL, shortDate } from '../work/work'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 
 interface Followed { kind: 'change' | 'task'; id?: string; text?: string; title?: string; by?: string; at?: string; owner_ids?: string[]; due?: string | null; status?: string; done: boolean }
 type Ref = { id: string; title: string } | null
@@ -37,8 +37,8 @@ const SELECT = 'min-h-control rounded-md border border-control-edge bg-surface p
 export function headline(shown: readonly Decision[], aiOff: boolean): string {
   const meetings = new Set(shown.flatMap((item) => (item.meeting ? [item.meeting.id] : []))).size
   const bare = shown.filter((item) => !item.followed.length).length
-  const start = aiOff ? 'AI is off, so people add decisions by hand.' : `${shown.length} newest, from ${meetings} ${meetings === 1 ? 'meeting' : 'meetings'}.`
-  return bare ? `${start} ${bare} ${bare === 1 ? 'has' : 'have'} nothing following it yet.` : start
+  const start = aiOff ? 'AI is off, so people add decisions by hand.' : t('{length} newest, from {meetings}.', { length: shown.length, meetings: tn(meetings, '{count} meeting', '{count} meetings') })
+  return bare ? t('{start} {bare} nothing following it yet.', { start, bare: tn(bare, '{count} has', '{count} have') }) : start
 }
 
 /** Decisions-project-1440 and Decisions-all-1440: newest first, each with what followed (D237). */
@@ -126,7 +126,7 @@ export function DecisionsPage() {
                 <div className="flex flex-wrap gap-2">
                   <Choose label={t('Project')} value={project} onChange={setProject} options={[['all', 'Project: All'], ...[...new Set(all.map((item) => item.project_id))].map((id): [string, string] => [id, projectName(id)])]} />
                   <Choose label={t('Person')} value={person} onChange={setPerson} options={[['all', 'Person: Anyone'], ...[...new Set(all.map((item) => item.by))].map((name): [string, string] => [name, name])]} />
-                  <Choose label={t('State')} value={state} onChange={setState} options={[['all', 'State: Any'], ['Done', 'Done'], ['In progress', 'In progress'], ['Not started', 'Not started']]} />
+                  <Choose label={t('State')} value={state} onChange={setState} options={[['all', 'State: Any'], ['Done', t('Done')], ['In progress', t('In progress')], ['Not started', t('Not started')]]} />
                 </div>
               )}
               <ul className="flex flex-col">
@@ -206,9 +206,9 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
               <select className={SELECT} value={project} onChange={(event) => setChosen(event.target.value)}>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
             </label>
           )}
-          {pick('note_id', 'Meeting', notes.map((note) => ({ id: note.id, title: `${note.title}, ${shortDay(note.created_at)} ${dayTime(note.created_at)}` })))}
+          {pick('note_id', t('Meeting'), notes.map((note) => ({ id: note.id, title: `${note.title}, ${shortDay(note.created_at)} ${dayTime(note.created_at)}` })))}
           {pick('replaces', 'Replaces', decisions.filter((item) => item.project_id === project && !item.replaced_by))}
-          {pick('entry_id', 'Based on', entries.map((item) => ({ id: item.id, title: item.versions[0]!.text })))}
+          {pick('entry_id', t('Based on'), entries.map((item) => ({ id: item.id, title: item.versions[0]!.text })))}
           {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
           <Button type="submit" disabled={save.isPending || !project}>{t('Add decision')}</Button>
         </form>

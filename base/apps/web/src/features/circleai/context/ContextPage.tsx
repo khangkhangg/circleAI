@@ -17,14 +17,14 @@ import { useRailWhile } from '../shell/panelRail'
 import { useSwitches } from '../switches'
 import { ai } from '../work/api'
 import { PANEL } from '../work/work'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 
 const SECTIONS = [
-  ['brief', 'Brief', 'What the project is'],
-  ['rules', 'Rules', 'How the team works'],
-  ['guardrails', 'Guardrails', 'What the AI must never do'],
-  ['policies', 'Policies', 'What the client and the studio must do'],
-  ['glossary', 'Glossary', 'Words with one meaning here'],
+  ['brief', t('Brief'), t('What the project is')],
+  ['rules', t('Rules'), t('How the team works')],
+  ['guardrails', t('Guardrails'), t('What the AI must never do')],
+  ['policies', t('Policies'), t('What the client and the studio must do')],
+  ['glossary', t('Glossary'), t('Words with one meaning here')],
 ] as const
 
 interface Entry { id: string; section: string; versions: { text: string; by_name: string; at: string }[]; used_by: { id: string; title: string; by: string; at: string }[] }
@@ -33,7 +33,7 @@ interface Context {
   rules: { access: string; guests: number | null; ai: string; audio_delete_days: number | null; remote: boolean; line: string }
 }
 
-const used = (count: number) => (count ? `Used by ${count} ${count === 1 ? 'decision' : 'decisions'}` : 'Not used yet')
+const used = (count: number) => (count ? t('Used by {count}', { count: tn(count, '{count} decision', '{count} decisions') }) : t('Not used yet'))
 
 /** Context-default-1440: what the team reads before it acts on a project (D238). */
 export function ContextPage() {
@@ -58,11 +58,11 @@ export function ContextPage() {
   const { entries, rules, can_edit: canEdit } = found.data
   const open = entries.find((item) => item.id === picked)
   const data = [
-    ['Who can open it', rules.access === 'invited' ? 'Invited people' : 'Everyone in the workspace', ''],
-    ['Guests', rules.guests === 0 ? 'Not allowed' : 'Allowed', ''],
-    ['AI', rules.ai === 'off' ? 'Off in this project' : 'As the workspace', rules.ai === 'off' ? 'No summary and no proposed tasks.' : rules.remote ? rules.line : 'Local models run on this server.'],
-    ['Audio', rules.audio_delete_days ? t('Deleted after {audio_delete_days} days', { audio_delete_days: rules.audio_delete_days }) : 'Kept', ''],
-    ['Outside AI', 'Not allowed', 'Cloud connections cannot see this project.'],
+    [t('Who can open it'), rules.access === 'invited' ? 'Invited people' : t('Everyone in the workspace'), ''],
+    [t('Guests'), rules.guests === 0 ? t('Not allowed') : t('Allowed'), ''],
+    ['AI', rules.ai === 'off' ? 'Off in this project' : t('As the workspace'), rules.ai === 'off' ? 'No summary and no proposed tasks.' : rules.remote ? rules.line : t('Local models run on this server.')],
+    [t('Audio'), rules.audio_delete_days ? t('Deleted after {audio_delete_days} days', { audio_delete_days: rules.audio_delete_days }) : 'Kept', ''],
+    ['Outside AI', t('Not allowed'), t('Cloud connections cannot see this project.')],
   ]
   const add = canEdit ? <Button onClick={() => setEditing({ text: '' })}><PlusIcon />{t('Add entry')}</Button> : null
   return (

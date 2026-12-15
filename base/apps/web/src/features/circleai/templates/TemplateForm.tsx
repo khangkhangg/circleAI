@@ -16,7 +16,7 @@ import { t } from '@/features/circleai/i18n'
 /** A new template, a copy, an edit, or "Save as template" from a task (`pick`: rows are ticked, not typed). */
 export interface Draft { id?: string; kind: Kind; name: string; scope: Scope; project_id: string | null; headings: string[]; tasks: string[]; pick?: boolean; source_task_id?: string }
 
-const KINDS: [string, string][] = [['task', 'Task'], ['feature', 'Feature'], ['doc', 'Doc'], ['note', 'Meeting note']]
+const KINDS: [string, string][] = [['task', t('Task')], ['feature', t('Feature')], ['doc', 'Doc'], ['note', 'Meeting note']]
 const lines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean)
 
 export const draftOf = (item: Saved): Draft => ({ id: item.id, kind: item.kind, name: item.name, scope: item.scope, project_id: item.project_id, headings: item.headings, tasks: item.tasks })
@@ -53,7 +53,7 @@ export function TemplateForm({ draft, onClose }: { draft: Draft; onClose: () => 
           <label className="flex flex-col gap-1 text-sm font-medium">{t('Template name')}<Input autoFocus required value={name} onChange={(event) => setName(event.target.value)} /></label>
           {draft.id || draft.pick ? null : <div className="flex items-center gap-3 text-sm">{t('Kind')}<Choose label={t('Kind')} value={kind} onChange={setKind} options={KINDS} /></div>}
           {rows('h', 'Headings', headings, setHeadings)}
-          {rows('t', 'Sub-tasks', tasks, setTasks)}
+          {rows('t', t('Sub-tasks'), tasks, setTasks)}
           {draft.pick ? <p className="text-sm text-muted-foreground">{t('Not saved: owner, dates, text under the headings, comments, quotes and who said them.')}</p> : null}
           <div className="flex flex-wrap items-center gap-3 text-sm">{t('For')}
             <Choose label={t('For')} value={scope} onChange={setScope} options={draft.pick ? [['me', 'Only me'], ['project', 'This project']] : [['me', 'Only me'], ['project', 'This project'], ['workspace', 'Whole workspace']]} />

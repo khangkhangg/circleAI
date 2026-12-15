@@ -72,9 +72,9 @@ export function ProjectsPage() {
           </DropdownMenuContent>
         </DropdownMenu>
       ) : undefined}
-      project={{ rank: row.rank, name: row.name, serves: row.serves[0]?.name ?? (row.hidden_objective ? 'Not shown to you' : 'No objective'), more: Math.max(row.serves.length - 1, 0), done: row.done, total: row.total,
+      project={{ rank: row.rank, name: row.name, serves: row.serves[0]?.name ?? (row.hidden_objective ? 'Not shown to you' : t('No objective')), more: Math.max(row.serves.length - 1, 0), done: row.done, total: row.total,
         badge: BADGE[row.state], due: row.due ? due(row.due) : 'No due date', lead: row.lead?.name ?? '',
-        value: money ? (row.value === null ? 'Not set' : amount(row.value, 'money')) : '', roi: money && row.roi !== null ? `${row.roi}%` : '', reason: row.reason ?? undefined }} />
+        value: money ? (row.value === null ? t('Not set') : amount(row.value, 'money')) : '', roi: money && row.roi !== null ? `${row.roi}%` : '', reason: row.reason ?? undefined }} />
   )
   const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{t(label)}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
 
@@ -109,7 +109,7 @@ export function ProjectsPage() {
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
               <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                {header('rank', 'Rank', 'w-8 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
+                {header('rank', 'Rank', 'w-8 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
                 {money && !selected ? <><span className="w-20 text-right @max-5xl:hidden">{t('Value')}</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
               </div>
               {grouped ? (
@@ -120,7 +120,7 @@ export function ProjectsPage() {
                       {open.filter((row) => objective.project_ids.includes(row.id)).map(line)}
                     </section>
                   ))}
-                  {([['No objective', false], ['Not shown to you', true]] as const).map(([name, secret]) => {
+                  {([[t('No objective'), false], ['Not shown to you', true]] as const).map(([name, secret]) => {
                     const loose = open.filter((row) => !row.serves.length && row.hidden_objective === secret)
                     return loose.length ? <section key={name} aria-label={name}><GroupHeader name={name} open meta={<span className="text-sm text-muted-foreground">{count(loose.length, 'project')}</span>} />{loose.map(line)}</section> : null
                   })}

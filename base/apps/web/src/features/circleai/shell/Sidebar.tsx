@@ -30,7 +30,7 @@ export interface SidebarProps {
 export const focusRing = 'outline-none focus-visible:shadow-focus'
 const row = cn('mx-2 flex h-control shrink-0 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-hover', focusRing)
 // shortcut: fixed text, read it from the live settings when the data page is built (U12)
-export const PRIVACY = 'Local models, no data leaves this server'
+export const PRIVACY = t('Local models, no data leaves this server')
 
 export function Sidebar({ role, workspace, user, projects, activeProject, inbox, myTasks, onSearch, onRecord, onCollapse, onNewProject, workspaceMenu, accountMenu, links, bell, logo, privacy = PRIVACY }: SidebarProps) {
   const guest = role === 'guest'
@@ -185,7 +185,7 @@ export function Avatar({ name, className }: { name: string; className: string })
 
 function Chevron({ open, name, onClick }: { open: boolean; name: string; onClick: () => void }) {
   return (
-    <button type="button" aria-label={`${open ? 'Close' : 'Open'} ${name}`} aria-expanded={open} onClick={onClick} className={cn('inline-flex h-control w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground touch:w-control', focusRing)}>
+    <button type="button" aria-label={`${open ? t('Close') : t('Open')} ${name}`} aria-expanded={open} onClick={onClick} className={cn('inline-flex h-control w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground touch:w-control', focusRing)}>
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
     </button>
   )

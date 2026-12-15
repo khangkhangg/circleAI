@@ -31,7 +31,7 @@ export function StartRows({ projectId, onStart }: { projectId: string; onStart: 
         <DropdownMenuTrigger render={<Button variant="ghost" className={row}>{t('Draft from a template')}</Button>} />
         <DropdownMenuContent>
           <DropdownMenuItem onClick={() => onStart({ kind: 'draft', question: 'Status update', headings: STATUS })}>{t('Status update')}</DropdownMenuItem>
-          {features.map((feature) => <DropdownMenuItem key={feature.id} onClick={() => onStart({ kind: 'draft', question: t('PRD for {title}', { title: feature.title }), headings: PRD, target: feature.id })}>{t('PRD for {title}', { title: feature.title })}</DropdownMenuItem>)}
+          {features.map((feature) => <DropdownMenuItem key={feature.id} onClick={() => onStart({ kind: 'draft', question: `PRD for ${feature.title}`, headings: PRD, target: feature.id })}>{t('PRD for {title}', { title: feature.title })}</DropdownMenuItem>)}
         </DropdownMenuContent>
       </DropdownMenu>
       {words ? (

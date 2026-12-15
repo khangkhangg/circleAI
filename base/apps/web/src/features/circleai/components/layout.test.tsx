@@ -76,3 +76,16 @@ test('the notes list can sort by people and the decisions list uses the full wid
 test('the applied row on a note opens with a chevron', () => {
   expect(source('../notes/NotePage.tsx')).toContain('<ChevronRightIcon className="group-open:rotate-90" />')
 })
+
+test('a named note puts Change names in the top bar and keeps no Who spoke list', () => {
+  const note = source('../notes/NotePage.tsx')
+  expect(note).toContain("<HeaderActions><Button variant=\"ghost\" onClick={() => setChanging(true)}>{t('Change names')}</Button></HeaderActions>")
+  expect(note).toContain('if (!open && note.can_name) return null')
+})
+
+test('the work board can select cards like the list', () => {
+  const page = source('../work/WorkPage.tsx')
+  expect(page).not.toContain("view === 'board' && 'hidden'")
+  expect(page).toContain('onTick={selecting ? tick : undefined}')
+  expect(source('../work/BoardView.tsx')).toContain('selected={ticked?.has(task.id)}')
+})

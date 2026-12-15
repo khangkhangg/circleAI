@@ -106,7 +106,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
     setPanel(true)
   }
 
-  const named = title ?? (type === 'meeting' ? seriesTitle(notes) : undefined) ?? `${type === 'voice_memo' ? 'Voice memo' : type === 'one_to_one' ? '1:1' : 'Meeting'}, ${today()}`
+  const named = title ?? (type === 'meeting' ? seriesTitle(notes) : undefined) ?? `${type === 'voice_memo' ? 'Voice memo' : type === 'one_to_one' ? '1:1' : t('Meeting')}, ${today()}`
   const where = projects.find((item) => item.id === project)?.name ?? ''
   const running = phase === 'recording' || phase === 'paused' || phase === 'stopped'
 

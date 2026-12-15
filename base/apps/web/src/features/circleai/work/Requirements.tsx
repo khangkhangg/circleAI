@@ -13,7 +13,7 @@ import { ai } from './api'
 import { requirementLines } from './doclines'
 import type { useWork } from './useWork'
 import { reason, shortDate, statusOf } from './work'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 
 export interface FeatureFacts {
   links: { task_id: string; line: string }[]
@@ -46,7 +46,7 @@ export function requirementStats(description: string, facts?: FeatureFacts) {
   const linked = (text: string) => (facts?.links ?? []).some((link) => link.line === text)
   const covered = lines.filter((line) => linked(line.text)).length
   const open = lines.filter((line) => !linked(line.text) && !facts?.declined.includes(line.text)).length
-  const note = lines.length && facts ? `${lines.length} ${lines.length === 1 ? 'requirement' : 'requirements'}, ${covered} with a task` : undefined
+  const note = lines.length && facts ? t('{length}, {covered} with a task', { length: tn(lines.length, '{count} requirement', '{count} requirements'), covered }) : undefined
   return { note, open }
 }
 

@@ -20,7 +20,7 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
   return (
     <div role="row" onClick={onOpen} className={cn(rowState(selected), grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex justify-center">
-        <button type="button" aria-expanded={open} aria-label={`${open ? 'Close' : 'Open'} ${feature.name}`} onClick={(event) => { event.stopPropagation(); onToggle?.() }} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
+        <button type="button" aria-expanded={open} aria-label={`${open ? t('Close') : t('Open')} ${feature.name}`} onClick={(event) => { event.stopPropagation(); onToggle?.() }} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
       </span>
       <span className="flex min-w-0 items-center gap-2">
         <DocIcon />

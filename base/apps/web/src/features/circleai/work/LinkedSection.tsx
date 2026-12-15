@@ -29,7 +29,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
     return {
       id: relation.id, title: relation.task.title, status: other ? statusOf(other, work.statuses) : 'todo',
       owner: other ? work.nameOf(other) : undefined, due: shortDate(due),
-      warning: key === 'blocked_by' && due && task.due_at && due > task.due_at ? 'Due after this task' : undefined,
+      warning: key === 'blocked_by' && due && task.due_at && due > task.due_at ? t('Due after this task') : undefined,
     }
   })
 

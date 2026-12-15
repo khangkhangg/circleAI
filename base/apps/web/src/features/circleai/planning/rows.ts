@@ -23,7 +23,7 @@ export function projectLine(data: Pick<Portfolio, 'projects' | 'starts_in' | 'pe
   if (data.starts_in) {
     const first = new Date()
     first.setDate(first.getDate() + data.starts_in)
-    return `${periodName(data.period)} starts on ${day(first.toLocaleDateString('en-CA'))}, in ${count(data.starts_in, 'day')}. ${count(total, 'project')} ${total === 1 ? 'runs' : 'run'} into it.`
+    return t('{n1} starts on {n2}, in {n3}. {n4} {word} into it.', { n1: periodName(data.period), n2: day(first.toLocaleDateString('en-CA')), n3: count(data.starts_in, 'day'), n4: count(total, 'project'), word: (total === 1 ? t('runs') : t('run')) })
   }
   return t('{n1}. {length} on track.', { n1: count(total, 'project'), length: data.projects.filter((row) => row.state !== 'at_risk').length })
 }
@@ -33,7 +33,7 @@ export function byObjective(data: Pick<Portfolio, 'objectives'>, rows: ProjectFa
   const loose = rows.filter((row) => !row.serves.length)
   return [
     ...data.objectives.map((objective) => ({ name: objective.name, rows: rows.filter((row) => objective.project_ids.includes(row.id)) })),
-    { name: 'No objective', rows: loose.filter((row) => !row.hidden_objective) },
+    { name: t('No objective'), rows: loose.filter((row) => !row.hidden_objective) },
     { name: 'Not shown to you', rows: loose.filter((row) => row.hidden_objective) },
   ].filter((part) => part.rows.length)
 }

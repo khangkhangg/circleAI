@@ -16,7 +16,7 @@ import { clock } from '../notes/upload'
 import { AnswerMore, PutInDoc, StartRows, Written } from './AskExtras'
 import { download } from '../components/download'
 import { ai } from '../work/api'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 
 export interface Source { n: number; kind: string; title: string; link: string; at: string; private: string | null; note_id: string | null; text: string | null; speaker: string | null; start: number | null }
 export interface Answered {
@@ -24,7 +24,7 @@ export interface Answered {
   sentences: { text: string; sources: number[]; at: number; heading?: string; title?: string; gap?: boolean; task_id?: string; declined?: boolean }[]; sources: Source[]; read: number; used: number; removed: number; deleted: number; seconds: number | null; remote: boolean; typical: number | null
 }
 
-const were = (count: number, why: string) => `${count} ${count === 1 ? 'sentence was' : 'sentences were'} removed, because ${count === 1 ? 'its source was' : 'their sources were'} ${why}.`
+const were = (count: number, why: string) => t('{count} removed, because {word} {why}.', { count: tn(count, '{count} sentence was', '{count} sentences were'), word: (count === 1 ? t('its source was') : t('their sources were')), why })
 
 /** Ask-list: the question box and your earlier questions. With the AI off or no model, the memory page stands in (Ask-ai-off). */
 export function AskPage() {
@@ -96,7 +96,7 @@ export function AnswerPage() {
   if (!found.data) return <Skeleton />
   const answer = found.data
   const shown = open ?? answer.sources[0]?.n
-  const place = answer.remote ? t('Written by the remote model. {read} passages left this server.', { read: answer.read }) : 'Written on this server.'
+  const place = answer.remote ? t('Written by the remote model. {read} passages left this server.', { read: answer.read }) : t('Written on this server.')
   const note = [
     answer.removed ? were(answer.removed, 'not found') : '',
     answer.deleted ? were(answer.deleted, 'deleted') : '',
@@ -145,7 +145,7 @@ export function AnswerPage() {
         {answer.state === 'stopped' ? <Banner tone="error" action={answer.ai === 'on' ? <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>{t('Ask again')}</Button> : undefined}>{t('Stopped')}</Banner> : null}
         {answer.state === 'nothing' ? <p className="text-lg">{t('Nothing in this project\'s memory answers that.')}</p> : null}
         {answer.state === 'weak' ? (
-          <Answer line={place} sentences={[{ text: t('Not enough in this project\'s memory to answer.') }]} note="The search found these sources. No sentence was written from them." />
+          <Answer line={place} sentences={[{ text: t('Not enough in this project\'s memory to answer.') }]} note={t('The search found these sources. No sentence was written from them.')} />
         ) : null}
         {answer.state === 'done' ? (
           <div className="flex flex-col gap-2">

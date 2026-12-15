@@ -13,7 +13,7 @@ import { Choose, PageHeader } from './common'
 import { count, currentPeriod, periodName, periods } from './words'
 import { t } from '@/features/circleai/i18n'
 
-const BUTTON = { project: 'Open project', value: 'Add a value', link: 'Link objective', link_project: 'Link project', target: 'Set target' } as const
+const BUTTON = { project: t('Open project'), value: t('Add a value'), link: t('Link objective'), link_project: 'Link project', target: 'Set target' } as const
 
 /** Insights-default-1440: problems, improvements and due soon, computed by rules. */
 export function InsightsPage() {

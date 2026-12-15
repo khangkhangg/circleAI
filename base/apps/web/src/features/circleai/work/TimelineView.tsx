@@ -10,7 +10,7 @@ import { focusRing } from '../shell/Sidebar'
 import type { Link } from './links'
 import { isoDay, scale, SCALES, side, sortedByStart, timelineRows, type Row, type Zoom } from './timeline'
 import { shortDate, waitingFor, type Feature, type Group } from './work'
-import { t, tn } from '@/features/circleai/i18n'
+import { locale, t, tn } from '@/features/circleai/i18n'
 
 const ICONS = { todo: TodoIcon, 'in-progress': ProgressIcon, done: DoneIcon, blocked: BlockedIcon }
 const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-60 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-70'
@@ -18,7 +18,7 @@ const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-60 shrink-0 items-center
 const dayMonth = (date?: string | null) => shortDate(date).replace(/^\D+ /, '')
 const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
 const plural = (count: number, word: string) => tn(count, `{count} ${word}`, `{count} ${word}s`)
-const month = (day: number, options: Intl.DateTimeFormatOptions) => new Date(day * 86_400_000).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
+const month = (day: number, options: Intl.DateTimeFormatOptions) => new Date(day * 86_400_000).toLocaleDateString(locale(), { timeZone: 'UTC', ...options })
 
 export interface Info { status: TaskStatus; late?: number; owner?: string; ai?: boolean }
 
@@ -240,7 +240,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const from = finished ? undefined : found.from
     const to = found.due + (from === undefined ? px / 2 : px)
     const Icon = ICONS[status]
-    const reason = status === 'blocked' ? (roadmap ? waitingFor(task.description) ?? 'Blocked' : 'Blocked') : undefined
+    const reason = status === 'blocked' ? (roadmap ? waitingFor(task.description) ?? t('Blocked') : t('Blocked')) : undefined
     const badge = late ? <StatusBadge kind="overdue">{t('Overdue {n1}', { n1: plural(late, 'day') })}</StatusBadge> : null
     // a short space shows the days only
     const brief = late ? <StatusBadge kind="overdue">{`${late}d`}</StatusBadge> : null
@@ -302,14 +302,14 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   })
 
   const chevron = (id: string, open: boolean, title: string) => (
-    <button type="button" aria-label={`${open ? 'Close' : 'Open'} ${title}`} aria-expanded={open} onClick={() => setToggled((old) => ({ ...old, [id]: !open }))} className={cn('w-5 shrink-0 rounded-md', focusRing)}>
+    <button type="button" aria-label={`${open ? t('Close') : t('Open')} ${title}`} aria-expanded={open} onClick={() => setToggled((old) => ({ ...old, [id]: !open }))} className={cn('w-5 shrink-0 rounded-md', focusRing)}>
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
     </button>
   )
   const cell = cn(NAME, tall && 'h-11')
   const nameCell = (row: Row) => {
     if (row.kind === 'milestone') {
-      const title = row.group.milestone?.name ?? 'No milestone'
+      const title = row.group.milestone?.name ?? t('No milestone')
       return <div className={cn(cell, 'bg-sunken pl-2 font-semibold')}>{chevron(row.id, row.open, title)}<span className="truncate">{title}</span></div>
     }
     if (row.kind === 'feature') {

@@ -10,7 +10,7 @@ import { t } from '@/features/circleai/i18n'
 const rank = (status: TaskStatusDef) => (status.name === 'Blocked' ? 3.5 : ['backlog', 'unstarted', 'started', 'completed'].indexOf(status.category) + 1 || 6)
 
 /** Work-board-1440: one column for each status. A card moves by drag, or by its status button (D58). */
-export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen, onAdd, adding, older, onOlder }: {
+export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen, onAdd, adding, older, onOlder, ticked, onTick }: {
   statuses: TaskStatusDef[]
   tasks: TaskRecord[]
   card: (task: TaskRecord) => CardData
@@ -20,7 +20,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
   onAdd?: (statusId: string) => void
   adding: (statusId: string) => React.ReactNode
   /** done tasks the list setting leaves out */
-  older?: number; onOlder?: () => void
+  older?: number; onOlder?: () => void; ticked?: ReadonlySet<string>; onTick?: (id: string) => void
 }) {
   return (
     <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-4">
@@ -43,7 +43,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
               {adding(status.id)}
               {column.map((task) => (
                 <div key={task.id} draggable={Boolean(onMove)} onDragStart={(event) => event.dataTransfer.setData('text/task', task.id)}>
-                  <BoardItem card={card(task)} onOpen={() => onOpen(task)} statusSlot={onMove ? <StatusMenu task={task} statuses={statuses} onPick={(id) => onMove(task, id)} /> : undefined} />
+                  <BoardItem card={card(task)} selected={ticked?.has(task.id)} onOpen={() => (onTick ? onTick(task.id) : onOpen(task))} statusSlot={onMove ? <StatusMenu task={task} statuses={statuses} onPick={(id) => onMove(task, id)} /> : undefined} />
                 </div>
               ))}
               {status.category === 'completed' && older && onOlder ? <Button variant="ghost" className="self-start text-muted-foreground" onClick={onOlder}>{t('{older} older', { older })}</Button> : null}

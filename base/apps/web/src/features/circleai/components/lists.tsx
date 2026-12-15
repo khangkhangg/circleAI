@@ -9,7 +9,7 @@ import { AiBadge, Avatar, ProgressBar, StatusBadge, type BadgeKind } from './lab
 import { t } from '@/features/circleai/i18n'
 
 export type TaskStatus = 'todo' | 'in-progress' | 'blocked' | 'done'
-const STATUS = { todo: ['To do', TodoIcon], 'in-progress': ['In progress', ProgressIcon], blocked: ['Blocked', BlockedIcon], done: ['Done', DoneIcon] } as const
+const STATUS = { todo: [t('To do'), TodoIcon], 'in-progress': [t('In progress'), ProgressIcon], blocked: [t('Blocked'), BlockedIcon], done: [t('Done'), DoneIcon] } as const
 
 /** C43: the status icon, a button only for readers who can change the task. */
 export function StatusButton({ status, onClick, className }: { status: TaskStatus; onClick?: () => void; className?: string }) {
@@ -105,7 +105,7 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
 export function TreeRow({ to, title, level, open, onToggle, current, className }: { to: string; title: string; level: 1 | 2 | 3; open?: boolean; onToggle?: () => void; current?: boolean; className?: string }) {
   return (
     <div className={cn('flex min-h-control items-center gap-1 rounded-md', ['pl-1', 'pl-5', 'pl-9'][level - 1], current && 'bg-selected font-semibold shadow-bar', className)}>
-      {open === undefined ? <span className="w-5" /> : <button type="button" aria-label={`${open ? 'Close' : 'Open'} ${title}`} aria-expanded={open} onClick={onToggle} className={cn('w-5 rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>}
+      {open === undefined ? <span className="w-5" /> : <button type="button" aria-label={`${open ? t('Close') : t('Open')} ${title}`} aria-expanded={open} onClick={onToggle} className={cn('w-5 rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>}
       <Link to={to} className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-md pr-2 text-sm', !current && 'text-muted-foreground', focusRing)}><DocIcon /><span className="truncate">{title}</span></Link>
     </div>
   )
