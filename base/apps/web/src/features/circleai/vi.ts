@@ -1241,4 +1241,12 @@ export const vi: Record<string, string> = {
   'Milestone done': 'Cột mốc đã xong',
   'Milestone due': 'Cột mốc đến hạn',
   'Milestone at risk': 'Cột mốc có rủi ro',
+  '{n1} objectives': '{n1} mục tiêu',
+  'Find an objective': 'Tìm mục tiêu',
+  'No objective matches.': 'Không có mục tiêu nào khớp.',
+  'Select all': 'Chọn tất cả',
+  'Find a person': 'Tìm người',
+  'No one matches.': 'Không có ai khớp.',
+  '+{n1} more': '+{n1} nữa',
+  '{n1} more people': '{n1} người nữa',
 }

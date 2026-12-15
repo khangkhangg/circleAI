@@ -82,6 +82,20 @@ class Portfolio(unittest.TestCase):
         base = objectives.Base(self.db, HANA, mine, "/b")
         self.assertEqual([(f["title"], f["kind"], f["days"]) for f in base.flags("p1", DEC3)], [("Late", "late", 2), ("Wait", "blocked", None)])
 
+    def test_a_row_lists_the_lead_then_the_task_owners(self):
+        def owned(path, *rest):
+            if "/milestones" in path:
+                return {"items": [], "next_cursor": None}
+            if "/tasks?" in path:
+                task = {"status_id": "open", "milestone_id": None, "due_at": None, "title": "T"}
+                return {"items": [{**task, "id": "a", "assignee_ids": ["daniel"]}, {**task, "id": "b", "assignee_ids": ["daniel", "hana"]}], "next_cursor": None}
+            return orbit(path)
+        base = objectives.Base(self.db, HANA, owned, "/b")
+        names = lambda: [p["name"] for p in next(r for r in portfolio.portfolio(base, "2026-Q4", DEC3)["projects"] if r["id"] == "p1")["people"]]
+        self.assertEqual(names(), ["Daniel", "Hana"])
+        portfolio.set_value(base, "p1", {"lead_id": "hana"}, "Hana")
+        self.assertEqual(names(), ["Hana", "Daniel"])
+
     def test_rank_moves_1_place_and_money_reaches_admins_and_the_lead(self):
         self.assertEqual([r["name"] for r in self.rows()], ["Meridian", "Lumen"])
         portfolio.rank_move(self.base(), "p2", "up")

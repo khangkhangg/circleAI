@@ -6,6 +6,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { useCurrentUser } from '@/features/auth/api'
+import { ObjectiveChips } from './ObjectiveChips'
+import { PeopleFilter } from './PeopleFilter'
+import { matches, peopleOn } from './filters'
 import { ProgressBar, StatusBadge } from '../components/labels'
 import { GroupHeader } from '../components/lists'
 import { ProjectRow } from '../components/okr'
@@ -39,7 +43,9 @@ export function ProjectsPage() {
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
   const [view, setView] = useState('all')
-  const [mine, setMine] = useState(false)
+  const [objectives, setObjectives] = useState<string[]>([])
+  const [people, setPeople] = useState<string[]>([])
+  const me = useCurrentUser().data?.id
   const [grouped, setGrouped] = useState(false)
   const [sort, setSort] = useState<SortKey>('rank')
   const [picked, setPicked] = useState(params.get('project') ?? undefined)
@@ -51,7 +57,7 @@ export function ProjectsPage() {
   const data = found.data
   if (!data) return <Skeleton />
 
-  const rows = sortProjects(data.projects.filter((row) => (view === 'all' || (view === 'risk' ? row.state === 'at_risk' : !row.serves.length)) && (!mine || row.mine)), sort)
+  const rows = sortProjects(data.projects.filter((row) => (view === 'all' || (view === 'risk' ? row.state === 'at_risk' : !row.serves.length)) && matches(row, { objectives, people })), sort)
   const open = rows.filter((row) => !row.finished)
   const done = rows.filter((row) => row.finished)
   const money = !hidden && data.projects.some((row) => row.value !== null)
@@ -63,7 +69,7 @@ export function ProjectsPage() {
 
   const line = (row: ProjectFacts) => (
     <ProjectRow key={row.id} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={Boolean(selected)}
-      rankMenu={data.can_rank && sort === 'rank' && !grouped && view === 'all' && !mine ? (
+      rankMenu={data.can_rank && sort === 'rank' && !grouped && view === 'all' && !objectives.length && !people.length ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" className="w-8 min-w-0 [html[lang=vi]_&]:w-16" aria-label={t('Rank {rank}', { rank: row.rank })} onClick={(event) => event.stopPropagation()} />}>{row.rank}</DropdownMenuTrigger>
           <DropdownMenuContent>
@@ -87,11 +93,11 @@ export function ProjectsPage() {
             <h1 className="text-xl font-semibold">{projectLine(data)} {data.projects.filter((row) => row.state === 'at_risk').slice(0, 2).map((row) => (
               <span key={row.id}><button type="button" className="text-primary underline" onClick={() => setPicked(row.id)}>{row.name}</button> {t('is at risk.')} </span>
             ))}{data.projects.filter((row) => row.state === 'at_risk').length > 2 ? t('And {n1} more at risk.', { n1: data.projects.filter((row) => row.state === 'at_risk').length - 2 }) : ''}</h1>
-            <p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : t(', {n1} left', { n1: count(data.days_left, 'day') })}.{data.results ? t(' {on_track} of {n2} on track.', { on_track: data.on_track, n2: count(data.results, 'key result') }) : ''}</p>
+            <div className="flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : t(', {n1} left', { n1: count(data.days_left, 'day') })}.{data.results ? t(' {on_track} of {n2} on track.', { on_track: data.on_track, n2: count(data.results, 'key result') }) : ''}</p><PeopleFilter people={peopleOn(data.projects)} picked={people} onChange={setPeople} /></div>
           </section>
           <div className="flex flex-wrap items-center gap-2">
             <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All projects {length}', { length: data.projects.length })], ['risk', t('At risk {length}', { length: data.projects.filter((row) => row.state === 'at_risk').length })], ['none', t('No objective {length}', { length: data.projects.filter((row) => !row.serves.length).length })]]} />
-            <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
+            <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={Boolean(me) && people.includes(me!)} onCheckedChange={(on) => me && setPeople(on ? [...people, me] : people.filter((id) => id !== me))} />{t('Mine')}</label>
             {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t('By objective')}</label> : null}
             <Choose label={t('Period')} value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
             <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -104,7 +110,8 @@ export function ProjectsPage() {
               <ViewSwitch label="Layout" views={[{ id: 'list', label: t('List') }, { id: 'timeline', label: t('Timeline') }]} value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} />
             </div>
           </div>
-          {!data.projects.length ? (
+          {data.objectives.length ? <ObjectiveChips objectives={data.objectives} picked={objectives} onChange={setObjectives} /> : null}
+            {!data.projects.length ? (
             <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">

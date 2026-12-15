@@ -15,6 +15,14 @@ export interface SearchPickerOption {
   hint?: ReactNode
 }
 
+/** The first match of the typed text, highlighted. */
+const mark = (text: string, query: string) => {
+  const word = query.trim()
+  const at = word ? text.toLowerCase().indexOf(word.toLowerCase()) : -1
+  if (at < 0) return text
+  return <>{text.slice(0, at)}<mark className="bg-selected text-inherit">{text.slice(at, at + word.length)}</mark>{text.slice(at + word.length)}</>
+}
+
 /** True when every word of `query` is in one of `texts`, case-insensitive. An empty query matches all. */
 export function matchesSearch(query: string, texts: string[]): boolean {
   const haystack = texts.join('\n').toLowerCase()
@@ -35,7 +43,7 @@ export function SearchPicker({
   selected,
   onSelect,
   multiple = false,
-  closeOnSelect = !multiple,
+  closeOnSelect = !multiple, footer,
   tip,
   className,
 }: {
@@ -48,6 +56,8 @@ export function SearchPicker({
   onSelect: (value: string) => void
   multiple?: boolean
   closeOnSelect?: boolean
+  /** Extra controls under the list, such as Select all. */
+  footer?: ReactNode
   /** A tooltip on the trigger. */
   tip?: string
   className?: string
@@ -81,7 +91,7 @@ export function SearchPicker({
                     >
                       {multiple ? <CheckMark checked={checked} /> : null}
                       {option.icon}
-                      <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                      <span className="min-w-0 flex-1 truncate">{mark(option.label, query)}</span>
                       {option.hint ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{option.hint}</span> : null}
                     </CommandItem>
                   )
@@ -89,6 +99,7 @@ export function SearchPicker({
               </CommandGroup>
             ) : null}
           </CommandList>
+          {footer}
         </Command>
       </PopoverContent>
     </Popover>

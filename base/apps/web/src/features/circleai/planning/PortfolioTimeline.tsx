@@ -1,5 +1,4 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { ProjectTimelineRow } from '../components/okr'
 import type { Portfolio, ProjectFacts } from './api'
 import { axis, behindPill, frame, periodStart, place, type Zoom } from './timeline'
@@ -19,9 +18,9 @@ const Key = ({ className, children }: { className: string; children: string }) =
 )
 
 /** Portfolio-timeline-1440: every project on 1 strip of days, read only. */
-export function Timeline({ data, rows: all, sections, zoom, onOpen }: { data: Portfolio; rows: ProjectFacts[]; sections?: { name: string; rows: ProjectFacts[] }[]; zoom: Zoom; onOpen: (id: string) => void }) {
+export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfolio; rows: ProjectFacts[]; sections?: { name: string; rows: ProjectFacts[] }[]; zoom: Zoom; onOpen: (id: string) => void }) {
   const at = new Date().toLocaleDateString('en-CA')
-  const dates = all.flatMap((row) => [row.due, ...row.milestones.flatMap((milestone) => [milestone.due, milestone.proposed])]).filter((date): date is string => Boolean(date))
+  const dates = data.projects.flatMap((row) => [row.due, ...row.milestones.flatMap((milestone) => [milestone.due, milestone.proposed])]).filter((date): date is string => Boolean(date))
   const { start, days } = frame(periodStart(data.period), zoom, at, dates)
   const end = new Date(Date.parse(start) + days * 86_400_000).toISOString().slice(0, 10)
   const on = (date: string) => date >= start && date < end
@@ -31,10 +30,6 @@ export function Timeline({ data, rows: all, sections, zoom, onOpen }: { data: Po
   const { top, bottom, grid } = axis(start, days, zoom)
   const strip = useRef<HTMLDivElement>(null)
   const [track, setTrack] = useState(1000)
-  const [only, setOnly] = useState('all')
-  const match = (row: ProjectFacts) => only === 'all' || (only === 'none' ? !row.serves.length && !row.hidden_objective : row.serves.some((item) => item.id === only))
-  const rows = all.filter(match)
-  const chips: [string, string][] = [['all', t('All objectives')], ...data.objectives.map((item): [string, string] => [item.id, item.name]), ['none', t('No objective')]]
   useLayoutEffect(() => {
     const watch = new ResizeObserver(() => setTrack(strip.current!.clientWidth || 1000))
     watch.observe(strip.current!)
@@ -61,9 +56,6 @@ export function Timeline({ data, rows: all, sections, zoom, onOpen }: { data: Po
 
   return (
     <section aria-label={t('Timeline')} className="flex flex-col gap-3">
-      <div role="group" aria-label={t('Objective')} className="flex flex-wrap gap-2">
-        {chips.map(([id, name]) => <Button key={id} variant="outline" aria-pressed={only === id} className={only === id ? 'border-foreground' : undefined} onClick={() => setOnly(id)}>{name}</Button>)}
-      </div>
       {/* a phone scrolls the months sideways, which else print on top of each other */}
       <div className="overflow-x-auto"><div className="flex flex-col max-md:min-w-240">
         <div className="relative h-13 bg-sunken text-xs">
@@ -82,10 +74,10 @@ export function Timeline({ data, rows: all, sections, zoom, onOpen }: { data: Po
           </div>
         </div>
         {sections
-          ? sections.filter((part) => part.rows.some(match)).map((part) => (
+          ? sections.map((part) => (
             <Fragment key={part.name}>
               <h3 className="border-b border-border bg-sunken px-2 py-1 font-semibold">{part.name}</h3>
-              {part.rows.filter(match).map(line)}
+              {part.rows.map(line)}
             </Fragment>
           ))
           : rows.map(line)}

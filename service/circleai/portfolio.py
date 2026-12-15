@@ -1,4 +1,5 @@
 """The portfolio (the page named "Projects") and Insights. Rules in code only, so both read the same with the AI off."""
+from collections import Counter
 from datetime import date, datetime
 
 from .notes import Refused, rows
@@ -6,6 +7,7 @@ from .objectives import QUIET_DAYS, amount, gone, is_admin, key_result, now, num
 from .work import audit
 
 DUE_SOON_DAYS = 14
+PEOPLE = 6  # the lead and the busiest task owners on a row
 
 
 def plural(n, word):
@@ -70,6 +72,8 @@ def project_rows(base, period, today):
         lead_id = own.get("lead_id")
         money = is_admin(reader) or lead_id == reader.user_id  # D173
         value, cost = (own.get("value"), own.get("cost")) if money else (None, None)
+        owners = Counter(u for t in tasks for u in (t.get("assignee_ids") or []))
+        people = [p for p in map(base.person, list(dict.fromkeys([lead_id, *(u for u, _ in owners.most_common())]))[:PEOPLE]) if p["id"] and p["name"]]
         row = {"id": project["id"], "name": project["name"], "rank": len(found) + 1, "done": done, "total": len(tasks),
                "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
@@ -81,7 +85,7 @@ def project_rows(base, period, today):
                "can_value": is_admin(reader) or lead_id == reader.user_id,
                "mine": lead_id == reader.user_id or any(reader.user_id in (t.get("assignee_ids") or []) and not t["done"] for t in tasks),
                "start": min((d[:10] for d in [project.get("created_at"), *(t.get("due_start_at") or t.get("due_at") for t in tasks), *(m.get("target_at") for m in milestones)] if d), default=None),
-               "flags": base.flags(project["id"], today), "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
+               "people": people, "flags": base.flags(project["id"], today), "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
         if not reason and days is not None and 0 <= days <= DUE_SOON_DAYS and not finished:
             row["reason"] = f"{plural(days, 'day')} left, {plural(len(tasks) - done, 'task')} open"
         found.append(row)
