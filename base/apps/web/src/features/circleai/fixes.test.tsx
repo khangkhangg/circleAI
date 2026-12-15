@@ -345,4 +345,7 @@ test('the comment box on the task page fills its row and does not shrink', async
   for (const name of ['w-full', 'min-w-0', 'flex-1', 'min-h-20']) expect(box.classList.contains(name)).toBe(true)
   expect(box.classList.contains('min-h-24')).toBe(false)
   expect(box.parentElement?.classList.contains('w-full')).toBe(true)
+  const side = [...box.parentElement!.children].find((child) => child !== box)!
+  expect(side.classList.contains('shrink-0')).toBe(true)
+  expect(side.classList.contains('w-full')).toBe(false)
 })

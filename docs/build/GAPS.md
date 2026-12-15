@@ -827,7 +827,7 @@ Verified:
 
 Still failing:
 
-- 14 (comment box): the textarea is still 25 px wide and 287 px tall, so "Write a comment" prints one letter per line. Cause from the DOM: the textarea has class `flex ... px-3 py-2` with no `flex-1` or `w-full`, inside a `flex w-full items-start gap-2` row, so it shrinks to its padding. Fix: add `flex-1 min-w-0` (or `w-full`) to the textarea, keep `min-h-20`. Test: width at least 300 px at 1413 and 390. Panel and full page both.
+- 14 (comment box): the textarea is still 25 px wide and 287 px tall, so "Write a comment" prints one letter per line. Corrected after a hard reload (cache-busting query, bundle `index-DUrpbmlQ.js`): `#comment-box` does have `field-sizing-content min-h-20 w-full min-w-0 flex-1` (my first read cut the class list). It is still 25 px wide because its sibling in the row, `div.flex.w-full.flex-col.gap-2` (the attach and Comment buttons), also has `w-full` and takes 364 of 397 px. Fix: remove `w-full` from that button column (use `shrink-0`), or stack the buttons under the box. Test: `#comment-box` at least 300 px at 1413 and 390. Full page (`/tasks/<id>`) has no textarea at all when opened by that URL, so only the panel was measured.
 - Projects hover card: not seen. Pointer events reached the page (pointerenter on the chart section) and I held the pointer on the Meridian bar for 700 ms, but no card appeared. Keyboard focus on a row shows a focus ring and no card, and the bars are SVG rects with no `tabindex`, so there is nothing to focus. Escape could not be tested. Needs a check by hand, because Neo's agent overlay sits over the page.
 - Panel "Last meeting": not shown for Meridian (it has meeting notes). Check by hand or tell me where it should appear.
 
