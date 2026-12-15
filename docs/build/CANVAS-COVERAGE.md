@@ -16,7 +16,7 @@ Neo cannot open `file:` URLs, so a board with no picture in `shots-pi/canvas/aft
 | Portfolio-timeline-objectives-picker-1440 | Projects, picker | 9b1da82 | partly (text) | Row 153: no "N selected", "N of M match", "Done", or project counts | builder |
 | Portfolio-timeline-improved-1440 (picture) | Projects, Timeline | 1633b84 | partly | Row 155 | builder |
 | Portfolio-timeline-objectives-all-1440 | Projects, "+N more" | 1633b84 | partly | Row 158 | builder |
-| Portfolio-timeline-hover-card-1440 | Projects | 1633b84 | no | Row 156 | builder |
+| Portfolio-timeline-hover-card-1440 | Projects | newer Pi build (picture live6) | match | Footer line missing (row 156) | builder |
 | Portfolio-timeline-click-panel-1440, click-modal-1440 | Projects | 1633b84 | no | Row 157 | builder |
 | Tasks-table-panel-1440 | Work, List, task panel | 1633b84 | partly | Row 159 | builder |
 | Connect-default-1440 and the other Connect boards | Settings | 1633b84 | no | Row 160 (page missing) | builder |

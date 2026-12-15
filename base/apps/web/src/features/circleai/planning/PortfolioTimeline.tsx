@@ -8,7 +8,7 @@ import { locale, t } from '@/features/circleai/i18n'
 
 const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
 // the track starts after the name column and its gap
-const TRACK = 'absolute inset-y-0 right-32 left-75 xl:left-90'
+const TRACK = 'absolute inset-y-0 right-24 left-75 xl:left-90'
 
 const dayMonth = (value: string) => day(value).replace(/^\D+ /, '')
 // a Today pill is 48 px wide, so Vietnamese shows day/month in numbers
@@ -38,10 +38,18 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
     timer.current = window.setTimeout(() => setCard({ row, top: el.offsetTop + el.offsetHeight }), wait)
   }
   useEffect(() => () => window.clearTimeout(timer.current), [])
+  // WCAG 1.4.13: Escape closes the card wherever focus is
+  useEffect(() => {
+    if (!card) return
+    const close = (event: KeyboardEvent) => event.key === 'Escape' && hide()
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [card])
   const strip = useRef<HTMLDivElement>(null)
   const [track, setTrack] = useState(1000)
   useLayoutEffect(() => {
     if (typeof ResizeObserver === 'undefined') return
+    setTrack(strip.current!.clientWidth || 1000)
     const watch = new ResizeObserver(() => setTrack(strip.current!.clientWidth || 1000))
     watch.observe(strip.current!)
     return () => watch.disconnect()
@@ -64,7 +72,7 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
           track={track} from={where(row.start ?? start)} to={where(row.due ?? row.start ?? start)}
         done={row.total ? row.done / row.total : 0} diamonds={row.milestones.flatMap((milestone) => (milestone.due && on(milestone.due) ? [{ at: where(milestone.due), state: milestone.state }] : []))}
         proposed={proposed && on(proposed) ? where(proposed) : undefined} today={today} grid={grid} />
-      <span className="flex w-32 shrink-0 items-center px-2">{flagText(row) ? <span title={flagText(row)} className="truncate rounded-md bg-danger-tint px-2 text-xs font-medium leading-5 text-destructive">{flagText(row)}</span> : null}</span>
+      <span className="flex w-24 shrink-0 items-center px-2">{flagText(row) ? <span title={flagText(row)} className="flex flex-col rounded-md bg-danger-tint px-2 text-xs font-medium leading-5 text-destructive">{flagText(row).split(', ').map((part) => <span key={part}>{part}</span>)}</span> : null}</span>
     </div>
     )
   }

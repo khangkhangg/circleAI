@@ -26,6 +26,15 @@ test('focusing a row shows the hover card at once, and Escape closes it', async 
   expect(box.querySelector('[role="tooltip"]')).toBeNull()
 })
 
+test('Escape anywhere on the page closes a card opened by the pointer', async () => {
+  const box = show()
+  fireEvent.mouseEnter(box.querySelector('button')!.parentElement!)
+  await wait(350)
+  expect(box.querySelector('[role="tooltip"]')).not.toBeNull()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(box.querySelector('[role="tooltip"]')).toBeNull()
+})
+
 test('resting the pointer on a row shows the card after 300 ms', async () => {
   const box = show()
   fireEvent.mouseEnter(box.querySelector('button')!.parentElement!)
@@ -38,6 +47,6 @@ test('resting the pointer on a row shows the card after 300 ms', async () => {
 test('the late and blocked pill has a gutter of its own, so it never covers the count', () => {
   const box = show()
   const pill = box.querySelector('[title="3 late"]')!
-  expect(pill.parentElement!.className).toContain('w-32')
+  expect(pill.parentElement!.className).toContain('w-24')
   expect(pill.parentElement!.previousElementSibling!.tagName).toBe('BUTTON')
 })

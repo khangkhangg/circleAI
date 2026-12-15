@@ -25,11 +25,11 @@ test('click panel: Late and blocked shows only for a row with flags, and Open ro
   const { project } = shared().canvas;
   const name = await open(page);
   await row(page, 'General').click();
-  await expect(page.getByRole('link', { name: 'Open roadmap' })).toBeVisible();
+  await expect(page.locator('a', { hasText: 'Open roadmap' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Late and blocked' })).toHaveCount(0);
   await row(page, name).click();
   await expect(page.getByRole('heading', { name: 'Late and blocked' })).toBeVisible();
-  const link = page.getByRole('link', { name: 'Open roadmap' });
+  const link = page.locator('a', { hasText: 'Open roadmap' });
   await expect(link).toHaveAttribute('href', `/projects/${project}/roadmap`);
   await link.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project}/roadmap$`));

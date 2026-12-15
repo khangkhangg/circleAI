@@ -13,6 +13,15 @@ Results, file by file. `d07186d` files were run by the coordinator, `5001b41` fi
 | `7-batch2` | `5001b41` | 8 passed in 5.1 minutes |
 | `8-settings`, `9-uitest`, `9c-canvas`, `6-buttons` | `5001b41` | Pending |
 
+### Run on `9042d31`
+
+| File | Result |
+| --- | --- |
+| `6-buttons` | Passed: 358 buttons clicked in 48.0 minutes and none is dead, so `Sort by people` on `/notes` works now |
+| `9c-canvas` | 5 passed |
+| `2-project-meeting` | 6 passed. One run had `edit a proposal` fail, because my earlier run was killed by a time limit and had already accepted that proposal. The full file rerun passed, so it was not a fault |
+| `9d-projects-filters` | 4 passed |
+
 ### Final run without `6-buttons` (fe5)
 
 Files ran one at a time with 20 seconds of rest. There was no `429` line in any log.

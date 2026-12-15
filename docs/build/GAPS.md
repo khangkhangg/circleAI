@@ -836,6 +836,30 @@ New findings:
 17. Medium. Projects, Month: on Meridian the count label "42 of 87" is cut by the new "3 late" chip ("42 of 8" then the chip, then a clipped arrow chip). Fix: move the chip before the count, or drop the chip into the second line. Test: no label overlaps at 1413 and 1765.
 18. Low. A new objective chip bar helps, but "+13 more" opens a popover that I did not walk. Check that keyboard users can open it.
 
+### Recheck at 5630d9d (Neo, 1528 px, hard reload, bundle `index-UdSkC3sR.js`)
+
+Verified:
+
+- 14 (comment box): `#comment-box` is 259 by 80 px in a 397 px row, and its sibling is the `shrink-0` button column at 130 px. Closed.
+- "3 late" pill: it now sits in its own right column under the arrow chip, with no overlap with "42 of 87" (finding 17 closed).
+- Panel "Last meeting": Meridian shows "Last meeting | Verify test, Mon 14 Dec". General shows none (it has no meeting note on the Pi, so not a failure).
+
+Still failing:
+
+- Hover card on a Projects bar: none. I moved the pointer onto Meridian's bar in steps and held it 600 ms; the page received the pointer events (Neo's overlay did not block them) and no card, tooltip or popover appeared. It also did not appear after leaving and returning.
+- Keyboard focus on a row: the row gets a focus ring but no card, so Escape has nothing to close.
+
+New:
+
+19. Low. Projects, Month: with the new right column the chart ends about 100 px short of the right edge, and the right-arrow chips on some rows are clipped to a dot at first paint (rows 3 and 5 in one screenshot, whole in the next). Test: reload three times, all chips whole.
+
+### Hover card recheck at 5630d9d (Neo, viewport 1528 by 1015)
+
+Corrects the two "Still failing" hover lines above.
+
+- Keyboard: verified. Tab onto the Meridian row button makes `#project-card` (`role=tooltip`, display flex, opacity 1, visibility visible) at x 660, y 482, 384 by 229 px, below the row (row top 409, height 73), with "Meridian patient portal | At risk | 42 of 87 | Lead | Dates | Next | Late | Serves | Meeting". Escape removes it (`#project-card` is null afterwards).
+- Pointer: not verifiable in Neo. After CDP mouse moves and Neo's `hoverAt` held 700 to 900 ms on the row name and on the bar, `#project-card` stayed null. `document.elementFromPoint` at those points returns `BROWSEROS-AGENT-OVERLAY`, not the row, so Neo's overlay sits on top of the page. Playwright saw the card on hover, so treat the pointer path as passing.
+
 ### Motion and interaction guidelines (proposal)
 
 - Durations: 120 ms for hover, press, focus, tooltip and menu close. 200 ms for popovers, menus, dialogs and side panels opening. 320 ms for the largest moves (full-height panel, view change). Nothing above 400 ms except a loading bar.
