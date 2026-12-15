@@ -54,10 +54,7 @@ def summary(db, reader):
     chosen = settings.get(db, reader.workspace_id)
     counts = {}
     if reader.role in ("owner", "admin"):  # D171: counts by kind for each month, never the words
-        counts = {"questions": rows(db, "SELECT substr(at, 1, 7) AS month, substr(action, 5) AS kind, COUNT(*) AS n "
-                                        "FROM audit_events WHERE workspace_id = ? AND action IN "
-                                        "('ask.answer', 'ask.research', 'ask.suggest', 'ask.draft') "
-                                        "GROUP BY 1, 2 ORDER BY 1 DESC, 2", reader.workspace_id),
+        counts = {"questions": _question_counts(db, reader.workspace_id),
                   "memory_projects": db.execute("SELECT COUNT(DISTINCT project_id) FROM memory_passages "
                                                 "WHERE workspace_id = ?", (reader.workspace_id,)).fetchone()[0]}
     return {**counts, "private_notes": count, "line": line, "remote": remote, "licence": chosen["licence"],
@@ -119,6 +116,21 @@ def audit_log(db, reader, project_open, person=None, start=None, end=None):
     return out
 
 
+def _question_counts(db, workspace_id):
+    return rows(db, "SELECT substr(at, 1, 7) AS month, substr(action, 5) AS kind, COUNT(*) AS n "
+                                        "FROM audit_events WHERE workspace_id = ? AND action IN "
+                                        "('ask.answer', 'ask.research', 'ask.suggest', 'ask.draft') "
+                                        "GROUP BY 1, 2 ORDER BY 1 DESC, 2", workspace_id)
+
+
+def _month_counts_csv(db, workspace_id):
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["month", "kind", "n"])
+    writer.writerows([r["month"], r["kind"], r["n"]] for r in _question_counts(db, workspace_id))
+    return out.getvalue()
+
+
 def export(db, files, reader, project_open):
     """One zip with every note this admin may read, except private 1:1 notes (D47)."""
     admin(reader)
@@ -150,6 +162,13 @@ def export(db, files, reader, project_open):
             db, "SELECT e.project_id, e.section, e.removed, v.* FROM context_versions v JOIN context_entries e "
                 "ON e.id = v.entry_id WHERE e.workspace_id = ?", reader.workspace_id)
             if project_open(c["project_id"])], indent=1, ensure_ascii=False))
+        # guests' own words are the workspace's data too, for the projects this admin can open
+        found = rows(db, "SELECT r.share_id, s.project_id, s.guest_name, r.item, r.kind, r.text, r.at "
+                     "FROM guest_replies r JOIN shares s ON s.id = r.share_id WHERE s.workspace_id = ? ORDER BY r.id",
+                 reader.workspace_id)
+        made.writestr("guest-replies.json", json.dumps([r for r in found if project_open(r["project_id"])], indent=2, ensure_ascii=False))
+        # D171: counts by kind for each month, never the words
+        made.writestr("question-counts.csv", _month_counts_csv(db, reader.workspace_id))
         log = io.StringIO()
         writer = csv.writer(log)
         writer.writerow(["when", "who", "what"])

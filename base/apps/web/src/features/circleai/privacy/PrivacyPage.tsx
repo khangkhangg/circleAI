@@ -9,6 +9,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useMailEnabled } from '@/features/mail/enabled'
 import { Banner, PrivacyLine } from '../components/states'
+import { download } from '../components/download'
 import { ai } from '../work/api'
 import { usePrivacy } from '../settings/api'
 import { DataRules } from '../settings/DataRules'
@@ -53,16 +54,8 @@ export function PrivacyPage() {
     ['Backups', 'This server', 'No'],
     ['Email (invites and notices)', summary?.mail ? 'Resend' : baseMail ? 'The mail server set in Admin' : 'Mail is off', summary?.mail || baseMail ? 'Yes. No task names, no quotes' : 'No'],
     ['Unsent audio on a member\'s device', 'That device, until it uploads', 'Not on this server yet'],
-    ['Export files', 'The file you download', 'Yes, when you export'],
+    ['Export files', 'The file you download. It holds guest replies and monthly question counts', 'Yes, when you export'],
   ]
-
-  function download(name: string, blob: Blob) {
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(blob)
-    link.download = name
-    link.click()
-    URL.revokeObjectURL(link.href)
-  }
 
   async function exportAll() {
     setExporting(true)
@@ -115,10 +108,10 @@ export function PrivacyPage() {
       <header className="flex flex-col gap-2"><h2 className="text-2xl font-semibold">Privacy and data</h2><PrivacyLine {...privacy} /></header>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Where your data goes</h2>
-        <table aria-label="Where your data goes" className="w-full text-left">
-          <thead className="bg-sunken"><tr className="border-b border-border text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">Data</th><th className="font-medium">Kept or sent to</th><th className="font-medium">Leaves this server</th></tr></thead>
-          <tbody>{data.map(([name, place, leaves]) => <tr key={name} className="border-b border-border"><td className="px-3 py-2 font-medium">{name}</td><td className="pr-3">{place}</td><td><span className="flex items-center gap-2">{leaves === 'No' ? <CheckIcon className="text-ok" /> : leaves.startsWith('Yes') ? <WarnIcon className="text-warn" /> : <TodoIcon />}{leaves}</span></td></tr>)}</tbody>
-        </table>
+        <div className="@container"><table aria-label="Where your data goes" className="w-full text-left">
+          <thead className="bg-sunken"><tr className="border-b border-border text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">Data</th><th className="font-medium">Kept or sent to</th><th className="hidden font-medium @3xl:table-cell">Leaves this server</th></tr></thead>
+          <tbody>{data.map(([name, place, leaves]) => <tr key={name} className="border-b border-border"><td className="px-3 py-2 font-medium">{name}</td><td className="pr-3">{place}<span className="block text-muted-foreground @3xl:hidden">Leaves this server: {leaves}</span></td><td className="hidden @3xl:table-cell"><span className="flex items-center gap-2">{leaves === 'No' ? <CheckIcon className="text-ok" /> : leaves.startsWith('Yes') ? <WarnIcon className="text-warn" /> : <TodoIcon />}{leaves}</span></td></tr>)}</tbody>
+        </table></div>
       </section>
       {summary?.licence ? <section className="flex flex-col gap-2"><h2 className="text-lg font-semibold">Licence</h2><p className="whitespace-pre-wrap">{summary.licence}</p></section> : null}
       {admin ? (

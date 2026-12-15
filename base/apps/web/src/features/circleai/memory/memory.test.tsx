@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { AnswerPage, AskPage } from '../ask/AskPage'
@@ -93,4 +93,19 @@ test('a member without access can ask for it', async () => {
   answer([[/access-request$/, { sent: false }]])
   fireEvent.click(ask)
   expect(await screen.findByText('No email was sent. Ask the workspace owner to add you.')).toBeTruthy()
+})
+
+test('an answer offers its source list as a file', async () => {
+  answer([[/\/asks\/q1$/, done]])
+  show('/projects/p1/ask/q1')
+  const calls: string[] = []
+  const wrapped = globalThis.fetch
+  globalThis.fetch = ((input: RequestInfo | URL) => {
+    calls.push(String(input))
+    return wrapped(input)
+  }) as typeof fetch
+  URL.createObjectURL = () => 'blob:x'
+  URL.revokeObjectURL = () => {}
+  fireEvent.click(await screen.findByRole('button', { name: 'Download the source list' }))
+  await waitFor(() => expect(calls.some((url) => url.endsWith('/asks/q1/sources'))).toBe(true))
 })

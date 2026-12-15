@@ -17,14 +17,14 @@ import { CommentLine, StatusButton } from '../components/lists'
 import { AddSubtask, SubtaskRow } from '../components/work'
 import { EmptyState, Skeleton } from '../components/states'
 import { SidePanel } from '../components/overlays'
-import { BlockedIcon, CalendarIcon, ChevronRightIcon, CloseIcon, DocIcon, ExternalIcon, MoreIcon, PlusIcon } from '../shell/icons'
+import { BlockedIcon, CalendarIcon, ChevronRightIcon, CloseIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon } from '../shell/icons'
 import { StatusMenu, useWork } from './useWork'
 import { AddRow } from './WorkPage'
 import { draftFromTask } from '../templates/fromTask'
 import { TemplateForm, type Draft } from '../templates/TemplateForm'
 import { LinkedSection } from './LinkedSection'
 import { Files } from './Files'
-import { Meetings, Requirements, useFeatureFacts } from './Requirements'
+import { Meetings, Requirements, requirementStats, useFeatureFacts } from './Requirements'
 import { requirementLines } from './doclines'
 import { useCurrentUser } from '@/features/auth/api'
 import { useDecide, useTaskProof } from '../inbox/api'
@@ -42,7 +42,7 @@ function Field({ label, value, options, onPick, disabled, bare, inline }: { labe
     <div className={cn('flex min-w-0 gap-1', inline ? 'items-center gap-2' : 'flex-col')}>
       <span className={cn(inline ? 'text-muted-foreground' : 'font-medium', bare && 'sr-only')}>{label}</span>
       <Select items={items} value={value} disabled={disabled} onValueChange={(next) => onPick(String(next ?? ''))}>
-        <SelectTrigger aria-label={label} className="w-full"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={label} className={cn('w-full', bare && 'border-transparent bg-sunken text-base')}><SelectValue /></SelectTrigger>
         <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
       </Select>
     </div>
@@ -58,7 +58,7 @@ export function DateField({ label, value, onPick, disabled, bare }: { label: str
     <div className="flex min-w-0 flex-col gap-1">
       <span className={cn('font-medium', bare && 'sr-only')}>{label}</span>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger render={<Button variant="outline" aria-label={label} disabled={disabled} className="w-full justify-start font-normal">{bare ? <CalendarIcon /> : null}{shortDate(value) || 'No date'}</Button>} />
+        <PopoverTrigger render={<Button variant="outline" aria-label={label} disabled={disabled} className={cn('w-full justify-start font-normal', bare && 'border-transparent bg-sunken text-base')}>{bare ? <CalendarIcon /> : null}{shortDate(value) || 'No date'}</Button>} />
         <PopoverContent align="start" className="w-auto p-0">
           <Calendar mode="single" selected={picked} defaultMonth={picked} onSelect={(day) => day && pick(day.toLocaleDateString('en-CA'))} />
           {value ? <Button variant="ghost" className="m-2" onClick={() => pick('')}>Clear date</Button> : null}
@@ -68,9 +68,9 @@ export function DateField({ label, value, onPick, disabled, bare }: { label: str
   )
 }
 
-const Section = ({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) => (
+const Section = ({ title, meta, action, children }: { title: string; meta?: string; action?: ReactNode; children: ReactNode }) => (
   <section className="flex flex-col gap-2">
-    <h2 className="text-xl font-semibold">{title} {meta ? <span className="text-sm font-normal text-muted-foreground">{meta}</span> : null}</h2>
+    <h2 className="flex items-baseline gap-3 text-xl font-semibold">{title} {meta ? <span className="text-sm font-normal text-muted-foreground">{meta}</span> : null}{action ? <span className="ml-auto text-base font-normal">{action}</span> : null}</h2>
     {children}
   </section>
 )
@@ -97,8 +97,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach }: { task: 
         const text = String(new FormData(form).get('comment') ?? '').trim()
         if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
-        <label className="flex w-full flex-col gap-1 font-medium">Add a comment<Textarea ref={input} rows={1} className="min-h-control" name="comment" onChange={(event) => setDraft(event.target.value)} /></label>
-        {((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant="outline" disabled={send.isPending || !draft.trim()}>{send.isPending ? 'Sending...' : 'Comment'}</Button>)}
+        <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">Add a comment</label><div className="flex items-start gap-2"><Textarea ref={input} rows={1} id="comment-box" className="min-h-control min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} />{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant="outline" disabled={send.isPending || !draft.trim()}>{send.isPending ? 'Sending...' : 'Comment'}</Button>)}</div></div>
         {send.error !== null ? <p role="alert" className="text-sm text-destructive">Not saved. {reason(send.error)}</p> : null}
       </form>
     </Section>
@@ -129,6 +128,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const featureTasks = work.all.filter((item) => item.parent_task_id === featureId).map((item) => item.id)
   const facts = useFeatureFacts(work.workspace.id, featureId, featureTasks, work.workspace.role !==  'guest')
   const [template, setTemplate] = useState<Draft>()
+  const [proposing, setProposing] = useState(false)
   const [adding, setAdding] = useState(false)
   // a right column needs 1280 px, below that the fields sit in the page
   const narrow = useWidthBelow(1280)
@@ -182,7 +182,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const ownerField = <Field label="Owner" bare={inStrip} disabled={guest} value={task.assignee_ids[0] ?? ''} options={owned} onPick={(id) => set({ assignee_ids: id ? [id] : [] })} />
   const dueField = <DateField label="Due" bare={inStrip} disabled={guest} value={task.due_at} onPick={(day) => set({ due_at: dateFromInput(day) })} />
   const startField = <DateField label="Start" disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
-  const featureField = parent && !inFeature ? null : <Field label="Feature" disabled={guest} value={inFeature?.id ?? ''} options={[['', 'No feature'], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, ReactNode] => [item.id, icon(item.title, <DocIcon />)])]} onPick={(id) => set({ parent_task_id: id || null })} />
+  const featureField = parent && !inFeature ? null : <Field label="Feature" disabled={guest} value={inFeature?.id ?? ''} options={[['', 'No feature'], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, ReactNode] => [item.id, icon(item.title, <LayersIcon />)])]} onPick={(id) => set({ parent_task_id: id || null })} />
   const milestoneField = inFeature ? fact('Milestone', milestone?.name ?? 'No milestone') : <Field label="Milestone" disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
   const addedFact = fact('Added by', `${addedBy}, ${shortDay(task.created_at)}`)
   const properties = (
@@ -234,13 +234,14 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     )
   }
 
+  const prd = requirementStats(description, facts.data)
   const featurePage = feature ? (
-    <div className="flex w-full min-w-0 max-w-6xl flex-col gap-6">
+    <div className="flex w-full min-w-0 flex-col gap-6">
       <div className="flex flex-col gap-3">
         {title}
         <p className="flex items-center gap-2"><StatusBadge kind={feature.badge} />{feature.reason ? <span className="text-muted-foreground">{feature.riskTask ? `${feature.reason}: ${feature.riskTask}` : feature.reason}</span> : null}</p>
         <div className="flex items-center gap-3">
-          <ProgressBar done={feature.done} total={feature.total} count={false} className="w-full" />
+          <ProgressBar done={feature.done} total={feature.total} count={false} fill className="flex-1" />
           <span className="whitespace-nowrap tabular-nums">{feature.done} of {feature.total} tasks done</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -252,7 +253,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       </div>
       <div className={cn('grid grid-cols-1 items-start gap-6', !panel && 'xl:grid-cols-2')}>
         <div className={cn('flex min-w-0 flex-col gap-6', !panel && 'xl:col-start-1 xl:row-start-1')}>
-          <Section title="Breakdown" meta={`${feature.total - feature.done} open`}>
+          <Section title="Breakdown" meta={`${feature.total - feature.done} open`} action={guest || proposing || !prd.open ? undefined : <Button variant="outline" onClick={() => setProposing(true)}>Propose tasks</Button>}>
             <div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) !== 'done').map(featureRow)}</div>
             {feature.done ? <details className="group"><summary className="flex min-h-row cursor-pointer list-none items-center gap-3 border-b border-border px-2 text-muted-foreground"><ChevronRightIcon className="group-open:rotate-90" />{feature.done} done</summary><div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) === 'done').map(featureRow)}</div></details> : null}
             {guest ? null : <div><AddRow key={String(adding)} start={adding} onClose={() => setAdding(false)} label="New task" onAdd={(title, template) => void work.add(title, { parent_task_id: task.id }, false, template)} /></div>}
@@ -261,7 +262,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           {comments}
         </div>
         <div className={cn('min-w-0', !panel && 'max-xl:row-start-1 xl:border-l xl:border-border xl:pl-6')}>
-          <Section title="Product requirements (PRD)">{description && !editing ? <Requirements onEdit={guest ? undefined : () => setEditing(true)} feature={{ ...task, description }} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : guest ? <p className="text-lg">No PRD yet.</p> : <Textarea key={task.id} aria-label="Product requirements" defaultValue={description} autoFocus={editing} placeholder={'No PRD yet. To propose tasks from it, list them under a "## Requirements" heading.'} onBlur={(event) => { const text = event.target.value.trim(); setEditing(false); if (text !== description || text !== task.description.trim()) savePrd(text) }} />}</Section>
+          <Section title="Product requirements (PRD)" meta={prd.note}>{description && !editing ? <Requirements proposing={proposing} onEdit={guest ? undefined : () => setEditing(true)} feature={{ ...task, description }} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : guest ? <p className="text-lg">No PRD yet.</p> : <Textarea key={task.id} aria-label="Product requirements" defaultValue={description} autoFocus={editing} placeholder={'No PRD yet. To propose tasks from it, list them under a "## Requirements" heading.'} onBlur={(event) => { const text = event.target.value.trim(); setEditing(false); if (text !== description || text !== task.description.trim()) savePrd(text) }} />}</Section>
         </div>
       </div>
     </div>

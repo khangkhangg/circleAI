@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cn } from 'cn'
-import { DoneIcon, TodoIcon } from '../shell/icons'
+import { DoneIcon, TodoIcon, QuoteIcon, UsersIcon } from '../shell/icons'
+import { firstName } from '../inbox/words'
 import { Link, useNavigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -38,16 +39,24 @@ export function useFeatureFacts(workspaceId: string, featureId: string, taskIds:
 }
 
 /** Feature-default-1440: the doc with a chip on each requirement, and "Propose tasks". With no model the line is the title. */
-export function Requirements({ feature, tasks, work, readOnly, onEdit }: { feature: TaskRecord; tasks: TaskRecord[]; work: ReturnType<typeof useWork>; readOnly?: boolean; onEdit?: () => void }) {
+/** The PRD heading note and how many lines still wait for a task. */
+export function requirementStats(description: string, facts?: FeatureFacts) {
+  const lines = requirementLines(description)
+  const linked = (text: string) => (facts?.links ?? []).some((link) => link.line === text)
+  const covered = lines.filter((line) => linked(line.text)).length
+  const open = lines.filter((line) => !linked(line.text) && !facts?.declined.includes(line.text)).length
+  const note = lines.length && facts ? `${lines.length} ${lines.length === 1 ? 'requirement' : 'requirements'}, ${covered} with a task` : undefined
+  return { note, open }
+}
+
+export function Requirements({ feature, tasks, work, readOnly, onEdit, proposing }: { feature: TaskRecord; tasks: TaskRecord[]; work: ReturnType<typeof useWork>; readOnly?: boolean; onEdit?: () => void; proposing: boolean }) {
   const navigate = useNavigate()
   const facts = useFeatureFacts(work.workspace.id, feature.id, tasks.map((task) => task.id), !readOnly)
-  const [proposing, setProposing] = useState(false)
   const [titles, setTitles] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState<string>()
   const lines = requirementLines(feature.description)
   const tasksOf = (line: string) => (facts.data?.links ?? []).filter((link) => link.line === line).flatMap((link) => tasks.find((task) => task.id === link.task_id) ?? [])
   const open = facts.data ? lines.filter((line) => !tasksOf(line.text).length && !facts.data!.declined.includes(line.text)) : []
-  const covered = lines.filter((line) => tasksOf(line.text).length).length
 
   async function accept(line: string) {
     const made = await work.add(titles[line]?.trim() || line, { parent_task_id: feature.id })
@@ -56,7 +65,7 @@ export function Requirements({ feature, tasks, work, readOnly, onEdit }: { featu
 
   return (
     <div className="flex flex-col gap-2">
-      {lines.length && facts.data ? <p className="text-sm text-muted-foreground">{lines.length} {lines.length === 1 ? 'requirement' : 'requirements'}, {covered} with a task</p> : null}
+      
       <div className="text-lg" onClick={(event) => { if (!(event.target as Element).closest('button')) onEdit?.() }}>
         {feature.description.split('\n').map((text, at) => {
           const line = lines.find((item) => item.at === at)
@@ -77,7 +86,7 @@ export function Requirements({ feature, tasks, work, readOnly, onEdit }: { featu
       </div>
       {onEdit ? <Button variant="ghost" className="self-start" onClick={onEdit}>Edit</Button> : null}
       {!readOnly && !lines.length ? <p className="text-sm text-muted-foreground">To propose tasks from this doc, list them under a "Requirements" heading.</p> : null}
-      {readOnly || !open.length ? null : !proposing ? <Button variant="outline" className="self-start" onClick={() => setProposing(true)}>Propose tasks</Button> : (
+      {readOnly || !open.length ? null : !proposing ? null : (
         <div aria-label="Proposed tasks" role="group" className="flex flex-col">
           {!tasks.length && open.length > 1 ? <Button variant="outline" className="self-start" onClick={() => void (async () => { for (const line of open) await accept(line.text) })().catch(() => {})}>Accept all {open.length}</Button> : null}
           {open.map(({ at, text }) => (
@@ -102,10 +111,10 @@ export function Meetings({ facts }: { facts?: FeatureFacts }) {
     <section className="flex flex-col gap-2">
       <h2 className="text-xl font-semibold">From meetings <span className="text-sm font-normal text-muted-foreground">{facts.meetings.length}</span></h2>
       {facts.meetings.map(({ note, quotes }) => (
-        <div key={note.id} className="flex flex-col gap-2 border-b border-border px-2 py-3">
-          <Link className="rounded-sm font-medium hover:underline" to={`/notes/${note.id}`}>{note.title}, {shortDate(note.date)}</Link>
-          <span className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">{quotes.length} {quotes.length === 1 ? 'task' : 'tasks'}<span className="rounded-md bg-hover px-2 text-xs">{quotes.map((quote) => `${quote.speaker}, ${clock(quote.at)}`).join(' · ')}</span></span>
-        </div>
+        <div key={note.id} className="flex flex-col gap-1 border-b border-border px-2 py-3">
+            <Link className="flex items-center gap-3 rounded-sm font-medium hover:underline" to={`/notes/${note.id}`}><UsersIcon className="text-muted-foreground" />{note.title}, {shortDate(note.date)}</Link>
+            <span className="flex flex-wrap items-center justify-between gap-2 pl-8 text-muted-foreground">{quotes.length} {quotes.length === 1 ? 'task' : 'tasks'}<span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{quotes.map((quote) => `${firstName(quote.speaker)}, ${clock(quote.at)}`).join(' · ')}</span></span>
+          </div>
       ))}
     </section>
   )

@@ -1,6 +1,8 @@
 """Ask (U17): an answer from project memory. The model writes sentences and names passage numbers, and every quote
 shown comes from the service's own text (D162)."""
+import csv
 import hashlib
+import io
 import json
 import re
 import time
@@ -189,6 +191,19 @@ def view(db, reader, question_id, orbit, base, project_open):
             "sources": [found[n] for n in sorted(used or found)], "read": len(json.loads(row["sources"])), "used": len(used),
             "removed": row["removed"], "deleted": written - len(sentences), "seconds": row["seconds"],
             "remote": bool(row["remote"]), "typical": times[len(times) // 2] if times else None}
+
+
+def sources_csv(db, reader, question_id, orbit, base, project_open):
+    """The sources the answer used, as a file the asker can keep."""
+    shown = view(db, reader, question_id, orbit, base, project_open)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["number", "kind", "title", "link", "at"])
+    # a leading = + - @ would run as a formula in a spreadsheet
+    safe = lambda v: "'" + v if v[:1] in ("=", "+", "-", "@") else v
+    for s in shown["sources"]:
+        writer.writerow([s["n"], *(safe(str(s.get(k) or "")) for k in ("kind", "title", "link", "at"))])
+    return "sources.csv", out.getvalue().encode("utf-8-sig")
 
 
 def retry(db, reader, question_id, orbit, base, project_open, later):

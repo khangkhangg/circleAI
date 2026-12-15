@@ -14,6 +14,7 @@ import { MemoryPage, Questions, when, type Question } from '../memory/MemoryPage
 import { useClip } from '../notes/useClip'
 import { clock } from '../notes/upload'
 import { AnswerMore, PutInDoc, StartRows, Written } from './AskExtras'
+import { download } from '../components/download'
 import { ai } from '../work/api'
 
 export interface Source { n: number; kind: string; title: string; link: string; at: string; private: string | null; note_id: string | null; text: string | null; speaker: string | null; start: number | null }
@@ -79,6 +80,13 @@ export function AnswerPage() {
   const stop = useMutation({ mutationFn: () => ai(`${path}/stop`, 'POST', {}), onSuccess: () => found.refetch() })
   const deeper = useMutation({ mutationFn: () => ai<{ id: string }>(`${path}/deeper`, 'POST', {}), onSuccess: (made) => navigate(`/projects/${projectId}/ask/${made.id}`) })
   const remove = useMutation({ mutationFn: () => ai(path, 'DELETE'), onSuccess: () => navigate(`/projects/${projectId}/ask`) })
+  const sourceList = useMutation({
+    mutationFn: async () => {
+      const response = await fetch(`/ai/workspaces/${path}/sources`, { credentials: 'same-origin' })
+      if (!response.ok) throw new Error('The source list could not be built. Try again.')
+      download('sources.csv', await response.blob())
+    },
+  })
   const save = useMutation({
     mutationFn: (rewrite: boolean) => ai<{ check?: string; doc_id?: string }>(`${path}/doc`, 'POST', { rewrite }),
     onSuccess: (made) => { if (made.doc_id) navigate(`/docs/${made.doc_id}`); else setCheck(made.check) },
@@ -159,6 +167,8 @@ export function AnswerPage() {
       {answer.sources.length ? (
         <aside className="shrink-0 px-6 pb-6 xl:w-panel xl:overflow-y-auto xl:border-l xl:border-border xl:px-4">
           {sources}
+        <Button variant="outline" disabled={sourceList.isPending} onClick={() => sourceList.mutate()}>Download the source list</Button>
+        {sourceList.error ? <p role="alert" className="text-sm text-destructive">{sourceList.error.message}</p> : null}
           <p className="py-2 text-sm text-muted-foreground">Memory was checked at {when(new Date(found.dataUpdatedAt).toISOString())}.</p>
         </aside>
       ) : null}

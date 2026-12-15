@@ -13,3 +13,9 @@ test('projects group under each objective they serve, then the ones without', ()
 test('the headline of a quarter that has not started names it the way the menu does', () => {
   expect(projectLine({ period: '2027-Q1', starts_in: 18, projects: [] })).toStartWith('Q1 2027 starts on')
 })
+
+test('a project that serves two objectives shows under both', () => {
+  const data = { objectives: [{ id: 'g', name: 'Grow', project_ids: ['a'] }, { id: 'h', name: 'Hire', project_ids: ['a'] }] } as unknown as Portfolio
+  const found = byObjective(data, [row('a', ['g', 'h'])])
+  expect(found.map((part) => part.rows.length)).toEqual([1, 1])
+})

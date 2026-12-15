@@ -41,7 +41,7 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
               {closed.has(project.id) ? null : rows.map((task) => {
                 const state = statusOf(task, statuses)
                 return (
-                  <div key={task.id} onClick={() => onOpen(task.id)} className={`flex min-h-row cursor-pointer items-center gap-3 border-b border-border px-2 hover:bg-hover`}>
+                  <div key={task.id} onClick={() => onOpen(task.id)} className={`box-content flex min-h-row cursor-pointer items-center gap-3 border-b border-border px-2 hover:bg-hover`}>
                     <StatusMenu task={task} statuses={statuses.filter((status) => status.projectId === task.project_id)} onPick={(statusId) => onStatus(task, statusId)} />
                     <span className="flex min-w-0 flex-1 items-center gap-2 pl-3">
                       <button type="button" className={`truncate rounded-sm text-left max-md:whitespace-normal ${focusRing}`}>{task.title}</button>

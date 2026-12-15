@@ -1,0 +1,24 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, render } from '@testing-library/react'
+import { GroupHeader } from './lists'
+import { KeyResultRow } from './okr'
+import { ProgressBar } from './labels'
+
+afterEach(cleanup)
+
+test('a wrapping group header flows name and meta as one text', () => {
+  const { container } = render(<GroupHeader name="Meridian" meta="· weekly sync · Tue 1 Dec" open onToggle={() => {}} wrap />)
+  const text = container.querySelector('button span.min-w-0')!
+  expect(text.textContent).toBe('Meridian · weekly sync · Tue 1 Dec')
+  expect(container.querySelector('button')!.className).not.toContain('flex-wrap')
+})
+
+test('a key result row narrows its actual cell below 1024 so the state chip stays on the line', () => {
+  const { container } = render(<KeyResultRow name="Tasks done" actual="14" target="22" percent={64} pace={70} source="" owner="Maya" />)
+  expect(container.innerHTML).toContain('@max-5xl:w-44')
+})
+
+test('a filled progress bar takes the full width', () => {
+  const { container } = render(<ProgressBar done={1} total={2} fill count={false} />)
+  expect((container.firstChild as HTMLElement).className).toContain('w-full')
+})

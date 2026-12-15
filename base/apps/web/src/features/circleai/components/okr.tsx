@@ -45,8 +45,8 @@ export function KeyResultRow({ name, actual, target, percent, pace, badge, badge
   return (
     <div onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
       <div className="flex flex-wrap items-center gap-4 @max-2xl:gap-2">
-        {onOpen ? <button type="button" className={cn('w-48 @5xl:w-64 wrap-break-word @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0 @max-2xl:basis-full rounded-sm pl-6 text-left', focusRing)}>{name}</button> : <span className="w-48 @5xl:w-64 wrap-break-word pl-6 @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0 @max-2xl:basis-full">{name}</span>}
-        <span onClick={(event) => event.stopPropagation()} className="flex w-52 items-center gap-1 tabular-nums @max-2xl:w-44">
+        {onOpen ? <button type="button" className={cn('w-48 @5xl:w-64 wrap-break-word @max-5xl:min-w-40 @max-5xl:flex-1 @max-2xl:min-w-0 @max-2xl:basis-full rounded-sm pl-6 text-left', focusRing)}>{name}</button> : <span className="w-48 @5xl:w-64 wrap-break-word pl-6 @max-5xl:min-w-40 @max-5xl:flex-1 @max-2xl:min-w-0 @max-2xl:basis-full">{name}</span>}
+        <span onClick={(event) => event.stopPropagation()} className="flex w-52 items-center gap-1 tabular-nums @max-5xl:w-44 @max-2xl:w-44">
           {editing ? <Input aria-label={`Actual value of ${name}`} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-2xl:w-20" /> : onEdit ? <Button variant="outline" aria-label={`Actual value of ${name}: ${actual || 'none'}`} onClick={onEdit}>{actual}</Button> : <span>{actual}</span>}
           {target ? <span className="whitespace-nowrap">of {target}</span> : null}
         </span>

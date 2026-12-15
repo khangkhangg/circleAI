@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { ProgressBar, StatusBadge } from '../components/labels'
 import { SidePanel } from '../components/overlays'
 import { Banner, Skeleton } from '../components/states'
+import { QuoteIcon } from '../shell/icons'
 import { shortDay } from '../inbox/words'
 import { shortDate, type Feature } from '../work/work'
 import { AddRow } from '../work/WorkPage'
@@ -33,7 +34,7 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
           <div key={into} className="flex flex-col">
             <div className="grid grid-cols-(--scope-columns) items-end gap-x-3 border-b border-border px-2 py-1">
               <h3 className="font-medium whitespace-nowrap">{into ? 'In scope' : 'Out of scope'} {lines.length}</h3>
-              {into ? <><span className="text-xs text-muted-foreground">Tasks done</span><span /><span className="text-xs text-muted-foreground narrow-list:hidden">Change</span></> : null}
+              {into ? <><span className="text-xs text-muted-foreground">Tasks done</span><span /><span className="text-xs text-muted-foreground">Change</span></> : null}
             </div>
             {lines.length ? null : <p className="py-2 text-muted-foreground">{into ? 'Nothing is in scope yet' : 'Nothing is ruled out yet'}</p>}
             {lines.map((line) => {
@@ -42,9 +43,9 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
               return (
                 <button key={line.id} type="button" onClick={() => onPick(line.id)} className="grid min-h-row grid-cols-(--scope-columns) items-center gap-x-3 border-b border-border px-2 text-left hover:bg-hover">
                   <span className={line.in_scope ? 'min-w-0' : 'min-w-0 text-muted-foreground'}>{line.title}</span>
-                  <span>{into && feature ? <ProgressBar done={feature.done} total={feature.total} className="w-24 narrow-list:w-12" /> : null}</span>
+                  <span>{into && feature ? <ProgressBar done={feature.done} total={feature.total} className="w-14" /> : null}</span>
                   <span>{into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
-                  <span className="text-sm text-muted-foreground narrow-list:col-span-full">{change ? `${line.moved_to ? `Moved to ${line.moved_to},` : change.what} ${shortDay(change.at)}, ${change.by_name}` : ''}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{change ? <>{`${line.moved_to ? `Moved to ${line.moved_to},` : change.what} ${shortDay(change.at)}`}<span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{change.by_name}</span></> : null}</span>
                 </button>
               )
             })}

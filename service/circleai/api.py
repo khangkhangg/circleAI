@@ -140,7 +140,7 @@ class Handler(BaseHTTPRequestHandler):
             self.json_body()  # only this app can send JSON here
             name = user.get("name") or user.get("display_name") or "Someone"
             return privacy.ask_access(self.db(), reader, match[1], name, self.orbit, self.later)
-        if match := re.fullmatch(r"projects/([\w-]+)/(memory|search|asks)|asks/([\w-]+)(?:/(retry|doc|stop|deeper|send|accept|decline|put))?", path):
+        if match := re.fullmatch(r"projects/([\w-]+)/(memory|search|asks)|asks/([\w-]+)(?:/(retry|sources|doc|stop|deeper|send|accept|decline|put))?", path):
             return self.memory_route(method, match, reader)
         if path.startswith("settings/"):
             return self.settings_route(method, path[len("settings/"):], reader, user)
@@ -370,6 +370,8 @@ class Handler(BaseHTTPRequestHandler):
                 return ask.view(db, reader, question_id, self.orbit, self.base, is_open)
             case ("DELETE", "question", None):
                 return ask.remove(db, reader, question_id, is_open)
+            case ("GET", "question", "sources"):
+                return ask.sources_csv(db, reader, question_id, self.orbit, self.base, is_open)
             case ("POST", "question", "retry"):
                 return ask.retry(db, reader, question_id, self.orbit, self.base, is_open, later)
             case ("POST", "question", "stop"):
@@ -605,7 +607,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_file(self, name, data):
         self.send_response(200)
-        self.send_header("Content-Type", "application/zip")
+        self.send_header("Content-Type", "text/csv; charset=utf-8" if name.endswith(".csv") else "application/zip")
         self.send_header("Content-Disposition", f'attachment; filename="{name}"')
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()

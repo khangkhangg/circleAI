@@ -1,4 +1,5 @@
 import io
+import json
 import re
 import tempfile
 import unittest
@@ -34,6 +35,17 @@ class Privacy(unittest.TestCase):
         self.assertEqual(rows, ["Added the recording of A private note", "Added the recording of Weekly sync"])
         self.assertEqual([row["what"] for row in privacy.audit_log(self.db, Reader("priya", "w1", "admin"), lambda _: True, person="daniel")],
                          ["Added the recording of Daniel and Priya"])
+
+    def test_export_has_guest_replies_and_monthly_counts(self):
+        self.db.execute("INSERT INTO shares (id, workspace_id, project_id, token_hash, guest_name, snapshot, by_name, expires_at) "
+                        "VALUES ('s1', 'w1', 'p1', 'h', 'Lukas', '{}', 'Maya', '2999-01-01T00:00:00Z')")
+        self.db.execute("INSERT INTO guest_replies (share_id, item, kind, text) VALUES ('s1', 't1', 'comment', 'Looks right')")
+        self.db.execute("INSERT INTO audit_events (workspace_id, actor_id, action, target) VALUES ('w1', 'maya', 'ask.answer', 'p1')")
+        data = zipfile.ZipFile(io.BytesIO(privacy.export(self.db, self.files, MAYA, lambda _: True)))
+        self.assertEqual([r["text"] for r in json.loads(data.read("guest-replies.json"))], ["Looks right"])
+        self.assertEqual(data.read("question-counts.csv").decode().splitlines()[1].split(",")[1:], ["answer", "1"])
+        data = zipfile.ZipFile(io.BytesIO(privacy.export(self.db, self.files, MAYA, lambda _: False)))
+        self.assertEqual(json.loads(data.read("guest-replies.json")), [])
 
     def test_members_cannot_read_the_log_or_export(self):
         for call in (lambda: privacy.audit_log(self.db, DANIEL, lambda _: True), lambda: privacy.export(self.db, self.files, DANIEL, lambda _: True)):

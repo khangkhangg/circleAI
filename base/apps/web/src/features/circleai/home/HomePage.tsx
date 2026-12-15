@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { HeaderActions } from '../shell/HeaderActions'
 import { Avatar } from '../components/labels'
 import { StatusButton } from '../components/lists'
-import { ChevronDownIcon, ChevronRightIcon, DocIcon } from '../shell/icons'
+import { ChevronDownIcon, ChevronRightIcon, LayersIcon, QuoteIcon } from '../shell/icons'
 import { useWidthBelow } from '../shell/ShellFrame'
 import { focusRing } from '../shell/Sidebar'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -16,7 +16,9 @@ import { MilestoneRow } from '../components/lists'
 import { SidePanel } from '../components/overlays'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { useDecide, useInbox } from '../inbox/api'
-import { sentence } from '../inbox/words'
+import { firstName, sentence } from '../inbox/words'
+import { clock } from '../notes/upload'
+import { QuoteChip } from '../components/proof'
 import { useSwitches } from '../switches'
 import { ai } from '../work/api'
 import { shortDay } from '../inbox/words'
@@ -126,6 +128,7 @@ export function HomePage() {
 
   const row = (group: Group) => {
     const id = group.milestone!.id
+    const moved = waiting.find((item) => item.kind === 'date_change' && item.task_id === id)
     const isCurrent = group === state.current
     const isOpen = isCurrent !== toggled.has(id)
     const alone = group.tasks
@@ -135,12 +138,12 @@ export function HomePage() {
           <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? 'Close' : 'Open'} ${group.milestone!.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPicked({ milestone: id })}>
             <MilestoneRow className="border-0" name={group.milestone!.name} due={shortDate(group.milestone!.target_at) || 'No date'} done={group.done} total={group.total}
-              badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id} />
+              badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id}>{moved?.due ? <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">Proposed {shortDate(moved.due)}{moved.quote ? <span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{firstName(moved.quote.speaker)}, {clock(moved.quote.at)}</span> : null}</span> : null}</MilestoneRow>
           </button>
         </div>
         {isOpen ? group.features.map((feature) => (
           <button key={feature.task.id} type="button" onClick={() => open(feature.task.id)} className="flex min-h-row w-full items-center gap-3 border-b border-border pr-2 pl-10 text-left hover:bg-hover">
-            <DocIcon />
+            <LayersIcon />
             <span className="truncate">{feature.task.title}</span>
             {feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}
             {feature.reason ? <span className="truncate text-sm text-muted-foreground narrow-list:hidden">{feature.reason}</span> : null}
@@ -178,8 +181,8 @@ export function HomePage() {
               </div>
               <div className="flex flex-wrap items-center gap-3 border-b border-border px-3 py-3">
                 <div className="flex min-w-0 flex-1 basis-80 flex-col items-start gap-1">
-                  <p className="font-medium">{sentence(first)}</p>
-                  {first.quote ? <p className="rounded-md bg-hover px-2 text-sm text-muted-foreground">{first.quote.speaker}: “{first.quote.text}”</p> : null}
+                  <p className="flex flex-wrap items-center gap-2 font-medium">{sentence(first)}<StatusBadge kind="proposed" /></p>
+          {first.quote ? <QuoteChip who={firstName(first.quote.speaker)} at={clock(first.quote.at)} text={first.quote.text} onClick={() => navigate('/inbox')} /> : null}
                 </div>
                 <div className="flex items-center gap-2">
                   <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: first.id, action: 'accept' })}>
@@ -204,7 +207,7 @@ export function HomePage() {
   
           {!guest && late.rows.length ? (
             <section aria-label="Slipping" className="flex flex-col">
-              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">Slipping</h2><span className="text-sm text-muted-foreground">{late.late} overdue, {late.blocked} blocked in all milestones</span></div>
+              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">Slipping</h2><span className="text-sm text-muted-foreground">{late.late} overdue, {late.blocked} blocked</span></div>
               {late.rows.slice(0, shown).map((task) => {
                 const days = overdueDays(task, work.statuses, today)
                 const who = work.nameOf(task)
@@ -217,7 +220,7 @@ export function HomePage() {
                   </button>
                 )
               })}
-              {late.rows.length > shown ? <Link to={`/projects/${projectId}/work`} className={cn('p-2', link)}>{late.rows.length - shown} more in Work</Link> : null}
+              {late.rows.length > shown ? <Link to={`/projects/${projectId}/work`} className={cn('p-2', link)}>{late.rows.length - shown} more</Link> : null}
             </section>
           ) : null}
 
