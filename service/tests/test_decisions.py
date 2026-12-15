@@ -110,3 +110,10 @@ class Decisions(unittest.TestCase):
             switches.require(self.db, "w1", "context")
         switches.require(self.db, "w1", "decisions")
         self.assertEqual(switches.switch(self.db, MAYA, {"feature": "my_tasks", "on": False}), {"off": ["context", "my_tasks"]})
+
+    def test_english_off_means_vietnamese_and_only_an_admin_can_set_it(self):
+        self.assertNotIn("english", switches.off(self.db, "w1"))
+        with self.assertRaises(Refused):
+            switches.switch(self.db, DANIEL, {"feature": "english", "on": False})
+        self.assertEqual(switches.switch(self.db, MAYA, {"feature": "english", "on": False}), {"off": ["english"]})
+        self.assertEqual(switches.switch(self.db, MAYA, {"feature": "english", "on": True}), {"off": []})

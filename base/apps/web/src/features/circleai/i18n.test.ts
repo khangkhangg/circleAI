@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { setLanguage, t } from './i18n'
+import { locale, setLanguage, t, tn } from './i18n'
 import { vi } from './vi'
 import { SWITCHES } from './switches'
 
@@ -24,4 +24,12 @@ test('every Vietnamese entry keeps the same {values} as its English key', () => 
 
 test('the language switch is in Settings, Features', () => {
   expect(SWITCHES.map((item) => item.key)).toContain('english')
+})
+
+test('tn picks the one or other form, and dates follow the language', () => {
+  expect(tn(1, '{count} task', '{count} tasks')).toBe('1 task')
+  expect(tn(3, '{count} task', '{count} tasks')).toBe('3 tasks')
+  expect(locale()).toBe('en-GB')
+  setLanguage('vi')
+  expect(locale()).toBe('vi-VN')
 })

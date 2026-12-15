@@ -46,7 +46,7 @@ function Group({ items, meta, children }: { items: Item[]; meta: string[]; child
     <section>
       {phone ? (
         <div className="border-b border-border p-3">
-          <h2 className="font-semibold">{items[0].note?.title ?? project ?? 'No project'}</h2>
+          <h2 className="font-semibold">{items[0].note?.title ?? project ?? t('No project')}</h2>
           <p className="text-sm text-muted-foreground">{[...(items[0].note ? [project, shortDay(items[0].note.date)] : []), ...meta].filter(Boolean).join(' · ')}</p>
         </div>
       ) : <GroupHeader wrap name={project ?? 'No project'} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />}
@@ -61,7 +61,7 @@ const Chip = ({ item, onClick }: { item: Item; onClick: () => void }) => item.qu
 
 const LoadError = ({ retry }: { retry: () => void }) => <Banner tone="error" action={<Button variant="outline" onClick={retry}>{t('Try again')}</Button>}>{t('The inbox did not load. Try again.')}</Banner>
 
-const Facts = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="flex flex-col gap-2">{rows.map(([label, value]) => <div key={label} className="flex gap-3"><dt className="w-24 shrink-0 text-muted-foreground">{label}</dt><dd>{value}</dd></div>)}</dl>
+const Facts = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="flex flex-col gap-2">{rows.map(([label, value]) => <div key={label} className="flex gap-3"><dt className="w-24 shrink-0 text-muted-foreground">{t(label)}</dt><dd>{value}</dd></div>)}</dl>
 
 function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () => void; onAccepted: (edit: Edit) => void }) {
   const { workspace } = useWorkspace()
@@ -83,8 +83,8 @@ function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () 
               ['Due', item.due ? <span key="due" className="flex flex-col"><span>{shortDay(item.due)}</span>{item.words ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}</span> : 'No date'],
             ]} />
           : <>
-              {days ? <p>Moves {item.title} by {Math.abs(days)} {Math.abs(days) === 1 ? 'day' : 'days'}{days < 0 ? ' earlier' : ''}.</p> : null}
-              {item.open_tasks === null ? null : <p>{item.open_tasks} open {item.open_tasks === 1 ? 'task' : 'tasks'} in {item.title}.</p>}
+              {days ? <p>Moves {item.title} by {Math.abs(days)} {Math.abs(days) === 1 ? t('day') : t('days')}{days < 0 ? t(' earlier') : ''}.</p> : null}
+              {item.open_tasks === null ? null : <p>{item.open_tasks} open {item.open_tasks === 1 ? t('task') : t('tasks')} in {item.title}.</p>}
             </>}
       </section>
       {data?.lines.length && item.note ? (
@@ -115,7 +115,7 @@ function Decided({ item, named, busy, onUndo, onRestore }: { item: Item; named?:
       {item.state === 'applied' || (named && item.state === 'accepted') ? null : <StatusBadge kind={item.state === 'undone' ? 'undone' : 'accepted'} />}
       {item.state === 'undone'
         ? <Button variant="ghost" disabled={busy} onClick={onRestore}>{t('Restore')}</Button>
-        : <Button variant="ghost" disabled={busy} onClick={onUndo}><UndoIcon />{busy ? 'Undoing...' : 'Undo'}</Button>}
+        : <Button variant="ghost" disabled={busy} onClick={onUndo}><UndoIcon />{busy ? t('Undoing...') : t('Undo')}</Button>}
     </span>
   )
 }
@@ -171,7 +171,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
         {[...rows, ...declined].some((item) => item.sample) ? <Banner tone="warning">{t('Sample proposals. No language model is installed on this server, so these are not taken from your recording.')}</Banner> : null}
         {unnamed.map((note) => (
           <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
-            Name {note.voices} speakers: {note.title}, {note.drafts} {note.drafts === 1 ? 'draft waits' : 'drafts wait'}
+            Name {note.voices} speakers: {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}
           </button>
         ))}
         {groups(rows).map(([key, items]) => {
@@ -198,7 +198,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
                   {phone && item.can_decide ? (
                     <span className="flex gap-2">
                       <Button variant="ghost" disabled={decide.isPending} onClick={() => void decide.mutateAsync({ id: item.id, action: 'decline' }).then(() => still.keep({ ...item, state: 'declined' }), failed)}>{t('Decline')}</Button>
-                      <Button variant={item.id === open[0]?.id ? 'default' : 'outline'} className="flex-1" disabled={decide.isPending} onClick={() => (item.kind === 'task' && !item.project_id ? setPicked(item.id) : void decide.mutateAsync({ id: item.id, action: 'accept' }).then(() => onAccepted(item, {}), failed))}>{item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
+                      <Button variant={item.id === open[0]?.id ? 'default' : 'outline'} className="flex-1" disabled={decide.isPending} onClick={() => (item.kind === 'task' && !item.project_id ? setPicked(item.id) : void decide.mutateAsync({ id: item.id, action: 'accept' }).then(() => onAccepted(item, {}), failed))}>{item.kind === 'task' ? t('Accept task') : t('Accept change')}</Button>
                     </span>
                   ) : null}
                 </div>

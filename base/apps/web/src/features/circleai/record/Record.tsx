@@ -19,7 +19,7 @@ import { ai } from '../work/api'
 import { canRecordTab, heard, openSound, record, type Sound } from './capture'
 import { useWidthBelow } from '../shell/ShellFrame'
 import { RecordContext } from './context'
-import { t } from '@/features/circleai/i18n'
+import { locale, t } from '@/features/circleai/i18n'
 
 const BLOCKED = 'The browser blocked the microphone. Allow it in the address bar, then try again.'
 const SILENT = "This tab has no sound. Share again and tick 'Also share tab audio'."
@@ -30,8 +30,8 @@ interface Live { noteId: string; recordingId: string; title: string; project: st
 interface Unfinished { recording_id: string; note_id: string; title: string; created_at: string; pieces: number }
 interface Notice { note_id: string; title: string; by_name: string }
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+const today = () => new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
 
 /** A meeting that repeats keeps its name: same project, weekday and hour. */
 export function seriesTitle(notes: NoteSummary[], now = new Date()) {
@@ -44,10 +44,10 @@ export function seriesTitle(notes: NoteSummary[], now = new Date()) {
 function Choice({ label, value, items, onPick }: { label: string; value: string; items: { value: string; label: string }[]; onPick: (value: string) => void }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-medium">{label}</span>
+      <span className="font-medium">{t(label)}</span>
       <Select items={items} value={value} onValueChange={(next) => onPick(String(next ?? ''))}>
-        <SelectTrigger aria-label={label} className="w-full"><SelectValue /></SelectTrigger>
-        <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+        <SelectTrigger aria-label={t(label)} className="w-full"><SelectValue /></SelectTrigger>
+        <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{t(item.label)}</SelectItem>)}</SelectContent>
       </Select>
     </div>
   )
@@ -217,14 +217,14 @@ export function RecordProvider({ children }: { children: ReactNode }) {
         </div>
       ) : null}
       {phase === 'saving' ? <Banner tone="note">{t('Saving the recording...')}</Banner> : null}
-      {saved ? <Banner tone="note" action={<Button variant="link" render={<Link to={`/notes/${saved.noteId}`} />} nativeButton={false}>{t('Open note')}</Button>}>Saved{saved.where ? ` to ${saved.where}` : ''}.</Banner> : null}
+      {saved ? <Banner tone="note" action={<Button variant="link" render={<Link to={`/notes/${saved.noteId}`} />} nativeButton={false}>{t('Open note')}</Button>}>Saved{saved.where ? t(' to {where}', { where: saved.where }) : ''}.</Banner> : null}
       {others?.notices.map((item) => <Banner key={item.note_id} tone="note">{t('{by_name} is recording {title}', { by_name: item.by_name, title: item.title })}</Banner>)}
       {others?.unfinished.filter((item) => item.recording_id !== live?.recordingId).map((item) => (
         <Banner key={item.recording_id} tone="warning" action={<Button variant="outline" onClick={async () => {
           await ai(`${workspace.id}/recordings/${item.recording_id}/done`, 'POST', { chunks: item.pieces })
           void queryClient.invalidateQueries({ queryKey: ['circleai'] })
         }}>{t('Process them')}</Button>}>
-          The recording from {time(item.created_at)} stopped early. {Math.max(1, Math.round(item.pieces / 6))} {Math.round(item.pieces / 6) > 1 ? 'minutes are' : 'minute is'} saved. Process them?
+          The recording from {time(item.created_at)} stopped early. {Math.max(1, Math.round(item.pieces / 6))} {Math.round(item.pieces / 6) > 1 ? t('minutes are') : t('minute is')} saved. Process them?
         </Banner>
       ))}
     </>
@@ -254,14 +254,14 @@ export function RecordProvider({ children }: { children: ReactNode }) {
               <div className="flex flex-col gap-1">
                 <span className="font-medium">{t('Note type')}</span>
                 <div role="group" aria-label={t('Note type')} className="flex gap-1">
-                  {Object.entries(TYPE_LABEL).map(([value, label]) => <Button key={value} variant={type === value ? 'default' : 'outline'} aria-pressed={type === value} onClick={() => setType(value as NoteType)}>{label}</Button>)}
+                  {Object.entries(TYPE_LABEL).map(([value, label]) => <Button key={value} variant={type === value ? 'default' : 'outline'} aria-pressed={type === value} onClick={() => setType(value as NoteType)}>{t(label)}</Button>)}
                 </div>
               </div>
               {type ? (
                 <p className="text-muted-foreground">
-                  {type === 'voice_memo' || (!project && type === 'meeting') ? 'Visible to you until you share it.'
+                  {type === 'voice_memo' || (!project && type === 'meeting') ? t('Visible to you until you share it.')
                     : type === 'one_to_one' ? `Visible to you and ${byId.get(second) ?? 'the second person'} only.`
-                      : `Everyone who can open ${where} will see the note. Guests will not.`}
+                      : t('Everyone who can open {where} will see the note. Guests will not.', { where })}
                 </p>
               ) : null}
               {type === 'one_to_one' ? <Choice label={t('With')} value={second} items={[{ value: '', label: 'Pick a person' }, ...members.map((member) => ({ value: member.id, label: member.name }))]} onPick={setSecond} /> : null}
@@ -294,9 +294,9 @@ export function RecordProvider({ children }: { children: ReactNode }) {
                 </>
               ) : null}
               {error ? <p role="alert" className="text-destructive">{error}</p> : null}
-              <Button disabled={!ready} onClick={() => void start()}>{error === BLOCKED ? 'Try again' : phone ? 'Record' : 'Start recording'}</Button>
+              <Button disabled={!ready} onClick={() => void start()}>{error === BLOCKED ? t('Try again') : phone ? t('Record') : t('Start recording')}</Button>
               {ready && error !== SILENT ? null : phase === 'starting' ? <p role="status" className="text-sm text-muted-foreground">{t('Starting...')}</p>
-                : <p className="text-sm text-muted-foreground">{!type ? 'Pick a note type to record.' : error === SILENT ? 'Share the tab again to start.' : 'Tick the box above to start.'}</p>}
+                : <p className="text-sm text-muted-foreground">{!type ? t('Pick a note type to record.') : error === SILENT ? t('Share the tab again to start.') : t('Tick the box above to start.')}</p>}
               <Button variant="link" className="self-start" render={<Link to={`/notes/upload${project ? `?project=${project}` : ''}`} onClick={() => setPanel(false)} />} nativeButton={false}>{t('Upload a recording')}</Button>
             </>
           )}

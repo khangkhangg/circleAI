@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { Navigate } from 'react-router'
 import { SettingsCard } from '@/components/common/SettingsCard'
+import { t } from '@/features/circleai/i18n'
 import { SWITCHES, useOff, useSwitch } from '@/features/circleai/switches'
 import { Switch } from '@/components/ui/switch'
 import { useSetDisabledFeatures } from '@/features/workspaces/api'
@@ -14,14 +15,14 @@ export function FeaturesPage() {
   const flip = useSwitch(workspace.id)
   const disabled = save.isPending ? save.variables : workspace.disabled_features ?? []
   if (!workspace.permissions.includes('workspace.update')) return <Navigate to="/settings" replace />
-  const set = (key: string, on: boolean) => save.mutate(on ? disabled.filter((item) => item !== key) : [...disabled, key], { onError: () => toast.error('Could not change the features.') })
+  const set = (key: string, on: boolean) => save.mutate(on ? disabled.filter((item) => item !== key) : [...disabled, key], { onError: () => toast.error(t('Could not change the features.')) })
   return (
-    <SettingsCard title="Features" description="Turn parts of the app on or off for everyone in this workspace.">
+    <SettingsCard title={t('Features')} description={t('Turn parts of the app on or off for everyone in this workspace.')}>
       <ul>
         {FEATURES.map((feature) => (
           <li key={feature.key}>
             <label className="flex min-h-control items-center justify-between gap-4 py-2">
-              <span>{feature.label}<span className="block text-sm text-muted-foreground">{feature.description}</span></span>
+              <span>{t(feature.label)}<span className="block text-sm text-muted-foreground">{t(feature.description)}</span></span>
               <Switch checked={!disabled.includes(feature.key)} onCheckedChange={(on) => set(feature.key, on)} />
             </label>
           </li>
@@ -29,8 +30,8 @@ export function FeaturesPage() {
         {SWITCHES.map((feature) => (
           <li key={feature.key}>
             <label className="flex min-h-control items-center justify-between gap-4 py-2">
-              <span>{feature.label}<span className="block text-sm text-muted-foreground">{feature.description}</span></span>
-              <Switch checked={!off.includes(feature.key)} onCheckedChange={(on) => flip.mutate({ feature: feature.key, on }, { onError: () => toast.error('Could not change the features.') })} />
+              <span>{t(feature.label)}<span className="block text-sm text-muted-foreground">{t(feature.description)}</span></span>
+              <Switch checked={!off.includes(feature.key)} onCheckedChange={(on) => flip.mutate({ feature: feature.key, on }, { onError: () => toast.error(t('Could not change the features.')) })} />
             </label>
           </li>
         ))}

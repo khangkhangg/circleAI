@@ -2,6 +2,7 @@ import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
 import { dueDateInputValue, dueDatePatchValue } from '@/features/tasks/api/dueDate'
 import type { BadgeKind } from '../components/labels'
 import type { TaskStatus } from '../components/lists'
+import { locale, t } from '@/features/circleai/i18n'
 
 type Statuses = readonly { id: string; name: string; category: string }[]
 const category = (task: TaskRecord, statuses: Statuses) => statuses.find((status) => status.id === task.status_id)?.category
@@ -51,7 +52,7 @@ export function buildWork(tasks: readonly TaskRecord[], featureIds: ReadonlySet<
 /** D105: deleting a feature keeps its tasks. */
 export const childrenToDetach = (tasks: readonly TaskRecord[], featureId: string) => tasks.filter((task) => task.parent_task_id === featureId)
 
-export const shortDate = (date: string | null | undefined) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '')
+export const shortDate = (date: string | null | undefined) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) : '')
 
 /** A date field holds the day only. Noon keeps that day in nearby time zones. */
 export const dateInInput = (value: string | null | undefined) => dueDateInputValue(value ?? null).slice(0, 10)
@@ -86,7 +87,7 @@ export const PANEL = 'w-panel shrink-0 border-l border-border max-panel:fixed ma
 /** The server's words for a failure, with the request ID those words may ask for. */
 export function reason(error: Error & { problem?: { request_id?: string } }) {
   const request = error.problem?.request_id
-  return `${error.message || 'The server gave no reason.'}${request ? ` Request ID: ${request}.` : ''}`
+  return `${error.message || t('The server gave no reason.')}${request ? ` Request ID: ${request}.` : ''}`
 }
 
 /** Every sub-task is tried after the task is saved. The message names the ones that failed, so no one adds the task twice. */

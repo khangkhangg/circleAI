@@ -50,7 +50,7 @@ const METER = [8, 12, 15, 10, 6]
 export function LevelMeter({ silent }: { silent?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <svg aria-label={silent ? 'No sound' : 'Sound'} role="img" viewBox="0 0 28 16" className={cn('h-4 w-7', silent ? 'fill-control-edge' : 'fill-foreground')}>
+      <svg aria-label={silent ? t('No sound') : t('Sound')} role="img" viewBox="0 0 28 16" className={cn('h-4 w-7', silent ? 'fill-control-edge' : 'fill-foreground')}>
         {METER.map((height, bar) => <rect key={bar} x={bar * 6} y={16 - (silent ? 4 : height)} width="4" height={silent ? 4 : height} />)}
       </svg>
       {silent ? <span className="inline-flex items-center gap-1 text-sm font-medium text-warn"><WarnIcon />No sound</span> : null}
@@ -65,8 +65,8 @@ export function RecordingBar({ state, time, title, percent = 0, eta, onPause, on
   const live = state === 'recording' || state === 'paused'
   return (
     <div className={cn('flex min-h-header w-full items-center gap-3 border-b border-border px-6 max-md:flex-wrap max-md:justify-center max-md:border-0', state === 'recording' || state === 'lost' ? 'bg-danger-tint' : 'bg-sunken')}>
-      {live ? <><span className={cn('size-2.5 rounded-full border-2 border-destructive', state === 'recording' && 'bg-destructive')} /><span className="font-medium">{state === 'recording' ? 'Recording' : 'Paused'}</span><span className="tabular-nums">{time}</span>
-        <Button variant="outline" onClick={onPause}>{state === 'recording' ? <><PauseIcon />Pause</> : 'Resume'}</Button></> : null}
+      {live ? <><span className={cn('size-2.5 rounded-full border-2 border-destructive', state === 'recording' && 'bg-destructive')} /><span className="font-medium">{state === 'recording' ? t('Recording') : t('Paused')}</span><span className="tabular-nums">{time}</span>
+        <Button variant="outline" onClick={onPause}>{state === 'recording' ? <><PauseIcon />Pause</> : t('Resume')}</Button></> : null}
       {state === 'uploading' ? <><span className="font-medium">{t('Saving {percent}%', { percent })}</span><ProgressBar done={percent} total={100} count={false} className="w-60" /></> : null}
       {state === 'processing' ? <span>{t('Working on your notes. {eta}', { eta })}</span> : null}
       {state === 'lost' ? <><WarnIcon className="text-destructive" /><span className="flex-1">{t('Microphone stopped at {time}. The part before is saved.', { time })}</span><Button variant="outline" onClick={onPause}>{t('Resume')}</Button></> : null}

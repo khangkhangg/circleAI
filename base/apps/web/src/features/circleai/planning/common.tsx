@@ -9,7 +9,7 @@ import { t } from '@/features/circleai/i18n'
 export function Choose({ label, value, options, onChange, className, icon }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void; className?: string; icon?: ReactNode }) {
   return (
     <Select items={options.map(([id, name]) => ({ value: id, label: name }))} value={value} onValueChange={(next) => onChange(next as string)}>
-      <SelectTrigger aria-label={label} className={cn('w-auto', className)}>{icon}<SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label={t(label)} className={cn('w-auto', className)}>{icon}<SelectValue /></SelectTrigger>
       <SelectContent className="w-max" align="end" alignItemWithTrigger={false}>{options.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
     </Select>
   )
@@ -23,7 +23,7 @@ export function PageHeader({ page, insights, action }: { page: 'projects' | 'obj
     <header className="flex min-h-header flex-wrap items-center gap-4 border-b border-border px-6">
       <nav aria-label={t('Workspace pages')} className="flex items-stretch gap-4 self-stretch">
         {pages.map(([id, label]) => (
-          <Link key={id} to={`/${id}`} aria-current={id === page ? 'page' : undefined} className={cn('inline-flex min-h-control items-center border-b-2 px-1 text-base font-medium', id === page ? 'border-foreground' : 'border-transparent text-muted-foreground')}>{label}</Link>
+          <Link key={id} to={`/${id}`} aria-current={id === page ? 'page' : undefined} className={cn('inline-flex min-h-control items-center border-b-2 px-1 text-base font-medium', id === page ? 'border-foreground' : 'border-transparent text-muted-foreground')}>{t(label)}</Link>
         ))}
       </nav>
       <span className="ml-auto flex gap-2">{action}</span>

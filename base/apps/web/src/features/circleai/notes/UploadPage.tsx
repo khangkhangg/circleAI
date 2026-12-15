@@ -18,10 +18,10 @@ import { t } from '@/features/circleai/i18n'
 function Pick({ label, value, items, onPick }: { label: string; value: string; items: { value: string; label: string }[]; onPick: (value: string) => void }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-medium">{label}</span>
+      <span className="font-medium">{t(label)}</span>
       <Select items={items} value={value} onValueChange={(next) => onPick(String(next ?? ''))}>
-        <SelectTrigger aria-label={label} className="w-full"><SelectValue /></SelectTrigger>
-        <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+        <SelectTrigger aria-label={t(label)} className="w-full"><SelectValue /></SelectTrigger>
+        <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{t(item.label)}</SelectItem>)}</SelectContent>
       </Select>
     </div>
   )
@@ -93,7 +93,7 @@ export function UploadPage() {
         <Pick label={t('Note type')} value={type} items={Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))} onPick={(value) => setType(value as NoteType)} />
         <Pick label={t('Project')} value={project} items={[{ value: '', label: 'No project, private to you' }, ...(projects.data ?? []).map((item) => ({ value: item.id, label: item.name }))]} onPick={setProject} />
         {type === 'one_to_one' ? <Pick label={t('Second person')} value={second} items={[{ value: '', label: 'Pick a person' }, ...(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))]} onPick={setSecond} /> : null}
-        <p className="text-muted-foreground">{project || type === 'one_to_one' ? WHO[type] : 'Only you will see the note until you file it in a project.'}</p>
+        <p className="text-muted-foreground">{project || type === 'one_to_one' ? t(WHO[type]) : t('Only you will see the note until you file it in a project.')}</p>
         <label className="flex min-h-control items-center gap-2"><Checkbox checked={consent} onCheckedChange={(on) => setConsent(on === true)} />Everyone in this meeting agreed to be recorded</label>
         <Button disabled={!ready || (percent !== undefined && !error)} onClick={() => void send()}>{t('Upload and process')}</Button>
         {error && percent === undefined ? <p role="alert" className="text-destructive">{error}</p> : null}

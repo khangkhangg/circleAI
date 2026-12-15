@@ -1,8 +1,9 @@
 import type { Item } from './api'
+import { locale } from '@/features/circleai/i18n'
 
-const format = (value: string, options: Intl.DateTimeFormatOptions) => new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString('en-GB', options).replace(',', '')
+const format = (value: string, options: Intl.DateTimeFormatOptions) => new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString(locale(), options).replace(',', '')
 export const shortDay = (value: string) => format(value, { weekday: 'short', day: 'numeric', month: 'short' })
-export const dayTime = (value: string) => new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+export const dayTime = (value: string) => new Date(value).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
 const localDay = (value: string) => (value.length === 10 ? value : new Date(value).toLocaleDateString('en-CA'))
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(localDay(to)) - Date.parse(localDay(from))) / 86_400_000)
 

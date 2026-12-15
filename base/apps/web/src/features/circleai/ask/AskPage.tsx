@@ -84,7 +84,7 @@ export function AnswerPage() {
   const sourceList = useMutation({
     mutationFn: async () => {
       const response = await fetch(`/ai/workspaces/${path}/sources`, { credentials: 'same-origin' })
-      if (!response.ok) throw new Error('The source list could not be built. Try again.')
+      if (!response.ok) throw new Error(t('The source list could not be built. Try again.'))
       download('sources.csv', await response.blob())
     },
   })
@@ -112,9 +112,9 @@ export function AnswerPage() {
               <span className="tabular-nums">{source.n}</span>
               <span className="min-w-0 flex-1">
                 <span className="block">{said}</span>
-                <span className="block truncate text-muted-foreground">{source.text === null ? 'Changed since this answer' : `"${source.text}"`}</span>
+                <span className="block truncate text-muted-foreground">{source.text === null ? t('Changed since this answer') : `"${source.text}"`}</span>
               </span>
-              <span className="text-muted-foreground">{source.speaker ? 'Quote' : source.kind}</span>
+              <span className="text-muted-foreground">{source.speaker ? t('Quote') : source.kind}</span>
             </button>
             {shown !== source.n || source.text === null ? null : source.note_id && source.start !== null ? (
               <ProofBlock
@@ -123,7 +123,7 @@ export function AnswerPage() {
                 onPlay={() => clip.toggle(source.note_id!, source.start!, 10)} onOpen={() => navigate(source.link)}
               />
             ) : <><p className="text-sm">{source.text}</p><Link className="flex min-h-control items-center text-sm text-primary underline" to={source.link}>{t('Open')}</Link></>}
-            {source.private ? <p className="text-sm text-muted-foreground">{source.private === 'a private 1:1' ? 'Private 1:1. Only its 2 people can see this.' : 'Private voice memo. Only you can see this.'}</p> : null}
+            {source.private ? <p className="text-sm text-muted-foreground">{source.private === 'a private 1:1' ? t('Private 1:1. Only its 2 people can see this.') : t('Private voice memo. Only you can see this.')}</p> : null}
           </div>
         )
       })}
@@ -134,7 +134,7 @@ export function AnswerPage() {
       <div className="flex min-w-0 flex-col gap-4 p-6 xl:flex-1 xl:overflow-y-auto">
         <div>
           <h1 className="text-xl font-semibold">{answer.question}</h1>
-          <p className="text-sm text-muted-foreground">Asked by you {shortDay(answer.at)} at {dayTime(answer.at)}. Only you can see this.{answer.sent_by ? ` Sent by ${answer.sent_by}.` : ''}</p>
+          <p className="text-sm text-muted-foreground">Asked by you {shortDay(answer.at)} at {dayTime(answer.at)}. Only you can see this.{answer.sent_by ? t(' Sent by {sent_by}.', { sent_by: answer.sent_by }) : ''}</p>
           <AnswerMore path={path} onDelete={() => remove.mutate()} />
         </div>
         {answer.state === 'failed' ? (

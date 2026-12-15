@@ -55,15 +55,15 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
         <div className="flex max-w-180 flex-col gap-4">
           <div role="status">
             {state !== 'on'
-              ? <MemoryLine className="flex-wrap" state="off" title={state === 'off' ? 'AI is off.' : 'No model is set.'} detail={`Search finds words in everything below. Nothing is sent to a model. ${change}`} />
+              ? <MemoryLine className="flex-wrap" state="off" title={state === 'off' ? t('AI is off.') : t('No model is set.')} detail={`Search finds words in everything below. Nothing is sent to a model. ${change}`} />
               : unreadable.length
                 ? <MemoryLine className="flex-wrap" state="failed" title={`${unreadable.length === 1 ? '1 doc' : `${unreadable.length} docs`} could not be read: ${unreadable.map((item) => item.title).join(', ')}.`} detail={`Answers use the version of ${when(unreadable[0]!.at)}.`} />
-                : <MemoryLine className="flex-wrap" state={waiting.length ? 'names' : 'ok'} title={waiting.length ? `Memory is up to date, except ${waiting.length === 1 ? '1 recording that waits' : `${waiting.length} recordings that wait`} for names.` : 'Memory is up to date.'} note={`Checked today at ${dayTime(new Date(found.dataUpdatedAt).toISOString())}.`} detail={`${change} The memory is kept on this server, with the notes it was read from.`} />}
+                : <MemoryLine className="flex-wrap" state={waiting.length ? 'names' : 'ok'} title={waiting.length ? `Memory is up to date, except ${waiting.length === 1 ? '1 recording that waits' : `${waiting.length} recordings that wait`} for names.` : t('Memory is up to date.')} note={`Checked today at ${dayTime(new Date(found.dataUpdatedAt).toISOString())}.`} detail={`${change} The memory is kept on this server, with the notes it was read from.`} />}
             {unreadable.length ? <Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button> : null}
             {waiting.length && state === 'on' ? <Button variant="outline" nativeButton={false} render={<Link to={`/notes/${waiting[0]}`} />}>{t('Name the voices')}</Button> : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold">{state === 'on' ? 'In memory for you' : 'Search covers'}</h1>
+            <h1 className="text-xl font-semibold">{state === 'on' ? t('In memory for you') : t('Search covers')}</h1>
             <span className="ml-auto flex min-h-control items-center gap-2 text-sm"><Switch aria-label={t('Hide my private items')} checked={hidden} onCheckedChange={setHidden} />Hide my private items</span>
           </div>
           <div>
@@ -92,7 +92,7 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
             {open.sources.map((source) => (
               <p key={source.id} className="flex min-h-row items-center gap-3 border-b border-border text-sm">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">{hidden && source.private ? 'Private to you' : source.title}</span>
+                  <span className="block truncate">{hidden && source.private ? t('Private to you') : source.title}</span>
                   <span className="text-muted-foreground">{when(source.at)}</span>
                 </span>
                 <Link className="flex min-h-control items-center text-primary underline" to={source.link}>{t('Open')}</Link>
@@ -108,7 +108,7 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
 /** D232: the secondary button of a no-access screen. */
 function AskForAccess({ path }: { path: string }) {
   const send = useMutation({ mutationFn: () => ai<{ sent: boolean }>(`${path}/access-request`, 'POST', {}) })
-  if (send.data) return <p role="status" className="text-sm">{send.data.sent ? 'The workspace owner and admins were emailed.' : 'No email was sent. Ask the workspace owner to add you.'}</p>
+  if (send.data) return <p role="status" className="text-sm">{send.data.sent ? t('The workspace owner and admins were emailed.') : t('No email was sent. Ask the workspace owner to add you.')}</p>
   return (
     <>
       <Button variant="outline" disabled={send.isPending} onClick={() => send.mutate()}>{t('Ask for access')}</Button>
@@ -134,7 +134,7 @@ export function Questions({ projectId, questions }: { projectId: string; questio
       <p className={`${grid} bg-sunken py-2 text-xs font-medium text-muted-foreground`}><span>{t('Kind')}</span><span>{t('Question')}</span><span>{t('Sources')}</span><span>{t('When')}</span></p>
       {questions.map((item) => (
         <Link key={item.id} to={`/projects/${projectId}/ask/${item.id}`} className={`${grid} min-h-row text-sm hover:bg-hover`}>
-          <span className="text-muted-foreground">{KINDS[item.kind ?? 'answer']}</span>
+          <span className="text-muted-foreground">{t(KINDS[item.kind ?? 'answer'])}</span>
           <span className="min-w-0 truncate">{item.question}</span>
           <span className="tabular-nums">{item.sources}</span>
           <span className="text-muted-foreground tabular-nums">{when(item.at)}</span>

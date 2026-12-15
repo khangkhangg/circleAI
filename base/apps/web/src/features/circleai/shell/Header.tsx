@@ -8,7 +8,7 @@ import type { NavLink } from './model'
 export function Header({ label, links, current, action }: { label: string; links: NavLink[]; current?: string; action?: ReactNode }) {
   return (
     <header className="flex h-header shrink-0 items-stretch gap-4 border-b border-border px-6">
-      <nav aria-label={label} className="flex min-w-0 items-stretch gap-4 overflow-x-auto">
+      <nav aria-label={t(label)} className="flex min-w-0 items-stretch gap-4 overflow-x-auto">
         {links.map((link) => (
           <Link
             key={link.to}

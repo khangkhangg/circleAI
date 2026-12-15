@@ -27,17 +27,17 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
   const latest = scope.map((line) => ({ line, change: lastMove(line) })).filter((item) => item.change).sort((a, b) => b.change!.at.localeCompare(a.change!.at))[0]
   return (
     <section id="scope" aria-label={t('Scope')} className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-3"><h2 className="text-xl font-semibold">{t('Scope')}</h2><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground">Last change {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? 'moved into scope' : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary underline">{t('Scope and changes')}</Link></div>
+      <div className="flex items-baseline gap-3"><h2 className="text-xl font-semibold">{t('Scope')}</h2><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground">Last change {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary underline">{t('Scope and changes')}</Link></div>
       {scope.length ? null : <p className="text-muted-foreground">{t('No scope lines yet')}</p>}
       {[1, 0].map((into) => {
         const lines = scope.filter((line) => line.in_scope === into)
         return (
           <div key={into} className="flex flex-col">
             <div className="grid grid-cols-(--scope-columns) items-end gap-x-3 border-b border-border px-2 py-1">
-              <h3 className="font-medium whitespace-nowrap">{into ? 'In scope' : 'Out of scope'} {lines.length}</h3>
+              <h3 className="font-medium whitespace-nowrap">{into ? t('In scope') : t('Out of scope')} {lines.length}</h3>
               {into ? <><span className="text-xs text-muted-foreground">{t('Tasks done')}</span><span /><span className="text-xs text-muted-foreground">{t('Change')}</span></> : null}
             </div>
-            {lines.length ? null : <p className="py-2 text-muted-foreground">{into ? 'Nothing is in scope yet' : 'Nothing is ruled out yet'}</p>}
+            {lines.length ? null : <p className="py-2 text-muted-foreground">{into ? t('Nothing is in scope yet') : t('Nothing is ruled out yet')}</p>}
             {lines.map((line) => {
               const feature = features.find((item) => item.task.title.toLowerCase() === line.title.toLowerCase())
               const change = line.history.at(-1)
@@ -67,7 +67,7 @@ export function ScopePanel({ line, canEdit, action, onClose }: { line: ScopeLine
   return (
     <SidePanel label={t('Scope line')} className="w-full" onClose={onClose} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
       <h2 className="text-2xl font-semibold">{line.title}</h2>
-      <p>{line.in_scope ? 'In scope' : `Out of scope${line.moved_to ? `, moved to ${line.moved_to}` : ''}`}</p>
+      <p>{line.in_scope ? t('In scope') : `Out of scope${line.moved_to ? `, moved to ${line.moved_to}` : ''}`}</p>
       <h3 className="text-lg font-semibold">{t('History')}</h3>
       {line.history.map((change, index) => (
         <div key={index} className="text-sm">

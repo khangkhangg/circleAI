@@ -48,7 +48,7 @@ export function InsightsPage() {
       const choices = (row.action === 'link' ? goals?.objectives : goals?.projects) ?? []
       return (
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="secondary" />}>{BUTTON[row.action]}<ChevronDownIcon /></DropdownMenuTrigger>
+          <DropdownMenuTrigger render={<Button variant="secondary" />}>{t(BUTTON[row.action])}<ChevronDownIcon /></DropdownMenuTrigger>
           <DropdownMenuContent>
             {choices.map((choice) => <DropdownMenuItem key={choice.id} onClick={() => link(row, choice.id, choice.name)}>{choice.name}</DropdownMenuItem>)}
             {row.action === 'link' ? <DropdownMenuItem onClick={() => save.mutate({ path: 'insights/hide', body: { key: row.key, forever: true } })}>{t('Needs none')}</DropdownMenuItem> : null}
@@ -57,7 +57,7 @@ export function InsightsPage() {
       )
     }
     if (!row.action) return null
-    return <Button variant="secondary" onClick={() => row.action === 'project' ? void navigate(`/projects/${row.project_id}/home`) : open(row)}>{BUTTON[row.action]}</Button>
+    return <Button variant="secondary" onClick={() => row.action === 'project' ? void navigate(`/projects/${row.project_id}/home`) : open(row)}>{t(BUTTON[row.action])}</Button>
   }
 
   const section = (title: string, rows: Insight[]) => rows.length ? (

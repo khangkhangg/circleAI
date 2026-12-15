@@ -29,7 +29,7 @@ export function DueCell({ item }: { item: Item }) {
   )
   return (
     <span className="flex items-center gap-2 whitespace-nowrap">
-      {item.due ? shortDay(item.due) : 'No date'}
+      {item.due ? shortDay(item.due) : t('No date')}
       {can ? <Button variant="ghost" aria-label={t('Edit the date of this item')} onClick={() => setEditing(true)}>{t('Edit')}</Button> : null}
     </span>
   )

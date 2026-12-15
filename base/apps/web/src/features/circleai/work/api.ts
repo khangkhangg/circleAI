@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { t } from '@/features/circleai/i18n'
 
 /** `fetch` reports no upload progress, so a part that wants it goes through XMLHttpRequest. */
 function put(url: string, body: Blob, onSent: (bytes: number) => void) {
@@ -8,7 +9,7 @@ function put(url: string, body: Blob, onSent: (bytes: number) => void) {
     request.setRequestHeader('Content-Type', 'application/octet-stream')
     request.upload.onprogress = (event) => onSent(event.loaded)
     request.onload = () => resolve(new Response(request.responseText, { status: request.status }))
-    request.onerror = () => reject(new Error('The CircleAI service cannot be reached'))
+    request.onerror = () => reject(new Error(t('The CircleAI service cannot be reached')))
     request.send(body)
   })
 }
@@ -31,7 +32,7 @@ export async function ai<T>(path: string, method = 'GET', body?: Blob | object, 
     response = await send()
   }
   if (!response.ok) {
-    const message = ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? 'The CircleAI service cannot be reached'
+    const message = ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? t('The CircleAI service cannot be reached')
     throw Object.assign(new Error(message), { status: response.status })
   }
   return (await response.json()) as T

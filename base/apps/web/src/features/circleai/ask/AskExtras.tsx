@@ -37,9 +37,9 @@ export function StartRows({ projectId, onStart }: { projectId: string; onStart: 
       {words ? (
         <Dialog open onOpenChange={(still) => { if (!still) setWords(undefined) }}>
           <DialogContent>
-            <DialogHeader><DialogTitle>{words === 'research' ? 'Research a question' : 'Suggest work'}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{words === 'research' ? t('Research a question') : t('Suggest work')}</DialogTitle></DialogHeader>
             <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); const question = String(new FormData(event.currentTarget).get('q') ?? '').trim(); if (question || words === 'suggest') { onStart({ kind: words, question }); setWords(undefined) } }}>
-              <input name="q" autoFocus className="min-h-control rounded-md border border-control-edge bg-surface px-2" aria-label={words === 'research' ? 'Question' : 'Goal'} placeholder={words === 'research' ? 'Question' : 'Goal. Empty means the current milestone'} />
+              <input name="q" autoFocus className="min-h-control rounded-md border border-control-edge bg-surface px-2" aria-label={words === 'research' ? t('Question') : t('Goal')} placeholder={words === 'research' ? t('Question') : t('Goal. Empty means the current milestone')} />
               <Button type="submit" className="self-end">{t('Ask')}</Button>
             </form>
           </DialogContent>
@@ -93,10 +93,10 @@ export function PutInDoc({ answer, path, asker }: { answer: Answered; path: stri
       {seen ? (
         <Dialog open onOpenChange={(still) => { if (!still) setSeen(undefined) }}>
           <DialogContent>
-            <DialogHeader><DialogTitle>{seen.check ? 'Put in the doc?' : `Draft by AI, asked by ${asker}`}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{seen.check ? t('Put in the doc?') : t('Draft by AI, asked by {asker}', { asker })}</DialogTitle></DialogHeader>
             {seen.check ? <p className="text-sm">{t('This answer used {check}. It will be written again for the team without it.', { check: seen.check })}</p> : <p className="whitespace-pre-wrap text-sm">{seen.draft}</p>}
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setSeen(undefined)}>{seen.check ? 'Cancel' : 'Discard'}</Button>
+              <Button variant="outline" onClick={() => setSeen(undefined)}>{seen.check ? t('Cancel') : t('Discard')}</Button>
               {seen.check ? <Button autoFocus disabled={put.isPending} onClick={() => put.mutate({ rewrite: true })}>{t('Write it again without it')}</Button>
                 : <Button disabled={put.isPending} onClick={() => put.mutate({ keep: true, rewrite: seen.rewrite })}>{t('Keep')}</Button>}
             </div>
@@ -134,7 +134,7 @@ export function AnswerMore({ path, onDelete }: { path: string; onDelete: () => v
                   {(members.data ?? []).map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
                 </select>
                 {send.data?.check ? <p className="text-sm">{t('This answer used {check}. It will be written again for {name} without it.', { check: send.data.check, name: send.data.name })}</p> : null}
-                <Button type="submit" className="self-end" disabled={send.isPending}>{send.data?.check ? 'Write it again without it' : 'Send'}</Button>
+                <Button type="submit" className="self-end" disabled={send.isPending}>{send.data?.check ? t('Write it again without it') : t('Send')}</Button>
               </form>
             )}
             {send.error ? <p role="alert" className="text-sm text-destructive">{send.error.message}</p> : null}

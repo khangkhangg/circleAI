@@ -11,9 +11,9 @@ import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from '../shell/icons'
 import { focusRing } from '../shell/Sidebar'
 import { StatusMenu } from './useWork'
 import { statusOf } from './work'
-import { t } from '@/features/circleai/i18n'
+import { locale, t } from '@/features/circleai/i18n'
 
-const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) })
+const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', ...(date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) })
 
 /** Tasks-mytasks-default-1440: meeting work first, then my open tasks by project. */
 export function MyTasks({ records, statuses, projects, milestones, onOpen, onStatus, onNew }: { records: readonly TaskRecord[]; statuses: TaskStatusDef[]; projects: readonly { id: string; name: string }[]; milestones: readonly { id: string; name: string }[]; onOpen: (taskId: string) => void; onStatus: (task: TaskRecord, statusId: string) => void; onNew: () => void }) {
@@ -37,7 +37,7 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
           {groups.map(({ project, all, rows }) => (
             <section key={project.id} aria-label={project.name}>
               <button type="button" aria-expanded={!closed.has(project.id)} onClick={() => toggle(project.id)} className={`flex min-h-row w-full items-center gap-2 border-b border-border px-3 text-left ${focusRing}`}>
-                {closed.has(project.id) ? <ChevronRightIcon /> : <ChevronDownIcon />}<span className="font-semibold">{project.name}</span><span className="text-sm text-muted-foreground">{rows.length < all.length ? `${rows.length} more` : rows.length}</span>
+                {closed.has(project.id) ? <ChevronRightIcon /> : <ChevronDownIcon />}<span className="font-semibold">{project.name}</span><span className="text-sm text-muted-foreground">{rows.length < all.length ? t('{length} more', { length: rows.length }) : rows.length}</span>
               </button>
               {closed.has(project.id) ? null : rows.map((task) => {
                 const state = statusOf(task, statuses)

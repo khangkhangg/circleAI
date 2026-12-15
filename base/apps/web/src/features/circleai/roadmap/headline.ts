@@ -1,3 +1,4 @@
+import { locale } from '@/features/circleai/i18n'
 const DAY = 86_400_000
 
 /** What the top of the roadmap says about the last milestone and the current one. */
@@ -7,7 +8,7 @@ export function roadmapLines(project: string, groups: { name?: string; due?: str
   const current = groups.find((group) => group.name && group.done < group.total)
   const done = groups.reduce((sum, group) => sum + group.done, 0)
   const total = groups.reduce((sum, group) => sum + group.total, 0)
-  const day = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
+  const day = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
   if (late) return {
     line: `${late.title} waits on a task due ${late.pushes} ${late.pushes === 1 ? 'day' : 'days'} after it.`,
     note: [

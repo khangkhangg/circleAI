@@ -72,12 +72,12 @@ export function TemplatesPage() {
             <span role="columnheader">{t('Name')}</span><span role="columnheader">{t('Fills in')}</span><span role="columnheader" className="template-extra">{t('For')}</span><span role="columnheader" className="template-extra">{t('Made by')}</span>
           </div>
           {KINDS.filter((item) => kind === 'all' || item.id === kind).map((item) => (
-            <section key={item.id} aria-label={item.label}>
+            <section key={item.id} aria-label={t(item.label)}>
               <GroupHeader name={`${item.label} ${item.rows.length}`} open={!closed.includes(item.id)}
                 onToggle={() => setClosed((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])} />
               {closed.includes(item.id) ? null : item.rows.map((row) => (
                 <button key={row.own?.id ?? row.name} type="button" onClick={() => setPicked({ kind: item.id, name: row.own?.id ?? row.name })} className={"grid min-h-row w-full grid-cols-(--template-columns) items-center gap-3 border-b border-border px-2 text-left text-sm hover:bg-hover"}>
-                  <span className="truncate font-medium">{row.name}</span><span className="text-muted-foreground">{row.fills}</span><span className="template-extra">{FOR[row.own?.scope ?? 'workspace']}</span><span className="template-extra">{row.own?.maker_name ?? 'Built in'}</span>
+                  <span className="truncate font-medium">{row.name}</span><span className="text-muted-foreground">{row.fills}</span><span className="template-extra">{t(FOR[row.own?.scope ?? 'workspace'])}</span><span className="template-extra">{row.own?.maker_name ?? t('Built in')}</span>
                 </button>
               ))}
             </section>
@@ -93,11 +93,11 @@ export function TemplatesPage() {
         <div className={`sticky top-0 flex max-h-screen min-w-0 flex-col self-start bg-surface ${PANEL}`}>
           <SidePanel label={t('Template')} actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>{t('Close panel')}</Button>}>
             <h2 className="text-2xl font-semibold">{template.name}</h2>
-            <p className="text-sm text-muted-foreground">{group.kind}. {template.fills}. For {FOR[template.own?.scope ?? 'workspace'].toLowerCase()}. {template.own ? `Made by ${template.own.maker_name}. Changed by ${template.own.changed_by}, ${day(template.own.changed_at)}.` : 'Built in.'}</p>
+            <p className="text-sm text-muted-foreground">{group.kind}. {template.fills}. For {FOR[template.own?.scope ?? 'workspace'].toLowerCase()}. {template.own ? `Made by ${template.own.maker_name}. Changed by ${template.own.changed_by}, ${day(template.own.changed_at)}.` : t('Built in.')}</p>
             {preset ? (
               <>
                 <h3 className="text-lg font-semibold">{t('Data rules')}</h3>
-                <p className="text-sm">Who can open it: {preset.access === 'invited' ? 'Invited people only' : 'Everyone in the workspace'}. Guests: {preset.guests ? 'allowed' : 'not allowed'}. Audio: {preset.audio ? `deleted after ${preset.audio} days` : 'as the workspace'}.</p>
+                <p className="text-sm">Who can open it: {preset.access === 'invited' ? t('Invited people only') : t('Everyone in the workspace')}. Guests: {preset.guests ? t('allowed') : t('not allowed')}. Audio: {preset.audio ? t('deleted after {audio} days', { audio: preset.audio }) : t('as the workspace')}.</p>
                 <h3 className="text-lg font-semibold">{t('Milestones, weeks from the start')}</h3>
                 {preset.milestones.map((milestone) => (
                   <div key={milestone.name} className="text-sm">
@@ -111,7 +111,7 @@ export function TemplatesPage() {
             {template.headings ? <ul className="text-sm">{template.headings.map((heading) => <li key={heading}>{heading}</li>)}</ul> : null}
             {template.tasks ? (
               <>
-                <h3 className="text-lg font-semibold">{group.id === 'task' ? 'Sub-tasks' : 'Tasks'}</h3>
+                <h3 className="text-lg font-semibold">{group.id === 'task' ? t('Sub-tasks') : t('Tasks')}</h3>
                 <ul className="text-sm">{template.tasks.map((task) => <li key={task}>{task}</li>)}</ul>
               </>
             ) : null}

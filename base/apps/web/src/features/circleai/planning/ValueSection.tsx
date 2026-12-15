@@ -27,7 +27,7 @@ export function ValueSection({ projectId, onDetails }: { projectId: string; onDe
   if (!data || !row) return null
   const first = data.objectives.find((objective) => objective.id === row.serves[0]?.id)
   const money = row.money && !amountsHidden()
-  const line = (label: string, text: string) => <div className="flex min-h-row items-center gap-3 border-b border-border px-3"><dt className="w-30 shrink-0 text-muted-foreground">{label}</dt><dd className="min-w-0 tabular-nums">{text}</dd></div>
+  const line = (label: string, text: string) => <div className="flex min-h-row items-center gap-3 border-b border-border px-3"><dt className="w-30 shrink-0 text-muted-foreground">{t(label)}</dt><dd className="min-w-0 tabular-nums">{text}</dd></div>
   return (
     <section aria-label={t('Objectives and value')} className="flex flex-col">
       <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">{t('Objectives and value')}</h2><Button variant="link" className="ml-auto h-auto px-0" onClick={onDetails}>{t('Details')}</Button></div>

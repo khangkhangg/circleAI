@@ -20,7 +20,7 @@ export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selecte
         <ProgressBar done={project.done} total={project.total} className="w-12" />
         <span className="w-24"><StatusBadge kind={project.badge} /></span>
         <span className="w-24 tabular-nums">{project.due}</span>
-        {compact ? null : <span className="flex w-16 text-sm text-muted-foreground @max-5xl:hidden">{project.lead ? <Avatar name={project.lead} /> : 'No lead'}</span>}
+        {compact ? null : <span className="flex w-16 text-sm text-muted-foreground @max-5xl:hidden">{project.lead ? <Avatar name={project.lead} /> : t('No lead')}</span>}
         <span className={cn('w-20 text-right tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.value}</span>
         <span className={cn('w-10 tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.roi}</span>
       </div>
@@ -52,7 +52,7 @@ export function KeyResultRow({ name, actual, target, percent, pace, badge, badge
           {target ? <span className="whitespace-nowrap">{t('of {target}', { target })}</span> : null}
         </span>
         <span className="contents @max-2xl:hidden">{target === undefined && percent === undefined ? null : <PaceBar percent={percent ?? 0} pace={pace} />}</span>
-        <span className="w-28 @max-2xl:w-24">{badge ? <StatusBadge kind={badge}>{badgeText ?? (percent === undefined ? 'No value yet' : undefined)}</StatusBadge> : null}</span>
+        <span className="w-28 @max-2xl:w-24">{badge ? <StatusBadge kind={badge}>{badgeText ?? (percent === undefined ? t('No value yet') : undefined)}</StatusBadge> : null}</span>
         <span className="flex min-w-32 flex-1 items-center gap-4 text-sm text-muted-foreground @max-5xl:basis-full @max-5xl:pl-6">
           {percent === undefined ? null : <span className="hidden tabular-nums @max-2xl:inline">{percent}%</span>}
           <span className="min-w-0 flex-1 @max-5xl:flex-none">{source}</span>
@@ -128,7 +128,7 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
             <svg x={`${Math.min(end, 100)}%`} overflow="visible">
               {/* a ground, so the bar end and the Today line do not touch the count */}
               <rect x={end > 80 ? -label.length * 6.5 - 28 - (offRight ? 28 : 0) : 8 + nudge} y={3} width={label.length * 6.5 + 18} height={26} rx={6} className="fill-surface" />
-              <text x={end > 80 ? -18 - (offRight ? 28 : 0) : 17 + nudge} y={20} textAnchor={end > 80 ? 'end' : 'start'} className="fill-foreground text-xs">{label}</text>
+              <text x={end > 80 ? -18 - (offRight ? 28 : 0) : 17 + nudge} y={20} textAnchor={end > 80 ? 'end' : 'start'} className="fill-foreground text-xs">{t(label)}</text>
             </svg>
           ) : null}
         </svg>

@@ -6,6 +6,7 @@ import { CommentLine } from '../components/lists'
 import { useProposalComment, type ProposalComment } from './api'
 import { shortDay } from './words'
 import { reason } from '../work/work'
+import { t } from '@/features/circleai/i18n'
 
 /** C19: what people wrote on a proposal before it became a task. */
 export function Talk({ id, comments }: { id: string; comments: ProposalComment[] }) {
@@ -22,7 +23,7 @@ export function Talk({ id, comments }: { id: string; comments: ProposalComment[]
         if (text) send.mutate(text, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
         <label className="flex w-full flex-col gap-1 font-medium">Add a comment<Textarea name="comment" onChange={(event) => setDraft(event.target.value)} /></label>
-        <Button type="submit" variant="outline" disabled={send.isPending || !draft.trim()}>{send.isPending ? 'Sending...' : 'Comment'}</Button>
+        <Button type="submit" variant="outline" disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>
         {send.error !== null ? <p role="alert" className="text-sm text-destructive">Not saved. {reason(send.error)}</p> : null}
       </form>
     </section>

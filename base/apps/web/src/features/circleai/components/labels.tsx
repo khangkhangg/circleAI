@@ -64,7 +64,7 @@ export function FilterChips({ chips, value, onChange, mine, onMine }: { chips: C
     <div className="flex flex-wrap items-center gap-2">
       {chips.map((item) => (
         <button key={item.id} type="button" aria-pressed={item.id === value} onClick={() => onChange?.(item.id)} className={cn(chip, item.id === value ? 'border-foreground bg-surface' : 'border-control-edge text-muted-foreground hover:bg-hover', item.className)}>
-          {item.id === value ? <CheckIcon /> : null}{item.label}
+          {item.id === value ? <CheckIcon /> : null}{t(item.label)}
         </button>
       ))}
       {mine === undefined ? null : <label className="ml-2 flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={onMine} />Mine</label>}
@@ -74,9 +74,9 @@ export function FilterChips({ chips, value, onChange, mine, onMine }: { chips: C
 
 export function ViewSwitch({ views, value, onChange, label = 'View' }: { views: Choice[]; value: string; onChange?: (id: string) => void; label?: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex">
+    <div role="group" aria-label={t(label)} className="inline-flex">
       {views.map((view) => (
-        <button key={view.id} type="button" aria-pressed={view.id === value} onClick={() => onChange?.(view.id)} className={cn('h-control border border-l-0 border-control-edge px-4 text-sm font-medium first:rounded-l-md first:border-l last:rounded-r-md', focusRing, view.id === value ? 'bg-hover' : 'bg-surface hover:bg-hover', view.className)}>{view.label}</button>
+        <button key={view.id} type="button" aria-pressed={view.id === value} onClick={() => onChange?.(view.id)} className={cn('h-control border border-l-0 border-control-edge px-4 text-sm font-medium first:rounded-l-md first:border-l last:rounded-r-md', focusRing, view.id === value ? 'bg-hover' : 'bg-surface hover:bg-hover', view.className)}>{t(view.label)}</button>
       ))}
     </div>
   )
@@ -86,7 +86,7 @@ export function Tabs({ tabs, value, onChange }: { tabs: Choice[]; value: string;
   return (
     <div role="tablist" className="flex gap-2 border-b border-border">
       {tabs.map((tab) => (
-        <button key={tab.id} type="button" role="tab" aria-selected={tab.id === value} onClick={() => onChange?.(tab.id)} className={cn('h-control border-b-2 px-2 text-base font-medium', focusRing, tab.id === value ? 'border-foreground' : 'border-transparent text-muted-foreground hover:bg-hover', tab.className)}>{tab.label}</button>
+        <button key={tab.id} type="button" role="tab" aria-selected={tab.id === value} onClick={() => onChange?.(tab.id)} className={cn('h-control border-b-2 px-2 text-base font-medium', focusRing, tab.id === value ? 'border-foreground' : 'border-transparent text-muted-foreground hover:bg-hover', tab.className)}>{t(tab.label)}</button>
       ))}
     </div>
   )
@@ -99,7 +99,7 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string; cla
       {items.slice(-3).map((item, index) => (
         <span key={item.label} className="flex min-w-0 items-center gap-2">
           {index ? <ChevronRightIcon className="size-3 text-muted-foreground" /> : null}
-          {item.to ? <Link to={item.to} className={cn('truncate rounded-sm text-muted-foreground hover:bg-hover', focusRing, item.className)}>{item.label}</Link> : <span aria-current="page" className="truncate">{item.label}</span>}
+          {item.to ? <Link to={item.to} className={cn('truncate rounded-sm text-muted-foreground hover:bg-hover', focusRing, item.className)}>{t(item.label)}</Link> : <span aria-current="page" className="truncate">{t(item.label)}</span>}
         </span>
       ))}
     </nav>

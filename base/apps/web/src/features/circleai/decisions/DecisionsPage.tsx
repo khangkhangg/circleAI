@@ -119,7 +119,7 @@ export function DecisionsPage() {
                 {projectId ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}
               </div>
               <p className="text-sm text-muted-foreground">
-                {projectId ? headline(shown, found.data.ai_off) : 'Only from meetings and projects you can open. A decision from a private 1:1 shows only to its 2 people.'}
+                {projectId ? headline(shown, found.data.ai_off) : t('Only from meetings and projects you can open. A decision from a private 1:1 shows only to its 2 people.')}
               </p>
               {projectId ? null : (
                 <div className="flex flex-wrap gap-2">
@@ -189,7 +189,7 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
   const entries = useQuery({ queryKey: ['circleai', 'context', workspace.id, project], queryFn: () => ai<{ entries: { id: string; versions: { text: string }[] }[] }>(`${workspace.id}/projects/${project}/context`), enabled: Boolean(project) && !off.includes('context'), retry: false }).data?.entries ?? []
   const save = useMutation({ mutationFn: (body: object) => ai(`${workspace.id}/projects/${project}/decisions`, 'POST', body), onSuccess: onAdded })
   const pick = (name: string, label: string, options: { id: string; title: string }[]) => (options.length ? (
-    <label className="flex flex-col gap-1 text-sm">{label}
+    <label className="flex flex-col gap-1 text-sm">{t(label)}
       <select name={name} className={SELECT}><option value="">{t('None')}</option>{options.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
     </label>
   ) : null)

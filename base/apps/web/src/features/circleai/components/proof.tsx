@@ -19,7 +19,7 @@ export function ProofBlock({ quote, onPlay, onUndo, onRestore, onOpen, note, pla
         {!quote.meeting ? null : plainMeeting ? <span>{quote.meeting}</span> : <Button variant="link" className="h-auto min-w-0 border-0 px-0 text-sm" onClick={onOpen}>{quote.meeting}</Button>}
       </figcaption>
       <div className="flex gap-2">
-        {clip ? <Button variant="outline" onClick={onPlay} className={playClass}>{playing ? <><PauseIcon />Pause</> : <><PlayIcon />{sample ? 'Play sample' : 'Play 10 seconds'}</>}</Button> : null}
+        {clip ? <Button variant="outline" onClick={onPlay} className={playClass}>{playing ? <><PauseIcon />Pause</> : <><PlayIcon />{sample ? t('Play sample') : t('Play 10 seconds')}</>}</Button> : null}
         {sample ? <Button variant="outline" onClick={sample.onThisIsMe}>{t('This is me')}</Button> : null}
         {onUndo ? <Button variant="ghost" onClick={onUndo}><UndoIcon />Undo</Button> : null}
         {onRestore ? <Button variant="ghost" onClick={onRestore}>{t('Restore')}</Button> : null}
@@ -32,7 +32,7 @@ export function ProofBlock({ quote, onPlay, onUndo, onRestore, onOpen, note, pla
 
 /** A private 1:1 shows an outside reader where it came from and nothing else. */
 export function PrivateSource({ label = 'From a private 1:1' }: { label?: string }) {
-  return <p className="flex items-center gap-2 text-muted-foreground"><LockIcon />{label}</p>
+  return <p className="flex items-center gap-2 text-muted-foreground"><LockIcon />{t(label)}</p>
 }
 
 /** C15 short form, used in rows. */
@@ -56,7 +56,7 @@ export function ProposalRow({ title, quote, onAccept, onEdit, onDecline, primary
       </div>
       {waitingFor ? <span className="text-sm text-muted-foreground">{t('Waiting for {waitingFor}', { waitingFor })}</span> : actions ? (
         <span className="flex gap-2">
-          <Button variant={primary ? 'default' : 'outline'} onClick={onAccept} disabled={loading} className={cn('min-w-32', className)}>{loading ? 'Accepting...' : 'Accept change'}</Button>
+          <Button variant={primary ? 'default' : 'outline'} onClick={onAccept} disabled={loading} className={cn('min-w-32', className)}>{loading ? t('Accepting...') : t('Accept change')}</Button>
           <Button variant="outline" onClick={onEdit}>{t('Edit')}</Button>
           <Button variant="ghost" onClick={onDecline}>{t('Decline')}</Button>
         </span>
@@ -85,7 +85,7 @@ export function ProcessingSteps({ states }: { states: [StepState, StepState, Ste
     <ol aria-label={t('Progress')} className="flex flex-wrap gap-6">
       {['Writing the transcript', 'Finding tasks and decisions', 'Waits for speaker check'].map((label, index) => {
         const Icon = STEP_ICON[states[index]]
-        return <li key={label} data-state={states[index]} className={cn('flex items-center gap-2', states[index] === 'failed' && 'text-destructive')}><Icon />{label}</li>
+        return <li key={label} data-state={states[index]} className={cn('flex items-center gap-2', states[index] === 'failed' && 'text-destructive')}><Icon />{t(label)}</li>
       })}
     </ol>
   )

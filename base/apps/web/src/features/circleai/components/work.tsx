@@ -48,7 +48,7 @@ export function SubtaskRow({ title, done, owner: who, onToggle, actions, classNa
       {actions ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('More for {title}', { title })} className={moreClass}><MoreIcon /></Button>} />
-          <DropdownMenuContent align="end">{actions.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}</DropdownMenuContent>
+          <DropdownMenuContent align="end">{actions.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{t(label)}</DropdownMenuItem>)}</DropdownMenuContent>
         </DropdownMenu>
       ) : null}
     </div>
@@ -72,7 +72,7 @@ export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy:
       <h3 className="text-xl font-semibold">{t('Linked tasks')}</h3>
       {([['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks]] as const).map(([label, side, tasks]) => (
         <div key={side}>
-          <h4 className="text-sm text-muted-foreground">{label}</h4>
+          <h4 className="text-sm text-muted-foreground">{t(label)}</h4>
           {tasks.map((task) => (
             <div key={task.id} className="flex min-h-row items-center gap-2 border-b border-border">
               <StatusButton status={task.status} />
@@ -91,7 +91,7 @@ export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy:
 
 /** C49: 1 changed date or scope line, 3 rows at most, no primary button. */
 export function ChangeReceipt({ title, from, to, later, by, told, notChanged, onUndo, tell, undone, onRestore }: { title: string; from?: string; to?: string; later?: string; by?: string; told?: ReactNode; notChanged?: string; onUndo?: () => void; tell?: { label: string; onClick?: () => void }; undone?: string; onRestore?: () => void }) {
-  const toldRow = told ? <div className="flex items-center gap-4 border-t border-border p-3 text-sm"><span className="w-24 text-muted-foreground">{t('Told')}</span><span className="flex-1">{told}</span>{tell ? <Button variant="outline" onClick={tell.onClick}>{tell.label}</Button> : null}</div> : null
+  const toldRow = told ? <div className="flex items-center gap-4 border-t border-border p-3 text-sm"><span className="w-24 text-muted-foreground">{t('Told')}</span><span className="flex-1">{told}</span>{tell ? <Button variant="outline" onClick={tell.onClick}>{t(tell.label)}</Button> : null}</div> : null
   return (
     <div className="w-full max-w-3xl rounded-lg border border-border bg-surface">
       {undone ? (
@@ -120,8 +120,8 @@ export function DisplayPanel({ rows, emptyGroups, onEmptyGroups, properties, onR
     <div className="flex w-80 flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-sm shadow-float">
       {rows.map((row) => (
         <div key={row.label} className="flex flex-wrap items-center gap-x-3">
-          <span className="w-24 shrink-0 text-muted-foreground">{row.label}</span>
-          <MenuButton aria-label={row.label} disabled={row.disabled} onClick={() => onRow?.(row.label)} className={cn('min-w-0 flex-1', row.disabled && 'text-disabled')}>{row.value}</MenuButton>
+          <span className="w-24 shrink-0 text-muted-foreground">{t(row.label)}</span>
+          <MenuButton aria-label={t(row.label)} disabled={row.disabled} onClick={() => onRow?.(row.label)} className={cn('min-w-0 flex-1', row.disabled && 'text-disabled')}>{row.value}</MenuButton>
           {row.direction ? <Button variant="ghost" size="icon" aria-label={t('Direction')}>&darr;</Button> : null}
           {row.note ? <span className="w-full pl-27 text-muted-foreground">{row.note}</span> : null}
         </div>
@@ -189,7 +189,7 @@ export function SelectionBar({ count, actions, onClear, ordering, focus }: { cou
       <span className="mr-2 font-medium">{t('{count} selected', { count })}</span>
       {ordering ? <><Button variant="ghost" size="icon" aria-label={t('Move up')}>&uarr;</Button><Button variant="ghost" size="icon" aria-label={t('Move down')}>&darr;</Button></> : null}
       {actions.map(([label, run]) => {
-        const button = <Button key={label} variant="ghost" onClick={Array.isArray(run) ? undefined : run} className={label === focus ? 'shadow-focus' : undefined}>{label}<ChevronDownIcon /></Button>
+        const button = <Button key={label} variant="ghost" onClick={Array.isArray(run) ? undefined : run} className={label === focus ? 'shadow-focus' : undefined}>{t(label)}<ChevronDownIcon /></Button>
         if (!Array.isArray(run)) return button
         return <DropdownMenu key={label}><DropdownMenuTrigger render={button} /><DropdownMenuContent>{run.map(([name, pick]) => <DropdownMenuItem key={name} onClick={pick}>{name}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
       })}

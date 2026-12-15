@@ -347,7 +347,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
         {/* the chart is at least as wide as its dates, and narrow windows scroll it */}
         <div className="relative w-max">
           <div className="flex h-13 bg-sunken text-xs">
-            <div ref={names} className={cn(NAME, 'h-13 max-xl:h-13 items-end bg-sunken px-2 pb-2 text-muted-foreground')}>{roadmap ? 'Milestone, feature, task' : 'Task'}</div>
+            <div ref={names} className={cn(NAME, 'h-13 max-xl:h-13 items-end bg-sunken px-2 pb-2 text-muted-foreground')}>{roadmap ? t('Milestone, feature, task') : t('Task')}</div>
             <svg width={width} height={52} aria-hidden="true" className="shrink-0">
               {shownTop.map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}
               {firsts.filter((day) => !crossed(day)).map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={28} className="stroke-border" />)}

@@ -43,10 +43,10 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
   const [open, setOpen] = useState(start)
   const [template, setTemplate] = useState('')
   const choices = useTemplateChoices(label === 'New feature' ? 'feature' : 'task', useParams().projectId ?? '')
-  if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{label}</Button>
+  if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{t(label)}</Button>
   return (
     <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); setOpen(false); onClose?.() }}>
-      <Input name="title" aria-label={label} placeholder={label} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
+      <Input name="title" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
       {label === 'Add line' ? null : <Choose label={t('Template')} value={template} onChange={setTemplate} options={[['', 'Template'], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />}
       <Button type="submit" variant="outline">{t('Add')}</Button>
     </form>
@@ -135,7 +135,7 @@ export function WorkPage() {
     if (work.failed) return <Banner tone="error" action={<Button variant="outline" onClick={work.failed}>{t('Try again')}</Button>}>{t('Tasks could not load. Your changes are safe.')}</Banner>
     if (work.loading) return <Skeleton />
     if (!work.all.length && adding !== 'empty') {
-      return <EmptyState title={t('No work yet')} sentence={work.aiOff ? 'Add a task or a feature.' : 'Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.'} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
+      return <EmptyState title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
     }
     if (view === 'board') {
       return (
@@ -205,9 +205,9 @@ export function WorkPage() {
     <div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8">
       <div className="flex flex-wrap items-center gap-2 py-2">
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline">{VIEWS[preset]}<ChevronDownIcon /></Button>} />
+            <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />
             <DropdownMenuContent>
-              {(Object.keys(VIEWS) as View[]).map((id) => <DropdownMenuItem key={id} onClick={() => setParams((old) => { if (id === 'all') old.delete('show'); else old.set('show', id); return old })}>{VIEWS[id]}{id === 'all' ? '' : ` ${counted(id)}`}</DropdownMenuItem>)}
+              {(Object.keys(VIEWS) as View[]).map((id) => <DropdownMenuItem key={id} onClick={() => setParams((old) => { if (id === 'all') old.delete('show'); else old.set('show', id); return old })}>{t(VIEWS[id])}{id === 'all' ? '' : ` ${counted(id)}`}</DropdownMenuItem>)}
             </DropdownMenuContent>
           </DropdownMenu>
           <ViewSwitch views={[{ id: 'list', label: 'List' }, { id: 'board', label: 'Board' }, { id: 'timeline', label: 'Timeline' }]} value={view}
@@ -217,7 +217,7 @@ export function WorkPage() {
           <DropdownMenuContent>
             {(Object.keys(FIELDS) as Field[]).filter((field) => field !== 'source' || work.aiIds.size > 0).map((field) => (
               <DropdownMenuSub key={field}>
-                <DropdownMenuSubTrigger>{FIELDS[field]}</DropdownMenuSubTrigger>
+                <DropdownMenuSubTrigger>{t(FIELDS[field])}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>{choices[field].map(([id, name]) => <DropdownMenuItem key={id} onClick={() => setFilter((old) => ({ ...old, [field]: id }))}>{name}</DropdownMenuItem>)}</DropdownMenuSubContent>
               </DropdownMenuSub>
             ))}

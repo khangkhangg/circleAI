@@ -14,7 +14,7 @@ import { FilterChips, StatusBadge } from '../components/labels'
 import { rowState, TableHeader } from '../components/lists'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { sayNoDocSpace, TYPE_LABEL, useNotes, type NoteSummary, type NoteType } from './api'
-import { t } from '@/features/circleai/i18n'
+import { locale, t } from '@/features/circleai/i18n'
 
 const CHIPS: { id: NoteType | 'all'; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'meeting', label: 'Meetings' }, { id: 'one_to_one', label: '1:1s' }, { id: 'voice_memo', label: 'Voice memos' }]
 const GRID = 'grid-cols-(--note-columns) gap-3 px-3'
@@ -23,7 +23,7 @@ function Result({ note }: { note: NoteSummary }) {
   if (note.state === 'failed') return <span className="text-destructive">{t('Transcript failed')}</span>
   if (note.state === 'done') {
     const counts = [note.tasks ? `${note.tasks} ${note.tasks === 1 ? 'task' : 'tasks'}` : '', note.to_decide ? `${note.to_decide} to decide` : ''].filter(Boolean)
-    return <span>{counts.join(', ') || 'No tasks'}</span>
+    return <span>{counts.join(', ') || t('No tasks')}</span>
   }
   return <span><StatusBadge kind="processing" /></span>
 }
@@ -66,10 +66,10 @@ export function NotesPage() {
         <TableHeader className={GRID} columns={['Type', 'Note', 'When', 'People', 'Result']} />
         {[...all.filter((note) => type === 'all' || note.type === type).map((note) => ({ at: note.created_at, row: (
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
-            <span role="cell" className="flex items-center gap-2">{note.type === 'voice_memo' ? <MicIcon /> : <UsersIcon />}{TYPE_LABEL[note.type]}</span>
+            <span role="cell" className="flex items-center gap-2">{note.type === 'voice_memo' ? <MicIcon /> : <UsersIcon />}{t(TYPE_LABEL[note.type])}</span>
             <span role="cell" className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{note.title}</span>{note.type === 'meeting' && note.project_id ? null : <StatusBadge kind="private" />}</span>
-            <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}{note.seconds ? `, ${Math.ceil(note.seconds / 60)} min` : ''}</span>
-            <span role="cell">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? `${note.people} people` : ''}</span>
+            <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}{note.seconds ? `, ${Math.ceil(note.seconds / 60)} min` : ''}</span>
+            <span role="cell">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? t('{people} people', { people: note.people }) : ''}</span>
             <span role="cell"><Result note={note} /></span>
           </Link>
         ) })),
@@ -77,7 +77,7 @@ export function NotesPage() {
           <Link role="row" key={page.id} to={`/docs/${page.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="flex items-center gap-2"><DocIcon />Doc</span>
             <span role="cell" className="truncate font-medium">{pageTitle(page)}</span>
-            <span role="cell" className="tabular-nums">Edited {new Date(page.updated_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            <span role="cell" className="tabular-nums">Edited {new Date(page.updated_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
             <span role="cell" /><span role="cell" />
           </Link>
         ) }))].sort((a, b) => b.at.localeCompare(a.at)).map((entry) => entry.row)}

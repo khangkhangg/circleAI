@@ -80,7 +80,7 @@ export function Requirements({ feature, tasks, work, readOnly, onEdit, proposing
                   <span className="min-w-0 flex-1">{line?.text ?? text}</span>
                 </>
               )}
-              {made.length ? <button type="button" className="inline-flex shrink-0 items-center gap-1 rounded-md bg-hover px-2 text-xs text-muted-foreground" onClick={() => navigate(`/work/${feature.project_id}/${made[0]!.id}`)}>{made.every((task) => statusOf(task, work.statuses) === 'done') ? <DoneIcon className="size-3" /> : <TodoIcon className="size-3" />}{made.length} {made.length === 1 ? 'task' : 'tasks'}, {made.every((task) => statusOf(task, work.statuses) === 'done') ? 'done' : 'to do'}</button> : null}
+              {made.length ? <button type="button" className="inline-flex shrink-0 items-center gap-1 rounded-md bg-hover px-2 text-xs text-muted-foreground" onClick={() => navigate(`/work/${feature.project_id}/${made[0]!.id}`)}>{made.every((task) => statusOf(task, work.statuses) === 'done') ? <DoneIcon className="size-3" /> : <TodoIcon className="size-3" />}{made.length} {made.length === 1 ? t('task') : t('tasks')}, {made.every((task) => statusOf(task, work.statuses) === 'done') ? t('done') : t('to do')}</button> : null}
             </div>
           )
         })}
@@ -114,7 +114,7 @@ export function Meetings({ facts }: { facts?: FeatureFacts }) {
       {facts.meetings.map(({ note, quotes }) => (
         <div key={note.id} className="flex flex-col gap-1 border-b border-border px-2 py-3">
             <Link className="flex items-center gap-3 rounded-sm font-medium hover:underline" to={`/notes/${note.id}`}><UsersIcon className="text-muted-foreground" />{note.title}, {shortDate(note.date)}</Link>
-            <span className="flex flex-wrap items-center justify-between gap-2 pl-8 text-muted-foreground">{quotes.length} {quotes.length === 1 ? 'task' : 'tasks'}<span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{quotes.map((quote) => `${firstName(quote.speaker)}, ${clock(quote.at)}`).join(' · ')}</span></span>
+            <span className="flex flex-wrap items-center justify-between gap-2 pl-8 text-muted-foreground">{quotes.length} {quotes.length === 1 ? t('task') : t('tasks')}<span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{quotes.map((quote) => `${firstName(quote.speaker)}, ${clock(quote.at)}`).join(' · ')}</span></span>
           </div>
       ))}
     </section>

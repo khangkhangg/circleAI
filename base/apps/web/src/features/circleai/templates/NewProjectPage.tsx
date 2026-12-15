@@ -24,10 +24,10 @@ const counted = (count: number, word: string) => `${count} ${word}${count === 1 
 function Rule({ label, value, items, note, onPick }: { label: string; value: string; items: { value: string; label: string }[]; note: string; onPick: (value: string) => void }) {
   return (
     <div className="flex min-h-row flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-1">
-      <span className="w-40 font-medium">{label}</span>
+      <span className="w-40 font-medium">{t(label)}</span>
       <Select items={items} value={value} onValueChange={(next) => onPick(String(next))}>
-        <SelectTrigger aria-label={label} className="w-60"><SelectValue /></SelectTrigger>
-        <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+        <SelectTrigger aria-label={t(label)} className="w-60"><SelectValue /></SelectTrigger>
+        <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{t(item.label)}</SelectItem>)}</SelectContent>
       </Select>
       <span className="min-w-60 flex-1 text-sm text-muted-foreground">{note}</span>
     </div>
@@ -84,7 +84,7 @@ export function NewProjectPage() {
       <header className="-mx-6 -mt-6 flex flex-wrap items-center gap-2 border-b border-border px-6 py-3">
         <h1 className="mr-auto text-2xl font-semibold">{t('New project')}</h1>
         <Button type="button" variant="ghost" disabled={create.isPending} onClick={() => navigate(-1)}>{t('Cancel')}</Button>
-        <Button type="submit" disabled={!name.trim() || !start || !projects.data || create.isPending}>{create.isPending ? 'Creating...' : 'Create project'}</Button>
+        <Button type="submit" disabled={!name.trim() || !start || !projects.data || create.isPending}>{create.isPending ? t('Creating...') : t('Create project')}</Button>
       </header>
       {create.error ? <Banner tone="error">{create.error.message}</Banner> : null}
       <div className="grid gap-8 lg:grid-cols-3">

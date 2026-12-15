@@ -78,7 +78,7 @@ export function ContextPage() {
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {data.map(([label, value, note]) => (
               <div key={label} className="text-sm">
-                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dt className="text-xs text-muted-foreground">{t(label)}</dt>
                 <dd className="text-base font-medium">{value}</dd>
                 <dd className="text-muted-foreground">{note}</dd>
               </div>
@@ -125,7 +125,7 @@ export function ContextPage() {
             {open.versions.map((version, index) => (
               <div key={index} className="flex flex-col gap-1 border-b border-border pb-2 text-sm">
                 <span>{version.text}</span>
-                <span className="text-muted-foreground">{version.by_name} · {shortDay(version.at)}{index ? '' : ' · Current'}</span>
+                <span className="text-muted-foreground">{version.by_name} · {shortDay(version.at)}{index ? '' : t(' · Current')}</span>
                 {index && canEdit ? <Button variant="outline" className="self-start" disabled={act.isPending} onClick={() => act.mutate({ id: open.id, method: 'PATCH', body: { text: version.text } })}>{t('Restore')}</Button> : null}
               </div>
             ))}
@@ -147,7 +147,7 @@ export function ContextPage() {
       {editing ? (
         <Dialog open onOpenChange={(next) => { if (!next) setEditing(undefined) }}>
           <DialogContent>
-            <DialogHeader><DialogTitle>{editing.id ? 'Edit entry' : 'Add entry'}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{editing.id ? t('Edit entry') : t('Add entry')}</DialogTitle></DialogHeader>
             <form className="flex flex-col gap-3" onSubmit={(event) => {
               event.preventDefault()
               act.mutate({ id: editing.id, method: editing.id ? 'PATCH' : 'POST', body: Object.fromEntries(new FormData(event.currentTarget)) })

@@ -1,6 +1,7 @@
 import type { Objectives } from './api'
+import { locale } from '@/features/circleai/i18n'
 
-export const day = (value: string, year = false) => new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }).replace(',', '')
+export const day = (value: string, year = false) => new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }).replace(',', '')
 
 export const periodName = (period: string) => period.includes('-Q') ? `${period.slice(5)} ${period.slice(0, 4)}` : period
 

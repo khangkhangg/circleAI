@@ -41,14 +41,14 @@ export function TemplateForm({ draft, onClose }: { draft: Draft; onClose: () => 
     save.mutate(draft.id ? { path: `templates/${draft.id}`, method: 'PATCH', body } : { path: 'templates', body }, { onSuccess: onClose })
   }
   const rows = (key: string, label: string, text: string, set: (value: string) => void) => draft.pick ? (
-    lines(text).length ? <fieldset className="flex flex-col"><legend className="text-sm font-medium">{label}</legend>{lines(text).map((line, index) => (
+    lines(text).length ? <fieldset className="flex flex-col"><legend className="text-sm font-medium">{t(label)}</legend>{lines(text).map((line, index) => (
       <label key={index} className="flex min-h-row items-center gap-2 text-sm"><Checkbox checked={!off.includes(`${key}${index}`)} onCheckedChange={(on) => setOff((ids) => on === true ? ids.filter((id) => id !== `${key}${index}`) : [...ids, `${key}${index}`])} />{line}</label>
     ))}</fieldset> : null
-  ) : <label className="flex flex-col gap-1 text-sm font-medium">{label}, 1 per line<Textarea value={text} onChange={(event) => set(event.target.value)} /></label>
+  ) : <label className="flex flex-col gap-1 text-sm font-medium">{t(label)}, 1 per line<Textarea value={text} onChange={(event) => set(event.target.value)} /></label>
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-h-screen overflow-y-auto">
-        <DialogTitle>{draft.pick ? `Save as a ${kind} template` : draft.id ? 'Edit template' : 'New template'}</DialogTitle>
+        <DialogTitle>{draft.pick ? t('Save as a {kind} template', { kind }) : draft.id ? t('Edit template') : t('New template')}</DialogTitle>
         <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); submit() }}>
           <label className="flex flex-col gap-1 text-sm font-medium">Template name<Input autoFocus required value={name} onChange={(event) => setName(event.target.value)} /></label>
           {draft.id || draft.pick ? null : <div className="flex items-center gap-3 text-sm">Kind<Choose label={t('Kind')} value={kind} onChange={setKind} options={KINDS} /></div>}
@@ -60,7 +60,7 @@ export function TemplateForm({ draft, onClose }: { draft: Draft; onClose: () => 
             {scope === 'project' && !draft.pick ? <Choose label={t('Project')} value={project} onChange={setProject} options={[['', 'Pick the project'], ...projects.map((item): [string, string] => [item.id, item.name])]} /> : null}
           </div>
           {flagged.map((line) => <p key={line} className="text-sm text-muted-foreground">{line}</p>)}
-          {scope === 'me' ? null : <p className="text-sm">{scope === 'workspace' ? `Everyone at ${workspace.name} can use it.` : `People in ${projects.find((item) => item.id === project)?.name ?? 'the project'} can use it.`}</p>}
+          {scope === 'me' ? null : <p className="text-sm">{scope === 'workspace' ? t('Everyone at {name} can use it.', { name: workspace.name }) : `People in ${projects.find((item) => item.id === project)?.name ?? 'the project'} can use it.`}</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
             <Button type="submit" disabled={save.isPending}>{t('Save template')}</Button>

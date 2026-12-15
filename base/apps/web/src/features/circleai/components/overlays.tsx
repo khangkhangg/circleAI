@@ -7,9 +7,9 @@ import { t } from '@/features/circleai/i18n'
 /** C19 side panel on desktop, C40 sheet on the phone: the footer is pinned and Close becomes Back. */
 export function SidePanel({ label, children, footer, phone, onClose, onOpen, actions, className }: { label: string; children: ReactNode; footer?: ReactNode; phone?: boolean; onClose?: () => void; onOpen?: () => void; actions?: ReactNode; className?: string }) {
   return (
-    <section aria-label={label} className={cn('flex h-full min-h-0 flex-col bg-surface', className)}>
+    <section aria-label={t(label)} className={cn('flex h-full min-h-0 flex-col bg-surface', className)}>
       <header className="flex h-header shrink-0 items-center gap-2 border-b border-border px-4 text-muted-foreground">
-        {phone ? <Button variant="ghost" onClick={onClose}>{t('Back')}</Button> : <span className="text-sm">{label}</span>}
+        {phone ? <Button variant="ghost" onClick={onClose}>{t('Back')}</Button> : <span className="text-sm">{t(label)}</span>}
         {actions ?? (
           <>
             <Button variant="ghost" className="ml-auto" onClick={onOpen}><ExternalIcon />Open full page</Button>
@@ -41,7 +41,7 @@ export function Toast({ children, actions }: { children: ReactNode; actions: { l
     <div role="status" className="flex w-fit max-w-full items-center gap-4 rounded-lg bg-foreground py-2 pr-2 pl-3 text-surface shadow-float">
       <span>{children}</span>
       <span className="flex gap-2">
-        {actions.map((action) => <button key={action.label} type="button" onClick={action.onClick} className="h-control rounded-md border border-surface px-3 font-medium outline-none hover:bg-surface hover:text-foreground focus-visible:shadow-focus">{action.label}</button>)}
+        {actions.map((action) => <button key={action.label} type="button" onClick={action.onClick} className="h-control rounded-md border border-surface px-3 font-medium outline-none hover:bg-surface hover:text-foreground focus-visible:shadow-focus">{t(action.label)}</button>)}
       </span>
     </div>
   )

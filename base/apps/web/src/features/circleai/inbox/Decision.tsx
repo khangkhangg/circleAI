@@ -35,7 +35,7 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
                 <span className="font-medium">{t('Owner')}</span>
                 <Select items={owners} value={edit.person_id ?? item.owner.person_id ?? ''} onValueChange={(id) => setEdit({ ...edit, person_id: String(id ?? ''), owner_name: members.find((member) => member.id === id)?.name ?? '' })}>
                   <SelectTrigger aria-label={t('Owner')} className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>{owners.map((owner) => <SelectItem key={owner.value} value={owner.value}>{owner.label}</SelectItem>)}</SelectContent>
+                  <SelectContent>{owners.map((owner) => <SelectItem key={owner.value} value={owner.value}>{t(owner.label)}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </>
@@ -48,15 +48,15 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
           <span className="font-medium">{t('Project')}</span>
           <Select items={projects} value={edit.project_id ?? ''} onValueChange={(id) => setEdit({ ...edit, project_id: String(id ?? '') })}>
             <SelectTrigger aria-label={t('Project')} className="w-full"><SelectValue placeholder={t('Pick a project')} /></SelectTrigger>
-            <SelectContent>{projects.map((project) => <SelectItem key={project.value} value={project.value}>{project.label}</SelectItem>)}</SelectContent>
+            <SelectContent>{projects.map((project) => <SelectItem key={project.value} value={project.value}>{t(project.label)}</SelectItem>)}</SelectContent>
           </Select>
         </div>
       ) : null}
       {mode === 'decline' ? <label className="flex flex-col gap-1 font-medium">Reason (optional)<Input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} /></label> : null}
       <div className="flex flex-wrap gap-2">
-        <Button id={primaryId} disabled={decide.isPending || (homeless && !edit.project_id)} onClick={accept}>{busy === 'accept' ? 'Accepting...' : item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
+        <Button id={primaryId} disabled={decide.isPending || (homeless && !edit.project_id)} onClick={accept}>{busy === 'accept' ? t('Accepting...') : item.kind === 'task' ? t('Accept task') : t('Accept change')}</Button>
         <Button variant="outline" aria-expanded={mode === 'edit'} onClick={() => { setMode(mode === 'edit' ? null : 'edit'); setEdit({ project_id: edit.project_id }) }}>{t('Edit')}</Button>
-        <Button variant="ghost" disabled={decide.isPending} onClick={() => (mode === 'decline' ? decide.mutate({ id: item.id, action: 'decline', body: { reason } }, { onError: failed }) : setMode('decline'))}>{busy === 'decline' ? 'Declining...' : 'Decline'}</Button>
+        <Button variant="ghost" disabled={decide.isPending} onClick={() => (mode === 'decline' ? decide.mutate({ id: item.id, action: 'decline', body: { reason } }, { onError: failed }) : setMode('decline'))}>{busy === 'decline' ? t('Declining...') : t('Decline')}</Button>
       </div>
     </div>
   )

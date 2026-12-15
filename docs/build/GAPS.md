@@ -606,6 +606,9 @@ No box is ticked. Restart the service to run `20261228000000_job_times.sql`.
 - Words I chose and a native speaker should confirm: Inbox "Hộp thư", Roadmap "Lộ trình", Scope "Phạm vi", Memory "Bộ nhớ", Insights "Thống kê", Context "Bối cảnh", Work and Task "Công việc", Milestone "Cột mốc", Objective "Mục tiêu", Key result "Kết quả chính", Decision "Quyết định", Template "Mẫu", Proposal "Đề xuất", Guest "Khách", Transcript "Bản ghi chép", Audit log "Nhật ký kiểm tra", Embedding model "Mô hình nhúng", Licence "Giấy phép".
 - Short words that may read oddly alone: Serves "Phục vụ", Slipping "Đang trễ", Told "Đã báo", Act "Thao tác", Direction "Hướng", Fills in "Điền sẵn", Set by "Do ai đặt", Main "Chính", Rank "Xếp hạng", Blocking "Đang chặn".
 - Long lines to read once: the ROI line, "Pushes is how far past its due date...", "Undo removes a new task...", the sample proposals and sample transcript notices, the guest link line, and the data and audit lines on Privacy.
+- Round two, words to check: Pushes "Đẩy lùi", Goal "Mục tiêu", Brief "Tóm tắt", Guardrails "Giới hạn", Glossary "Bảng thuật ngữ", Feeds "Nguồn cấp", Layout "Bố cục", Proof clips "Đoạn minh chứng", Speech model "Mô hình giọng nói", Webhooks "Webhook", AI clients "Ứng dụng khách AI", Short My tasks "Việc của tôi rút gọn", Blank "Trống", Undone "Đã hoàn tác", Missed "Không đạt", Past week "Tuần trước" (it may mean the last 7 days).
+- Round two, long lines to read once: the Privacy table rows ("Backups", "Unsent audio on a member's device"), the mail and Resend notes on Settings, the recording-blocked messages on Record, the template permission lines on Templates, and the Context "Outside AI" rows.
+- Dates show in "vi-VN" format when Vietnamese is on. The timeline files keep "en-GB" for their month labels.
 - Not translated on purpose: product names, "Ctrl K", "Enter", the example model address and the example sender.
 
 ## Builder notes, UI-TEST.md rows 56-59 and local search by meaning (not yet seen on the Pi)
@@ -684,3 +687,9 @@ Tested with unit tests and a fake model only. Nothing was viewed in a browser. R
 - English is the key, so English text is unchanged. About 670 places on 59 CircleAI files now call `t()`, with 469 Vietnamese lines. Existing tests pass unchanged.
 - Not moved: text mixed with markup or with computed values (about 200 places), labels held in module-level lists and option pairs, words built in code (status names, plurals, dates), error strings outside `toast`, `label=` on Row, Button and AddRow, the `preview/` boards, and every other app page.
 - Unproven: the language is read after the first load, so a Vietnamese workspace shows English for a moment. Nothing was run in a browser.
+
+## Builder notes, Vietnamese screen text round two (not yet seen on the Pi)
+
+- Built: display words held in lists and option pairs are now translated where they are shown (labels, status words, `ALL_CAPS[key]` maps), so stored values stay English. Also `?:` and `??` text in JSX, simple template strings, `new Error(...)` text and `?? 'message'` fallbacks, the Features page words, dates in the screen language (`locale()`), and the last language kept in the browser so the first paint matches.
+- `tn(count, one, other)` is the plural helper. No place uses it yet.
+- Not moved: plural words built with `=== 1 ? ... : ...` (about 34 places), text mixed with markup, the template bodies in `templates/builtin.ts` (stored content, on purpose), the timeline files, the `preview/` boards and every page outside CircleAI.

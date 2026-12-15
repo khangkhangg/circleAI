@@ -15,11 +15,11 @@ import { usePrivacy } from '../settings/api'
 import { DataRules } from '../settings/DataRules'
 import { AiBadge, Avatar } from '../components/labels'
 import { CheckIcon, TodoIcon, WarnIcon } from '../shell/icons'
-import { t } from '@/features/circleai/i18n'
+import { locale, t } from '@/features/circleai/i18n'
 
 interface Row { at: string; actor_id: string; ai: boolean; what: string }
 
-const when = (at: string) => new Date(at.includes('T') ? at : `${at.replace(' ', 'T')}Z`).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const when = (at: string) => new Date(at.includes('T') ? at : `${at.replace(' ', 'T')}Z`).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const quoted = (value: string) => `"${value.replaceAll('"', '""')}"`
 
 /** Setup-privacy-default-1440: every place data goes, the audit log and the export. */
@@ -63,7 +63,7 @@ export function PrivacyPage() {
     setError(undefined)
     try {
       const response = await fetch(`/ai/workspaces/${workspace.id}/export`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-      if (!response.ok) throw new Error('The export could not be built. Try again.')
+      if (!response.ok) throw new Error(t('The export could not be built. Try again.'))
       download('export.zip', await response.blob())
     } catch (failure) {
       setError((failure as Error).message)
@@ -97,7 +97,7 @@ export function PrivacyPage() {
             </div>
             {failed}
             {table(rows)}
-            <p className="text-sm text-muted-foreground">{rows.length} {rows.length === 1 ? 'row' : 'rows'}</p>
+            <p className="text-sm text-muted-foreground">{rows.length} {rows.length === 1 ? t('row') : t('rows')}</p>
           </>
         ) : <p>{t('Only the owner and admins can read the audit log.')}</p>}
       </div>
@@ -121,7 +121,7 @@ export function PrivacyPage() {
             <h2 id="ai-models" className="text-lg font-semibold">{t('AI models')}</h2>
             {/* the choice is made on the AI models page, where the addresses are typed */}
             <RadioGroup aria-labelledby="ai-models" value={privacy.warning ? 'remote' : 'local'} onValueChange={() => navigate('/settings/ai')}>
-              {[['local', 'Local models on this server'], ['remote', 'Remote model addresses']].map(([value, label]) => <label key={value} className="flex min-h-control items-center gap-2"><RadioGroupItem value={value!} />{label}</label>)}
+              {[['local', 'Local models on this server'], ['remote', 'Remote model addresses']].map(([value, label]) => <label key={value} className="flex min-h-control items-center gap-2"><RadioGroupItem value={value!} />{t(label)}</label>)}
             </RadioGroup>
           </section>
           <DataRules />
@@ -133,18 +133,18 @@ export function PrivacyPage() {
           {summary?.questions ? (
             <section className="flex flex-col gap-2">
               <h2 className="text-lg font-semibold">{t('Memory and questions')}</h2>
-              <p>Memory: {summary.memory_projects === 1 ? '1 project' : `${summary.memory_projects} projects`} up to date.</p>
+              <p>Memory: {summary.memory_projects === 1 ? t('1 project') : t('{memory_projects} projects', { memory_projects: summary.memory_projects })} up to date.</p>
               {summary.questions.length === 0 ? <p className="text-muted-foreground">{t('No questions asked yet.')}</p> : [...new Set(summary.questions.map((row) => row.month))].map((month) => (
-                <p key={month}>{new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}: {summary.questions!.filter((row) => row.month === month).map((row) => `${row.n} ${row.kind}`).join(', ')}</p>
+                <p key={month}>{new Date(`${month}-01T12:00:00Z`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}: {summary.questions!.filter((row) => row.month === month).map((row) => `${row.n} ${row.kind}`).join(', ')}</p>
               ))}
             </section>
           ) : null}
           <section className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">{t('Export')}</h2>
-            <Button variant="outline" className="self-start" disabled={exporting || summary?.export_by === 'nobody' || (summary?.export_by === 'owner' && workspace.role !== 'owner')} onClick={() => void exportAll()}>{exporting ? 'Exporting...' : 'Export all data'}</Button>
+            <Button variant="outline" className="self-start" disabled={exporting || summary?.export_by === 'nobody' || (summary?.export_by === 'owner' && workspace.role !== 'owner')} onClick={() => void exportAll()}>{exporting ? t('Exporting...') : t('Export all data')}</Button>
             {exporting ? <p role="status">{t('Building your export.')}</p> : null}
             {error ? <p role="alert" className="text-destructive">{error}</p> : null}
-            {summary?.private_notes ? <p className="text-muted-foreground">{summary.private_notes} private 1:1 {summary.private_notes === 1 ? 'note is' : 'notes are'} not included.</p> : null}
+            {summary?.private_notes ? <p className="text-muted-foreground">{summary.private_notes} private 1:1 {summary.private_notes === 1 ? t('note is') : t('notes are')} not included.</p> : null}
             <p className="text-muted-foreground">{t('The person who runs this server can read its disk and its backups.')}</p>
           </section>
         </>

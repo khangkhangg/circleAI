@@ -25,16 +25,16 @@ function Form({ saved, owner }: { saved: Workspace; owner: boolean }) {
         <span id="delete-after">{t('Delete audio after')}</span>
         <Select items={[7, 30, 90, 0].map((value) => ({ value: String(value), label: value ? `${value} days` : 'Never' }))} value={String(days ?? 0)} onValueChange={(next) => setDays(Number(next) || null)}>
           <SelectTrigger aria-labelledby="delete-after" className="w-full max-w-100"><SelectValue /></SelectTrigger>
-          <SelectContent>{[7, 30, 90, 0].map((value) => <SelectItem key={value} value={String(value)}>{value ? `${value} days` : 'Never'}</SelectItem>)}</SelectContent>
+          <SelectContent>{[7, 30, 90, 0].map((value) => <SelectItem key={value} value={String(value)}>{value ? t('{value} days', { value }) : t('Never')}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       <p className="text-muted-foreground">{t('Transcripts, quotes and the 10-second proof clips are kept.')}</p>
       <label className="flex min-h-control items-center gap-2"><Checkbox checked={clips} onCheckedChange={(next) => setClips(next === true)} />Delete clips too</label>
-      {days && !clips && !saved.ffmpeg ? <p role="status" className="text-warn">ffmpeg is not installed on this server, so proof clips cannot be cut. Audio with proofs is kept.{saved.audio_kept ? ` Recordings past their time and kept: ${saved.audio_kept}.` : ''}</p> : null}
+      {days && !clips && !saved.ffmpeg ? <p role="status" className="text-warn">ffmpeg is not installed on this server, so proof clips cannot be cut. Audio with proofs is kept.{saved.audio_kept ? t(' Recordings past their time and kept: {audio_kept}.', { audio_kept: saved.audio_kept }) : ''}</p> : null}
       <div className="flex flex-col items-start gap-1"><span id="export-by">{t('Who can export all data')}</span>
         <Select items={Object.entries(WHO).map(([value, label]) => ({ value, label }))} disabled={!owner} value={who} onValueChange={(next) => setWho(next as typeof who)}>
           <SelectTrigger aria-labelledby="export-by" className="w-full max-w-100"><SelectValue /></SelectTrigger>
-          <SelectContent>{Object.entries(WHO).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+          <SelectContent>{Object.entries(WHO).map(([value, label]) => <SelectItem key={value} value={value}>{t(label)}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       <Button type="submit" className="self-start" disabled={save.isPending}>{t('Save')}</Button>

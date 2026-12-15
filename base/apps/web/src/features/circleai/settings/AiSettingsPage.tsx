@@ -38,24 +38,24 @@ export function ProviderCard({ part, saved }: { part: 'language' | 'speech'; sav
     save.mutate({ part, provider, base_url: local ? address : '', model, key, embedding })
   }
   return (
-    <SettingsCard title={part === 'speech' ? 'Speech to text' : 'Language model'}>
+    <SettingsCard title={part === 'speech' ? t('Speech to text') : t('Language model')}>
       <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void submit() }}>
         <Field><FieldLabel htmlFor={`${part}-provider`}>{t('Provider')}</FieldLabel>
           <Select items={CHOICES[part].map((value) => ({ value, label: NAMES[value] }))} value={provider} onValueChange={(next) => { setProvider(String(next)); setKey(''); if (next !== saved.provider) { setModel(''); setEmbedding('') } }}>
             <SelectTrigger id={`${part}-provider`}><SelectValue /></SelectTrigger>
-            <SelectContent>{CHOICES[part].map((value) => <SelectItem key={value} value={value}>{NAMES[value]}</SelectItem>)}</SelectContent>
+            <SelectContent>{CHOICES[part].map((value) => <SelectItem key={value} value={value}>{t(NAMES[value])}</SelectItem>)}</SelectContent>
           </Select>
         </Field>
-        {cloud || (local && saved.remote) ? <Banner tone="warning">{cloud ? NAMES[provider] : saved.name} receives the meeting {sent}. It leaves this server.</Banner> : null}
+        {cloud || (local && saved.remote) ? <Banner tone="warning">{cloud ? t(NAMES[provider]) : saved.name} receives the meeting {sent}. It leaves this server.</Banner> : null}
         {local ? <Field><FieldLabel htmlFor={`${part}-address`}>{t('Address')}</FieldLabel><Input id={`${part}-address`} required placeholder={t('http://127.0.0.1:11434/v1')} value={address} onChange={(event) => setAddress(event.target.value)} /></Field> : null}
         {provider !== 'none' ? <>
-          <Field><FieldLabel htmlFor={`${part}-model`}>{t('Model')}</FieldLabel><Input id={`${part}-model`} required={local} placeholder={local ? 'Model name' : 'Leave empty for the usual model'} value={model} onChange={(event) => setModel(event.target.value)} /></Field>
-          {part === 'language' ? <Field><FieldLabel htmlFor="language-embedding">{t('Embedding model')}</FieldLabel><Input id="language-embedding" placeholder={local ? 'For search by meaning, else search uses words' : 'Leave empty for the usual one'} value={embedding} onChange={(event) => setEmbedding(event.target.value)} /></Field> : null}
-          <Field><FieldLabel htmlFor={`${part}-key`}>{t('API key')}</FieldLabel><PasswordInput id={`${part}-key`} autoComplete="new-password" placeholder={saved.has_key && provider === saved.provider ? 'Saved. Leave empty to keep it.' : local ? 'Only if the server needs one' : ''} value={key} onChange={(event) => setKey(event.target.value)} /></Field>
+          <Field><FieldLabel htmlFor={`${part}-model`}>{t('Model')}</FieldLabel><Input id={`${part}-model`} required={local} placeholder={local ? t('Model name') : t('Leave empty for the usual model')} value={model} onChange={(event) => setModel(event.target.value)} /></Field>
+          {part === 'language' ? <Field><FieldLabel htmlFor="language-embedding">{t('Embedding model')}</FieldLabel><Input id="language-embedding" placeholder={local ? t('For search by meaning, else search uses words') : t('Leave empty for the usual one')} value={embedding} onChange={(event) => setEmbedding(event.target.value)} /></Field> : null}
+          <Field><FieldLabel htmlFor={`${part}-key`}>{t('API key')}</FieldLabel><PasswordInput id={`${part}-key`} autoComplete="new-password" placeholder={saved.has_key && provider === saved.provider ? t('Saved. Leave empty to keep it.') : local ? t('Only if the server needs one') : ''} value={key} onChange={(event) => setKey(event.target.value)} /></Field>
         </> : null}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={save.isPending}>{t('Save')}</Button>
-          {saved.provider !== 'none' ? <Button type="button" variant="outline" disabled={changed || test.isPending} onClick={() => test.mutate({ part })}>{test.isPending ? 'Testing...' : 'Test connection'}</Button> : null}
+          {saved.provider !== 'none' ? <Button type="button" variant="outline" disabled={changed || test.isPending} onClick={() => test.mutate({ part })}>{test.isPending ? t('Testing...') : t('Test connection')}</Button> : null}
           {test.isSuccess && !changed ? <span role="status" className="text-sm">{t('Connection works.')}</span> : null}
         </div>
         {save.error || test.error ? <p role="alert" className="text-sm text-destructive">{(save.error ?? test.error)!.message}</p> : null}

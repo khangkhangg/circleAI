@@ -29,8 +29,8 @@ export type SpeakerState =
 export function SpeakerField({ label, at, sample, state, playing, onPlay, onPick, onMe, onOutside, onChange }: { label: string; at?: string; sample?: string; state: SpeakerState; playing?: boolean; onPlay?: () => void; onPick?: (name: string) => void; onMe?: () => void; onOutside?: (name: string) => void; onChange?: () => void }) {
   const [other, setOther] = useState(false)
   return (
-    <div role="group" aria-label={label} className="flex w-full flex-wrap items-center gap-3 border-b border-border px-3 py-2">
-      <span className="w-20 shrink-0 font-medium">{label}</span>
+    <div role="group" aria-label={t(label)} className="flex w-full flex-wrap items-center gap-3 border-b border-border px-3 py-2">
+      <span className="w-20 shrink-0 font-medium">{t(label)}</span>
       {sample ? <span className="min-w-60 flex-1"><span className="text-sm text-muted-foreground tabular-nums">{at}</span> "{sample}"</span> : null}
       <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {state.kind === 'named' ? (
@@ -41,7 +41,7 @@ export function SpeakerField({ label, at, sample, state, playing, onPlay, onPick
         ) : state.kind === 'open' ? (
           <>
             {state.hint ? <span className="text-sm text-muted-foreground">{state.hint}</span> : null}
-            {onPlay ? <Button variant="outline" aria-pressed={playing} onClick={onPlay}>{playing ? null : <PlayIcon />}{playing ? 'Pause' : 'Play sample'}</Button> : null}
+            {onPlay ? <Button variant="outline" aria-pressed={playing} onClick={onPlay}>{playing ? null : <PlayIcon />}{playing ? t('Pause') : t('Play sample')}</Button> : null}
             {state.me ? <Button variant="outline" onClick={onMe}>{t('This is me')}</Button> : null}
             {state.people.map((name) => <Button key={name} variant="outline" aria-pressed={name === state.suggested} onClick={() => onPick?.(name)} className={name === state.suggested ? 'border-foreground' : 'text-muted-foreground'}>{name === state.suggested ? <CheckIcon /> : null}{name.split(' ')[0]}</Button>)}
             <Button variant="outline" className="text-muted-foreground" onClick={() => setOther(true)}>{t('Someone else')}</Button>
@@ -81,7 +81,7 @@ export function UploadArea({ onFile, over, className, file, percent, error, onCa
 export function CopyBlock({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex w-full max-w-2xl flex-col gap-1">
-      <div className="flex items-center justify-between"><span className="font-medium">{label}</span><Button variant="outline" onClick={() => void navigator.clipboard?.writeText(value)}>{t('Copy')}</Button></div>
+      <div className="flex items-center justify-between"><span className="font-medium">{t(label)}</span><Button variant="outline" onClick={() => void navigator.clipboard?.writeText(value)}>{t('Copy')}</Button></div>
       <code className="rounded-md border border-border bg-sunken p-3 font-mono text-xs">{value}</code>
     </div>
   )
@@ -108,7 +108,7 @@ export interface Sentence { text: string; sources?: number[] }
 export function Answer({ badge = 'Answer by AI', line, sentences, action, note }: { badge?: string; line: string; sentences: Sentence[]; action?: { label: string; onClick?: () => void }; note?: string }) {
   return (
     <div className="flex w-full max-w-2xl flex-col items-start gap-2">
-      <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span className="rounded-md border border-control-edge px-1.5 text-2xs font-medium">{badge}</span>{line}{action ? <Button variant="outline" onClick={action.onClick}>{action.label}</Button> : null}</p>
+      <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span className="rounded-md border border-control-edge px-1.5 text-2xs font-medium">{badge}</span>{line}{action ? <Button variant="outline" onClick={action.onClick}>{t(action.label)}</Button> : null}</p>
       {sentences.map((sentence) => <p key={sentence.text} className="text-lg">{sentence.text}{sentence.sources?.map((n) => <SourceChip key={n} n={n} />)}</p>)}
       {note ? <p className="text-muted-foreground">{note}</p> : null}
     </div>

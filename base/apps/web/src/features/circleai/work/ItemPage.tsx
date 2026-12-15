@@ -35,7 +35,7 @@ import { useWidthBelow } from '../shell/ShellFrame'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, reason, shortDate, statusOf } from './work'
-import { t } from '@/features/circleai/i18n'
+import { locale, t } from '@/features/circleai/i18n'
 
 const sentenceCase = (name: string) => name.charAt(0) + name.slice(1).toLowerCase()
 
@@ -43,10 +43,10 @@ function Field({ label, value, options, onPick, disabled, bare, inline }: { labe
   const items = options.map(([id, name]) => ({ value: id, label: name }))
   return (
     <div className={cn('flex min-w-0 gap-1', inline ? 'items-center gap-2' : 'flex-col')}>
-      <span className={cn(inline ? 'text-muted-foreground' : 'font-medium', bare && 'sr-only')}>{label}</span>
+      <span className={cn(inline ? 'text-muted-foreground' : 'font-medium', bare && 'sr-only')}>{t(label)}</span>
       <Select items={items} value={value} disabled={disabled} onValueChange={(next) => onPick(String(next ?? ''))}>
-        <SelectTrigger aria-label={label} className={cn('w-full', bare && 'border-transparent bg-sunken text-base')}><SelectValue /></SelectTrigger>
-        <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+        <SelectTrigger aria-label={t(label)} className={cn('w-full', bare && 'border-transparent bg-sunken text-base')}><SelectValue /></SelectTrigger>
+        <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{t(item.label)}</SelectItem>)}</SelectContent>
       </Select>
     </div>
   )
@@ -59,9 +59,9 @@ export function DateField({ label, value, onPick, disabled, bare }: { label: str
   const pick = (day: string) => { setOpen(false); onPick(day) }
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className={cn('font-medium', bare && 'sr-only')}>{label}</span>
+      <span className={cn('font-medium', bare && 'sr-only')}>{t(label)}</span>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger render={<Button variant="outline" aria-label={label} disabled={disabled} className={cn('w-full justify-start font-normal', bare && 'border-transparent bg-sunken text-base')}>{bare ? <CalendarIcon /> : null}{shortDate(value) || 'No date'}</Button>} />
+        <PopoverTrigger render={<Button variant="outline" aria-label={t(label)} disabled={disabled} className={cn('w-full justify-start font-normal', bare && 'border-transparent bg-sunken text-base')}>{bare ? <CalendarIcon /> : null}{shortDate(value) || t('No date')}</Button>} />
         <PopoverContent align="start" className="w-auto p-0">
           <Calendar mode="single" selected={picked} defaultMonth={picked} onSelect={(day) => day && pick(day.toLocaleDateString('en-CA'))} />
           {value ? <Button variant="ghost" className="m-2" onClick={() => pick('')}>{t('Clear date')}</Button> : null}
@@ -85,14 +85,14 @@ export function Comments({ task, workspaceId, nameOf, events, attach }: { task: 
   const guests = useTaskProof(workspaceId, task.id).data?.guest ?? []
   const send = useCreateTaskComment(workspaceId, task.id, false)
   const [draft, setDraft] = useState('')
-  const when = (at: string) => new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  const when = (at: string) => new Date(at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' })
   const lines = [
     ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <CommentLine key={comment.id} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)} onReply={() => reply(comment.author_service_account_name ?? nameOf(comment.author_id))}>{comment.body}</CommentLine> })),
     ...guests.map((comment, at) => ({ at: comment.at, line: <CommentLine key={`guest-${at}`} author={comment.author} at={when(comment.at)}>{comment.body}</CommentLine> })),
     ...(events ?? []).map((event) => ({ at: event.at, line: <p key={event.id} className="text-sm text-muted-foreground">{event.text} · {when(event.at)}</p> })),
   ].sort((a, b) => a.at.localeCompare(b.at))
   return (
-    <Section title={events ? 'Comments and activity' : 'Comments'}>
+    <Section title={events ? t('Comments and activity') : t('Comments')}>
       {lines.map((entry) => entry.line)}
       <form className="flex flex-col items-start gap-2" onSubmit={(event) => {
         event.preventDefault()
@@ -100,7 +100,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach }: { task: 
         const text = String(new FormData(form).get('comment') ?? '').trim()
         if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
-        <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label><div className="flex items-start gap-2"><Textarea ref={input} rows={1} id="comment-box" className="min-h-control min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} />{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant="outline" disabled={send.isPending || !draft.trim()}>{send.isPending ? 'Sending...' : 'Comment'}</Button>)}</div></div>
+        <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label><div className="flex items-start gap-2"><Textarea ref={input} rows={1} id="comment-box" className="min-h-control min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} />{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant="outline" disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>)}</div></div>
         {send.error !== null ? <p role="alert" className="text-sm text-destructive">Not saved. {reason(send.error)}</p> : null}
       </form>
     </Section>
@@ -176,7 +176,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const changes = { users: work.members, statuses: work.statuses, labels: [] } as unknown as Parameters<typeof activityChangeText>[1]
   const events = taskFromRecord(task, work.project, [], [], activity ?? [], projects, new Map([...work.all.map((row) => [row.id, row.number] as const), ...(relations ?? []).map((row) => [row.task.id, row.task.number] as const)])).activity.map((entry) => ({ id: entry.id, at: entry.createdAt, text: `${entry.actorName ?? person(entry.actorId)} ${entry.change ? activityChangeText(entry.change, changes, { milestones: work.milestones, cycles: [] }) : entry.text}` }))
   const lastDue = feature?.children.flatMap((item) => (item.due_at && statusOf(item, work.statuses) !== 'done' ? [item.due_at] : [])).sort().at(-1)
-  const fact = (label: string, value: string) => <div className="flex flex-col gap-1"><span className="font-medium">{label}</span><span>{value}</span></div>
+  const fact = (label: string, value: string) => <div className="flex flex-col gap-1"><span className="font-medium">{t(label)}</span><span>{value}</span></div>
   const column = 'work-list flex min-w-0 max-w-3xl flex-col gap-6'
   const icon = (name: string, mark: ReactNode) => <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className="flex">{mark}</span><span className="truncate">{name}</span></span>
   const owned: [string, ReactNode][] = [['', 'No owner'], ...work.members.map((member): [string, ReactNode] => [member.id, icon(member.name, <Avatar name={member.name} />)])]
@@ -201,9 +201,9 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => navigate(`/tasks/${task.id}?all=1`)}>{t('All fields and attachments')}</DropdownMenuItem>
           {guest || !ownFeature ? null : requirementLines(ownFeature.description).map((line) => <DropdownMenuItem key={line.at} onClick={() => void facts.link(task.id, line.text).catch(() => {})}>{t('Link to requirement: {text}', { text: line.text })}</DropdownMenuItem>)}
-        {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(error.message) })}>{isFeature ? 'Make it a task' : 'Make it a feature'}</DropdownMenuItem>}
+        {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(error.message) })}>{isFeature ? t('Make it a task') : t('Make it a feature')}</DropdownMenuItem>}
           {guest ? null : <DropdownMenuItem onClick={() => setTemplate(draftFromTask(task, isFeature, children))}>{t('Save as template')}</DropdownMenuItem>}
-          {guest ? null : <DropdownMenuItem onClick={() => void deleteIt().catch((error: Error) => toast.error(error.message))}>{isFeature ? 'Delete feature, keep its tasks' : 'Delete task'}</DropdownMenuItem>}
+          {guest ? null : <DropdownMenuItem onClick={() => void deleteIt().catch((error: Error) => toast.error(error.message))}>{isFeature ? t('Delete feature, keep its tasks') : t('Delete task')}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>{template ? <TemplateForm draft={template} onClose={() => setTemplate(undefined)} /> : null}
     </>
@@ -225,7 +225,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2 pl-2">
           <button type="button" className={cn('rounded-sm py-1 text-left focus-visible:shadow-focus', statusOf(item, work.statuses) === 'done' && 'text-muted-foreground')}>{item.title}</button>
           <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
-            {late ? <StatusBadge kind="overdue">Overdue {late} {late === 1 ? 'day' : 'days'}</StatusBadge> : null}
+            {late ? <StatusBadge kind="overdue">Overdue {late} {late === 1 ? t('day') : t('days')}</StatusBadge> : null}
             {work.aiIds.has(item.id) ? <AiBadge /> : null}
             {item.sub_issue_count ? <span className="text-sm text-muted-foreground">{t('{sub_issue_closed_count} of {sub_issue_count}', { sub_issue_closed_count: item.sub_issue_closed_count, sub_issue_count: item.sub_issue_count })}</span> : null}
             {who ? <span className="inline-flex items-center gap-2"><Avatar name={who} />{who}</span> : null}
@@ -251,7 +251,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           <div className="w-64"><Field inline label={t('Owner')} disabled={guest} value={task.assignee_ids[0] ?? ''} options={owned} onPick={(id) => set({ assignee_ids: id ? [id] : [] })} /></div>
           <div className="w-72"><Field inline label={t('Milestone')} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} /></div>
           {milestone?.target_at ? <span className="text-muted-foreground">due {shortDate(milestone.target_at)}</span> : null}
-          <span className="text-muted-foreground">Last open task due <span className="text-foreground">{shortDate(lastDue) || 'No date'}</span></span>
+          <span className="text-muted-foreground">Last open task due <span className="text-foreground">{shortDate(lastDue) || t('No date')}</span></span>
         </div>
       </div>
       <div className={cn('grid grid-cols-1 items-start gap-6', !panel && 'xl:grid-cols-2')}>
@@ -265,7 +265,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           {comments}
         </div>
         <div className={cn('min-w-0', !panel && 'max-xl:row-start-1 xl:border-l xl:border-border xl:pl-6')}>
-          <Section title={t('Product requirements (PRD)')} meta={prd.note}>{description && !editing ? <Requirements proposing={proposing} onEdit={guest ? undefined : () => setEditing(true)} feature={{ ...task, description }} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : guest ? <p className="text-lg">{t('No PRD yet.')}</p> : <Textarea key={task.id} aria-label={t('Product requirements')} defaultValue={description} autoFocus={editing} placeholder={'No PRD yet. To propose tasks from it, list them under a "## Requirements" heading.'} onBlur={(event) => { const text = event.target.value.trim(); setEditing(false); if (text !== description || text !== task.description.trim()) savePrd(text) }} />}</Section>
+          <Section title={t('Product requirements (PRD)')} meta={prd.note}>{description && !editing ? <Requirements proposing={proposing} onEdit={guest ? undefined : () => setEditing(true)} feature={{ ...task, description }} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : guest ? <p className="text-lg">{t('No PRD yet.')}</p> : <Textarea key={task.id} aria-label={t('Product requirements')} defaultValue={description} autoFocus={editing} placeholder={t('No PRD yet. To propose tasks from it, list them under a "## Requirements" heading.')} onBlur={(event) => { const text = event.target.value.trim(); setEditing(false); if (text !== description || text !== task.description.trim()) savePrd(text) }} />}</Section>
         </div>
       </div>
     </div>
@@ -278,7 +278,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       {proof ? (
         <section aria-label={t('Why this task exists')} className="flex flex-col gap-2">
           <p className="flex flex-wrap items-center gap-2">
-            {proof.decided_by ? <StatusBadge kind="accepted">Accepted by {work.members.find((member) => member.id === proof.decided_by)?.name ?? 'someone'}</StatusBadge> : <AiBadge>{t('Applied by AI')}</AiBadge>}
+            {proof.decided_by ? <StatusBadge kind="accepted">Accepted by {work.members.find((member) => member.id === proof.decided_by)?.name ?? t('someone')}</StatusBadge> : <AiBadge>{t('Applied by AI')}</AiBadge>}
             {saidAbout(proof, me)}
           </p>
           <Proof item={proof} note={undoable ? (proof.kind === 'task' ? 'Undo removes this task.' : 'Undo puts the old date back.') : proof.undo_ended ?? undefined}
@@ -295,7 +295,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       </Section>
       {facts.data?.links.filter((link) => link.task_id === task.id).map((link) => <p key={link.line} className="text-sm">{t('In the {title} PRD: {line}', { title: ownFeature?.title, line: link.line })}</p>)}
       <LinkedSection task={task} work={work} readOnly={guest} />
-      <Section title={t('Description')}><p className="whitespace-pre-wrap text-lg">{description || 'No description.'}</p></Section>
+      <Section title={t('Description')}><p className="whitespace-pre-wrap text-lg">{description || t('No description.')}</p></Section>
       {inStrip ? <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">{startField}{featureField}{milestoneField}{addedFact}</div> : null}
       {comments}
     </div>
@@ -309,7 +309,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={panel.onClose}><CloseIcon /></Button>
       </>
     )
-    return <SidePanel label={isFeature ? 'Feature' : 'Task'} className="w-full min-w-0 flex-1" actions={actions}>{main}{feature ? null : properties}</SidePanel>
+    return <SidePanel label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={actions}>{main}{feature ? null : properties}</SidePanel>
   }
 
   return (

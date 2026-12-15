@@ -49,7 +49,7 @@ function Waiting({ item, by, send }: { item: NonNullable<Shared['waiting']>[numb
       <p className="font-medium">{item.title}</p>
       {item.due ? <p className="text-sm text-muted-foreground">Due {shortDate(item.due)}</p> : null}
       <Said quote={item.quote} />
-      {item.answer ? <p role="status" className="text-sm">{item.answer === 'accept' ? `You accepted. ${by} adds it to the plan.` : 'You declined.'}</p> : (
+      {item.answer ? <p role="status" className="text-sm">{item.answer === 'accept' ? t('You accepted. {by} adds it to the plan.', { by }) : t('You declined.')}</p> : (
         <div className="flex gap-2">
           <Button disabled={answer.isPending} onClick={() => answer.mutate('accept')}>{t('Accept task')}</Button>
           <Button variant="ghost" disabled={answer.isPending} onClick={() => answer.mutate('decline')}>{t('Decline')}</Button>
@@ -81,7 +81,7 @@ export function GuestPage() {
     queryFn: async () => {
       const response = await fetch(`/ai/guest/${token}`)
       const body = (await response.json().catch(() => null)) as (Shared & { error?: string }) | null
-      if (!response.ok || !body) throw new Error(body?.error ?? 'This page could not load.')
+      if (!response.ok || !body) throw new Error(body?.error ?? t('This page could not load.'))
       return body
     },
   })
@@ -89,7 +89,7 @@ export function GuestPage() {
   const send: Send = async (reply) => {
     const response = await fetch(`/ai/guest/${token}/replies`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reply) })
     const body = (await response.json().catch(() => null)) as { error?: string } | null
-    if (!response.ok) throw new Error(body?.error ?? 'Not sent. Try again.')
+    if (!response.ok) throw new Error(body?.error ?? t('Not sent. Try again.'))
     await found.refetch()
   }
   if (found.isError) return <EmptyState title={t('Cannot open this page')} sentence={found.error.message} locked />
@@ -158,7 +158,7 @@ export function GuestPage() {
           <h2 className="text-lg font-semibold">{t('Scope')}</h2>
           {scope.map(([label, inside]) => (
             <div key={label}>
-              <h3 className="text-sm font-medium text-muted-foreground">{label}</h3>
+              <h3 className="text-sm font-medium text-muted-foreground">{t(label)}</h3>
               {page.scope.filter((line) => line.in_scope === inside).map((line) => (
                 <p key={line.title} className="border-b border-border py-2">{line.title}{line.moved_to ? <span className="text-sm text-muted-foreground"> {t('· Moved to {moved_to}', { moved_to: line.moved_to })}</span> : null}</p>
               ))}

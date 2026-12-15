@@ -42,7 +42,7 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="flex items-center gap-3 text-xl font-semibold">{open ? 'Who spoke?' : 'Who spoke'}{note.can_name && !open ? <Button variant="ghost" onClick={() => setChanging(true)}>{t('Change names')}</Button> : null}</h2>
+      <h2 className="flex items-center gap-3 text-xl font-semibold">{open ? t('Who spoke?') : t('Who spoke')}{note.can_name && !open ? <Button variant="ghost" onClick={() => setChanging(true)}>{t('Change names')}</Button> : null}</h2>
       {open && note.can_name ? <p className="text-sm text-muted-foreground">{t('Tasks are given to the person who spoke.')}</p> : null}
       <div>
         {labels.map((label) => {
@@ -50,7 +50,7 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
           const known = note.voices[label]
           const choice = picked[label]?.name
           return (
-            <SpeakerField key={label} label={label} at={clock(sample.start)} sample={sample.text}
+            <SpeakerField key={label} label={t(label)} at={clock(sample.start)} sample={sample.text}
               state={known && (!open || !note.can_name) ? { kind: 'named', name: known.name }
                 : { kind: 'open', people: note.can_name ? people : [], suggested: choice ?? known?.name, me: note.can_name && !spoke && !note.names_confirmed }}
               onPick={(name) => choose(label, name)} onOutside={(name) => choose(label, name)}
@@ -58,7 +58,7 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
           )
         })}
       </div>
-      {note.can_name && open ? <Button className="self-start" disabled={!Object.keys(names).length || run.isPending} onClick={() => { setChanging(false); run.mutate({ path: 'names', body: { names } }) }}>{run.isPending ? 'Confirming...' : 'Confirm names'}</Button> : null}
+      {note.can_name && open ? <Button className="self-start" disabled={!Object.keys(names).length || run.isPending} onClick={() => { setChanging(false); run.mutate({ path: 'names', body: { names } }) }}>{run.isPending ? t('Confirming...') : t('Confirm names')}</Button> : null}
       {changing ? <Button variant="ghost" className="self-start" onClick={() => { setChanging(false); setPicked({}) }}>{t('Cancel')}</Button> : null}
     </section>
   )
@@ -84,7 +84,7 @@ function Items({ title, items, noteId, clip }: { title: string; items: Item[]; n
               {item.quote ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} playing={clip.second(noteId, item.quote.at) !== undefined} onClick={() => clip.toggle(noteId, item.quote!.at, 10)} /> : null}
               {item.words && item.due ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}
             </span>
-            <span className="flex items-center gap-2">{item.owner.name ? <Avatar name={item.owner.name} /> : null}{item.owner.name ?? 'No owner'}</span>
+            <span className="flex items-center gap-2">{item.owner.name ? <Avatar name={item.owner.name} /> : null}{item.owner.name ?? t('No owner')}</span>
             <DueCell item={item} />
           </div>
         )
@@ -115,7 +115,7 @@ export function NotePage() {
   if (query.isError && !query.data && (query.error as Error & { status?: number }).status !== 404) {
     return <Banner tone="error" action={<Button variant="outline" onClick={() => void query.refetch()}>{t('Try again')}</Button>}>{t('The note could not load. Your changes are safe.')}</Banner>
   }
-  if (query.isError) return <EmptyState locked title={workspace.role === 'guest' ? `This meeting is internal to ${workspace.name}.` : 'You cannot see this note.'} />
+  if (query.isError) return <EmptyState locked title={workspace.role === 'guest' ? t('This meeting is internal to {name}.', { name: workspace.name }) : t('You cannot see this note.')} />
   const note = query.data
   if (!note) return <Skeleton />
   const labels = [...new Set(note.lines.map((line) => line.speaker))].sort()
@@ -134,10 +134,10 @@ export function NotePage() {
       <div className="flex flex-col gap-6 p-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{note.title}</h1>
-        <p>{shortDay(note.created_at)}, {dayTime(note.created_at)}{note.seconds ? ` to ${dayTime(new Date(Date.parse(note.created_at) + note.seconds * 1000).toISOString())}` : ''}{labels.length ? ` · ${labels.length} speakers` : ''}</p>
-        {note.type === 'meeting' ? null : <p className="flex items-center gap-2"><StatusBadge kind="private" />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : 'Private to you'}</p>}
+        <p>{shortDay(note.created_at)}, {dayTime(note.created_at)}{note.seconds ? ` to ${dayTime(new Date(Date.parse(note.created_at) + note.seconds * 1000).toISOString())}` : ''}{labels.length ? t(' · {length} speakers', { length: labels.length }) : ''}</p>
+        {note.type === 'meeting' ? null : <p className="flex items-center gap-2"><StatusBadge kind="private" />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : t('Private to you')}</p>}
         <PrivacyLine className="px-0" {...privacy} />
-          {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}, {labels.filter((label) => !note.voices[label]).length} voices to name</p> : null}
+          {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? t('draft') : t('drafts')}, {labels.filter((label) => !note.voices[label]).length} voices to name</p> : null}
       </header>
       {note.state === 'queued' || note.state === 'running' || note.state === 'uploading' ? <ProcessingSteps states={[note.state === 'running' ? 'running' : 'waiting', 'waiting', 'waiting']} /> : null}
       {note.state === 'done' && !note.heard_by ? <Banner tone="warning">{t('Sample transcript. No speech model is set, so this is not what your recording says.')}</Banner> : null}
@@ -157,14 +157,14 @@ export function NotePage() {
       ) : null}
       {note.lines.length && !note.held ? <Speakers note={note} run={run} /> : null}
         {drafts.length ? <Items title={`Tasks and changes, ${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`} items={drafts} noteId={note.id} clip={clip} /> : null}
-        {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? 'task or change' : 'tasks and changes'}: {applied.length} applied, {waiting.length} {waiting.length === 1 ? 'waits' : 'wait'} for a decision</p> : null}
+        {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? t('task or change') : t('tasks and changes')}: {applied.length} applied, {waiting.length} {waiting.length === 1 ? t('waits') : t('wait')} for a decision</p> : null}
         {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} /> : null}
         {applied.length ? <details className="max-w-3xl"><summary className="min-h-row cursor-pointer py-2">{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} /></details> : null}
         {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">{t('Summary')}</h2><p>{note.summary}</p></section> : null}
       {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">Transcript <span className="text-sm font-normal text-muted-foreground">{last ? `${clock(last.end)} long` : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? 'Close transcript' : 'Open transcript'}</Button></div>
+          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">Transcript <span className="text-sm font-normal text-muted-foreground">{last ? `${clock(last.end)} long` : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button></div>
           <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
           {(open ? note.lines : []).map((line, index) => (
             <TranscriptLine key={line.seq} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : nameOf(line.speaker)}>

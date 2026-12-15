@@ -34,7 +34,7 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
   const revoke = useMutation({ mutationFn: (id: string) => ai(`${workspace.id}/shares/${id}`, 'DELETE'), onSuccess: (_, id) => { setLink((old) => (old?.id === id ? undefined : old)); void refresh() }, onError: (error) => toast.error(error.message) })
   const pick = (label: string, items: Item[]) => (items.length ? (
     <fieldset className="flex max-h-40 flex-col overflow-y-auto">
-      <legend className="text-sm font-medium">{label}</legend>
+      <legend className="text-sm font-medium">{t(label)}</legend>
       {items.map((item) => (
         <label key={item.id} className="flex min-h-control shrink-0 items-center gap-2 text-sm">
           <Checkbox checked={picked.has(item.id)} onCheckedChange={(on) => setPicked((old) => { const next = new Set(old); if (on) next.add(item.id); else next.delete(item.id); return next })} />
@@ -49,7 +49,7 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
         <DialogHeader><DialogTitle>{t('Share with a guest')}</DialogTitle></DialogHeader>
         {link ? (
           <div className="flex flex-col gap-2">
-            <p className="text-sm">{link.emailed ? 'The link was emailed. You can also copy it.' : 'Copy the link and send it to your guest. It is shown only now.'}</p>
+            <p className="text-sm">{link.emailed ? t('The link was emailed. You can also copy it.') : t('Copy the link and send it to your guest. It is shown only now.')}</p>
             <Input aria-label={t('Guest link')} readOnly value={link.url} onFocus={(event) => event.target.select()} />
             <Button onClick={() => void navigator.clipboard.writeText(link.url).then(() => toast(t('Link copied')), () => toast.error(t('Could not copy. Select the link and copy it.')))}>{t('Copy link')}</Button>
           </div>
@@ -76,7 +76,7 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
         {shares.data?.shares.map((share) => (
           <div key={share.id} className="flex items-center gap-2 border-b border-border text-sm">
             <span className="min-w-0 flex-1 truncate">{share.guest_name}, until {shortDay(share.expires_at)}</span>
-            <Button variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(share.id)}>{revoke.isPending && revoke.variables === share.id ? 'Turning off...' : 'Turn off link'}</Button>
+            <Button variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(share.id)}>{revoke.isPending && revoke.variables === share.id ? t('Turning off...') : t('Turn off link')}</Button>
           </div>
         ))}
         {revoke.isSuccess ? <p role="status" className="text-sm">{t('The link is off.')}</p> : null}

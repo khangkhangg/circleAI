@@ -22,12 +22,12 @@ import { fitZoom, periodStart, type Zoom } from './timeline'
 import { ViewSwitch } from '../components/labels'
 import { amount, count, currentPeriod, day, periodName, periods } from './words'
 import { byObjective, projectLine, sortProjects, type SortKey } from './rows'
-import { t } from '@/features/circleai/i18n'
+import { locale, t } from '@/features/circleai/i18n'
 
 const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
 const HIDE = 'circleai.hide-amounts'
 // the year shows only when it is not this year, as on Portfolio-default-1440
-const due = (value: string) => new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: new Date(value).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
+const due = (value: string) => new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: new Date(value).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
 const LAYOUT = 'circleai.portfolio-layout'
 
 /** Portfolio-default-1440: every project in 1 row, in rank order. */
@@ -76,7 +76,7 @@ export function ProjectsPage() {
         badge: BADGE[row.state], due: row.due ? due(row.due) : 'No due date', lead: row.lead?.name ?? '',
         value: money ? (row.value === null ? 'Not set' : amount(row.value, 'money')) : '', roi: money && row.roi !== null ? `${row.roi}%` : '', reason: row.reason ?? undefined }} />
   )
-  const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{label}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
+  const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{t(label)}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
@@ -109,7 +109,7 @@ export function ProjectsPage() {
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
               <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                {header('rank', 'Rank', 'w-8')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : 'Serves'}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
+                {header('rank', 'Rank', 'w-8')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
                 {money && !selected ? <><span className="w-20 text-right @max-5xl:hidden">{t('Value')}</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
               </div>
               {grouped ? (
@@ -131,7 +131,7 @@ export function ProjectsPage() {
           )}
           {data.sum && layout !== 'timeline' ? (
             <div className="flex flex-wrap items-center gap-4 py-2 text-sm">
-              {hidden ? null : <span>{count(data.sum.projects, 'project')} with value and cost: value {amount(data.sum.value, 'money')}, cost {amount(data.sum.cost, 'money')}{data.sum.roi === null ? '' : `, expected ROI ${data.sum.roi}%`}.</span>}
+              {hidden ? null : <span>{count(data.sum.projects, 'project')} with value and cost: value {amount(data.sum.value, 'money')}, cost {amount(data.sum.cost, 'money')}{data.sum.roi === null ? '' : t(', expected ROI {roi}%', { roi: data.sum.roi })}.</span>}
               <label className="ml-auto flex min-h-control items-center gap-2"><Switch checked={hidden} onCheckedChange={(on) => { setHidden(on); localStorage.setItem(HIDE, on ? '1' : '0') }} />Hide amounts</label>
               <span className="text-muted-foreground">{t('Expected ROI is value minus cost, over cost. Both numbers were typed, so this is a plan.')}</span>
             </div>
@@ -147,16 +147,16 @@ export function ProjectsPage() {
   )
 }
 
-const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{label}</span><span className="min-w-0 flex-1">{children}</span></div>
+const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{t(label)}</span><span className="min-w-0 flex-1">{children}</span></div>
 
 export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { row: ProjectFacts; data: Portfolio; period: string; hidden: boolean; admin: boolean; onClose: () => void }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
   const typed = (key: 'why' | 'value' | 'cost', label: string) => (
-    <Row label={label}>
-      {row.can_value ? <Input aria-label={label} defaultValue={row[key] ?? ''} maxLength={key === 'why' ? 120 : undefined} inputMode={key === 'why' ? 'text' : 'decimal'}
+    <Row label={t(label)}>
+      {row.can_value ? <Input aria-label={t(label)} defaultValue={row[key] ?? ''} maxLength={key === 'why' ? 120 : undefined} inputMode={key === 'why' ? 'text' : 'decimal'}
         onBlur={(event) => { if (event.target.value !== String(row[key] ?? '')) save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { [key]: event.target.value } }) }} />
-        : key === 'why' ? row.why : row[key] === null ? 'Not set' : amount(row[key], 'money')}
+        : key === 'why' ? row.why : row[key] === null ? t('Not set') : amount(row[key], 'money')}
     </Row>
   )
   return (
@@ -176,8 +176,8 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
       {data.objectives.length ? null : <p className="text-sm text-muted-foreground">No objectives for {periodName(period)}</p>}
       {row.feeds.length ? <Row label="Feeds">{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</Row> : null}
       <Row label="Rank">{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</Row>
-      <Row label="Lead">{admin ? <Choose label={t('Lead')} value={row.lead?.id ?? ''} onChange={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })} options={[['', 'No lead'], ...data.members.map((member): [string, string] => [member.id, member.name ?? ''])]} /> : row.lead?.name ?? 'No lead'}</Row>
-      <Row label="Dates">{row.due ? `Due ${day(row.due, true)}` : 'No due date'}</Row>
+      <Row label="Lead">{admin ? <Choose label={t('Lead')} value={row.lead?.id ?? ''} onChange={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })} options={[['', 'No lead'], ...data.members.map((member): [string, string] => [member.id, member.name ?? ''])]} /> : row.lead?.name ?? t('No lead')}</Row>
+      <Row label="Dates">{row.due ? `Due ${day(row.due, true)}` : t('No due date')}</Row>
       {typed('why', 'Why it matters')}
       {row.money && !hidden ? (
         <>
@@ -187,7 +187,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
           {row.typed_by && row.typed_at ? <p className="text-sm text-muted-foreground">Value minus cost, over cost. Typed by {row.typed_by} on {day(row.typed_at)}.</p> : null}
         </>
       ) : null}
-      {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : 'No date'}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}</Row>)}
+      {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}</Row>)}
       <Comments key={row.id} kind="project" id={row.id} />
     </SidePanel>
   )

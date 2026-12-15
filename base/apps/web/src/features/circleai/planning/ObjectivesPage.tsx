@@ -40,7 +40,7 @@ function More({ name, items }: { name: string; items: [string, () => void][] }) 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('More for {name}', { name })} />}><MoreIcon /></DropdownMenuTrigger>
-      <DropdownMenuContent>{items.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}</DropdownMenuContent>
+      <DropdownMenuContent>{items.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{t(label)}</DropdownMenuItem>)}</DropdownMenuContent>
     </DropdownMenu>
   )
 }
@@ -86,7 +86,7 @@ export function ObjectivesPage() {
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PageHeader page="objectives" insights={insights?.problems.length} action={data.can_edit
-          ? data.ended ? <Button onClick={() => setClosing(true)}>Close {period.includes('-Q') ? 'quarter' : 'year'}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />New objective</Button>
+          ? data.ended ? <Button onClick={() => setClosing(true)}>Close {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />New objective</Button>
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
           <section aria-label={t('Where the period stands')}>
@@ -128,7 +128,7 @@ export function ObjectivesPage() {
                     icon={<TargetIcon />}
                     meta={<span className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted-foreground">
                       {item.visible === 'admins' ? <StatusBadge kind="private">{t('Owners and admins')}</StatusBadge> : null}
-                      <span>{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : 'No key results yet'}</span>
+                      <span>{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : t('No key results yet')}</span>
                       <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
                     </span>} /></div>
                   <Avatar name={item.owner.name ?? 'Former member'} />
@@ -161,7 +161,7 @@ export function ObjectivesPage() {
                   ))}
                   {!item.key_results.length && data.can_edit ? (
                     <div className="flex flex-wrap gap-2 border-b border-border py-2 pl-6">
-                      {PRESETS.map(([id, label]) => <Button key={id} variant="outline" disabled={save.isPending} onClick={() => save.mutate({ path: `objectives/${item.id}/preset`, body: { preset: id } })}>{label}</Button>)}
+                      {PRESETS.map(([id, label]) => <Button key={id} variant="outline" disabled={save.isPending} onClick={() => save.mutate({ path: `objectives/${item.id}/preset`, body: { preset: id } })}>{t(label)}</Button>)}
                     </div>
                   ) : null}
                 </section>
@@ -194,7 +194,7 @@ export function ObjectivesPage() {
             const values = Object.fromEntries(new FormData(event.currentTarget))
             save.mutate({ path: `periods/${period}/close`, body: { values } }, { onSuccess: () => setClosing(false) })
           }}>
-            <p className="text-sm text-muted-foreground">Each key result ends as Achieved when it is at or past its target, and as Missed when it is not. Check the final values first. You can reopen the {period.includes('-Q') ? 'quarter' : 'year'} for 14 days.</p>
+            <p className="text-sm text-muted-foreground">Each key result ends as Achieved when it is at or past its target, and as Missed when it is not. Check the final values first. You can reopen the {period.includes('-Q') ? t('quarter') : t('year')} for 14 days.</p>
             <div>{results.map((result) => <CloseRow key={result.id} result={result} />)}</div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setClosing(false)}>{t('Cancel')}</Button>
@@ -218,12 +218,12 @@ function CloseRow({ result }: { result: KeyResult }) {
       {/* only a typed value can be changed: a counted one comes from its source */}
       {result.how === 'typed' ? <><Input name={result.id} aria-label={result.name} value={value} onChange={(event) => setValue(event.target.value)} inputMode="decimal" className="w-24" /><span className="w-24 text-muted-foreground">{target}</span></>
         : <span className="w-52 text-muted-foreground">{`${result.actual === null ? 'No value' : amount(result.actual, result.unit)} ${target}`}</span>}
-      <span className="w-20 text-muted-foreground">{reached ? 'Achieved' : 'Missed'}</span>
+      <span className="w-20 text-muted-foreground">{reached ? t('Achieved') : t('Missed')}</span>
     </div>
   )
 }
 
-const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{label}</span><span className="min-w-0 flex-1">{children}</span></div>
+const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{t(label)}</span><span className="min-w-0 flex-1">{children}</span></div>
 
 function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string) => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
@@ -273,7 +273,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
       ) : (
         <div>
           <Row label="Start">{amount(result.start, result.unit)}</Row>
-          <Row label="Target">{result.target === null ? 'Not set' : amount(result.target, result.unit)}</Row>
+          <Row label="Target">{result.target === null ? t('Not set') : amount(result.target, result.unit)}</Row>
           <Row label="How it is set">{HOWS.find(([id]) => id === result.how)![1]}</Row>
           <Row label="Owner">{result.owner.name}</Row>
         </div>

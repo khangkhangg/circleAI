@@ -39,7 +39,7 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
         try {
           done.push({ email, link: (await one(email, 'manual')).url ?? undefined })
         } catch (error) {
-          done.push({ email, error: (error as Error).message || 'Not invited' })
+          done.push({ email, error: (error as Error).message || t('Not invited') })
         }
       }
     }
@@ -55,7 +55,7 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
           <div className="flex max-h-96 flex-col gap-3 overflow-y-auto">
             {results.map((result) => (
               <div key={result.email} className="flex flex-col gap-1 text-sm">
-                <span>{result.email}: {result.error ?? (result.link ? 'Not emailed. Copy this link and send it.' : 'Emailed')}</span>
+                <span>{result.email}: {result.error ?? (result.link ? t('Not emailed. Copy this link and send it.') : t('Emailed'))}</span>
                 {result.link ? <Input aria-label={t('Invite link for {email}', { email: result.email })} readOnly value={result.link} onFocus={(event) => event.target.select()} /> : null}
               </div>
             ))}
@@ -68,7 +68,7 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
             {list.length > MOST ? <p role="alert" className="text-sm text-destructive">That is {list.length} addresses. Remove {list.length - MOST}.</p> : null}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
-              <Button type="submit" disabled={sending || !list.length || list.length > MOST}>{sending ? 'Sending...' : 'Send invites'}</Button>
+              <Button type="submit" disabled={sending || !list.length || list.length > MOST}>{sending ? t('Sending...') : t('Send invites')}</Button>
             </div>
           </form>
         )}

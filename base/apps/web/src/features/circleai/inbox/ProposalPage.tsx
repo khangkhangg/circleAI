@@ -43,7 +43,7 @@ export function ProposalPage({ sampleId }: { sampleId?: string }) {
           <h1 className="text-2xl font-semibold">{item.title}</h1>
           {item.state === 'proposed' ? (
             <section aria-label={t('Proposed task')} className="flex flex-col items-start gap-2 rounded-md border border-border p-3">
-              <p className="flex flex-wrap items-center gap-2 font-medium">{item.mine ? 'Add a task for you' : `Add a task for ${item.owner.name ?? 'no one yet'}`}{due ? `, due ${due}` : ''}<StatusBadge kind="proposed" /></p>
+              <p className="flex flex-wrap items-center gap-2 font-medium">{item.mine ? t('Add a task for you') : `Add a task for ${item.owner.name ?? 'no one yet'}`}{due ? t(', due {due}', { due }) : ''}<StatusBadge kind="proposed" /></p>
               {item.quote ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} /> : null}
               {item.can_decide ? <Decision item={item} /> : null}
             </section>
@@ -52,12 +52,12 @@ export function ProposalPage({ sampleId }: { sampleId?: string }) {
           <Proof item={item} />
           <section className="flex flex-col gap-2">
             <h2 className="text-xl font-semibold">{t('Comments and activity')}</h2>
-            <p className="flex flex-wrap items-center gap-2"><AiBadge />AI proposed this task{item.note ? ` from ${item.note.title}` : ''}{item.created_at ? <span className="text-sm text-muted-foreground">{shortDay(item.created_at)}</span> : null}</p>
+            <p className="flex flex-wrap items-center gap-2"><AiBadge />AI proposed this task{item.note ? t(' from {title}', { title: item.note.title }) : ''}{item.created_at ? <span className="text-sm text-muted-foreground">{shortDay(item.created_at)}</span> : null}</p>
             {item.reads ? <Talk id={item.id} comments={item.comments ?? []} /> : null}
           </section>
         </div>
         <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-72 lg:border-l lg:border-border lg:pl-6">
-          {fields.map(([label, value]) => <div key={label} className="flex flex-col gap-1"><span className="font-medium">{label}</span><span>{value}</span></div>)}
+          {fields.map(([label, value]) => <div key={label} className="flex flex-col gap-1"><span className="font-medium">{t(label)}</span><span>{value}</span></div>)}
         </aside>
       </div>
     </div>

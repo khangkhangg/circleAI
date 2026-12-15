@@ -12,9 +12,9 @@ import { TimelineView, ZoomBar } from '../work/TimelineView'
 import { useWork } from '../work/useWork'
 import { buildWork, overdueDays, statusOf, waitingFor } from '../work/work'
 import { BLOCKING_COLUMNS, roadmapLines } from './headline'
-import { t } from '@/features/circleai/i18n'
+import { locale, t } from '@/features/circleai/i18n'
 
-const longDay = (date?: string | null) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') : '')
+const longDay = (date?: string | null) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') : '')
 
 const Arrow = ({ className }: { className?: string }) => (
   <svg width={28} height={8} aria-hidden="true" className={className}><path d="M0 4H22" className="stroke-current" /><path d="M28 4l-8 -4v8z" fill="currentColor" /></svg>
@@ -73,7 +73,7 @@ export function RoadmapPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5">
       <h1 className="text-xl font-semibold">{said.line}</h1>
-      <p className="text-sm text-muted-foreground">{only ? `${keep.size} tasks of ${total} have a link or are blocked.` : said.note}</p>
+      <p className="text-sm text-muted-foreground">{only ? t('{size} tasks of {total} have a link or are blocked.', { size: keep.size, total }) : said.note}</p>
       <div role="toolbar" aria-label={t('View options')} className="flex flex-wrap items-center gap-2 py-2">
         <ZoomBar zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Weeks', month: 'Months', quarter: 'Quarter' }} />
         {linksOff ? null : <label className="ml-2 flex min-h-control items-center gap-2 text-sm"><Switch checked={only} onCheckedChange={setOnly} />Only linked and blocked</label>}
@@ -105,7 +105,7 @@ export function RoadmapPage() {
                           <td className="px-2">{row.on ? byId.get(row.on)?.title : waitingFor(task.description)}</td>
                           <td className="px-2">{work.nameOf(task)}</td>
                           <td className="px-2">{longDay(task.due_at)}</td>
-                          <td className={cn('px-2', row.pushes ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{row.pushes ? `${row.pushes} ${row.pushes === 1 ? 'day' : 'days'}` : row.blocks ? 'Nothing yet' : 'Nothing linked'}</td>
+                          <td className={cn('px-2', row.pushes ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{row.pushes ? `${row.pushes} ${row.pushes === 1 ? 'day' : 'days'}` : row.blocks ? t('Nothing yet') : t('Nothing linked')}</td>
                         </tr>
                       )
                     })}

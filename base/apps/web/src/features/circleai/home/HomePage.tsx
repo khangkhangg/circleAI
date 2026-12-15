@@ -32,9 +32,9 @@ import { buildWork, dateFromInput, overdueDays, PANEL, shortDate, statusOf, type
 import { useHome, useHomeAction } from './api'
 import { health, launch, milestoneBadge, slipping, tasksOf } from './home'
 import { ScopePanel, scopeCounts, ScopeSection } from './ScopeSection'
-import { t } from '@/features/circleai/i18n'
+import { locale, t } from '@/features/circleai/i18n'
 
-const longDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const longDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })
 /** Home-default-1440: where the project stands, what waits, what slips, what is in scope. */
 export function HomePage() {
   const { projectId = '' } = useParams()
@@ -151,7 +151,7 @@ export function HomePage() {
             <span className="ml-auto"><ProgressBar done={feature.done} total={feature.total} plain /></span>
           </button>
         )) : null}
-        {isOpen && alone.length && group.features.length ? <p className="flex min-h-row items-center justify-between border-b border-border pr-2 pl-10 text-muted-foreground"><span>{alone.length} {alone.length === 1 ? 'task' : 'tasks'} with no feature</span><span className="tabular-nums">{alone.filter((task) => statusOf(task, work.statuses) === 'done').length} of {alone.length}</span></p> : null}
+        {isOpen && alone.length && group.features.length ? <p className="flex min-h-row items-center justify-between border-b border-border pr-2 pl-10 text-muted-foreground"><span>{alone.length} {alone.length === 1 ? t('task') : t('tasks')} with no feature</span><span className="tabular-nums">{alone.filter((task) => statusOf(task, work.statuses) === 'done').length} of {alone.length}</span></p> : null}
       </div>
     )
   }
@@ -187,7 +187,7 @@ export function HomePage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: first.id, action: 'accept' })}>
-                    {decide.isPending ? 'Accepting…' : first.kind === 'task' ? 'Accept task' : 'Accept change'}
+                    {decide.isPending ? t('Accepting…') : first.kind === 'task' ? t('Accept task') : t('Accept change')}
                   </Button>
                   <Button variant="outline" render={<Link to={`/inbox/${first.id}`} />} nativeButton={false}>{t('Edit')}</Button>
                   <Button variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: first.id, action: 'decline' })}>{t('Decline')}</Button>
@@ -217,7 +217,7 @@ export function HomePage() {
                     <StatusButton status={statusOf(task, work.statuses)} />
                     <span className="flex min-w-40 flex-1 flex-wrap items-center gap-2">{task.title}{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
                     <span className="flex w-40 items-center gap-2 max-md:w-auto">{who ? <><Avatar name={who} /><span className="max-md:sr-only">{who}</span></> : null}</span>
-                    <span className="flex w-56 flex-wrap items-center gap-2 tabular-nums narrow-list:w-auto">{shortDate(task.due_at)}{days ? <StatusBadge kind="overdue">Overdue {days} {days === 1 ? 'day' : 'days'}</StatusBadge> : null}</span>
+                    <span className="flex w-56 flex-wrap items-center gap-2 tabular-nums narrow-list:w-auto">{shortDate(task.due_at)}{days ? <StatusBadge kind="overdue">Overdue {days} {days === 1 ? t('day') : t('days')}</StatusBadge> : null}</span>
                   </button>
                 )
               })}
@@ -240,7 +240,7 @@ export function HomePage() {
           {panelGroup ? (
             <SidePanel key={panelGroup.milestone!.id} label={t('Milestone')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked({})}>{t('Close panel')}</Button>}>
               <h2 className="text-2xl font-semibold">{panelGroup.milestone!.name}</h2>
-              <p>{panelGroup.milestone!.target_at ? longDate(panelGroup.milestone!.target_at.slice(0, 10)) : 'No date'}</p>
+              <p>{panelGroup.milestone!.target_at ? longDate(panelGroup.milestone!.target_at.slice(0, 10)) : t('No date')}</p>
               {home.data?.can_edit ? (
                 <form className="flex items-end gap-2" onSubmit={(event) => {
                   event.preventDefault()
