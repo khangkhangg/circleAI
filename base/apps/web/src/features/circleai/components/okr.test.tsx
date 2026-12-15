@@ -6,11 +6,12 @@ afterEach(cleanup)
 
 const row = (to: number) => render(<ProjectTimelineRow rank={1} name="P" badge="on-track" detail="" from={10} to={to} done={0} diamonds={[]} today={50} label="42 of 87" />).container
 
-test('a count by a bar that runs to the edge stays on the bar line, in a ground of its own', () => {
-  const text = row(100).querySelector('text')!
+test('a count by a bar that runs to the edge sits 18 px in from it, on a ground of its own', () => {
+  const box = row(100)
+  const text = box.querySelector('text')!
   expect(text.getAttribute('text-anchor')).toBe('end')
-  expect(text.getAttribute('y')).toBe('20')
-  expect(text.getAttribute('paint-order')).toBe('stroke')
+  expect(text.getAttribute('x')).toBe('-18')
+  expect(box.querySelector('svg svg rect')).not.toBeNull()
 })
 
 test('a count by a short bar sits right of it', () => {

@@ -65,3 +65,11 @@ test('a bar that runs off the left shows an arrow chip clear of the bar text', (
   const box = draw([task('a', '2026-12-20', { due_start_at: '2026-11-01T12:00:00Z' })])
   expect(box.querySelector('g.cursor-pointer rect')).not.toBeNull()
 })
+
+test('the roadmap names a bar outside it when the name would not fit inside', () => {
+  const long = task('a', '2026-12-15', { title: 'Build reschedule and cancel screens', due_start_at: '2026-12-03T12:00:00Z' })
+  const box = draw([long])
+  const bar = bars(box)[0]!
+  const label = [...box.querySelectorAll('foreignObject')].find((item) => item.textContent?.includes('Build reschedule'))!
+  expect(Number(label.getAttribute('x'))).toBeGreaterThanOrEqual(Number(bar.getAttribute('x')) + Number(bar.getAttribute('width')))
+})

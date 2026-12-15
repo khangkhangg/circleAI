@@ -160,12 +160,12 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
       </>
     )
   }
-  const beside = (from: number, to: number, need: number, content: ReactNode, ground = 'bg-surface', before?: boolean, lean?: ReactNode) => {
+  const beside = (from: number, to: number, need: number, content: ReactNode, ground = 'bg-surface', before?: boolean, lean?: (room: number) => ReactNode) => {
     // nothing to name when the bar is outside the window
     if (to < left || from > left + view) return null
     const room = side(from, to, need, left, left + view, before)
     // the name column has the title, so a short space keeps only the badges
-    return <Label {...room} mid={mid} ground={ground}>{lean && room.to - room.from < need ? lean : content}</Label>
+    return <Label {...room} mid={mid} ground={ground}>{lean && room.to - room.from < need ? lean(room.to - room.from) : content}</Label>
   }
 
   /** The bar of a milestone or a feature: the done part black, the rest pale. */
@@ -241,12 +241,12 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const reason = status === 'blocked' ? (roadmap ? waitingFor(task.description) ?? 'Blocked' : 'Blocked') : undefined
     const badge = late ? <StatusBadge kind="overdue">{`Overdue ${plural(late, 'day')}`}</StatusBadge> : null
     // a short space shows the days only
-    const brief = late ? <StatusBadge kind="overdue">{`${late} d late`}</StatusBadge> : null
+    const brief = late ? <StatusBadge kind="overdue">{`${late}d`}</StatusBadge> : null
     const who = <>{ai && !roadmap ? <AiBadge /> : null}<Owner name={owner} /></>
     // a late link leaves the blocker and enters its target from the right, so both names go left
     const back = links.some((link) => link.late && (link.blocked === task.id || link.blocker === task.id))
     // a narrow space cuts the badges before the name
-    const title = <span className="min-w-16 truncate">{task.title}</span>
+    const title = <span title={task.title} className="min-w-16 truncate">{task.title}</span>
     if (from === undefined) {
       // a blocked diamond names what it waits on, and the name column has its title
       const text = reason
@@ -255,13 +255,14 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
       return (
         <>
           <Diamond x={to} mid={mid} />
-          {beside(to - 8, to + 8, (reason ?? task.title).length * 6.5 + 80 + (badge ? 100 : 0), text, 'bg-surface', back, <>{title}{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
+          {beside(to - 8, to + 8, (reason ?? task.title).length * 6.5 + 80 + (badge ? 100 : 0), text, 'bg-surface', back, (room) => <>{title}{room > task.title.length * 6.5 + 60 ? brief : null}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
           <Off from={to} to={to} />
         </>
       )
     }
     const wide = Math.max(12, to - from)
-    const inside = wide >= 140
+    // the roadmap names a bar inside only when the whole name fits
+    const inside = roadmap ? wide >= task.title.length * 6.5 + 70 : wide >= 140
     const end = late ? Math.max(from + wide, now) : from + wide
     const red = status === 'blocked' || Boolean(late)
     const after = <>{badge}{reason ? <Waiting reason={reason} /> : null}</>
@@ -273,9 +274,9 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
           <>
             {/* the words stay inside the part of the bar that is on screen */}
             <Label from={Math.max(from, left) + 8} to={Math.min(from + wide, left + view) - 8} mid={mid}><Icon className={cn('size-3 shrink-0', status === 'blocked' && 'text-destructive')} />{title}{who}</Label>
-            {reason || badge ? beside(from, end, (reason?.length ?? 0) * 6.5 + 110, after, 'bg-surface', back, <>{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>) : null}
+            {reason || badge ? beside(from, end, (reason?.length ?? 0) * 6.5 + 110, after, 'bg-surface', back, () => <>{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>) : null}
           </>
-        ) : beside(from, end, task.title.length * 6 + 30 + (badge ? 100 : 0) + (reason?.length ?? 0) * 6.5, <>{title}{who}{after}</>, 'bg-surface', back, <>{title}{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
+        ) : beside(from, end, task.title.length * 7 + 40 + (badge ? 140 : 0) + (reason?.length ?? 0) * 6.5, <>{title}{who}{after}</>, 'bg-surface', back, (room) => <>{title}{room > task.title.length * 6.5 + 60 ? brief : null}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
         <Off from={from} to={end} />
       </>
     )

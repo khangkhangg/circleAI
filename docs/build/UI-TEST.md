@@ -94,6 +94,10 @@ Severity: high means a flow cannot be finished or fails silently. Medium means i
 | 84 | Roadmap, Work timeline | 1765 | Months or Quarter, or Show links on | The task "Fix the timezone bug in slot picker" shows "MO, 11 d late" and loses its name (Quarter also drops the name of "Connect clinic calendar API") | The name and initials beside the chip, as on the board | medium | | | | | open (new) |
 | 85 | Roadmap, Work timeline | 1765 | Pick Weeks | The off-chart arrows are about 6 px and sit on top of the bar's start or end | A full arrow in its own space | low | | | | | open (new) |
 | 86 | Roadmap | 1765 | Months or Quarter | The last header label is still cut ("Ma", "Q2 2") (row 75 not fixed) | Whole labels | low | | | | | open (row 75 still there) |
+| 87 | Timeline fixes | 1765 | Recheck at 8eb1350 | Fixed: rows 82, 84, 85, 86 and 75. Roadmap Months, Quarter, Weeks, Only linked and task selected, Work Quarter all clean | - | - | | | | | fixed |
+| 88 | Projects timeline | 1765 | Pick Month | Row 83 is partly fixed: Meridian has a left arrow, but it is tiny. "42 of 87" and "0 of 17" still touch the bar end and "0 of 0" on row 10 is crossed by Today | The label right of the bar with a gap, and a full arrow | medium | | | | | open (row 83 still there) |
+| 89 | Roadmap | 1765 | Pick Weeks | "Build reschedule and cancel screens" shows its name only inside the bar, cut to "Build reschedule and ca...". The right side reads only "Overdue 4 days" | The whole name beside the chip | low | | | | | open (new) |
+| 90 | Roadmap | 1765 | Pick Quarter | The blocked-by label reads "Fix the timezone bug in slot pic..." (row 84 fixed, but the name is cut) | The whole name | low | | | | | open (new) |
 
 ## Passed at 101ddf4
 

@@ -101,8 +101,14 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
           {diamonds.map((at) => <svg key={at} x={`${at}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-foreground" /></svg>)}
           {proposed === undefined ? null : <svg x={`${proposed}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-surface stroke-muted-foreground" /></svg>}
           {/* the count has a ground, so a bar or the Today line does not cross it */}
-          {offLeft ? <g><rect x={3} y={5} width={22} height={22} rx={5} className="fill-surface stroke-border" /><text x={14} y={21} textAnchor="middle" className="fill-foreground text-base">&larr;</text></g> : null}
-          {label ? <text x={`${Math.min(end, 100)}%`} dx={end > 80 ? -16 : 14} y={20} textAnchor={end > 80 ? 'end' : 'start'} paintOrder="stroke" className="fill-foreground stroke-surface stroke-4 text-xs">{label}</text> : null}
+          {offLeft ? <g><rect x={0} y={5} width={22} height={22} rx={5} className="fill-surface stroke-border" /><text x={11} y={21} textAnchor="middle" className="fill-foreground text-base">&larr;</text></g> : null}
+          {label ? (
+            <svg x={`${Math.min(end, 100)}%`} overflow="visible">
+              {/* a ground, so the bar end and the Today line do not touch the count */}
+              <rect x={end > 80 ? -label.length * 6.5 - 28 : 8} y={5} width={label.length * 6.5 + 18} height={22} rx={6} className="fill-surface" />
+              <text x={end > 80 ? -18 : 17} y={20} textAnchor={end > 80 ? 'end' : 'start'} className="fill-foreground text-xs">{label}</text>
+            </svg>
+          ) : null}
         </svg>
       </span>
     </button>

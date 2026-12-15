@@ -1,6 +1,6 @@
 # Canvas against the live app
 
-Timeline sections below were redone on 15 Dec 2026. Board pictures (`shots-pi/canvas/after/board-*.jpg`) were compared one by one with the Playwright pictures in `shots-pi/canvas/live3/` (1440 wide, some 1024). Then every control was pressed in my own Neo tab on `http://localhost:5275` (Pi), signed in as Maya Okafor. The "Other screens" section further down is older (commit 94c9e9e) and was not touched.
+Timeline sections below were redone on 15 Dec 2026 and the six code differences were rechecked at 8eb1350 the same day. Board pictures (`shots-pi/canvas/after/board-*.jpg`) were compared one by one with the Playwright pictures in `shots-pi/canvas/live3/` (1440 wide, some 1024). Then every control was pressed in my own Neo tab on `http://localhost:5275` (Pi), signed in as Maya Okafor. The "Other screens" section further down is older (commit 94c9e9e) and was not touched.
 
 ## Limits of this pass
 
@@ -20,26 +20,30 @@ Timeline sections below were redone on 15 Dec 2026. Board pictures (`shots-pi/ca
 
 | Screen | Verdict |
 | --- | --- |
-| Roadmap, Months (board default) | Partly |
-| Roadmap, Weeks | Partly |
-| Roadmap, Quarter | Partly |
-| Roadmap, Only linked and blocked | Partly, close |
+| Roadmap, Months (board default) | Matches, apart from data |
+| Roadmap, Weeks | Partly, close |
+| Roadmap, Quarter | Matches, apart from data |
+| Roadmap, Only linked and blocked | Matches, apart from data |
 | Roadmap, task selected (chain) | Matches (behaviour checked in Neo) |
 | Roadmap, open feature | Not judged |
 | Work timeline, links off | Matches, apart from data |
-| Work timeline, Show links on | Partly |
-| Portfolio timeline, Month | No match |
+| Work timeline, Show links on | Not rechecked |
+| Portfolio timeline, Month | Partly |
 | Portfolio timeline, Quarter | Matches, apart from data |
 | Portfolio timeline, Year | Matches, apart from data |
 
 ## Differences caused by code, shortest first
 
-1. Work Quarter header: a grid line runs through the "Q3 2026" label.
-2. Roadmap Months and Quarter header: the last label is cut at the right edge ("Ma", "A", "Q2 2"). The boards end on a whole label.
-3. Portfolio Month: a bar that starts before the chart (Meridian) is flush at the rank column with no left arrow.
-4. Roadmap Weeks and Work Week: the off-chart arrows are tiny (about 6 px) and sit on top of the bar's start ("←" on the M3 bar) or end ("→" on M5). The board draws a full arrow in its own space.
-5. Roadmap and Work with a link line (Months, Quarter, Only linked, task selected, Show links): the blocked-by task "Fix the timezone bug in slot picker" loses its name. The left label reads "MO, 11 d late" and the board shows the name and initials. Quarter also shows only "MO" beside "Connect clinic calendar API".
-6. Portfolio Month: the count labels ("0 of 17", "42 of 87") are jammed against the bar's end cap at the right edge and read "0 of.17". The board puts the label to the right of the bar with a gap. "0 of 0" is crossed by the Today line.
+Rechecked in Neo at 8eb1350 on 15 Dec 2026 (1765 px, Maya). Items 1, 2, 4 and 5 are fixed. Items 3 and 6 are only partly fixed.
+
+1. Fixed. Work Quarter header: the "Q3 2026" label is clear of the grid line.
+2. Fixed. Roadmap Months, Quarter and Weeks: the last header label is whole ("29", "May", "Launch 12 Feb, off chart").
+3. Partly. Portfolio Month: Meridian now has a left arrow, but it is a tiny "←" with a black dot at the rank column edge, not the board's full arrow.
+4. Fixed. Roadmap Weeks: off-chart arrows are full chips in their own space (M1 and M3).
+5. Fixed. With link lines the blocked-by task keeps its name ("Fix the timezone bug in slot picker, MO, Overdue 11 days") in Months, Quarter, Only linked and task selected. In Quarter the name is cut ("Fix the timezone bug in slot pic...").
+6. Not fixed. Portfolio Month: "42 of 87" and "0 of 17" still touch the bar end at the right edge ("0 of.17"), and the "0 of 0" on row 10 is still crossed by the Today line.
+
+Also seen: in Weeks, "Build reschedule and cancel screens" has its name only inside the bar (cut to "Build reschedule and ca..."), and the right side shows only "Overdue 4 days".
 
 ## Fixed since the last pass (confirmed in Neo)
 
