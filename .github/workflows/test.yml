@@ -27,6 +27,8 @@ jobs:
         working-directory: base
       - run: bun run test && bun run lint && bun run build
         working-directory: base/apps/web
+        env:
+          VITE_COMMIT: ${{ github.sha }}
   screens:
     runs-on: ubuntu-latest
     steps:
