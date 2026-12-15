@@ -21,6 +21,8 @@ class FakeOrbit(BaseHTTPRequestHandler):
             return self.send(200, {"id": who[0], "name": "Maya Okafor"})
         if path == "workspaces":
             return self.send(200, [{"id": "w1", "role": who[1]}])
+        if path == "workspaces/w1/projects/new/statuses":
+            return self.send(404, {})
         if path == "workspaces/w1/projects/p1/statuses":
             return self.send(200 if who[0] == "u1" else 404, {"items": []})
         self.send(200, {"items": [], "next_cursor": None})
@@ -63,3 +65,8 @@ class SourcesRoute(unittest.TestCase):
 
     def test_someone_else_is_refused(self):
         self.assertIn(self.get("daniel")[0], (403, 404))
+
+    def test_a_project_not_made_yet_has_no_features(self):
+        request = urllib.request.Request(f"{self.url}/ai/workspaces/w1/projects/new/features", headers={"Cookie": "session=maya"})
+        with urllib.request.urlopen(request) as response:
+            self.assertEqual(json.load(response), {"features": [], "ai": [], "private": {}})

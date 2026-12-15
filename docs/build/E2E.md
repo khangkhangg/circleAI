@@ -1,10 +1,17 @@
 # End-to-end tests with Playwright
 
-On commit `d29784e`, 46 tests ran on 15 Dec 2026. After the test fixes below, every test passed when run on its own, except the 2 app faults 1 and 2 below. The `6-buttons` test was not rerun after its fix, which takes 30 minutes.
+On commit `6e205bd`, 46 tests ran on 15 Dec 2026 in 11 files, with 70 seconds of rest between files. 43 passed and 3 failed. All 3 failures are app faults: 1, 2 and 3 below. No test fault was found this time, so no test file changed.
 
 The run was against the live app at `http://localhost:5275`, which is the Raspberry Pi. No speech or language model is set, so meetings get a sample transcript and sample proposals. These runs show nothing about transcription or proposal quality.
 
-The first pass ran in 6 groups and had 15 failures. 5 were the 9c-canvas tests, which no earlier run had covered, 6 were the rate limit, and the rest are the faults below.
+| Test | Result | Cause |
+| --- | --- | --- |
+| `5-layout` no sideways scroll | Fail | App fault 2, `DIV 400>342` on project Home at 390, and fault 3 |
+| `6-buttons` every safe button | Fail | App fault 3, the `404` on `view-preferences/preset%3Amine`. 26 other lines were `429`, see fault 4 |
+| `9b-memory` New project page | Fail | App fault 1 |
+| `2-project-meeting` edit a proposal, `4-home-planning` second key result, `7-batch2` invite dialog, `9-uitest` row 50 | Fail, then pass | `429` rate limit inside the file, see fault 4. Each passed when rerun after a pause |
+| `2-project-meeting` undo an accepted proposal | Fail, then pass | `429` on `POST .../undo`, passed on the full file rerun |
+| The other 31 tests | Pass | |
 
 ## App faults
 
@@ -22,7 +29,7 @@ The request for `view-preferences/preset%3Amine` still answers `404`. The `6-but
 
 ### 4. The rate limit is reached by the tests
 
-A `429 Too Many Requests` cascade, on `/api/v1/auth/me`, then on every call, hit 6 tests in the first pass, and all 6 passed when rerun alone after a 70 second pause. This is the app working as set, not a test fault, but the tests keep going into it. A full run needs about 70 seconds of rest between files, which `run.sh` does not do. The 30 minute button test hit it too, in Insights and Portfolio.
+A `429 Too Many Requests` cascade, on `/api/v1/auth/me`, then on every call, hit 6 tests in the first pass, and all 6 passed when rerun alone after a 70 second pause. This is the app working as set, not a test fault, but the tests keep going into it. 5 tests hit it on 6e205bd even with 70 seconds of rest between files, so the limit is also reached inside one file. `run.sh` does not rest between files. The 30 minute button test hit it too, in Insights and Portfolio.
 
 ### 5. A second PRD edit can be lost
 
@@ -40,6 +47,10 @@ If you edit a PRD again before the first save finishes, the app answers `409 (Co
 | `9c-canvas` guest | `PW guest task comment` shows twice on the task page | Check the first one |
 | `8-settings` audio deletion | The `90 days` radio buttons became a drop-down | Open `Delete audio after` and pick the option |
 | `6-buttons` | 5 Inbox quotes on an open row, and `Rank` as the current sort, count as dead buttons, as the last run already said | They are not clicked |
+
+## Pictures
+
+`docs/build/shots-pi/canvas/live4/` holds 28 pictures, taken at 1440 and 1024 on `6e205bd`: Roadmap weeks, months, quarter, only linked, blocked task selected, Work timeline Week, Month and Quarter with links off and on, and Portfolio timeline Month, Quarter and Year. The selected picture differs from only-linked at both widths.
 
 ## Link lines after a resize
 

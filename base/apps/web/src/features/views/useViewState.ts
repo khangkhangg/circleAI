@@ -49,6 +49,10 @@ export interface ViewStateController {
 
 type PageSource = Extract<ViewSource, { kind: 'page' }>
 
+/** Nothing is stored for My tasks until this browser saves it, so a fresh visit asks the server nothing (the server answers 404). shortcut: a view saved on another device is not loaded here until this browser saves once; replace with a list call. */
+const savedMark = (workspaceId: string, key: PageKey) => `circleai.saved-preference:${workspaceId}:${key}`
+const markable = (key: PageKey) => key === 'preset:mine'
+
 const LEGACY_LAYOUT_KEY = 'orbit:task_layout'
 const legacyPreferencesKey = (workspaceId: string) => `orbit:task_preferences:${workspaceId}`
 
@@ -122,7 +126,8 @@ const noop = () => {}
 function usePageViewState(workspaceId: string, source: PageSource | null): ViewStateController {
   const queryClient = useQueryClient()
   const pageKey: PageKey = source?.pageKey ?? 'all'
-  const preference = useViewPreference(workspaceId, pageKey, source !== null)
+  const skip = useMemo(() => markable(pageKey) && localStorage.getItem(savedMark(workspaceId, pageKey)) === null, [workspaceId, pageKey])
+  const preference = useViewPreference(workspaceId, pageKey, source !== null && !skip)
   const slot = `${workspaceId}|${pageKey}`
   const [local, setLocal] = useState<{ slot: string; state: ViewState } | null>(null)
   const latest = useRef<{ slot: string; state: ViewState } | null>(null)
@@ -137,6 +142,7 @@ function usePageViewState(workspaceId: string, source: PageSource | null): ViewS
     if (!saver) {
       saver = createAutosaver((state: ViewState) => savePreference(workspaceId, key, state), {
         onSaved: (saved) => {
+          if (markable(key)) localStorage.setItem(savedMark(workspaceId, key), '1')
           // a refetch before the PUT landed (e.g. another cache invalidation) may have put the old server value in
           // the cache, and the page reseeds from it: put the saved state back unless a newer one is on its way
           if (scheduled.current.get(id) === saved) queryClient.setQueryData(queryKeys.viewPreference(workspaceId, key), saved)
@@ -171,8 +177,8 @@ function usePageViewState(workspaceId: string, source: PageSource | null): ViewS
 
   // only a successful load seeds the page (a 404 already maps to `null`); after any other error the page stays
   // loading, so an edit can never autosave defaults over the stored preference
-  const loaded = source !== null && preference.isSuccess
-  const stored = preference.data
+  const loaded = source !== null && (skip || preference.isSuccess)
+  const stored = skip ? null : preference.data
   useEffect(() => {
     if (!loaded || latest.current?.slot === slot) return
     let state = stored ? normalizeViewState(stored) : pageViewState(pageKey)

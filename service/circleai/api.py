@@ -104,6 +104,8 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and path == "me":
             return {"user_id": reader.user_id, "workspace_id": workspace_id, "role": reader.role}
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/features", path)):
+            if match[1] == "new":  # the New project page asks before any project exists
+                return {"features": [], "ai": [], "private": {}}
             self.orbit(f"{base}/projects/{match[1]}/statuses")  # refuses a project the reader cannot open
             seen = can_read(reader, Item(workspace_id, "task"))
             return {"features": features(self.db(), workspace_id, match[1]) if seen else [], "ai": ai_tasks(self.db(), workspace_id, match[1]) if seen else [],

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, render } from '@testing-library/react'
 import { GroupHeader } from './lists'
@@ -21,4 +22,10 @@ test('a key result row narrows its actual cell below 1024 so the state chip stay
 test('a filled progress bar takes the full width', () => {
   const { container } = render(<ProgressBar done={1} total={2} fill count={false} />)
   expect((container.firstChild as HTMLElement).className).toContain('w-full')
+})
+
+test('on a phone the milestone columns let the bar shrink so the state chip stays inside', () => {
+  const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
+  const phone = css.slice(css.indexOf('@media (max-width: 767px)'))
+  expect(phone).toContain('--milestone-columns: auto minmax(0, 1fr) auto;')
 })

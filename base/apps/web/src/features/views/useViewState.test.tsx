@@ -75,7 +75,8 @@ test('a page without a stored preference starts from defaults and autosaves edit
 
 test('a stored preference wins and scoped pages send the preset and project with it', async () => {
   const stored: ViewState = { filter: bugs, display: { ...DEFAULT_DISPLAY, layout: 'timeline' } }
-  localStorage.setItem('orbit:task_layout', 'board')
+  localStorage.setItem('circleai.saved-preference:workspace-1:preset:mine', '1')
+localStorage.setItem('orbit:task_layout', 'board')
   const requests = serve(() => preferenceRecord(stored))
   const source: ViewSource = { kind: 'page', pageKey: 'preset:mine', preset: 'mine', projectId: 'project-1' }
   const view = renderHook(() => useViewState('workspace-1', source), { wrapper: withClient(testClient()) })
@@ -417,4 +418,12 @@ test('a refetch that lands the old preference before the debounced PUT does not 
   const again = renderHook(() => useViewState('workspace-1', allTasks), { wrapper: withClient(client) })
   await waitFor(() => expect(again.result.current.isLoading).toBeFalse())
   expect(again.result.current.state.filter).toEqual(bugs)
+})
+
+test('My tasks asks the server nothing until this browser has saved it', async () => {
+  const requests = serve(() => problem(404, 'task_resource_not_found'))
+  const source: ViewSource = { kind: 'page', pageKey: 'preset:mine', preset: 'mine', projectId: null }
+  const view = renderHook(() => useViewState('workspace-1', source), { wrapper: withClient(testClient()) })
+  await waitFor(() => expect(view.result.current.isLoading).toBeFalse())
+  expect(requests).toHaveLength(0)
 })
