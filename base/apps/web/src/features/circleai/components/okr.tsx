@@ -100,8 +100,8 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
           {to > from && done > 0 ? <rect x={`${from}%`} y={13} width={`${(to - from) * done}%`} height={6} rx={3} className="fill-foreground" /> : null}
           {diamonds.map((at) => <svg key={at} x={`${at}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-foreground" /></svg>)}
           {proposed === undefined ? null : <svg x={`${proposed}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-surface stroke-muted-foreground" /></svg>}
-          {/* under the bar at the right edge, where it would else be cut */}
-          {label ? <text x={`${Math.min(end, 100)}%`} dx={end > 80 ? -4 : 14} y={end > 80 ? 30 : 20} textAnchor={end > 80 ? 'end' : 'start'} className="fill-foreground text-xs">{label}</text> : null}
+          {/* at the right edge the count sits on the bar, in a ground of its own */}
+          {label ? <text x={`${Math.min(end, 100)}%`} dx={end > 80 ? -8 : 14} y={20} textAnchor={end > 80 ? 'end' : 'start'} paintOrder="stroke" className={cn('fill-foreground text-xs', end > 80 && 'stroke-surface stroke-4')}>{label}</text> : null}
         </svg>
       </span>
     </button>

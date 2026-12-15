@@ -11,7 +11,7 @@ import { chains, useZoom } from '../work/timeline'
 import { TimelineView, ZoomBar } from '../work/TimelineView'
 import { useWork } from '../work/useWork'
 import { buildWork, overdueDays, statusOf, waitingFor } from '../work/work'
-import { roadmapLines } from './headline'
+import { BLOCKING_COLUMNS, roadmapLines } from './headline'
 
 const longDay = (date?: string | null) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') : '')
 
@@ -89,9 +89,9 @@ export function RoadmapPage() {
           {table.length ? (
             <>
               <p className="pb-2 text-sm text-muted-foreground">Pushes is how far past its due date a task lands if it waits for its blocker.</p>
-              <table className="w-full text-left text-sm">
+              <table className="w-full table-fixed text-left text-sm">
                 <thead className="bg-sunken text-xs text-muted-foreground">
-                  <tr className="h-8">{['What is stuck', 'Waits on', 'Owner', 'Due', 'Pushes'].map((name, index) => <th key={name} className={cn('px-2 font-medium', index < 2 && 'w-2/7')}>{name}</th>)}</tr>
+                  <tr className="h-8">{['What is stuck', 'Waits on', 'Owner', 'Due', 'Pushes'].map((name, index) => <th key={name} className={cn('px-2 font-medium', BLOCKING_COLUMNS[index])}>{name}</th>)}</tr>
                 </thead>
                 {table.map((rows, number) => (
                   <tbody key={rows[0]!.id}>

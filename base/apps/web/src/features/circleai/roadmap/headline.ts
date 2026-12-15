@@ -20,3 +20,6 @@ export function roadmapLines(project: string, groups: { name?: string; due?: str
     note: `${done} of ${total} tasks are done.${current ? ` ${current.total - current.done} are open in ${current.name}.` : ''}`,
   }
 }
+
+/** The widths of the Blocking table at 1440, from the board: the last column takes the rest. */
+export const BLOCKING_COLUMNS = ['w-2/7', 'w-3/10', 'w-1/7', 'w-1/8'] as const

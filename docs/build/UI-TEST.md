@@ -82,6 +82,13 @@ Severity: high means a flow cannot be finished or fails silently. Medium means i
 | 72 | Project Home | all | In a project with tasks and no milestone, look for "Share" | Only the "Add the milestones" screen shows, so there is no way to share | A "Share" button | medium | | | | | open (new) |
 | 73 | Project Activity | all | Comment, accept and decline as a guest | Each row reads "Someone commented", with the answer shown as comment text | The guest name, and "accepted" or "declined" | medium | | | | | open (new) |
 | 74 | Inbox | 1440 | Look at a proposal the guest accepted | The list row still reads only "Proposed". The answer shows in the panel only | A guest answer mark on the row | low | | | | | open (new) |
+| 75 | Roadmap | 1765 | Look at the right end of the Months header on Meridian | The last month label is cut ("Ap") at the chart edge | Whole labels, or none (checked at 64eef89) | low | | | | | open (new) |
+| 76 | Roadmap, Work timeline | 1765 | Pick Weeks | Bars that start left of the chart are cut with no arrow, only diamonds get one. "Launch 12 Feb, off chart" is cut at the right | An arrow on every row that runs off the left, and the whole header label | low | | | | | open (new) |
+| 77 | Roadmap | 1765 | Pick Quarter | "Fix the timezone bug in slot picker" starts flush at the left edge of the chart and "Connect clinic calendar API" touches its bar | A gap of about 8 px and nothing at the edge | low | | | | | open (new) |
+| 78 | Projects timeline | 1765 | Pick Month | The count ("0 of 17") drops under the bar over the next row. Nov and Dec labels crowd together at the left | The count to the right of the bar and clear header labels | medium | | | | | open (new) |
+| 79 | Projects timeline | 1765 | Pick Year | The "Dec" month label hides behind the Today pill | Both readable | low | | | | | open (new) |
+| 80 | Work, Timeline | 1765 | Display, turn on Show links | "Blocked" sits right of the blocked bar, beside the red line | The label left of the bar so the line leaves clear, as on the board | low | | | | | open (new) |
+| 81 | Roadmap, Work, Projects timelines | 1440 to 1024 | Resize the window | Not tested: Neo cannot size a window and zoom keys do nothing. Pictures are at 1765 | Lines and labels redraw in the right places | medium | | | | | not tested |
 
 ## Passed at 101ddf4
 

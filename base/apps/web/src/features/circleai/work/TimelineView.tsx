@@ -126,7 +126,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   // the period the window opens inside is named at its left edge, when there is room before the next one
   const opening = Math.ceil(left / px + start)
   const top = (after[0] !== undefined && at(after[0]) < left + 130 ? after : [opening, ...after]).map((day, index) => ({ day, text: named(day, index === 0) }))
-  const ticks = (zoom === 'quarter' ? firsts : mondays).map((day) => ({ day, text: zoom === 'quarter' ? month(day, { month: 'short' }) : String(Number(isoDay(day).slice(8))) })).filter((tick) => Math.abs(at(tick.day) + 12 - now) > 34 && at(tick.day) >= left)
+  const ticks = (zoom === 'quarter' ? firsts : mondays).map((day) => ({ day, text: zoom === 'quarter' ? month(day, { month: 'short' }) : String(Number(isoDay(day).slice(8))) })).filter((tick) => Math.abs(at(tick.day) + 12 - now) > 34 && at(tick.day) >= left && at(tick.day) + 6 + tick.text.length * 7 < left + view)
   const launchAt = launch ? x(launch) + px / 2 : undefined
   const launchOff = launchAt !== undefined && launchAt > left + view - 12
   // the launch label wins over a month name it would print on
@@ -141,12 +141,18 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
       <line x1={now} x2={now} y1={0} y2={H} className="stroke-primary" />
     </>
   )
-  /** An arrow for a row whose dates are all outside the window. Pressing it brings them in. */
+  /** An arrow on a row that runs off the window. Pressing it brings the row in. */
   const Off = ({ from, to }: { from: number; to: number }) => {
-    const away = to < left ? '\u2190' : from > left + view ? '\u2192' : ''
-    return away ? (
-      <text x={to < left ? left + 6 : left + view - 18} y={mid + 5} onClick={() => setMoved({ home, days: shift + (from - left - view * 0.3) / px })} className="cursor-pointer fill-muted-foreground text-sm">{away}</text>
-    ) : null
+    // the ground keeps the arrow readable over a black bar
+    const arrow = (x: number, glyph: string, days: number) => (
+      <text x={x} y={mid + 5} paintOrder="stroke" onClick={() => setMoved({ home, days: shift + days })} className="cursor-pointer fill-foreground stroke-surface stroke-2 text-sm">{glyph}</text>
+    )
+    return (
+      <>
+        {from < left ? arrow(left + 6, '\u2190', (from - left - view * 0.3) / px) : null}
+        {to > left + view ? arrow(left + view - 18, '\u2192', (from - left - view * 0.3) / px) : null}
+      </>
+    )
   }
   const beside = (from: number, to: number, need: number, content: ReactNode, ground = 'bg-surface', before?: boolean, lean?: ReactNode) => {
     // nothing to name when the bar is outside the window
@@ -231,8 +237,8 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     // a short space shows the days only
     const brief = late ? <StatusBadge kind="overdue">{`${late} d late`}</StatusBadge> : null
     const who = <>{ai && !roadmap ? <AiBadge /> : null}<Owner name={owner} /></>
-    // a late link arrives from the right, so the name goes left
-    const back = links.some((link) => link.late && link.blocked === task.id)
+    // a late link leaves the blocker and enters its target from the right, so both names go left
+    const back = links.some((link) => link.late && (link.blocked === task.id || link.blocker === task.id))
     // a narrow space cuts the badges before the name
     const title = <span className="min-w-16 truncate">{task.title}</span>
     if (from === undefined) {
@@ -255,7 +261,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const after = <>{badge}{reason ? <Waiting reason={reason} /> : null}</>
     return (
       <>
-        <rect x={from} y={mid - 12} width={wide} height={24} rx={5} strokeWidth={picked.includes(task.id) ? 2 : 1} className={cn(red ? 'fill-danger-tint stroke-destructive' : picked.includes(task.id) ? 'fill-hover stroke-foreground' : 'fill-hover stroke-control-edge')} />
+        <rect x={from} y={mid - 12} width={wide} height={24} rx={5} strokeWidth={picked.includes(task.id) ? 2 : 1} className={cn(red ? 'fill-danger-tint' : 'fill-hover', picked.includes(task.id) ? 'stroke-foreground' : red ? 'stroke-destructive' : 'stroke-control-edge')} />
         {late && now > from + wide ? <Hatch from={from + wide + 4} to={now} mid={mid} height={24} /> : null}
         {inside ? (
           <>
@@ -332,7 +338,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
           <div className="flex h-13 bg-sunken text-xs">
             <div ref={names} className={cn(NAME, 'h-13 max-xl:h-13 items-end bg-sunken px-2 pb-2 text-muted-foreground')}>{roadmap ? 'Milestone, feature, task' : 'Task'}</div>
             <svg width={width} height={52} aria-hidden="true" className="shrink-0">
-              {top.filter((item) => at(item.day) < left + view - 60 && Math.max(at(item.day), left) < launchText - 75 || at(item.day) > launchText + 130).map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}
+              {top.filter((item) => at(item.day) + 8 + item.text.length * 7 < left + view && Math.max(at(item.day), left) < launchText - 75 || at(item.day) > launchText + 130).map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}
               {firsts.map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={28} className="stroke-border" />)}
               {ticks.map((tick) => <text key={tick.day} x={at(tick.day) + 6} y={43} className="fill-muted-foreground">{tick.text}</text>)}
               {done.filter((group) => x(group.milestone!.target_at!) > left + 110).map((group) => <text key={group.milestone!.id} x={x(group.milestone!.target_at!) - 6} y={18} className="fill-foreground font-medium">&#9670; {group.milestone!.name.split(' ')[0]}</text>)}

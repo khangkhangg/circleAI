@@ -45,11 +45,18 @@ export function axis(start: string, length: number, zoom: Zoom) {
   date.setUTCDate(date.getUTCDate() + ((8 - date.getUTCDay()) % 7))
   for (; days(start, date.toISOString()) < length; date.setUTCDate(date.getUTCDate() + 7)) weeks.push({ name: String(date.getUTCDate()), at: place(date.toISOString(), start, length) })
   const grid = weeks.map((week) => week.at)
-  if (zoom === 'month') return { top: shown, bottom: weeks, grid }
+  // labels stay 7 percent from the right edge, and a name less than 12 percent before the next is left out
+  if (zoom === 'month') return { top: shown.filter((item, index) => item.at < 93 && !(shown[index + 1] && shown[index + 1]!.at - item.at < 12)), bottom: weeks.filter((item) => item.at < 93), grid }
   const top = shown.flatMap((month, index) => {
     const at = new Date(`${start}T00:00:00Z`)
     at.setUTCMonth(at.getUTCMonth() + index, 1)
     return at.getUTCMonth() % 3 && index ? [] : [{ name: `Q${Math.floor(at.getUTCMonth() / 3) + 1} ${at.getUTCFullYear()}`, at: month.at }]
   })
   return { top, bottom: shown, grid }
+}
+
+/** A month name that the Today pill (48 px wide, mid at `today` percent of a `track` px strip) would cover or cut. */
+export const behindPill = (at: number, today: number, track: number) => {
+  const dx = ((at - today) / 100) * track
+  return dx > -56 && dx < 24
 }

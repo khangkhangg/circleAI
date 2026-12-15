@@ -1,7 +1,7 @@
-import { Fragment } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { ProjectTimelineRow } from '../components/okr'
 import type { Portfolio, ProjectFacts } from './api'
-import { axis, frame, periodStart, place, type Zoom } from './timeline'
+import { axis, behindPill, frame, periodStart, place, type Zoom } from './timeline'
 import { day } from './words'
 
 const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
@@ -21,6 +21,13 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
   // off the track, where the rows clip it, when today is outside the days on screen
   const today = on(at) ? where(at) : -10
   const { top, bottom, grid } = axis(start, days, zoom)
+  const strip = useRef<HTMLDivElement>(null)
+  const [track, setTrack] = useState(1000)
+  useLayoutEffect(() => {
+    const watch = new ResizeObserver(() => setTrack(strip.current!.clientWidth || 1000))
+    watch.observe(strip.current!)
+    return () => watch.disconnect()
+  }, [])
 
   const line = (row: ProjectFacts) => {
     const current = row.milestones.find((milestone) => milestone.total === 0 || milestone.done < milestone.total)
@@ -41,10 +48,10 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
       <div className="overflow-x-auto"><div className="flex flex-col max-md:min-w-240">
         <div className="relative h-13 bg-sunken text-xs">
           <span className="absolute bottom-2 left-2 flex gap-3 font-medium text-muted-foreground"><span className="w-6">Rank</span>Project</span>
-          <div className={TRACK}>
+          <div ref={strip} className={TRACK}>
             <svg width="100%" height="100%" role="img" aria-label="Months">
               {top.map((item) => <text key={item.at} x={`${item.at}%`} dx={8} y={18} className="fill-foreground font-semibold">{item.name}</text>)}
-              {bottom.map((item) => <text key={item.at} x={`${item.at}%`} dx={6} y={43} className="fill-muted-foreground">{item.name}</text>)}
+              {bottom.filter((item) => !behindPill(item.at, today, track)).map((item) => <text key={item.at} x={`${item.at}%`} dx={6} y={43} className="fill-muted-foreground">{item.name}</text>)}
               {on(at) ? (
                 <svg x={`${today}%`} overflow="visible">
                   <rect x={-24} y={30} width={48} height={18} rx={9} className="fill-primary" />

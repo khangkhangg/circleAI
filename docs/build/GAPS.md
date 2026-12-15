@@ -666,3 +666,5 @@ Tested with unit tests and a fake model only. Nothing was viewed in a browser. R
 
 - Timelines, round 3. Features list earliest start first, as both boards do. Work opens a feature only when it has a task in progress or blocked. Work links are off until Display, Show links is on.
 - Left to board sample data, not code. The roadmap headline and chain names (`Clinic calendar API keys`) appear in no seed text. Count labels sit left or right by hand, Slot picker shows no overdue on the roadmap but does on the Work board, and Lumen's Rollout kit is closed on the no-links board while M3 is open with the same status.
+
+- Timelines, round 4. Weeks and Months arrows now show on any row that runs off either edge. Labels keep 8 px from the left edge and 10 px from their bar. The blocker of a late link names itself left of its bar. Projects Month and Year zoom hide crowded or covered month names, and a count by a bar that runs off the edge sits on the bar. Blocking table columns are fixed at 2/7, 3/10, 1/7, 1/8 and the rest.

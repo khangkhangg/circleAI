@@ -12,11 +12,11 @@ test('the chart fits its window, today sits at the same place, and a narrow wind
 })
 
 test('a label goes where it fits, and takes the roomier side when neither does', () => {
-  expect(side(100, 200, 150, 0, 800)).toEqual({ from: 208, to: 800, end: false })
-  expect(side(600, 700, 300, 0, 800)).toEqual({ from: 0, to: 592, end: true })
-  expect(side(300, 500, 700, 0, 800)).toEqual({ from: 508, to: 800, end: false })
+  expect(side(100, 200, 150, 0, 800)).toEqual({ from: 210, to: 800, end: false })
+  expect(side(600, 700, 300, 0, 800)).toEqual({ from: 8, to: 592, end: true })
+  expect(side(300, 490, 700, 0, 800)).toEqual({ from: 500, to: 800, end: false })
   // a late link arrives from the right, so the name goes left while there is room for it
-  expect(side(400, 450, 100, 0, 800, true)).toEqual({ from: 0, to: 392, end: true })
+  expect(side(400, 450, 100, 0, 800, true)).toEqual({ from: 8, to: 392, end: true })
   expect(side(40, 90, 100, 0, 800, true).end).toBe(false)
 })
 
@@ -68,4 +68,8 @@ test('a chosen chain keeps its own tasks, and closes a milestone without them', 
 test('features list earliest first, and those without dates last', () => {
   const feature = (name: string, due: string | null) => ({ task: task(name), children: due ? [task(`${name}-task`, { due_at: due })] : [], done: 0, total: 1, badge: 'started' }) as unknown as Group['features'][number]
   expect(sortedByStart([feature('b', '2026-12-04'), feature('none', null), feature('a', '2026-12-01')]).map((item) => item.task.id)).toEqual(['a', 'b', 'none'])
+})
+
+test('a label cut short on the left keeps 8 px from the edge', () => {
+  expect(side(300, 400, 900, 0, 450).from).toBe(8)
 })

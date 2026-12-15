@@ -29,10 +29,10 @@ export function scale(today: string, px: number, past: number, view: number, shi
 
 /** Where a bar's label goes: right while it fits, else left, else the side with more room, cut short. */
 export function side(from: number, to: number, need: number, left: number, right: number, before = false) {
-  const after = right - to - 8
+  const after = right - to - 10
   const ahead = from - left - 8
   const end = (before && ahead >= Math.min(need, 160)) || (need > after && ahead > after)
-  return end ? { from: left, to: from - 8, end } : { from: to + 8, to: right, end }
+  return end ? { from: left + 8, to: from - 8, end } : { from: to + 10, to: right, end }
 }
 
 export interface Stuck { id: string; on?: string; depth: number; pushes: number; blocks: boolean }

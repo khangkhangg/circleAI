@@ -1,0 +1,43 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, render } from '@testing-library/react'
+import type { TaskRecord } from '@orbit/api/generated/types.gen'
+import { TimelineView } from './TimelineView'
+import type { Group } from './work'
+
+afterEach(cleanup)
+
+const task = (id: string, due: string, extra: Partial<TaskRecord> = {}) => ({ id, title: `Task ${id}`, due_at: `${due}T12:00:00Z`, due_start_at: null, description: '', parent_task_id: null, ...extra }) as TaskRecord
+const draw = (tasks: TaskRecord[], extra: Partial<Parameters<typeof TimelineView>[0]> = {}) => {
+  const group = { milestone: { id: 'm', name: 'M', target_at: '2027-02-12T12:00:00Z' }, features: [], tasks, done: 0, total: tasks.length, blocked: 0 } as unknown as Group
+  return render(<TimelineView groups={[group]} today="2026-12-14" kind="roadmap" zoom="week" info={() => ({ status: 'todo' })} onOpen={() => {}} {...extra} />).container
+}
+const bars = (box: HTMLElement) => [...box.querySelectorAll('rect[height="24"]')]
+
+test('a bar that starts left of the chart has an arrow on its row', () => {
+  const box = draw([task('a', '2026-12-20', { due_start_at: '2026-11-01T12:00:00Z' })])
+  expect([...box.querySelectorAll('text')].map((text) => text.textContent)).toContain('←')
+})
+
+test('the header keeps its labels inside the right edge, and the launch label whole', () => {
+  const box = draw([task('a', '2026-12-20')])
+  const header = box.querySelector('svg')!
+  for (const text of header.querySelectorAll('text')) {
+    const x = Number(text.getAttribute('x'))
+    expect(text.getAttribute('text-anchor') === 'end' ? x : x + (text.textContent?.length ?? 0) * 7).toBeLessThanOrEqual(850)
+  }
+})
+
+test('the chosen bar has a 2 px outline in the text colour, red or not', () => {
+  const box = draw([task('a', '2026-12-20', { due_start_at: '2026-12-10T12:00:00Z' })], { picked: ['a'], info: () => ({ status: 'blocked' }) })
+  const bar = bars(box)[0]!
+  expect(bar.getAttribute('stroke-width')).toBe('2')
+  expect(bar.getAttribute('class')).toContain('stroke-foreground')
+})
+
+test('the name of the blocker of a late link sits left of its bar, so the line leaves clear', () => {
+  const tasks = [task('api', '2026-12-15', { description: 'Blocked: keys', due_start_at: '2026-12-08T12:00:00Z' }), task('fix', '2026-12-04', { due_start_at: '2026-11-30T12:00:00Z' })]
+  const box = draw(tasks, { links: [{ blocker: 'api', blocked: 'fix', late: true }] as never, info: (item: TaskRecord) => ({ status: item.id === 'api' ? 'blocked' : 'todo' }) })
+  const bar = bars(box)[1]!
+  const label = [...box.querySelectorAll('foreignObject')].find((item) => item.textContent?.includes('keys'))!
+  expect(Number(label.getAttribute('x'))).toBeLessThan(Number(bar.getAttribute('x')))
+})
