@@ -60,6 +60,8 @@ jobs:
         working-directory: base
       - run: bun run build
         working-directory: base/apps/web
+        env:
+          VITE_COMMIT: ${{ github.sha }}
       - uses: actions/setup-go@v5
         with:
           go-version-file: base/go.mod
