@@ -39,8 +39,9 @@ export function peopleOn(rows: ProjectFacts[]) {
 export const objectiveCounts = (rows: ProjectFacts[], ids: string[]) =>
   Object.fromEntries(ids.map((id) => [id, rows.filter((row) => serves(row, id)).length]))
 
-/** The late and blocked tasks a row names (the service sends at most 3). */
-export const flagCounts = (row: ProjectFacts) => ({
-  late: (row.flags ?? []).filter((flag) => flag.kind === 'late').length,
-  blocked: (row.flags ?? []).filter((flag) => flag.kind === 'blocked').length,
-})
+/** All the late and blocked tasks of a row, though the service names at most 3. */
+export const flagCounts = (row: ProjectFacts) => {
+  const named = row.flags ?? []
+  const late = row.flags_late ?? named.filter((flag) => flag.kind === 'late').length
+  return { late, blocked: (row.flags_total ?? named.length) - late }
+}

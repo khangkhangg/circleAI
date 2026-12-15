@@ -53,6 +53,7 @@ test('late and blocked flags are counted per kind', () => {
   const flagged = { flags: [{ kind: 'late' }, { kind: 'late' }, { kind: 'blocked' }] } as unknown as ProjectFacts
   expect(flagCounts(flagged)).toEqual({ late: 2, blocked: 1 })
   expect(flagCounts({} as ProjectFacts)).toEqual({ late: 0, blocked: 0 })
+  expect(flagCounts({ flags: [], flags_total: 5, flags_late: 4 } as unknown as ProjectFacts)).toEqual({ late: 4, blocked: 1 })
 })
 
 test('people on the portfolio are listed once, the busiest first', () => {

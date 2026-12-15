@@ -10,7 +10,8 @@ import { useCurrentUser } from '@/features/auth/api'
 import { ObjectiveChips } from './ObjectiveChips'
 import { PeopleFilter } from './PeopleFilter'
 import { matches, peopleOn } from './filters'
-import { ProgressBar, StatusBadge } from '../components/labels'
+import { attribution, flagDetail, keyResultBadge, moveLine } from './panelText'
+import { Avatar, ProgressBar, StatusBadge } from '../components/labels'
 import { GroupHeader } from '../components/lists'
 import { ProjectRow } from '../components/okr'
 import { SidePanel } from '../components/overlays'
@@ -165,6 +166,7 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { row: ProjectFacts; data: Portfolio; period: string; hidden: boolean; admin: boolean; onClose: () => void }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
+  const [change, setChange] = useState(false)
   const typed = (key: 'why' | 'value' | 'cost', label: string) => (
     <Row label={t(label)}>
       {row.can_value ? <Input aria-label={t(label)} defaultValue={row[key] ?? ''} maxLength={key === 'why' ? 120 : undefined} inputMode={key === 'why' ? 'text' : 'decimal'}
@@ -175,31 +177,44 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
   return (
     <SidePanel label={t('Project')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
       <Button variant="ghost" className="self-start" render={<Link to={`/projects/${row.id}/home`} />} nativeButton={false}>{t('Open project')}</Button>
-        <Button variant="ghost" className="self-start" render={<Link to={`/projects/${row.id}/roadmap`} />} nativeButton={false}>{t('Open roadmap')}</Button>
-        {row.proposal ? <Button variant="ghost" className="self-start" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button> : null}
       <h2 className="text-2xl font-semibold">{row.name}</h2>
       <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[row.state]} />{row.reason}</p>
       <ProgressBar done={row.done} total={row.total} />
-      <h3 className="text-lg font-semibold">{t('Serves')}</h3>
-      {row.serves.map((item) => {
-        const goal = data.objectives.find((objective) => objective.id === item.id)
-        return <p key={item.id} className="text-sm">{item.name}{goal ? <span className="text-muted-foreground"> {t('{n1} of {n2} key results on track', { n1: goal.on_track, n2: goal.results })}</span> : null}</p>
-      })}
-      <h3 className="text-lg font-semibold">{t('Change objectives')}</h3>
-      {data.objectives.map((objective) => (
-        <label key={objective.id} className="flex min-h-control items-center gap-3 text-sm">
-          <Switch disabled={!row.can_value} checked={row.serves.some((item) => item.id === objective.id)}
-            onCheckedChange={(on) => save.mutate({ path: `projects/${row.id}/serves`, method: 'PATCH', body: { period, objective_ids: on ? [...row.serves.map((item) => item.id), objective.id] : row.serves.map((item) => item.id).filter((id) => id !== objective.id) } })} />
-          {objective.name}
-        </label>
-      ))}
-      {data.objectives.length ? null : <p className="text-sm text-muted-foreground">{t('No objectives for')} {periodName(period)}</p>}
       {row.feeds.length ? <Row label="Feeds">{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</Row> : null}
       <Row label="Rank">{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</Row>
       <Row label="Lead">{admin ? <Choose label={t('Lead')} value={row.lead?.id ?? ''} onChange={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })} options={[['', 'No lead'], ...data.members.map((member): [string, string] => [member.id, member.name ?? ''])]} /> : row.lead?.name ?? t('No lead')}</Row>
       <Row label="Dates">{row.due ? t('Due {n1}', { n1: day(row.due, true) }) : t('No due date')}</Row>
       {row.meeting ? <Row label="Last meeting">{row.meeting.title}, {day(row.meeting.at)}</Row> : null}
-      {row.proposal?.quote ? <Row label="Proposed date">&ldquo;{row.proposal.quote}&rdquo;</Row> : null}
+      <h3 className="text-lg font-semibold">{t('Serves')}</h3>
+      {row.serves.map((item) => {
+        const goal = data.objectives.find((objective) => objective.id === item.id)
+        return (
+          <div key={item.id} className="flex flex-col gap-1 text-sm">
+            <p className="font-medium">{item.name}{goal ? <span className="font-normal text-muted-foreground"> {t('{n1} of {n2} key results on track', { n1: goal.on_track, n2: goal.results })}</span> : null}</p>
+            {item.key_results.map((result) => (
+              <p key={result.id} className="flex items-center gap-2 pl-3">
+                <span className="min-w-0 flex-1 truncate">{result.name}</span>
+                {result.percent === null ? null : <span className="tabular-nums text-muted-foreground">{result.percent}%</span>}
+                <StatusBadge kind={keyResultBadge(result.state)} />
+              </p>
+            ))}
+            <Link to={`/objectives?period=${period}`} className="self-start text-primary underline">{t('Open objective')}</Link>
+          </div>
+        )
+      })}
+      
+      {row.proposal ? (
+        <>
+          <h3 className="text-lg font-semibold">{t('Proposed date')}</h3>
+          <p className="text-sm">{moveLine(row.proposal)}</p>
+          {row.proposal.quote ? (
+            <p className="grid gap-1 rounded-md bg-sunken px-3 py-2 ring-2 ring-warn ring-inset">
+              <span className="text-sm">&ldquo;{row.proposal.quote}&rdquo;</span>
+              <span className="text-xs text-muted-foreground">{attribution(row.proposal)}</span>
+            </p>
+          ) : null}
+        </>
+      ) : null}
       {typed('why', 'Why it matters')}
       {row.money && !hidden ? (
         <>
@@ -210,8 +225,30 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
         </>
       ) : null}
       {row.flags?.length ? <h3 className="text-lg font-semibold">{t('Late and blocked')}</h3> : null}
-      {row.flags?.map((flag) => <Row key={flag.task_id} label={flag.title ?? ''}>{flag.kind === 'late' ? t('Overdue by {n1} d', { n1: flag.days }) : flag.waits_on ? t('Waiting for {waitingFor}', { waitingFor: flag.waits_on }) : t('Blocked')}</Row>)}
-              {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}{milestone.proposed ? ` ${t('Proposed {n1}.', { n1: day(milestone.proposed) })}` : ''}</Row>)}
+      {row.flags?.map((flag) => (
+        <div key={flag.task_id} className="text-sm">
+          <p className="font-medium">{flag.title}</p>
+          <p className="text-muted-foreground">{[flagDetail(flag), flag.owner].filter(Boolean).join(' · ')}</p>
+        </div>
+      ))}
+      {row.flags_total > (row.flags?.length ?? 0) ? <p className="text-sm text-muted-foreground">{t('and {more} more', { more: row.flags_total - row.flags.length })}</p> : null}
+              <Button variant="ghost" className="self-start" aria-expanded={change} onClick={() => setChange(!change)}>{t('Change objectives')} ({row.serves.length})</Button>
+      {change ? <>
+      {data.objectives.map((objective) => (
+        <label key={objective.id} className="flex min-h-control items-center gap-3 text-sm">
+          <Switch disabled={!row.can_value} checked={row.serves.some((item) => item.id === objective.id)}
+            onCheckedChange={(on) => save.mutate({ path: `projects/${row.id}/serves`, method: 'PATCH', body: { period, objective_ids: on ? [...row.serves.map((item) => item.id), objective.id] : row.serves.map((item) => item.id).filter((id) => id !== objective.id) } })} />
+          {objective.name}
+        </label>
+      ))}
+      {data.objectives.length ? null : <p className="text-sm text-muted-foreground">{t('No objectives for')} {periodName(period)}</p>}</> : null}
+      {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}{milestone.proposed ? ` ${t('Proposed {n1}.', { n1: day(milestone.proposed) })}` : ''}</Row>)}
+      {row.people?.length ? <h3 className="text-lg font-semibold">{t('People')}</h3> : null}
+      {row.people?.map((person) => <p key={person.id} className="flex items-center gap-2 text-sm"><Avatar name={person.name ?? ''} />{person.name}</p>)}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" render={<Link to={`/projects/${row.id}/roadmap`} />} nativeButton={false}>{t('Open roadmap')}</Button>
+        {row.proposal ? <Button variant="outline" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button> : null}
+      </div>
       <Comments key={row.id} kind="project" id={row.id} />
     </SidePanel>
   )

@@ -100,11 +100,35 @@ class Portfolio(unittest.TestCase):
     def test_a_row_names_its_last_meeting_and_the_quote_of_a_proposed_date(self):
         self.db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, created_at) VALUES ('n1', 'w1', 'p1', 'Sprint review', 'meeting', 'hana', '2026-12-01T10:00:00Z')")
         self.db.execute("INSERT INTO proposals (id, note_id, kind, title, due, state, own) VALUES ('q1', 'n1', 'date_change', 'M', '2026-12-22', 'proposed', 0)")
+        self.db.execute("UPDATE proposals SET was = '2026-12-18' WHERE id = 'q1'")
+        self.db.execute("INSERT INTO transcript_lines (note_id, seq, speaker, start_s, end_s, text) VALUES ('n1', 1, 'S1', 0, 5, 'Tuesday is safer.')")
+        self.db.execute("INSERT INTO voices (note_id, label, name, confirmed_by) VALUES ('n1', 'S1', 'Priya Nair', 'hana')")
         self.db.execute("INSERT INTO proofs (proposal_id, seq, quote) VALUES ('q1', 1, 'Tuesday is safer.')")
         first, second = self.rows()
         self.assertEqual(first["meeting"], {"id": "n1", "title": "Sprint review", "at": "2026-12-01"})
-        self.assertEqual(first["proposal"], {"id": "q1", "quote": "Tuesday is safer."})
+        self.assertEqual(first["proposal"], {"id": "q1", "quote": "Tuesday is safer.", "milestone": "M", "was": "2026-12-18", "due": "2026-12-22", "speaker": "Priya Nair", "meeting": "Sprint review", "at": "2026-12-01"})
         self.assertEqual((second["meeting"], second["proposal"]), (None, None))
+
+    def test_flags_carry_the_due_date_and_owner_and_the_total_is_kept(self):
+        def late(path, *rest):
+            if "/milestones" in path:
+                return {"items": [{"id": "m", "name": "M1", "position": 1}], "next_cursor": None}
+            if "/tasks?" in path:
+                task = {"status_id": "open", "milestone_id": "m", "due_at": "2026-12-01T00:00:00Z", "assignee_ids": ["daniel"]}
+                return {"items": [{**task, "id": f"t{i}", "title": f"T{i}"} for i in range(5)], "next_cursor": None}
+            return orbit(path)
+        row = portfolio.portfolio(objectives.Base(self.db, HANA, late, "/b"), "2026-Q4", DEC3)["projects"][0]
+        self.assertEqual((len(row["flags"]), row["flags_total"], row["flags_late"]), (3, 5, 5))
+        self.assertEqual((row["flags"][0]["due"], row["flags"][0]["owner"]), ("2026-12-01", "Daniel"))
+
+    def test_a_row_lists_the_key_results_of_each_objective_it_serves(self):
+        made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Income", "visible": "everyone"})["id"]
+        kr = objectives.add_key_result(self.base(), made, {"name": "Invoiced", "unit": "money", "target": 100})["id"]
+        portfolio.set_serves(self.base(), "p1", {"period": "2026-Q4", "objective_ids": [made]})
+        serves = next(r for r in self.rows() if r["id"] == "p1")["serves"][0]
+        self.assertEqual(serves["name"], "Income")
+        self.assertEqual([(k["id"], k["name"]) for k in serves["key_results"]], [(kr, "Invoiced")])
+        self.assertIn("state", serves["key_results"][0])
 
     def test_rank_moves_1_place_and_money_reaches_admins_and_the_lead(self):
         self.assertEqual([r["name"] for r in self.rows()], ["Meridian", "Lumen"])

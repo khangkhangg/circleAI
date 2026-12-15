@@ -18,9 +18,9 @@ export interface Objectives {
 
 export interface ProjectFacts {
   id: string; name: string; rank: number; done: number; total: number; finished: boolean; state: 'done' | 'at_risk' | 'on_track'; reason: string | null
-  due: string | null; days: number | null; lead: Named | null; serves: { id: string; name: string }[]; hidden_objective: boolean; feeds: string[]
+  due: string | null; days: number | null; lead: Named | null; serves: { id: string; name: string; key_results: { id: string; name: string; state: KeyResult['state']; percent: number | null }[] }[]; hidden_objective: boolean; feeds: string[]
   money: boolean; value: number | null; cost: number | null; why: string | null; roi: number | null; typed_by: string | null; typed_at: string | null
-  can_value: boolean; mine: boolean; start: string | null; people: Named[]; meeting: { id: string; title: string; at: string } | null; proposal: { id: string; quote: string | null } | null; flags: { task_id: string; title: string | null; kind: 'late' | 'blocked'; days: number | null; waits_on?: string | null }[]; milestones: { name: string; due: string | null; done: number; total: number; state: string; proposed: string | null }[]
+  can_value: boolean; mine: boolean; start: string | null; people: Named[]; meeting: { id: string; title: string; at: string } | null; proposal: { id: string; quote: string | null; milestone: string; was: string | null; due: string | null; speaker: string | null; meeting: string; at: string } | null; flags_total: number; flags_late: number; flags: { task_id: string; title: string | null; kind: 'late' | 'blocked'; days: number | null; waits_on?: string | null; due?: string | null; owner?: string | null }[]; milestones: { name: string; due: string | null; done: number; total: number; state: string; proposed: string | null }[]
 }
 export interface Portfolio {
   period: string; days_left: number; starts_in: number; can_rank: boolean; projects: ProjectFacts[]

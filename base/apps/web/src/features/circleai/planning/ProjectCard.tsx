@@ -2,7 +2,13 @@ import { t } from '@/features/circleai/i18n'
 import { Avatar, ProgressBar, StatusBadge } from '../components/labels'
 import type { ProjectFacts } from './api'
 import { flagCounts } from './filters'
+import { attribution } from './panelText'
 import { day } from './words'
+
+export const CARD = 384 // w-96
+
+/** Left edge of the card: where it wants to sit, pulled back to fit inside the visible width. */
+export const placeCard = (want: number, visible: number) => (visible ? Math.max(0, Math.min(want, visible - CARD)) : want)
 
 const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
 
@@ -17,10 +23,10 @@ const Line = ({ label, children }: { label: string; children: React.ReactNode })
 )
 
 /** A card for the row the pointer rests on or focus is on. The same facts are in the side panel on click. */
-export function ProjectCard({ row, top }: { row: ProjectFacts; top: number }) {
+export function ProjectCard({ row, top, left }: { row: ProjectFacts; top: number; left: number }) {
   const next = row.milestones.find((milestone) => milestone.total === 0 || milestone.done < milestone.total)
   return (
-    <div id="project-card" role="tooltip" style={{ top }} className="pointer-events-none absolute left-75 z-10 ml-4 flex w-96 flex-col gap-2 rounded-md border border-border bg-surface p-4 shadow-md xl:left-90">
+    <div id="project-card" role="tooltip" style={{ top, left }} className="pointer-events-none absolute z-10 flex w-96 flex-col gap-2 rounded-md border border-border bg-surface p-4 shadow-md">
       <p className="flex items-center gap-2 font-semibold"><span className="truncate">{row.name}</span><StatusBadge kind={BADGE[row.state]} /></p>
       <ProgressBar done={row.done} total={row.total} />
       <dl className="flex flex-col gap-1">
@@ -31,7 +37,13 @@ export function ProjectCard({ row, top }: { row: ProjectFacts; top: number }) {
         <Line label={t('Serves')}>{row.serves.length ? row.serves.map((item) => item.name).join(', ') : t('No objective')}</Line>
         {row.meeting ? <Line label={t('Meeting')}>{row.meeting.title}, {day(row.meeting.at)}</Line> : null}
       </dl>
-      {row.proposal?.quote ? <p className="text-sm text-muted-foreground">&ldquo;{row.proposal.quote}&rdquo;</p> : null}
+      {row.proposal?.quote ? (
+        <p className="grid gap-1 rounded-md bg-sunken px-3 py-2 ring-2 ring-warn ring-inset">
+          <span className="text-sm">&ldquo;{row.proposal.quote}&rdquo;</span>
+          <span className="text-xs text-muted-foreground">{attribution(row.proposal)}</span>
+        </p>
+      ) : null}
+      <p className="border-t border-border pt-2 text-xs text-muted-foreground">{t('Select the row for details and actions.')}</p>
     </div>
   )
 }

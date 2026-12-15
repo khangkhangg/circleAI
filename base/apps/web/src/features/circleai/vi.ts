@@ -1263,4 +1263,11 @@ export const vi: Record<string, string> = {
   'Late and blocked': 'Trễ và bị chặn',
   'Change objectives': 'Đổi mục tiêu',
   '{n1} of {n2} key results on track': '{n1} trên {n2} kết quả chính đúng tiến độ',
+  'Select the row for details and actions.': 'Chọn hàng để xem chi tiết và thao tác.',
+  'Open objective': 'Mở mục tiêu',
+  '{n1} day late': 'Trễ {n1} ngày',
+  '{name} moves from {n1} to {n2}.': '{name} dời từ {n1} sang {n2}.',
+  '{name} gets a new date, {n2}.': '{name} có ngày mới, {n2}.',
+  'Blocked by {n1}': 'Bị chặn bởi {n1}',
+  '{n1} days late': 'Trễ {n1} ngày',
 }

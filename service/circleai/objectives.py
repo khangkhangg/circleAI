@@ -106,21 +106,22 @@ class Base:
         return said or None
 
 
-    def flags(self, project_id, today, limit=3):
+    def flags(self, project_id, today, limit=None):
         """Gap-2: the late and blocked open tasks of the current milestone, late ones first."""
         tasks, milestones = self.work(project_id)
         current = next((m for m in milestones if any(t.get("milestone_id") == m["id"] and not t["done"] for t in tasks)), None)
         if not current:
             return []
         found = []
+        owner = lambda t: next((n for n in (self.person(u)["name"] for u in t.get("assignee_ids") or []) if n), None)
         for t in tasks:
             if t.get("milestone_id") != current["id"] or t["done"]:
                 continue
             due = (t.get("due_at") or "9999")[:10]
             if due < today.isoformat():
-                found.append({"task_id": t["id"], "title": t.get("title"), "kind": "late", "days": (today - date.fromisoformat(due)).days})
+                found.append({"task_id": t["id"], "title": t.get("title"), "kind": "late", "days": (today - date.fromisoformat(due)).days, "due": due, "owner": owner(t)})
             elif t["is_blocked"]:
-                found.append({"task_id": t["id"], "title": t.get("title"), "kind": "blocked", "days": None, "waits_on": (re.search(r"^Blocked: (.*?)\.?\s*$", t.get("description") or "", re.M) or [None, None])[1]})
+                found.append({"task_id": t["id"], "title": t.get("title"), "kind": "blocked", "days": None, "due": (t.get("due_at") or "")[:10] or None, "owner": owner(t), "waits_on": (re.search(r"^Blocked: (.*?)\.?\s*$", t.get("description") or "", re.M) or [None, None])[1]})
         return sorted(found, key=lambda f: f["kind"] != "late")[:limit]
 
 def is_admin(reader):

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ProjectTimelineRow } from '../components/okr'
 import type { Portfolio, ProjectFacts } from './api'
 import { axis, behindPill, frame, periodStart, place, type Zoom } from './timeline'
-import { ProjectCard, flagText } from './ProjectCard'
+import { ProjectCard, flagText, placeCard } from './ProjectCard'
 import { day } from './words'
 import { locale, t } from '@/features/circleai/i18n'
 
@@ -29,13 +29,14 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
   // off the track, where the rows clip it, when today is outside the days on screen
   const today = on(at) ? where(at) : -10
   const { top, bottom, grid } = axis(start, days, zoom)
-  const [card, setCard] = useState<{ row: ProjectFacts; top: number } | null>(null)
+  const [card, setCard] = useState<{ row: ProjectFacts; top: number; left: number } | null>(null)
   const timer = useRef(0)
   const hide = () => { window.clearTimeout(timer.current); setCard(null) }
   // the card opens after 300 ms of hover, at once on keyboard focus
   const show = (row: ProjectFacts, el: HTMLElement, wait: number) => {
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setCard({ row, top: el.offsetTop + el.offsetHeight }), wait)
+    const scroller = el.parentElement!.parentElement!
+    timer.current = window.setTimeout(() => setCard({ row, top: el.offsetTop + el.offsetHeight, left: placeCard((window.innerWidth >= 1280 ? 360 : 300) + 16, scroller.scrollLeft + scroller.clientWidth) }), wait)
   }
   useEffect(() => () => window.clearTimeout(timer.current), [])
   // WCAG 1.4.13: Escape closes the card wherever focus is
@@ -96,7 +97,7 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
             </svg>
           </div>
         </div>
-        {card ? <ProjectCard row={card.row} top={card.top} /> : null}
+        {card ? <ProjectCard row={card.row} top={card.top} left={card.left} /> : null}
         {sections
           ? sections.map((part) => (
             <Fragment key={part.name}>

@@ -13,6 +13,22 @@ Results, file by file. `d07186d` files were run by the coordinator, `5001b41` fi
 | `7-batch2` | `5001b41` | 8 passed in 5.1 minutes |
 | `8-settings`, `9-uitest`, `9c-canvas`, `6-buttons` | `5001b41` | Pending |
 
+### Run after `9042d31`, with the new `9e-projects-panel`
+
+`9c-canvas` 5 passed, `2-project-meeting` 6 passed, `9d-projects-filters` 4 passed. The commit in Settings could not be read: no text with `CircleAI v` or a 7 character commit is in the page.
+
+`9e-projects-panel` (3 tests on the Projects timeline):
+
+| Test | Result |
+| --- | --- |
+| Hover card | Fails on an app fault: after a pointer hover the card shows, but `Escape` does not close it. The handler is `onKeyDown` on the Timeline section, so it works only with keyboard focus inside. A document level `Escape` would fix it |
+| Click panel | Passes. The `Late and blocked` heading shows only for the canvas project, and `Open roadmap` goes to `/projects/<id>/roadmap`. One test fault was fixed: that link is not exposed as role link, so the test finds the `a` by its text |
+| Late and blocked pill | Passes. One run failed with `Page crashed` on `page.goto`, which is a browser crash, not an app fault |
+
+The hover card diagnostic found that the card appears in Playwright on a real hover, and also on `mouseover`, `mouseenter`, `pointerenter` and `pointerover`. In the 1440 picture the card is cut off on the right by the side panel.
+
+Pictures: `live6/projects-hover-card-<width>.png` and `projects-click-panel-<width>.png`, at 1440 and 1024.
+
 ### Run on `9042d31`
 
 | File | Result |
