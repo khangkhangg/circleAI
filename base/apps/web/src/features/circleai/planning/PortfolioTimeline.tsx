@@ -8,7 +8,7 @@ import { locale, t } from '@/features/circleai/i18n'
 
 const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
 // the track starts after the name column and its gap
-const TRACK = 'absolute inset-y-0 right-0 left-72'
+const TRACK = 'absolute inset-y-0 right-0 left-75 xl:left-90'
 
 const dayMonth = (value: string) => day(value).replace(/^\D+ /, '')
 // a Today pill is 48 px wide, so Vietnamese shows day/month in numbers
@@ -67,7 +67,7 @@ export function Timeline({ data, rows: all, sections, zoom, onOpen }: { data: Po
       {/* a phone scrolls the months sideways, which else print on top of each other */}
       <div className="overflow-x-auto"><div className="flex flex-col max-md:min-w-240">
         <div className="relative h-13 bg-sunken text-xs">
-          <span className="absolute bottom-2 left-2 flex gap-3 font-medium text-muted-foreground"><span className="w-6">{t('Rank')}</span>{t('Project')}</span>
+          <span className="absolute bottom-2 left-2 flex gap-3 font-medium text-muted-foreground"><span className="w-8 shrink-0 whitespace-nowrap [html[lang=vi]_&]:w-14">{t('Rank')}</span>{t('Project')}</span>
           <div ref={strip} className={TRACK}>
             <svg width="100%" height="100%" role="img" aria-label={t('Months')}>
               {top.map((item) => <text key={item.at} x={`${item.at}%`} dx={8} y={18} className="fill-foreground font-semibold">{item.name}</text>)}

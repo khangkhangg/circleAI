@@ -62,6 +62,13 @@ test('a milestone diamond shows its state', () => {
   ])
 })
 
+test('the name column is 300 px wide, 360 px from 1280 px, and the second line is one line with a title', () => {
+  const box = html({ detail: 'A long second line' })
+  expect(box.querySelector('.w-75.xl\\:w-90')).not.toBeNull()
+  const line = box.querySelector('[title="A long second line"]')!
+  expect(line.className).toContain('truncate')
+})
+
 test('the objective sits under the name, with the others in a title', () => {
   const box = html({ objective: 'Grow', objectiveMore: ['A', 'B'], lead: 'Maya Okafor', detail: 'Next M3' })
   expect(box.textContent).toContain('Grow')

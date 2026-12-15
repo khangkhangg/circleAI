@@ -94,8 +94,8 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
   const nudge = end <= 80 && hidden ? (today * track) / 100 - px : 0
   return (
     <button type="button" onClick={onOpen} className={cn('flex min-h-8 w-full border-b border-border text-left hover:bg-hover', focusRing, className)}>
-      <span className="flex w-72 shrink-0 gap-3 border-r border-border px-2 py-1">
-        <span className="w-6 shrink-0 leading-6 text-muted-foreground">{rank}</span>
+      <span className="flex w-75 shrink-0 gap-3 border-r xl:w-90 border-border px-2 py-1">
+        <span className="w-8 shrink-0 leading-6 text-muted-foreground [html[lang=vi]_&]:w-14">{rank}</span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex items-center gap-2 font-medium"><span className="truncate">{name}</span><StatusBadge kind={badge} /></span>
           {objective ? (
@@ -109,7 +109,7 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
           {detail || lead ? (
             <span className="flex min-w-0 items-center gap-1.5 pt-1 text-xs text-muted-foreground">
               {lead ? <Avatar name={lead} /> : null}
-              <span className="truncate">{detail}</span>
+              <span title={detail} className="truncate">{detail}</span>
             </span>
           ) : null}
         </span>

@@ -33,9 +33,9 @@ Timeline sections below were redone on 15 Dec 2026 and rechecked at 66ebffa the 
 | Work timeline, Show links on | Matches in Neo (6 px gap to the red line). The label is still right of the bar, the board has it left |
 | Work timeline, Week | No board picture. Rechecked at fe75dd2: no name is cut, arrow chips are full |
 | Work timeline, Month | Matches, apart from data. Rechecked at fe75dd2: whole names outside short bars, chips beside them |
-| Portfolio timeline, Month | Matches at 1765 (fe75dd2): "0 of 0" is 17 px right of the Today line. The 1024 picture (66ebffa) still crossed it, so recheck |
-| Portfolio timeline, Quarter | Matches, apart from data. Labels are 10 and 13 px right of the line (fe75dd2) |
-| Portfolio timeline, Year | Matches, apart from data |
+| Portfolio timeline, Month | Matches (d07186d, 1413 px): "0 of 0" is 18 px right of the Today line, whole arrow chips both sides. Rows show reason or next milestone, not the board's lead avatar (no lead on the Pi). The 1024 picture is still stale, so recheck |
+| Portfolio timeline, Quarter | Matches, apart from data. "0 of 0" is 12 px right of the line (d07186d) |
+| Portfolio timeline, Year | Matches, apart from data. "0 of 0" is 12 px right of the line (d07186d) |
 
 ## Differences caused by code, shortest first
 
@@ -50,6 +50,21 @@ Vietnamese text (English screen text off), 1765 px: see rows 112 and 113 in `UI-
 Pi data, not counted: the 1024 pictures show PW test data, so counts and names differ from the board.
 
 Pi data, not counted: Portfolio Month has no board picture (the board is Quarter, which matches), and Work Week has no board picture.
+
+## Improved Projects timeline at d07186d (Neo, 1413 px, Maya, 15 Dec 2026)
+
+Neo's window was 1413 px wide, not 1765. Compared with `Portfolio-timeline-improved-1440.dc.html` (read as html, there is no 1440 picture in `after/` for it).
+
+Matches: bars take state colour (green on track, amber at risk, pale red outline past due) with a fill for tasks done, diamonds by state (black done, hollow due, red at risk), count label right of the bar, whole 22 px arrow chips both sides, objective pill under the name, objective chips (All, one per objective, No objective) filter rows (38, 1, 35, 1, back to 38), legend, Month, Quarter, Year, Today, Mine (2 rows, back to 38), By objective (groups, back to 38), List and Timeline, and a row opens the project panel. No sideways scroll and no cut or overlapping text at 1413. Today pill in Year reads "15/12" whole in Vietnamese.
+
+Not testable on the Pi (data): "+N" pill (every project has 1 objective), lead avatar (no project has a lead), proposed diamond and "Proposed {date}" in the project panel (no proposed dates), hatch from due date to Today (no project is past its due date), 1765 and 1024 widths.
+
+Differences caused by code, shortest first:
+
+1. Legend adds "Past its due date" and "Milestone at risk", the board has neither.
+2. "Rank" heading wraps to 2 lines in Vietnamese ("Xếp hạng").
+3. Second line is cut ("8 tasks overdue and 1 blocked in M3 Bo...", "1 task overdue in PW M1 · PW early · Ne...") and long names are cut ("PW test canvas 06..."), because the name column is about 190 px, the board has 360 px.
+4. Vietnamese still shows English on this page: "On track", "At risk", "0 of 17", "0 of 33 key results on track", the reason line, and the sidebar line "Local models, no data leaves this server".
 
 ## Fixed since the last pass (confirmed in Neo)
 
