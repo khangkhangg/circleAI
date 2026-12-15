@@ -87,9 +87,9 @@ export function PrivacyPage() {
         {admin ? (
           <>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex flex-col gap-1">From<Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
-              <label className="flex flex-col gap-1">To<Input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
-              <Select items={[{ value: '', label: 'Everyone' }, ...members.map((member) => ({ value: member.id, label: member.name }))]} value={person} onValueChange={(next) => setPerson(String(next ?? ''))}>
+              <label className="flex flex-col gap-1">{t('From')}<Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
+              <label className="flex flex-col gap-1">{t('To')}<Input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
+              <Select items={[{ value: '', label: t('Everyone') }, ...members.map((member) => ({ value: member.id, label: member.name }))]} value={person} onValueChange={(next) => setPerson(String(next ?? ''))}>
                 <SelectTrigger aria-label={t('Person')}><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="">{t('Everyone')}</SelectItem>{members.map((member) => <SelectItem key={member.id} value={member.id}>{member.name}</SelectItem>)}</SelectContent>
               </Select>
@@ -133,7 +133,7 @@ export function PrivacyPage() {
           {summary?.questions ? (
             <section className="flex flex-col gap-2">
               <h2 className="text-lg font-semibold">{t('Memory and questions')}</h2>
-              <p>Memory: {summary.memory_projects === 1 ? t('1 project') : t('{memory_projects} projects', { memory_projects: summary.memory_projects })} up to date.</p>
+              <p>{t('Memory:')} {summary.memory_projects === 1 ? t('1 project') : t('{memory_projects} projects', { memory_projects: summary.memory_projects })} {t('up to date.')}</p>
               {summary.questions.length === 0 ? <p className="text-muted-foreground">{t('No questions asked yet.')}</p> : [...new Set(summary.questions.map((row) => row.month))].map((month) => (
                 <p key={month}>{new Date(`${month}-01T12:00:00Z`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}: {summary.questions!.filter((row) => row.month === month).map((row) => `${row.n} ${row.kind}`).join(', ')}</p>
               ))}
@@ -144,7 +144,7 @@ export function PrivacyPage() {
             <Button variant="outline" className="self-start" disabled={exporting || summary?.export_by === 'nobody' || (summary?.export_by === 'owner' && workspace.role !== 'owner')} onClick={() => void exportAll()}>{exporting ? t('Exporting...') : t('Export all data')}</Button>
             {exporting ? <p role="status">{t('Building your export.')}</p> : null}
             {error ? <p role="alert" className="text-destructive">{error}</p> : null}
-            {summary?.private_notes ? <p className="text-muted-foreground">{summary.private_notes} private 1:1 {summary.private_notes === 1 ? t('note is') : t('notes are')} not included.</p> : null}
+            {summary?.private_notes ? <p className="text-muted-foreground">{summary.private_notes} {t('private 1:1')} {summary.private_notes === 1 ? t('note is') : t('notes are')} {t('not included.')}</p> : null}
             <p className="text-muted-foreground">{t('The person who runs this server can read its disk and its backups.')}</p>
           </section>
         </>

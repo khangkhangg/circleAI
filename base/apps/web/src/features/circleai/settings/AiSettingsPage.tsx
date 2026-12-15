@@ -33,7 +33,7 @@ export function ProviderCard({ part, saved }: { part: 'language' | 'speech'; sav
   const changed = provider !== saved.provider || embedding !== (saved.embedding ?? '') || model !== saved.model || key !== '' || (local && address !== saved.base_url)
   async function submit() {
     const leaves = cloud || (local && !HERE.test(address))
-    if (leaves && !await confirmAction({ title: `Send meeting ${sent} outside this server?`, description: `The provider receives the meeting ${sent}.`, confirmLabel: 'Save' })) return
+    if (leaves && !await confirmAction({ title: `Send meeting ${sent} outside this server?`, description: t('The provider receives the meeting {sent}.', { sent }), confirmLabel: 'Save' })) return
     test.reset()
     save.mutate({ part, provider, base_url: local ? address : '', model, key, embedding })
   }
@@ -46,7 +46,7 @@ export function ProviderCard({ part, saved }: { part: 'language' | 'speech'; sav
             <SelectContent>{CHOICES[part].map((value) => <SelectItem key={value} value={value}>{t(NAMES[value])}</SelectItem>)}</SelectContent>
           </Select>
         </Field>
-        {cloud || (local && saved.remote) ? <Banner tone="warning">{cloud ? t(NAMES[provider]) : saved.name} receives the meeting {sent}. It leaves this server.</Banner> : null}
+        {cloud || (local && saved.remote) ? <Banner tone="warning">{cloud ? t(NAMES[provider]) : saved.name} {t('receives the meeting')} {sent}{t('. It leaves this server.')}</Banner> : null}
         {local ? <Field><FieldLabel htmlFor={`${part}-address`}>{t('Address')}</FieldLabel><Input id={`${part}-address`} required placeholder={t('http://127.0.0.1:11434/v1')} value={address} onChange={(event) => setAddress(event.target.value)} /></Field> : null}
         {provider !== 'none' ? <>
           <Field><FieldLabel htmlFor={`${part}-model`}>{t('Model')}</FieldLabel><Input id={`${part}-model`} required={local} placeholder={local ? t('Model name') : t('Leave empty for the usual model')} value={model} onChange={(event) => setModel(event.target.value)} /></Field>

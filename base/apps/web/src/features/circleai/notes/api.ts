@@ -69,5 +69,5 @@ export function useSaid(workspaceId: string, words: string) {
 
 /** A project's docs live in its linked teamspace, so without one a new doc would land in General. */
 export const sayNoDocSpace = (projectId: string, navigate: (to: string) => void) => toast.error(t('This project has no doc space. Link one in project settings, under Docs.'), {
-  action: { label: 'Open settings', onClick: () => navigate(`/tasks/projects/${projectId}/settings/docs`) },
+  action: { label: t('Open settings'), onClick: () => navigate(`/tasks/projects/${projectId}/settings/docs`) },
 })

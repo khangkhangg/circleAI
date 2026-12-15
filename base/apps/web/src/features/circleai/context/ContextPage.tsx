@@ -61,10 +61,10 @@ export function ContextPage() {
     ['Who can open it', rules.access === 'invited' ? 'Invited people' : 'Everyone in the workspace', ''],
     ['Guests', rules.guests === 0 ? 'Not allowed' : 'Allowed', ''],
     ['AI', rules.ai === 'off' ? 'Off in this project' : 'As the workspace', rules.ai === 'off' ? 'No summary and no proposed tasks.' : rules.remote ? rules.line : 'Local models run on this server.'],
-    ['Audio', rules.audio_delete_days ? `Deleted after ${rules.audio_delete_days} days` : 'Kept', ''],
+    ['Audio', rules.audio_delete_days ? t('Deleted after {audio_delete_days} days', { audio_delete_days: rules.audio_delete_days }) : 'Kept', ''],
     ['Outside AI', 'Not allowed', 'Cloud connections cannot see this project.'],
   ]
-  const add = canEdit ? <Button onClick={() => setEditing({ text: '' })}><PlusIcon />Add entry</Button> : null
+  const add = canEdit ? <Button onClick={() => setEditing({ text: '' })}><PlusIcon />{t('Add entry')}</Button> : null
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
@@ -118,8 +118,8 @@ export function ContextPage() {
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
           <SidePanel label={t('Context entry')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>{t('Close panel')}</Button>}>
             <h2 className="text-xl font-semibold">{open.versions[0]!.text}</h2>
-            <p className="text-sm">Section {SECTIONS.find(([id]) => id === open.section)?.[1]}</p>
-            <p className="text-sm">Changed by {open.versions[0]!.by_name}, {shortDay(open.versions[0]!.at)}</p>
+            <p className="text-sm">{t('Section')} {SECTIONS.find(([id]) => id === open.section)?.[1]}</p>
+            <p className="text-sm">{t('Changed by')} {open.versions[0]!.by_name}, {shortDay(open.versions[0]!.at)}</p>
             <p className="text-sm">{t('Project {name}', { name: project?.name })}</p>
             <h3 className="font-semibold">{t('History')}</h3>
             {open.versions.map((version, index) => (
@@ -135,7 +135,7 @@ export function ContextPage() {
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]!.text })}>{t('Edit')}</Button>
                 <Button variant="ghost" onClick={async () => {
-                  if (!await confirmAction({ title: 'Remove this entry?', description: 'It leaves the page. Its history is kept.', confirmLabel: 'Remove', danger: true })) return
+                  if (!await confirmAction({ title: t('Remove this entry?'), description: t('It leaves the page. Its history is kept.'), confirmLabel: 'Remove', danger: true })) return
                   act.mutate({ id: open.id, method: 'DELETE' })
                   setPicked(undefined)
                 }}>{t('Remove')}</Button>
@@ -153,11 +153,11 @@ export function ContextPage() {
               act.mutate({ id: editing.id, method: editing.id ? 'PATCH' : 'POST', body: Object.fromEntries(new FormData(event.currentTarget)) })
             }}>
               {editing.id ? null : (
-                <label className="flex flex-col gap-1 text-sm">Section
+                <label className="flex flex-col gap-1 text-sm">{t('Section')}
                   <select name="section" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm">{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
                 </label>
               )}
-              <label className="flex flex-col gap-1 text-sm">Entry<Textarea name="text" defaultValue={editing.text} required autoFocus /></label>
+              <label className="flex flex-col gap-1 text-sm">{t('Entry')}<Textarea name="text" defaultValue={editing.text} required autoFocus /></label>
               {act.error ? <p role="alert" className="text-sm text-destructive">{act.error.message}</p> : null}
               <Button type="submit" disabled={act.isPending}>{t('Save')}</Button>
             </form>

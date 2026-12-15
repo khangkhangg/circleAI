@@ -14,6 +14,7 @@ import { focusRing } from '../shell/Sidebar'
 import { useFeatures, useMarkFeature } from './api'
 import { templateFields, type Template } from '../templates/builtin'
 import { createItem, createSubtasks, reason, statusOf } from './work'
+import { t } from '@/features/circleai/i18n'
 
 /** Everything the work list and the task pages read for 1 project. */
 export function useWork(projectId: string) {
@@ -61,7 +62,7 @@ export function useWork(projectId: string) {
       return made
     } catch (error) {
       const why = reason(error as Error)
-      const message = `"${title}" was not added. ${why} Check the list before you try again.`
+      const message = t('"{title}" was not added. {why} Check the list before you try again.', { title, why })
       setAddError(message)
       toast.error(message)
       // a failed answer can still have written the task, so load the list again

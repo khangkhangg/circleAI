@@ -1,6 +1,7 @@
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { usePlanning } from '../planning/api'
 import { FEATURE_TEMPLATES, TASK_TEMPLATES, type Template } from './builtin'
+import { t } from '@/features/circleai/i18n'
 
 export type Kind = 'feature' | 'task' | 'doc' | 'note'
 export type Scope = 'me' | 'project' | 'workspace'
@@ -22,7 +23,7 @@ export function useTemplateChoices(kind: 'feature' | 'task', projectId: string):
   const builtin = kind === 'feature' ? FEATURE_TEMPLATES : TASK_TEMPLATES
   const saved = useSavedTemplates()
     .filter((item) => item.kind === kind && (item.scope !== 'project' || item.project_id === projectId))
-    .map((item) => ({ name: builtin.some((other) => other.name === item.name) ? `${item.name} (saved)` : item.name, fills: fillsOf(item), headings: item.headings.length ? item.headings : undefined, tasks: item.tasks }))
+    .map((item) => ({ name: builtin.some((other) => other.name === item.name) ? t('{name} (saved)', { name: item.name }) : item.name, fills: fillsOf(item), headings: item.headings.length ? item.headings : undefined, tasks: item.tasks }))
   return [...builtin, ...saved]
 }
 

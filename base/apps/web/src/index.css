@@ -843,7 +843,12 @@ html .bn-mobile-formatting-toolbar {
 
 /* a phone list: names get the room, and the group counts take a second line */
 @media (max-width: 767px) {
-  .work-list > * { --work-columns: 44px minmax(0, 1fr) auto; --group-columns: minmax(0, 1fr) auto 44px; --milestone-columns: auto minmax(0, 1fr) auto; }
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) auto; --group-columns: minmax(0, 1fr) auto 44px; --milestone-columns: auto minmax(0, 1fr) auto; --scope-columns: minmax(0, 1fr) auto auto; }
   /* a timeline row puts its bar under its name */
   :root { --timeline-columns: minmax(0, 1fr); }
 }
+
+/* Vietnamese dates are longer, so the milestone date column is wider */
+html[lang='vi'] { --milestone-columns: minmax(0, 1fr) 132px 170px 100px; }
+html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 170px 100px; }
+@container work (width < 56rem) { html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 144px 100px; } }

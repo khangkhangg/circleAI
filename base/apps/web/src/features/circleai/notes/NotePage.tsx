@@ -10,7 +10,7 @@ import { useCurrentUser } from '@/features/auth/api'
 import { SpeakerField } from '../components/more'
 import { ProcessingSteps, TranscriptLine } from '../components/proof'
 import { Banner, EmptyState, PrivacyLine, Skeleton } from '../components/states'
-import { MoreIcon } from '../shell/icons'
+import { MoreIcon, ChevronRightIcon } from '../shell/icons'
 import { useNote, useNoteAction, type Note } from './api'
 import { clock } from './upload'
 import { useClip } from './useClip'
@@ -129,7 +129,7 @@ export function NotePage() {
   const open = transcript ?? !items.length
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <main className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
       {note.state === 'failed' ? <Banner tone="error" action={<Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button>}>{t('The transcript failed. The audio is safe.')}</Banner> : null}
       <div className="flex flex-col gap-6 p-6">
       <header className="flex flex-col gap-1">
@@ -137,7 +137,7 @@ export function NotePage() {
         <p>{shortDay(note.created_at)}, {dayTime(note.created_at)}{note.seconds ? ` to ${dayTime(new Date(Date.parse(note.created_at) + note.seconds * 1000).toISOString())}` : ''}{labels.length ? t(' · {length} speakers', { length: labels.length }) : ''}</p>
         {note.type === 'meeting' ? null : <p className="flex items-center gap-2"><StatusBadge kind="private" />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : t('Private to you')}</p>}
         <PrivacyLine className="px-0" {...privacy} />
-          {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? t('draft') : t('drafts')}, {labels.filter((label) => !note.voices[label]).length} voices to name</p> : null}
+          {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? t('draft') : t('drafts')}, {labels.filter((label) => !note.voices[label]).length} {t('voices to name')}</p> : null}
       </header>
       {note.state === 'queued' || note.state === 'running' || note.state === 'uploading' ? <ProcessingSteps states={[note.state === 'running' ? 'running' : 'waiting', 'waiting', 'waiting']} /> : null}
       {note.state === 'done' && !note.heard_by ? <Banner tone="warning">{t('Sample transcript. No speech model is set, so this is not what your recording says.')}</Banner> : null}
@@ -157,21 +157,21 @@ export function NotePage() {
       ) : null}
       {note.lines.length && !note.held ? <Speakers note={note} run={run} /> : null}
         {drafts.length ? <Items title={`Tasks and changes, ${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`} items={drafts} noteId={note.id} clip={clip} /> : null}
-        {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? t('task or change') : t('tasks and changes')}: {applied.length} applied, {waiting.length} {waiting.length === 1 ? t('waits') : t('wait')} for a decision</p> : null}
+        {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? t('task or change') : t('tasks and changes')}: {applied.length} {t('applied,')} {waiting.length} {waiting.length === 1 ? t('waits') : t('wait')} {t('for a decision')}</p> : null}
         {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} /> : null}
-        {applied.length ? <details className="max-w-3xl"><summary className="min-h-row cursor-pointer py-2">{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} /></details> : null}
+        {applied.length ? <details className="group max-w-3xl"><summary className="flex min-h-row cursor-pointer list-none items-center gap-2 py-2"><ChevronRightIcon className="group-open:rotate-90" />{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} /></details> : null}
         {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">{t('Summary')}</h2><p>{note.summary}</p></section> : null}
       {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">Transcript <span className="text-sm font-normal text-muted-foreground">{last ? `${clock(last.end)} long` : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button></div>
+          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{last ? t('{n1} long', { n1: clock(last.end) }) : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button></div>
           <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
           {(open ? note.lines : []).map((line, index) => (
             <TranscriptLine key={line.seq} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : nameOf(line.speaker)}>
               {note.can_name ? (
                 <DropdownMenu>
-                  <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`Change the speaker of the line at ${clock(line.start)}`}><MoreIcon /></Button>} />
-                  <DropdownMenuContent align="end">{labels.filter((label) => label !== line.speaker).map((label) => <DropdownMenuItem key={label} onClick={() => run.mutate({ path: `lines/${line.seq}`, method: 'PUT', body: { speaker: label } })}>Said by {nameOf(label)}</DropdownMenuItem>)}</DropdownMenuContent>
+                  <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('Change the speaker of the line at {n1}', { n1: clock(line.start) })}><MoreIcon /></Button>} />
+                  <DropdownMenuContent align="end">{labels.filter((label) => label !== line.speaker).map((label) => <DropdownMenuItem key={label} onClick={() => run.mutate({ path: `lines/${line.seq}`, method: 'PUT', body: { speaker: label } })}>{t('Said by')} {nameOf(label)}</DropdownMenuItem>)}</DropdownMenuContent>
                 </DropdownMenu>
               ) : null}
             </TranscriptLine>

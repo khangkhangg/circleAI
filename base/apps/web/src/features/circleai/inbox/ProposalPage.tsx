@@ -52,7 +52,7 @@ export function ProposalPage({ sampleId }: { sampleId?: string }) {
           <Proof item={item} />
           <section className="flex flex-col gap-2">
             <h2 className="text-xl font-semibold">{t('Comments and activity')}</h2>
-            <p className="flex flex-wrap items-center gap-2"><AiBadge />AI proposed this task{item.note ? t(' from {title}', { title: item.note.title }) : ''}{item.created_at ? <span className="text-sm text-muted-foreground">{shortDay(item.created_at)}</span> : null}</p>
+            <p className="flex flex-wrap items-center gap-2"><AiBadge />{t('AI proposed this task')}{item.note ? t(' from {title}', { title: item.note.title }) : ''}{item.created_at ? <span className="text-sm text-muted-foreground">{shortDay(item.created_at)}</span> : null}</p>
             {item.reads ? <Talk id={item.id} comments={item.comments ?? []} /> : null}
           </section>
         </div>

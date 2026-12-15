@@ -23,7 +23,7 @@ export function Comments({ kind, id }: { kind: 'objective' | 'project'; id: stri
         const body = String(new FormData(form).get('comment') ?? '').trim()
         if (body) save.mutate({ path, body: { body } }, { onSuccess: () => form.reset() })
       }}>
-        <label className="flex w-full flex-col gap-1 text-sm font-medium">Comment<Textarea name="comment" /></label>
+        <label className="flex w-full flex-col gap-1 text-sm font-medium">{t('Comment')}<Textarea name="comment" /></label>
         <Button type="submit" variant="outline" disabled={save.isPending}>{t('Comment')}</Button>
       </form>
     </section>

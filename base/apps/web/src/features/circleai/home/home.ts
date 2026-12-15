@@ -1,12 +1,13 @@
 import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
 import type { BadgeKind } from '../components/labels'
 import { overdueDays, statusOf, type Group } from '../work/work'
+import { t, tn } from '@/features/circleai/i18n'
 
 type Statuses = Parameters<typeof statusOf>[1]
 
 export const tasksOf = (group: Group) => [...group.features.flatMap((feature) => feature.children), ...group.tasks]
 
-const plural = (count: number) => `${count} ${count === 1 ? 'task' : 'tasks'}`
+const plural = (count: number) => tn(count, '{count} task', '{count} tasks')
 
 /** D33: code decides "At risk", so it cannot go stale, and the reason always stands beside the word. */
 export function health(groups: readonly Group[], statuses: Statuses, today: string, dateChange: boolean) {
@@ -16,7 +17,7 @@ export function health(groups: readonly Group[], statuses: Statuses, today: stri
   // every blocked task, late or not, as Work and Slipping count them
   const blocked = open.filter((task) => statusOf(task, statuses) === 'blocked').length
   if (!late && !blocked && !dateChange) return { current, atRisk: false }
-  const counts = [late ? `${plural(late)} overdue` : '', blocked ? (late ? `${blocked} blocked` : `${plural(blocked)} blocked`) : ''].filter(Boolean).join(' and ')
+  const counts = [late ? t('{n1} overdue', { n1: plural(late) }) : '', blocked ? (late ? t('{blocked} blocked', { blocked }) : t('{n1} blocked', { n1: plural(blocked) })) : ''].filter(Boolean).join(' and ')
   const reason = [counts ? `${counts} in ${current!.milestone!.name}` : '', dateChange ? 'a date change is proposed' : ''].filter(Boolean).join(', and ')
   return { current, atRisk: true, reason }
 }

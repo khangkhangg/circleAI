@@ -58,14 +58,14 @@ export function ProjectsPage() {
   const selected = data.projects.find((row) => row.id === picked)
   const zoom = zoomed ?? fitZoom(rows.flatMap((row) => (row.due ? [row.due] : [])), periodStart(data.period))
   const move = (row: ProjectFacts, direction: 'up' | 'down') => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction } }, {
-    onSuccess: () => toast(`${row.name} is now ${row.rank + (direction === 'up' ? -1 : 1)} of ${data.projects.length}.`, { action: { label: 'Undo', onClick: () => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction: direction === 'up' ? 'down' : 'up' } }) } }),
+    onSuccess: () => toast(`${row.name} is now ${row.rank + (direction === 'up' ? -1 : 1)} of ${data.projects.length}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction: direction === 'up' ? 'down' : 'up' } }) } }),
   })
 
   const line = (row: ProjectFacts) => (
     <ProjectRow key={row.id} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={Boolean(selected)}
       rankMenu={data.can_rank && sort === 'rank' && !grouped && view === 'all' && !mine ? (
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" className="w-8 min-w-0" aria-label={t('Rank {rank}', { rank: row.rank })} onClick={(event) => event.stopPropagation()} />}>{row.rank}</DropdownMenuTrigger>
+          <DropdownMenuTrigger render={<Button variant="outline" className="w-8 min-w-0 [html[lang=vi]_&]:w-16" aria-label={t('Rank {rank}', { rank: row.rank })} onClick={(event) => event.stopPropagation()} />}>{row.rank}</DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem disabled={row.rank === 1} onClick={(event) => { event.stopPropagation(); move(row, 'up') }}>{t('Move up')}</DropdownMenuItem>
             <DropdownMenuItem disabled={row.rank === data.projects.length} onClick={(event) => { event.stopPropagation(); move(row, 'down') }}>{t('Move down')}</DropdownMenuItem>
@@ -81,27 +81,27 @@ export function ProjectsPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <PageHeader page="projects" insights={insights?.problems.length} action={<Button render={<Link to="/projects/new" />} nativeButton={false}><PlusIcon />New project</Button>} />
+        <PageHeader page="projects" insights={insights?.problems.length} action={<Button render={<Link to="/projects/new" />} nativeButton={false}><PlusIcon />{t('New project')}</Button>} />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
           <section aria-label={t('Where the workspace stands')}>
             <h1 className="text-xl font-semibold">{projectLine(data)} {data.projects.filter((row) => row.state === 'at_risk').slice(0, 2).map((row) => (
-              <span key={row.id}><button type="button" className="text-primary underline" onClick={() => setPicked(row.id)}>{row.name}</button> is at risk. </span>
-            ))}{data.projects.filter((row) => row.state === 'at_risk').length > 2 ? `And ${data.projects.filter((row) => row.state === 'at_risk').length - 2} more at risk.` : ''}</h1>
-            <p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : `, ${count(data.days_left, 'day')} left`}.{data.results ? ` ${data.on_track} of ${count(data.results, 'key result')} on track.` : ''}</p>
+              <span key={row.id}><button type="button" className="text-primary underline" onClick={() => setPicked(row.id)}>{row.name}</button> {t('is at risk.')} </span>
+            ))}{data.projects.filter((row) => row.state === 'at_risk').length > 2 ? t('And {n1} more at risk.', { n1: data.projects.filter((row) => row.state === 'at_risk').length - 2 }) : ''}</h1>
+            <p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : t(', {n1} left', { n1: count(data.days_left, 'day') })}.{data.results ? t(' {on_track} of {n2} on track.', { on_track: data.on_track, n2: count(data.results, 'key result') }) : ''}</p>
           </section>
           <div className="flex flex-wrap items-center gap-2">
-            <Choose label={t('View')} value={view} onChange={setView} options={[['all', `All projects ${data.projects.length}`], ['risk', `At risk ${data.projects.filter((row) => row.state === 'at_risk').length}`], ['none', `No objective ${data.projects.filter((row) => !row.serves.length).length}`]]} />
-            <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />Mine</label>
-            {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />By objective</label> : null}
+            <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All projects {length}', { length: data.projects.length })], ['risk', t('At risk {length}', { length: data.projects.filter((row) => row.state === 'at_risk').length })], ['none', t('No objective {length}', { length: data.projects.filter((row) => !row.serves.length).length })]]} />
+            <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
+            {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t('By objective')}</label> : null}
             <Choose label={t('Period')} value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
             <div className="ml-auto flex flex-wrap items-center gap-2">
               {layout === 'timeline' ? (
                 <>
-                  <ViewSwitch label="Zoom" views={[{ id: 'month', label: 'Month' }, { id: 'quarter', label: 'Quarter' }, { id: 'year', label: 'Year' }]} value={zoom} onChange={(next) => setZoom(next as Zoom)} />
+                  <ViewSwitch label="Zoom" views={[{ id: 'month', label: t('Month') }, { id: 'quarter', label: t('Quarter') }, { id: 'year', label: t('Year') }]} value={zoom} onChange={(next) => setZoom(next as Zoom)} />
                   <Button variant="ghost" onClick={() => setParams({ period: currentPeriod(new Date()) })}>{t('Today')}</Button>
                 </>
               ) : null}
-              <ViewSwitch label="Layout" views={[{ id: 'list', label: 'List' }, { id: 'timeline', label: 'Timeline' }]} value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} />
+              <ViewSwitch label="Layout" views={[{ id: 'list', label: t('List') }, { id: 'timeline', label: t('Timeline') }]} value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} />
             </div>
           </div>
           {!data.projects.length ? (
@@ -109,14 +109,14 @@ export function ProjectsPage() {
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
               <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                {header('rank', 'Rank', 'w-8')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
+                {header('rank', 'Rank', 'w-8 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
                 {money && !selected ? <><span className="w-20 text-right @max-5xl:hidden">{t('Value')}</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
               </div>
               {grouped ? (
                 <>
                   {data.objectives.map((objective) => (
                     <section key={objective.id} aria-label={objective.name}>
-                      <GroupHeader name={objective.name} open meta={<span className="text-sm text-muted-foreground">{count(open.filter((row) => objective.project_ids.includes(row.id)).length, 'project')}, {objective.on_track} of {count(objective.results, 'key result')} on track</span>} />
+                      <GroupHeader name={objective.name} open meta={<span className="text-sm text-muted-foreground">{count(open.filter((row) => objective.project_ids.includes(row.id)).length, 'project')}, {objective.on_track} {t('of')} {count(objective.results, 'key result')} {t('on track')}</span>} />
                       {open.filter((row) => objective.project_ids.includes(row.id)).map(line)}
                     </section>
                   ))}
@@ -126,13 +126,13 @@ export function ProjectsPage() {
                   })}
                 </>
               ) : open.map(line)}
-              {done.length ? <section aria-label={t('Done')}><GroupHeader name={`Done ${done.length}`} open />{done.map(line)}</section> : null}
+              {done.length ? <section aria-label={t('Done')}><GroupHeader name={t('Done {length}', { length: done.length })} open />{done.map(line)}</section> : null}
             </div>
           )}
           {data.sum && layout !== 'timeline' ? (
             <div className="flex flex-wrap items-center gap-4 py-2 text-sm">
-              {hidden ? null : <span>{count(data.sum.projects, 'project')} with value and cost: value {amount(data.sum.value, 'money')}, cost {amount(data.sum.cost, 'money')}{data.sum.roi === null ? '' : t(', expected ROI {roi}%', { roi: data.sum.roi })}.</span>}
-              <label className="ml-auto flex min-h-control items-center gap-2"><Switch checked={hidden} onCheckedChange={(on) => { setHidden(on); localStorage.setItem(HIDE, on ? '1' : '0') }} />Hide amounts</label>
+              {hidden ? null : <span>{count(data.sum.projects, 'project')} {t('with value and cost: value')} {amount(data.sum.value, 'money')}{t(', cost')} {amount(data.sum.cost, 'money')}{data.sum.roi === null ? '' : t(', expected ROI {roi}%', { roi: data.sum.roi })}.</span>}
+              <label className="ml-auto flex min-h-control items-center gap-2"><Switch checked={hidden} onCheckedChange={(on) => { setHidden(on); localStorage.setItem(HIDE, on ? '1' : '0') }} />{t('Hide amounts')}</label>
               <span className="text-muted-foreground">{t('Expected ROI is value minus cost, over cost. Both numbers were typed, so this is a plan.')}</span>
             </div>
           ) : null}
@@ -173,21 +173,21 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
           {objective.name}
         </label>
       ))}
-      {data.objectives.length ? null : <p className="text-sm text-muted-foreground">No objectives for {periodName(period)}</p>}
+      {data.objectives.length ? null : <p className="text-sm text-muted-foreground">{t('No objectives for')} {periodName(period)}</p>}
       {row.feeds.length ? <Row label="Feeds">{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</Row> : null}
       <Row label="Rank">{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</Row>
       <Row label="Lead">{admin ? <Choose label={t('Lead')} value={row.lead?.id ?? ''} onChange={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })} options={[['', 'No lead'], ...data.members.map((member): [string, string] => [member.id, member.name ?? ''])]} /> : row.lead?.name ?? t('No lead')}</Row>
-      <Row label="Dates">{row.due ? `Due ${day(row.due, true)}` : t('No due date')}</Row>
+      <Row label="Dates">{row.due ? t('Due {n1}', { n1: day(row.due, true) }) : t('No due date')}</Row>
       {typed('why', 'Why it matters')}
       {row.money && !hidden ? (
         <>
           {typed('value', 'Value')}
           {typed('cost', 'Cost')}
           {row.roi === null ? null : <Row label="Expected ROI">{row.roi}%</Row>}
-          {row.typed_by && row.typed_at ? <p className="text-sm text-muted-foreground">Value minus cost, over cost. Typed by {row.typed_by} on {day(row.typed_at)}.</p> : null}
+          {row.typed_by && row.typed_at ? <p className="text-sm text-muted-foreground">{t('Value minus cost, over cost. Typed by')} {row.typed_by} {t('on')} {day(row.typed_at)}.</p> : null}
         </>
       ) : null}
-      {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}</Row>)}
+      {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}{milestone.proposed ? ` ${t('Proposed {n1}.', { n1: day(milestone.proposed) })}` : ''}</Row>)}
       <Comments key={row.id} kind="project" id={row.id} />
     </SidePanel>
   )

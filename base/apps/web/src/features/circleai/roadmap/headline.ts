@@ -1,5 +1,6 @@
-import { locale } from '@/features/circleai/i18n'
+import { locale, t, tn } from '@/features/circleai/i18n'
 const DAY = 86_400_000
+const days = (n: number) => tn(n, '{count} day', '{count} days')
 
 /** What the top of the roadmap says about the last milestone and the current one. */
 export function roadmapLines(project: string, groups: { name?: string; due?: string; done: number; total: number }[], today: string, { late, waiting = 0, proposed }: { late?: { title: string; pushes: number }; waiting?: number; proposed?: string } = {}) {
@@ -10,15 +11,15 @@ export function roadmapLines(project: string, groups: { name?: string; due?: str
   const total = groups.reduce((sum, group) => sum + group.total, 0)
   const day = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
   if (late) return {
-    line: `${late.title} waits on a task due ${late.pushes} ${late.pushes === 1 ? 'day' : 'days'} after it.`,
+    line: t('{title} waits on a task due {pushes} after it.', { title: late.title, pushes: days(late.pushes) }),
     note: [
-      waiting ? `${waiting} ${waiting === 1 ? 'task waits' : 'tasks wait'} on people outside.` : '',
-      current?.due ? `${current.name} is due ${day(current.due)}${proposed ? `, and ${day(proposed).slice(4)} is proposed` : ''}.` : '',
+      waiting ? tn(waiting, '{count} task waits on people outside.', '{count} tasks wait on people outside.') : '',
+      current?.due ? t('{name} is due {date}{extra}.', { name: current.name, date: day(current.due), extra: proposed ? t(', and {n1} is proposed', { n1: day(proposed).slice(4) }) : '' }) : '',
     ].filter(Boolean).join(' '),
   }
   return {
-    line: due ? `${project} is due ${day(due)}, ${left < 0 ? `${-left} ${left === -1 ? 'day' : 'days'} ago` : `in ${left} ${left === 1 ? 'day' : 'days'}`}.` : `${project} has no due date.`,
-    note: `${done} of ${total} tasks are done.${current ? ` ${current.total - current.done} are open in ${current.name}.` : ''}`,
+    line: due ? t('{project} is due {date}, {when}.', { project, date: day(due), when: left < 0 ? t('{days} ago', { days: days(-left) }) : t('in {days}', { days: days(left) }) }) : t('{project} has no due date.', { project }),
+    note: t('{done} of {total} tasks are done.{extra}', { done, total, extra: current ? t(' {n1} are open in {name}.', { n1: current.total - current.done, name: current.name }) : '' }),
   }
 }
 

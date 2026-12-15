@@ -21,6 +21,7 @@ import { ai } from '../work/api'
 import { sayNoDocSpace } from '../notes/api'
 import { clock } from '../notes/upload'
 import { PaletteView, type PaletteGroup, type PaletteItem } from './PaletteView'
+import { t } from '@/features/circleai/i18n'
 
 export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask: () => void }) {
   const { workspace } = useWorkspace()
@@ -66,52 +67,52 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   const createNow = project && status && workspace.role !== 'guest' && typed.length >= 3 ? () => {
     onClose()
     create.mutateAsync({ title: typed, project_id: project.id, status_id: status.id, assignee_ids: me ? [me] : [] })
-      .then((made) => toast(`Task added to ${project.name}. No milestone. Owner: you.`, { duration: 10_000, action: { label: 'Undo', onClick: () => remove.mutate({ taskId: made.id, version: made.version }) }, cancel: { label: 'Open', onClick: () => navigate(`/work/${project.id}/${made.id}`) } }))
+      .then((made) => toast(t('Task added to {name}. No milestone. Owner: you.', { name: project.name }), { duration: 10_000, action: { label: t('Undo'), onClick: () => remove.mutate({ taskId: made.id, version: made.version }) }, cancel: { label: t('Open'), onClick: () => navigate(`/work/${project.id}/${made.id}`) } }))
       .catch(() => toast.error(`The task was not saved. Try again.`))
   } : undefined
 
   const groups: PaletteGroup[] = [
-    { heading: 'Do', items: matching([
-      { id: 'new-task', icon: <PlusIcon />, title: 'New task', onSelect: run(onNewTask) },
-      ...(workspace.role === 'guest' ? [] : [{ id: 'upload', icon: <DocIcon />, title: 'Upload a recording', onSelect: go('/notes/upload') }]),
-      { id: 'new-note', icon: <DocIcon />, title: 'New note', onSelect: run(() => project && !teamspace ? sayNoDocSpace(project.id, navigate) : void createPage.mutateAsync(teamspace ? { teamspace_id: teamspace.id } : {}).then((page) => navigate(`/docs/${page.id}`))) },
+    { heading: t('Do'), items: matching([
+      { id: 'new-task', icon: <PlusIcon />, title: t('New task'), onSelect: run(onNewTask) },
+      ...(workspace.role === 'guest' ? [] : [{ id: 'upload', icon: <DocIcon />, title: t('Upload a recording'), onSelect: go('/notes/upload') }]),
+      { id: 'new-note', icon: <DocIcon />, title: t('New note'), onSelect: run(() => project && !teamspace ? sayNoDocSpace(project.id, navigate) : void createPage.mutateAsync(teamspace ? { teamspace_id: teamspace.id } : {}).then((page) => navigate(`/docs/${page.id}`))) },
     ]) },
-    { heading: 'Go to', items: matching([
-      { id: 'inbox', icon: <InboxIcon />, title: 'Inbox', onSelect: go('/inbox') },
-      { id: 'my-tasks', icon: <TasksIcon />, title: 'My tasks', onSelect: go('/my-tasks') },
-      ...(workspace.role === 'guest' ? [] : [['projects', 'Projects'], ['objectives', 'Objectives'], ['insights', 'Insights']].map(([id, title]) => ({ id: id!, icon: <DocIcon />, title: title!, onSelect: go(`/${id}`) }))),
+    { heading: t('Go to'), items: matching([
+      { id: 'inbox', icon: <InboxIcon />, title: t('Inbox'), onSelect: go('/inbox') },
+      { id: 'my-tasks', icon: <TasksIcon />, title: t('My tasks'), onSelect: go('/my-tasks') },
+      ...(workspace.role === 'guest' ? [] : [['projects', t('Projects')], ['objectives', t('Objectives')], ['insights', t('Insights')]].map(([id, title]) => ({ id: id!, icon: <DocIcon />, title: title!, onSelect: go(`/${id}`) }))),
       ...(project ? projectLinks(workspace.role, project.id).map((link) => ({ id: link.to, icon: <DocIcon />, title: link.label, meta: project.name, onSelect: go(link.to) })) : []),
-      ...(member ? [{ id: 'memory', icon: <DocIcon />, title: 'Project memory', meta: member.name, onSelect: go(`/projects/${member.id}/memory`) }] : []),
+      ...(member ? [{ id: 'memory', icon: <DocIcon />, title: t('Project memory'), meta: member.name, onSelect: go(`/projects/${member.id}/memory`) }] : []),
     ]) },
-    { heading: 'Tasks', items: typed ? (tasks.data ?? []).map((task) => ({
+    { heading: t('Tasks'), items: typed ? (tasks.data ?? []).map((task) => ({
       id: task.id,
       icon: statusIcon(task.status?.category),
       title: task.title,
-      meta: [members.find((member) => member.id === task.assigneeId)?.name, task.dueAt ? `due ${format(new Date(task.dueAt), 'd MMM')}` : '', task.projectName].filter(Boolean).join(', '),
+      meta: [members.find((member) => member.id === task.assigneeId)?.name, task.dueAt ? t('due {n1}', { n1: format(new Date(task.dueAt), 'd MMM') }) : '', task.projectName].filter(Boolean).join(', '),
       onSelect: go(task.path),
     })) : [] },
-    { heading: 'Notes', items: typed ? (pages.data ?? []).map((page) => {
+    { heading: t('Notes'), items: typed ? (pages.data ?? []).map((page) => {
       const edited = tree.find((item) => item.id === page.id)?.updated_at
       return {
         id: page.id,
         icon: <DocIcon />,
         title: pageTitle(page),
-        meta: [edited ? `Doc, edited ${format(new Date(edited), 'EEE d MMM')}` : 'Doc', projectOfPage(page.teamspace_id)].filter(Boolean).join(', '),
+        meta: [edited ? t('Doc, edited {n1}', { n1: format(new Date(edited), 'EEE d MMM') }) : t('Doc'), projectOfPage(page.teamspace_id)].filter(Boolean).join(', '),
         onSelect: go(`/docs/${page.id}`),
       }
     }) : [] },
-    { heading: 'Said in meetings', items: typed ? said.map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <DocIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
+    { heading: t('Said in meetings'), items: typed ? said.map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <DocIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
   ]
   // meetings, tasks and docs already have a group above
   // a task listed by its title above is not repeated, but one found by a comment or its description is kept
   const inText = (hit: { kind: string; link: string }, at: number) => ['Tasks', 'Features'].includes(hit.kind)
     && !(tasks.data ?? []).some((task) => hit.link.endsWith(task.id)) && memory.findIndex((other) => other.link === hit.link) === at
   const more = memory.filter((hit, at) => ['Decisions', 'Scope', 'Milestones', 'Open proposals'].includes(hit.kind) || inText(hit, at))
-  if (typed && more.length) groups.push({ heading: 'In project memory', items: more.map((hit, at) => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: [hit.kind, ['Tasks', 'Features'].includes(hit.kind) ? hit.title : '', project!.name].filter(Boolean).join(', '), onSelect: go(hit.link) })) })
-  if (createNow) groups.push({ heading: 'Create', items: [{ id: 'create-now', icon: <PlusIcon />, title: `New task '${typed}' in ${project!.name}`, meta: 'Ctrl Enter', onSelect: createNow }] })
+  if (typed && more.length) groups.push({ heading: t('In project memory'), items: more.map((hit, at) => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: [hit.kind, ['Tasks', 'Features'].includes(hit.kind) ? hit.title : '', project!.name].filter(Boolean).join(', '), onSelect: go(hit.link) })) })
+  if (createNow) groups.push({ heading: t('Create'), items: [{ id: 'create-now', icon: <PlusIcon />, title: t('New task \'{typed}\' in {name}', { typed, name: project!.name }), meta: t('Ctrl Enter'), onSelect: createNow }] })
   // D164: the ask row is last, so Enter never calls a model by position, unless the text ends in "?"
   if (member && typed && asks?.ai === 'on') {
-    const row = { heading: 'Ask', items: [{ id: 'ask', icon: <DocIcon />, title: `Ask: ${typed}`, meta: member.name, onSelect: run(() => navigate(`/projects/${member.id}/ask`, { state: { q: typed } })) }] }
+    const row = { heading: t('Ask'), items: [{ id: 'ask', icon: <DocIcon />, title: t('Ask: {typed}', { typed }), meta: member.name, onSelect: run(() => navigate(`/projects/${member.id}/ask`, { state: { q: typed } })) }] }
     if (typed.endsWith('?')) groups.unshift(row)
     else groups.push(row)
   }

@@ -10,6 +10,7 @@ const listeners = new Set<() => void>()
 export function setLanguage(next: 'en' | 'vi') {
   if (next === language) return
   language = next
+  if (typeof document !== 'undefined') document.documentElement.lang = next
   try { globalThis.localStorage?.setItem(KEPT, next) } catch { /* private mode */ }
   listeners.forEach((listener) => listener())
 }
@@ -44,3 +45,5 @@ export const tn = (count: number, one: string, other: string, values?: Record<st
 
 // Display dates in the screen language; stored dates keep their own format.
 export const locale = () => (language === 'vi' ? 'vi-VN' : 'en-GB')
+
+if (language === 'vi' && typeof document !== 'undefined') document.documentElement.lang = 'vi'

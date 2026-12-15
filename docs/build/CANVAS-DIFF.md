@@ -31,25 +31,29 @@ Timeline sections below were redone on 15 Dec 2026 and rechecked at 66ebffa the 
 | Roadmap, open feature | Not judged |
 | Work timeline, links off | Matches, apart from data |
 | Work timeline, Show links on | Matches in Neo (6 px gap to the red line). The label is still right of the bar, the board has it left |
-| Work timeline, Week | No board picture. Arrow chips are full, "Write SMS reminder copy" is whole, "1 of 1" is clear of its diamond. A name is still cut in one short bar (item 2) |
-| Work timeline, Month | Matches, apart from data. One name is cut inside a short bar (item 2) |
-| Portfolio timeline, Month | Partly (item 1). Arrow chips are now 22 px both sides |
-| Portfolio timeline, Quarter | Matches, apart from data |
+| Work timeline, Week | No board picture. Rechecked at fe75dd2: no name is cut, arrow chips are full |
+| Work timeline, Month | Matches, apart from data. Rechecked at fe75dd2: whole names outside short bars, chips beside them |
+| Portfolio timeline, Month | Matches at 1765 (fe75dd2): "0 of 0" is 17 px right of the Today line. The 1024 picture (66ebffa) still crossed it, so recheck |
+| Portfolio timeline, Quarter | Matches, apart from data. Labels are 10 and 13 px right of the line (fe75dd2) |
 | Portfolio timeline, Year | Matches, apart from data |
 
 ## Differences caused by code, shortest first
 
-Rechecked in Neo at 66ebffa on 15 Dec 2026 (1765 px, Maya). Of the four differences left at e4d343d, three are fixed. Two code differences remain (plus one seen only in a picture), shortest first.
+Rechecked in Neo at fe75dd2 on 15 Dec 2026 (1765 px, Maya). The two timeline differences from 66ebffa (old items 2 and 3) are fixed. One timeline difference is new and one is still open as a picture, shortest first.
 
-1. Project Home at 390 (`live5/project-home-390.png`, picture only): the feature row under an open milestone shows its icon, "At risk" and "0 of 4" but no feature name, because `HomePage.tsx` lets the "At risk" badge and bar take the width and the `truncate` name shrinks to 0. Not seen in Neo (cannot size). Meridian's features have no At risk badge at 1765, so it is not visible there.
-2. Work Week and Work Month: a name is still cut inside a short bar ("Set up staging data fo..." in Week, "Build reschedule and canc..." in Month) while the right side shows only the chip ("Overdue 6 days"). The board keeps the whole name outside. Measured: the bar text is cut (scrollWidth over clientWidth) on both.
-3. Portfolio Month: the Today line still crosses the "0 of 0" label on rows 1 and 10. Neo measures the labels at x 920-954 and 944-977 with the line at 949, the same numbers as at e4d343d and before 6e205bd. Portfolio Quarter is fixed: the labels start at 835 and 838, right of the line at 823.
+1. Project Home at 390 (`live5/project-home-390.png`, picture only, taken at 66ebffa): the feature row shows its icon, "At risk" and "0 of 4" but no feature name. Commit 23f9d8b ("feature row wraps on phones") should fix it. Neo cannot size, so it is not rechecked.
+2. Roadmap and Work name column: three long task names end in "..." ("Build reschedule and cancel scree...", "Send revised booking screens to ...", "Set up staging data for clinic staff ...") while the chart has free width.
+3. Portfolio Month at 1024 (`live5/portfolio-month-1024.png`, 66ebffa): the Today line crosses "0 of 0" on rows 1 and 10, and rows 14 to 17 end in half diamonds. At 1765 the labels are now 17 px right of the line, so the 1024 picture is probably stale. Retake it.
+
+Vietnamese text (English screen text off), 1765 px: see rows 112 and 113 in `UI-TEST.md`. Most labels stay English, and the Today pill, Home milestone dates and the "Xep hang" heading break.
 
 Pi data, not counted: the 1024 pictures show PW test data, so counts and names differ from the board.
 
 Pi data, not counted: Portfolio Month has no board picture (the board is Quarter, which matches), and Work Week has no board picture.
 
 ## Fixed since the last pass (confirmed in Neo)
+
+At fe75dd2 (Neo, 1765 px): Portfolio Month "0 of 0" on rows 1 and 10 now starts at x 968 against a Today line at 950.6, and Quarter at 835 and 838 against 824.8. No bar name is cut in Work Week or Month, and Month keeps whole names outside short bars. Roadmap is unchanged and fine. Every control on Portfolio, Roadmap and Work timeline worked. "Show links" was turned back off.
 
 At 66ebffa (the first four in Neo, the fifth from a picture):
 
@@ -122,9 +126,30 @@ The second menu column is gone, the table has check and warning icons, the AI mo
 
 The Pi has no model and no saved answers, so "Download the source list" was not seen. The page still uses project tabs, not the board's breadcrumb. "Hide my private items" works.
 
+### Recheck at fe75dd2 (15 Dec 2026, Neo, 1765 px, Maya)
+
+Pages were opened on Meridian and set beside their `after/board-*.jpg`. The entries below replace the older ones for the same screens. Boards with no picture in `after/` could not be judged: Tasks table, Tasks panel, Tasks timeline-months, Home value panel, Ask answer, Ask panel, Connect, and the guest and no-access boards (only `.dc.html` exists). Record bar and recording states were not opened because Record can start a recording.
+
+Shortest first:
+
+1. Scope-list-1440: there is no such page (`/projects/<id>/home/scope` answers "Page not found"). The Scope table sits on Project Home and was judged there (e4d343d).
+2. Memory-default-1440: match (breadcrumb "Meridian patient portal > Memory", table, Left out section, Hide my private items). The board's "..." menu at top right is missing. With no model the title reads "Search covers" (Pi data).
+3. Insights-default-1440: match (picker right, warning, arrow and calendar icons, "..." menus). The "Insights" tab shows a count of 2 here and the board shows 3 (data).
+4. Objectives-default-1440: match (picker right, "..." menus, "Set by" column). The Insights tab on this page has no count, the board shows "Insights 3". The Actual box has no "of N" text when a key result has no target (data).
+5. Notes-activity-default-1440: match (day chevrons, "Since the last meeting" divider, full width). Two differences: AI rows ("AI proposed 2 changes ... 2 are waiting") have no chevron to open them, and decision and scope rows show the person's avatar where the board draws a quote icon.
+6. Notes-list-default-1440: match (type icons, full width, New note chevron). The "Interviews" filter chip is missing, and the People heading has no sort chevron.
+7. Work-list-1440: match (Filter, Display, Select icons, All work chevron, overdue chip beside the date, one line per row). Done milestones M1 and M2 are shown with green bars where the board hides them and uses black. The "+" touches the count ("11 of 11+").
+8. Context-default-1440: match (one Data rules card with 5 columns, "Change in project settings" link, section chevrons, Memory section with "Open Memory"). The Data rules cells lack the grey line under "Who can open it", "Guests" and "Audio", and the intro line and Memory line use other words. The body is narrower than the board.
+9. Templates-1440: match (no menu column, breadcrumb, "Who may do what" table). The table is narrower than the board's full width. Counts differ (36, Doc 9 against 37, Doc 10) because the Pi has one template less (data).
+10. Decisions-project-1440: partly. The page body is narrower than the board's full width. "What followed" rows have no flag or task icon, "Why" is plain text and not a quote with a Play button (the Pi has no clips), and the heading line reads "from 0 meetings" (data).
+11. Note-default-1440 (a processed "Verify test" meeting with confirmed names, now judged): partly. The app keeps a "Who spoke" list with an inline "Change names" link, the board has "Change names" and "..." in the top bar and no list. The board has a collapsed "4 applied by AI" row with a chevron, the app has a plain disclosure triangle "2 applied". "Edit" sits in the Due column in the app and next to the date text on the board. The sample-transcript warning is Pi data (no speech model).
+12. Record-default-1440 (opened from the Record button, not started): partly. The app panel has a "Record" heading with Close, the board has none. "Who is in this meeting?" is a "Add a member" dropdown with no member chips, the board lists members as chips with an Add button. The note-type line reads "Everyone who can open ... will see the note. Guests will not.", the board reads "Visible to the 9 members of ...".
+13. Work-board-1440: partly. The app has 5 columns (Backlog, Todo, In Progress, Blocked, Done), the board has 4 (To do, In progress, Blocked, Done). Filter and Display sit beside the tabs, the board puts them at the right edge, and Select is missing on Board. The Done column runs off the right edge with no "37 older" line. Column colour, status icons, date icons and waiting reasons now match.
+14. Ask-ai-off-1440: not like for like. With no model the Ask tab shows the memory page ("Search covers") under the project tabs, the board shows it under a breadcrumb "... > What search covers" with a search overlay. There are no saved answers on the Pi, so "Saved answers" was not seen. "No model is set" reads "AI is off" on the board.
+
 ### Older results (commit 94c9e9e)
 
-These results are from commit 94c9e9e.
+These results are from commit 94c9e9e. Screens rechecked in the block above (Notes list, Notes activity, Decisions, Context, Memory, Scope, Objectives, Insights, Note, Templates, Work list, Work board, Record, Ask with AI off) are replaced by it.
 
 "Partly" means the same layout with the listed gaps. Gaps that come only from missing demo data are marked "data".
 

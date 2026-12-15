@@ -25,7 +25,7 @@ export function Rail({ role, user, inbox, onSearch, onRecord, onExpand, current,
           <span className="size-2.5 rounded-full bg-destructive" />
         </button>
       )}
-      {link('inbox', inbox ? `Inbox, ${inbox} to decide` : 'Inbox', InboxIcon, inbox)}
+      {link('inbox', inbox ? t('Inbox, {inbox} to decide', { inbox }) : 'Inbox', InboxIcon, inbox)}
       {link('my-tasks', 'My tasks', TasksIcon)}
       <button type="button" aria-label={t('Projects')} onClick={onExpand} className={here('projects')}>
         <PanelIcon />

@@ -59,9 +59,9 @@ export function NewProjectPage() {
     const counts = preset ? planOf(preset, start) : undefined
     toast(`Made from the preset ${picked}: ${counted(counts?.milestones.length ?? 0, 'milestone')}, ${counted(addTasks ? counts?.tasks ?? 0 : 0, 'task')}.`, {
       duration: 600_000, closeButton: true,
-      action: { label: 'Undo', onClick: () => void ai<{ tasks: number; workstreams: number; milestones: number; kept: number }>(`${workspace.id}/projects/${id}/preset`, 'DELETE')
+      action: { label: t('Undo'), onClick: () => void ai<{ tasks: number; workstreams: number; milestones: number; kept: number }>(`${workspace.id}/projects/${id}/preset`, 'DELETE')
         .then((gone) => toast(`${counted(gone.tasks, 'task')}, ${counted(gone.workstreams, 'workstream')} and ${counted(gone.milestones, 'milestone')} removed.${gone.kept ? ` ${counted(gone.kept, 'task')} you changed ${gone.kept === 1 ? 'stays' : 'stay'}.` : ''}`))
-        .catch((error: Error) => toast.error(`Not undone. ${error.message}`))
+        .catch((error: Error) => toast.error(t('Not undone. {message}', { message: error.message })))
         .finally(() => void queryClient.invalidateQueries()) },
     })
   }
@@ -89,8 +89,8 @@ export function NewProjectPage() {
       {create.error ? <Banner tone="error">{create.error.message}</Banner> : null}
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1 font-medium">Project name<Input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></label>
-          {suggested && suggested.preset !== picked ? <p className="flex flex-col items-start gap-2 border-l-2 border-control-edge bg-sunken p-3 text-sm">The name has '{suggested.word}'.<Button type="button" variant="secondary" onClick={() => { setPicked(suggested.preset); setRules({}); setAddTasks(true) }}>{t('Use {preset}', { preset: suggested.preset })}</Button></p> : null}
+          <label className="flex flex-col gap-1 font-medium">{t('Project name')}<Input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></label>
+          {suggested && suggested.preset !== picked ? <p className="flex flex-col items-start gap-2 border-l-2 border-control-edge bg-sunken p-3 text-sm">{t('The name has \'')}{suggested.word}'.<Button type="button" variant="secondary" onClick={() => { setPicked(suggested.preset); setRules({}); setAddTasks(true) }}>{t('Use {preset}', { preset: suggested.preset })}</Button></p> : null}
           <DateField label={t('Starts')} value={start} onPick={setStart} />
           <fieldset className="flex flex-col">
             <legend className="pb-1 font-medium">{t('Start from')}</legend>
@@ -104,14 +104,14 @@ export function NewProjectPage() {
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section aria-label={t('Data rules')} className="flex flex-col">
             <h2 className="pb-1 text-lg font-semibold">{t('Data rules')}</h2>
-            <Rule label={t('Who can open it')} value={access} items={[{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'invited', label: 'Invited people only' }]} note="The workspace default is everyone." onPick={(value) => setRules({ ...rules, access: value })} />
-            <Rule label={t('Guests')} value={guests} items={[{ value: 'allowed', label: 'Allowed' }, { value: 'not', label: 'Not allowed' }]} note="The workspace allows guests." onPick={(value) => setRules({ ...rules, guests: value })} />
-            <Rule label={t('AI')} value={model} items={[{ value: 'workspace', label: 'As the workspace' }, { value: 'off', label: 'Off' }]} note={model === 'off' ? 'Recordings still become text on this server. No summary and no proposed tasks.' : 'Local models. No data leaves this server.'} onPick={(value) => setRules({ ...rules, ai: value })} />
-            <Rule label={t('Audio')} value={audio} items={[{ value: 'workspace', label: 'As the workspace' }, { value: '7', label: 'Deleted after 7 days' }]} note={audio === '7' ? 'Recordings here are deleted for good after 7 days.' : 'Recordings are kept as the workspace keeps them.'} onPick={(value) => setRules({ ...rules, audio: value })} />
+            <Rule label={t('Who can open it')} value={access} items={[{ value: 'workspace', label: t('Everyone in the workspace') }, { value: 'invited', label: t('Invited people only') }]} note="The workspace default is everyone." onPick={(value) => setRules({ ...rules, access: value })} />
+            <Rule label={t('Guests')} value={guests} items={[{ value: 'allowed', label: t('Allowed') }, { value: 'not', label: t('Not allowed') }]} note="The workspace allows guests." onPick={(value) => setRules({ ...rules, guests: value })} />
+            <Rule label={t('AI')} value={model} items={[{ value: 'workspace', label: t('As the workspace') }, { value: 'off', label: t('Off') }]} note={model === 'off' ? 'Recordings still become text on this server. No summary and no proposed tasks.' : 'Local models. No data leaves this server.'} onPick={(value) => setRules({ ...rules, ai: value })} />
+            <Rule label={t('Audio')} value={audio} items={[{ value: 'workspace', label: t('As the workspace') }, { value: '7', label: t('Deleted after 7 days') }]} note={audio === '7' ? 'Recordings here are deleted for good after 7 days.' : 'Recordings are kept as the workspace keeps them.'} onPick={(value) => setRules({ ...rules, audio: value })} />
           </section>
           {plan.milestones.length ? (
             <section aria-label={t('Milestones')} className="flex flex-col">
-              <h2 className="pb-1 text-lg font-semibold">Milestones <span className="text-sm font-normal text-muted-foreground">{plan.milestones.length}</span></h2>
+              <h2 className="pb-1 text-lg font-semibold">{t('Milestones')} <span className="text-sm font-normal text-muted-foreground">{plan.milestones.length}</span></h2>
               {plan.milestones.map((milestone) => (
                 <div key={milestone.name} className="flex min-h-row flex-wrap items-center gap-4 border-b border-border px-2">
                   <span className="min-w-40 flex-1">{milestone.name}</span>
@@ -120,7 +120,7 @@ export function NewProjectPage() {
                   {milestone.workstreams.length ? <span className="w-full pb-1 text-sm text-muted-foreground">{preset.word}s: {milestone.workstreams.map((stream) => stream.name).join(', ')}</span> : null}
                 </div>
               ))}
-              <label className="flex min-h-control items-center gap-2 pt-2"><Checkbox checked={addTasks} onCheckedChange={(on) => setAddTasks(on === true)} />Add the {plan.tasks} starter tasks</label>
+              <label className="flex min-h-control items-center gap-2 pt-2"><Checkbox checked={addTasks} onCheckedChange={(on) => setAddTasks(on === true)} />{t('Add the')} {plan.tasks} {t('starter tasks')}</label>
               <p className="text-sm text-muted-foreground">{t('Starter tasks have no owner and no date. You can change every line later.')}</p>
             </section>
           ) : <p className="text-muted-foreground">{t('No milestones or tasks are added.')}</p>}

@@ -14,7 +14,7 @@ import { dayTime, shortDay } from '../inbox/words'
 import { useNotes } from '../notes/api'
 import { GroupHeader } from '../components/lists'
 import { StatusBadge, type BadgeKind } from '../components/labels'
-import { PlusIcon } from '../shell/icons'
+import { PlusIcon, DoneIcon, TasksIcon } from '../shell/icons'
 import { Choose, PageHeader } from '../planning/common'
 import { useRailWhile } from '../shell/panelRail'
 import { useOff, useSwitches } from '../switches'
@@ -75,11 +75,12 @@ export function DecisionsPage() {
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
       {item.followed.map((done, index) => (
         <p key={done.id ?? index} className="text-sm">
+          {done.kind === 'task' ? <TasksIcon className="mr-2 inline align-text-bottom" /> : <DoneIcon className="mr-2 inline align-text-bottom" />}
           {done.kind === 'task' ? <Link className="text-primary underline" to={`/work/${item.project_id}/${done.id}`}>{done.title}</Link> : done.text}
           <span className="text-muted-foreground">
             {done.kind === 'task'
-              ? [names(done.owner_ids), done.status, done.due ? `Due ${shortDate(done.due)}` : ''].filter(Boolean).map((part) => ` · ${part}`).join('')
-              : ` · Done · Changed by ${done.by}, ${shortDay(done.at!)}`}
+              ? [names(done.owner_ids), done.status, done.due ? t('Due {n1}', { n1: shortDate(done.due) }) : ''].filter(Boolean).map((part) => ` · ${part}`).join('')
+              : t(' · Done · Changed by {by}, {n2}', { by: done.by, n2: shortDay(done.at!) })}
           </span>
         </p>
       ))}
@@ -103,10 +104,10 @@ export function DecisionsPage() {
       ) : null}
       {item.replaces ? <p className="text-sm">{t('Replaces {title}', { title: item.replaces.title })}</p> : null}
       {item.replaced_by ? <p className="text-sm">{t('Replaced by {title}', { title: item.replaced_by.title })}</p> : null}
-      {item.entry ? <p className="text-sm">Based on <Link className="text-primary underline" to={`/projects/${item.project_id}/context`}>{item.entry.text}</Link></p> : null}
+      {item.entry ? <p className="text-sm">{t('Based on')} <Link className="text-primary underline" to={`/projects/${item.project_id}/context`}>{item.entry.text}</Link></p> : null}
     </>
   )
-  const add = <Button onClick={() => setAdding(true)}><PlusIcon />Add decision</Button>
+  const add = <Button onClick={() => setAdding(true)}><PlusIcon />{t('Add decision')}</Button>
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -128,7 +129,7 @@ export function DecisionsPage() {
                   <Choose label={t('State')} value={state} onChange={setState} options={[['all', 'State: Any'], ['Done', 'Done'], ['In progress', 'In progress'], ['Not started', 'Not started']]} />
                 </div>
               )}
-              <ul className="flex max-w-240 flex-col">
+              <ul className="flex flex-col">
                 {shown.map((item, index) => (
                   <li key={item.id} className="flex flex-col gap-2 border-b border-border py-3">
                     {shortDay(item.at) !== (index ? shortDay(shown[index - 1]!.at) : '') ? <h2 className="text-base"><GroupHeader name={shortDay(item.at)} open={!closed.includes(shortDay(item.at))} onToggle={() => setClosed((days) => (days.includes(shortDay(item.at)) ? days.filter((day) => day !== shortDay(item.at)) : [...days, shortDay(item.at)]))} /></h2> : null}
@@ -154,7 +155,7 @@ export function DecisionsPage() {
             <h2 className="text-xl font-semibold">{open.title}</h2>
             {facts(open)}
             <p className="text-sm">{t('State {state}', { state: open.state })}</p>
-            <p className="text-sm">Project {projectName(open.project_id)}</p>
+            <p className="text-sm">{t('Project')} {projectName(open.project_id)}</p>
             {followed(open)}
             {open.followed.length ? <AddTask workspaceId={workspace.id} decisionId={open.id} onAdded={refresh} /> : null}
             {open.meeting ? <Button variant="outline" className="self-start" render={<Link to={`/notes/${open.meeting.id}`} />} nativeButton={false}>{t('Open meeting')}</Button> : null}
@@ -169,7 +170,7 @@ export function DecisionsPage() {
 function AddTask({ workspaceId, decisionId, onAdded }: { workspaceId: string; decisionId: string; onAdded: () => void }) {
   const [typing, setTyping] = useState(false)
   const save = useMutation({ mutationFn: (title: string) => ai(`${workspaceId}/decisions/${decisionId}/tasks`, 'POST', { title }), onSuccess: () => { setTyping(false); onAdded() } })
-  if (!typing) return <Button variant="outline" className="self-start" onClick={() => setTyping(true)}><PlusIcon />Add task</Button>
+  if (!typing) return <Button variant="outline" className="self-start" onClick={() => setTyping(true)}><PlusIcon />{t('Add task')}</Button>
   return (
     <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); save.mutate(String(new FormData(event.currentTarget).get('title'))) }}>
       <Input name="title" aria-label={t('Task title')} required autoFocus className="min-w-0 flex-1" />
@@ -198,10 +199,10 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
       <DialogContent>
         <DialogHeader><DialogTitle>{t('Add decision')}</DialogTitle></DialogHeader>
         <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); save.mutate(Object.fromEntries(new FormData(event.currentTarget))) }}>
-          <label className="flex flex-col gap-1 text-sm">Decision<Input name="title" required autoFocus /></label>
-          <label className="flex flex-col gap-1 text-sm">Why<Input name="why" /></label>
+          <label className="flex flex-col gap-1 text-sm">{t('Decision')}<Input name="title" required autoFocus /></label>
+          <label className="flex flex-col gap-1 text-sm">{t('Why')}<Input name="why" /></label>
           {projectId ? null : (
-            <label className="flex flex-col gap-1 text-sm">Project
+            <label className="flex flex-col gap-1 text-sm">{t('Project')}
               <select className={SELECT} value={project} onChange={(event) => setChosen(event.target.value)}>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
             </label>
           )}

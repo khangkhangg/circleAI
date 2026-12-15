@@ -693,3 +693,63 @@ Tested with unit tests and a fake model only. Nothing was viewed in a browser. R
 - Built: display words held in lists and option pairs are now translated where they are shown (labels, status words, `ALL_CAPS[key]` maps), so stored values stay English. Also `?:` and `??` text in JSX, simple template strings, `new Error(...)` text and `?? 'message'` fallbacks, the Features page words, dates in the screen language (`locale()`), and the last language kept in the browser so the first paint matches.
 - `tn(count, one, other)` is the plural helper. No place uses it yet.
 - Not moved: plural words built with `=== 1 ? ... : ...` (about 34 places), text mixed with markup, the template bodies in `templates/builtin.ts` (stored content, on purpose), the timeline files, the `preview/` boards and every page outside CircleAI.
+
+## Flags and blockers on the Projects timeline (gap analysis)
+
+Read-only pass on 15 Dec 2026, from the code in `service/circleai/portfolio.py`, `objectives.py` and `base/apps/web/src/features/circleai/` (planning, work, roadmap, home, components). Not run in a browser. The boards in `design-debate/project/Portfolio-timeline-*.dc.html` were read as text only, and the pictures in `shots-pi/canvas/live5/` were not opened. The folder `shots-pi/canvas/live5/` has only Portfolio, Roadmap, Work timeline, New project and Project home pictures, so Tasks list, Task page, Feature page and Home cells come from code alone.
+
+Short answer: partly. The row shows an "at risk" badge, the current milestone and its date, and an outlined diamond for a proposed date. It does not show how many tasks are late or blocked, which tasks, who blocks them, or any link blocker.
+
+What each kind of flag is today (code facts):
+- Blocked task means status named "Blocked" (`is_blocked` in `objectives.py` `work()`). Links never change a status or count (SPEC line 310).
+- Project risk reads only the current milestone, the first one with an open task (`risk()`). Features and sub-tasks are left out (`work()`, D102). Tasks with no milestone are not read.
+- The portfolio row has `state` (at_risk, on_track, done), `reason` (a sentence with the counts), `milestones[].state` and `.proposed`. The timeline uses `state`, the current milestone name and date, and `proposed`. It drops `reason` and `milestones[].state`.
+- Link blockers and the "Blocked:" description line exist only in the web app (`work/links.ts`, `useLinks.ts`, `waitingFor`), one request per task.
+- Only proposals of kind `date_change` on meeting notes are read.
+
+Matrix (shows / partly / no). Columns: RM Roadmap, BT Blocking table, WT Work timeline, TL Tasks list, TP Task page, FP Feature page, HS Home Slipping, PP Project panel, PL Projects list, PT Projects portfolio timeline.
+
+| Kind | RM | BT | WT | TL | TP | FP | HS | PP | PL | PT |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Task status Blocked | shows | shows | shows | shows | shows | shows | shows | partly (count in reason) | partly (reason) | no |
+| Link "blocks" / "waits on" | shows | shows | shows | partly (chip counts) | shows | no | no | no | no | no |
+| "Blocked:" waiting reason | shows | shows | shows | no | no | partly (reason text) | no | no | no | no |
+| Overdue task | shows | partly (late link only) | shows | shows | shows | shows | shows | partly (count in reason) | partly (reason) | no |
+| Late milestone | partly | no | partly | no | no | no | shows | shows (state) | partly (reason) | partly (current only, as "at risk") |
+| Project state | no | no | no | no | no | no | shows | shows | shows | shows |
+| Proposed date change | shows | no | no | no | no | no | shows | no | partly (reason) | shows |
+| Objective or key result at risk | no | no | no | no | no | no | no | partly (Feeds row) | no | no |
+| Other open proposals | no | no | no | no | no | no | no | no | no | no |
+
+Project state "behind" exists only for key results (Insights, Objectives), not for projects.
+
+Gaps, most serious first:
+- [x] Gap-1, high (built, not yet verified: the row text now joins the at-risk line, `row.reason` and the task names): the timeline row says only "{milestone}, {date}, at risk." The counts of late and blocked tasks and the proposed date are already in `row.reason` and are not shown. Evidence: `PortfolioTimeline.tsx` line 38 builds `detail` from the milestone name and date, and never reads `row.reason`. Fix: use `row.reason` for `detail` (hover card and the row text). New data: none. Test: `PortfolioTimeline` at-risk row shows "2 tasks overdue and 1 blocked". Boards: `Portfolio-timeline-hover-card-1440` and `-improved-*` show "2 late, 1 blocked", so they cover it.
+- [x] Gap-2, high (built, not yet verified: `Base.flags()` in `objectives.py`, `flags` on each row, test added; the row text lists the titles, the click panel and modal do not show them yet): no task names. A reader cannot see which tasks are late or blocked, how many days late, or who blocks them, without opening the project. Evidence: `ProjectFacts` (`planning/api.ts` line 19) has no task fields and `portfolio.py` `project_rows()` sends only counts in `reason`. Fix: add `flags` to each row, at most 3 for the current milestone: `{task_id, title, kind: "late" | "blocked", days, waits_on}`, and show them in the click panel and modal. New data: `flags`. Privacy: a task from a private note must follow the same rule as `work()` (the reader's rights), and guests still get 403. Test: `test_portfolio.py` row has `flags` with the late task first, and a guest gets 403. Boards: `-click-modal-1440`, `-click-panel-1024`, `-click-panel-1440` show "Late and blocked" with "Blocked by Insurer API access", so they cover it.
+- [ ] Gap-3, high: link blockers do not reach the portfolio. A task that waits on another task through a link shows on Roadmap, Work timeline and Task page, and nowhere on Projects. Evidence: links are read per task in `work/useLinks.ts` (30 s cache), the service has no link code, and the ruling says links never change a status or count. Fix needs an owner decision (question 1): a separate `late_links` count that does not touch `state`, filled by the service. New data: `late_links` (count) and `link_blocked` (count). Unproven: whether the service can read links in one call (not checked, the base app API for relations was not read). Boards: none shows it.
+- [ ] Gap-4, medium: late or blocked work outside the current milestone does not make the project "at risk". Evidence: `risk()` reads `current` only (`objectives.py` lines 85-92), `work()` drops features and sub-tasks, and tasks with no milestone have no place. Home does mark a later milestone at risk if a task is overdue (`milestoneBadge`), so Home and Projects can disagree. Fix: add `other_late` (count of overdue tasks outside the current milestone) to the row and mention it in `detail`; leave `state` as is unless the owner says otherwise (question 2). Test: project with an overdue task in M4 while M3 is current. Boards: none shows it.
+- [x] Gap-5, built, not yet verified: medium: milestone diamonds all look the same. `milestones[].state` (Done, At risk, Started, Not started) is sent and ignored. Evidence: `PortfolioTimeline.tsx` line 43 passes only dates. Fix: a danger-colored diamond when the state is "At risk", a filled one when "Done". New data: none. Test: row with an at-risk milestone gives a marked diamond. Boards: `-improved-*` and `-click-panel-*` show the milestone list with states, not marked diamonds, so partly covered.
+- [x] Gap-6, built, not yet verified: medium: a project past its due date and not finished has no sign on the bar. The bar ends at `due`, and `days` is negative. Evidence: `ProjectTimelineRow` (`components/okr.tsx`) has no late part. `Work timeline` has a hatched late part (`Hatch` in `TimelineView.tsx`). Fix: hatch from due to today when `days < 0` and the project is not done. New data: none. Boards: none shows it.
+- [ ] Gap-7, medium: the "Blocked:" waiting reason is not sent. Evidence: `waitingFor()` in `work/work.ts` parses it in the browser only. Fix: parse the same line in `work()` and put it in `flags[].waits_on` (this extends Gap-2). Test: a task with "Blocked: Insurer API access" in its description gives `waits_on`.
+- [x] Gap-8, low (built, not yet verified: the panel row adds "Proposed {date}"): the project panel ignores the proposed date. `milestones[].proposed` is sent and the panel row shows only name, due and `state`. Evidence: `ProjectsPage.tsx` lines 190-191. Fix: add "Proposed {date}" to the row. New data: none. Test: panel shows the proposed date for a milestone with one.
+- [ ] Gap-9, low: objectives at risk do not reach the timeline row. `feeds` (key result names) shows only in the panel "Feeds" row. Fix, if the owner wants it (question 3): a small marker when a key result the project feeds is at risk. New data: none for the marker (`feeds` is sent) and `feeds_at_risk` (count) to tell at risk from on track.
+- [ ] Gap-10, low: proposals other than date changes (new tasks waiting in the Inbox) are not read. Evidence: the query in `portfolio.py` keeps `kind = 'date_change'`. Not a flag today on any surface except Inbox. Question 4.
+
+What `ProjectFacts` returns today: `id, name, rank, done, total, finished, state, reason, due, days, lead, serves[], hidden_objective, feeds[], money, value, cost, why, roi, typed_by, typed_at, can_value, mine, start, milestones[{name, due, done, total, state, proposed}]`. New fields needed: `flags[]` (Gap-2, Gap-7), `other_late` (Gap-4), `late_links` and `link_blocked` (Gap-3), `feeds_at_risk` (Gap-9). All others (Gap-1, 5, 6, 8) need no new data.
+
+Recommended design: a row with the "at risk" badge, then `reason` as the detail line (Gap-1), a danger diamond for each at-risk milestone (Gap-5), a hatched late part (Gap-6), and a click panel with the 3 flagged tasks, their days late and blockers (Gap-2, 7), plus the proposed date with a Review link. This is the "click-panel" board plus the "hover-card" text. The boards cover Gap-1, 2, 7 and 8 in part. They do not cover Gap-3, 4, 5, 6, 9 and 10, so those need a new board before building.
+
+Open owner questions:
+- [ ] 1. Link blockers: may the portfolio show a separate "late link" mark that never changes the status or counts, given the ruling in SPEC line 310?
+- [ ] 2. Should a late task in a later milestone, or in a feature or sub-task, put the whole project "at risk", or only show as a note?
+- [ ] 3. Do objectives and key results at risk belong on the timeline row, or only in the panel and Insights?
+- [ ] 4. Should proposals other than date changes show as a flag on Projects?
+- [ ] 5. How many flagged tasks may the panel list (this pass assumes 3)?
+
+## Builder notes, Vietnamese screen text round three (not yet seen on the Pi)
+
+- Cause of the English left on screen in round two: text next to icons or other markup, words held in lists and object literals, and sentences built with template strings were not routed through `t()`. Plural helpers also built English words in code. These are now moved, and the plural helpers use `tn`.
+- Safety net: while Vietnamese is on, `i18n.ts` also swaps any whole text on screen that equals a table word, including `aria-label`, `title`, `placeholder` and `alt`. A user's own text that equals a table word (a task named "Today") is swapped too.
+- `html[lang]` follows the language. Vietnamese widens the Rank column on Projects and the milestone date column, and the Today pill on the Projects timeline shows day/month in numbers.
+- Not fixed: the Features page first description line (I could not reproduce it without a browser) and the Roadmap and Work name column that ends names in "..." (all rows share one grid, so a max-content name column would misalign rows).
+- New wording to check: "Việc chặn đến hạn sau công việc mà nó chặn", "Đợi", "Đã nhập" for Typed, "Do người dùng nhập" for Typed by, "Mục" for Entry and Section.

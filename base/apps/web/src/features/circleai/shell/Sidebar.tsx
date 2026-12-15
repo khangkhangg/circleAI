@@ -83,7 +83,7 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
 
       <button type="button" aria-label={t('Search')} onClick={onSearch} className={cn('mx-2 flex h-control shrink-0 items-center gap-2 rounded-md border border-control-edge bg-surface px-2 text-left text-sm text-muted-foreground', focusRing)}>
         <SearchIcon />
-        Search
+        {t('Search')}
         <span className="ml-auto text-xs font-medium touch:hidden">{t('Ctrl K')}</span>
       </button>
       {guest ? null : (
@@ -92,16 +92,16 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
       <div className="h-4 shrink-0" />
       <Link {...at('/inbox')}>
         <InboxIcon />
-        Inbox{inbox ? <span className="ml-auto tabular-nums">{inbox}</span> : null}
+        {t('Inbox')}{inbox ? <span className="ml-auto tabular-nums">{inbox}</span> : null}
       </Link>
       <Link {...at('/my-tasks')}>
         <TasksIcon />
-        My tasks{myTasks ? <span className="ml-auto tabular-nums">{myTasks}</span> : null}
+        {t('My tasks')}{myTasks ? <span className="ml-auto tabular-nums">{myTasks}</span> : null}
       </Link>
       {guest ? null : <>
-        <Link {...at('/projects')}><ProgressIcon />Projects</Link>
-        <Link {...at('/objectives')}><DoneIcon />Objectives</Link>
-        <Link {...at('/insights')}><WarnIcon />Insights</Link>
+        <Link {...at('/projects')}><ProgressIcon />{t('Projects')}</Link>
+        <Link {...at('/objectives')}><DoneIcon />{t('Objectives')}</Link>
+        <Link {...at('/insights')}><WarnIcon />{t('Insights')}</Link>
       </>}
 
       {guest ? null : links?.map((link) => (
@@ -129,7 +129,7 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
           <div className="flex flex-col">
             <button type="button" onClick={onNewProject} className={row}>
               <PlusIcon />
-              New project
+              {t('New project')}
             </button>
           </div>
         )}
@@ -144,13 +144,13 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
         {role === 'owner' || role === 'admin' ? (
           <Link to="/settings/members" className={row}>
             <UserIcon />
-            Invite people
+            {t('Invite people')}
           </Link>
         ) : null}
         {guest ? null : (
           <Link {...at('/settings')}>
             <SettingsIcon />
-            Settings
+            {t('Settings')}
           </Link>
         )}
         {accountMenu ?? (
@@ -169,7 +169,7 @@ export function RecordButton({ onClick, className }: { onClick?: () => void; cla
   return (
     <button type="button" onClick={onClick} className={cn('flex h-control shrink-0 items-center gap-2 rounded-md border border-control-edge bg-surface px-2 text-sm font-medium hover:bg-hover', focusRing, className)}>
       <span className="size-2.5 rounded-full bg-destructive" />
-      Record
+      {t('Record')}
     </button>
   )
 }

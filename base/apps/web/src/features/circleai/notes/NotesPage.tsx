@@ -22,7 +22,7 @@ const GRID = 'grid-cols-(--note-columns) gap-3 px-3'
 function Result({ note }: { note: NoteSummary }) {
   if (note.state === 'failed') return <span className="text-destructive">{t('Transcript failed')}</span>
   if (note.state === 'done') {
-    const counts = [note.tasks ? `${note.tasks} ${note.tasks === 1 ? 'task' : 'tasks'}` : '', note.to_decide ? `${note.to_decide} to decide` : ''].filter(Boolean)
+    const counts = [note.tasks ? `${note.tasks} ${note.tasks === 1 ? 'task' : 'tasks'}` : '', note.to_decide ? t('{to_decide} to decide', { to_decide: note.to_decide }) : ''].filter(Boolean)
     return <span>{counts.join(', ') || t('No tasks')}</span>
   }
   return <span><StatusBadge kind="processing" /></span>
@@ -33,6 +33,7 @@ export function NotesPage() {
   const { workspace } = useWorkspace()
   const navigate = useNavigate()
   const notes = useNotes(workspace.id, projectId)
+  const [byPeople, setByPeople] = useState(false)
   const [type, setType] = useState('all')
   const teamspaces = useTeamspaces(workspace.id).data ?? []
   const tree = usePageTree(workspace.id, Boolean(projectId)).data ?? []
@@ -44,7 +45,7 @@ export function NotesPage() {
   const writeDoc = () => projectId && !space ? sayNoDocSpace(projectId, navigate) : createPage.mutate({ teamspace_id: space?.id }, { onSuccess: (page) => navigate(`/docs/${page.id}`), onError: (error) => toast.error(error.message) })
   const add = workspace.role === 'guest' ? undefined : (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button>New note<ChevronDownIcon /></Button>} />
+      <DropdownMenuTrigger render={<Button>{t('New note')}<ChevronDownIcon /></Button>} />
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => record.open()}>{t('Record a meeting')}</DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate(`/notes/upload${projectId ? `?project=${projectId}` : ''}`)}>{t('Upload a recording')}</DropdownMenuItem>
@@ -59,28 +60,28 @@ export function NotesPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: `${chip.label} ${chip.id === 'all' ? all.length + docs.length : all.filter((note) => chip.id === 'all' || note.type === chip.id).length}` })), ...(projectId ? [{ id: 'doc', label: `Docs ${docs.length}` }] : [])]} />
+        <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: `${chip.label} ${chip.id === 'all' ? all.length + docs.length : all.filter((note) => chip.id === 'all' || note.type === chip.id).length}` })), ...(projectId ? [{ id: 'doc', label: t('Docs {length}', { length: docs.length }) }] : [])]} />
         {add ? <HeaderActions>{add}</HeaderActions> : null}
       </div>
       <div role="table" aria-label={t('Notes')} className="overflow-x-auto">
-        <TableHeader className={GRID} columns={['Type', 'Note', 'When', 'People', 'Result']} />
-        {[...all.filter((note) => type === 'all' || note.type === type).map((note) => ({ at: note.created_at, row: (
+        <TableHeader className={GRID} columns={['Type', 'Note', 'When', <button key="people" type="button" aria-label={t('Sort by people')} onClick={() => setByPeople(!byPeople)} className="inline-flex items-center gap-1 text-left">{t('People')}<ChevronDownIcon /></button>, 'Result']} />
+        {[...all.filter((note) => type === 'all' || note.type === type).map((note) => ({ at: note.created_at, people: note.people, row: (
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="flex items-center gap-2">{note.type === 'voice_memo' ? <MicIcon /> : <UsersIcon />}{t(TYPE_LABEL[note.type])}</span>
             <span role="cell" className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{note.title}</span>{note.type === 'meeting' && note.project_id ? null : <StatusBadge kind="private" />}</span>
-            <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}{note.seconds ? `, ${Math.ceil(note.seconds / 60)} min` : ''}</span>
+            <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}{note.seconds ? t(', {n1} min', { n1: Math.ceil(note.seconds / 60) }) : ''}</span>
             <span role="cell">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? t('{people} people', { people: note.people }) : ''}</span>
             <span role="cell"><Result note={note} /></span>
           </Link>
         ) })),
-        ...(type === 'all' || type === 'doc' ? docs : []).map((page) => ({ at: page.updated_at, row: (
+        ...(type === 'all' || type === 'doc' ? docs : []).map((page) => ({ at: page.updated_at, people: 0, row: (
           <Link role="row" key={page.id} to={`/docs/${page.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
-            <span role="cell" className="flex items-center gap-2"><DocIcon />Doc</span>
+            <span role="cell" className="flex items-center gap-2"><DocIcon />{t('Doc')}</span>
             <span role="cell" className="truncate font-medium">{pageTitle(page)}</span>
-            <span role="cell" className="tabular-nums">Edited {new Date(page.updated_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            <span role="cell" className="tabular-nums">{t('Edited')} {new Date(page.updated_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
             <span role="cell" /><span role="cell" />
           </Link>
-        ) }))].sort((a, b) => b.at.localeCompare(a.at)).map((entry) => entry.row)}
+        ) }))].sort((a, b) => (byPeople ? b.people - a.people : 0) || b.at.localeCompare(a.at)).map((entry) => entry.row)}
       </div>
     </div>
   )

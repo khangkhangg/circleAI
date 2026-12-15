@@ -15,7 +15,7 @@ export function SuggestionLine({ children, action, onTake, source, onSource, ai,
         <span className="min-w-48 flex-1">{ai ? <span className="mr-1 rounded-md border border-control-edge px-1.5 text-2xs font-medium text-muted-foreground">{t('AI suggests')}</span> : null}{children}</span>
         <Button variant="outline" onClick={onTake} className={buttonClass}>{action}</Button>
       </div>
-      {source ? <p className="text-muted-foreground">From <Button variant="link" className="h-auto min-w-0 border-0 px-0 text-sm" onClick={onSource}>{source}</Button></p> : null}
+      {source ? <p className="text-muted-foreground">{t('From')} <Button variant="link" className="h-auto min-w-0 border-0 px-0 text-sm" onClick={onSource}>{source}</Button></p> : null}
     </div>
   )
 }

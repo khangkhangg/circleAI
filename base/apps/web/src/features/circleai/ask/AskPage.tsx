@@ -96,7 +96,7 @@ export function AnswerPage() {
   if (!found.data) return <Skeleton />
   const answer = found.data
   const shown = open ?? answer.sources[0]?.n
-  const place = answer.remote ? `Written by the remote model. ${answer.read} passages left this server.` : 'Written on this server.'
+  const place = answer.remote ? t('Written by the remote model. {read} passages left this server.', { read: answer.read }) : 'Written on this server.'
   const note = [
     answer.removed ? were(answer.removed, 'not found') : '',
     answer.deleted ? were(answer.deleted, 'deleted') : '',
@@ -134,18 +134,18 @@ export function AnswerPage() {
       <div className="flex min-w-0 flex-col gap-4 p-6 xl:flex-1 xl:overflow-y-auto">
         <div>
           <h1 className="text-xl font-semibold">{answer.question}</h1>
-          <p className="text-sm text-muted-foreground">Asked by you {shortDay(answer.at)} at {dayTime(answer.at)}. Only you can see this.{answer.sent_by ? t(' Sent by {sent_by}.', { sent_by: answer.sent_by }) : ''}</p>
+          <p className="text-sm text-muted-foreground">{t('Asked by you')} {shortDay(answer.at)} {t('at')} {dayTime(answer.at)}{t('. Only you can see this.')}{answer.sent_by ? t(' Sent by {sent_by}.', { sent_by: answer.sent_by }) : ''}</p>
           <AnswerMore path={path} onDelete={() => remove.mutate()} />
         </div>
         {answer.state === 'failed' ? (
           <Banner tone="error" action={answer.ai === 'on' ? <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>{t('Try again')}</Button> : undefined}>{t('The language model did not answer. Your question is kept.')}</Banner>
         ) : null}
-        {answer.state === 'writing' ? <Answer line={`Writing the answer.${answer.typical ? ` The last jobs of this kind took ${Math.round(answer.typical)} seconds here.` : ''}`} sentences={[]} /> : null}
+        {answer.state === 'writing' ? <Answer line={`Writing the answer.${answer.typical ? t(' The last jobs of this kind took {n1} seconds here.', { n1: Math.round(answer.typical) }) : ''}`} sentences={[]} /> : null}
         {answer.state === 'writing' ? <Button variant="outline" className="self-start" disabled={stop.isPending} onClick={() => stop.mutate()}>{t('Stop')}</Button> : null}
         {answer.state === 'stopped' ? <Banner tone="error" action={answer.ai === 'on' ? <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>{t('Ask again')}</Button> : undefined}>{t('Stopped')}</Banner> : null}
         {answer.state === 'nothing' ? <p className="text-lg">{t('Nothing in this project\'s memory answers that.')}</p> : null}
         {answer.state === 'weak' ? (
-          <Answer line={place} sentences={[{ text: "Not enough in this project's memory to answer." }]} note="The search found these sources. No sentence was written from them." />
+          <Answer line={place} sentences={[{ text: t('Not enough in this project\'s memory to answer.') }]} note="The search found these sources. No sentence was written from them." />
         ) : null}
         {answer.state === 'done' ? (
           <div className="flex flex-col gap-2">
@@ -155,7 +155,7 @@ export function AnswerPage() {
           </div>
         ) : null}
         {answer.state === 'done' || answer.state === 'weak' ? (
-          <HowMade summary={`${answer.state === 'weak' ? `${answer.read} sources found, none used` : `${answer.read} pieces of text read, ${answer.used} used`}${answer.seconds === null ? '' : `, ${Math.round(answer.seconds)} seconds`}, ${answer.remote ? 'by the remote model' : 'on this server'}`} rows={[]} />
+          <HowMade summary={`${answer.state === 'weak' ? t('{read} sources found, none used', { read: answer.read }) : t('{read} pieces of text read, {used} used', { read: answer.read, used: answer.used })}${answer.seconds === null ? '' : t(', {n1} seconds', { n1: Math.round(answer.seconds) })}, ${answer.remote ? 'by the remote model' : 'on this server'}`} rows={[]} />
         ) : null}
         {answer.state === 'done' && answer.kind === 'answer' && answer.ai === 'on' ? <Button variant="outline" className="self-start" disabled={deeper.isPending} onClick={() => deeper.mutate()}>{t('Go deeper')}</Button> : null}
         {deeper.error ? <p role="alert" className="text-sm text-destructive">{deeper.error.message}</p> : null}
@@ -170,7 +170,7 @@ export function AnswerPage() {
           {sources}
         <Button variant="outline" disabled={sourceList.isPending} onClick={() => sourceList.mutate()}>{t('Download the source list')}</Button>
         {sourceList.error ? <p role="alert" className="text-sm text-destructive">{sourceList.error.message}</p> : null}
-          <p className="py-2 text-sm text-muted-foreground">Memory was checked at {when(new Date(found.dataUpdatedAt).toISOString())}.</p>
+          <p className="py-2 text-sm text-muted-foreground">{t('Memory was checked at')} {when(new Date(found.dataUpdatedAt).toISOString())}.</p>
         </aside>
       ) : null}
       {check ? (

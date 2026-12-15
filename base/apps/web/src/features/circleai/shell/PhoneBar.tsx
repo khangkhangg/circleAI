@@ -13,7 +13,7 @@ export function PhoneBar({ role, current, inbox, myTasks, onRecord }: { role: Ro
     <nav aria-label={t('Main')} className="relative z-10 flex shrink-0 items-start border-t border-border bg-background pb-safe">
       <Link to="/inbox" aria-current={current === 'inbox' ? 'page' : undefined} className={tone('inbox')}>
         <InboxIcon />
-        <span>Inbox{inbox ? ` ${inbox}` : ''}</span>
+        <span>{t('Inbox')}{inbox ? ` ${inbox}` : ''}</span>
       </Link>
       {role === 'guest' ? null : (
         <button type="button" onClick={onRecord} className={cn(item, 'text-muted-foreground')}>
@@ -25,7 +25,7 @@ export function PhoneBar({ role, current, inbox, myTasks, onRecord }: { role: Ro
       )}
       <Link to="/my-tasks" aria-current={current === 'my-tasks' ? 'page' : undefined} className={tone('my-tasks')}>
         <TasksIcon />
-        <span>My tasks{myTasks ? ` ${myTasks}` : ''}</span>
+        <span>{t('My tasks')}{myTasks ? ` ${myTasks}` : ''}</span>
       </Link>
     </nav>
   )

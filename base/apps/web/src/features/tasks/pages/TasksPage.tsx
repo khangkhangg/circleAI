@@ -80,7 +80,7 @@ import { ViewHeader, ViewNotFound, ViewStateBanner } from '@/features/views/comp
 import { PRESET_LABEL, type FilterOptions } from '@/features/views/filterFields'
 import { useCommand } from '@/shortcuts/useCommand'
 import { useCreateTaskDefaults, useOpenNewTask } from '@/features/tasks/newTask'
-import { rebaseViewSessionEdit, useViewState, type ViewSource } from '@/features/views/useViewState'
+import { neverSaved, rebaseViewSessionEdit, useViewState, type ViewSource } from '@/features/views/useViewState'
 import { validateFilterOnServer } from '@/features/views/validateFilter'
 import { countConditions, emptyFilter, isTaskPreset, normalizeViewState, pageDisplay, pageKeyFor, pageViewState, shownFilter, type TaskPreset } from '@/features/views/viewState'
 
@@ -151,7 +151,8 @@ function WorkspaceTasksPage() {
   const viewState = useViewState(workspace.id, source)
   const savedView = useSavedView(workspace.id, viewId)
   // the same query useViewState reads: a page stays loading after a failed load, so the error shows from here
-  const preference = useViewPreference(workspace.id, source.kind === 'page' ? source.pageKey : 'all', source.kind === 'page')
+  const skipPreference = useMemo(() => source.kind === 'page' && neverSaved(workspace.id, source.pageKey), [workspace.id, source])
+  const preference = useViewPreference(workspace.id, source.kind === 'page' ? source.pageKey : 'all', source.kind === 'page' && !skipPreference)
   // a saved view that failed to load has no state: never run the task query with defaults in its place
   const viewUnavailable = source.kind === 'view' && !viewState.isLoading && viewState.view === undefined
   // milestone and cycle groupings belong to a single project's page

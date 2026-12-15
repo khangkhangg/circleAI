@@ -43,7 +43,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
     if (await makesLoop(blocker, blocked, blockedBy)) return void toast.error(t('Not linked. These tasks would wait on each other.'))
     await add.mutateAsync({ type: kind, task_id: other })
   }
-  const failed = (error: Error) => toast.error(`Not saved. ${reason(error)}`)
+  const failed = (error: Error) => toast.error(t('Not saved. {n1}', { n1: reason(error) }))
 
   if (off) return null
   return (
@@ -52,7 +52,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
         onRemove={readOnly ? undefined : (linked) => {
         const gone = relations.find((relation) => relation.id === linked.id)
         remove.mutate(linked.id, { onError: failed, onSuccess: () => {
-          if (gone) toast(t('Link removed'), { action: { label: 'Undo', onClick: () => void link(relationGroupOf(gone) as Side, gone.task.id).catch(failed) } })
+          if (gone) toast(t('Link removed'), { action: { label: t('Undo'), onClick: () => void link(relationGroupOf(gone) as Side, gone.task.id).catch(failed) } })
         } })
       }} />
       {adding ? <TaskPickerDialog open onOpenChange={(open) => { if (!open) setAdding(undefined) }} title={adding === 'blocks' ? t('This task blocks...') : t('This task is blocked by...')}

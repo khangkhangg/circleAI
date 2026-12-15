@@ -18,7 +18,7 @@ export function DueCell({ item }: { item: Item }) {
   const save = useMutation({
     mutationFn: (due: string) => ai(`${workspace.id}/proposals/${item.id}/date`, 'POST', { due: due || null }),
     onSuccess: () => { setEditing(false); return client.invalidateQueries({ queryKey: ['circleai'] }) },
-    onError: (error) => toast.error(`Not saved. ${reason(error)}`),
+    onError: (error) => toast.error(t('Not saved. {n1}', { n1: reason(error) })),
   })
   const can = item.can_decide && (item.state === 'draft' || item.state === 'proposed')
   if (editing) return (

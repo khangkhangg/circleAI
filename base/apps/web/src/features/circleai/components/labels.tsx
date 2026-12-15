@@ -67,7 +67,7 @@ export function FilterChips({ chips, value, onChange, mine, onMine }: { chips: C
           {item.id === value ? <CheckIcon /> : null}{t(item.label)}
         </button>
       ))}
-      {mine === undefined ? null : <label className="ml-2 flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={onMine} />Mine</label>}
+      {mine === undefined ? null : <label className="ml-2 flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={onMine} />{t('Mine')}</label>}
     </div>
   )
 }

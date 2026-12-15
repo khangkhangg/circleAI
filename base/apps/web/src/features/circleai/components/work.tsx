@@ -82,7 +82,7 @@ export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy:
               {onRemove ? <Button variant="ghost" size="icon" aria-label={t('Remove link to {title}', { title: task.title })} onClick={() => onRemove(task)}><CloseIcon /></Button> : null}
             </div>
           ))}
-          {onAdd ? <Button variant="ghost" onClick={() => onAdd(side)}><PlusIcon />Add link</Button> : null}
+          {onAdd ? <Button variant="ghost" onClick={() => onAdd(side)}><PlusIcon />{t('Add link')}</Button> : null}
         </div>
       ))}
     </section>
@@ -100,10 +100,10 @@ export function ChangeReceipt({ title, from, to, later, by, told, notChanged, on
         <div className="flex items-center gap-3 p-3">
           <DoneIcon className="text-ok" />
           <div className="min-w-0 flex-1">
-            <p><span className="font-semibold">{title}</span>{from ? <> <span className="text-muted-foreground">{from}</span> to <span className="font-semibold">{to}</span></> : null}{later ? <span className="ml-2 text-sm text-muted-foreground">{later}</span> : null}</p>
+            <p><span className="font-semibold">{title}</span>{from ? <> <span className="text-muted-foreground">{from}</span> {t('to')} <span className="font-semibold">{to}</span></> : null}{later ? <span className="ml-2 text-sm text-muted-foreground">{later}</span> : null}</p>
             {by ? <p className="text-sm text-muted-foreground">{by}</p> : null}
           </div>
-          <Button variant="outline" onClick={onUndo}><UndoIcon />Undo</Button>
+          <Button variant="outline" onClick={onUndo}><UndoIcon />{t('Undo')}</Button>
         </div>
       )}
       {toldRow}
@@ -126,7 +126,7 @@ export function DisplayPanel({ rows, emptyGroups, onEmptyGroups, properties, onR
           {row.note ? <span className="w-full pl-27 text-muted-foreground">{row.note}</span> : null}
         </div>
       ))}
-      <label className="flex min-h-control items-center justify-between">Show empty groups<Switch checked={emptyGroups} onCheckedChange={onEmptyGroups} /></label>
+      <label className="flex min-h-control items-center justify-between">{t('Show empty groups')}<Switch checked={emptyGroups} onCheckedChange={onEmptyGroups} /></label>
       <span className="text-muted-foreground">{t('Properties')}</span>
       <div className="flex flex-wrap gap-2">
         {properties.map(([name, on]) => (

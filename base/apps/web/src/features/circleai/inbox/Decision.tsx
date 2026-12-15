@@ -20,7 +20,7 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
   const projects = (useProjects(workspace.id).data ?? []).map((project) => ({ value: project.id, label: project.name }))
   const homeless = item.kind === 'task' && !item.project_id
   const failed = (error: Error) => toast.error(error.message)
-  const owners = [{ value: '', label: 'No owner' }, ...members.map((member) => ({ value: member.id, label: member.name }))]
+  const owners = [{ value: '', label: t('No owner') }, ...members.map((member) => ({ value: member.id, label: member.name }))]
   // a promise still settles when the panel moves on, which drops the callbacks of `mutate`
   const accept = () => void decide.mutateAsync({ id: item.id, action: 'accept', body: edit }).then(() => onAccepted?.(edit), failed)
   const busy = decide.isPending ? decide.variables?.action : undefined
@@ -30,7 +30,7 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
         <div className="flex flex-col gap-2">
           {item.kind === 'task' ? (
             <>
-              <label className="flex flex-col gap-1 font-medium">Title<Input defaultValue={item.title} onChange={(event) => setEdit({ ...edit, title: event.target.value })} /></label>
+              <label className="flex flex-col gap-1 font-medium">{t('Title')}<Input defaultValue={item.title} onChange={(event) => setEdit({ ...edit, title: event.target.value })} /></label>
               <div className="flex flex-col gap-1">
                 <span className="font-medium">{t('Owner')}</span>
                 <Select items={owners} value={edit.person_id ?? item.owner.person_id ?? ''} onValueChange={(id) => setEdit({ ...edit, person_id: String(id ?? ''), owner_name: members.find((member) => member.id === id)?.name ?? '' })}>
@@ -40,7 +40,7 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
               </div>
             </>
           ) : null}
-          <label className="flex flex-col gap-1 font-medium">Due date<Input type="date" defaultValue={item.due ?? ''} onChange={(event) => setEdit({ ...edit, due: event.target.value })} /></label>
+          <label className="flex flex-col gap-1 font-medium">{t('Due date')}<Input type="date" defaultValue={item.due ?? ''} onChange={(event) => setEdit({ ...edit, due: event.target.value })} /></label>
         </div>
       ) : null}
       {homeless ? (
@@ -52,7 +52,7 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
           </Select>
         </div>
       ) : null}
-      {mode === 'decline' ? <label className="flex flex-col gap-1 font-medium">Reason (optional)<Input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} /></label> : null}
+      {mode === 'decline' ? <label className="flex flex-col gap-1 font-medium">{t('Reason (optional)')}<Input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} /></label> : null}
       <div className="flex flex-wrap gap-2">
         <Button id={primaryId} disabled={decide.isPending || (homeless && !edit.project_id)} onClick={accept}>{busy === 'accept' ? t('Accepting...') : item.kind === 'task' ? t('Accept task') : t('Accept change')}</Button>
         <Button variant="outline" aria-expanded={mode === 'edit'} onClick={() => { setMode(mode === 'edit' ? null : 'edit'); setEdit({ project_id: edit.project_id }) }}>{t('Edit')}</Button>

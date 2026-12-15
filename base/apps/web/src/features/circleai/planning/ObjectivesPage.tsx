@@ -34,7 +34,7 @@ const HOWS: [string, string][] = [['typed', 'Typed'], ['project', 'Tasks done in
 const VISIBLE: [string, string][] = [['everyone', 'Everyone'], ['admins', 'Owners and admins']]
 
 const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time') && !result.project_id
-const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? `Typed ${day(result.history[0].at)}` : 'Typed')
+const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? t('Typed {n1}', { n1: day(result.history[0].at) }) : 'Typed')
 
 function More({ name, items }: { name: string; items: [string, () => void][] }) {
   return (
@@ -78,7 +78,7 @@ export function ObjectivesPage() {
   const checkIn = (result: KeyResult, value: string, note?: string) => save.mutate({ path: `key-results/${result.id}/check-ins`, body: { value: value.replace(/[$,%\s]/g, ''), note } }, {
     onSuccess: (made) => {
       setTyping(undefined)
-      toast(`${result.name} is now ${value}${result.target === null ? '' : ` of ${amount(result.target, result.unit)}`}.`, { action: { label: 'Undo', onClick: () => save.mutate({ path: `check-ins/${made.id}`, method: 'DELETE' }) } })
+      toast(`${result.name} is now ${value}${result.target === null ? '' : ` of ${amount(result.target, result.unit)}`}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `check-ins/${made.id}`, method: 'DELETE' }) } })
     },
   })
 
@@ -86,19 +86,19 @@ export function ObjectivesPage() {
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PageHeader page="objectives" insights={insights?.problems.length} action={data.can_edit
-          ? data.ended ? <Button onClick={() => setClosing(true)}>Close {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />New objective</Button>
+          ? data.ended ? <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
           <section aria-label={t('Where the period stands')}>
             <h1 className="text-xl font-semibold">
               {said.line}
-              {said.risk.length ? <> At risk: {said.risk.map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="text-primary underline" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}.</> : null}
+              {said.risk.length ? <> {t('At risk:')} {said.risk.map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="text-primary underline" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}.</> : null}
             </h1>
             {said.note ? <p className="text-sm text-muted-foreground">{said.note}</p> : null}
           </section>
           <div className="flex flex-wrap items-center gap-2">
-            <Choose label={t('View')} value={view} onChange={setView} options={[['all', `All key results ${results.length}`], ['risk', `At risk ${results.filter((result) => result.state === 'at_risk').length}`]]} />
-            <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />Mine</label>
+            <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: results.length })], ['risk', t('At risk {length}', { length: results.filter((result) => result.state === 'at_risk').length })]]} />
+            <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
             <Choose className="ml-auto" icon={<CalendarIcon />} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
           </div>
               {adding ? (
@@ -107,13 +107,13 @@ export function ObjectivesPage() {
                   const name = String(new FormData(event.currentTarget).get('name'))
                   save.mutate({ path: 'objectives', body: { period, name } }, { onSuccess: (made) => { setAdding(false); setPicked({ objective: String(made.id) }) } })
                 }}>
-                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">Objective name<Input name="name" required autoFocus onKeyDown={(event) => { if (event.key === 'Escape') setAdding(false) }} /></label>
+                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">{t('Objective name')}<Input name="name" required autoFocus onKeyDown={(event) => { if (event.key === 'Escape') setAdding(false) }} /></label>
                   <Button type="submit" disabled={save.isPending}>{t('Add')}</Button>
               <Button type="button" variant="ghost" onClick={() => setAdding(false)}>{t('Cancel')}</Button>
                 </form>
               ) : null}
           {!data.objectives.length && !adding ? (
-            <EmptyState title={`No objectives for ${periodName(period)}`} sentence={t('An objective says what you want to reach. Its key results are the numbers that show it.')}
+            <EmptyState title={t('No objectives for {n1}', { n1: periodName(period) })} sentence={t('An objective says what you want to reach. Its key results are the numbers that show it.')}
               action={data.can_edit ? <Button onClick={() => setAdding(true)}>{t('New objective')}</Button> : undefined} />
           ) : (
             <div className="@container flex flex-col">
@@ -136,9 +136,9 @@ export function ObjectivesPage() {
                   <More name={item.name} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit ? [
                     ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } })],
                     ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } })],
-                    [`Copy to ${periodName(nextPeriod(period))}`, () => save.mutate({ path: `objectives/${item.id}/copy` })],
+                    [t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })],
                     ['Delete objective', () => setRemoving({ path: `objectives/${item.id}`, name: item.name })],
-                  ] as [string, () => void][] : data.closed && admin ? [[`Copy to ${periodName(nextPeriod(period))}`, () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
+                  ] as [string, () => void][] : data.closed && admin ? [[t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
                   </div>
                   {closedRows.includes(item.id) ? null : item.key_results.filter(shown).map((result) => (
                     <div key={result.id} className="flex items-center gap-2 border-b border-border">
@@ -188,17 +188,17 @@ export function ObjectivesPage() {
       </Dialog>
       <Dialog open={closing} onOpenChange={setClosing}>
         <DialogContent className="sm:max-w-xl">
-          <DialogTitle>Close {periodName(period)}</DialogTitle>
+          <DialogTitle>{t('Close')} {periodName(period)}</DialogTitle>
           <form className="flex flex-col gap-3" onSubmit={(event) => {
             event.preventDefault()
             const values = Object.fromEntries(new FormData(event.currentTarget))
             save.mutate({ path: `periods/${period}/close`, body: { values } }, { onSuccess: () => setClosing(false) })
           }}>
-            <p className="text-sm text-muted-foreground">Each key result ends as Achieved when it is at or past its target, and as Missed when it is not. Check the final values first. You can reopen the {period.includes('-Q') ? t('quarter') : t('year')} for 14 days.</p>
+            <p className="text-sm text-muted-foreground">{t('Each key result ends as Achieved when it is at or past its target, and as Missed when it is not. Check the final values first. You can reopen the')} {period.includes('-Q') ? t('quarter') : t('year')} {t('for 14 days.')}</p>
             <div>{results.map((result) => <CloseRow key={result.id} result={result} />)}</div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setClosing(false)}>{t('Cancel')}</Button>
-              <Button type="submit" disabled={save.isPending}>Close {periodName(period)}</Button>
+              <Button type="submit" disabled={save.isPending}>{t('Close')} {periodName(period)}</Button>
             </div>
           </form>
         </DialogContent>
@@ -237,7 +237,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
       <h2 className="text-2xl font-semibold">{result.name}</h2>
       {BADGE[result.state] ? <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[result.state]![0]}>{BADGE[result.state]![1]}</StatusBadge>{result.reason}</p> : null}
       {result.percent === null ? null : <PaceBar percent={result.percent} pace={data.gone} />}
-      {result.expected === null ? null : <p className="text-sm text-muted-foreground">Pace today: {data.gone}%. Expected by today: {amount(result.expected, result.unit)}.</p>}
+      {result.expected === null ? null : <p className="text-sm text-muted-foreground">{t('Pace today:')} {data.gone}{t('%. Expected by today:')} {amount(result.expected, result.unit)}.</p>}
       {result.how === 'typed' ? null : <p className="text-sm">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
       {result.can_type ? (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(event: FormEvent<HTMLFormElement>) => {
@@ -246,8 +246,8 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
           onCheckIn(result, String(form.get('value')), String(form.get('note')))
           event.currentTarget.reset()
         }}>
-          <label className="flex flex-col gap-1 text-sm">New value<Input name="value" required inputMode="decimal" className="w-28" /></label>
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">Note, optional<Input name="note" /></label>
+          <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input name="value" required inputMode="decimal" className="w-28" /></label>
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">{t('Note, optional')}<Input name="note" /></label>
           <Button type="submit" variant="secondary">{t('Save value')}</Button>
         </form>
       ) : null}
@@ -311,7 +311,7 @@ function ObjectivePanel({ objective, data, onClose }: { objective: Objective; da
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent>
           <DialogTitle>{t('Delete {name}', { name: objective.name })}</DialogTitle>
-          <p className="text-sm">This deletes {objective.name}, its {count(objective.key_results.length, 'key result')} and their {count(checkIns, 'check-in')}. {count(objective.project_ids.length, 'project')} will no longer serve it.</p>
+          <p className="text-sm">{t('This deletes')} {objective.name}{t(', its')} {count(objective.key_results.length, 'key result')} {t('and their')} {count(checkIns, 'check-in')}. {count(objective.project_ids.length, 'project')} {t('will no longer serve it.')}</p>
           <div className="flex justify-end gap-2">
             <Button autoFocus onClick={() => setDeleting(false)}>{t('Keep')}</Button>
             <Button variant="destructive" onClick={() => save.mutate({ path: `objectives/${objective.id}`, method: 'DELETE' }, { onSuccess: onClose })}>{t('Delete')}</Button>

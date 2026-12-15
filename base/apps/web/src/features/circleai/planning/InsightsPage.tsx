@@ -39,7 +39,7 @@ export function InsightsPage() {
       : (ids: string[]) => ({ path: `objectives/${row.objective_id}`, method: 'PATCH', body: { project_ids: ids } })
     const before = row.action === 'link' ? served : objective?.project_ids ?? []
     save.mutate(change([...before, id]), {
-      onSuccess: () => toast(row.action === 'link' ? `${project?.name} now serves ${name}.` : `${name} now serves ${objective?.name}.`, { action: { label: 'Undo', onClick: () => save.mutate(change(before)) } }),
+      onSuccess: () => toast(row.action === 'link' ? t('{name} now serves {name2}.', { name: project?.name, name2: name }) : t('{name} now serves {name2}.', { name, name2: objective?.name }), { action: { label: t('Undo'), onClick: () => save.mutate(change(before)) } }),
     })
   }
 
@@ -90,7 +90,7 @@ export function InsightsPage() {
       <PageHeader page="insights" insights={period === currentPeriod(new Date()) ? data.problems.length : undefined} />
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-4">
         <div className="flex flex-wrap items-center gap-4">
-          <h1 className="text-xl font-semibold">{[data.problems.length ? count(data.problems.length, 'problem') : '', data.improvements.length ? count(data.improvements.length, 'improvement') : '', data.due.length ? `${data.due.length} due soon` : ''].filter(Boolean).join(', ') || periodName(period)}</h1>
+          <h1 className="text-xl font-semibold">{[data.problems.length ? count(data.problems.length, 'problem') : '', data.improvements.length ? count(data.improvements.length, 'improvement') : '', data.due.length ? t('{length} due soon', { length: data.due.length }) : ''].filter(Boolean).join(', ') || periodName(period)}</h1>
           <Choose className="ml-auto" label={t('Period')} value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
         </div>
         {total ? null : <EmptyState title={t('Nothing needs you today')} sentence={t('No project is at risk and no key result is behind.')} />}

@@ -31,7 +31,7 @@ function Comments({ item, title, replies = [], send }: { item: string; title: st
   const post = useMutation({ mutationFn: (text: string) => send({ item, kind: 'comment', text }) })
   return (
     <div className="flex flex-col gap-1">
-      {replies.filter((reply) => reply.kind === 'comment').map((reply, at) => <p key={at} className="text-sm">You, {shortDay(reply.at)}: {reply.text}</p>)}
+      {replies.filter((reply) => reply.kind === 'comment').map((reply, at) => <p key={at} className="text-sm">{t('You,')} {shortDay(reply.at)}: {reply.text}</p>)}
       <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); const form = event.currentTarget; const text = String(new FormData(form).get('text') ?? '').trim(); if (text) post.mutate(text, { onSuccess: () => form.reset() }) }}>
         <input name="text" maxLength={2000} aria-label={t('Comment on {title}', { title })} placeholder={t('Add a comment')} className="min-h-control min-w-0 flex-1 rounded-md border border-control-edge bg-surface px-2 text-sm" />
         <Button type="submit" variant="outline" disabled={post.isPending}>{t('Comment')}</Button>
@@ -47,7 +47,7 @@ function Waiting({ item, by, send }: { item: NonNullable<Shared['waiting']>[numb
   return (
     <div className="flex flex-col gap-2 border-b border-border py-2">
       <p className="font-medium">{item.title}</p>
-      {item.due ? <p className="text-sm text-muted-foreground">Due {shortDate(item.due)}</p> : null}
+      {item.due ? <p className="text-sm text-muted-foreground">{t('Due')} {shortDate(item.due)}</p> : null}
       <Said quote={item.quote} />
       {item.answer ? <p role="status" className="text-sm">{item.answer === 'accept' ? t('You accepted. {by} adds it to the plan.', { by }) : t('You declined.')}</p> : (
         <div className="flex gap-2">
@@ -65,7 +65,7 @@ function Tasks({ tasks, send }: { tasks: Task[]; send: Send }) {
   return tasks.map((task) => (
     <div key={task.id} className="flex flex-col gap-1 border-b border-border py-2">
       <p className="font-medium">{task.title}</p>
-      <p className="text-sm text-muted-foreground">{[task.status, task.owner, task.due ? `Due ${shortDate(task.due)}` : ''].filter(Boolean).join(' · ')}</p>
+      <p className="text-sm text-muted-foreground">{[task.status, task.owner, task.due ? t('Due {n1}', { n1: shortDate(task.due) }) : ''].filter(Boolean).join(' · ')}</p>
       <Said quote={task.quote} />
       <Comments item={task.id} title={task.title} replies={task.replies} send={send} />
     </div>
@@ -116,10 +116,10 @@ export function GuestPage() {
     <main className="mx-auto flex h-screen w-full max-w-240 flex-col gap-8 overflow-y-auto p-6">
       <header>
         <h1 className="text-2xl font-semibold">{page.project}</h1>
-        <p className="text-sm text-muted-foreground">Shared with {page.guest} by {page.by}. The link works until {shortDay(page.expires_at)}.</p>
+        <p className="text-sm text-muted-foreground">{t('Shared with')} {page.guest} {t('by')} {page.by}{t('. The link works until')} {shortDay(page.expires_at)}.</p>
       </header>
       <section aria-label={t('Status')} className="flex flex-col gap-2">
-        <p className="text-xl font-semibold">{page.done} of {page.total} tasks done{page.total ? ` (${Math.round((page.done / page.total) * 100)}%)` : ''}</p>
+        <p className="text-xl font-semibold">{page.done} {t('of')} {page.total} {t('tasks done')}{page.total ? ` (${Math.round((page.done / page.total) * 100)}%)` : ''}</p>
         {page.total ? <ProgressBar done={page.done} total={page.total} count={false} className="w-full" /> : null}
         {page.risk ? <p className="flex flex-wrap items-center gap-2"><StatusBadge kind="at-risk" />{page.risk.reason ? <span className="text-sm">{page.risk.reason}</span> : null}</p> : null}
       </section>

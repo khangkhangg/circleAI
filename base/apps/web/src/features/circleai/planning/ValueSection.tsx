@@ -32,8 +32,8 @@ export function ValueSection({ projectId, onDetails }: { projectId: string; onDe
     <section aria-label={t('Objectives and value')} className="flex flex-col">
       <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">{t('Objectives and value')}</h2><Button variant="link" className="ml-auto h-auto px-0" onClick={onDetails}>{t('Details')}</Button></div>
       <dl className="border-t border-border">
-        {line('Serves', first ? `${first.name}, ${first.on_track} of ${count(first.results, 'key result')} on track${row.serves.length > 1 ? ` +${row.serves.length - 1} more` : ''}` : row.hidden_objective ? 'An objective not shown to you' : 'No objective')}
-        {money ? line('Value', [row.value === null ? null : amount(row.value, 'money'), row.cost === null ? null : `Cost ${amount(row.cost, 'money')}`, row.roi === null ? null : `Return ${row.roi}% (planned)`, `Rank ${row.rank} of ${data.projects.length}`].filter(Boolean).join(' · ')) : null}
+        {line('Serves', first ? `${first.name}, ${first.on_track} of ${count(first.results, 'key result')} on track${row.serves.length > 1 ? t(' +{n1} more', { n1: row.serves.length - 1 }) : ''}` : row.hidden_objective ? 'An objective not shown to you' : 'No objective')}
+        {money ? line('Value', [row.value === null ? null : amount(row.value, 'money'), row.cost === null ? null : t('Cost {n1}', { n1: amount(row.cost, 'money') }), row.roi === null ? null : t('Return {roi}% (planned)', { roi: row.roi }), t('Rank {rank} of {length}', { rank: row.rank, length: data.projects.length })].filter(Boolean).join(' · ')) : null}
         {row.money && row.why ? line('Why', row.why) : null}
       </dl>
     </section>

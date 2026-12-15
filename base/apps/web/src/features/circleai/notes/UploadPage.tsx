@@ -56,7 +56,7 @@ export function UploadPage() {
 
   function pick(picked: File) {
     const fits = /^(audio|video)\//.test(picked.type) || /\.(m4a|mp3|wav|aac|ogg|flac|amr|mp4|mov|webm|mkv)$/i.test(picked.name)
-    setWrong(fits ? undefined : `${picked.name} is not a recording. Choose audio or video, such as m4a, mp3, wav, mp4, mov or webm.`)
+    setWrong(fits ? undefined : t('{name} is not a recording. Choose audio or video, such as m4a, mp3, wav, mp4, mov or webm.', { name: picked.name }))
     if (!fits) return
     setFile(picked)
     setTitle((old) => old || picked.name.replace(/\.[^.]+$/, ''))
@@ -89,12 +89,12 @@ export function UploadPage() {
           )
         ) : <UploadArea onFile={pick} />}
         {wrong ? <p role="alert" className="text-destructive">{wrong}</p> : null}
-        <label className="flex flex-col gap-1 font-medium">Title<Input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+        <label className="flex flex-col gap-1 font-medium">{t('Title')}<Input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
         <Pick label={t('Note type')} value={type} items={Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))} onPick={(value) => setType(value as NoteType)} />
-        <Pick label={t('Project')} value={project} items={[{ value: '', label: 'No project, private to you' }, ...(projects.data ?? []).map((item) => ({ value: item.id, label: item.name }))]} onPick={setProject} />
-        {type === 'one_to_one' ? <Pick label={t('Second person')} value={second} items={[{ value: '', label: 'Pick a person' }, ...(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))]} onPick={setSecond} /> : null}
+        <Pick label={t('Project')} value={project} items={[{ value: '', label: t('No project, private to you') }, ...(projects.data ?? []).map((item) => ({ value: item.id, label: item.name }))]} onPick={setProject} />
+        {type === 'one_to_one' ? <Pick label={t('Second person')} value={second} items={[{ value: '', label: t('Pick a person') }, ...(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))]} onPick={setSecond} /> : null}
         <p className="text-muted-foreground">{project || type === 'one_to_one' ? t(WHO[type]) : t('Only you will see the note until you file it in a project.')}</p>
-        <label className="flex min-h-control items-center gap-2"><Checkbox checked={consent} onCheckedChange={(on) => setConsent(on === true)} />Everyone in this meeting agreed to be recorded</label>
+        <label className="flex min-h-control items-center gap-2"><Checkbox checked={consent} onCheckedChange={(on) => setConsent(on === true)} />{t('Everyone in this meeting agreed to be recorded')}</label>
         <Button disabled={!ready || (percent !== undefined && !error)} onClick={() => void send()}>{t('Upload and process')}</Button>
         {error && percent === undefined ? <p role="alert" className="text-destructive">{error}</p> : null}
       </div>

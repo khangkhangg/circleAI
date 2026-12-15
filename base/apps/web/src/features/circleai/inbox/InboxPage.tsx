@@ -69,7 +69,7 @@ function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () 
   const days = item.was && item.due ? daysBetween(item.was, item.due) : 0
   const clip = useClip()
   const who = item.kind === 'date_change' ? 'Only the project lead decides a milestone date.'
-    : [item.mine ? 'Waits for you.' : item.owner.name ? `Waits for ${item.owner.name}.` : 'Has no owner.', item.lead && !item.mine ? 'You can decide as project lead.' : ''].join(' ')
+    : [item.mine ? 'Waits for you.' : item.owner.name ? t('Waits for {name}.', { name: item.owner.name }) : 'Has no owner.', item.lead && !item.mine ? 'You can decide as project lead.' : ''].join(' ')
   return (
     <SidePanel label={t('Proposal')} className="flex-1" actions={<Button variant="ghost" size="icon" aria-label={t('Close panel')} className="ml-auto" onClick={onClose}><CloseIcon /></Button>} footer={<Decision key={item.id} item={item} primaryId={PRIMARY} onAccepted={onAccepted} />}>
       <p className="flex items-start gap-2"><AiBadge>{t('AI proposes')}</AiBadge><span className="min-w-0 flex-1">{who}</span></p>
@@ -83,8 +83,8 @@ function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () 
               ['Due', item.due ? <span key="due" className="flex flex-col"><span>{shortDay(item.due)}</span>{item.words ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}</span> : 'No date'],
             ]} />
           : <>
-              {days ? <p>Moves {item.title} by {Math.abs(days)} {Math.abs(days) === 1 ? t('day') : t('days')}{days < 0 ? t(' earlier') : ''}.</p> : null}
-              {item.open_tasks === null ? null : <p>{item.open_tasks} open {item.open_tasks === 1 ? t('task') : t('tasks')} in {item.title}.</p>}
+              {days ? <p>{t('Moves')} {item.title} {t('by')} {Math.abs(days)} {Math.abs(days) === 1 ? t('day') : t('days')}{days < 0 ? t(' earlier') : ''}.</p> : null}
+              {item.open_tasks === null ? null : <p>{item.open_tasks} {t('open')} {item.open_tasks === 1 ? t('task') : t('tasks')} {t('in')} {item.title}.</p>}
             </>}
       </section>
       {data?.lines.length && item.note ? (
@@ -171,7 +171,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
         {[...rows, ...declined].some((item) => item.sample) ? <Banner tone="warning">{t('Sample proposals. No language model is installed on this server, so these are not taken from your recording.')}</Banner> : null}
         {unnamed.map((note) => (
           <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
-            Name {note.voices} speakers: {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}
+            {t('Name')} {note.voices} {t('speakers:')} {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}
           </button>
         ))}
         {groups(rows).map(([key, items]) => {
@@ -215,7 +215,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
                 <span className="flex min-w-0 flex-col items-start gap-1">
                   <span>{sentence({ ...item, state: 'proposed' })}</span>
                   <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                    <StatusBadge kind={item.state === 'undone' ? 'undone' : 'declined'}>{item.state === 'undone' ? undefined : `Declined by ${firstName(nameOf(item.decided_by))}`}</StatusBadge>
+                    <StatusBadge kind={item.state === 'undone' ? 'undone' : 'declined'}>{item.state === 'undone' ? undefined : t('Declined by {n1}', { n1: firstName(nameOf(item.decided_by)) })}</StatusBadge>
                     {item.state === 'declined' && item.decided_at ? restoreNote(item.decided_at, item.reason) : item.reason}
                     </span>
                 </span>
@@ -248,14 +248,14 @@ function Applied({ bar }: { bar: ReactNode }) {
       {bar}
       {items.some((item) => item.sample) ? <Banner tone="warning">{t('Sample items. No language model is installed on this server, so these are not taken from your recording.')}</Banner> : null}
       {groups(items).map(([key, group]) => (
-        <Group key={key} items={group} meta={group[0].decided_at ? [`applied at ${dayTime(group[0].decided_at)}`] : []}>
+        <Group key={key} items={group} meta={group[0].decided_at ? [t('applied at {n1}', { n1: dayTime(group[0].decided_at) })] : []}>
           {group.map((item) => (
             <div key={item.id} className="flex items-center justify-between gap-3 border-b border-border p-3">
               <span className="flex min-w-0 flex-col items-start gap-1">
                 <button type="button" disabled={!item.task_id} onClick={() => navigate(`/work/${item.project_id}/${item.task_id}`)} className={cn('min-h-control rounded-sm text-left font-medium', focusRing)}>{sentence(item)}</button>
                 <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                  {item.decided_by ? <StatusBadge kind="accepted">Accepted by {firstName(members.find((member) => member.id === item.decided_by)?.name ?? 'someone')}</StatusBadge> : item.state === 'undone' ? null : <AiBadge>{t('Applied by AI')}</AiBadge>}
-                  {item.quote ? `Said by ${firstName(item.quote.speaker)}` : null}
+                  {item.decided_by ? <StatusBadge kind="accepted">{t('Accepted by')} {firstName(members.find((member) => member.id === item.decided_by)?.name ?? 'someone')}</StatusBadge> : item.state === 'undone' ? null : <AiBadge>{t('Applied by AI')}</AiBadge>}
+                  {item.quote ? t('Said by {n1}', { n1: firstName(item.quote.speaker) }) : null}
                 </span>
                 <Chip item={item} onClick={() => item.note && navigate(`/notes/${item.note.id}`)} />
               </span>
@@ -281,7 +281,7 @@ function MentionPanel({ taskId, onClose }: { taskId: string; onClose: () => void
   const navigate = useNavigate()
   const actions = (
     <>
-      <Button variant="ghost" className="ml-auto" disabled={!task} onClick={() => navigate(`/work/${task?.project_id}/${taskId}`)}><ExternalIcon />Open as page</Button>
+      <Button variant="ghost" className="ml-auto" disabled={!task} onClick={() => navigate(`/work/${task?.project_id}/${taskId}`)}><ExternalIcon />{t('Open as page')}</Button>
       <Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={onClose}><CloseIcon /></Button>
     </>
   )

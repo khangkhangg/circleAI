@@ -52,6 +52,7 @@ type PageSource = Extract<ViewSource, { kind: 'page' }>
 /** Nothing is stored for My tasks until this browser saves it, so a fresh visit asks the server nothing (the server answers 404). shortcut: a view saved on another device is not loaded here until this browser saves once; replace with a list call. */
 const savedMark = (workspaceId: string, key: PageKey) => `circleai.saved-preference:${workspaceId}:${key}`
 const markable = (key: PageKey) => key === 'preset:mine'
+export const neverSaved = (workspaceId: string, key: PageKey) => markable(key) && localStorage.getItem(savedMark(workspaceId, key)) === null
 
 const LEGACY_LAYOUT_KEY = 'orbit:task_layout'
 const legacyPreferencesKey = (workspaceId: string) => `orbit:task_preferences:${workspaceId}`
@@ -126,7 +127,7 @@ const noop = () => {}
 function usePageViewState(workspaceId: string, source: PageSource | null): ViewStateController {
   const queryClient = useQueryClient()
   const pageKey: PageKey = source?.pageKey ?? 'all'
-  const skip = useMemo(() => markable(pageKey) && localStorage.getItem(savedMark(workspaceId, pageKey)) === null, [workspaceId, pageKey])
+  const skip = useMemo(() => neverSaved(workspaceId, pageKey), [workspaceId, pageKey])
   const preference = useViewPreference(workspaceId, pageKey, source !== null && !skip)
   const slot = `${workspaceId}|${pageKey}`
   const [local, setLocal] = useState<{ slot: string; state: ViewState } | null>(null)

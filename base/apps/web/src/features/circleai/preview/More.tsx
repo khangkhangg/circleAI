@@ -256,8 +256,8 @@ export function OkrBoard() {
       </Part>
       <Part title="C74 Project timeline row" note="A project bar with milestone diamonds and the count after it. Read only, and the row is the 1 target.">
         <div className="w-full">
-          {LOOKS.map(([label, look]) => <ProjectTimelineRow key={label} rank={1} name="Meridian patient portal" badge="at-risk" detail="M3 Booking flow, Fri 18 Dec, at risk. Proposed Tue 22 Dec." from={3} to={95} done={54} diamonds={[18, 35, 52, 78, 95]} proposed={55} today={40} className={look} />)}
-          <ProjectTimelineRow rank={2} name="Lumen brand refresh" badge="on-track" detail="8 days left, 4 tasks open" from={12} to={44} done={83} diamonds={[20, 34, 44]} today={40} />
+          {LOOKS.map(([label, look]) => <ProjectTimelineRow key={label} rank={1} name="Meridian patient portal" badge="at-risk" detail="M3 Booking flow, Fri 18 Dec, at risk. Proposed Tue 22 Dec." from={3} to={95} done={54} diamonds={[{ at: 18, state: 'Started' }, { at: 35, state: 'Started' }, { at: 52, state: 'Started' }, { at: 78, state: 'Started' }, { at: 95, state: 'Started' }]} proposed={55} today={40} className={look} />)}
+          <ProjectTimelineRow rank={2} name="Lumen brand refresh" badge="on-track" detail="8 days left, 4 tasks open" from={12} to={44} done={83} diamonds={[{ at: 20, state: 'Started' }, { at: 34, state: 'Started' }, { at: 44, state: 'Started' }]} today={40} />
           <ProjectTimelineRow rank={3} name="Hiring" badge="on-track" from={25} to={85} done={25} diamonds={[]} today={40} />
         </div>
       </Part>

@@ -105,6 +105,23 @@ class Base:
         return said or None
 
 
+    def flags(self, project_id, today, limit=3):
+        """Gap-2: the late and blocked open tasks of the current milestone, late ones first."""
+        tasks, milestones = self.work(project_id)
+        current = next((m for m in milestones if any(t.get("milestone_id") == m["id"] and not t["done"] for t in tasks)), None)
+        if not current:
+            return []
+        found = []
+        for t in tasks:
+            if t.get("milestone_id") != current["id"] or t["done"]:
+                continue
+            due = (t.get("due_at") or "9999")[:10]
+            if due < today.isoformat():
+                found.append({"task_id": t["id"], "title": t.get("title"), "kind": "late", "days": (today - date.fromisoformat(due)).days})
+            elif t["is_blocked"]:
+                found.append({"task_id": t["id"], "title": t.get("title"), "kind": "blocked", "days": None})
+        return sorted(found, key=lambda f: f["kind"] != "late")[:limit]
+
 def is_admin(reader):
     return reader.role in ("owner", "admin")
 

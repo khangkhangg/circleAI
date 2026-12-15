@@ -2,7 +2,7 @@ import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
 import { dueDateInputValue, dueDatePatchValue } from '@/features/tasks/api/dueDate'
 import type { BadgeKind } from '../components/labels'
 import type { TaskStatus } from '../components/lists'
-import { locale, t } from '@/features/circleai/i18n'
+import { locale, t, tn } from '@/features/circleai/i18n'
 
 type Statuses = readonly { id: string; name: string; category: string }[]
 const category = (task: TaskRecord, statuses: Statuses) => statuses.find((status) => status.id === task.status_id)?.category
@@ -20,7 +20,7 @@ export function overdueDays(task: TaskRecord, statuses: Statuses, today: string)
   return Math.max(0, Math.round((Date.parse(today) - Date.parse(task.due_at.slice(0, 10))) / 86_400_000))
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+const plural = (count: number, word: string) => tn(count, `{count} ${word}`, `{count} ${word}s`)
 
 export interface Feature { task: TaskRecord; children: TaskRecord[]; done: number; total: number; badge: BadgeKind; reason?: string; riskTask?: string }
 export interface Group { milestone: TaskMilestone | null; features: Feature[]; tasks: TaskRecord[]; done: number; total: number; blocked: number }
@@ -31,7 +31,7 @@ function featureOf(task: TaskRecord, all: readonly TaskRecord[], statuses: Statu
   const late = children.filter((child) => overdueDays(child, statuses, today)).length
   const blocked = children.filter((child) => statusOf(child, statuses) === 'blocked').length
   const badge: BadgeKind = late || blocked ? 'at-risk' : children.length && done === children.length ? 'done' : children.some((child) => statusOf(child, statuses) !== 'todo') ? 'started' : 'not-started'
-  const reason = late ? `${plural(late, 'task')} overdue` : blocked ? `${plural(blocked, 'task')} blocked` : undefined
+  const reason = late ? t('{n1} overdue', { n1: plural(late, 'task') }) : blocked ? t('{n1} blocked', { n1: plural(blocked, 'task') }) : undefined
   const risky = children.filter((child) => (late ? overdueDays(child, statuses, today) > 0 : statusOf(child, statuses) === 'blocked'))
   return { task, children, done, total: children.length, badge, reason, riskTask: (late || blocked) && risky.length === 1 ? risky[0]!.title : undefined }
 }
@@ -87,7 +87,7 @@ export const PANEL = 'w-panel shrink-0 border-l border-border max-panel:fixed ma
 /** The server's words for a failure, with the request ID those words may ask for. */
 export function reason(error: Error & { problem?: { request_id?: string } }) {
   const request = error.problem?.request_id
-  return `${error.message || t('The server gave no reason.')}${request ? ` Request ID: ${request}.` : ''}`
+  return `${error.message || t('The server gave no reason.')}${request ? t(' Request ID: {request}.', { request }) : ''}`
 }
 
 /** Every sub-task is tried after the task is saved. The message names the ones that failed, so no one adds the task twice. */

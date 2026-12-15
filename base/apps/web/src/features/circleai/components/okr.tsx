@@ -81,8 +81,10 @@ export function InsightRow({ icon, title, detail, owner, action, onAction, contr
 }
 
 /** C74: read only, and the row is the 1 target. Places are percents of the track. */
-export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, label, grid = [], offLeft, offRight, track = 1000, onOpen, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: number[]; proposed?: number; today: number; label?: string; grid?: number[]; offLeft?: boolean; offRight?: boolean; track?: number; onOpen?: () => void; className?: string }) {
-  const end = Math.max(to, proposed ?? to, ...diamonds)
+export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, late, lead, objective, objectiveNone, objectiveMore = [], label, grid = [], offLeft, offRight, track = 1000, onOpen, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: { at: number; state: string }[]; proposed?: number; late?: boolean; lead?: string; objective?: string; objectiveNone?: boolean; objectiveMore?: string[]; today: number; label?: string; grid?: number[]; offLeft?: boolean; offRight?: boolean; track?: number; onOpen?: () => void; className?: string }) {
+  const end = Math.max(to, proposed ?? to, ...diamonds.map((item) => item.at))
+  const [ground, bar] = late ? ['fill-danger-tint stroke-destructive', 'fill-destructive']
+    : badge === 'at-risk' ? ['fill-warn-tint stroke-warn', 'fill-warn'] : ['fill-ok-tint stroke-ok', 'fill-ok']
   const px = (Math.min(end, 100) * track) / 100
   const wide = (label?.length ?? 0) * 6.5 + 18
   const gap = offRight ? 28 : 8
@@ -96,7 +98,20 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
         <span className="w-6 shrink-0 leading-6 text-muted-foreground">{rank}</span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex items-center gap-2 font-medium"><span className="truncate">{name}</span><StatusBadge kind={badge} /></span>
-          {detail ? <span className="text-xs text-muted-foreground">{detail}</span> : null}
+          {objective ? (
+            <span className="flex min-w-0 items-center gap-1 pt-1">
+              <span className={cn('inline-flex h-5 min-w-0 items-center rounded-md border px-2 text-xs font-medium', objectiveNone ? 'border-dashed border-control-edge text-muted-foreground' : 'border-border bg-sunken')}>
+                <span className="truncate">{objective}</span>
+              </span>
+              {objectiveMore.length ? <span title={objectiveMore.join(', ')} className="inline-flex h-5 shrink-0 items-center rounded-md border border-border bg-sunken px-1.5 text-xs font-medium text-muted-foreground">+{objectiveMore.length}</span> : null}
+            </span>
+          ) : null}
+          {detail || lead ? (
+            <span className="flex min-w-0 items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+              {lead ? <Avatar name={lead} /> : null}
+              <span className="truncate">{detail}</span>
+            </span>
+          ) : null}
         </span>
       </span>
       <span className="relative min-w-0 flex-1 self-stretch">
@@ -112,10 +127,16 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
             <line x1={`${today}%`} x2={`${today}%`} y1="0" y2="100%" className="stroke-primary" />
           )}
           {/* 16 px down is the middle of the first line of the name */}
-          {to > from ? <rect x={`${from}%`} y={13} width={`${to - from}%`} height={6} rx={3} className="fill-hover stroke-control-edge" /> : null}
-          {to > from && done > 0 ? <rect x={`${from}%`} y={13} width={`${(to - from) * done}%`} height={6} rx={3} className="fill-foreground" /> : null}
-          {diamonds.map((at) => <svg key={at} x={`${at}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-foreground" /></svg>)}
-          {proposed === undefined ? null : <svg x={`${proposed}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-surface stroke-muted-foreground" /></svg>}
+          {to > from ? <rect x={`${from}%`} y={13} width={`${to - from}%`} height={6} rx={3} className={ground} /> : null}
+          {to > from && done > 0 ? <rect x={`${from}%`} y={13} width={`${(to - from) * done}%`} height={6} rx={3} className={bar} /> : null}
+          {late && today > to ? (
+            <>
+              <defs><pattern id="row-late" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={2} height={6} className="fill-destructive opacity-40" /></pattern></defs>
+              <rect x={`${to}%`} y={13} width={`${Math.min(today, 100) - to}%`} height={6} fill="url(#row-late)" />
+            </>
+          ) : null}
+          {diamonds.map(({ at, state }) => <svg key={at} x={`${at}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" strokeWidth={1.5} className={state === 'Done' ? 'fill-foreground' : state === 'At risk' ? 'fill-destructive stroke-destructive' : 'fill-surface stroke-foreground'} /></svg>)}
+          {proposed === undefined ? null : <svg x={`${proposed}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" strokeDasharray="3 2" className="fill-warn-tint stroke-warn" /></svg>}
           {/* the count has a ground, so a bar or the Today line does not cross it */}
           {offRight ? (
             <svg x="100%" overflow="visible">

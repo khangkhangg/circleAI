@@ -23,12 +23,12 @@ export function Files({ workspaceId, taskId, readOnly, children }: { workspaceId
   const upload = useMutation({
     mutationFn: async (file: File) => uploadTaskAttachments({ client: apiClient, path: { workspace_id: workspaceId, task_id: taskId }, body: { file: await shrinkUpload(file) }, throwOnError: true }),
     onSettled: () => client.invalidateQueries({ queryKey: queryKeys.attachments(workspaceId, taskId) }),
-    onError: (error) => toast.error(`Not saved. ${reason(error)}`),
+    onError: (error) => toast.error(t('Not saved. {n1}', { n1: reason(error) })),
   })
   return (
     <div className="flex w-full flex-col gap-2">
-      {found.isError ? <p role="alert" className="flex items-center gap-2 text-sm text-destructive">The files did not load.<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button></p> : null}
-      <Attachments attachments={files.map(attachmentView)} onRemove={readOnly ? undefined : (id) => remove.mutate(id, { onError: (error) => toast.error(`Not removed. ${reason(error)}`) })} />
+      {found.isError ? <p role="alert" className="flex items-center gap-2 text-sm text-destructive">{t('The files did not load.')}<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button></p> : null}
+      <Attachments attachments={files.map(attachmentView)} onRemove={readOnly ? undefined : (id) => remove.mutate(id, { onError: (error) => toast.error(t('Not removed. {n1}', { n1: reason(error) })) })} />
       <div className="flex items-center justify-end gap-2">
         {readOnly ? null : (
           <>

@@ -12,7 +12,7 @@ export function SidePanel({ label, children, footer, phone, onClose, onOpen, act
         {phone ? <Button variant="ghost" onClick={onClose}>{t('Back')}</Button> : <span className="text-sm">{t(label)}</span>}
         {actions ?? (
           <>
-            <Button variant="ghost" className="ml-auto" onClick={onOpen}><ExternalIcon />Open full page</Button>
+            <Button variant="ghost" className="ml-auto" onClick={onOpen}><ExternalIcon />{t('Open full page')}</Button>
         <Button variant="ghost" size="icon" aria-label={t('More')}><MoreIcon /></Button>
         {phone ? null : <Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={onClose}><CloseIcon /></Button>}
           </>

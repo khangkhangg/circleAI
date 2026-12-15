@@ -60,9 +60,9 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
             create.mutate({ name: form.get('name'), email: form.get('email'), days: Number(form.get('days')), tasks: tasks.filter((item) => picked.has(item.id)).map((item) => item.id), decisions: decisions.filter((item) => picked.has(item.id)).map((item) => item.id), features: features.filter((item) => picked.has(item.id)).map((item) => item.id), proposals: proposals.filter((item) => picked.has(item.id)).map((item) => item.id) })
           }}>
             <p className="text-sm text-muted-foreground">{t('A guest sees progress, milestones, scope and only what you pick here. Never transcripts or recordings.')}</p>
-            <label className="flex flex-col gap-1 text-sm">Name<Input name="name" required autoFocus /></label>
-            <label className="flex flex-col gap-1 text-sm">Email, if you want it sent<Input name="email" type="email" /></label>
-            <label className="flex flex-col gap-1 text-sm">The link works for
+            <label className="flex flex-col gap-1 text-sm">{t('Name')}<Input name="name" required autoFocus /></label>
+            <label className="flex flex-col gap-1 text-sm">{t('Email, if you want it sent')}<Input name="email" type="email" /></label>
+            <label className="flex flex-col gap-1 text-sm">{t('The link works for')}
               <select name="days" defaultValue="30" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm"><option value="7">{t('7 days')}</option><option value="30">{t('30 days')}</option><option value="90">{t('90 days')}</option></select>
             </label>
             {pick('Waiting on the guest', proposals)}
@@ -75,7 +75,7 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
         )}
         {shares.data?.shares.map((share) => (
           <div key={share.id} className="flex items-center gap-2 border-b border-border text-sm">
-            <span className="min-w-0 flex-1 truncate">{share.guest_name}, until {shortDay(share.expires_at)}</span>
+            <span className="min-w-0 flex-1 truncate">{share.guest_name}{t(', until')} {shortDay(share.expires_at)}</span>
             <Button variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(share.id)}>{revoke.isPending && revoke.variables === share.id ? t('Turning off...') : t('Turn off link')}</Button>
           </div>
         ))}

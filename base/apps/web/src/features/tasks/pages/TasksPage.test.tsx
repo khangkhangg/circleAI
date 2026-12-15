@@ -571,3 +571,11 @@ test('Cmd+S on a view the user cannot edit opens Save as new view without animat
   expect(await page.findByRole('heading', { name: 'Save as new view' })).toBeTruthy()
   expect(document.querySelector('[data-slot="dialog-content"]')?.hasAttribute('data-instant')).toBe(true)
 })
+
+test('My tasks asks for no saved preference before this browser has saved one', async () => {
+  localStorage.clear()
+  const requests = serve()
+  const page = renderAt('/tasks?workspace=workspace-1&view=mine')
+  expect(await page.findByText('Ship release')).toBeTruthy()
+  expect(requests.some(({ path }) => path.includes('/view-preferences/preset'))).toBeFalse()
+})

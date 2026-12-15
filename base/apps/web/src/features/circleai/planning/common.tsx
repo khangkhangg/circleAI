@@ -18,7 +18,7 @@ export function Choose({ label, value, options, onChange, className, icon }: { l
 /** C10a: the workspace pages and the 1 primary button. */
 export function PageHeader({ page, insights, action }: { page: 'projects' | 'objectives' | 'insights' | 'decisions'; insights?: number; action?: ReactNode }) {
   const off = useOff(useContext(WorkspaceContext)?.workspace.id ?? '')
-  const pages = [['projects', 'Projects'], ['objectives', 'Objectives'], ['insights', insights ? `Insights ${insights}` : 'Insights'], ...(off.includes('decisions') ? [] : [['decisions', 'Decisions'] as const])] as const
+  const pages = [['projects', 'Projects'], ['objectives', 'Objectives'], ['insights', insights ? t('Insights {insights}', { insights }) : 'Insights'], ...(off.includes('decisions') ? [] : [['decisions', 'Decisions'] as const])] as const
   return (
     <header className="flex min-h-header flex-wrap items-center gap-4 border-b border-border px-6">
       <nav aria-label={t('Workspace pages')} className="flex items-stretch gap-4 self-stretch">

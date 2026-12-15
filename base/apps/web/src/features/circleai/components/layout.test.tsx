@@ -41,3 +41,38 @@ test('a Home feature row keeps a readable name and wraps the badge and bar under
   expect(row.slice(0, 400)).toContain('flex-wrap')
   expect(row.slice(0, 500)).toContain('min-w-32 flex-1 truncate')
 })
+
+test('on a phone the scope columns fit the width and the change line takes its own row', () => {
+  const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
+  expect(css.slice(css.indexOf('@media (max-width: 767px)'))).toContain('--scope-columns: minmax(0, 1fr) auto auto;')
+  const scope = readFileSync(new URL('../home/ScopeSection.tsx', import.meta.url), 'utf8')
+  expect(scope).toContain('max-md:col-span-full')
+})
+
+test('the note page never scrolls sideways', () => {
+  const note = readFileSync(new URL('../notes/NotePage.tsx', import.meta.url), 'utf8')
+  expect(note).toContain('<main className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto"')
+})
+
+const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+
+test('done milestone bars are black and the add button keeps clear of the count', () => {
+  const lists = source('./lists.tsx')
+  expect(lists.match(/plain className="w-20/g)).toHaveLength(2)
+  expect(lists).toContain('className="ml-2" aria-label={t(\'Add to {name}\'')
+})
+
+test('activity rows with details open from a chevron and decisions show a quote icon', () => {
+  const page = source('../activity/ActivityPage.tsx')
+  expect(page).toContain('aria-expanded={opened.includes(')
+  expect(page).toContain('event.decision ? <QuoteIcon')
+})
+
+test('the notes list can sort by people and the decisions list uses the full width', () => {
+  expect(source('../notes/NotesPage.tsx')).toContain('setByPeople(!byPeople)')
+  expect(source('../decisions/DecisionsPage.tsx')).not.toContain('max-w-240')
+})
+
+test('the applied row on a note opens with a chevron', () => {
+  expect(source('../notes/NotePage.tsx')).toContain('<ChevronRightIcon className="group-open:rotate-90" />')
+})

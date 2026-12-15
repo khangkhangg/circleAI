@@ -70,6 +70,18 @@ class Portfolio(unittest.TestCase):
         rows = portfolio.portfolio(objectives.Base(self.db, HANA, early, "/b"), "2026-Q4", DEC3)["projects"]
         self.assertEqual(rows[0]["start"], "2026-09-07")
 
+    def test_a_row_names_its_late_and_blocked_tasks_late_first(self):
+        def mine(path, *rest):
+            if "/milestones" in path:
+                return {"items": [{"id": "m", "name": "M1", "position": 1}], "next_cursor": None}
+            if "/tasks?" in path:
+                task = {"status_id": "open", "due_at": None, "title": "T"}
+                return {"items": [{**task, "id": "a", "milestone_id": "m", "status_id": "stuck", "title": "Wait"},
+                                  {**task, "id": "b", "milestone_id": "m", "due_at": "2026-12-01", "title": "Late"}], "next_cursor": None}
+            return orbit(path)
+        base = objectives.Base(self.db, HANA, mine, "/b")
+        self.assertEqual([(f["title"], f["kind"], f["days"]) for f in base.flags("p1", DEC3)], [("Late", "late", 2), ("Wait", "blocked", None)])
+
     def test_rank_moves_1_place_and_money_reaches_admins_and_the_lead(self):
         self.assertEqual([r["name"] for r in self.rows()], ["Meridian", "Lumen"])
         portfolio.rank_move(self.base(), "p2", "up")

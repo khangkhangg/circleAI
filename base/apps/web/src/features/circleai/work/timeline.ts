@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import type { Feature, Group } from './work'
+import { t } from '@/features/circleai/i18n'
 
 export type Zoom = 'week' | 'month' | 'quarter'
 const ZOOM = 'circleai.timeline-zoom'
@@ -98,12 +99,12 @@ export function timelineRows(groups: readonly Group[], { toggled, shown, opens, 
       // opened by hand shows every task, opened by default only the ones that matter
       const listed = hand ? dated : dated.filter(shown)
       const hidden = children.filter((task) => !listed.includes(task) && (hand || (fold && task.due_at)))
-      if (hidden.length) rows.push({ kind: 'fold', id: `${feature.task.id} fold`, hidden })
+      if (hidden.length) rows.push({ kind: 'fold', id: t('{id} fold', { id: feature.task.id }), hidden })
       for (const task of listed) rows.push({ kind: 'task', id: task.id, depth: 2, task })
     }
     const alone = group.tasks.filter(kept)
     const undated = set ? alone.filter((task) => !task.due_at) : []
-    if (undated.length) rows.push({ kind: 'fold', id: `${id} fold`, hidden: undated })
+    if (undated.length) rows.push({ kind: 'fold', id: t('{id} fold', { id }), hidden: undated })
     for (const task of alone.filter((item) => item.due_at && (set || shown(item)))) rows.push({ kind: 'task', id: task.id, depth: 1, task })
     return rows
   })

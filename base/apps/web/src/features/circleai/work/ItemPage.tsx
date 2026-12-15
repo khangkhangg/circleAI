@@ -101,7 +101,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach }: { task: 
         if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
         <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label><div className="flex items-start gap-2"><Textarea ref={input} rows={1} id="comment-box" className="min-h-control min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} />{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant="outline" disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>)}</div></div>
-        {send.error !== null ? <p role="alert" className="text-sm text-destructive">Not saved. {reason(send.error)}</p> : null}
+        {send.error !== null ? <p role="alert" className="text-sm text-destructive">{t('Not saved.')} {reason(send.error)}</p> : null}
       </form>
     </Section>
   )
@@ -153,7 +153,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
 
   async function deleteIt() {
     const lost = isFeature ? 'Its tasks stay.' : 'Its sub-tasks and comments go with it.'
-    if (!(await confirmAction({ title: isFeature ? 'Delete feature?' : 'Delete task?', description: `"${task!.title}" is deleted. ${lost}`, confirmLabel: 'Delete', danger: true }))) return
+    if (!(await confirmAction({ title: isFeature ? 'Delete feature?' : 'Delete task?', description: t('"{title}" is deleted. {lost}', { title: task!.title, lost }), confirmLabel: 'Delete', danger: true }))) return
     // D105: a feature's tasks stay
     for (const child of isFeature ? childrenToDetach(work.all, task!.id) : []) await work.patch(child, { parent_task_id: null, milestone_id: task!.milestone_id })
     if (isFeature) await work.mark.mutateAsync({ taskId: task!.id, on: false })
@@ -213,7 +213,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       <textarea aria-label={t('Title')} key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none overflow-hidden field-sizing-content rounded-md bg-transparent outline-none focus-visible:shadow-focus" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) set({ title }) }} />
     </h1>
   )
-  if (proof?.created_at) events.unshift({ id: 'ai-added', at: proof.created_at, text: `${proof.kind === 'task' ? 'AI added this task' : 'AI moved this date'}${proof.note ? ` from ${proof.note.title}` : ''}` })
+  if (proof?.created_at) events.unshift({ id: 'ai-added', at: proof.created_at, text: `${proof.kind === 'task' ? 'AI added this task' : 'AI moved this date'}${proof.note ? t(' from {title}', { title: proof.note.title }) : ''}` })
   const comments = <Comments task={task} workspaceId={work.workspace.id} nameOf={person} events={events} attach={feature ? undefined : (send) => <Files workspaceId={work.workspace.id} taskId={task.id} readOnly={guest}>{send}</Files>} />
   const linked = facts.data?.links ?? []
   const featureRow = (item: TaskRecord) => {
@@ -225,7 +225,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2 pl-2">
           <button type="button" className={cn('rounded-sm py-1 text-left focus-visible:shadow-focus', statusOf(item, work.statuses) === 'done' && 'text-muted-foreground')}>{item.title}</button>
           <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
-            {late ? <StatusBadge kind="overdue">Overdue {late} {late === 1 ? t('day') : t('days')}</StatusBadge> : null}
+            {late ? <StatusBadge kind="overdue">{t('Overdue')} {late} {late === 1 ? t('day') : t('days')}</StatusBadge> : null}
             {work.aiIds.has(item.id) ? <AiBadge /> : null}
             {item.sub_issue_count ? <span className="text-sm text-muted-foreground">{t('{sub_issue_closed_count} of {sub_issue_count}', { sub_issue_closed_count: item.sub_issue_closed_count, sub_issue_count: item.sub_issue_count })}</span> : null}
             {who ? <span className="inline-flex items-center gap-2"><Avatar name={who} />{who}</span> : null}
@@ -250,15 +250,15 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <div className="w-64"><Field inline label={t('Owner')} disabled={guest} value={task.assignee_ids[0] ?? ''} options={owned} onPick={(id) => set({ assignee_ids: id ? [id] : [] })} /></div>
           <div className="w-72"><Field inline label={t('Milestone')} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} /></div>
-          {milestone?.target_at ? <span className="text-muted-foreground">due {shortDate(milestone.target_at)}</span> : null}
-          <span className="text-muted-foreground">Last open task due <span className="text-foreground">{shortDate(lastDue) || t('No date')}</span></span>
+          {milestone?.target_at ? <span className="text-muted-foreground">{t('due')} {shortDate(milestone.target_at)}</span> : null}
+          <span className="text-muted-foreground">{t('Last open task due')} <span className="text-foreground">{shortDate(lastDue) || t('No date')}</span></span>
         </div>
       </div>
       <div className={cn('grid grid-cols-1 items-start gap-6', !panel && 'xl:grid-cols-2')}>
         <div className={cn('flex min-w-0 flex-col gap-6', !panel && 'xl:col-start-1 xl:row-start-1')}>
-          <Section title={t('Breakdown')} meta={`${feature.total - feature.done} open`} action={guest || proposing || !prd.open ? undefined : <Button variant="outline" onClick={() => setProposing(true)}>{t('Propose tasks')}</Button>}>
+          <Section title={t('Breakdown')} meta={t('{n1} open', { n1: feature.total - feature.done })} action={guest || proposing || !prd.open ? undefined : <Button variant="outline" onClick={() => setProposing(true)}>{t('Propose tasks')}</Button>}>
             <div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) !== 'done').map(featureRow)}</div>
-            {feature.done ? <details className="group"><summary className="flex min-h-row cursor-pointer list-none items-center gap-3 border-b border-border px-2 text-muted-foreground"><ChevronRightIcon className="group-open:rotate-90" />{feature.done} done</summary><div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) === 'done').map(featureRow)}</div></details> : null}
+            {feature.done ? <details className="group"><summary className="flex min-h-row cursor-pointer list-none items-center gap-3 border-b border-border px-2 text-muted-foreground"><ChevronRightIcon className="group-open:rotate-90" />{feature.done} {t('done')}</summary><div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) === 'done').map(featureRow)}</div></details> : null}
             {guest ? null : <div><AddRow key={String(adding)} start={adding} onClose={() => setAdding(false)} label="New task" onAdd={(title, template) => void work.add(title, { parent_task_id: task.id }, false, template)} /></div>}
           </Section>
           <Meetings facts={facts.data} />
@@ -278,7 +278,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       {proof ? (
         <section aria-label={t('Why this task exists')} className="flex flex-col gap-2">
           <p className="flex flex-wrap items-center gap-2">
-            {proof.decided_by ? <StatusBadge kind="accepted">Accepted by {work.members.find((member) => member.id === proof.decided_by)?.name ?? t('someone')}</StatusBadge> : <AiBadge>{t('Applied by AI')}</AiBadge>}
+            {proof.decided_by ? <StatusBadge kind="accepted">{t('Accepted by')} {work.members.find((member) => member.id === proof.decided_by)?.name ?? t('someone')}</StatusBadge> : <AiBadge>{t('Applied by AI')}</AiBadge>}
             {saidAbout(proof, me)}
           </p>
           <Proof item={proof} note={undoable ? (proof.kind === 'task' ? 'Undo removes this task.' : 'Undo puts the old date back.') : proof.undo_ended ?? undefined}
@@ -304,7 +304,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   if (panel) {
     const actions = (
       <>
-        <Button variant="ghost" className="ml-auto" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon />Open full page</Button>
+        <Button variant="ghost" className="ml-auto" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon />{t('Open full page')}</Button>
         {menu}
         <Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={panel.onClose}><CloseIcon /></Button>
       </>
@@ -317,7 +317,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
         <Button variant="ghost" size="icon" aria-label={t('Back to Work')} onClick={() => navigate(workPage)}>&larr;</Button>
         <Breadcrumb items={[{ label: work.project?.name ?? 'Project', to: workPage }, ...(parent ? [{ label: parent.title, to: `/work/${projectId}/${parent.id}` }] : isFeature && milestone ? [{ label: milestone.name, to: workPage }] : []), { label: task.title }]} />
-        <span className="ml-auto flex items-center gap-2">{feature && !guest ? <Button title={t('Add a task to this feature')} onClick={() => setAdding(true)}><PlusIcon />New task</Button> : null}{menu}</span>
+        <span className="ml-auto flex items-center gap-2">{feature && !guest ? <Button title={t('Add a task to this feature')} onClick={() => setAdding(true)}><PlusIcon />{t('New task')}</Button> : null}{menu}</span>
       </header>
       <div className="flex items-start gap-6 p-6">
         {main}

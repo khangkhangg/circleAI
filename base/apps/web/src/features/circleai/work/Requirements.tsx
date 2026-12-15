@@ -21,7 +21,7 @@ export interface FeatureFacts {
   meetings: { note: { id: string; title: string; date: string }; quotes: { task_id: string; speaker: string; at: number }[] }[]
 }
 
-const failed = (error: Error) => toast.error(`Not saved. ${reason(error)}`)
+const failed = (error: Error) => toast.error(t('Not saved. {n1}', { n1: reason(error) }))
 
 export function useFeatureFacts(workspaceId: string, featureId: string, taskIds: string[], enabled = true) {
   const client = useQueryClient()
@@ -110,7 +110,7 @@ export function Meetings({ facts }: { facts?: FeatureFacts }) {
   if (!facts?.meetings.length) return null
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-xl font-semibold">From meetings <span className="text-sm font-normal text-muted-foreground">{facts.meetings.length}</span></h2>
+      <h2 className="text-xl font-semibold">{t('From meetings')} <span className="text-sm font-normal text-muted-foreground">{facts.meetings.length}</span></h2>
       {facts.meetings.map(({ note, quotes }) => (
         <div key={note.id} className="flex flex-col gap-1 border-b border-border px-2 py-3">
             <Link className="flex items-center gap-3 rounded-sm font-medium hover:underline" to={`/notes/${note.id}`}><UsersIcon className="text-muted-foreground" />{note.title}, {shortDate(note.date)}</Link>

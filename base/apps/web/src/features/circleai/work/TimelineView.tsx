@@ -10,14 +10,14 @@ import { focusRing } from '../shell/Sidebar'
 import type { Link } from './links'
 import { isoDay, scale, SCALES, side, sortedByStart, timelineRows, type Row, type Zoom } from './timeline'
 import { shortDate, waitingFor, type Feature, type Group } from './work'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 
 const ICONS = { todo: TodoIcon, 'in-progress': ProgressIcon, done: DoneIcon, blocked: BlockedIcon }
 const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-60 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-70'
 // the chart has no room for the weekday
 const dayMonth = (date?: string | null) => shortDate(date).replace(/^\D+ /, '')
 const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+const plural = (count: number, word: string) => tn(count, `{count} ${word}`, `{count} ${word}s`)
 const month = (day: number, options: Intl.DateTimeFormatOptions) => new Date(day * 86_400_000).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
 
 export interface Info { status: TaskStatus; late?: number; owner?: string; ai?: boolean }
@@ -188,7 +188,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const own = new Set(feature.children.map((task) => task.id))
     const blocks = links.filter((link) => own.has(link.blocker) && !own.has(link.blocked)).length
     const waits = links.filter((link) => own.has(link.blocked) && !own.has(link.blocker)).length
-    return [blocks ? `Blocks ${blocks}` : '', waits ? `Waits on ${waits}` : ''].filter(Boolean)
+    return [blocks ? t('Blocks {blocks}', { blocks }) : '', waits ? t('Waits on {waits}', { waits }) : ''].filter(Boolean)
   }
 
   const milestone = ({ group }: Row & { kind: 'milestone' }) => {
@@ -198,7 +198,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const next = group.milestone ? proposed[group.milestone.name] : undefined
     const nextAt = next ? x(next) + px / 2 : undefined
     const count = `${group.done} of ${group.total}`
-    const text = `${roadmap && group.milestone?.target_at ? `${dayMonth(group.milestone.target_at)}, ` : ''}${count}${next ? `. Proposed ${dayMonth(next)}` : ''}`
+    const text = `${roadmap && group.milestone?.target_at ? `${dayMonth(group.milestone.target_at)}, ` : ''}${count}${next ? t('. Proposed {n1}', { n1: dayMonth(next) }) : ''}`
     const end = nextAt === undefined ? to : Math.max(to, nextAt)
     return (
       <>
@@ -217,7 +217,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const reason = feature.done ? undefined : feature.children.map((task) => (info(task).status === 'blocked' ? waitingFor(task.description) : undefined)).find(Boolean)
     // the roadmap draws an open feature's late tasks as rows, so it names them only when closed
     const flagged = late > 0 && (!roadmap || !open)
-    const text = `${feature.done} of ${feature.total}${flagged ? `, ${late} overdue` : ''}${roadmap ? '' : ', dates from tasks'}`
+    const text = `${feature.done} of ${feature.total}${flagged ? t(', {late} overdue', { late }) : ''}${roadmap ? '' : ', dates from tasks'}`
     const marks = open ? [] : chips(feature)
     const end = late ? Math.max(to, now) : to
     return (
@@ -241,7 +241,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const to = found.due + (from === undefined ? px / 2 : px)
     const Icon = ICONS[status]
     const reason = status === 'blocked' ? (roadmap ? waitingFor(task.description) ?? 'Blocked' : 'Blocked') : undefined
-    const badge = late ? <StatusBadge kind="overdue">{`Overdue ${plural(late, 'day')}`}</StatusBadge> : null
+    const badge = late ? <StatusBadge kind="overdue">{t('Overdue {n1}', { n1: plural(late, 'day') })}</StatusBadge> : null
     // a short space shows the days only
     const brief = late ? <StatusBadge kind="overdue">{`${late}d`}</StatusBadge> : null
     const who = <>{ai && !roadmap ? <AiBadge /> : null}<Owner name={owner} /></>
@@ -323,7 +323,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     if (row.kind === 'fold') {
       const finished = row.hidden.filter((task) => info(task).status === 'done').length
       const open = row.hidden.length - finished
-      const words = open ? `${open} to do${finished ? ` and ${plural(finished, 'done task')}` : ''}` : plural(finished, 'done task')
+      const words = open ? `${open} to do${finished ? t(' and {n1}', { n1: plural(finished, 'done task') }) : ''}` : plural(finished, 'done task')
       return <div className={cn(cell, 'bg-surface pl-15 text-muted-foreground')}>{words}</div>
     }
     const { status, late } = info(row.task)

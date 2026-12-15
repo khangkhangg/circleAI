@@ -196,7 +196,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!running) return
     const before = document.title
-    document.title = `Recording ${clock(seconds)}`
+    document.title = t('Recording {n1}', { n1: clock(seconds) })
     return () => { document.title = before }
   }, [running, seconds])
 
@@ -217,14 +217,14 @@ export function RecordProvider({ children }: { children: ReactNode }) {
         </div>
       ) : null}
       {phase === 'saving' ? <Banner tone="note">{t('Saving the recording...')}</Banner> : null}
-      {saved ? <Banner tone="note" action={<Button variant="link" render={<Link to={`/notes/${saved.noteId}`} />} nativeButton={false}>{t('Open note')}</Button>}>Saved{saved.where ? t(' to {where}', { where: saved.where }) : ''}.</Banner> : null}
+      {saved ? <Banner tone="note" action={<Button variant="link" render={<Link to={`/notes/${saved.noteId}`} />} nativeButton={false}>{t('Open note')}</Button>}>{t('Saved')}{saved.where ? t(' to {where}', { where: saved.where }) : ''}.</Banner> : null}
       {others?.notices.map((item) => <Banner key={item.note_id} tone="note">{t('{by_name} is recording {title}', { by_name: item.by_name, title: item.title })}</Banner>)}
       {others?.unfinished.filter((item) => item.recording_id !== live?.recordingId).map((item) => (
         <Banner key={item.recording_id} tone="warning" action={<Button variant="outline" onClick={async () => {
           await ai(`${workspace.id}/recordings/${item.recording_id}/done`, 'POST', { chunks: item.pieces })
           void queryClient.invalidateQueries({ queryKey: ['circleai'] })
         }}>{t('Process them')}</Button>}>
-          The recording from {time(item.created_at)} stopped early. {Math.max(1, Math.round(item.pieces / 6))} {Math.round(item.pieces / 6) > 1 ? t('minutes are') : t('minute is')} saved. Process them?
+          {t('The recording from')} {time(item.created_at)} {t('stopped early.')} {Math.max(1, Math.round(item.pieces / 6))} {Math.round(item.pieces / 6) > 1 ? t('minutes are') : t('minute is')} {t('saved. Process them?')}
         </Banner>
       ))}
     </>
@@ -249,8 +249,8 @@ export function RecordProvider({ children }: { children: ReactNode }) {
             </>
           ) : (
             <>
-              {phone ? null : <label className="flex flex-col gap-1 font-medium">Title<Input value={named} onChange={(event) => setTitle(event.target.value)} /></label>}
-              <Choice label={t('Project')} value={project} items={[{ value: '', label: 'No project, private to you' }, ...projects.map((item) => ({ value: item.id, label: item.name }))]} onPick={setProject} />
+              {phone ? null : <label className="flex flex-col gap-1 font-medium">{t('Title')}<Input value={named} onChange={(event) => setTitle(event.target.value)} /></label>}
+              <Choice label={t('Project')} value={project} items={[{ value: '', label: t('No project, private to you') }, ...projects.map((item) => ({ value: item.id, label: item.name }))]} onPick={setProject} />
               <div className="flex flex-col gap-1">
                 <span className="font-medium">{t('Note type')}</span>
                 <div role="group" aria-label={t('Note type')} className="flex gap-1">
@@ -264,26 +264,26 @@ export function RecordProvider({ children }: { children: ReactNode }) {
                       : t('Everyone who can open {where} will see the note. Guests will not.', { where })}
                 </p>
               ) : null}
-              {type === 'one_to_one' ? <Choice label={t('With')} value={second} items={[{ value: '', label: 'Pick a person' }, ...members.map((member) => ({ value: member.id, label: member.name }))]} onPick={setSecond} /> : null}
+              {type === 'one_to_one' ? <Choice label={t('With')} value={second} items={[{ value: '', label: t('Pick a person') }, ...members.map((member) => ({ value: member.id, label: member.name }))]} onPick={setSecond} /> : null}
               {type === 'meeting' && !phone ? (
                 <div className="flex flex-col gap-2">
                   <span className="font-medium">{t('Who is in this meeting?')}</span>
                   <div className="flex flex-wrap gap-1">
-                    {people.map((id) => <Button key={id} variant="outline" aria-label={`Remove ${byId.get(id)}`} onClick={() => setPeople(people.filter((item) => item !== id))}>{byId.get(id)}</Button>)}
+                    {people.map((id) => <Button key={id} variant="outline" aria-label={t('Remove {n1}', { n1: byId.get(id) })} onClick={() => setPeople(people.filter((item) => item !== id))}>{byId.get(id)}</Button>)}
                   </div>
-                  <Choice label={t('Add')} value="" items={[{ value: '', label: 'Add a member' }, ...members.filter((member) => !people.includes(member.id)).map((member) => ({ value: member.id, label: member.name }))]} onPick={(id) => id && setPeople([...people, id])} />
+                  <Choice label={t('Add')} value="" items={[{ value: '', label: t('Add a member') }, ...members.filter((member) => !people.includes(member.id)).map((member) => ({ value: member.id, label: member.name }))]} onPick={(id) => id && setPeople([...people, id])} />
                 </div>
               ) : null}
               {phone || type === 'voice_memo' ? null : canRecordTab() ? (
-                <label className="flex min-h-control items-center justify-between gap-2">Also record a call in another tab<Switch checked={tab} onCheckedChange={setTab} /></label>
+                <label className="flex min-h-control items-center justify-between gap-2">{t('Also record a call in another tab')}<Switch checked={tab} onCheckedChange={setTab} /></label>
               ) : <p className="text-muted-foreground">{NO_TAB}</p>}
               {phone ? null : <p className="text-muted-foreground">{t('Call in a desktop app? Record with your microphone, or upload the app\'s recording.')}</p>}
               {phase === 'starting' && tab ? (
-                <p role="status" className="flex items-center gap-2">You <LevelMeter silent={levels.you < 0.01} /> Call <LevelMeter silent={levels.call < 0.01} /></p>
+                <p role="status" className="flex items-center gap-2">{t('You')} <LevelMeter silent={levels.you < 0.01} /> {t('Call')} <LevelMeter silent={levels.call < 0.01} /></p>
               ) : null}
               {type && type !== 'voice_memo' ? (
                 <>
-                  <label className="flex min-h-control items-center gap-2"><Checkbox checked={consent} onCheckedChange={(on) => setConsent(on === true)} />Everyone in this meeting knows it is recorded</label>
+                  <label className="flex min-h-control items-center gap-2"><Checkbox checked={consent} onCheckedChange={(on) => setConsent(on === true)} />{t('Everyone in this meeting knows it is recorded')}</label>
                   {phone ? null : (
                     <div className="flex flex-col gap-1 rounded-md bg-sunken p-2">
                       <span className="text-sm font-medium">{t('Line for the call chat')}</span>

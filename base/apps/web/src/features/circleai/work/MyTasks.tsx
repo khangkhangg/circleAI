@@ -29,7 +29,7 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
         <h1 className="text-xl font-semibold">{t('My tasks')}</h1>
         <span className="text-sm text-muted-foreground">{t('{length} open', { length: open.length })}</span>
-        <Button className="ml-auto" onClick={onNew}><PlusIcon />New task</Button>
+        <Button className="ml-auto" onClick={onNew}><PlusIcon />{t('New task')}</Button>
       </header>
       <div className="work-list flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 py-4">
         <FromMeetings />

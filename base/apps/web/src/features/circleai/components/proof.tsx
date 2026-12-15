@@ -19,13 +19,13 @@ export function ProofBlock({ quote, onPlay, onUndo, onRestore, onOpen, note, pla
         {!quote.meeting ? null : plainMeeting ? <span>{quote.meeting}</span> : <Button variant="link" className="h-auto min-w-0 border-0 px-0 text-sm" onClick={onOpen}>{quote.meeting}</Button>}
       </figcaption>
       <div className="flex gap-2">
-        {clip ? <Button variant="outline" onClick={onPlay} className={playClass}>{playing ? <><PauseIcon />Pause</> : <><PlayIcon />{sample ? t('Play sample') : t('Play 10 seconds')}</>}</Button> : null}
+        {clip ? <Button variant="outline" onClick={onPlay} className={playClass}>{playing ? <><PauseIcon />{t('Pause')}</> : <><PlayIcon />{sample ? t('Play sample') : t('Play 10 seconds')}</>}</Button> : null}
         {sample ? <Button variant="outline" onClick={sample.onThisIsMe}>{t('This is me')}</Button> : null}
-        {onUndo ? <Button variant="ghost" onClick={onUndo}><UndoIcon />Undo</Button> : null}
+        {onUndo ? <Button variant="ghost" onClick={onUndo}><UndoIcon />{t('Undo')}</Button> : null}
         {onRestore ? <Button variant="ghost" onClick={onRestore}>{t('Restore')}</Button> : null}
       </div>
       {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
-      {playing ? <span className="flex items-center gap-2 text-sm tabular-nums"><ProgressBar done={played ?? 4} total={10} count={false} className="w-40" />{played ?? 4} of 10 seconds</span> : null}
+      {playing ? <span className="flex items-center gap-2 text-sm tabular-nums"><ProgressBar done={played ?? 4} total={10} count={false} className="w-40" />{played ?? 4} {t('of 10 seconds')}</span> : null}
     </figure>
   )
 }
@@ -46,7 +46,7 @@ export function QuoteChip({ who, at, text, onClick, playing, className }: { who:
 
 /** C16: 1 change that waits for a person. The actions are always visible. */
 export function ProposalRow({ title, quote, onAccept, onEdit, onDecline, primary, loading, error, waitingFor, result, onUndo, className, actions = true }: { title: string; quote: { who: string; at: string; text: string }; onAccept?: () => void; onEdit?: () => void; onDecline?: () => void; primary?: boolean; loading?: boolean; error?: string; waitingFor?: string; result?: string; onUndo?: () => void; className?: string; actions?: boolean }) {
-  if (result) return <div className="flex min-h-row w-full items-center justify-between border-b border-border px-2"><span>{result}</span><Button variant="ghost" onClick={onUndo}><UndoIcon />Undo</Button></div>
+  if (result) return <div className="flex min-h-row w-full items-center justify-between border-b border-border px-2"><span>{result}</span><Button variant="ghost" onClick={onUndo}><UndoIcon />{t('Undo')}</Button></div>
   return (
     <div className="flex w-full items-center gap-4 border-b border-border px-2 py-2">
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
@@ -95,9 +95,9 @@ export function ProcessingSteps({ states }: { states: [StepState, StepState, Ste
 export function ConflictCard({ rule, kind, onOpen, onKeep }: { rule: string; kind: string; onOpen?: () => void; onKeep?: (reason: string) => void }) {
   return (
     <form className="flex w-80 flex-col gap-2 rounded-md border border-destructive p-2 text-sm" onSubmit={(event) => { event.preventDefault(); onKeep?.(String(new FormData(event.currentTarget).get('reason') ?? '')) }}>
-      <p className="flex gap-2 font-medium text-destructive"><WarnIcon />Conflicts with: {rule}</p>
+      <p className="flex gap-2 font-medium text-destructive"><WarnIcon />{t('Conflicts with:')} {rule}</p>
       <p className="text-muted-foreground">{t('{kind}. The AI will not apply a change that breaks it.', { kind })}</p>
-      <label className="flex flex-col gap-1">Reason to keep it<Input name="reason" /></label>
+      <label className="flex flex-col gap-1">{t('Reason to keep it')}<Input name="reason" /></label>
       <div className="flex gap-2"><Button variant="outline" onClick={onOpen}>{t('Open rule')}</Button><Button variant="outline" type="submit">{t('Keep anyway')}</Button></div>
     </form>
   )

@@ -11,6 +11,7 @@ import { useNotes } from '../notes/api'
 import { dayTime, shortDay } from '../inbox/words'
 import { useOff } from '../switches'
 import { ai } from '../work/api'
+import { ChevronDownIcon, ChevronRightIcon, QuoteIcon } from '../shell/icons'
 import { locale, t } from '@/features/circleai/i18n'
 
 export interface Activity { at: string | null; text: string; link: string | null; actor_id: string | null; by: string | null; ai: boolean; decision?: boolean; details: string[]; private: string | null }
@@ -26,6 +27,7 @@ export function ActivityPage() {
   const off = useOff(workspace.id)
   const [show, setShow] = useState('all')
   const [closed, setClosed] = useState<string[]>([])
+  const [opened, setOpened] = useState<string[]>([])
   const meeting = useNotes(workspace.id, projectId).data?.notes?.find((note) => note.type === 'meeting' && note.state === 'done')
   const feed = useQuery({ queryKey: ['circleai', 'activity', workspace.id, projectId], queryFn: () => ai<{ events: Activity[] }>(`${workspace.id}/projects/${projectId}/activity`), retry: false })
   if (feed.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void feed.refetch()}>{t('Try again')}</Button>}>{t('Activity could not load.')}</Banner>
@@ -46,12 +48,12 @@ export function ActivityPage() {
             const name = event.by ?? members.find((member) => member.id === event.actor_id)?.name ?? 'Someone'
             return (
               <Fragment key={index}>
-              {event === since ? <p className="flex items-center gap-3 px-2 py-2 text-xs text-muted-foreground after:flex-1 after:border-b after:border-border">Since the last meeting, {shortDay(ended)}, {dayTime(ended)}</p> : null}
+              {event === since ? <p className="flex items-center gap-3 px-2 py-2 text-xs text-muted-foreground after:flex-1 after:border-b after:border-border">{t('Since the last meeting,')} {shortDay(ended)}, {dayTime(ended)}</p> : null}
               <div className="flex min-h-row items-start gap-3 border-b border-border py-2">
-                {event.ai ? <AiBadge /> : event.by || event.actor_id ? <Avatar name={name} /> : null}
+                {event.details.length ? <button type="button" aria-expanded={opened.includes(`${day}/${index}`)} aria-label={t('Show details')} onClick={() => setOpened((list) => (list.includes(`${day}/${index}`) ? list.filter((key) => key !== `${day}/${index}`) : [...list, `${day}/${index}`]))} className="inline-flex size-control shrink-0 items-center justify-center rounded-md">{opened.includes(`${day}/${index}`) ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}{event.ai ? <AiBadge /> : event.decision ? <QuoteIcon className="size-5 shrink-0" /> : event.by || event.actor_id ? <Avatar name={name} /> : null}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p>{event.ai || !(event.by || event.actor_id) ? '' : <span className="font-medium">{name} </span>}{event.link ? <Link to={event.link} className="hover:underline">{event.text}</Link> : event.text}</p>
-                  {event.details.map((detail, at) => <p key={at} className="text-sm text-muted-foreground">{detail}</p>)}
+                  {(opened.includes(`${day}/${index}`) ? event.details : []).map((detail, at) => <p key={at} className="text-sm text-muted-foreground">{detail}</p>)}
                 </div>
                 {event.at ? <time dateTime={event.at} className="text-sm text-muted-foreground tabular-nums">{time(event.at)}</time> : null}
               </div>

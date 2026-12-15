@@ -62,12 +62,12 @@ export function RoadmapPage() {
   })
   const total = groups.reduce((sum, group) => sum + group.total, 0)
   const legend = [
-    links.length > 0 && <><Arrow />Blocks</>,
-    links.some((link) => link.late) && <><Arrow className="text-destructive" />Blocker is due after the task it blocks</>,
-    <><svg width="22" height="14" aria-hidden="true" className="shrink-0"><rect width="22" height="14" fill="url(#timeline-late)" /></svg>Overdue</>,
-    <><BlockedIcon className="size-3 text-destructive" />Blocked</>,
-    <><span aria-hidden="true" className="text-base text-foreground">&#9670;</span>Date</>,
-    Object.keys(proposed).length > 0 && <><span aria-hidden="true" className="text-base">&#9671;</span>Proposed date</>,
+    links.length > 0 && <><Arrow />{t('Blocks')}</>,
+    links.some((link) => link.late) && <><Arrow className="text-destructive" />{t('Blocker is due after the task it blocks')}</>,
+    <><svg width="22" height="14" aria-hidden="true" className="shrink-0"><rect width="22" height="14" fill="url(#timeline-late)" /></svg>{t('Overdue')}</>,
+    <><BlockedIcon className="size-3 text-destructive" />{t('Blocked')}</>,
+    <><span aria-hidden="true" className="text-base text-foreground">&#9670;</span>{t('Date')}</>,
+    Object.keys(proposed).length > 0 && <><span aria-hidden="true" className="text-base">&#9671;</span>{t('Proposed date')}</>,
   ].filter(Boolean)
 
   return (
@@ -76,7 +76,7 @@ export function RoadmapPage() {
       <p className="text-sm text-muted-foreground">{only ? t('{size} tasks of {total} have a link or are blocked.', { size: keep.size, total }) : said.note}</p>
       <div role="toolbar" aria-label={t('View options')} className="flex flex-wrap items-center gap-2 py-2">
         <ZoomBar zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Weeks', month: 'Months', quarter: 'Quarter' }} />
-        {linksOff ? null : <label className="ml-2 flex min-h-control items-center gap-2 text-sm"><Switch checked={only} onCheckedChange={setOnly} />Only linked and blocked</label>}
+        {linksOff ? null : <label className="ml-2 flex min-h-control items-center gap-2 text-sm"><Switch checked={only} onCheckedChange={setOnly} />{t('Only linked and blocked')}</label>}
       </div>
       <TimelineView kind="roadmap" zoom={zoom} jump={jump} links={links} proposed={proposed} only={only ? keep : undefined} picked={picked} selected={selected} onPick={pick}
         groups={groups} today={today} onOpen={open}
@@ -96,7 +96,7 @@ export function RoadmapPage() {
                 </thead>
                 {table.map((rows, number) => (
                   <tbody key={rows[0]!.id}>
-                    <tr className="h-8 border-b border-border text-xs font-semibold"><th colSpan={5} className="px-2">Chain {number + 1}. {byId.get(rows[0]!.on ?? rows[0]!.id)?.title}</th></tr>
+                    <tr className="h-8 border-b border-border text-xs font-semibold"><th colSpan={5} className="px-2">{t('Chain')} {number + 1}. {byId.get(rows[0]!.on ?? rows[0]!.id)?.title}</th></tr>
                     {rows.map((row) => {
                       const task = byId.get(row.id)!
                       return (

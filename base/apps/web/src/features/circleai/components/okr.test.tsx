@@ -39,3 +39,33 @@ test('a count that would sit on the Today line starts 8 px right of it', () => {
   const at = Number(box.querySelector('svg svg rect')!.getAttribute('x'))
   expect(45 * 10 + at).toBeGreaterThanOrEqual(50 * 10 + 8)
 })
+
+const base = { rank: 1, name: 'P', badge: 'on-track' as const, detail: '', from: 10, to: 40, done: 20, diamonds: [], today: 50 }
+const html = (props: object) => render(<ProjectTimelineRow {...base} {...props} />).container
+
+test('the bar fill takes the state colour, and red when the project is late', () => {
+  expect(html({}).innerHTML).toContain('class="fill-ok"')
+  expect(html({ badge: 'at-risk' }).innerHTML).toContain('class="fill-warn"')
+  expect(html({ late: true }).innerHTML).toContain('class="fill-destructive"')
+})
+
+test('a late project is hatched from its due date to today', () => {
+  const hatch = html({ late: true }).querySelector('rect[fill="url(#row-late)"]')!
+  expect([hatch.getAttribute('x'), hatch.getAttribute('width')]).toEqual(['40%', '10%'])
+  expect(html({}).querySelector('rect[fill="url(#row-late)"]')).toBeNull()
+})
+
+test('a milestone diamond shows its state', () => {
+  const diamonds = [{ at: 20, state: 'Done' }, { at: 30, state: 'At risk' }, { at: 35, state: 'Started' }]
+  expect([...html({ diamonds }).querySelectorAll('svg svg path')].map((path) => path.getAttribute('class'))).toEqual([
+    'fill-foreground', 'fill-destructive stroke-destructive', 'fill-surface stroke-foreground',
+  ])
+})
+
+test('the objective sits under the name, with the others in a title', () => {
+  const box = html({ objective: 'Grow', objectiveMore: ['A', 'B'], lead: 'Maya Okafor', detail: 'Next M3' })
+  expect(box.textContent).toContain('Grow')
+  expect(box.querySelector('[title="A, B"]')!.textContent).toBe('+2')
+  expect(box.textContent).toContain('Next M3')
+  expect(html({ objective: 'No objective', objectiveNone: true }).querySelector('.border-dashed')).not.toBeNull()
+})

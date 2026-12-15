@@ -1,5 +1,6 @@
 import type { Portfolio, ProjectFacts } from './api'
 import { count, day, periodName } from './words'
+import { t } from '@/features/circleai/i18n'
 
 export type SortKey = 'rank' | 'due' | 'progress' | 'state' | 'roi'
 
@@ -24,7 +25,7 @@ export function projectLine(data: Pick<Portfolio, 'projects' | 'starts_in' | 'pe
     first.setDate(first.getDate() + data.starts_in)
     return `${periodName(data.period)} starts on ${day(first.toLocaleDateString('en-CA'))}, in ${count(data.starts_in, 'day')}. ${count(total, 'project')} ${total === 1 ? 'runs' : 'run'} into it.`
   }
-  return `${count(total, 'project')}. ${data.projects.filter((row) => row.state !== 'at_risk').length} on track.`
+  return t('{n1}. {length} on track.', { n1: count(total, 'project'), length: data.projects.filter((row) => row.state !== 'at_risk').length })
 }
 
 /** The timeline's "By objective": 1 part for each objective with a project, then the rest. */

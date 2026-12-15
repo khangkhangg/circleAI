@@ -47,7 +47,7 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
   if (!waiting.length && !unreadable.length && !saved?.length && rows.every((row) => !row.count)) {
     return <EmptyState title={t('Nothing to remember yet')} sentence={t('Notes, docs, tasks and decisions join the memory as you add them.')} />
   }
-  const change = newest ? `The newest change in memory is from ${when(newest)}.` : ''
+  const change = newest ? t('The newest change in memory is from {n1}.', { n1: when(newest) }) : ''
   const open = rows.find((row) => row.kind === picked)
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
@@ -55,16 +55,16 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
         <div className="flex max-w-180 flex-col gap-4">
           <div role="status">
             {state !== 'on'
-              ? <MemoryLine className="flex-wrap" state="off" title={state === 'off' ? t('AI is off.') : t('No model is set.')} detail={`Search finds words in everything below. Nothing is sent to a model. ${change}`} />
+              ? <MemoryLine className="flex-wrap" state="off" title={state === 'off' ? t('AI is off.') : t('No model is set.')} detail={t('Search finds words in everything below. Nothing is sent to a model. {change}', { change })} />
               : unreadable.length
-                ? <MemoryLine className="flex-wrap" state="failed" title={`${unreadable.length === 1 ? '1 doc' : `${unreadable.length} docs`} could not be read: ${unreadable.map((item) => item.title).join(', ')}.`} detail={`Answers use the version of ${when(unreadable[0]!.at)}.`} />
-                : <MemoryLine className="flex-wrap" state={waiting.length ? 'names' : 'ok'} title={waiting.length ? `Memory is up to date, except ${waiting.length === 1 ? '1 recording that waits' : `${waiting.length} recordings that wait`} for names.` : t('Memory is up to date.')} note={`Checked today at ${dayTime(new Date(found.dataUpdatedAt).toISOString())}.`} detail={`${change} The memory is kept on this server, with the notes it was read from.`} />}
+                ? <MemoryLine className="flex-wrap" state="failed" title={`${unreadable.length === 1 ? '1 doc' : t('{length} docs', { length: unreadable.length })} could not be read: ${unreadable.map((item) => item.title).join(', ')}.`} detail={t('Answers use the version of {n1}.', { n1: when(unreadable[0]!.at) })} />
+                : <MemoryLine className="flex-wrap" state={waiting.length ? 'names' : 'ok'} title={waiting.length ? `Memory is up to date, except ${waiting.length === 1 ? '1 recording that waits' : t('{length} recordings that wait', { length: waiting.length })} for names.` : t('Memory is up to date.')} note={t('Checked today at {n1}.', { n1: dayTime(new Date(found.dataUpdatedAt).toISOString()) })} detail={t('{change} The memory is kept on this server, with the notes it was read from.', { change })} />}
             {unreadable.length ? <Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button> : null}
             {waiting.length && state === 'on' ? <Button variant="outline" nativeButton={false} render={<Link to={`/notes/${waiting[0]}`} />}>{t('Name the voices')}</Button> : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-semibold">{state === 'on' ? t('In memory for you') : t('Search covers')}</h1>
-            <span className="ml-auto flex min-h-control items-center gap-2 text-sm"><Switch aria-label={t('Hide my private items')} checked={hidden} onCheckedChange={setHidden} />Hide my private items</span>
+            <span className="ml-auto flex min-h-control items-center gap-2 text-sm"><Switch aria-label={t('Hide my private items')} checked={hidden} onCheckedChange={setHidden} />{t('Hide my private items')}</span>
           </div>
           <div>
             <p className={`${GRID} bg-sunken text-xs font-medium text-muted-foreground`}><span>{t('Kind')}</span><span>{t('Count')}</span><span>{t('Last change read')}</span></p>

@@ -21,7 +21,7 @@ function EmailForm({ saved, onBase }: { saved: Mail; onBase: (base: Mail['base']
   const save = useSave<Mail>('email')
   const test = useSave<{ to: string }>('email/test', 'POST')
   async function submit() {
-    if (key && !await confirmAction({ title: 'Send email through Resend?', description: 'Addresses and email text leave this server. No email carries meeting content.', confirmLabel: 'Save' })) return
+    if (key && !await confirmAction({ title: t('Send email through Resend?'), description: t('Addresses and email text leave this server. No email carries meeting content.'), confirmLabel: 'Save' })) return
     test.reset()
     save.mutate({ key, from, app_url: url }, { onSuccess: (done) => onBase(done.base) })
   }
