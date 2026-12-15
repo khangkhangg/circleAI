@@ -1,5 +1,6 @@
 """Objectives and key results. Every number and state here is a rule, and no model writes any of them (D76)."""
 import math
+import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
@@ -119,7 +120,7 @@ class Base:
             if due < today.isoformat():
                 found.append({"task_id": t["id"], "title": t.get("title"), "kind": "late", "days": (today - date.fromisoformat(due)).days})
             elif t["is_blocked"]:
-                found.append({"task_id": t["id"], "title": t.get("title"), "kind": "blocked", "days": None})
+                found.append({"task_id": t["id"], "title": t.get("title"), "kind": "blocked", "days": None, "waits_on": (re.search(r"^Blocked: (.*?)\.?\s*$", t.get("description") or "", re.M) or [None, None])[1]})
         return sorted(found, key=lambda f: f["kind"] != "late")[:limit]
 
 def is_admin(reader):

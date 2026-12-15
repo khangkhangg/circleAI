@@ -223,7 +223,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       <div key={item.id} role="row" onClick={() => navigate(`/work/${projectId}/${item.id}`)} className="flex cursor-pointer gap-3 border-b border-border px-2 py-2 hover:bg-hover">
         {guest ? <StatusButton status={statusOf(item, work.statuses)} /> : <StatusMenu task={item} statuses={work.statuses} onPick={(id) => void work.patch(item, { status_id: id })} />}
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2 pl-2">
-          <button type="button" className={cn('rounded-sm py-1 text-left focus-visible:shadow-focus', statusOf(item, work.statuses) === 'done' && 'text-muted-foreground')}>{item.title}</button>
+          <button type="button" className={cn('max-w-full wrap-break-word rounded-sm py-1 text-left focus-visible:shadow-focus', statusOf(item, work.statuses) === 'done' && 'text-muted-foreground')}>{item.title}</button>
           <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
             {late ? <StatusBadge kind="overdue">{t('Overdue')} {late} {late === 1 ? t('day') : t('days')}</StatusBadge> : null}
             {work.aiIds.has(item.id) ? <AiBadge /> : null}

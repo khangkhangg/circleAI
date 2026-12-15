@@ -712,6 +712,7 @@ export const vi: Record<string, string> = {
   'Blocks': 'Chặn',
   'Blocker is due after the task it blocks': 'Việc chặn đến hạn sau công việc mà nó chặn',
   'Blocked': 'Bị chặn',
+  'Overdue by {n1} d': 'Quá hạn {n1} ngày',
   'Proposed date': 'Ngày đề xuất',
   'Only linked and blocked': 'Chỉ công việc đã liên kết và bị chặn',
   'Chain': 'Chuỗi',

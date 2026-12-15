@@ -194,7 +194,8 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
           {row.typed_by && row.typed_at ? <p className="text-sm text-muted-foreground">{t('Value minus cost, over cost. Typed by')} {row.typed_by} {t('on')} {day(row.typed_at)}.</p> : null}
         </>
       ) : null}
-      {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}{milestone.proposed ? ` ${t('Proposed {n1}.', { n1: day(milestone.proposed) })}` : ''}</Row>)}
+      {row.flags?.map((flag) => <Row key={flag.task_id} label={flag.title ?? ''}>{flag.kind === 'late' ? t('Overdue by {n1} d', { n1: flag.days }) : flag.waits_on ? t('Waiting for {waitingFor}', { waitingFor: flag.waits_on }) : t('Blocked')}</Row>)}
+              {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}{milestone.proposed ? ` ${t('Proposed {n1}.', { n1: day(milestone.proposed) })}` : ''}</Row>)}
       <Comments key={row.id} kind="project" id={row.id} />
     </SidePanel>
   )

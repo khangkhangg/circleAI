@@ -89,3 +89,7 @@ test('the work board can select cards like the list', () => {
   expect(page).toContain('onTick={selecting ? tick : undefined}')
   expect(source('../work/BoardView.tsx')).toContain('selected={ticked?.has(task.id)}')
 })
+
+test('a long feature task title wraps inside the Breakdown row', () => {
+  expect(source('../work/ItemPage.tsx')).toContain("cn('max-w-full wrap-break-word rounded-sm py-1 text-left")
+})

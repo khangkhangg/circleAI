@@ -143,3 +143,13 @@ The config uses the cached `chromium_headless_shell`, because the installed Play
 The tests share data, so run journeys 1 to 4 once before running a later file on its own. Full runs add `PW test` data that nothing deletes.
 
 The switch tests change the whole workspace for a few seconds. If a run stops during them, check that all switches are on at `/settings/features`.
+
+## Note page 12 px overflow: find the element
+
+`main` on `/notes/<id>` is 12 px narrower than its content at 1440 and 1024. `overflow-x-hidden` hides it. To find the element, open the note on the Pi, temporarily remove nothing, and run in the page:
+
+```js
+[...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > document.querySelector('main').getBoundingClientRect().right - 12 + 1 && e.getBoundingClientRect().width > 0).map((e) => `${e.tagName}.${e.className} right=${Math.round(e.getBoundingClientRect().right)}`).slice(0, 15)
+```
+
+Report the tag, class and right edge of the widest offenders at 1440 and 1024.

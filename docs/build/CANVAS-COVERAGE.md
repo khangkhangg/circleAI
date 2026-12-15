@@ -1,0 +1,29 @@
+# Canvas coverage (Neo verifier)
+
+One row per board. Live screen means the page in the app on the Pi (`http://localhost:5275`, Maya, Meridian). Owner: builder means a code difference, data means the Pi lacks the data. Details of each difference are in `CANVAS-DIFF.md` ("Recheck at fe75dd2") and `UI-TEST.md` rows 114 to 130.
+
+Neo cannot open `file:` URLs, so a board with no picture in `shots-pi/canvas/after/` is judged from its `.dc.html` text only (marked "text"). Ask the Playwright agent for pictures to judge layout.
+
+| Board | Live screen | Checked at | Verdict | Differences | Owner |
+| --- | --- | --- | --- | --- | --- |
+| Tasks-table-1440 | Project, Work, List | fe75dd2 | match | Same content as Work-list-1440 (text). Done milestones green and shown, "+" touches the count | builder |
+| Tasks-table-panel-1440, -1024, Tasks-table-1024 | Work, List, task panel | not checked | - | No picture | - |
+| Tasks-timeline-months-1440 | Work, Timeline, Month | fe75dd2 | match | See the timeline sections of CANVAS-DIFF.md | - |
+| Work-list-1440 | Work, List | fe75dd2 | match | Row 116 | builder |
+| Work-board-1440 | Work, Board | fe75dd2 | partly | Row 121 | builder |
+| Home-value-panel-1440 | Home, "Details" panel | 5001b41 not on Pi, fe75dd2 | partly (text) | The panel lists a "Serves" toggle per objective, board has "Objectives and value" and a key results list. Value, Cost, Return are separate fields without "(planned)" text. No Save and Cancel pair seen. Needs a Playwright picture | builder |
+| Portfolio-timeline-improved-1440, -1024, hover-card, click-panel (1440, 1024), click-modal, objectives-all, objectives-picker | Projects, Timeline | Pi has no 5001b41 | not judged | The Pi still shows the older Projects page: wrapped rows of one chip per objective, one chip under each project, no "+N more", no people avatars | - |
+| Notes-list-default-1440 | Project, Notes | fe75dd2 | match | Row 115 | builder |
+| Notes-activity-default-1440 | Project, Activity | fe75dd2 | match | Row 114 | builder |
+| Note-default-1440 | Note page | fe75dd2 | partly | Row 119 | builder |
+| Record-default-1440 | Record panel | fe75dd2 | partly | Row 120 | builder |
+| Templates-1440 | Settings, Templates | fe75dd2 | match | Row 118 | builder |
+| Objectives-default-1440 | Objectives | fe75dd2 | match | Row 122 | builder |
+| Insights-default-1440 | Insights | fe75dd2 | match | Row 122 | builder |
+| Decisions-project-1440 | Project, Decisions | fe75dd2 | partly | Row 118 | builder |
+| Context-default-1440 | Project, Context | fe75dd2 | match | Row 117 | builder |
+| Memory-default-1440 | Project, Memory | fe75dd2 | match | Row 122 | builder |
+| Ask-ai-off-1440 | Project, Ask, no model | fe75dd2 | partly | Row 123 | builder |
+| Scope-list-1440 | Project Home, Scope | fe75dd2 | judged on Home | No own page | - |
+| Tasks-mytasks, TaskPage, Feature-default, Home-default-1440, Setup-privacy, Portfolio and Roadmap timelines | see CANVAS-DIFF.md | e4d343d to fe75dd2 | see file | - | - |
+| Ask answer, Ask panel, Connect (8), guest and no-access boards, all other families in the "Boards not compared" table of CANVAS-DIFF.md | - | not checked | - | Next in order | - |

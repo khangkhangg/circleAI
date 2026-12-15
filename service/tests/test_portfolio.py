@@ -76,11 +76,12 @@ class Portfolio(unittest.TestCase):
                 return {"items": [{"id": "m", "name": "M1", "position": 1}], "next_cursor": None}
             if "/tasks?" in path:
                 task = {"status_id": "open", "due_at": None, "title": "T"}
-                return {"items": [{**task, "id": "a", "milestone_id": "m", "status_id": "stuck", "title": "Wait"},
+                return {"items": [{**task, "id": "a", "milestone_id": "m", "status_id": "stuck", "title": "Wait", "description": "Blocked: Insurer API access."},
                                   {**task, "id": "b", "milestone_id": "m", "due_at": "2026-12-01", "title": "Late"}], "next_cursor": None}
             return orbit(path)
         base = objectives.Base(self.db, HANA, mine, "/b")
         self.assertEqual([(f["title"], f["kind"], f["days"]) for f in base.flags("p1", DEC3)], [("Late", "late", 2), ("Wait", "blocked", None)])
+        self.assertEqual(base.flags("p1", DEC3)[1]["waits_on"], "Insurer API access")
 
     def test_a_row_lists_the_lead_then_the_task_owners(self):
         def owned(path, *rest):
