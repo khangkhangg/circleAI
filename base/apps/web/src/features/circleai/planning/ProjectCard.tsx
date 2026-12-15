@@ -24,7 +24,7 @@ export function ProjectCard({ row, top }: { row: ProjectFacts; top: number }) {
       <p className="flex items-center gap-2 font-semibold"><span className="truncate">{row.name}</span><StatusBadge kind={BADGE[row.state]} /></p>
       <ProgressBar done={row.done} total={row.total} />
       <dl className="flex flex-col gap-1">
-        <Line label={t('Lead')}>{row.lead ? <span className="inline-flex items-center gap-1.5"><Avatar name={row.lead.name} />{row.lead.name}</span> : t('No lead')}</Line>
+        <Line label={t('Lead')}>{row.lead ? <span className="inline-flex items-center gap-1.5"><Avatar name={row.lead.name ?? ""} />{row.lead.name}</span> : t('No lead')}</Line>
         <Line label={t('Dates')}>{row.start ? `${day(row.start)} - ` : ''}{row.due ? day(row.due) : t('No due date')}</Line>
         {next ? <Line label={t('Next')}>{next.name}{next.due ? `, ${day(next.due)}` : ''}</Line> : null}
         {flagText(row) ? <Line label={t('Late')}>{flagText(row)}</Line> : null}

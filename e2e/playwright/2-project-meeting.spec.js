@@ -46,7 +46,10 @@ test('upload a wav and confirm speakers', async ({ page }) => {
     await voice.getByLabel('Name of the speaker').press('Enter')
   }
   await page.getByRole('button', { name: 'Confirm names' }).click()
-  await expect(page.getByRole('heading', { name: 'Who spoke', exact: false }).filter({ hasNotText: '?' })).toBeVisible()
+  // Confirmed: the list is gone, "Change names" sits in the top bar and the entered names show in the transcript.
+  await expect(page.getByRole('heading', { name: 'Who spoke?' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Change names' })).toBeVisible()
+  await expect(page.getByText('PW test voice 1').first()).toBeVisible()
   const waiting = page.locator('a[href^="/inbox/"]')
   await expect(waiting.first()).toBeVisible()
   share({ proposals: await waiting.evaluateAll((links) => links.map((a) => a.getAttribute('href'))) })

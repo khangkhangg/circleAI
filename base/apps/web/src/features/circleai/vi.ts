@@ -1256,4 +1256,11 @@ export const vi: Record<string, string> = {
   'Showing {n1} of {n2} projects.': 'Đang hiện {n1} trên {n2} dự án.',
   '{n1} of {n2} match': '{n1} trên {n2} khớp',
   '{n1} selected': 'Đã chọn {n1}',
+  '{n1} late': '{n1} trễ',
+  'Late': 'Trễ',
+  'Open roadmap': 'Mở lộ trình',
+  'Review proposed date': 'Xem ngày đề xuất',
+  'Late and blocked': 'Trễ và bị chặn',
+  'Change objectives': 'Đổi mục tiêu',
+  '{n1} of {n2} key results on track': '{n1} trên {n2} kết quả chính đúng tiến độ',
 }
