@@ -163,7 +163,8 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   const beside = (from: number, to: number, need: number, content: ReactNode, ground = 'bg-surface', before?: boolean, lean?: (room: number) => ReactNode) => {
     // nothing to name when the bar is outside the window
     if (to < left || from > left + view) return null
-    const room = side(from, to, need, left, left + view, before)
+    // an arrow chip takes 22 px at its edge, so words start and end clear of it
+    const room = side(from, to, need, left + (from < left ? 22 : 0), left + view - (to > left + view ? 22 : 0), before)
     // the name column has the title, so a short space keeps only the badges
     return <Label {...room} mid={mid} ground={ground}>{lean && room.to - room.from < need ? lean(room.to - room.from) : content}</Label>
   }
@@ -221,7 +222,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     return (
       <>
         <Summary from={from} to={to} share={feature.total ? feature.done / feature.total : 0} diamond={to - from < 1} late={late > 0} />
-        {reason && roadmap ? beside(from, end, reason.length * 6.5 + 20, <Waiting reason={reason} />) : beside(from, end + (to - from < 1 ? 8 : 0), text.length * 6.5 + marks.length * 70, <><span className={cn('truncate', flagged ? 'font-medium text-destructive' : 'text-muted-foreground')}>{text}</span>{marks.map((mark) => <AiBadge key={mark}>{mark}</AiBadge>)}</>, 'bg-surface', roadmap && flagged && !marks.length)}
+        {reason && roadmap ? beside(from, end, reason.length * 6.5 + 20, <Waiting reason={reason} />) : beside(from - (to - from < 1 ? 8 : 0), end + (to - from < 1 ? 8 : 0), text.length * 6.5 + marks.length * 70, <><span className={cn('truncate', flagged ? 'font-medium text-destructive' : 'text-muted-foreground')}>{text}</span>{marks.map((mark) => <AiBadge key={mark}>{mark}</AiBadge>)}</>, 'bg-surface', roadmap && flagged && !marks.length)}
         <Off from={from} to={end} />
       </>
     )
@@ -262,7 +263,9 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     }
     const wide = Math.max(12, to - from)
     // the roadmap names a bar inside only when the whole name fits
-    const inside = roadmap ? wide >= task.title.length * 6.5 + 70 : wide >= 140
+    // only the part on screen counts, less the arrow chip
+    const seen = Math.min(from + wide, left + view) - Math.max(from, left) - (from < left ? 22 : 0)
+    const inside = roadmap ? seen >= task.title.length * 6.5 + 70 : seen >= 140
     const end = late ? Math.max(from + wide, now) : from + wide
     const red = status === 'blocked' || Boolean(late)
     const after = <>{badge}{reason ? <Waiting reason={reason} /> : null}</>
@@ -273,10 +276,10 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
         {inside ? (
           <>
             {/* the words stay inside the part of the bar that is on screen */}
-            <Label from={Math.max(from, left) + 8} to={Math.min(from + wide, left + view) - 8} mid={mid}><Icon className={cn('size-3 shrink-0', status === 'blocked' && 'text-destructive')} />{title}{who}</Label>
+            <Label from={Math.max(from, left + (from < left ? 22 : 0)) + 8} to={Math.min(from + wide, left + view) - 8} mid={mid}><Icon className={cn('size-3 shrink-0', status === 'blocked' && 'text-destructive')} />{title}{who}</Label>
             {reason || badge ? beside(from, end, (reason?.length ?? 0) * 6.5 + 110, after, 'bg-surface', back, () => <>{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>) : null}
           </>
-        ) : beside(from, end, task.title.length * 7 + 40 + (badge ? 140 : 0) + (reason?.length ?? 0) * 6.5, <>{title}{who}{after}</>, 'bg-surface', back, (room) => <>{title}{room > task.title.length * 6.5 + 60 ? brief : null}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
+        ) : beside(from, left + view - end - 10 < task.title.length * 7 + 40 ? from + wide : end, task.title.length * 7 + 40 + (badge ? 140 : 0) + (reason?.length ?? 0) * 6.5, <>{title}{who}{after}</>, 'bg-surface', back, (room) => <>{title}{room > task.title.length * 6.5 + 60 ? brief : null}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
         <Off from={from} to={end} />
       </>
     )

@@ -559,6 +559,7 @@ No box is ticked. Restart the service to run `20261228000000_job_times.sql`.
 - Invented: "Add a task or a feature." and the "1 minute left" form.
 
 ## For the owner (at 232a148)
+- Privacy footnote "To check for yourself, run [CHECK COMMAND] on the server.": left out because the board only has a placeholder. Give the real command and it will be added under the data table.
 
 ### Your decision
 

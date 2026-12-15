@@ -1,13 +1,15 @@
 # Canvas against the live app
 
-Timeline sections below were redone on 15 Dec 2026 and rechecked at bf0b10e the same day. Board pictures (`shots-pi/canvas/after/board-*.jpg`) were compared one by one with the Playwright pictures in `shots-pi/canvas/live3/` (1440 wide, some 1024). Then every control was pressed in my own Neo tab on `http://localhost:5275` (Pi), signed in as Maya Okafor. The "Other screens" section further down is older (commit 94c9e9e) and was not touched.
+Timeline sections below were redone on 15 Dec 2026 and rechecked at e4d343d the same day. Board pictures (`shots-pi/canvas/after/board-*.jpg`) were compared one by one with the Playwright pictures in `shots-pi/canvas/live4/` (1440 and 1024 wide). Then every control was pressed in my own Neo tab on `http://localhost:5275` (Pi), signed in as Maya Okafor. Six screens changed in e4d343d (Feature, Home, Task page, My tasks, Privacy, Ask) were compared in Neo and are updated in "Other screens" below. The rest of "Other screens" is older (commit 94c9e9e) and was not touched.
 
 ## Limits of this pass
 
-- Neo cannot size its window, so my live checks are at 1765 px. The 1024 pictures were only skimmed, not judged.
+- Neo cannot size its window, so my live checks are at 1765 px. The 1440 and 1024 judgements come from the Playwright pictures only, and the board has no 1024 picture for most timelines.
 - Open-feature: no Pi feature has done tasks and no "Slot picker" exists, so Roadmap-open-feature is not judged.
-- `live3/roadmap-blocked-selected-1440.png` is a copy of the "only linked" picture and shows no selection. The picture is wrong, the app is not: selecting a task in Neo works (see below).
+- `live4/roadmap-blocked-selected-1440.png` now shows a real selection (heavy outline and highlighted rows). Work Week and Work Quarter have no board picture.
 - "Show links" was turned back off after the test.
+- Ask: the Pi has no model and no saved answers, so "Download the source list" was not seen and is not confirmed.
+- "Propose tasks" on "Verify test feature 3" was pressed once and its proposal declined, which left one declined proposal in that project.
 
 ## From the Pi's data and not from the code (not counted)
 
@@ -21,26 +23,26 @@ Timeline sections below were redone on 15 Dec 2026 and rechecked at bf0b10e the 
 | Screen | Verdict |
 | --- | --- |
 | Roadmap, Months (board default) | Matches, apart from data |
-| Roadmap, Weeks | Matches, apart from data (one small dot, item 3) |
+| Roadmap, Weeks | Matches, apart from data. At 1024 the right-hand labels are cut (item 4) |
 | Roadmap, Quarter | Matches, apart from data |
 | Roadmap, Only linked and blocked | Matches, apart from data |
 | Roadmap, task selected (chain) | Matches (behaviour checked in Neo) |
 | Roadmap, open feature | Not judged |
 | Work timeline, links off | Matches, apart from data |
-| Work timeline, Show links on | Partly (item 4) |
-| Work timeline, Week | No board picture. Arrow chips are full, no code difference besides item 3 |
-| Portfolio timeline, Month | Partly (item 2) |
+| Work timeline, Show links on | Matches in Neo (6 px gap to the red line). The label is still right of the bar, the board has it left |
+| Work timeline, Week | No board picture. Arrow chips are full. Names cut in short bars (item 3) |
+| Portfolio timeline, Month | Partly (items 1 and 2) |
 | Portfolio timeline, Quarter | Matches, apart from data |
 | Portfolio timeline, Year | Matches, apart from data |
 
 ## Differences caused by code, shortest first
 
-Rechecked in Neo at bf0b10e on 15 Dec 2026 (1765 px, Maya). The four asked-for fixes are confirmed: Meridian full left arrow chip (22 px square, no dot), counts clear of bar ends, "Build reschedule and cancel screens" whole in Weeks, "Fix the timezone bug in slot picker" whole in Quarter with links. Four small differences remain.
+Rechecked in Neo at e4d343d on 15 Dec 2026 (1765 px, Maya). Of the three fixes from 6e205bd, two are confirmed (no dash left of the arrow chips in Roadmap Weeks, 6 px gap between the red link line and the label in Work Month). The "0 of 0" fix is not there. Four differences remain, shortest first.
 
-1. Fixed at bf0b10e. Portfolio Month: Meridian has the full left arrow chip. "42 of 87" and "0 of 17" sit right of a right-arrow chip, clear of the bar end. Roadmap Weeks shows "Build reschedule and cancel screens" whole beside the chip. Roadmap Quarter with links shows "Fix the timezone bug in slot picker" whole. Earlier fixes (Work Quarter header, last header labels, off-chart chips, blocked-by names) still hold.
-2. Portfolio Month and Quarter: the Today line still crosses the "0 of 0" label on rows 1 and 10 (label spans x 920-954 and 944-977, line at 949, Month). Counts of "0 of 0" rows should start right of the line.
-3. Roadmap Weeks and Work Week: on bars that start off chart (Roadmap M3, Work M3 and the "Verify test feature 3" row) a small dash or dot sits just left of the arrow chip, on the chart edge. The board has only the chip.
-4. Work Month with Show links on: the label "Fix the timezone bug in slot picker" starts at the red link line, so the line touches the first letters. On the board the label sits left of the bar and the line leaves clear.
+1. Portfolio Month: the right-arrow chips on rows 3 and below look cut to about 11 px at the chart edge (x 1718-1730), while Meridian's left chip is a full 22 px square. Seen in Neo and in `live4/portfolio-month-1440.png`, not measured.
+2. Portfolio Month and Quarter: the Today line still crosses the "0 of 0" label on rows 1 and 10. Neo measures the labels at x 920-954 and 944-977 with the line at 949, the same numbers as before 6e205bd, so the fix did nothing. "0 of 0" rows should start right of the line. In the pictures a white label box hides the line behind the text, so it looks like a break in the line.
+3. Work Week (`live4/work-timeline-week-links-off-1440.png`, picture only): "Write SMS reminder copy" loses its first letter under the arrow chip ("rite SMS reminder copy 8 Dec"), and short bars hold cut names ("Set up s", "Build reschedule and ..."). The board keeps names outside short bars. Also "1 of 1, dates from tasks" touches its diamond in Work Week and Work Quarter.
+4. At 1024 (pictures only): labels placed right of a bar are cut at the chart edge in Roadmap Weeks ("Fix the timezone bug in s..."), Roadmap Months ("Connect clinic calen...") and Work Month ("Booking confir..."). Quarter flips them left and is fine. The board's 1024 Roadmap puts these labels left of the bar.
 
 Pi data, not counted: Portfolio Month has no board picture (the board is Quarter, which matches), and Work Week has no board picture.
 
@@ -60,9 +62,53 @@ Pi data, not counted: Portfolio Month has no board picture (the board is Quarter
 - Roadmap: Weeks, Months, Quarter, Today (no visible move), Only linked and blocked on and off, arrows on M1, M2, M3, M4 and M5, task row (selects the chain), Escape. All worked, nothing broke. Zoom was left on Weeks.
 - Work, Timeline: Week, Month, Quarter, Today (no visible move), Filter menu (opens, Escape closes), All work menu (opens, Escape closes), Display (opens, Show links on and off, Escape closes), Select on and off, then Month and Quarter again. All worked. Zoom was left on Quarter. "New task" and "Delete" were not pressed because they change data.
 - Second pass at bf0b10e: Portfolio Month, Quarter, Today, Mine, By objective, List, Timeline, All projects and Period menus (open, Escape closes). Roadmap Weeks, Months, Quarter, Today, Only linked and blocked on and off, task row select, Escape. Work Timeline Display, Show links on, Filter, All work, Select on and off, Week, Month, Quarter, Today. All worked. Display and Filter menus draw about a second after the click.
+- Third pass at e4d343d: Portfolio Year, Month (header and chips), Roadmap Weeks, Work Timeline Month with Display, Show links on and off. All worked.
+- Changed screens at e4d343d: Home (Share dialog, Edit on the proposal, quote chip to Inbox, Done 2, M4 and M5 chevrons, a Slipping row opens the task panel, Details opens the project panel). Feature page (Propose tasks, Edit on the PRD, meeting row, task row). Task page (More, sub-task More, Add link, Status, Owner, Due, Start, Feature, Add a file). My tasks (title link, quote chip, project group fold and unfold). Privacy (both dropdowns, See all). Ask ("Hide my private items" on and off). Not pressed: Accept task, Decline, Undo, Add line, Delete task, New task, Save, Export all data.
 - Not tested: resize to 1024 or 390, a feature with done tasks, a proposed date.
 
 ## Other screens
+
+Home, Feature, Task page, My tasks, Privacy and Ask were rechecked at e4d343d (1765 px in Neo, boards at 1440, so widths differ). Their old lists were replaced. The rest are from commit 94c9e9e.
+
+### Home-default-1440: match, with 2 small differences (e4d343d)
+
+Launch date right of the progress line, decision row with buttons right and "10 more to decide" on the heading, Done 2 row, feature rows with icons and bars, Slipping with status icons and avatars, Scope table with a Change column, Objectives and value table all match.
+
+1. Done features show a green progress bar, the board uses black.
+2. "Details" is a button, the board draws it as a blue link.
+
+Data: the Scope line has no tasks, so "Tasks done" is empty. Nothing is ruled out. There is no "Serves" objective name like the board's.
+
+### Feature (Verify test feature 3): match (e4d343d)
+
+2 columns, owner and milestone line under the bar, "+ New task" in the header, "Propose tasks" in the Breakdown header, the "2 requirements, 1 with a task" note beside the PRD title, numbered requirements with task chips and From meetings rows all match. The board shows the Slot picker feature, which the Pi lacks.
+
+1. After "Propose tasks" the proposal row sits under the PRD with Accept, Edit and Decline, and the button leaves the Breakdown header. No board picture shows this state, so it is not judged.
+
+### TaskPage-default-1440: match, with 2 differences (e4d343d)
+
+Dates read "Fri 18 Dec", Status has an icon and Owner an avatar, the quote block and a paperclip beside Comment are there. The old items 2, 3 and 4 are fixed.
+
+1. Status reads "In Progress", the board reads "In progress".
+2. Open sub-tasks are listed first. The board keeps their original order.
+
+### Tasks-mytasks-default-1440: match (e4d343d)
+
+"My tasks, N open" with New task, meeting items on 2 lines with the quote chip, plain status icons, plain dates and milestones all match. Titles are links and the quote chip opens the note. Data: 41 open and a Hiring group instead of 7. "Undo" was not pressed.
+
+### Setup-privacy-default-1440: partly (e4d343d)
+
+The second menu column is gone, the table has check and warning icons, the AI models choice and an audio deletion dropdown above the audit log are there. "Export files" reads "The file you download. It holds guest replies and monthly question counts".
+
+1. The app adds two table rows (Project memory, Questions and answers), a "Who can export all data" box with Save, and a "Memory and questions" section. The board has none of them.
+2. The footnote "To check for yourself, run ..." is missing.
+3. The table is narrower than the page, the board spans the full width.
+
+### Ask: not confirmed (e4d343d)
+
+The Pi has no model and no saved answers, so "Download the source list" was not seen. The page still uses project tabs, not the board's breadcrumb. "Hide my private items" works.
+
+### Older results (commit 94c9e9e)
 
 These results are from commit 94c9e9e.
 
@@ -73,18 +119,6 @@ These results are from commit 94c9e9e.
 1. `List, Timeline` is a dropdown, and the board has a segmented control.
 2. Header tabs are smaller, and `New project` has no icon.
 3. Lead, value and ROI are mostly empty (data).
-
-### Home-default-1440, Home-default-1024, Home-portrait-768: partly
-
-1. Put `Launch ..., in N days` on the right of the `tasks done` line. The app stacks it under the bar.
-2. Move Share and add `...` in the tab row. The app gives Share its own row.
-3. Make `Needs a decision` a row with buttons on the right and `N more to decide` on the heading. The app draws a box with buttons below.
-4. Add row chevrons, feature icons and feature progress bars in Milestones, and name the done milestones.
-5. At 1024 and 768 the milestone rows have no progress bar.
-6. Add status icons and owner avatars in Slipping. At 1024 and 768 show 3 rows and `2 more`, not 5.
-7. Make `Objectives and value` a Serves, Value, Why table.
-8. Section headings are smaller than on the board.
-9. No `Serves:` link under the headline (the cause may be data, not checked).
 
 ### Work-list-1440, Shell-default-1024, Work-portrait-768: partly
 
@@ -108,26 +142,10 @@ These results are from commit 94c9e9e.
 2. At 390 the first Accept button is narrow and Decline sits after it. The board puts Decline left and a full-width Accept.
 3. The Mentions tab has no count (data).
 
-### TaskPage-default-1440: partly
-
-1. No quote block, `Applied by AI` line or requirement suggestion (data, the task did not come from a meeting).
-2. Dates show as `12/04/2026` in browser inputs. The board shows `Fri 4 Dec`.
-3. Status has no icon and Owner no avatar.
-4. No `Reply` on comments and no attach icon. The app adds an `Add a file` button.
-
 ### TaskPage-default-1024, TaskPage-portrait-768: does not match
 
 1. Put Status, Owner and Due in a strip under the title. The app keeps a right column at 1024 and moves all fields below the comments at 768.
 2. Put Start, Feature, Milestone and Added by in 2 columns under Description.
-
-### Feature-default-1440: does not match
-
-The app picture shows a small test feature, because the demo has no `Slot picker` feature.
-
-1. Use 2 columns, with Breakdown, meetings and activity on the left and the PRD on the right. The app uses 1 column.
-2. Put Owner, Milestone and due date in a line under the progress bar. The app has a right side panel.
-3. Add `+ New task` in the header.
-4. Format the PRD with headings and numbered requirements with task chips. The app shows lines that start with `-`.
 
 ### Notes-list-default-1440: partly
 
@@ -157,13 +175,6 @@ The app picture shows a small test feature, because the demo has no `Slot picker
 
 1. Use a `Meridian patient portal > Memory` breadcrumb, not the project tabs.
 2. The title reads `Search covers` because no model is set.
-
-### Ask-ai-off-1440: partly
-
-1. Use a breadcrumb, not the project tabs.
-2. Add the `Saved answers` table below (the app may have none saved, not checked).
-
-The board also shows the search box open with results. I compared only the page behind it.
 
 ### Ask-list-1440: not counted
 
@@ -196,19 +207,6 @@ The board draws only the Scope block, without sidebar or tabs.
 ### Note-default-1440: not counted
 
 The demo has no processed meeting with named speakers, so decisions, waiting items and summary cannot be shown.
-
-### Tasks-mytasks-default-1440: does not match
-
-1. Use a `My tasks, N open` title and `New task`. The app keeps the older header with project picker, search, Filter, Display and a view tab.
-2. Show meeting items on 2 lines with the quote chip.
-3. Show rows with plain status icons, date and milestone. The app uses yellow and red icons, flags, cut milestone names and red underlined dates.
-
-### Setup-privacy-default-1440: partly
-
-1. The app adds a second settings menu column.
-2. Add check and warning icons and the AI models choice.
-3. Use a dropdown for audio deletion, and put Audio deletion above Audit log.
-4. The app adds `Who can export all data` and Save.
 
 ### Templates-1440: partly
 

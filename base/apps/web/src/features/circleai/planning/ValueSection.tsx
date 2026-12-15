@@ -29,7 +29,7 @@ export function ValueSection({ projectId, onDetails }: { projectId: string; onDe
   const line = (label: string, text: string) => <div className="flex min-h-row items-center gap-3 border-b border-border px-3"><dt className="w-30 shrink-0 text-muted-foreground">{label}</dt><dd className="min-w-0 tabular-nums">{text}</dd></div>
   return (
     <section aria-label="Objectives and value" className="flex flex-col">
-      <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">Objectives and value</h2><Button variant="ghost" className="ml-auto" onClick={onDetails}>Details</Button></div>
+      <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">Objectives and value</h2><Button variant="link" className="ml-auto h-auto px-0" onClick={onDetails}>Details</Button></div>
       <dl className="border-t border-border">
         {line('Serves', first ? `${first.name}, ${first.on_track} of ${count(first.results, 'key result')} on track${row.serves.length > 1 ? ` +${row.serves.length - 1} more` : ''}` : row.hidden_objective ? 'An objective not shown to you' : 'No objective')}
         {money ? line('Value', [row.value === null ? null : amount(row.value, 'money'), row.cost === null ? null : `Cost ${amount(row.cost, 'money')}`, row.roi === null ? null : `Return ${row.roi}% (planned)`, `Rank ${row.rank} of ${data.projects.length}`].filter(Boolean).join(' · ')) : null}

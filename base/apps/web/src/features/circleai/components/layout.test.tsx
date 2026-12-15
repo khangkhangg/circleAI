@@ -29,3 +29,8 @@ test('on a phone the milestone columns let the bar shrink so the state chip stay
   const phone = css.slice(css.indexOf('@media (max-width: 767px)'))
   expect(phone).toContain('--milestone-columns: auto minmax(0, 1fr) auto;')
 })
+
+test('a plain progress bar stays black when it is done', () => {
+  const { container } = render(<ProgressBar done={2} total={2} plain />)
+  expect(container.querySelector('rect:last-child')!.getAttribute('class')).toBe('fill-foreground')
+})

@@ -36,7 +36,9 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
       <ProjectTimelineRow key={row.id} rank={row.rank} name={row.name} badge={BADGE[row.state]} onOpen={() => onOpen(row.id)}
         detail={[row.state === 'at_risk' && current?.due ? `${current.name}, ${day(current.due)}, at risk.` : row.reason, proposed ? `Proposed ${day(proposed)}.` : null].filter(Boolean).join(' ')}
         label={`${row.done} of ${row.total}${proposed ? `, Proposed ${dayMonth(proposed)}` : ''}`}
-        offLeft={Boolean(row.start) && row.start! < start} from={where(row.start ?? start)} to={where(row.due ?? row.start ?? start)}
+        offLeft={Boolean(row.start) && row.start! < start}
+          offRight={Boolean(row.due ?? row.start) && (row.due ?? row.start!) >= end}
+          track={track} from={where(row.start ?? start)} to={where(row.due ?? row.start ?? start)}
         done={row.total ? row.done / row.total : 0} diamonds={row.milestones.flatMap((milestone) => (milestone.due && on(milestone.due) ? [where(milestone.due)] : []))}
         proposed={proposed && on(proposed) ? where(proposed) : undefined} today={today} grid={grid} />
     )

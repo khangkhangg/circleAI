@@ -33,11 +33,11 @@ export function AiBadge({ children = 'AI' }: { children?: ReactNode }) {
   return <span className="inline-flex shrink-0 items-center rounded-md border border-control-edge px-1.5 text-2xs font-medium text-muted-foreground">{children}</span>
 }
 
-export function ProgressBar({ done, total, className = 'w-30', count = true, fill }: { done: number; total: number; className?: string; count?: boolean; fill?: boolean }) {
+export function ProgressBar({ done, total, className = 'w-30', count = true, fill, plain }: { done: number; total: number; className?: string; count?: boolean; fill?: boolean; plain?: boolean }) {
   return (
     <span className={cn('inline-flex items-center gap-3', fill && 'w-full')}>
       <span role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total} className={cn('block h-2 overflow-hidden rounded-full border border-control-edge bg-hover', className)}>
-        <svg className="block size-full" preserveAspectRatio="none" viewBox="0 0 100 1"><rect height="1" width={total ? (done / total) * 100 : 0} className={total > 0 && done >= total ? 'fill-ok' : 'fill-foreground'} /></svg>
+        <svg className="block size-full" preserveAspectRatio="none" viewBox="0 0 100 1"><rect height="1" width={total ? (done / total) * 100 : 0} className={total > 0 && done >= total && !plain ? 'fill-ok' : 'fill-foreground'} /></svg>
       </span>
       {count ? <span className="tabular-nums whitespace-nowrap">{done} of {total}</span> : null}
     </span>

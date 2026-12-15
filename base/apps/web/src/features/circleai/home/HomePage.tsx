@@ -147,7 +147,7 @@ export function HomePage() {
             <span className="truncate">{feature.task.title}</span>
             {feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}
             {feature.reason ? <span className="truncate text-sm text-muted-foreground narrow-list:hidden">{feature.reason}</span> : null}
-            <span className="ml-auto"><ProgressBar done={feature.done} total={feature.total} /></span>
+            <span className="ml-auto"><ProgressBar done={feature.done} total={feature.total} plain /></span>
           </button>
         )) : null}
         {isOpen && alone.length && group.features.length ? <p className="flex min-h-row items-center justify-between border-b border-border pr-2 pl-10 text-muted-foreground"><span>{alone.length} {alone.length === 1 ? 'task' : 'tasks'} with no feature</span><span className="tabular-nums">{alone.filter((task) => statusOf(task, work.statuses) === 'done').length} of {alone.length}</span></p> : null}

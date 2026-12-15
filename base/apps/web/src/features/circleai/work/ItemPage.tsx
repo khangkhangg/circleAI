@@ -36,6 +36,8 @@ import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, reason, shortDate, statusOf } from './work'
 
+const sentenceCase = (name: string) => name.charAt(0) + name.slice(1).toLowerCase()
+
 function Field({ label, value, options, onPick, disabled, bare, inline }: { label: string; value: string; options: [string, ReactNode][]; onPick: (value: string) => void; disabled?: boolean; bare?: boolean; inline?: boolean }) {
   const items = options.map(([id, name]) => ({ value: id, label: name }))
   return (
@@ -178,7 +180,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const icon = (name: string, mark: ReactNode) => <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className="flex">{mark}</span><span className="truncate">{name}</span></span>
   const owned: [string, ReactNode][] = [['', 'No owner'], ...work.members.map((member): [string, ReactNode] => [member.id, icon(member.name, <Avatar name={member.name} />)])]
   const inStrip = narrow && !panel
-  const statusField = <Field label="Status" bare={inStrip} disabled={guest} value={task.status_id} options={work.statuses.map((status) => [status.id, icon(status.name, status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category))])} onPick={(id) => set({ status_id: id })} />
+  const statusField = <Field label="Status" bare={inStrip} disabled={guest} value={task.status_id} options={work.statuses.map((status) => [status.id, icon(sentenceCase(status.name), status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category))])} onPick={(id) => set({ status_id: id })} />
   const ownerField = <Field label="Owner" bare={inStrip} disabled={guest} value={task.assignee_ids[0] ?? ''} options={owned} onPick={(id) => set({ assignee_ids: id ? [id] : [] })} />
   const dueField = <DateField label="Due" bare={inStrip} disabled={guest} value={task.due_at} onPick={(day) => set({ due_at: dateFromInput(day) })} />
   const startField = <DateField label="Start" disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />

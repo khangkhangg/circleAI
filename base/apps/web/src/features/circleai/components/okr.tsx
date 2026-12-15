@@ -80,8 +80,13 @@ export function InsightRow({ icon, title, detail, owner, action, onAction, contr
 }
 
 /** C74: read only, and the row is the 1 target. Places are percents of the track. */
-export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, label, grid = [], offLeft, onOpen, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: number[]; proposed?: number; today: number; label?: string; grid?: number[]; offLeft?: boolean; onOpen?: () => void; className?: string }) {
+export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, label, grid = [], offLeft, offRight, track = 1000, onOpen, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: number[]; proposed?: number; today: number; label?: string; grid?: number[]; offLeft?: boolean; offRight?: boolean; track?: number; onOpen?: () => void; className?: string }) {
   const end = Math.max(to, proposed ?? to, ...diamonds)
+  const px = (Math.min(end, 100) * track) / 100
+  const wide = (label?.length ?? 0) * 6.5 + 18
+  const gap = offRight ? 28 : 8
+  const [near, far] = end > 80 ? [px - wide - gap - 20, px - gap - 10] : [px + 8, px + 8 + wide]
+  const hidden = Boolean(label) && (today * track) / 100 >= near && (today * track) / 100 <= far
   return (
     <button type="button" onClick={onOpen} className={cn('flex min-h-8 w-full border-b border-border text-left hover:bg-hover', focusRing, className)}>
       <span className="flex w-72 shrink-0 gap-3 border-r border-border px-2 py-1">
@@ -94,19 +99,33 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
       <span className="relative min-w-0 flex-1 self-stretch">
         <svg className="absolute inset-0 size-full overflow-hidden" aria-hidden="true">
           {grid.map((at) => <line key={at} x1={`${at}%`} x2={`${at}%`} y1="0" y2="100%" className="stroke-border" />)}
-          <line x1={`${today}%`} x2={`${today}%`} y1="0" y2="100%" className="stroke-primary" />
+          {/* the line stops short of the count pill so no line crosses its text */}
+          {hidden ? (
+            <>
+              <line x1={`${today}%`} x2={`${today}%`} y1="0" y2={2} className="stroke-primary" />
+              <line x1={`${today}%`} x2={`${today}%`} y1={30} y2="100%" className="stroke-primary" />
+            </>
+          ) : (
+            <line x1={`${today}%`} x2={`${today}%`} y1="0" y2="100%" className="stroke-primary" />
+          )}
           {/* 16 px down is the middle of the first line of the name */}
           {to > from ? <rect x={`${from}%`} y={13} width={`${to - from}%`} height={6} rx={3} className="fill-hover stroke-control-edge" /> : null}
           {to > from && done > 0 ? <rect x={`${from}%`} y={13} width={`${(to - from) * done}%`} height={6} rx={3} className="fill-foreground" /> : null}
           {diamonds.map((at) => <svg key={at} x={`${at}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-foreground" /></svg>)}
           {proposed === undefined ? null : <svg x={`${proposed}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" className="fill-surface stroke-muted-foreground" /></svg>}
           {/* the count has a ground, so a bar or the Today line does not cross it */}
+          {offRight ? (
+            <svg x="100%" overflow="visible">
+              <rect x={-22} y={5} width={22} height={22} rx={5} className="fill-surface stroke-border" />
+              <text x={-11} y={21} textAnchor="middle" className="fill-foreground text-base">&rarr;</text>
+            </svg>
+          ) : null}
           {offLeft ? <g><rect x={0} y={5} width={22} height={22} rx={5} className="fill-surface stroke-border" /><text x={11} y={21} textAnchor="middle" className="fill-foreground text-base">&larr;</text></g> : null}
           {label ? (
             <svg x={`${Math.min(end, 100)}%`} overflow="visible">
               {/* a ground, so the bar end and the Today line do not touch the count */}
-              <rect x={end > 80 ? -label.length * 6.5 - 28 : 8} y={3} width={label.length * 6.5 + 18} height={26} rx={6} className="fill-surface" />
-              <text x={end > 80 ? -18 : 17} y={20} textAnchor={end > 80 ? 'end' : 'start'} className="fill-foreground text-xs">{label}</text>
+              <rect x={end > 80 ? -label.length * 6.5 - 28 - (offRight ? 28 : 0) : 8} y={3} width={label.length * 6.5 + 18} height={26} rx={6} className="fill-surface" />
+              <text x={end > 80 ? -18 - (offRight ? 28 : 0) : 17} y={20} textAnchor={end > 80 ? 'end' : 'start'} className="fill-foreground text-xs">{label}</text>
             </svg>
           ) : null}
         </svg>

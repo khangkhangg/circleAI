@@ -79,3 +79,9 @@ test('the arrow chip covers the bar cap at the chart edge', () => {
   const chip = box.querySelector('g.cursor-pointer rect')!
   expect(Number(chip.getAttribute('x'))).toBeLessThanOrEqual(0)
 })
+
+test('a name inside a bar that starts off chart begins after the arrow chip', () => {
+  const box = draw([task('a', '2026-12-20', { due_start_at: '2026-11-01T12:00:00Z' })])
+  const label = [...box.querySelectorAll('foreignObject')].find((f) => f.textContent?.includes('a') && Number(f.getAttribute('x')) > 0)!
+  expect(Number(label.getAttribute('x'))).toBeGreaterThanOrEqual(30)
+})
