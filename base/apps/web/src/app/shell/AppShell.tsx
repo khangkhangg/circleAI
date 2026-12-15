@@ -46,6 +46,7 @@ import { Header } from '@/features/circleai/shell/Header'
 import { PlusIcon } from '@/features/circleai/shell/icons'
 import { projectLinks } from '@/features/circleai/shell/model'
 import { useOff } from '@/features/circleai/switches'
+import { useLanguage, useLanguageSync } from '@/features/circleai/i18n'
 import { useFeatures } from '@/features/circleai/work/api'
 
 /** The signed-in app. With no workspace, `WorkspaceProvider` lets in only Admin (operators) and account settings. */
@@ -69,6 +70,8 @@ function WorkspaceShell() {
 
 function Shell() {
   const { workspace } = useWorkspace()
+  useLanguageSync(workspace.id)
+  const language = useLanguage()
   const guest = useIsGuest()
   const live = useWorkspaceEvents(workspace.id)
   const inboxUnread = useHasUnreadNotifications(workspace.id, !guest).data === true
@@ -83,7 +86,7 @@ function Shell() {
   useGlobalCommands({ openPalette: () => setPaletteOpen(true), openHelp: () => setHelpOpen(true) })
 
   return (
-    <ProfilePopoverProvider>
+    <ProfilePopoverProvider key={language}>
       <NewTaskProvider>
         <RecordProvider><Frame live={live} onSearch={() => setPaletteOpen(true)} /></RecordProvider>
         {/* a guest has nothing the palette searches (tasks, docs) */}

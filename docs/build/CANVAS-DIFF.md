@@ -1,10 +1,11 @@
 # Canvas against the live app
 
-Timeline sections below were redone on 15 Dec 2026 and rechecked at e4d343d the same day. Board pictures (`shots-pi/canvas/after/board-*.jpg`) were compared one by one with the Playwright pictures in `shots-pi/canvas/live4/` (1440 and 1024 wide). Then every control was pressed in my own Neo tab on `http://localhost:5275` (Pi), signed in as Maya Okafor. Six screens changed in e4d343d (Feature, Home, Task page, My tasks, Privacy, Ask) were compared in Neo and are updated in "Other screens" below. The rest of "Other screens" is older (commit 94c9e9e) and was not touched.
+Timeline sections below were redone on 15 Dec 2026 and rechecked at 66ebffa the same day (third recheck, after e4d343d and 1a8c212). Board pictures (`shots-pi/canvas/after/board-*.jpg`) were compared one by one with the Playwright pictures in `shots-pi/canvas/live4/` (1440 and 1024 wide). Then every control was pressed in my own Neo tab on `http://localhost:5275` (Pi), signed in as Maya Okafor. Six screens changed in e4d343d (Feature, Home, Task page, My tasks, Privacy, Ask) were compared in Neo and are updated in "Other screens" below. The rest of "Other screens" is older (commit 94c9e9e) and was not touched.
 
 ## Limits of this pass
 
 - Neo cannot size its window, so my live checks are at 1765 px. The 1440 and 1024 judgements come from the Playwright pictures only, and the board has no 1024 picture for most timelines.
+- The 1024 judgements at 66ebffa come from `shots-pi/canvas/live5/` (Roadmap Weeks, Months, Quarter only). Playwright drew them on its own "PW" test project, not Meridian. `live5` has no Portfolio and no Work 1024 pictures, so those two are not judged at 1024.
 - Open-feature: no Pi feature has done tasks and no "Slot picker" exists, so Roadmap-open-feature is not judged.
 - `live4/roadmap-blocked-selected-1440.png` now shows a real selection (heavy outline and highlighted rows). Work Week and Work Quarter have no board picture.
 - "Show links" was turned back off after the test.
@@ -23,30 +24,42 @@ Timeline sections below were redone on 15 Dec 2026 and rechecked at e4d343d the 
 | Screen | Verdict |
 | --- | --- |
 | Roadmap, Months (board default) | Matches, apart from data |
-| Roadmap, Weeks | Matches, apart from data. At 1024 the right-hand labels are cut (item 4) |
+| Roadmap, Weeks | Matches, apart from data. At 1024 (live5) the labels now sit left of the bars and nothing is cut |
 | Roadmap, Quarter | Matches, apart from data |
 | Roadmap, Only linked and blocked | Matches, apart from data |
 | Roadmap, task selected (chain) | Matches (behaviour checked in Neo) |
 | Roadmap, open feature | Not judged |
 | Work timeline, links off | Matches, apart from data |
 | Work timeline, Show links on | Matches in Neo (6 px gap to the red line). The label is still right of the bar, the board has it left |
-| Work timeline, Week | No board picture. Arrow chips are full. Names cut in short bars (item 3) |
-| Portfolio timeline, Month | Partly (items 1 and 2) |
+| Work timeline, Week | No board picture. Arrow chips are full, "Write SMS reminder copy" is whole, "1 of 1" is clear of its diamond. A name is still cut in one short bar (item 2) |
+| Work timeline, Month | Matches, apart from data. One name is cut inside a short bar (item 2) |
+| Portfolio timeline, Month | Partly (item 1). Arrow chips are now 22 px both sides |
 | Portfolio timeline, Quarter | Matches, apart from data |
 | Portfolio timeline, Year | Matches, apart from data |
 
 ## Differences caused by code, shortest first
 
-Rechecked in Neo at e4d343d on 15 Dec 2026 (1765 px, Maya). Of the three fixes from 6e205bd, two are confirmed (no dash left of the arrow chips in Roadmap Weeks, 6 px gap between the red link line and the label in Work Month). The "0 of 0" fix is not there. Four differences remain, shortest first.
+Rechecked in Neo at 66ebffa on 15 Dec 2026 (1765 px, Maya). Of the four differences left at e4d343d, three are fixed. Two code differences remain (plus one seen only in a picture), shortest first.
 
-1. Portfolio Month: the right-arrow chips on rows 3 and below look cut to about 11 px at the chart edge (x 1718-1730), while Meridian's left chip is a full 22 px square. Seen in Neo and in `live4/portfolio-month-1440.png`, not measured.
-2. Portfolio Month and Quarter: the Today line still crosses the "0 of 0" label on rows 1 and 10. Neo measures the labels at x 920-954 and 944-977 with the line at 949, the same numbers as before 6e205bd, so the fix did nothing. "0 of 0" rows should start right of the line. In the pictures a white label box hides the line behind the text, so it looks like a break in the line.
-3. Work Week (`live4/work-timeline-week-links-off-1440.png`, picture only): "Write SMS reminder copy" loses its first letter under the arrow chip ("rite SMS reminder copy 8 Dec"), and short bars hold cut names ("Set up s", "Build reschedule and ..."). The board keeps names outside short bars. Also "1 of 1, dates from tasks" touches its diamond in Work Week and Work Quarter.
-4. At 1024 (pictures only): labels placed right of a bar are cut at the chart edge in Roadmap Weeks ("Fix the timezone bug in s..."), Roadmap Months ("Connect clinic calen...") and Work Month ("Booking confir..."). Quarter flips them left and is fine. The board's 1024 Roadmap puts these labels left of the bar.
+1. Project Home at 390 (`live5/project-home-390.png`, picture only): the feature row under an open milestone shows its icon, "At risk" and "0 of 4" but no feature name, because `HomePage.tsx` lets the "At risk" badge and bar take the width and the `truncate` name shrinks to 0. Not seen in Neo (cannot size). Meridian's features have no At risk badge at 1765, so it is not visible there.
+2. Work Week and Work Month: a name is still cut inside a short bar ("Set up staging data fo..." in Week, "Build reschedule and canc..." in Month) while the right side shows only the chip ("Overdue 6 days"). The board keeps the whole name outside. Measured: the bar text is cut (scrollWidth over clientWidth) on both.
+3. Portfolio Month: the Today line still crosses the "0 of 0" label on rows 1 and 10. Neo measures the labels at x 920-954 and 944-977 with the line at 949, the same numbers as at e4d343d and before 6e205bd. Portfolio Quarter is fixed: the labels start at 835 and 838, right of the line at 823.
+
+Pi data, not counted: the 1024 pictures show PW test data, so counts and names differ from the board.
 
 Pi data, not counted: Portfolio Month has no board picture (the board is Quarter, which matches), and Work Week has no board picture.
 
 ## Fixed since the last pass (confirmed in Neo)
+
+At 66ebffa (the first four in Neo, the fifth from a picture):
+
+- Portfolio Month: right-arrow chips are 22 by 22 px, the same as Meridian's left chip (measured, was about 11 px).
+- Work Week: "Write SMS reminder copy" keeps its first letter, and "1 of 1, dates from tasks" has a gap of about 8 px to its diamond.
+- Roadmap Weeks, Months, Quarter and Work Week, Month, Quarter: no header label or bar label is cut at the right edge at 1765 px ("Launch 12 Feb, off chart", "29", "Sept" whole).
+- Roadmap at 1024 (`live5`): labels sit left of the bars and nothing is cut. Arrow chips are full.
+- Project Home milestones list (Done 2, M3 open, M4, M5) and New project (loads, no failed request, start date "Tue 15 Dec") match.
+
+Earlier:
 
 - Work, Show links: "Blocked" is now left of the blocked bar, clear of the red line (was 80).
 - Work Week: every row that runs off the left has an arrow, not only diamonds (partly 76). Roadmap Weeks still has them only on M1 and M3, which is correct for its data.
@@ -64,6 +77,7 @@ Pi data, not counted: Portfolio Month has no board picture (the board is Quarter
 - Second pass at bf0b10e: Portfolio Month, Quarter, Today, Mine, By objective, List, Timeline, All projects and Period menus (open, Escape closes). Roadmap Weeks, Months, Quarter, Today, Only linked and blocked on and off, task row select, Escape. Work Timeline Display, Show links on, Filter, All work, Select on and off, Week, Month, Quarter, Today. All worked. Display and Filter menus draw about a second after the click.
 - Third pass at e4d343d: Portfolio Year, Month (header and chips), Roadmap Weeks, Work Timeline Month with Display, Show links on and off. All worked.
 - Changed screens at e4d343d: Home (Share dialog, Edit on the proposal, quote chip to Inbox, Done 2, M4 and M5 chevrons, a Slipping row opens the task panel, Details opens the project panel). Feature page (Propose tasks, Edit on the PRD, meeting row, task row). Task page (More, sub-task More, Add link, Status, Owner, Due, Start, Feature, Add a file). My tasks (title link, quote chip, project group fold and unfold). Privacy (both dropdowns, See all). Ask ("Hide my private items" on and off). Not pressed: Accept task, Decline, Undo, Add line, Delete task, New task, Save, Export all data.
+- Fourth pass at 66ebffa: Portfolio Month, Quarter, Year, Today, Mine on and off, By objective on and off, List, Timeline, All projects and Period menus. Project Home, Roadmap Weeks, Months, Quarter, Today, Only linked and blocked on and off, arrows on M1 to M5, task select, Escape. Work Timeline Week, Month, Quarter, Today, Filter, All work, Select on and off, Display with Show links on and off. New project opened and not saved. All worked, nothing broke. Not pressed: Delete, New task, Accept task, Decline.
 - Not tested: resize to 1024 or 390, a feature with done tasks, a proposed date.
 
 ## Other screens

@@ -85,3 +85,12 @@ test('a name inside a bar that starts off chart begins after the arrow chip', ()
   const label = [...box.querySelectorAll('foreignObject')].find((f) => f.textContent?.includes('a') && Number(f.getAttribute('x')) > 0)!
   expect(Number(label.getAttribute('x'))).toBeGreaterThanOrEqual(30)
 })
+
+test('a short bar with a long name shows the whole name outside it', () => {
+  const name = 'Set up staging data for clinic staff test'
+  const box = draw([{ ...task('a', '2026-12-10', { due_start_at: '2026-12-08T12:00:00Z' }), title: name }])
+  expect(box.querySelector(`span[title="${name}"]`)).not.toBeNull()
+  expect(box.querySelector('rect[height="24"]')).not.toBeNull()
+  const label = box.querySelector(`span[title="${name}"]`)!.closest('foreignObject')!
+  expect(Number(label.getAttribute('x'))).toBeGreaterThan(Number(box.querySelector('rect[height="24"]')!.getAttribute('x')))
+})

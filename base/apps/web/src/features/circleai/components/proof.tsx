@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { focusRing } from '../shell/Sidebar'
 import { DoneIcon, LockIcon, PauseIcon, PlayIcon, ProgressIcon, QuoteIcon, TodoIcon, UndoIcon, WarnIcon } from '../shell/icons'
 import { Avatar, ProgressBar, StatusBadge } from './labels'
+import { t } from '@/features/circleai/i18n'
 
 export interface Quote { text: string; speaker: string; said: string; meeting?: string }
 
@@ -19,9 +20,9 @@ export function ProofBlock({ quote, onPlay, onUndo, onRestore, onOpen, note, pla
       </figcaption>
       <div className="flex gap-2">
         {clip ? <Button variant="outline" onClick={onPlay} className={playClass}>{playing ? <><PauseIcon />Pause</> : <><PlayIcon />{sample ? 'Play sample' : 'Play 10 seconds'}</>}</Button> : null}
-        {sample ? <Button variant="outline" onClick={sample.onThisIsMe}>This is me</Button> : null}
+        {sample ? <Button variant="outline" onClick={sample.onThisIsMe}>{t('This is me')}</Button> : null}
         {onUndo ? <Button variant="ghost" onClick={onUndo}><UndoIcon />Undo</Button> : null}
-        {onRestore ? <Button variant="ghost" onClick={onRestore}>Restore</Button> : null}
+        {onRestore ? <Button variant="ghost" onClick={onRestore}>{t('Restore')}</Button> : null}
       </div>
       {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
       {playing ? <span className="flex items-center gap-2 text-sm tabular-nums"><ProgressBar done={played ?? 4} total={10} count={false} className="w-40" />{played ?? 4} of 10 seconds</span> : null}
@@ -53,11 +54,11 @@ export function ProposalRow({ title, quote, onAccept, onEdit, onDecline, primary
         <QuoteChip {...quote} />
         {error ? <span className="flex items-center gap-1 text-sm text-destructive"><WarnIcon />{error}</span> : null}
       </div>
-      {waitingFor ? <span className="text-sm text-muted-foreground">Waiting for {waitingFor}</span> : actions ? (
+      {waitingFor ? <span className="text-sm text-muted-foreground">{t('Waiting for {waitingFor}', { waitingFor })}</span> : actions ? (
         <span className="flex gap-2">
           <Button variant={primary ? 'default' : 'outline'} onClick={onAccept} disabled={loading} className={cn('min-w-32', className)}>{loading ? 'Accepting...' : 'Accept change'}</Button>
-          <Button variant="outline" onClick={onEdit}>Edit</Button>
-          <Button variant="ghost" onClick={onDecline}>Decline</Button>
+          <Button variant="outline" onClick={onEdit}>{t('Edit')}</Button>
+          <Button variant="ghost" onClick={onDecline}>{t('Decline')}</Button>
         </span>
       ) : null}
     </div>
@@ -68,7 +69,7 @@ export function ProposalRow({ title, quote, onAccept, onEdit, onDecline, primary
 export function TranscriptLine({ speaker, at, text, onPlay, playing, backs, className, timeClass, children }: { speaker?: string; at: string; text: string; onPlay?: () => void; playing?: boolean; backs?: boolean; className?: string; timeClass?: string; children?: ReactNode }) {
   return (
     <div className={cn('flex w-full items-baseline gap-4 py-1', backs && 'border-l-2 border-control-edge pl-2', playing && 'bg-selected', className)}>
-      {onPlay ? <button type="button" aria-label={`Play from ${at}`} onClick={onPlay} className={cn('w-12 shrink-0 rounded-sm text-left text-sm text-primary tabular-nums underline', focusRing, timeClass)}>{at}</button> : <span className="w-12 shrink-0 text-sm text-muted-foreground tabular-nums">{at}</span>}
+      {onPlay ? <button type="button" aria-label={t('Play from {at}', { at })} onClick={onPlay} className={cn('w-12 shrink-0 rounded-sm text-left text-sm text-primary tabular-nums underline', focusRing, timeClass)}>{at}</button> : <span className="w-12 shrink-0 text-sm text-muted-foreground tabular-nums">{at}</span>}
       <div className="min-w-0 flex-1">{speaker ? <div className="text-sm text-muted-foreground">{speaker}</div> : null}<p className="text-lg">{text}</p></div>
       {children}
     </div>
@@ -81,7 +82,7 @@ const STEP_ICON = { done: DoneIcon, running: ProgressIcon, waiting: TodoIcon, fa
 /** C38: 3 named steps, each an icon and words. */
 export function ProcessingSteps({ states }: { states: [StepState, StepState, StepState] }) {
   return (
-    <ol aria-label="Progress" className="flex flex-wrap gap-6">
+    <ol aria-label={t('Progress')} className="flex flex-wrap gap-6">
       {['Writing the transcript', 'Finding tasks and decisions', 'Waits for speaker check'].map((label, index) => {
         const Icon = STEP_ICON[states[index]]
         return <li key={label} data-state={states[index]} className={cn('flex items-center gap-2', states[index] === 'failed' && 'text-destructive')}><Icon />{label}</li>
@@ -95,9 +96,9 @@ export function ConflictCard({ rule, kind, onOpen, onKeep }: { rule: string; kin
   return (
     <form className="flex w-80 flex-col gap-2 rounded-md border border-destructive p-2 text-sm" onSubmit={(event) => { event.preventDefault(); onKeep?.(String(new FormData(event.currentTarget).get('reason') ?? '')) }}>
       <p className="flex gap-2 font-medium text-destructive"><WarnIcon />Conflicts with: {rule}</p>
-      <p className="text-muted-foreground">{kind}. The AI will not apply a change that breaks it.</p>
+      <p className="text-muted-foreground">{t('{kind}. The AI will not apply a change that breaks it.', { kind })}</p>
       <label className="flex flex-col gap-1">Reason to keep it<Input name="reason" /></label>
-      <div className="flex gap-2"><Button variant="outline" onClick={onOpen}>Open rule</Button><Button variant="outline" type="submit">Keep anyway</Button></div>
+      <div className="flex gap-2"><Button variant="outline" onClick={onOpen}>{t('Open rule')}</Button><Button variant="outline" type="submit">{t('Keep anyway')}</Button></div>
     </form>
   )
 }

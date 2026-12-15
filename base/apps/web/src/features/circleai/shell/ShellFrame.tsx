@@ -4,6 +4,7 @@ import { PanelRail } from './panelRail'
 import { PhoneBar } from './PhoneBar'
 import { Rail } from './Rail'
 import { Sidebar, type SidebarProps } from './Sidebar'
+import { t } from '@/features/circleai/i18n'
 
 export function useWidthBelow(width: number) {
   const query = `(max-width: ${width - 1}px)`
@@ -45,7 +46,7 @@ export function ShellFrame({ sidebar, panelOpen = false, header, panel, children
             <div className="h-full shadow-float">
               <Sidebar {...sidebar} onCollapse={() => setOverlay(false)} />
             </div>
-            <button type="button" aria-label="Close sidebar" className="flex-1" onClick={() => setOverlay(false)} />
+            <button type="button" aria-label={t('Close sidebar')} className="flex-1" onClick={() => setOverlay(false)} />
           </div>
         ) : null}
         <div className="relative flex min-w-0 flex-1 flex-col">

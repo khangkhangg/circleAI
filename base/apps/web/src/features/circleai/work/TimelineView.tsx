@@ -10,6 +10,7 @@ import { focusRing } from '../shell/Sidebar'
 import type { Link } from './links'
 import { isoDay, scale, SCALES, side, sortedByStart, timelineRows, type Row, type Zoom } from './timeline'
 import { shortDate, waitingFor, type Feature, type Group } from './work'
+import { t } from '@/features/circleai/i18n'
 
 const ICONS = { todo: TodoIcon, 'in-progress': ProgressIcon, done: DoneIcon, blocked: BlockedIcon }
 const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-60 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-70'
@@ -25,7 +26,7 @@ export function ZoomBar({ zoom, onZoom, onToday, names, className }: { zoom: Zoo
   return (
     <div className={cn('flex items-center gap-2', className)}>
       <ViewSwitch label="Zoom" views={(Object.keys(names) as Zoom[]).map((id) => ({ id, label: names[id] }))} value={zoom} onChange={(id) => onZoom(id as Zoom)} />
-      <Button variant="ghost" onClick={onToday}>Today</Button>
+      <Button variant="ghost" onClick={onToday}>{t('Today')}</Button>
     </div>
   )
 }
@@ -265,7 +266,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     // the roadmap names a bar inside only when the whole name fits
     // only the part on screen counts, less the arrow chip
     const seen = Math.min(from + wide, left + view) - Math.max(from, left) - (from < left ? 22 : 0)
-    const inside = roadmap ? seen >= task.title.length * 6.5 + 70 : seen >= 140
+    const inside = seen >= task.title.length * 6.5 + 70
     const end = late ? Math.max(from + wide, now) : from + wide
     const red = status === 'blocked' || Boolean(late)
     const after = <>{badge}{reason ? <Waiting reason={reason} /> : null}</>
@@ -331,7 +332,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const look = cn(cell, row.depth === 2 ? 'pl-10' : 'pl-6', 'text-left', focusRing, selected === row.task.id || ticked?.has(row.task.id) ? 'bg-selected shadow-bar' : 'bg-surface hover:bg-hover')
     const title = <span className="truncate">{row.task.title}</span>
     if (ticked) {
-      return <label className={look}><Checkbox aria-label={`Select ${row.task.title}`} checked={ticked.has(row.task.id)} onCheckedChange={press} />{title}</label>
+      return <label className={look}><Checkbox aria-label={t('Select {title}', { title: row.task.title })} checked={ticked.has(row.task.id)} onCheckedChange={press} />{title}</label>
     }
     return (
       <button type="button" onClick={press} className={look}>
@@ -389,7 +390,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
       </div>
       {undated.length ? (
         <details>
-          <summary className={cn('flex h-8 cursor-pointer items-center px-6 text-muted-foreground', focusRing)}>No dates ({undated.length})</summary>
+          <summary className={cn('flex h-8 cursor-pointer items-center px-6 text-muted-foreground', focusRing)}>{t('No dates ({length})', { length: undated.length })}</summary>
           {undated.map((task) => <button key={task.id} type="button" className="block h-8 w-full border-b border-border px-6 text-left hover:bg-hover" onClick={() => onOpen(task)}>{task.title}</button>)}
         </details>
       ) : null}

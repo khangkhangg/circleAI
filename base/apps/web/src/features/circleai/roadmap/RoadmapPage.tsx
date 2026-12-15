@@ -12,6 +12,7 @@ import { TimelineView, ZoomBar } from '../work/TimelineView'
 import { useWork } from '../work/useWork'
 import { buildWork, overdueDays, statusOf, waitingFor } from '../work/work'
 import { BLOCKING_COLUMNS, roadmapLines } from './headline'
+import { t } from '@/features/circleai/i18n'
 
 const longDay = (date?: string | null) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') : '')
 
@@ -40,7 +41,7 @@ export function RoadmapPage() {
   if (work.loading) return <Skeleton />
   const today = new Date().toLocaleDateString('en-CA')
   const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
-  if (!work.milestones.length) return <EmptyState title="No milestones yet" sentence="Add milestones on the project Home, and they show here on weeks." />
+  if (!work.milestones.length) return <EmptyState title={t('No milestones yet')} sentence={t('Add milestones on the project Home, and they show here on weeks.')} />
 
   const byId = new Map(work.all.map((task) => [task.id, task]))
   const stuck = work.all.filter((task) => statusOf(task, work.statuses) === 'blocked' && waitingFor(task.description))
@@ -73,22 +74,22 @@ export function RoadmapPage() {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5">
       <h1 className="text-xl font-semibold">{said.line}</h1>
       <p className="text-sm text-muted-foreground">{only ? `${keep.size} tasks of ${total} have a link or are blocked.` : said.note}</p>
-      <div role="toolbar" aria-label="View options" className="flex flex-wrap items-center gap-2 py-2">
+      <div role="toolbar" aria-label={t('View options')} className="flex flex-wrap items-center gap-2 py-2">
         <ZoomBar zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Weeks', month: 'Months', quarter: 'Quarter' }} />
         {linksOff ? null : <label className="ml-2 flex min-h-control items-center gap-2 text-sm"><Switch checked={only} onCheckedChange={setOnly} />Only linked and blocked</label>}
       </div>
       <TimelineView kind="roadmap" zoom={zoom} jump={jump} links={links} proposed={proposed} only={only ? keep : undefined} picked={picked} selected={selected} onPick={pick}
         groups={groups} today={today} onOpen={open}
         info={(task) => ({ status: statusOf(task, work.statuses), late: overdueDays(task, work.statuses, today), owner: work.nameOf(task) })} />
-      <ul aria-label="Legend" className="flex flex-wrap gap-x-6 gap-y-1 py-2 text-xs text-muted-foreground">
+      <ul aria-label={t('Legend')} className="flex flex-wrap gap-x-6 gap-y-1 py-2 text-xs text-muted-foreground">
         {legend.map((item, index) => <li key={index} className="flex items-center gap-2">{item}</li>)}
       </ul>
       {linksOff ? null : (
-        <section aria-label="Blocking" className="flex flex-col pt-3">
-          <h2 className="text-lg font-semibold">Blocking</h2>
+        <section aria-label={t('Blocking')} className="flex flex-col pt-3">
+          <h2 className="text-lg font-semibold">{t('Blocking')}</h2>
           {table.length ? (
             <>
-              <p className="pb-2 text-sm text-muted-foreground">Pushes is how far past its due date a task lands if it waits for its blocker.</p>
+              <p className="pb-2 text-sm text-muted-foreground">{t('Pushes is how far past its due date a task lands if it waits for its blocker.')}</p>
               <table className="w-full table-fixed text-left text-sm">
                 <thead className="bg-sunken text-xs text-muted-foreground">
                   <tr className="h-8">{['What is stuck', 'Waits on', 'Owner', 'Due', 'Pushes'].map((name, index) => <th key={name} className={cn('px-2 font-medium', BLOCKING_COLUMNS[index])}>{name}</th>)}</tr>
@@ -112,7 +113,7 @@ export function RoadmapPage() {
                 ))}
               </table>
             </>
-          ) : <p className="border-y border-border px-2 py-3 text-sm text-muted-foreground">Nothing is blocking anything here.</p>}
+          ) : <p className="border-y border-border px-2 py-3 text-sm text-muted-foreground">{t('Nothing is blocking anything here.')}</p>}
         </section>
       )}
     </div>

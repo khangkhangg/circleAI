@@ -14,12 +14,13 @@ import { FilterChips, StatusBadge } from '../components/labels'
 import { rowState, TableHeader } from '../components/lists'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { sayNoDocSpace, TYPE_LABEL, useNotes, type NoteSummary, type NoteType } from './api'
+import { t } from '@/features/circleai/i18n'
 
 const CHIPS: { id: NoteType | 'all'; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'meeting', label: 'Meetings' }, { id: 'one_to_one', label: '1:1s' }, { id: 'voice_memo', label: 'Voice memos' }]
 const GRID = 'grid-cols-(--note-columns) gap-3 px-3'
 
 function Result({ note }: { note: NoteSummary }) {
-  if (note.state === 'failed') return <span className="text-destructive">Transcript failed</span>
+  if (note.state === 'failed') return <span className="text-destructive">{t('Transcript failed')}</span>
   if (note.state === 'done') {
     const counts = [note.tasks ? `${note.tasks} ${note.tasks === 1 ? 'task' : 'tasks'}` : '', note.to_decide ? `${note.to_decide} to decide` : ''].filter(Boolean)
     return <span>{counts.join(', ') || 'No tasks'}</span>
@@ -45,23 +46,23 @@ export function NotesPage() {
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button>New note<ChevronDownIcon /></Button>} />
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => record.open()}>Record a meeting</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => navigate(`/notes/upload${projectId ? `?project=${projectId}` : ''}`)}>Upload a recording</DropdownMenuItem>
-        <DropdownMenuItem onClick={writeDoc}>Write a doc</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => record.open()}>{t('Record a meeting')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate(`/notes/upload${projectId ? `?project=${projectId}` : ''}`)}>{t('Upload a recording')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={writeDoc}>{t('Write a doc')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
-  if (notes.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void notes.refetch()}>Try again</Button>}>Notes could not load.</Banner>
+  if (notes.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void notes.refetch()}>{t('Try again')}</Button>}>{t('Notes could not load.')}</Banner>
   if (!notes.data) return <Skeleton />
   const all = notes.data.notes
-  if (!all.length && !docs.length) return <EmptyState title="No notes yet" sentence="Upload a recording and read what was said." action={add} />
+  if (!all.length && !docs.length) return <EmptyState title={t('No notes yet')} sentence={t('Upload a recording and read what was said.')} action={add} />
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: `${chip.label} ${chip.id === 'all' ? all.length + docs.length : all.filter((note) => chip.id === 'all' || note.type === chip.id).length}` })), ...(projectId ? [{ id: 'doc', label: `Docs ${docs.length}` }] : [])]} />
         {add ? <HeaderActions>{add}</HeaderActions> : null}
       </div>
-      <div role="table" aria-label="Notes" className="overflow-x-auto">
+      <div role="table" aria-label={t('Notes')} className="overflow-x-auto">
         <TableHeader className={GRID} columns={['Type', 'Note', 'When', 'People', 'Result']} />
         {[...all.filter((note) => type === 'all' || note.type === type).map((note) => ({ at: note.created_at, row: (
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>

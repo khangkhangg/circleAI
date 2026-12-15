@@ -8,6 +8,7 @@ import type { Item } from '../inbox/api'
 import { shortDay } from '../inbox/words'
 import { ai } from '../work/api'
 import { reason } from '../work/work'
+import { t } from '@/features/circleai/i18n'
 
 /** Note-default-1440: the date of an item that is not a task yet, with "Edit". */
 export function DueCell({ item }: { item: Item }) {
@@ -22,14 +23,14 @@ export function DueCell({ item }: { item: Item }) {
   const can = item.can_decide && (item.state === 'draft' || item.state === 'proposed')
   if (editing) return (
     <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); save.mutate(String(new FormData(event.currentTarget).get('due') ?? '')) }}>
-      <Input type="date" name="due" aria-label="Date" autoFocus defaultValue={item.due ?? ''} />
-      <Button type="submit" variant="outline" disabled={save.isPending}>Save</Button>
+      <Input type="date" name="due" aria-label={t('Date')} autoFocus defaultValue={item.due ?? ''} />
+      <Button type="submit" variant="outline" disabled={save.isPending}>{t('Save')}</Button>
     </form>
   )
   return (
     <span className="flex items-center gap-2 whitespace-nowrap">
       {item.due ? shortDay(item.due) : 'No date'}
-      {can ? <Button variant="ghost" aria-label="Edit the date of this item" onClick={() => setEditing(true)}>Edit</Button> : null}
+      {can ? <Button variant="ghost" aria-label={t('Edit the date of this item')} onClick={() => setEditing(true)}>{t('Edit')}</Button> : null}
     </span>
   )
 }

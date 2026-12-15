@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { focusRing } from '../shell/Sidebar'
 import { Avatar, ProgressBar, StatusBadge, type BadgeKind } from './labels'
 import { rowState } from './lists'
+import { t } from '@/features/circleai/i18n'
 
 export interface ProjectData { rank: number; name: string; serves: string; more?: number; done: number; total: number; badge: BadgeKind; due: string; lead: string; value: string; roi?: string; reason?: string }
 
@@ -13,9 +14,9 @@ export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selecte
   return (
     <div role="row" onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
       <div className="flex items-center gap-4 @max-2xl:flex-wrap @max-2xl:gap-2">
-        {rankMenu ?? (onRank ? <Button variant="outline" className="w-8 min-w-0" aria-label={`Rank ${project.rank}`} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground">{project.rank}</span>)}
+        {rankMenu ?? (onRank ? <Button variant="outline" className="w-8 min-w-0" aria-label={t('Rank {rank}', { rank: project.rank })} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground">{project.rank}</span>)}
         <button type="button" className={cn('w-44 wrap-break-word @max-5xl:flex-1 @max-2xl:basis-3/4 rounded-sm text-left font-medium', focusRing)}>{project.name}</button>
-        <span className={cn('min-w-0 flex-1 truncate @max-5xl:hidden', compact && 'invisible')}>{project.serves}{project.more ? <span className="text-muted-foreground"> and {project.more} more</span> : null}</span>
+        <span className={cn('min-w-0 flex-1 truncate @max-5xl:hidden', compact && 'invisible')}>{project.serves}{project.more ? <span className="text-muted-foreground"> {t('and {more} more', { more: project.more })}</span> : null}</span>
         <ProgressBar done={project.done} total={project.total} className="w-12" />
         <span className="w-24"><StatusBadge kind={project.badge} /></span>
         <span className="w-24 tabular-nums">{project.due}</span>
@@ -32,7 +33,7 @@ export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selecte
 export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <svg role="img" aria-label={`${percent} percent, pace ${pace} percent`} viewBox="0 0 100 12" preserveAspectRatio="none" className="h-3 w-14 @5xl:w-24">
+      <svg role="img" aria-label={t('{percent} percent, pace {pace} percent', { percent, pace })} viewBox="0 0 100 12" preserveAspectRatio="none" className="h-3 w-14 @5xl:w-24">
         <rect y="3" width="100" height="6" className="fill-hover" /><rect y="3" width={percent} height="6" className="fill-foreground" /><rect x={pace - 2} width="4" height="12" className="fill-foreground" />
       </svg>
       <span className="tabular-nums">{percent}%</span>
@@ -47,8 +48,8 @@ export function KeyResultRow({ name, actual, target, percent, pace, badge, badge
       <div className="flex flex-wrap items-center gap-4 @max-2xl:gap-2">
         {onOpen ? <button type="button" className={cn('w-48 @5xl:w-64 wrap-break-word @max-5xl:min-w-40 @max-5xl:flex-1 @max-2xl:min-w-0 @max-2xl:basis-full rounded-sm pl-6 text-left', focusRing)}>{name}</button> : <span className="w-48 @5xl:w-64 wrap-break-word pl-6 @max-5xl:min-w-40 @max-5xl:flex-1 @max-2xl:min-w-0 @max-2xl:basis-full">{name}</span>}
         <span onClick={(event) => event.stopPropagation()} className="flex w-52 items-center gap-1 tabular-nums @max-5xl:w-44 @max-2xl:w-44">
-          {editing ? <Input aria-label={`Actual value of ${name}`} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-2xl:w-20" /> : onEdit ? <Button variant="outline" aria-label={`Actual value of ${name}: ${actual || 'none'}`} onClick={onEdit}>{actual}</Button> : <span>{actual}</span>}
-          {target ? <span className="whitespace-nowrap">of {target}</span> : null}
+          {editing ? <Input aria-label={t('Actual value of {name}', { name })} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-2xl:w-20" /> : onEdit ? <Button variant="outline" aria-label={`Actual value of ${name}: ${actual || 'none'}`} onClick={onEdit}>{actual}</Button> : <span>{actual}</span>}
+          {target ? <span className="whitespace-nowrap">{t('of {target}', { target })}</span> : null}
         </span>
         <span className="contents @max-2xl:hidden">{target === undefined && percent === undefined ? null : <PaceBar percent={percent ?? 0} pace={pace} />}</span>
         <span className="w-28 @max-2xl:w-24">{badge ? <StatusBadge kind={badge}>{badgeText ?? (percent === undefined ? 'No value yet' : undefined)}</StatusBadge> : null}</span>
@@ -71,7 +72,7 @@ export function InsightRow({ icon, title, detail, owner, action, onAction, contr
       <div className="flex items-center gap-3 @max-2xl:flex-wrap">
         {icon}<button type="button" onClick={onOpen} className={cn('min-w-0 flex-1 wrap-break-word @max-2xl:basis-4/5 rounded-sm text-left font-medium', focusRing)}>{title}</button>
         {owner ? <Avatar name={owner} /> : null}
-        {control ?? (waitingFor ? <span className="text-sm text-muted-foreground">Waiting for {waitingFor}</span> : <Button variant="outline" onClick={onAction}>{action}</Button>)}
+        {control ?? (waitingFor ? <span className="text-sm text-muted-foreground">{t('Waiting for {waitingFor}', { waitingFor })}</span> : <Button variant="outline" onClick={onAction}>{action}</Button>)}
       </div>
       <p className="pl-7 text-sm text-muted-foreground">{detail}</p>
       {children ? <div className="pl-7">{children}</div> : null}
@@ -87,6 +88,8 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
   const gap = offRight ? 28 : 8
   const [near, far] = end > 80 ? [px - wide - gap - 20, px - gap - 10] : [px + 8, px + 8 + wide]
   const hidden = Boolean(label) && (today * track) / 100 >= near && (today * track) / 100 <= far
+  // a count over the Today line moves right of it, 8 px clear
+  const nudge = end <= 80 && hidden ? (today * track) / 100 - px : 0
   return (
     <button type="button" onClick={onOpen} className={cn('flex min-h-8 w-full border-b border-border text-left hover:bg-hover', focusRing, className)}>
       <span className="flex w-72 shrink-0 gap-3 border-r border-border px-2 py-1">
@@ -100,7 +103,7 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
         <svg className="absolute inset-0 size-full overflow-hidden" aria-hidden="true">
           {grid.map((at) => <line key={at} x1={`${at}%`} x2={`${at}%`} y1="0" y2="100%" className="stroke-border" />)}
           {/* the line stops short of the count pill so no line crosses its text */}
-          {hidden ? (
+          {hidden && end > 80 ? (
             <>
               <line x1={`${today}%`} x2={`${today}%`} y1="0" y2={2} className="stroke-primary" />
               <line x1={`${today}%`} x2={`${today}%`} y1={30} y2="100%" className="stroke-primary" />
@@ -124,8 +127,8 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
           {label ? (
             <svg x={`${Math.min(end, 100)}%`} overflow="visible">
               {/* a ground, so the bar end and the Today line do not touch the count */}
-              <rect x={end > 80 ? -label.length * 6.5 - 28 - (offRight ? 28 : 0) : 8} y={3} width={label.length * 6.5 + 18} height={26} rx={6} className="fill-surface" />
-              <text x={end > 80 ? -18 - (offRight ? 28 : 0) : 17} y={20} textAnchor={end > 80 ? 'end' : 'start'} className="fill-foreground text-xs">{label}</text>
+              <rect x={end > 80 ? -label.length * 6.5 - 28 - (offRight ? 28 : 0) : 8 + nudge} y={3} width={label.length * 6.5 + 18} height={26} rx={6} className="fill-surface" />
+              <text x={end > 80 ? -18 - (offRight ? 28 : 0) : 17 + nudge} y={20} textAnchor={end > 80 ? 'end' : 'start'} className="fill-foreground text-xs">{label}</text>
             </svg>
           ) : null}
         </svg>

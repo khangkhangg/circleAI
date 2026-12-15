@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { invitationRequest } from '@/features/settings/lib/invitation'
 import { useCreateInvitation } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { t } from '@/features/circleai/i18n'
 
 const MOST = 20
 
@@ -49,24 +50,24 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Invite people</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t('Invite people')}</DialogTitle></DialogHeader>
         {results ? (
           <div className="flex max-h-96 flex-col gap-3 overflow-y-auto">
             {results.map((result) => (
               <div key={result.email} className="flex flex-col gap-1 text-sm">
                 <span>{result.email}: {result.error ?? (result.link ? 'Not emailed. Copy this link and send it.' : 'Emailed')}</span>
-                {result.link ? <Input aria-label={`Invite link for ${result.email}`} readOnly value={result.link} onFocus={(event) => event.target.select()} /> : null}
+                {result.link ? <Input aria-label={t('Invite link for {email}', { email: result.email })} readOnly value={result.link} onFocus={(event) => event.target.select()} /> : null}
               </div>
             ))}
-            <Button onClick={onClose}>Done</Button>
+            <Button onClick={onClose}>{t('Done')}</Button>
           </div>
         ) : (
           <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void send() }}>
             <label className="flex flex-col gap-1 text-sm">Email addresses, one per line<Textarea value={text} onChange={(event) => setText(event.target.value)} rows={6} autoFocus /></label>
-            <p className="text-sm text-muted-foreground">Up to {MOST} at a time. Role: Member.</p>
+            <p className="text-sm text-muted-foreground">{t('Up to {MOST} at a time. Role: Member.', { MOST })}</p>
             {list.length > MOST ? <p role="alert" className="text-sm text-destructive">That is {list.length} addresses. Remove {list.length - MOST}.</p> : null}
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+              <Button type="button" variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
               <Button type="submit" disabled={sending || !list.length || list.length > MOST}>{sending ? 'Sending...' : 'Send invites'}</Button>
             </div>
           </form>

@@ -11,6 +11,7 @@ import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from '../shell/icons'
 import { focusRing } from '../shell/Sidebar'
 import { StatusMenu } from './useWork'
 import { statusOf } from './work'
+import { t } from '@/features/circleai/i18n'
 
 const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) })
 
@@ -26,8 +27,8 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col text-base">
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
-        <h1 className="text-xl font-semibold">My tasks</h1>
-        <span className="text-sm text-muted-foreground">{open.length} open</span>
+        <h1 className="text-xl font-semibold">{t('My tasks')}</h1>
+        <span className="text-sm text-muted-foreground">{t('{length} open', { length: open.length })}</span>
         <Button className="ml-auto" onClick={onNew}><PlusIcon />New task</Button>
       </header>
       <div className="work-list flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 py-4">
@@ -54,7 +55,7 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
               })}
             </section>
           ))}
-        </div> : open.length ? null : <p className="text-muted-foreground">No open tasks are yours.</p>}
+        </div> : open.length ? null : <p className="text-muted-foreground">{t('No open tasks are yours.')}</p>}
       </div>
     </div>
   )

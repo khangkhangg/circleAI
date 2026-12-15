@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { cn } from 'cn'
 import { ChevronDownIcon, ChevronRightIcon, DocIcon, DoneIcon, InboxIcon, PanelIcon, PlusIcon, ProgressIcon, SearchIcon, ServerIcon, SettingsIcon, TasksIcon, UserIcon, WarnIcon } from './icons'
 import type { Doc, Project, Role } from './model'
+import { t } from '@/features/circleai/i18n'
 
 export interface SidebarProps {
   role: Role
@@ -61,29 +62,29 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
     })
 
   return (
-    <nav aria-label="Main" className="flex h-full w-sidebar shrink-0 flex-col border-r border-border bg-sunken pb-2">
+    <nav aria-label={t('Main')} className="flex h-full w-sidebar shrink-0 flex-col border-r border-border bg-sunken pb-2">
       <div className="flex h-header shrink-0 items-center gap-1 px-2">
         {logo ? <img src={logo} alt="" className="size-6 shrink-0 rounded-sm object-contain" /> : null}
         {guest ? (
           <span className="px-2 text-base font-semibold">{workspace}</span>
         ) : (
           (workspaceMenu ?? (
-            <button type="button" aria-label={`Workspace: ${workspace}. Switch workspace`} className={cn('inline-flex h-control min-w-0 items-center gap-2 rounded-md px-2 text-base font-semibold hover:bg-hover', focusRing)}>
+            <button type="button" aria-label={t('Workspace: {workspace}. Switch workspace', { workspace })} className={cn('inline-flex h-control min-w-0 items-center gap-2 rounded-md px-2 text-base font-semibold hover:bg-hover', focusRing)}>
               <span className="truncate">{workspace}</span>
               <ChevronDownIcon className="text-muted-foreground" />
             </button>
           ))
         )}
         {guest ? null : bell}
-        <button type="button" aria-label="Collapse sidebar" onClick={onCollapse} className={cn('ml-auto inline-flex size-control shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover', focusRing)}>
+        <button type="button" aria-label={t('Collapse sidebar')} onClick={onCollapse} className={cn('ml-auto inline-flex size-control shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover', focusRing)}>
           <PanelIcon />
         </button>
       </div>
 
-      <button type="button" aria-label="Search" onClick={onSearch} className={cn('mx-2 flex h-control shrink-0 items-center gap-2 rounded-md border border-control-edge bg-surface px-2 text-left text-sm text-muted-foreground', focusRing)}>
+      <button type="button" aria-label={t('Search')} onClick={onSearch} className={cn('mx-2 flex h-control shrink-0 items-center gap-2 rounded-md border border-control-edge bg-surface px-2 text-left text-sm text-muted-foreground', focusRing)}>
         <SearchIcon />
         Search
-        <span className="ml-auto text-xs font-medium touch:hidden">Ctrl K</span>
+        <span className="ml-auto text-xs font-medium touch:hidden">{t('Ctrl K')}</span>
       </button>
       {guest ? null : (
         <RecordButton onClick={onRecord} className="mx-2 mt-2" />
@@ -104,11 +105,11 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
       </>}
 
       {guest ? null : links?.map((link) => (
-        <Link key={link.to} {...at(link.to)}>{link.icon}{link.label}</Link>
+        <Link key={link.to} {...at(link.to)}>{link.icon}{t(link.label)}</Link>
       ))}
 
       <div className="min-h-0 overflow-y-auto">
-        <div className="px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground">{guest ? 'Project' : 'Projects'}</div>
+        <div className="px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground">{guest ? t('Project') : t('Projects')}</div>
         {projects.map((project) => {
           const active = project.id === activeProject
           const open = isOpen(project.id, active)
@@ -156,7 +157,7 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
           <div className="mx-2 flex h-control items-center gap-2 px-2 text-sm font-medium">
             <Avatar name={user} className={cn('size-6', guest && 'shadow-guest')} />
             <span>{user}</span>
-            {guest ? <span className="font-normal text-muted-foreground">Guest</span> : null}
+            {guest ? <span className="font-normal text-muted-foreground">{t('Guest')}</span> : null}
           </div>
         )}
       </div>

@@ -5,6 +5,7 @@ import { ProgressBar, StatusBadge } from '../components/labels'
 import { EmptyState, Skeleton } from '../components/states'
 import { shortDay } from '../inbox/words'
 import { shortDate } from '../work/work'
+import { t } from '@/features/circleai/i18n'
 
 type Quote = { text: string; speaker: string; at: number } | null
 type Said = { kind: string; text: string; at: string }[]
@@ -32,8 +33,8 @@ function Comments({ item, title, replies = [], send }: { item: string; title: st
     <div className="flex flex-col gap-1">
       {replies.filter((reply) => reply.kind === 'comment').map((reply, at) => <p key={at} className="text-sm">You, {shortDay(reply.at)}: {reply.text}</p>)}
       <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); const form = event.currentTarget; const text = String(new FormData(form).get('text') ?? '').trim(); if (text) post.mutate(text, { onSuccess: () => form.reset() }) }}>
-        <input name="text" maxLength={2000} aria-label={`Comment on ${title}`} placeholder="Add a comment" className="min-h-control min-w-0 flex-1 rounded-md border border-control-edge bg-surface px-2 text-sm" />
-        <Button type="submit" variant="outline" disabled={post.isPending}>Comment</Button>
+        <input name="text" maxLength={2000} aria-label={t('Comment on {title}', { title })} placeholder={t('Add a comment')} className="min-h-control min-w-0 flex-1 rounded-md border border-control-edge bg-surface px-2 text-sm" />
+        <Button type="submit" variant="outline" disabled={post.isPending}>{t('Comment')}</Button>
       </form>
       {post.error ? <p role="alert" className="text-sm text-destructive">{post.error.message}</p> : null}
     </div>
@@ -50,8 +51,8 @@ function Waiting({ item, by, send }: { item: NonNullable<Shared['waiting']>[numb
       <Said quote={item.quote} />
       {item.answer ? <p role="status" className="text-sm">{item.answer === 'accept' ? `You accepted. ${by} adds it to the plan.` : 'You declined.'}</p> : (
         <div className="flex gap-2">
-          <Button disabled={answer.isPending} onClick={() => answer.mutate('accept')}>Accept task</Button>
-          <Button variant="ghost" disabled={answer.isPending} onClick={() => answer.mutate('decline')}>Decline</Button>
+          <Button disabled={answer.isPending} onClick={() => answer.mutate('accept')}>{t('Accept task')}</Button>
+          <Button variant="ghost" disabled={answer.isPending} onClick={() => answer.mutate('decline')}>{t('Decline')}</Button>
         </div>
       )}
       {answer.error ? <p role="alert" className="text-sm text-destructive">{answer.error.message}</p> : null}
@@ -91,7 +92,7 @@ export function GuestPage() {
     if (!response.ok) throw new Error(body?.error ?? 'Not sent. Try again.')
     await found.refetch()
   }
-  if (found.isError) return <EmptyState title="Cannot open this page" sentence={found.error.message} locked />
+  if (found.isError) return <EmptyState title={t('Cannot open this page')} sentence={found.error.message} locked />
   if (!found.data) return <Skeleton />
   const page = found.data
   const scope = [['In scope', 1], ['Out of scope', 0]] as const
@@ -104,10 +105,10 @@ export function GuestPage() {
           <Link to="." className="flex min-h-control items-center self-start text-sm text-primary underline">{page.project}</Link>
           {feature.milestone ? <p className="text-sm text-muted-foreground">{feature.milestone}</p> : null}
           <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">{feature.title}{feature.at_risk ? <StatusBadge kind="at-risk" /> : null}</h1>
-          <p>{feature.done} of {feature.total} tasks done. You see {seen.length} of the {feature.total} tasks.</p>
+          <p>{t('{done} of {total} tasks done. You see {length} of the {total2} tasks.', { done: feature.done, total: feature.total, length: seen.length, total2: feature.total })}</p>
         </header>
-        <section aria-label="Breakdown"><h2 className="text-lg font-semibold">Breakdown</h2><Tasks tasks={seen} send={send} /></section>
-        {feature.text ? <section aria-label="Doc"><p className="whitespace-pre-wrap">{feature.text}</p></section> : null}
+        <section aria-label={t('Breakdown')}><h2 className="text-lg font-semibold">{t('Breakdown')}</h2><Tasks tasks={seen} send={send} /></section>
+        {feature.text ? <section aria-label={t('Doc')}><p className="whitespace-pre-wrap">{feature.text}</p></section> : null}
       </main>
     )
   }
@@ -117,57 +118,57 @@ export function GuestPage() {
         <h1 className="text-2xl font-semibold">{page.project}</h1>
         <p className="text-sm text-muted-foreground">Shared with {page.guest} by {page.by}. The link works until {shortDay(page.expires_at)}.</p>
       </header>
-      <section aria-label="Status" className="flex flex-col gap-2">
+      <section aria-label={t('Status')} className="flex flex-col gap-2">
         <p className="text-xl font-semibold">{page.done} of {page.total} tasks done{page.total ? ` (${Math.round((page.done / page.total) * 100)}%)` : ''}</p>
         {page.total ? <ProgressBar done={page.done} total={page.total} count={false} className="w-full" /> : null}
         {page.risk ? <p className="flex flex-wrap items-center gap-2"><StatusBadge kind="at-risk" />{page.risk.reason ? <span className="text-sm">{page.risk.reason}</span> : null}</p> : null}
       </section>
       {page.waiting?.length ? (
-        <section aria-label="Waiting on you">
-          <h2 className="text-lg font-semibold">Waiting on you</h2>
+        <section aria-label={t('Waiting on you')}>
+          <h2 className="text-lg font-semibold">{t('Waiting on you')}</h2>
           {page.waiting.map((item) => <Waiting key={item.id} item={item} by={page.by} send={send} />)}
         </section>
       ) : null}
       {page.features?.length ? (
-        <section aria-label="Features">
-          <h2 className="text-lg font-semibold">Features</h2>
+        <section aria-label={t('Features')}>
+          <h2 className="text-lg font-semibold">{t('Features')}</h2>
           {page.features.map((item) => <Link key={item.id} to={`?feature=${item.id}`} className="flex min-h-row items-center gap-3 border-b border-border text-primary underline">{item.title}{item.at_risk ? <StatusBadge kind="at-risk" /> : null}</Link>)}
         </section>
       ) : null}
       {page.tasks.length ? (
-        <section aria-label="Tasks">
-          <h2 className="text-lg font-semibold">Tasks</h2>
+        <section aria-label={t('Tasks')}>
+          <h2 className="text-lg font-semibold">{t('Tasks')}</h2>
           <Tasks tasks={page.tasks} send={send} />
         </section>
       ) : null}
       {page.milestones.length ? (
-        <section aria-label="Milestones">
-          <h2 className="text-lg font-semibold">Milestones</h2>
+        <section aria-label={t('Milestones')}>
+          <h2 className="text-lg font-semibold">{t('Milestones')}</h2>
           {page.milestones.map((milestone) => (
             <p key={milestone.name} className="flex min-h-row flex-wrap items-center gap-3 border-b border-border">
               <span className="min-w-0 flex-1 font-medium">{milestone.name}</span>
               <span className="text-sm">{shortDate(milestone.due)}</span>
-              <span className="text-sm tabular-nums">{milestone.done} of {milestone.total}</span>
+              <span className="text-sm tabular-nums">{t('{done} of {total}', { done: milestone.done, total: milestone.total })}</span>
             </p>
           ))}
         </section>
       ) : null}
       {page.scope.length ? (
-        <section aria-label="Scope">
-          <h2 className="text-lg font-semibold">Scope</h2>
+        <section aria-label={t('Scope')}>
+          <h2 className="text-lg font-semibold">{t('Scope')}</h2>
           {scope.map(([label, inside]) => (
             <div key={label}>
               <h3 className="text-sm font-medium text-muted-foreground">{label}</h3>
               {page.scope.filter((line) => line.in_scope === inside).map((line) => (
-                <p key={line.title} className="border-b border-border py-2">{line.title}{line.moved_to ? <span className="text-sm text-muted-foreground"> · Moved to {line.moved_to}</span> : null}</p>
+                <p key={line.title} className="border-b border-border py-2">{line.title}{line.moved_to ? <span className="text-sm text-muted-foreground"> {t('· Moved to {moved_to}', { moved_to: line.moved_to })}</span> : null}</p>
               ))}
             </div>
           ))}
         </section>
       ) : null}
       {page.decisions.length ? (
-        <section aria-label="Decisions">
-          <h2 className="text-lg font-semibold">Decisions</h2>
+        <section aria-label={t('Decisions')}>
+          <h2 className="text-lg font-semibold">{t('Decisions')}</h2>
           {page.decisions.map((decision) => (
             <p key={decision.id} className="border-b border-border py-2">{decision.title}<span className="text-sm text-muted-foreground"> · {decision.by}, {shortDay(decision.at)}</span></p>
           ))}

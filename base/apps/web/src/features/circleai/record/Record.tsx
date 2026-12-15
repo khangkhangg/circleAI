@@ -19,6 +19,7 @@ import { ai } from '../work/api'
 import { canRecordTab, heard, openSound, record, type Sound } from './capture'
 import { useWidthBelow } from '../shell/ShellFrame'
 import { RecordContext } from './context'
+import { t } from '@/features/circleai/i18n'
 
 const BLOCKED = 'The browser blocked the microphone. Allow it in the address bar, then try again.'
 const SILENT = "This tab has no sound. Share again and tick 'Also share tab audio'."
@@ -215,14 +216,14 @@ export function RecordProvider({ children }: { children: ReactNode }) {
             meters={silent} note={note} onPause={pause} onStop={stop} stopClass={phone ? 'w-full' : undefined} />
         </div>
       ) : null}
-      {phase === 'saving' ? <Banner tone="note">Saving the recording...</Banner> : null}
-      {saved ? <Banner tone="note" action={<Button variant="link" render={<Link to={`/notes/${saved.noteId}`} />} nativeButton={false}>Open note</Button>}>Saved{saved.where ? ` to ${saved.where}` : ''}.</Banner> : null}
-      {others?.notices.map((item) => <Banner key={item.note_id} tone="note">{item.by_name} is recording {item.title}</Banner>)}
+      {phase === 'saving' ? <Banner tone="note">{t('Saving the recording...')}</Banner> : null}
+      {saved ? <Banner tone="note" action={<Button variant="link" render={<Link to={`/notes/${saved.noteId}`} />} nativeButton={false}>{t('Open note')}</Button>}>Saved{saved.where ? ` to ${saved.where}` : ''}.</Banner> : null}
+      {others?.notices.map((item) => <Banner key={item.note_id} tone="note">{t('{by_name} is recording {title}', { by_name: item.by_name, title: item.title })}</Banner>)}
       {others?.unfinished.filter((item) => item.recording_id !== live?.recordingId).map((item) => (
         <Banner key={item.recording_id} tone="warning" action={<Button variant="outline" onClick={async () => {
           await ai(`${workspace.id}/recordings/${item.recording_id}/done`, 'POST', { chunks: item.pieces })
           void queryClient.invalidateQueries({ queryKey: ['circleai'] })
-        }}>Process them</Button>}>
+        }}>{t('Process them')}</Button>}>
           The recording from {time(item.created_at)} stopped early. {Math.max(1, Math.round(item.pieces / 6))} {Math.round(item.pieces / 6) > 1 ? 'minutes are' : 'minute is'} saved. Process them?
         </Banner>
       ))}
@@ -237,22 +238,22 @@ export function RecordProvider({ children }: { children: ReactNode }) {
     <RecordContext value={{ open, status }}>
       {children}
       {panel && !running && phase !== 'saving' ? (
-        <div role="dialog" aria-label="Record" className="fixed top-14 bottom-2 left-60 z-40 flex w-90 flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-surface p-4 shadow-float max-lg:left-14 max-md:inset-0 max-md:w-full max-md:rounded-none"
+        <div role="dialog" aria-label={t('Record')} className="fixed top-14 bottom-2 left-60 z-40 flex w-90 flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-surface p-4 shadow-float max-lg:left-14 max-md:inset-0 max-md:w-full max-md:rounded-none"
           onKeyDown={(event) => event.key === 'Escape' && setPanel(false)}>
-          <div className="flex items-center justify-between"><h2 className="text-xl font-semibold">Record</h2><Button variant="ghost" onClick={() => setPanel(false)}>Close</Button></div>
+          <div className="flex items-center justify-between"><h2 className="text-xl font-semibold">{t('Record')}</h2><Button variant="ghost" onClick={() => setPanel(false)}>{t('Close')}</Button></div>
           <PrivacyLine {...privacy} />
           {other && !anyway ? (
             <>
-              <p>{other.by_name} is recording {other.title}</p>
-              <Button variant="ghost" onClick={() => setAnyway(true)}>Record anyway</Button>
+              <p>{t('{by_name} is recording {title}', { by_name: other.by_name, title: other.title })}</p>
+              <Button variant="ghost" onClick={() => setAnyway(true)}>{t('Record anyway')}</Button>
             </>
           ) : (
             <>
               {phone ? null : <label className="flex flex-col gap-1 font-medium">Title<Input value={named} onChange={(event) => setTitle(event.target.value)} /></label>}
-              <Choice label="Project" value={project} items={[{ value: '', label: 'No project, private to you' }, ...projects.map((item) => ({ value: item.id, label: item.name }))]} onPick={setProject} />
+              <Choice label={t('Project')} value={project} items={[{ value: '', label: 'No project, private to you' }, ...projects.map((item) => ({ value: item.id, label: item.name }))]} onPick={setProject} />
               <div className="flex flex-col gap-1">
-                <span className="font-medium">Note type</span>
-                <div role="group" aria-label="Note type" className="flex gap-1">
+                <span className="font-medium">{t('Note type')}</span>
+                <div role="group" aria-label={t('Note type')} className="flex gap-1">
                   {Object.entries(TYPE_LABEL).map(([value, label]) => <Button key={value} variant={type === value ? 'default' : 'outline'} aria-pressed={type === value} onClick={() => setType(value as NoteType)}>{label}</Button>)}
                 </div>
               </div>
@@ -263,20 +264,20 @@ export function RecordProvider({ children }: { children: ReactNode }) {
                       : `Everyone who can open ${where} will see the note. Guests will not.`}
                 </p>
               ) : null}
-              {type === 'one_to_one' ? <Choice label="With" value={second} items={[{ value: '', label: 'Pick a person' }, ...members.map((member) => ({ value: member.id, label: member.name }))]} onPick={setSecond} /> : null}
+              {type === 'one_to_one' ? <Choice label={t('With')} value={second} items={[{ value: '', label: 'Pick a person' }, ...members.map((member) => ({ value: member.id, label: member.name }))]} onPick={setSecond} /> : null}
               {type === 'meeting' && !phone ? (
                 <div className="flex flex-col gap-2">
-                  <span className="font-medium">Who is in this meeting?</span>
+                  <span className="font-medium">{t('Who is in this meeting?')}</span>
                   <div className="flex flex-wrap gap-1">
                     {people.map((id) => <Button key={id} variant="outline" aria-label={`Remove ${byId.get(id)}`} onClick={() => setPeople(people.filter((item) => item !== id))}>{byId.get(id)}</Button>)}
                   </div>
-                  <Choice label="Add" value="" items={[{ value: '', label: 'Add a member' }, ...members.filter((member) => !people.includes(member.id)).map((member) => ({ value: member.id, label: member.name }))]} onPick={(id) => id && setPeople([...people, id])} />
+                  <Choice label={t('Add')} value="" items={[{ value: '', label: 'Add a member' }, ...members.filter((member) => !people.includes(member.id)).map((member) => ({ value: member.id, label: member.name }))]} onPick={(id) => id && setPeople([...people, id])} />
                 </div>
               ) : null}
               {phone || type === 'voice_memo' ? null : canRecordTab() ? (
                 <label className="flex min-h-control items-center justify-between gap-2">Also record a call in another tab<Switch checked={tab} onCheckedChange={setTab} /></label>
               ) : <p className="text-muted-foreground">{NO_TAB}</p>}
-              {phone ? null : <p className="text-muted-foreground">Call in a desktop app? Record with your microphone, or upload the app's recording.</p>}
+              {phone ? null : <p className="text-muted-foreground">{t('Call in a desktop app? Record with your microphone, or upload the app\'s recording.')}</p>}
               {phase === 'starting' && tab ? (
                 <p role="status" className="flex items-center gap-2">You <LevelMeter silent={levels.you < 0.01} /> Call <LevelMeter silent={levels.call < 0.01} /></p>
               ) : null}
@@ -285,18 +286,18 @@ export function RecordProvider({ children }: { children: ReactNode }) {
                   <label className="flex min-h-control items-center gap-2"><Checkbox checked={consent} onCheckedChange={(on) => setConsent(on === true)} />Everyone in this meeting knows it is recorded</label>
                   {phone ? null : (
                     <div className="flex flex-col gap-1 rounded-md bg-sunken p-2">
-                      <span className="text-sm font-medium">Line for the call chat</span>
+                      <span className="text-sm font-medium">{t('Line for the call chat')}</span>
                       <span>{paste}</span>
-                      <Button variant="ghost" className="self-start" onClick={() => void navigator.clipboard.writeText(paste)}>Copy</Button>
+                      <Button variant="ghost" className="self-start" onClick={() => void navigator.clipboard.writeText(paste)}>{t('Copy')}</Button>
                     </div>
                   )}
                 </>
               ) : null}
               {error ? <p role="alert" className="text-destructive">{error}</p> : null}
               <Button disabled={!ready} onClick={() => void start()}>{error === BLOCKED ? 'Try again' : phone ? 'Record' : 'Start recording'}</Button>
-              {ready && error !== SILENT ? null : phase === 'starting' ? <p role="status" className="text-sm text-muted-foreground">Starting...</p>
+              {ready && error !== SILENT ? null : phase === 'starting' ? <p role="status" className="text-sm text-muted-foreground">{t('Starting...')}</p>
                 : <p className="text-sm text-muted-foreground">{!type ? 'Pick a note type to record.' : error === SILENT ? 'Share the tab again to start.' : 'Tick the box above to start.'}</p>}
-              <Button variant="link" className="self-start" render={<Link to={`/notes/upload${project ? `?project=${project}` : ''}`} onClick={() => setPanel(false)} />} nativeButton={false}>Upload a recording</Button>
+              <Button variant="link" className="self-start" render={<Link to={`/notes/upload${project ? `?project=${project}` : ''}`} onClick={() => setPanel(false)} />} nativeButton={false}>{t('Upload a recording')}</Button>
             </>
           )}
         </div>

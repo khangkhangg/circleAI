@@ -17,6 +17,7 @@ import { DateField } from '../work/ItemPage'
 import { shortDate } from '../work/work'
 import { planOf, type Preset } from './plan'
 import { suggestPreset } from './suggest'
+import { t } from '@/features/circleai/i18n'
 
 const counted = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
@@ -64,8 +65,8 @@ export function NewProjectPage() {
         .finally(() => void queryClient.invalidateQueries()) },
     })
   }
-  if (workspace.role === 'guest') return <EmptyState locked title="Guests cannot make projects." />
-  if (presets.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void presets.refetch()}>Try again</Button>}>Presets could not load.</Banner>
+  if (workspace.role === 'guest') return <EmptyState locked title={t('Guests cannot make projects.')} />
+  if (presets.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void presets.refetch()}>{t('Try again')}</Button>}>{t('Presets could not load.')}</Banner>
   const preset = presets.data?.presets.find((item) => item.name === picked)
   if (!preset) return <Skeleton />
   const suggested = suggestPreset(name)
@@ -81,18 +82,18 @@ export function NewProjectPage() {
   return (
     <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6" onSubmit={(event) => { event.preventDefault(); send() }}>
       <header className="-mx-6 -mt-6 flex flex-wrap items-center gap-2 border-b border-border px-6 py-3">
-        <h1 className="mr-auto text-2xl font-semibold">New project</h1>
-        <Button type="button" variant="ghost" disabled={create.isPending} onClick={() => navigate(-1)}>Cancel</Button>
+        <h1 className="mr-auto text-2xl font-semibold">{t('New project')}</h1>
+        <Button type="button" variant="ghost" disabled={create.isPending} onClick={() => navigate(-1)}>{t('Cancel')}</Button>
         <Button type="submit" disabled={!name.trim() || !start || !projects.data || create.isPending}>{create.isPending ? 'Creating...' : 'Create project'}</Button>
       </header>
       {create.error ? <Banner tone="error">{create.error.message}</Banner> : null}
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-1 font-medium">Project name<Input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></label>
-          {suggested && suggested.preset !== picked ? <p className="flex flex-col items-start gap-2 border-l-2 border-control-edge bg-sunken p-3 text-sm">The name has '{suggested.word}'.<Button type="button" variant="secondary" onClick={() => { setPicked(suggested.preset); setRules({}); setAddTasks(true) }}>Use {suggested.preset}</Button></p> : null}
-          <DateField label="Starts" value={start} onPick={setStart} />
+          {suggested && suggested.preset !== picked ? <p className="flex flex-col items-start gap-2 border-l-2 border-control-edge bg-sunken p-3 text-sm">The name has '{suggested.word}'.<Button type="button" variant="secondary" onClick={() => { setPicked(suggested.preset); setRules({}); setAddTasks(true) }}>{t('Use {preset}', { preset: suggested.preset })}</Button></p> : null}
+          <DateField label={t('Starts')} value={start} onPick={setStart} />
           <fieldset className="flex flex-col">
-            <legend className="pb-1 font-medium">Start from</legend>
+            <legend className="pb-1 font-medium">{t('Start from')}</legend>
             <RadioGroup value={picked} onValueChange={(next) => { setPicked(String(next)); setRules({}); setAddTasks(true) }} className="gap-0">
               {presets.data!.presets.map((item) => (
                 <label key={item.name} className="flex min-h-row items-center gap-3 border-b border-border px-2 has-data-checked:bg-selected"><RadioGroupItem value={item.name} />{item.name}</label>
@@ -101,15 +102,15 @@ export function NewProjectPage() {
           </fieldset>
         </div>
         <div className="flex flex-col gap-6 lg:col-span-2">
-          <section aria-label="Data rules" className="flex flex-col">
-            <h2 className="pb-1 text-lg font-semibold">Data rules</h2>
-            <Rule label="Who can open it" value={access} items={[{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'invited', label: 'Invited people only' }]} note="The workspace default is everyone." onPick={(value) => setRules({ ...rules, access: value })} />
-            <Rule label="Guests" value={guests} items={[{ value: 'allowed', label: 'Allowed' }, { value: 'not', label: 'Not allowed' }]} note="The workspace allows guests." onPick={(value) => setRules({ ...rules, guests: value })} />
-            <Rule label="AI" value={model} items={[{ value: 'workspace', label: 'As the workspace' }, { value: 'off', label: 'Off' }]} note={model === 'off' ? 'Recordings still become text on this server. No summary and no proposed tasks.' : 'Local models. No data leaves this server.'} onPick={(value) => setRules({ ...rules, ai: value })} />
-            <Rule label="Audio" value={audio} items={[{ value: 'workspace', label: 'As the workspace' }, { value: '7', label: 'Deleted after 7 days' }]} note={audio === '7' ? 'Recordings here are deleted for good after 7 days.' : 'Recordings are kept as the workspace keeps them.'} onPick={(value) => setRules({ ...rules, audio: value })} />
+          <section aria-label={t('Data rules')} className="flex flex-col">
+            <h2 className="pb-1 text-lg font-semibold">{t('Data rules')}</h2>
+            <Rule label={t('Who can open it')} value={access} items={[{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'invited', label: 'Invited people only' }]} note="The workspace default is everyone." onPick={(value) => setRules({ ...rules, access: value })} />
+            <Rule label={t('Guests')} value={guests} items={[{ value: 'allowed', label: 'Allowed' }, { value: 'not', label: 'Not allowed' }]} note="The workspace allows guests." onPick={(value) => setRules({ ...rules, guests: value })} />
+            <Rule label={t('AI')} value={model} items={[{ value: 'workspace', label: 'As the workspace' }, { value: 'off', label: 'Off' }]} note={model === 'off' ? 'Recordings still become text on this server. No summary and no proposed tasks.' : 'Local models. No data leaves this server.'} onPick={(value) => setRules({ ...rules, ai: value })} />
+            <Rule label={t('Audio')} value={audio} items={[{ value: 'workspace', label: 'As the workspace' }, { value: '7', label: 'Deleted after 7 days' }]} note={audio === '7' ? 'Recordings here are deleted for good after 7 days.' : 'Recordings are kept as the workspace keeps them.'} onPick={(value) => setRules({ ...rules, audio: value })} />
           </section>
           {plan.milestones.length ? (
-            <section aria-label="Milestones" className="flex flex-col">
+            <section aria-label={t('Milestones')} className="flex flex-col">
               <h2 className="pb-1 text-lg font-semibold">Milestones <span className="text-sm font-normal text-muted-foreground">{plan.milestones.length}</span></h2>
               {plan.milestones.map((milestone) => (
                 <div key={milestone.name} className="flex min-h-row flex-wrap items-center gap-4 border-b border-border px-2">
@@ -120,9 +121,9 @@ export function NewProjectPage() {
                 </div>
               ))}
               <label className="flex min-h-control items-center gap-2 pt-2"><Checkbox checked={addTasks} onCheckedChange={(on) => setAddTasks(on === true)} />Add the {plan.tasks} starter tasks</label>
-              <p className="text-sm text-muted-foreground">Starter tasks have no owner and no date. You can change every line later.</p>
+              <p className="text-sm text-muted-foreground">{t('Starter tasks have no owner and no date. You can change every line later.')}</p>
             </section>
-          ) : <p className="text-muted-foreground">No milestones or tasks are added.</p>}
+          ) : <p className="text-muted-foreground">{t('No milestones or tasks are added.')}</p>}
         </div>
       </div>
     </form>

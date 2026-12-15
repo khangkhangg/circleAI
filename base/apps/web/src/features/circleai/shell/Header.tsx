@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { cn } from 'cn'
 import { focusRing } from './Sidebar'
+import { t } from '@/features/circleai/i18n'
 import type { NavLink } from './model'
 
 export function Header({ label, links, current, action }: { label: string; links: NavLink[]; current?: string; action?: ReactNode }) {
@@ -15,7 +16,7 @@ export function Header({ label, links, current, action }: { label: string; links
             aria-current={link.label === current ? 'page' : undefined}
             className={cn('inline-flex items-center justify-center border-b-2 px-1 text-base font-medium touch:min-w-control', link.label === current ? 'border-foreground' : 'border-transparent text-muted-foreground', focusRing)}
           >
-            {link.label}
+            {t(link.label)}
           </Link>
         ))}
       </nav>

@@ -5,13 +5,14 @@ import { Input } from '@/components/ui/input'
 import { focusRing } from '../shell/Sidebar'
 import { CheckIcon, PlayIcon, ServerIcon, UploadIcon, WarnIcon } from '../shell/icons'
 import { Avatar, ProgressBar } from './labels'
+import { t } from '@/features/circleai/i18n'
 
 /** C56: 1 value for 1 field, under that field. */
 export function SuggestionLine({ children, action, onTake, source, onSource, ai, buttonClass }: { children: ReactNode; action: string; onTake?: () => void; source?: string; onSource?: () => void; ai?: boolean; buttonClass?: string }) {
   return (
     <div className="flex w-full flex-col gap-1 border-l-2 border-control-edge bg-sunken p-3 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="min-w-48 flex-1">{ai ? <span className="mr-1 rounded-md border border-control-edge px-1.5 text-2xs font-medium text-muted-foreground">AI suggests</span> : null}{children}</span>
+        <span className="min-w-48 flex-1">{ai ? <span className="mr-1 rounded-md border border-control-edge px-1.5 text-2xs font-medium text-muted-foreground">{t('AI suggests')}</span> : null}{children}</span>
         <Button variant="outline" onClick={onTake} className={buttonClass}>{action}</Button>
       </div>
       {source ? <p className="text-muted-foreground">From <Button variant="link" className="h-auto min-w-0 border-0 px-0 text-sm" onClick={onSource}>{source}</Button></p> : null}
@@ -33,17 +34,17 @@ export function SpeakerField({ label, at, sample, state, playing, onPlay, onPick
       {sample ? <span className="min-w-60 flex-1"><span className="text-sm text-muted-foreground tabular-nums">{at}</span> "{sample}"</span> : null}
       <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {state.kind === 'named' ? (
-          <><Avatar name={state.name} />{state.name}{state.note ? <span className="text-sm text-muted-foreground">{state.note}</span> : null}{state.change ? <Button variant="ghost" onClick={onChange}>Change names</Button> : null}</>
+          <><Avatar name={state.name} />{state.name}{state.note ? <span className="text-sm text-muted-foreground">{state.note}</span> : null}{state.change ? <Button variant="ghost" onClick={onChange}>{t('Change names')}</Button> : null}</>
         ) : null}
         {state.kind === 'outside' || (other && state.kind === 'open') ? (
-          <><Input aria-label="Name of the speaker" autoFocus={other} onBlur={(event) => { if (event.currentTarget.value.trim()) onOutside?.(event.currentTarget.value.trim()) }} className="w-52" defaultValue={state.kind === 'outside' ? state.value : ''} onKeyDown={(event) => { if (event.key === 'Enter' && event.currentTarget.value.trim()) onOutside?.(event.currentTarget.value.trim()) }} />{state.kind === 'outside' && state.note ? <span className="text-sm text-muted-foreground">{state.note}</span> : null}</>
+          <><Input aria-label={t('Name of the speaker')} autoFocus={other} onBlur={(event) => { if (event.currentTarget.value.trim()) onOutside?.(event.currentTarget.value.trim()) }} className="w-52" defaultValue={state.kind === 'outside' ? state.value : ''} onKeyDown={(event) => { if (event.key === 'Enter' && event.currentTarget.value.trim()) onOutside?.(event.currentTarget.value.trim()) }} />{state.kind === 'outside' && state.note ? <span className="text-sm text-muted-foreground">{state.note}</span> : null}</>
         ) : state.kind === 'open' ? (
           <>
             {state.hint ? <span className="text-sm text-muted-foreground">{state.hint}</span> : null}
             {onPlay ? <Button variant="outline" aria-pressed={playing} onClick={onPlay}>{playing ? null : <PlayIcon />}{playing ? 'Pause' : 'Play sample'}</Button> : null}
-            {state.me ? <Button variant="outline" onClick={onMe}>This is me</Button> : null}
+            {state.me ? <Button variant="outline" onClick={onMe}>{t('This is me')}</Button> : null}
             {state.people.map((name) => <Button key={name} variant="outline" aria-pressed={name === state.suggested} onClick={() => onPick?.(name)} className={name === state.suggested ? 'border-foreground' : 'text-muted-foreground'}>{name === state.suggested ? <CheckIcon /> : null}{name.split(' ')[0]}</Button>)}
-            <Button variant="outline" className="text-muted-foreground" onClick={() => setOther(true)}>Someone else</Button>
+            <Button variant="outline" className="text-muted-foreground" onClick={() => setOther(true)}>{t('Someone else')}</Button>
           </>
         ) : null}
       </span>
@@ -58,8 +59,8 @@ export function UploadArea({ onFile, over, className, file, percent, error, onCa
     return (
       <div className="flex w-full flex-col items-start gap-2">
         <span>{file}</span>
-        {error ? <><span role="alert" className="flex items-center gap-2 text-destructive"><WarnIcon />{error}</span><Button variant="outline" onClick={onRetry}>Try again</Button></> : (
-          <span className="flex items-center gap-3"><ProgressBar done={percent ?? 0} total={100} count={false} className="w-60" /><span className="tabular-nums">{percent ?? 0}%</span><Button variant="ghost" onClick={onCancel}>Cancel</Button></span>
+        {error ? <><span role="alert" className="flex items-center gap-2 text-destructive"><WarnIcon />{error}</span><Button variant="outline" onClick={onRetry}>{t('Try again')}</Button></> : (
+          <span className="flex items-center gap-3"><ProgressBar done={percent ?? 0} total={100} count={false} className="w-60" /><span className="tabular-nums">{percent ?? 0}%</span><Button variant="ghost" onClick={onCancel}>{t('Cancel')}</Button></span>
         )}
       </div>
     )
@@ -69,8 +70,8 @@ export function UploadArea({ onFile, over, className, file, percent, error, onCa
     <label onDragOver={(event) => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={drop}
       className={cn('flex w-full cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-control-edge p-8 text-center has-focus-visible:shadow-focus', over || dragging ? 'border-primary bg-selected' : 'bg-surface', className)}>
       <UploadIcon />
-      <span className="font-medium">Choose a recording</span>
-      <span className="text-muted-foreground">Or drop a file here. Audio or video, from any phone or watch recorder.</span>
+      <span className="font-medium">{t('Choose a recording')}</span>
+      <span className="text-muted-foreground">{t('Or drop a file here. Audio or video, from any phone or watch recorder.')}</span>
       <input type="file" accept="audio/*,video/*" className="sr-only" onChange={(event) => { const picked = event.target.files?.[0]; if (picked) onFile?.(picked) }} />
     </label>
   )
@@ -80,7 +81,7 @@ export function UploadArea({ onFile, over, className, file, percent, error, onCa
 export function CopyBlock({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex w-full max-w-2xl flex-col gap-1">
-      <div className="flex items-center justify-between"><span className="font-medium">{label}</span><Button variant="outline" onClick={() => void navigator.clipboard?.writeText(value)}>Copy</Button></div>
+      <div className="flex items-center justify-between"><span className="font-medium">{label}</span><Button variant="outline" onClick={() => void navigator.clipboard?.writeText(value)}>{t('Copy')}</Button></div>
       <code className="rounded-md border border-border bg-sunken p-3 font-mono text-xs">{value}</code>
     </div>
   )
@@ -119,7 +120,7 @@ export function AskInput({ placeholder, scope, audience, onAsk, disabled }: { pl
   return (
     <form className="flex w-full max-w-2xl flex-col gap-2 rounded-lg border border-control-edge bg-surface p-2 has-[textarea:focus-visible]:shadow-focus" onSubmit={(event) => { event.preventDefault(); onAsk?.(String(new FormData(event.currentTarget).get('q') ?? '')) }}>
       <textarea name="q" onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} aria-label={placeholder} placeholder={placeholder} rows={2} className="resize-none bg-transparent p-1 text-lg outline-none" />
-      <div className="flex items-center gap-3 text-sm text-muted-foreground"><span>In: {scope}</span>{audience ? <span>For: {audience}</span> : null}<Button type="submit" className="ml-auto" disabled={disabled}>Ask</Button></div>
+      <div className="flex items-center gap-3 text-sm text-muted-foreground"><span>{t('In: {scope}', { scope })}</span>{audience ? <span>{t('For: {audience}', { audience })}</span> : null}<Button type="submit" className="ml-auto" disabled={disabled}>{t('Ask')}</Button></div>
     </form>
   )
 }
@@ -128,7 +129,7 @@ export function AskInput({ placeholder, scope, audience, onAsk, disabled }: { pl
 export function HowMade({ summary, rows, open, className }: { summary: string; rows: [string, string][]; open?: boolean; className?: string }) {
   return (
     <details open={open} className={cn('w-full max-w-2xl border-b border-border text-sm', className)}>
-      <summary className={cn('min-h-row cursor-pointer rounded-md py-2 hover:bg-hover', focusRing)}><span className="font-medium">How this was made</span> <span className="text-muted-foreground">{summary}</span></summary>
+      <summary className={cn('min-h-row cursor-pointer rounded-md py-2 hover:bg-hover', focusRing)}><span className="font-medium">{t('How this was made')}</span> <span className="text-muted-foreground">{summary}</span></summary>
       <dl>{rows.map(([term, value]) => <div key={term} className="flex gap-4 border-t border-border py-2"><dt className="w-24 shrink-0 text-muted-foreground">{term}</dt><dd>{value}</dd></div>)}</dl>
     </details>
   )

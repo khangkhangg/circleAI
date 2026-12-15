@@ -21,6 +21,7 @@ import { usePlanning, useSave, type InsightList, type KeyResult, type Objective,
 import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
 import { amount, count, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
+import { t } from '@/features/circleai/i18n'
 
 // a result with no target has nothing to be on track for, so it gets no badge
 const BADGE: Partial<Record<KeyResult['state'], [BadgeKind, string]>> = {
@@ -38,7 +39,7 @@ const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? `Type
 function More({ name, items }: { name: string; items: [string, () => void][] }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`More for ${name}`} />}><MoreIcon /></DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('More for {name}', { name })} />}><MoreIcon /></DropdownMenuTrigger>
       <DropdownMenuContent>{items.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}</DropdownMenuContent>
     </DropdownMenu>
   )
@@ -63,7 +64,7 @@ export function ObjectivesPage() {
   const [closing, setClosing] = useState(false)
   const [removing, setRemoving] = useState<{ path: string; name: string }>()
   useRailWhile(Boolean(picked.result || picked.objective))
-  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>{found.error.message}</Banner>
+  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{found.error.message}</Banner>
   const data = found.data
   if (!data) return <Skeleton />
 
@@ -86,9 +87,9 @@ export function ObjectivesPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PageHeader page="objectives" insights={insights?.problems.length} action={data.can_edit
           ? data.ended ? <Button onClick={() => setClosing(true)}>Close {period.includes('-Q') ? 'quarter' : 'year'}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />New objective</Button>
-          : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>Reopen</Button> : null} />
+          : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
-          <section aria-label="Where the period stands">
+          <section aria-label={t('Where the period stands')}>
             <h1 className="text-xl font-semibold">
               {said.line}
               {said.risk.length ? <> At risk: {said.risk.map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="text-primary underline" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}.</> : null}
@@ -96,9 +97,9 @@ export function ObjectivesPage() {
             {said.note ? <p className="text-sm text-muted-foreground">{said.note}</p> : null}
           </section>
           <div className="flex flex-wrap items-center gap-2">
-            <Choose label="View" value={view} onChange={setView} options={[['all', `All key results ${results.length}`], ['risk', `At risk ${results.filter((result) => result.state === 'at_risk').length}`]]} />
+            <Choose label={t('View')} value={view} onChange={setView} options={[['all', `All key results ${results.length}`], ['risk', `At risk ${results.filter((result) => result.state === 'at_risk').length}`]]} />
             <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />Mine</label>
-            <Choose className="ml-auto" icon={<CalendarIcon />} label="Period" value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+            <Choose className="ml-auto" icon={<CalendarIcon />} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
           </div>
               {adding ? (
                 <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={(event) => {
@@ -107,17 +108,17 @@ export function ObjectivesPage() {
                   save.mutate({ path: 'objectives', body: { period, name } }, { onSuccess: (made) => { setAdding(false); setPicked({ objective: String(made.id) }) } })
                 }}>
                   <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">Objective name<Input name="name" required autoFocus onKeyDown={(event) => { if (event.key === 'Escape') setAdding(false) }} /></label>
-                  <Button type="submit" disabled={save.isPending}>Add</Button>
-              <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
+                  <Button type="submit" disabled={save.isPending}>{t('Add')}</Button>
+              <Button type="button" variant="ghost" onClick={() => setAdding(false)}>{t('Cancel')}</Button>
                 </form>
               ) : null}
           {!data.objectives.length && !adding ? (
-            <EmptyState title={`No objectives for ${periodName(period)}`} sentence="An objective says what you want to reach. Its key results are the numbers that show it."
-              action={data.can_edit ? <Button onClick={() => setAdding(true)}>New objective</Button> : undefined} />
+            <EmptyState title={`No objectives for ${periodName(period)}`} sentence={t('An objective says what you want to reach. Its key results are the numbers that show it.')}
+              action={data.can_edit ? <Button onClick={() => setAdding(true)}>{t('New objective')}</Button> : undefined} />
           ) : (
             <div className="@container flex flex-col">
               <div aria-hidden className="flex flex-wrap gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                <span className="w-48 @5xl:w-64 pl-6 @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0">Key result</span><span className="w-52 @max-2xl:w-44">Actual</span><span className="w-24 @max-2xl:hidden">Progress</span><span className="w-28 @max-2xl:w-24">State</span><span className="flex-1 @max-5xl:hidden">Set by</span><span className="@max-5xl:hidden">Owner</span>
+                <span className="w-48 @5xl:w-64 pl-6 @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0">{t('Key result')}</span><span className="w-52 @max-2xl:w-44">{t('Actual')}</span><span className="w-24 @max-2xl:hidden">{t('Progress')}</span><span className="w-28 @max-2xl:w-24">{t('State')}</span><span className="flex-1 @max-5xl:hidden">{t('Set by')}</span><span className="@max-5xl:hidden">{t('Owner')}</span>
               </div>
               {objectives.map((item) => (
                 <section key={item.id} aria-label={item.name}>
@@ -126,12 +127,12 @@ export function ObjectivesPage() {
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
                     icon={<TargetIcon />}
                     meta={<span className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                      {item.visible === 'admins' ? <StatusBadge kind="private">Owners and admins</StatusBadge> : null}
+                      {item.visible === 'admins' ? <StatusBadge kind="private">{t('Owners and admins')}</StatusBadge> : null}
                       <span>{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : 'No key results yet'}</span>
                       <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
                     </span>} /></div>
                   <Avatar name={item.owner.name ?? 'Former member'} />
-                  {data.can_edit ? <Button variant="ghost" size="icon" aria-label={`Add to ${item.name}`} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => setPicked({ result: String(made.id) }) })}><PlusIcon /></Button> : <span className="w-control" />}
+                  {data.can_edit ? <Button variant="ghost" size="icon" aria-label={t('Add to {name}', { name: item.name })} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => setPicked({ result: String(made.id) }) })}><PlusIcon /></Button> : <span className="w-control" />}
                   <More name={item.name} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit ? [
                     ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } })],
                     ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } })],
@@ -177,11 +178,11 @@ export function ObjectivesPage() {
       ) : null}
       <Dialog open={Boolean(removing)} onOpenChange={() => setRemoving(undefined)}>
         <DialogContent>
-          <DialogTitle>Delete {removing?.name}</DialogTitle>
-          <p className="text-sm">This deletes it with its values and check-ins.</p>
+          <DialogTitle>{t('Delete {name}', { name: removing?.name })}</DialogTitle>
+          <p className="text-sm">{t('This deletes it with its values and check-ins.')}</p>
           <div className="flex justify-end gap-2">
-            <Button autoFocus onClick={() => setRemoving(undefined)}>Keep</Button>
-            <Button variant="destructive" onClick={() => removing && save.mutate({ path: removing.path, method: 'DELETE' }, { onSuccess: () => { setRemoving(undefined); setPicked({}) } })}>Delete</Button>
+            <Button autoFocus onClick={() => setRemoving(undefined)}>{t('Keep')}</Button>
+            <Button variant="destructive" onClick={() => removing && save.mutate({ path: removing.path, method: 'DELETE' }, { onSuccess: () => { setRemoving(undefined); setPicked({}) } })}>{t('Delete')}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -196,7 +197,7 @@ export function ObjectivesPage() {
             <p className="text-sm text-muted-foreground">Each key result ends as Achieved when it is at or past its target, and as Missed when it is not. Check the final values first. You can reopen the {period.includes('-Q') ? 'quarter' : 'year'} for 14 days.</p>
             <div>{results.map((result) => <CloseRow key={result.id} result={result} />)}</div>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => setClosing(false)}>Cancel</Button>
+              <Button type="button" variant="ghost" onClick={() => setClosing(false)}>{t('Cancel')}</Button>
               <Button type="submit" disabled={save.isPending}>Close {periodName(period)}</Button>
             </div>
           </form>
@@ -232,12 +233,12 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
   const set = (key: keyof typeof draft) => (value: string) => setDraft((current) => ({ ...current, [key]: value }))
   const counted = ['project', 'milestone', 'on_time'].includes(draft.how)
   return (
-    <SidePanel label="Key result" actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>Close panel</Button>}>
+    <SidePanel label={t('Key result')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
       <h2 className="text-2xl font-semibold">{result.name}</h2>
       {BADGE[result.state] ? <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[result.state]![0]}>{BADGE[result.state]![1]}</StatusBadge>{result.reason}</p> : null}
       {result.percent === null ? null : <PaceBar percent={result.percent} pace={data.gone} />}
       {result.expected === null ? null : <p className="text-sm text-muted-foreground">Pace today: {data.gone}%. Expected by today: {amount(result.expected, result.unit)}.</p>}
-      {result.how === 'typed' ? null : <p className="text-sm">{result.source}. This number is counted. Open the project to change it.</p>}
+      {result.how === 'typed' ? null : <p className="text-sm">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
       {result.can_type ? (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(event: FormEvent<HTMLFormElement>) => {
           event.preventDefault()
@@ -247,7 +248,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
         }}>
           <label className="flex flex-col gap-1 text-sm">New value<Input name="value" required inputMode="decimal" className="w-28" /></label>
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">Note, optional<Input name="note" /></label>
-          <Button type="submit" variant="secondary">Save value</Button>
+          <Button type="submit" variant="secondary">{t('Save value')}</Button>
         </form>
       ) : null}
       {data.can_edit ? (
@@ -256,17 +257,17 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
           const body = { ...draft, project_id: draft.project_id || null, milestone_id: draft.milestone_id || null, target: draft.target || null }
           save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body })
         }}>
-          <Row label="Name"><Input aria-label="Name" value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
-          <Row label="Start"><Input aria-label="Start" value={draft.start} onChange={(event) => set('start')(event.target.value)} inputMode="decimal" /></Row>
-          {counted ? null : <Row label="Target"><Input aria-label="Target" value={draft.target} onChange={(event) => set('target')(event.target.value)} inputMode="decimal" /></Row>}
-          <Row label="Unit"><Choose label="Unit" value={draft.unit} onChange={set('unit')} options={UNITS} /></Row>
-          <Row label="How it is set"><Choose label="How it is set" value={draft.how} onChange={set('how')} options={data.period.includes('-Q') ? HOWS.filter(([id]) => id !== 'sum') : HOWS} /></Row>
-          {counted ? <Row label="Project"><Choose label="Project" value={draft.project_id} onChange={set('project_id')} options={[['', 'Pick the project'], ...data.projects.map((project): [string, string] => [project.id, project.name])]} /></Row> : null}
-          {draft.how === 'milestone' && draft.project_id ? <Row label="Milestone"><Choose label="Milestone" value={draft.milestone_id} onChange={set('milestone_id')} options={[['', 'Pick the milestone'], ...milestones.map((milestone): [string, string] => [milestone.id, milestone.name])]} /></Row> : null}
-          <Row label="Owner"><Choose label="Owner" value={draft.owner_id} onChange={set('owner_id')} options={data.members.map((member) => [member.id, member.name ?? ''])} /></Row>
+          <Row label="Name"><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
+          <Row label="Start"><Input aria-label={t('Start')} value={draft.start} onChange={(event) => set('start')(event.target.value)} inputMode="decimal" /></Row>
+          {counted ? null : <Row label="Target"><Input aria-label={t('Target')} value={draft.target} onChange={(event) => set('target')(event.target.value)} inputMode="decimal" /></Row>}
+          <Row label="Unit"><Choose label={t('Unit')} value={draft.unit} onChange={set('unit')} options={UNITS} /></Row>
+          <Row label="How it is set"><Choose label={t('How it is set')} value={draft.how} onChange={set('how')} options={data.period.includes('-Q') ? HOWS.filter(([id]) => id !== 'sum') : HOWS} /></Row>
+          {counted ? <Row label="Project"><Choose label={t('Project')} value={draft.project_id} onChange={set('project_id')} options={[['', 'Pick the project'], ...data.projects.map((project): [string, string] => [project.id, project.name])]} /></Row> : null}
+          {draft.how === 'milestone' && draft.project_id ? <Row label="Milestone"><Choose label={t('Milestone')} value={draft.milestone_id} onChange={set('milestone_id')} options={[['', 'Pick the milestone'], ...milestones.map((milestone): [string, string] => [milestone.id, milestone.name])]} /></Row> : null}
+          <Row label="Owner"><Choose label={t('Owner')} value={draft.owner_id} onChange={set('owner_id')} options={data.members.map((member) => [member.id, member.name ?? ''])} /></Row>
           <div className="flex gap-2">
-            <Button type="submit" variant="outline" disabled={save.isPending}>Save changes</Button>
-            <Button type="button" variant="ghost" onClick={onDelete}>Delete key result</Button>
+            <Button type="submit" variant="outline" disabled={save.isPending}>{t('Save changes')}</Button>
+            <Button type="button" variant="ghost" onClick={onDelete}>{t('Delete key result')}</Button>
           </div>
         </form>
       ) : (
@@ -277,7 +278,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
           <Row label="Owner">{result.owner.name}</Row>
         </div>
       )}
-      {result.history.length ? <h3 className="text-lg font-semibold">History</h3> : null}
+      {result.history.length ? <h3 className="text-lg font-semibold">{t('History')}</h3> : null}
       {result.history.map((entry) => <p key={entry.id} className="text-sm">{day(entry.at)}, {entry.by_name}: {amount(entry.value, result.unit)}{entry.note ? `. ${entry.note}` : ''}</p>)}
     </SidePanel>
   )
@@ -290,14 +291,14 @@ function ObjectivePanel({ objective, data, onClose }: { objective: Objective; da
   const change = (body: object) => save.mutate({ path: `objectives/${objective.id}`, method: 'PATCH', body })
   const checkIns = objective.key_results.reduce((sum, result) => sum + result.history.length, 0)
   return (
-    <SidePanel label="Objective" actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>Close panel</Button>}>
+    <SidePanel label={t('Objective')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
       {data.can_edit
-        ? <Input aria-label="Name" defaultValue={objective.name} onBlur={(event) => { if (event.target.value !== objective.name) change({ name: event.target.value }) }} />
+        ? <Input aria-label={t('Name')} defaultValue={objective.name} onBlur={(event) => { if (event.target.value !== objective.name) change({ name: event.target.value }) }} />
         : <h2 className="text-2xl font-semibold">{objective.name}</h2>}
       <Row label="Period">{periodName(data.period)}</Row>
-      <Row label="Owner">{data.can_edit ? <Choose label="Owner" value={objective.owner.id} onChange={(owner_id) => change({ owner_id })} options={data.members.map((member) => [member.id, member.name ?? ''])} /> : objective.owner.name}</Row>
-      <Row label="Visible to">{data.can_edit ? <Choose label="Visible to" value={objective.visible} onChange={(visible) => change({ visible })} options={VISIBLE} /> : VISIBLE.find(([id]) => id === objective.visible)![1]}</Row>
-      <h3 className="text-lg font-semibold">Projects</h3>
+      <Row label="Owner">{data.can_edit ? <Choose label={t('Owner')} value={objective.owner.id} onChange={(owner_id) => change({ owner_id })} options={data.members.map((member) => [member.id, member.name ?? ''])} /> : objective.owner.name}</Row>
+      <Row label="Visible to">{data.can_edit ? <Choose label={t('Visible to')} value={objective.visible} onChange={(visible) => change({ visible })} options={VISIBLE} /> : VISIBLE.find(([id]) => id === objective.visible)![1]}</Row>
+      <h3 className="text-lg font-semibold">{t('Projects')}</h3>
       {data.projects.map((project) => (
         <label key={project.id} className="flex min-h-control items-center gap-3 text-sm">
           <Switch disabled={!data.can_edit} checked={objective.project_ids.includes(project.id)}
@@ -305,15 +306,15 @@ function ObjectivePanel({ objective, data, onClose }: { objective: Objective; da
           {project.name}
         </label>
       ))}
-      {data.can_edit ? <Button variant="ghost" className="self-start" onClick={() => setDeleting(true)}>Delete objective</Button> : null}
+      {data.can_edit ? <Button variant="ghost" className="self-start" onClick={() => setDeleting(true)}>{t('Delete objective')}</Button> : null}
       <Comments key={objective.id} kind="objective" id={objective.id} />
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent>
-          <DialogTitle>Delete {objective.name}</DialogTitle>
+          <DialogTitle>{t('Delete {name}', { name: objective.name })}</DialogTitle>
           <p className="text-sm">This deletes {objective.name}, its {count(objective.key_results.length, 'key result')} and their {count(checkIns, 'check-in')}. {count(objective.project_ids.length, 'project')} will no longer serve it.</p>
           <div className="flex justify-end gap-2">
-            <Button autoFocus onClick={() => setDeleting(false)}>Keep</Button>
-            <Button variant="destructive" onClick={() => save.mutate({ path: `objectives/${objective.id}`, method: 'DELETE' }, { onSuccess: onClose })}>Delete</Button>
+            <Button autoFocus onClick={() => setDeleting(false)}>{t('Keep')}</Button>
+            <Button variant="destructive" onClick={() => save.mutate({ path: `objectives/${objective.id}`, method: 'DELETE' }, { onSuccess: onClose })}>{t('Delete')}</Button>
           </div>
         </DialogContent>
       </Dialog>

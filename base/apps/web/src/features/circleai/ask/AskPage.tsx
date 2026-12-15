@@ -16,6 +16,7 @@ import { clock } from '../notes/upload'
 import { AnswerMore, PutInDoc, StartRows, Written } from './AskExtras'
 import { download } from '../components/download'
 import { ai } from '../work/api'
+import { t } from '@/features/circleai/i18n'
 
 export interface Source { n: number; kind: string; title: string; link: string; at: string; private: string | null; note_id: string | null; text: string | null; speaker: string | null; start: number | null }
 export interface Answered {
@@ -40,21 +41,21 @@ export function AskPage() {
   useEffect(() => {
     if (handed && found.data?.ai === 'on' && !sent.current) { sent.current = true; send.mutate({ question: handed }) }
   }, [handed, found.data?.ai, send])
-  if (found.isError) return <EmptyState locked title="You cannot see this project's memory." />
+  if (found.isError) return <EmptyState locked title={t('You cannot see this project\'s memory.')} />
   if (!found.data) return <Skeleton />
   if (found.data.ai !== 'on') return <MemoryPage saved={found.data.questions} />
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-6">
       <div className="flex max-w-240 flex-col gap-4">
-        <AskInput placeholder="Ask about this project" scope={project} disabled={send.isPending} onAsk={(question) => { if (question.trim()) send.mutate({ question }) }} />
+        <AskInput placeholder={t('Ask about this project')} scope={project} disabled={send.isPending} onAsk={(question) => { if (question.trim()) send.mutate({ question }) }} />
         {send.error ? <p role="alert" className="text-sm text-destructive">{send.error.message}</p> : null}
         <StartRows projectId={projectId} onStart={send.mutate} />
         {found.data.questions.length ? (
           <section className="flex flex-col gap-2">
-            <h1 className="text-xl font-semibold">Your questions {found.data.questions.length}</h1>
+            <h1 className="text-xl font-semibold">{t('Your questions {length}', { length: found.data.questions.length })}</h1>
             <Questions projectId={projectId} questions={found.data.questions} />
           </section>
-        ) : <EmptyState title="Ask your first question" sentence="CircleAI answers from this project's notes, docs, tasks and decisions, and shows where each sentence comes from." />}
+        ) : <EmptyState title={t('Ask your first question')} sentence={t('CircleAI answers from this project\'s notes, docs, tasks and decisions, and shows where each sentence comes from.')} />}
       </div>
     </div>
   )
@@ -91,7 +92,7 @@ export function AnswerPage() {
     mutationFn: (rewrite: boolean) => ai<{ check?: string; doc_id?: string }>(`${path}/doc`, 'POST', { rewrite }),
     onSuccess: (made) => { if (made.doc_id) navigate(`/docs/${made.doc_id}`); else setCheck(made.check) },
   })
-  if (found.isError) return <EmptyState locked title="You cannot see this question." />
+  if (found.isError) return <EmptyState locked title={t('You cannot see this question.')} />
   if (!found.data) return <Skeleton />
   const answer = found.data
   const shown = open ?? answer.sources[0]?.n
@@ -101,8 +102,8 @@ export function AnswerPage() {
     answer.deleted ? were(answer.deleted, 'deleted') : '',
   ].filter(Boolean).join(' ')
   const sources = (
-    <section aria-label="Sources" className="flex flex-col">
-      <h2 className="py-2 text-sm font-medium">Sources {answer.sources.length}</h2>
+    <section aria-label={t('Sources')} className="flex flex-col">
+      <h2 className="py-2 text-sm font-medium">{t('Sources {length}', { length: answer.sources.length })}</h2>
       {answer.sources.map((source) => {
         const said = source.speaker ? `${source.speaker}, ${shortDay(source.at)}` : source.title
         return (
@@ -121,7 +122,7 @@ export function AnswerPage() {
                 playing={clip.second(source.note_id, source.start) !== undefined} played={clip.second(source.note_id, source.start)}
                 onPlay={() => clip.toggle(source.note_id!, source.start!, 10)} onOpen={() => navigate(source.link)}
               />
-            ) : <><p className="text-sm">{source.text}</p><Link className="flex min-h-control items-center text-sm text-primary underline" to={source.link}>Open</Link></>}
+            ) : <><p className="text-sm">{source.text}</p><Link className="flex min-h-control items-center text-sm text-primary underline" to={source.link}>{t('Open')}</Link></>}
             {source.private ? <p className="text-sm text-muted-foreground">{source.private === 'a private 1:1' ? 'Private 1:1. Only its 2 people can see this.' : 'Private voice memo. Only you can see this.'}</p> : null}
           </div>
         )
@@ -137,18 +138,18 @@ export function AnswerPage() {
           <AnswerMore path={path} onDelete={() => remove.mutate()} />
         </div>
         {answer.state === 'failed' ? (
-          <Banner tone="error" action={answer.ai === 'on' ? <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>Try again</Button> : undefined}>The language model did not answer. Your question is kept.</Banner>
+          <Banner tone="error" action={answer.ai === 'on' ? <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>{t('Try again')}</Button> : undefined}>{t('The language model did not answer. Your question is kept.')}</Banner>
         ) : null}
         {answer.state === 'writing' ? <Answer line={`Writing the answer.${answer.typical ? ` The last jobs of this kind took ${Math.round(answer.typical)} seconds here.` : ''}`} sentences={[]} /> : null}
-        {answer.state === 'writing' ? <Button variant="outline" className="self-start" disabled={stop.isPending} onClick={() => stop.mutate()}>Stop</Button> : null}
-        {answer.state === 'stopped' ? <Banner tone="error" action={answer.ai === 'on' ? <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>Ask again</Button> : undefined}>Stopped</Banner> : null}
-        {answer.state === 'nothing' ? <p className="text-lg">Nothing in this project's memory answers that.</p> : null}
+        {answer.state === 'writing' ? <Button variant="outline" className="self-start" disabled={stop.isPending} onClick={() => stop.mutate()}>{t('Stop')}</Button> : null}
+        {answer.state === 'stopped' ? <Banner tone="error" action={answer.ai === 'on' ? <Button variant="outline" disabled={again.isPending} onClick={() => again.mutate()}>{t('Ask again')}</Button> : undefined}>{t('Stopped')}</Banner> : null}
+        {answer.state === 'nothing' ? <p className="text-lg">{t('Nothing in this project\'s memory answers that.')}</p> : null}
         {answer.state === 'weak' ? (
           <Answer line={place} sentences={[{ text: "Not enough in this project's memory to answer." }]} note="The search found these sources. No sentence was written from them." />
         ) : null}
         {answer.state === 'done' ? (
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-muted-foreground">Answer by AI. From this project's memory. {place}</p>
+            <p className="text-sm text-muted-foreground">{t('Answer by AI. From this project\'s memory. {place}', { place })}</p>
             <Written answer={answer} path={path} shown={shown} onSource={setOpen} onChange={() => void found.refetch()} />
             {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
           </div>
@@ -156,18 +157,18 @@ export function AnswerPage() {
         {answer.state === 'done' || answer.state === 'weak' ? (
           <HowMade summary={`${answer.state === 'weak' ? `${answer.read} sources found, none used` : `${answer.read} pieces of text read, ${answer.used} used`}${answer.seconds === null ? '' : `, ${Math.round(answer.seconds)} seconds`}, ${answer.remote ? 'by the remote model' : 'on this server'}`} rows={[]} />
         ) : null}
-        {answer.state === 'done' && answer.kind === 'answer' && answer.ai === 'on' ? <Button variant="outline" className="self-start" disabled={deeper.isPending} onClick={() => deeper.mutate()}>Go deeper</Button> : null}
+        {answer.state === 'done' && answer.kind === 'answer' && answer.ai === 'on' ? <Button variant="outline" className="self-start" disabled={deeper.isPending} onClick={() => deeper.mutate()}>{t('Go deeper')}</Button> : null}
         {deeper.error ? <p role="alert" className="text-sm text-destructive">{deeper.error.message}</p> : null}
         {answer.state === 'done' && answer.kind === 'draft' && answer.target ? <PutInDoc answer={answer} path={path} asker={user?.display_name ?? 'you'} /> : null}
-        {answer.state === 'done' && answer.sentences.length ? <Button variant="ghost" className="self-start" disabled={save.isPending} onClick={() => save.mutate(false)}>Save as doc</Button> : null}
+        {answer.state === 'done' && answer.sentences.length ? <Button variant="ghost" className="self-start" disabled={save.isPending} onClick={() => save.mutate(false)}>{t('Save as doc')}</Button> : null}
         {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
-        {answer.ai === 'on' ? <AskInput placeholder="Ask a follow-up" scope={project} disabled={follow.isPending} onAsk={(question) => { if (question.trim()) follow.mutate(question) }} /> : null}
+        {answer.ai === 'on' ? <AskInput placeholder={t('Ask a follow-up')} scope={project} disabled={follow.isPending} onAsk={(question) => { if (question.trim()) follow.mutate(question) }} /> : null}
         {follow.error ? <p role="alert" className="text-sm text-destructive">{follow.error.message}</p> : null}
       </div>
       {answer.sources.length ? (
         <aside className="shrink-0 px-6 pb-6 xl:w-panel xl:overflow-y-auto xl:border-l xl:border-border xl:px-4">
           {sources}
-        <Button variant="outline" disabled={sourceList.isPending} onClick={() => sourceList.mutate()}>Download the source list</Button>
+        <Button variant="outline" disabled={sourceList.isPending} onClick={() => sourceList.mutate()}>{t('Download the source list')}</Button>
         {sourceList.error ? <p role="alert" className="text-sm text-destructive">{sourceList.error.message}</p> : null}
           <p className="py-2 text-sm text-muted-foreground">Memory was checked at {when(new Date(found.dataUpdatedAt).toISOString())}.</p>
         </aside>
@@ -175,11 +176,11 @@ export function AnswerPage() {
       {check ? (
         <Dialog open onOpenChange={(still) => { if (!still) setCheck(undefined) }}>
           <DialogContent>
-            <DialogHeader><DialogTitle>Save as a doc for the team?</DialogTitle></DialogHeader>
-            <p className="text-sm">This answer used {check}. It will be written again for the team without it.</p>
+            <DialogHeader><DialogTitle>{t('Save as a doc for the team?')}</DialogTitle></DialogHeader>
+            <p className="text-sm">{t('This answer used {check}. It will be written again for the team without it.', { check })}</p>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setCheck(undefined)}>Cancel</Button>
-              <Button autoFocus disabled={save.isPending} onClick={() => save.mutate(true)}>Write it again without it</Button>
+              <Button variant="outline" onClick={() => setCheck(undefined)}>{t('Cancel')}</Button>
+              <Button autoFocus disabled={save.isPending} onClick={() => save.mutate(true)}>{t('Write it again without it')}</Button>
             </div>
             {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
           </DialogContent>

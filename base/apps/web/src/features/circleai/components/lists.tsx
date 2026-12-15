@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { focusRing } from '../shell/Sidebar'
 import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DocIcon, DoneIcon, PlusIcon, ProgressIcon, TodoIcon } from '../shell/icons'
 import { AiBadge, Avatar, ProgressBar, StatusBadge, type BadgeKind } from './labels'
+import { t } from '@/features/circleai/i18n'
 
 export type TaskStatus = 'todo' | 'in-progress' | 'blocked' | 'done'
 const STATUS = { todo: ['To do', TodoIcon], 'in-progress': ['In progress', ProgressIcon], blocked: ['Blocked', BlockedIcon], done: ['Done', DoneIcon] } as const
@@ -14,7 +15,7 @@ const STATUS = { todo: ['To do', TodoIcon], 'in-progress': ['In progress', Progr
 export function StatusButton({ status, onClick, className }: { status: TaskStatus; onClick?: () => void; className?: string }) {
   const [word, Icon] = STATUS[status]
   if (!onClick) return <span role="img" aria-label={word} className="inline-flex size-control shrink-0 items-center justify-center"><Icon /></span>
-  return <button type="button" aria-label={`Status: ${word}`} onClick={(event) => { event.stopPropagation(); onClick() }} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing, className)}><Icon /></button>
+  return <button type="button" aria-label={t('Status: {word}', { word })} onClick={(event) => { event.stopPropagation(); onClick() }} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing, className)}><Icon /></button>
 }
 
 /** C8: 32 px and sticky. */
@@ -39,7 +40,7 @@ export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total
   if (!grid) return (
     <div className={cn(rowBase, 'flex px-1 hover:bg-hover')}>
       {title}
-      {onAdd ? <Button variant="ghost" size="icon" className="ml-auto" aria-label={`Add to ${name}`} onClick={onAdd}><PlusIcon /></Button> : null}
+      {onAdd ? <Button variant="ghost" size="icon" className="ml-auto" aria-label={t('Add to {name}', { name })} onClick={onAdd}><PlusIcon /></Button> : null}
     </div>
   )
   return (
@@ -47,7 +48,7 @@ export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total
       <span className="flex min-w-0 px-1 max-md:col-span-full">{title}</span>
       <span className="tabular-nums">{due}</span>
       <span className="font-semibold">{total === undefined ? null : <ProgressBar done={done ?? 0} total={total} className="w-20 narrow-list:hidden" />}</span>
-      {onAdd ? <Button variant="ghost" size="icon" aria-label={`Add to ${name}`} onClick={onAdd}><PlusIcon /></Button> : <span />}
+      {onAdd ? <Button variant="ghost" size="icon" aria-label={t('Add to {name}', { name })} onClick={onAdd}><PlusIcon /></Button> : <span />}
     </div>
   )
 }
@@ -74,7 +75,7 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
   return (
     <div role="row" onClick={onOpen} className={cn(rowState(selected || ticked), grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex items-center justify-center">
-        {ticked === undefined ? null : <Checkbox aria-label={`Select ${task.title}`} checked={ticked} onCheckedChange={onTick} onClick={(event) => event.stopPropagation()} />}
+        {ticked === undefined ? null : <Checkbox aria-label={t('Select {title}', { title: task.title })} checked={ticked} onCheckedChange={onTick} onClick={(event) => event.stopPropagation()} />}
         {leading ?? <StatusButton status={task.status} onClick={onStatus} />}
       </span>
       <span className={cn('flex min-w-0 flex-col gap-1 py-1', indent && 'pl-8')}>
@@ -89,8 +90,8 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
         </span>
         {task.waitsOn || task.blocks ? (
           <span className="flex gap-2">
-            {task.waitsOn ? <AiBadge>Waits on {task.waitsOn}</AiBadge> : null}
-            {task.blocks ? <AiBadge>Blocks {task.blocks}</AiBadge> : null}
+            {task.waitsOn ? <AiBadge>{t('Waits on {waitsOn}', { waitsOn: task.waitsOn })}</AiBadge> : null}
+            {task.blocks ? <AiBadge>{t('Blocks {blocks}', { blocks: task.blocks })}</AiBadge> : null}
           </span>
         ) : null}
       </span>
@@ -148,7 +149,7 @@ export function CommentLine({ author, at, children, onReply }: { author: string;
       <div className="min-w-0">
         <div><span className="font-medium">{author}</span> <span className="text-sm text-muted-foreground">{at}</span></div>
         <div>{children}</div>
-        {onReply ? <Button variant="ghost" className="min-w-0 px-0" onClick={onReply}>Reply</Button> : null}
+        {onReply ? <Button variant="ghost" className="min-w-0 px-0" onClick={onReply}>{t('Reply')}</Button> : null}
       </div>
     </div>
   )

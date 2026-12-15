@@ -17,6 +17,7 @@ import { useRailWhile } from '../shell/panelRail'
 import { useSwitches } from '../switches'
 import { ai } from '../work/api'
 import { PANEL } from '../work/work'
+import { t } from '@/features/circleai/i18n'
 
 const SECTIONS = [
   ['brief', 'Brief', 'What the project is'],
@@ -52,7 +53,7 @@ export function ContextPage() {
     onSuccess: () => { setEditing(undefined); void queryClient.invalidateQueries({ queryKey: ['circleai', 'context'] }) },
   })
   if (off.includes('context')) return <Navigate to={`/projects/${projectId}/home`} replace />
-  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>{found.error.message}</Banner>
+  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{found.error.message}</Banner>
   if (!found.data) return <Skeleton />
   const { entries, rules, can_edit: canEdit } = found.data
   const open = entries.find((item) => item.id === picked)
@@ -67,12 +68,12 @@ export function ContextPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
-        <div className="flex flex-wrap items-center gap-3"><h1 className="text-xl font-semibold">Context</h1>{entries.length ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}</div>
-        <p className="text-sm text-muted-foreground">The team reads this before it acts on this project.</p>
-        <section aria-label="Data rules" className="rounded-lg border border-border p-3">
+        <div className="flex flex-wrap items-center gap-3"><h1 className="text-xl font-semibold">{t('Context')}</h1>{entries.length ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}</div>
+        <p className="text-sm text-muted-foreground">{t('The team reads this before it acts on this project.')}</p>
+        <section aria-label={t('Data rules')} className="rounded-lg border border-border p-3">
           <div className="flex flex-wrap items-center gap-2 pb-2">
-            <h2 className="font-semibold">Data rules</h2>
-            {canEdit ? <Link to={`/tasks/projects/${projectId}/settings`} className="ml-auto text-sm text-primary underline">Change in project settings</Link> : null}
+            <h2 className="font-semibold">{t('Data rules')}</h2>
+            {canEdit ? <Link to={`/tasks/projects/${projectId}/settings`} className="ml-auto text-sm text-primary underline">{t('Change in project settings')}</Link> : null}
           </div>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {data.map(([label, value, note]) => (
@@ -107,37 +108,37 @@ export function ContextPage() {
               </section>
             ))}
             <p className="flex min-h-row items-center gap-3 border-b border-border px-3">
-              <span className="font-semibold">Memory</span><span className="text-sm text-muted-foreground">What search reads from meetings and docs</span>
-              <Link to={`/projects/${projectId}/memory`} className="ml-auto text-sm text-primary underline">Open Memory</Link>
+              <span className="font-semibold">{t('Memory')}</span><span className="text-sm text-muted-foreground">{t('What search reads from meetings and docs')}</span>
+              <Link to={`/projects/${projectId}/memory`} className="ml-auto text-sm text-primary underline">{t('Open Memory')}</Link>
             </p>
           </div>
-        ) : <EmptyState title="No context yet" sentence="Add the brief, rules, guardrails, policies and words this project needs." action={add} />}
+        ) : <EmptyState title={t('No context yet')} sentence={t('Add the brief, rules, guardrails, policies and words this project needs.')} action={add} />}
       </div>
       {open ? (
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
-          <SidePanel label="Context entry" className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>Close panel</Button>}>
+          <SidePanel label={t('Context entry')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>{t('Close panel')}</Button>}>
             <h2 className="text-xl font-semibold">{open.versions[0]!.text}</h2>
             <p className="text-sm">Section {SECTIONS.find(([id]) => id === open.section)?.[1]}</p>
             <p className="text-sm">Changed by {open.versions[0]!.by_name}, {shortDay(open.versions[0]!.at)}</p>
-            <p className="text-sm">Project {project?.name}</p>
-            <h3 className="font-semibold">History</h3>
+            <p className="text-sm">{t('Project {name}', { name: project?.name })}</p>
+            <h3 className="font-semibold">{t('History')}</h3>
             {open.versions.map((version, index) => (
               <div key={index} className="flex flex-col gap-1 border-b border-border pb-2 text-sm">
                 <span>{version.text}</span>
                 <span className="text-muted-foreground">{version.by_name} · {shortDay(version.at)}{index ? '' : ' · Current'}</span>
-                {index && canEdit ? <Button variant="outline" className="self-start" disabled={act.isPending} onClick={() => act.mutate({ id: open.id, method: 'PATCH', body: { text: version.text } })}>Restore</Button> : null}
+                {index && canEdit ? <Button variant="outline" className="self-start" disabled={act.isPending} onClick={() => act.mutate({ id: open.id, method: 'PATCH', body: { text: version.text } })}>{t('Restore')}</Button> : null}
               </div>
             ))}
             <h3 className="font-semibold">{used(open.used_by.length)}</h3>
             {open.used_by.map((item) => <Link key={item.id} className="text-sm text-primary underline" to={`/projects/${projectId}/decisions`}>{item.title} · {item.by} · {shortDay(item.at)}</Link>)}
             {canEdit ? (
               <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]!.text })}>Edit</Button>
+                <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]!.text })}>{t('Edit')}</Button>
                 <Button variant="ghost" onClick={async () => {
                   if (!await confirmAction({ title: 'Remove this entry?', description: 'It leaves the page. Its history is kept.', confirmLabel: 'Remove', danger: true })) return
                   act.mutate({ id: open.id, method: 'DELETE' })
                   setPicked(undefined)
-                }}>Remove</Button>
+                }}>{t('Remove')}</Button>
               </div>
             ) : null}
           </SidePanel>
@@ -158,7 +159,7 @@ export function ContextPage() {
               )}
               <label className="flex flex-col gap-1 text-sm">Entry<Textarea name="text" defaultValue={editing.text} required autoFocus /></label>
               {act.error ? <p role="alert" className="text-sm text-destructive">{act.error.message}</p> : null}
-              <Button type="submit" disabled={act.isPending}>Save</Button>
+              <Button type="submit" disabled={act.isPending}>{t('Save')}</Button>
             </form>
           </DialogContent>
         </Dialog>

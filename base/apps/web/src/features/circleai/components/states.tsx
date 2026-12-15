@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { LockIcon, PauseIcon, ServerIcon, StopIcon, WarnIcon } from '../shell/icons'
 import { focusRing, PRIVACY } from '../shell/Sidebar'
 import { ProgressBar } from './labels'
+import { t } from '@/features/circleai/i18n'
 
 /** C22: 6 still rows, then after 10 seconds the slow state with Try again. */
 export function Skeleton({ rows = 6, onRetry, after = 10_000 }: { rows?: number; onRetry?: () => void; after?: number }) {
@@ -13,9 +14,9 @@ export function Skeleton({ rows = 6, onRetry, after = 10_000 }: { rows?: number;
     const timer = setTimeout(() => setSlow(true), after)
     return () => clearTimeout(timer)
   }, [onRetry, after])
-  if (slow) return <EmptyState title="This is taking longer than usual." action={<Button onClick={onRetry}>Try again</Button>} />
+  if (slow) return <EmptyState title={t('This is taking longer than usual.')} action={<Button onClick={onRetry}>{t('Try again')}</Button>} />
   return (
-    <ul aria-label="Loading" className="w-full">
+    <ul aria-label={t('Loading')} className="w-full">
       {Array.from({ length: rows }, (_, row) => (
         <li key={row} className="flex h-row items-center gap-3 border-b border-border px-3"><span className="size-4 rounded-full bg-hover" /><span className="h-2 w-full max-w-md rounded-full bg-hover" /></li>
       ))}
@@ -66,15 +67,15 @@ export function RecordingBar({ state, time, title, percent = 0, eta, onPause, on
     <div className={cn('flex min-h-header w-full items-center gap-3 border-b border-border px-6 max-md:flex-wrap max-md:justify-center max-md:border-0', state === 'recording' || state === 'lost' ? 'bg-danger-tint' : 'bg-sunken')}>
       {live ? <><span className={cn('size-2.5 rounded-full border-2 border-destructive', state === 'recording' && 'bg-destructive')} /><span className="font-medium">{state === 'recording' ? 'Recording' : 'Paused'}</span><span className="tabular-nums">{time}</span>
         <Button variant="outline" onClick={onPause}>{state === 'recording' ? <><PauseIcon />Pause</> : 'Resume'}</Button></> : null}
-      {state === 'uploading' ? <><span className="font-medium">Saving {percent}%</span><ProgressBar done={percent} total={100} count={false} className="w-60" /></> : null}
-      {state === 'processing' ? <span>Working on your notes. {eta}</span> : null}
-      {state === 'lost' ? <><WarnIcon className="text-destructive" /><span className="flex-1">Microphone stopped at {time}. The part before is saved.</span><Button variant="outline" onClick={onPause}>Resume</Button></> : null}
-      {state === 'stopped' ? <><span className="font-medium">Stopped at {time}</span><Button variant="outline" onClick={onPause}>Resume</Button></> : null}
+      {state === 'uploading' ? <><span className="font-medium">{t('Saving {percent}%', { percent })}</span><ProgressBar done={percent} total={100} count={false} className="w-60" /></> : null}
+      {state === 'processing' ? <span>{t('Working on your notes. {eta}', { eta })}</span> : null}
+      {state === 'lost' ? <><WarnIcon className="text-destructive" /><span className="flex-1">{t('Microphone stopped at {time}. The part before is saved.', { time })}</span><Button variant="outline" onClick={onPause}>{t('Resume')}</Button></> : null}
+      {state === 'stopped' ? <><span className="font-medium">{t('Stopped at {time}', { time })}</span><Button variant="outline" onClick={onPause}>{t('Resume')}</Button></> : null}
       {title && state !== 'processing' ? <span className="truncate text-muted-foreground">{title}</span> : null}
-      {state === 'recording' ? <><span className="text-sm">You</span><LevelMeter silent={meters.you} />{meters.call === undefined ? null : <><span className="text-sm">Call</span><LevelMeter silent={meters.call} /></>}</> : null}
+      {state === 'recording' ? <><span className="text-sm">{t('You')}</span><LevelMeter silent={meters.you} />{meters.call === undefined ? null : <><span className="text-sm">{t('Call')}</span><LevelMeter silent={meters.call} /></>}</> : null}
       {note ? <span role="status" className="text-sm text-warn">{note}</span> : null}
       {live ? <Button variant="outline" onClick={onStop} className={cn('ml-auto', stopClass)}><StopIcon />Stop and save</Button> : null}
-      {state === 'processing' ? <Button variant="link" className="ml-auto h-auto border-0 px-0" onClick={onOpen}>Open note</Button> : null}
+      {state === 'processing' ? <Button variant="link" className="ml-auto h-auto border-0 px-0" onClick={onOpen}>{t('Open note')}</Button> : null}
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { shortDay } from '../inbox/words'
 import { useOff } from '../switches'
 import { ai } from '../work/api'
 import { useInbox } from '../inbox/api'
+import { t } from '@/features/circleai/i18n'
 
 type Item = { id: string; title: string }
 interface Share { id: string; guest_name: string; email: string | null; expires_at: string }
@@ -45,12 +46,12 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Share with a guest</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t('Share with a guest')}</DialogTitle></DialogHeader>
         {link ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm">{link.emailed ? 'The link was emailed. You can also copy it.' : 'Copy the link and send it to your guest. It is shown only now.'}</p>
-            <Input aria-label="Guest link" readOnly value={link.url} onFocus={(event) => event.target.select()} />
-            <Button onClick={() => void navigator.clipboard.writeText(link.url).then(() => toast('Link copied'), () => toast.error('Could not copy. Select the link and copy it.'))}>Copy link</Button>
+            <Input aria-label={t('Guest link')} readOnly value={link.url} onFocus={(event) => event.target.select()} />
+            <Button onClick={() => void navigator.clipboard.writeText(link.url).then(() => toast(t('Link copied')), () => toast.error(t('Could not copy. Select the link and copy it.')))}>{t('Copy link')}</Button>
           </div>
         ) : (
           <form className="flex flex-col gap-3" onSubmit={(event) => {
@@ -58,18 +59,18 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
             const form = new FormData(event.currentTarget)
             create.mutate({ name: form.get('name'), email: form.get('email'), days: Number(form.get('days')), tasks: tasks.filter((item) => picked.has(item.id)).map((item) => item.id), decisions: decisions.filter((item) => picked.has(item.id)).map((item) => item.id), features: features.filter((item) => picked.has(item.id)).map((item) => item.id), proposals: proposals.filter((item) => picked.has(item.id)).map((item) => item.id) })
           }}>
-            <p className="text-sm text-muted-foreground">A guest sees progress, milestones, scope and only what you pick here. Never transcripts or recordings.</p>
+            <p className="text-sm text-muted-foreground">{t('A guest sees progress, milestones, scope and only what you pick here. Never transcripts or recordings.')}</p>
             <label className="flex flex-col gap-1 text-sm">Name<Input name="name" required autoFocus /></label>
             <label className="flex flex-col gap-1 text-sm">Email, if you want it sent<Input name="email" type="email" /></label>
             <label className="flex flex-col gap-1 text-sm">The link works for
-              <select name="days" defaultValue="30" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select>
+              <select name="days" defaultValue="30" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm"><option value="7">{t('7 days')}</option><option value="30">{t('30 days')}</option><option value="90">{t('90 days')}</option></select>
             </label>
             {pick('Waiting on the guest', proposals)}
             {pick('Features', features)}
             {pick('Tasks', tasks)}
             {pick('Decisions', decisions)}
             {create.error ? <p role="alert" className="text-sm text-destructive">{create.error.message}</p> : null}
-            <Button type="submit" disabled={create.isPending}>Create link</Button>
+            <Button type="submit" disabled={create.isPending}>{t('Create link')}</Button>
           </form>
         )}
         {shares.data?.shares.map((share) => (
@@ -78,7 +79,7 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
             <Button variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(share.id)}>{revoke.isPending && revoke.variables === share.id ? 'Turning off...' : 'Turn off link'}</Button>
           </div>
         ))}
-        {revoke.isSuccess ? <p role="status" className="text-sm">The link is off.</p> : null}
+        {revoke.isSuccess ? <p role="status" className="text-sm">{t('The link is off.')}</p> : null}
         {shares.error ? <p role="alert" className="text-sm text-destructive">{shares.error.message}</p> : null}
       </DialogContent>
     </Dialog>

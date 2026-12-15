@@ -19,6 +19,7 @@ import { StatusBadge, AiBadge, Avatar } from '../components/labels'
 import { QuoteChip } from '../components/proof'
 import type { Item } from '../inbox/api'
 import { dayTime, firstName, sentence, shortDay } from '../inbox/words'
+import { t } from '@/features/circleai/i18n'
 
 type Name = { name: string; person_id?: string | null }
 
@@ -41,8 +42,8 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="flex items-center gap-3 text-xl font-semibold">{open ? 'Who spoke?' : 'Who spoke'}{note.can_name && !open ? <Button variant="ghost" onClick={() => setChanging(true)}>Change names</Button> : null}</h2>
-      {open && note.can_name ? <p className="text-sm text-muted-foreground">Tasks are given to the person who spoke.</p> : null}
+      <h2 className="flex items-center gap-3 text-xl font-semibold">{open ? 'Who spoke?' : 'Who spoke'}{note.can_name && !open ? <Button variant="ghost" onClick={() => setChanging(true)}>{t('Change names')}</Button> : null}</h2>
+      {open && note.can_name ? <p className="text-sm text-muted-foreground">{t('Tasks are given to the person who spoke.')}</p> : null}
       <div>
         {labels.map((label) => {
           const sample = note.lines.find((line) => line.speaker === label)!
@@ -58,7 +59,7 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
         })}
       </div>
       {note.can_name && open ? <Button className="self-start" disabled={!Object.keys(names).length || run.isPending} onClick={() => { setChanging(false); run.mutate({ path: 'names', body: { names } }) }}>{run.isPending ? 'Confirming...' : 'Confirm names'}</Button> : null}
-      {changing ? <Button variant="ghost" className="self-start" onClick={() => { setChanging(false); setPicked({}) }}>Cancel</Button> : null}
+      {changing ? <Button variant="ghost" className="self-start" onClick={() => { setChanging(false); setPicked({}) }}>{t('Cancel')}</Button> : null}
     </section>
   )
 }
@@ -70,7 +71,7 @@ function Items({ title, items, noteId, clip }: { title: string; items: Item[]; n
   return (
     <section className="flex flex-col">
       <h2 className="text-xl font-semibold">{title}</h2>
-      <div className={`${ITEM_GRID} bg-sunken px-2 text-xs font-medium text-muted-foreground`}><span>Task or change</span><span>Owner</span><span>Due</span></div>
+      <div className={`${ITEM_GRID} bg-sunken px-2 text-xs font-medium text-muted-foreground`}><span>{t('Task or change')}</span><span>{t('Owner')}</span><span>{t('Due')}</span></div>
       {items.map((item) => {
         const name = item.kind === 'task' ? item.title : sentence(item)
         return (
@@ -112,7 +113,7 @@ export function NotePage() {
   const run = { ...action, mutate: (input: Parameters<typeof action.mutate>[0]) => action.mutate(input, { onError: (error) => toast.error(error.message) }) } as typeof action
   // only a refusal means no access, and anything else is a load that failed
   if (query.isError && !query.data && (query.error as Error & { status?: number }).status !== 404) {
-    return <Banner tone="error" action={<Button variant="outline" onClick={() => void query.refetch()}>Try again</Button>}>The note could not load. Your changes are safe.</Banner>
+    return <Banner tone="error" action={<Button variant="outline" onClick={() => void query.refetch()}>{t('Try again')}</Button>}>{t('The note could not load. Your changes are safe.')}</Banner>
   }
   if (query.isError) return <EmptyState locked title={workspace.role === 'guest' ? `This meeting is internal to ${workspace.name}.` : 'You cannot see this note.'} />
   const note = query.data
@@ -129,7 +130,7 @@ export function NotePage() {
 
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      {note.state === 'failed' ? <Banner tone="error" action={<Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>Try again</Button>}>The transcript failed. The audio is safe.</Banner> : null}
+      {note.state === 'failed' ? <Banner tone="error" action={<Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button>}>{t('The transcript failed. The audio is safe.')}</Banner> : null}
       <div className="flex flex-col gap-6 p-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{note.title}</h1>
@@ -139,32 +140,32 @@ export function NotePage() {
           {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}, {labels.filter((label) => !note.voices[label]).length} voices to name</p> : null}
       </header>
       {note.state === 'queued' || note.state === 'running' || note.state === 'uploading' ? <ProcessingSteps states={[note.state === 'running' ? 'running' : 'waiting', 'waiting', 'waiting']} /> : null}
-      {note.state === 'done' && !note.heard_by ? <Banner tone="warning">Sample transcript. No speech model is set, so this is not what your recording says.</Banner> : null}
-      {note.audio_deleted ? <Banner tone="note">The audio was deleted. Only the 10-second proof clips still play.</Banner> : null}
+      {note.state === 'done' && !note.heard_by ? <Banner tone="warning">{t('Sample transcript. No speech model is set, so this is not what your recording says.')}</Banner> : null}
+      {note.audio_deleted ? <Banner tone="note">{t('The audio was deleted. Only the 10-second proof clips still play.')}</Banner> : null}
       {note.held && note.can_name ? (
         <section className="flex max-w-3xl flex-col items-start gap-2">
-          <h2 className="text-xl font-semibold">Only 2 people spoke. Is this a 1:1?</h2>
-          <p>The recording has 2 voices. A 1:1 is private to the 2 people. Nothing is applied until you answer.</p>
+          <h2 className="text-xl font-semibold">{t('Only 2 people spoke. Is this a 1:1?')}</h2>
+          <p>{t('The recording has 2 voices. A 1:1 is private to the 2 people. Nothing is applied until you answer.')}</p>
           <span className="flex gap-2">
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button>Make it a 1:1</Button>} />
-              <DropdownMenuContent>{(members.data ?? []).filter((member) => member.id !== note.created_by).map((member) => <DropdownMenuItem key={member.id} onClick={() => run.mutate({ path: 'kind', body: { type: 'one_to_one', second_person: member.id } })}>With {member.name}</DropdownMenuItem>)}</DropdownMenuContent>
+              <DropdownMenuTrigger render={<Button>{t('Make it a 1:1')}</Button>} />
+              <DropdownMenuContent>{(members.data ?? []).filter((member) => member.id !== note.created_by).map((member) => <DropdownMenuItem key={member.id} onClick={() => run.mutate({ path: 'kind', body: { type: 'one_to_one', second_person: member.id } })}>{t('With {name}', { name: member.name })}</DropdownMenuItem>)}</DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="outline" onClick={() => run.mutate({ path: 'kind', body: { type: 'meeting' } })}>Keep it a meeting</Button>
+            <Button variant="outline" onClick={() => run.mutate({ path: 'kind', body: { type: 'meeting' } })}>{t('Keep it a meeting')}</Button>
           </span>
         </section>
       ) : null}
       {note.lines.length && !note.held ? <Speakers note={note} run={run} /> : null}
         {drafts.length ? <Items title={`Tasks and changes, ${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`} items={drafts} noteId={note.id} clip={clip} /> : null}
         {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? 'task or change' : 'tasks and changes'}: {applied.length} applied, {waiting.length} {waiting.length === 1 ? 'waits' : 'wait'} for a decision</p> : null}
-        {waiting.length ? <Items title="Waits for a decision" items={waiting} noteId={note.id} clip={clip} /> : null}
-        {applied.length ? <details className="max-w-3xl"><summary className="min-h-row cursor-pointer py-2">{applied.length} applied</summary><Items title="Applied" items={applied} noteId={note.id} clip={clip} /></details> : null}
-        {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">Summary</h2><p>{note.summary}</p></section> : null}
-      {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="none" aria-label="Recording" src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
+        {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} /> : null}
+        {applied.length ? <details className="max-w-3xl"><summary className="min-h-row cursor-pointer py-2">{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} /></details> : null}
+        {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">{t('Summary')}</h2><p>{note.summary}</p></section> : null}
+      {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">Transcript <span className="text-sm font-normal text-muted-foreground">{last ? `${clock(last.end)} long` : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? 'Close transcript' : 'Open transcript'}</Button></div>
-          <audio controls preload="none" aria-label="Recording" src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
+          <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
           {(open ? note.lines : []).map((line, index) => (
             <TranscriptLine key={line.seq} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : nameOf(line.speaker)}>
               {note.can_name ? (
@@ -178,8 +179,8 @@ export function NotePage() {
         </section>
       ) : note.state === 'failed' ? (
         <section className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold">Transcript</h2>
-          <p className="text-muted-foreground">No transcript yet. The audio stays on this server.</p>
+          <h2 className="text-xl font-semibold">{t('Transcript')}</h2>
+          <p className="text-muted-foreground">{t('No transcript yet. The audio stays on this server.')}</p>
         </section>
       ) : null}
       </div>

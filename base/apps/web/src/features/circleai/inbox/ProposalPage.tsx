@@ -12,6 +12,7 @@ import { Decision } from './Decision'
 import { Proof } from './Proof'
 import { Talk } from './Talk'
 import { firstName, saidAbout, shortDay } from './words'
+import { t } from '@/features/circleai/i18n'
 
 /** TaskPage-proposed: a task that does not exist in Orbit until a person accepts it. */
 export function ProposalPage({ sampleId }: { sampleId?: string }) {
@@ -21,7 +22,7 @@ export function ProposalPage({ sampleId }: { sampleId?: string }) {
   const query = useProposal(workspace.id, proposalId)
   const projects = useProjects(workspace.id).data
   const item = query.data
-  if (!item && query.isError) return <EmptyState locked title="You cannot see this task." />
+  if (!item && query.isError) return <EmptyState locked title={t('You cannot see this task.')} />
   if (!item) return <Skeleton />
   const project = projects?.find((found) => found.id === item.project_id)?.name ?? 'No project'
   const due = item.due ? shortDay(item.due) : null
@@ -41,16 +42,16 @@ export function ProposalPage({ sampleId }: { sampleId?: string }) {
         <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-4">
           <h1 className="text-2xl font-semibold">{item.title}</h1>
           {item.state === 'proposed' ? (
-            <section aria-label="Proposed task" className="flex flex-col items-start gap-2 rounded-md border border-border p-3">
+            <section aria-label={t('Proposed task')} className="flex flex-col items-start gap-2 rounded-md border border-border p-3">
               <p className="flex flex-wrap items-center gap-2 font-medium">{item.mine ? 'Add a task for you' : `Add a task for ${item.owner.name ?? 'no one yet'}`}{due ? `, due ${due}` : ''}<StatusBadge kind="proposed" /></p>
               {item.quote ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} /> : null}
               {item.can_decide ? <Decision item={item} /> : null}
             </section>
           ) : null}
-          <p className="flex flex-wrap items-center gap-2"><AiBadge>AI proposes</AiBadge>{saidAbout(item, me)}</p>
+          <p className="flex flex-wrap items-center gap-2"><AiBadge>{t('AI proposes')}</AiBadge>{saidAbout(item, me)}</p>
           <Proof item={item} />
           <section className="flex flex-col gap-2">
-            <h2 className="text-xl font-semibold">Comments and activity</h2>
+            <h2 className="text-xl font-semibold">{t('Comments and activity')}</h2>
             <p className="flex flex-wrap items-center gap-2"><AiBadge />AI proposed this task{item.note ? ` from ${item.note.title}` : ''}{item.created_at ? <span className="text-sm text-muted-foreground">{shortDay(item.created_at)}</span> : null}</p>
             {item.reads ? <Talk id={item.id} comments={item.comments ?? []} /> : null}
           </section>

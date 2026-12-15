@@ -9,6 +9,7 @@ import { focusRing } from '../shell/Sidebar'
 import { CalendarIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DocIcon, DoneIcon, MoreIcon, PlusIcon, UndoIcon } from '../shell/icons'
 import { AiBadge, Avatar, MenuButton, ProgressBar, StatusBadge, type BadgeKind } from './labels'
 import { rowState, StatusButton, type TaskStatus } from './lists'
+import { t } from '@/features/circleai/i18n'
 
 const owner = (name?: string) => (name ? <span className="flex min-w-0 items-center gap-2"><Avatar name={name} /><span className="truncate narrow-list:sr-only">{name}</span></span> : null)
 
@@ -24,14 +25,14 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
       <span className="flex min-w-0 items-center gap-2">
         <DocIcon />
         <button type="button" className={cn('truncate rounded-sm text-left font-medium max-md:whitespace-normal', focusRing, feature.badge === 'done' && 'text-muted-foreground')}>{feature.name}</button>
-        {feature.blocked ? <StatusBadge kind="blocked">Blocked {feature.blocked}</StatusBadge> : feature.badge ? <StatusBadge kind={feature.badge} /> : null}
+        {feature.blocked ? <StatusBadge kind="blocked">{t('Blocked {blocked}', { blocked: feature.blocked })}</StatusBadge> : feature.badge ? <StatusBadge kind={feature.badge} /> : null}
         {feature.reason ? <span className="truncate text-sm text-muted-foreground">{feature.reason}</span> : null}
       </span>
       <span className="min-w-0 max-md:hidden">{owner(feature.owner)}</span>
       {dueCell ? <span className="max-md:hidden" /> : null}
       <span className="flex items-center justify-between gap-2">
-        {feature.total ? <ProgressBar done={feature.done} total={feature.total} className="w-12 narrow-list:hidden" /> : <span className="text-muted-foreground">No tasks yet</span>}
-        {onAdd ? <Button variant="ghost" size="icon" aria-label={`Add task to ${feature.name}`} onClick={(event) => { event.stopPropagation(); onAdd() }}><PlusIcon /></Button> : null}
+        {feature.total ? <ProgressBar done={feature.done} total={feature.total} className="w-12 narrow-list:hidden" /> : <span className="text-muted-foreground">{t('No tasks yet')}</span>}
+        {onAdd ? <Button variant="ghost" size="icon" aria-label={t('Add task to {name}', { name: feature.name })} onClick={(event) => { event.stopPropagation(); onAdd() }}><PlusIcon /></Button> : null}
       </span>
     </div>
   )
@@ -46,7 +47,7 @@ export function SubtaskRow({ title, done, owner: who, onToggle, actions, classNa
       {who ? <Avatar name={who} /> : null}
       {actions ? (
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`More for ${title}`} className={moreClass}><MoreIcon /></Button>} />
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('More for {title}', { title })} className={moreClass}><MoreIcon /></Button>} />
           <DropdownMenuContent align="end">{actions.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}</DropdownMenuContent>
         </DropdownMenu>
       ) : null}
@@ -57,7 +58,7 @@ export function SubtaskRow({ title, done, owner: who, onToggle, actions, classNa
 export function AddSubtask({ onAdd }: { onAdd?: (title: string) => void }) {
   return (
     <form className="flex items-center gap-3 border-b border-border px-3 py-1" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd?.(field.value.trim()); field.value = '' }}>
-      <PlusIcon /><Input className="border-0 bg-transparent" name="title" aria-label="Add sub-task" placeholder="Add sub-task" />
+      <PlusIcon /><Input className="border-0 bg-transparent" name="title" aria-label={t('Add sub-task')} placeholder={t('Add sub-task')} />
     </form>
   )
 }
@@ -68,7 +69,7 @@ export interface LinkedTask { id: string; title: string; status: TaskStatus; own
 export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; onRemove?: (task: LinkedTask) => void; onAdd?: (side: 'blocked_by' | 'blocks') => void }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-xl font-semibold">Linked tasks</h3>
+      <h3 className="text-xl font-semibold">{t('Linked tasks')}</h3>
       {([['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks]] as const).map(([label, side, tasks]) => (
         <div key={side}>
           <h4 className="text-sm text-muted-foreground">{label}</h4>
@@ -78,7 +79,7 @@ export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy:
               <span className="flex min-w-0 flex-1 flex-col"><span className="truncate">{task.title}</span>{task.warning ? <span><StatusBadge kind="overdue">{task.warning}</StatusBadge></span> : null}</span>
               {task.owner ? <Avatar name={task.owner} /> : null}
               <span className="tabular-nums">{task.due}</span>
-              {onRemove ? <Button variant="ghost" size="icon" aria-label={`Remove link to ${task.title}`} onClick={() => onRemove(task)}><CloseIcon /></Button> : null}
+              {onRemove ? <Button variant="ghost" size="icon" aria-label={t('Remove link to {title}', { title: task.title })} onClick={() => onRemove(task)}><CloseIcon /></Button> : null}
             </div>
           ))}
           {onAdd ? <Button variant="ghost" onClick={() => onAdd(side)}><PlusIcon />Add link</Button> : null}
@@ -90,11 +91,11 @@ export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy:
 
 /** C49: 1 changed date or scope line, 3 rows at most, no primary button. */
 export function ChangeReceipt({ title, from, to, later, by, told, notChanged, onUndo, tell, undone, onRestore }: { title: string; from?: string; to?: string; later?: string; by?: string; told?: ReactNode; notChanged?: string; onUndo?: () => void; tell?: { label: string; onClick?: () => void }; undone?: string; onRestore?: () => void }) {
-  const toldRow = told ? <div className="flex items-center gap-4 border-t border-border p-3 text-sm"><span className="w-24 text-muted-foreground">Told</span><span className="flex-1">{told}</span>{tell ? <Button variant="outline" onClick={tell.onClick}>{tell.label}</Button> : null}</div> : null
+  const toldRow = told ? <div className="flex items-center gap-4 border-t border-border p-3 text-sm"><span className="w-24 text-muted-foreground">{t('Told')}</span><span className="flex-1">{told}</span>{tell ? <Button variant="outline" onClick={tell.onClick}>{tell.label}</Button> : null}</div> : null
   return (
     <div className="w-full max-w-3xl rounded-lg border border-border bg-surface">
       {undone ? (
-        <div className="flex items-center gap-3 p-3"><UndoIcon /><span className="flex-1">{undone}</span><Button variant="ghost" onClick={onRestore}>Restore</Button></div>
+        <div className="flex items-center gap-3 p-3"><UndoIcon /><span className="flex-1">{undone}</span><Button variant="ghost" onClick={onRestore}>{t('Restore')}</Button></div>
       ) : (
         <div className="flex items-center gap-3 p-3">
           <DoneIcon className="text-ok" />
@@ -106,7 +107,7 @@ export function ChangeReceipt({ title, from, to, later, by, told, notChanged, on
         </div>
       )}
       {toldRow}
-      {notChanged ? <div className="flex gap-4 border-t border-border p-3 text-sm"><span className="w-24 text-muted-foreground">Not changed</span><span className="flex-1">{notChanged}</span></div> : null}
+      {notChanged ? <div className="flex gap-4 border-t border-border p-3 text-sm"><span className="w-24 text-muted-foreground">{t('Not changed')}</span><span className="flex-1">{notChanged}</span></div> : null}
     </div>
   )
 }
@@ -121,12 +122,12 @@ export function DisplayPanel({ rows, emptyGroups, onEmptyGroups, properties, onR
         <div key={row.label} className="flex flex-wrap items-center gap-x-3">
           <span className="w-24 shrink-0 text-muted-foreground">{row.label}</span>
           <MenuButton aria-label={row.label} disabled={row.disabled} onClick={() => onRow?.(row.label)} className={cn('min-w-0 flex-1', row.disabled && 'text-disabled')}>{row.value}</MenuButton>
-          {row.direction ? <Button variant="ghost" size="icon" aria-label="Direction">&darr;</Button> : null}
+          {row.direction ? <Button variant="ghost" size="icon" aria-label={t('Direction')}>&darr;</Button> : null}
           {row.note ? <span className="w-full pl-27 text-muted-foreground">{row.note}</span> : null}
         </div>
       ))}
       <label className="flex min-h-control items-center justify-between">Show empty groups<Switch checked={emptyGroups} onCheckedChange={onEmptyGroups} /></label>
-      <span className="text-muted-foreground">Properties</span>
+      <span className="text-muted-foreground">{t('Properties')}</span>
       <div className="flex flex-wrap gap-2">
         {properties.map(([name, on]) => (
           <button key={name} type="button" aria-pressed={on} onClick={() => onProperty?.(name)} className={cn('inline-flex h-control items-center gap-1 rounded-md border px-2', focusRing, on ? 'border-foreground' : 'border-control-edge text-muted-foreground')}>{on ? <CheckIcon /> : null}{name}</button>
@@ -140,9 +141,9 @@ export function DisplayPanel({ rows, emptyGroups, onEmptyGroups, properties, onR
 export function ConditionChip({ field, value, onRemove, valueClass }: { field: string; value: string; onRemove?: () => void; valueClass?: string }) {
   return (
     <span className="inline-flex h-control items-center divide-x divide-border rounded-md border border-control-edge bg-surface text-sm">
-      <span className="px-2 text-muted-foreground">{field}</span><span className="px-2 text-muted-foreground">is</span>
+      <span className="px-2 text-muted-foreground">{field}</span><span className="px-2 text-muted-foreground">{t('is')}</span>
       <button type="button" className={cn('h-full px-2 hover:bg-hover', focusRing, valueClass)}>{value}</button>
-      <button type="button" aria-label={`Remove ${field}`} onClick={onRemove} className={cn('h-full px-2', focusRing)}><CloseIcon /></button>
+      <button type="button" aria-label={t('Remove {field}', { field })} onClick={onRemove} className={cn('h-full px-2', focusRing)}><CloseIcon /></button>
     </span>
   )
 }
@@ -166,7 +167,7 @@ export function BoardItem({ card, onOpen, onStatus, selected, className, titleCl
         {card.ai ? <AiBadge /> : null}
       </div>
       {card.overdue ? <span><StatusBadge kind="overdue">{card.overdue}</StatusBadge></span> : null}
-      {card.waitsOn || card.blocks ? <span className="flex gap-2">{card.waitsOn ? <AiBadge>Waits on {card.waitsOn}</AiBadge> : null}{card.blocks ? <AiBadge>Blocks {card.blocks}</AiBadge> : null}</span> : null}
+      {card.waitsOn || card.blocks ? <span className="flex gap-2">{card.waitsOn ? <AiBadge>{t('Waits on {waitsOn}', { waitsOn: card.waitsOn })}</AiBadge> : null}{card.blocks ? <AiBadge>{t('Blocks {blocks}', { blocks: card.blocks })}</AiBadge> : null}</span> : null}
     </div>
   )
 }
@@ -184,15 +185,15 @@ export function TimelineBar({ from, width, late, done, grips }: { from: number; 
 /** C54: pinned to the bottom centre of the list while rows are selected. */
 export function SelectionBar({ count, actions, onClear, ordering, focus }: { count: number; actions: [string, ((() => void) | [string, () => void][])?][]; onClear?: () => void; ordering?: boolean; focus?: string }) {
   return (
-    <div role="toolbar" aria-label="Selection" className="flex w-fit items-center gap-1 rounded-lg border border-border bg-surface p-1 pl-3 shadow-float">
-      <span className="mr-2 font-medium">{count} selected</span>
-      {ordering ? <><Button variant="ghost" size="icon" aria-label="Move up">&uarr;</Button><Button variant="ghost" size="icon" aria-label="Move down">&darr;</Button></> : null}
+    <div role="toolbar" aria-label={t('Selection')} className="flex w-fit items-center gap-1 rounded-lg border border-border bg-surface p-1 pl-3 shadow-float">
+      <span className="mr-2 font-medium">{t('{count} selected', { count })}</span>
+      {ordering ? <><Button variant="ghost" size="icon" aria-label={t('Move up')}>&uarr;</Button><Button variant="ghost" size="icon" aria-label={t('Move down')}>&darr;</Button></> : null}
       {actions.map(([label, run]) => {
         const button = <Button key={label} variant="ghost" onClick={Array.isArray(run) ? undefined : run} className={label === focus ? 'shadow-focus' : undefined}>{label}<ChevronDownIcon /></Button>
         if (!Array.isArray(run)) return button
         return <DropdownMenu key={label}><DropdownMenuTrigger render={button} /><DropdownMenuContent>{run.map(([name, pick]) => <DropdownMenuItem key={name} onClick={pick}>{name}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
       })}
-      <Button variant="ghost" onClick={onClear}>Clear</Button>
+      <Button variant="ghost" onClick={onClear}>{t('Clear')}</Button>
     </div>
   )
 }

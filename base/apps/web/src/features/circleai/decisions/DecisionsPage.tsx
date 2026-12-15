@@ -20,6 +20,7 @@ import { useRailWhile } from '../shell/panelRail'
 import { useOff, useSwitches } from '../switches'
 import { ai } from '../work/api'
 import { PANEL, shortDate } from '../work/work'
+import { t } from '@/features/circleai/i18n'
 
 interface Followed { kind: 'change' | 'task'; id?: string; text?: string; title?: string; by?: string; at?: string; owner_ids?: string[]; due?: string | null; status?: string; done: boolean }
 type Ref = { id: string; title: string } | null
@@ -60,7 +61,7 @@ export function DecisionsPage() {
   useRailWhile(Boolean(picked))
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['circleai', 'decisions'] })
   if (off.includes('decisions')) return <Navigate to={projectId ? `/projects/${projectId}/home` : '/projects'} replace />
-  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>Try again</Button>}>{found.error.message}</Banner>
+  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{found.error.message}</Banner>
   if (!found.data) return <Skeleton />
   const all = found.data.decisions
   const rows = all.filter((item) => (project === 'all' || item.project_id === project) && (person === 'all' || item.by === person) && (state === 'all' || item.state.startsWith(state)))
@@ -70,7 +71,7 @@ export function DecisionsPage() {
   const names = (ids: string[] = []) => ids.map((id) => members.find((member) => member.id === id)?.name).filter(Boolean).join(', ')
   const followed = (item: Decision): ReactNode => (
     <div className="flex gap-4">
-      <span className="w-28 shrink-0 text-sm text-muted-foreground">What followed</span>
+      <span className="w-28 shrink-0 text-sm text-muted-foreground">{t('What followed')}</span>
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
       {item.followed.map((done, index) => (
         <p key={done.id ?? index} className="text-sm">
@@ -82,7 +83,7 @@ export function DecisionsPage() {
           </span>
         </p>
       ))}
-      {item.followed.length ? null : <p className="text-sm text-muted-foreground">Nothing followed yet</p>}
+      {item.followed.length ? null : <p className="text-sm text-muted-foreground">{t('Nothing followed yet')}</p>}
       {item.followed.length ? null : <AddTask workspaceId={workspace.id} decisionId={item.id} onAdded={refresh} />}
       </div>
     </div>
@@ -96,12 +97,12 @@ export function DecisionsPage() {
       </p>
       {item.why ? (
         <p className="flex gap-4 text-sm">
-          <span className="w-28 shrink-0 text-muted-foreground">Why</span>
+          <span className="w-28 shrink-0 text-muted-foreground">{t('Why')}</span>
           <span className={item.meeting ? 'border-l-2 border-control-edge bg-sunken px-3 py-1' : undefined}>{item.meeting ? `“${item.why}”` : item.why}</span>
         </p>
       ) : null}
-      {item.replaces ? <p className="text-sm">Replaces {item.replaces.title}</p> : null}
-      {item.replaced_by ? <p className="text-sm">Replaced by {item.replaced_by.title}</p> : null}
+      {item.replaces ? <p className="text-sm">{t('Replaces {title}', { title: item.replaces.title })}</p> : null}
+      {item.replaced_by ? <p className="text-sm">{t('Replaced by {title}', { title: item.replaced_by.title })}</p> : null}
       {item.entry ? <p className="text-sm">Based on <Link className="text-primary underline" to={`/projects/${item.project_id}/context`}>{item.entry.text}</Link></p> : null}
     </>
   )
@@ -114,7 +115,7 @@ export function DecisionsPage() {
           {all.length ? (
             <>
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-xl font-semibold">Decisions</h1>
+                <h1 className="text-xl font-semibold">{t('Decisions')}</h1>
                 {projectId ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}
               </div>
               <p className="text-sm text-muted-foreground">
@@ -122,9 +123,9 @@ export function DecisionsPage() {
               </p>
               {projectId ? null : (
                 <div className="flex flex-wrap gap-2">
-                  <Choose label="Project" value={project} onChange={setProject} options={[['all', 'Project: All'], ...[...new Set(all.map((item) => item.project_id))].map((id): [string, string] => [id, projectName(id)])]} />
-                  <Choose label="Person" value={person} onChange={setPerson} options={[['all', 'Person: Anyone'], ...[...new Set(all.map((item) => item.by))].map((name): [string, string] => [name, name])]} />
-                  <Choose label="State" value={state} onChange={setState} options={[['all', 'State: Any'], ['Done', 'Done'], ['In progress', 'In progress'], ['Not started', 'Not started']]} />
+                  <Choose label={t('Project')} value={project} onChange={setProject} options={[['all', 'Project: All'], ...[...new Set(all.map((item) => item.project_id))].map((id): [string, string] => [id, projectName(id)])]} />
+                  <Choose label={t('Person')} value={person} onChange={setPerson} options={[['all', 'Person: Anyone'], ...[...new Set(all.map((item) => item.by))].map((name): [string, string] => [name, name])]} />
+                  <Choose label={t('State')} value={state} onChange={setState} options={[['all', 'State: Any'], ['Done', 'Done'], ['In progress', 'In progress'], ['Not started', 'Not started']]} />
                 </div>
               )}
               <ul className="flex max-w-240 flex-col">
@@ -142,21 +143,21 @@ export function DecisionsPage() {
                   </li>
                 ))}
               </ul>
-              {rows.length > count ? <Button variant="ghost" className="self-start" onClick={() => setCount(count + PAGE)}>Show earlier decisions</Button> : null}
+              {rows.length > count ? <Button variant="ghost" className="self-start" onClick={() => setCount(count + PAGE)}>{t('Show earlier decisions')}</Button> : null}
             </>
-          ) : <EmptyState title="No decisions yet" sentence="Decisions from meetings, and ones you add by hand, show here with what followed." action={add} />}
+          ) : <EmptyState title={t('No decisions yet')} sentence={t('Decisions from meetings, and ones you add by hand, show here with what followed.')} action={add} />}
         </div>
       </div>
       {open ? (
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
-          <SidePanel label="Decision" className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>Close panel</Button>}>
+          <SidePanel label={t('Decision')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>{t('Close panel')}</Button>}>
             <h2 className="text-xl font-semibold">{open.title}</h2>
             {facts(open)}
-            <p className="text-sm">State {open.state}</p>
+            <p className="text-sm">{t('State {state}', { state: open.state })}</p>
             <p className="text-sm">Project {projectName(open.project_id)}</p>
             {followed(open)}
             {open.followed.length ? <AddTask workspaceId={workspace.id} decisionId={open.id} onAdded={refresh} /> : null}
-            {open.meeting ? <Button variant="outline" className="self-start" render={<Link to={`/notes/${open.meeting.id}`} />} nativeButton={false}>Open meeting</Button> : null}
+            {open.meeting ? <Button variant="outline" className="self-start" render={<Link to={`/notes/${open.meeting.id}`} />} nativeButton={false}>{t('Open meeting')}</Button> : null}
           </SidePanel>
         </div>
       ) : null}
@@ -171,8 +172,8 @@ function AddTask({ workspaceId, decisionId, onAdded }: { workspaceId: string; de
   if (!typing) return <Button variant="outline" className="self-start" onClick={() => setTyping(true)}><PlusIcon />Add task</Button>
   return (
     <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); save.mutate(String(new FormData(event.currentTarget).get('title'))) }}>
-      <Input name="title" aria-label="Task title" required autoFocus className="min-w-0 flex-1" />
-      <Button type="submit" disabled={save.isPending}>Add task</Button>
+      <Input name="title" aria-label={t('Task title')} required autoFocus className="min-w-0 flex-1" />
+      <Button type="submit" disabled={save.isPending}>{t('Add task')}</Button>
       {save.error ? <p role="alert" className="w-full text-sm text-destructive">{save.error.message}</p> : null}
     </form>
   )
@@ -189,13 +190,13 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
   const save = useMutation({ mutationFn: (body: object) => ai(`${workspace.id}/projects/${project}/decisions`, 'POST', body), onSuccess: onAdded })
   const pick = (name: string, label: string, options: { id: string; title: string }[]) => (options.length ? (
     <label className="flex flex-col gap-1 text-sm">{label}
-      <select name={name} className={SELECT}><option value="">None</option>{options.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+      <select name={name} className={SELECT}><option value="">{t('None')}</option>{options.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
     </label>
   ) : null)
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Add decision</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t('Add decision')}</DialogTitle></DialogHeader>
         <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); save.mutate(Object.fromEntries(new FormData(event.currentTarget))) }}>
           <label className="flex flex-col gap-1 text-sm">Decision<Input name="title" required autoFocus /></label>
           <label className="flex flex-col gap-1 text-sm">Why<Input name="why" /></label>
@@ -208,7 +209,7 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
           {pick('replaces', 'Replaces', decisions.filter((item) => item.project_id === project && !item.replaced_by))}
           {pick('entry_id', 'Based on', entries.map((item) => ({ id: item.id, title: item.versions[0]!.text })))}
           {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
-          <Button type="submit" disabled={save.isPending || !project}>Add decision</Button>
+          <Button type="submit" disabled={save.isPending || !project}>{t('Add decision')}</Button>
         </form>
       </DialogContent>
     </Dialog>

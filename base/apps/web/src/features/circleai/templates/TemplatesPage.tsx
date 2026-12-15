@@ -16,6 +16,7 @@ import { fillsOf, useSavedTemplates, type Kind } from './saved'
 import { draftOf, TemplateForm, type Draft } from './TemplateForm'
 import { useSave } from '../planning/api'
 import { day } from '../planning/words'
+import { t } from '@/features/circleai/i18n'
 
 type Row = Template & { own?: ReturnType<typeof useSavedTemplates>[number] }
 
@@ -54,7 +55,7 @@ export function TemplatesPage() {
   const save = useSave(workspace.id)
   useRailWhile(Boolean(picked))
   const presets = usePlanning<{ presets: Preset[] }>(workspace.id, 'presets', workspace.role !== 'guest').data?.presets.filter((item) => item.name !== 'Blank') ?? []
-  if (workspace.role === 'guest') return <EmptyState title="You cannot see templates." locked />
+  if (workspace.role === 'guest') return <EmptyState title={t('You cannot see templates.')} locked />
   const presetRows: Template[] = presets.map((item) => ({ name: item.name, fills: [`${item.milestones.length} milestones`, streams(item), `${planOf(item, '').tasks} tasks`, '4 data rules'].filter(Boolean).join(', ') }))
   const KINDS: { id: string; label: string; kind: string; rows: Row[] }[] = [{ id: 'preset', label: 'Project presets', kind: 'Project preset', rows: presetRows }, ...BUILT_IN.map((item) => ({ ...item, rows: [...item.rows, ...saved.filter((own) => own.kind === item.id).map((own) => ({ name: own.name, fills: fillsOf(own), headings: own.headings, tasks: own.tasks, own }))] }))]
   const total = KINDS.reduce((sum, group) => sum + group.rows.length, 0)
@@ -64,11 +65,11 @@ export function TemplatesPage() {
   return (
     <main className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
-        <div className="flex items-center gap-2"><h2 className="mr-auto text-xl font-semibold">Templates</h2><Button onClick={() => setDraft({ kind: 'task', name: '', scope: 'me', project_id: null, headings: [], tasks: [] })}><PlusIcon />New template</Button></div>
+        <div className="flex items-center gap-2"><h2 className="mr-auto text-xl font-semibold">{t('Templates')}</h2><Button onClick={() => setDraft({ kind: 'task', name: '', scope: 'me', project_id: null, headings: [], tasks: [] })}><PlusIcon />New template</Button></div>
         <FilterChips value={kind} onChange={setKind} chips={[{ id: 'all', label: `All ${total}` }, ...KINDS.map((item) => ({ id: item.id, label: `${item.label} ${item.rows.length}` }))]} />
         <div className="@container template-list">
           <div role="row" className="sticky top-0 z-10 grid h-8 grid-cols-(--template-columns) items-center gap-3 bg-sunken px-2 text-xs font-medium text-muted-foreground">
-            <span role="columnheader">Name</span><span role="columnheader">Fills in</span><span role="columnheader" className="template-extra">For</span><span role="columnheader" className="template-extra">Made by</span>
+            <span role="columnheader">{t('Name')}</span><span role="columnheader">{t('Fills in')}</span><span role="columnheader" className="template-extra">{t('For')}</span><span role="columnheader" className="template-extra">{t('Made by')}</span>
           </div>
           {KINDS.filter((item) => kind === 'all' || item.id === kind).map((item) => (
             <section key={item.id} aria-label={item.label}>
@@ -82,31 +83,31 @@ export function TemplatesPage() {
             </section>
           ))}
         </div>
-          <h3 className="pt-4 text-xl font-semibold">Who may do what</h3>
-          <table aria-label="Who may do what" className="w-full text-left text-sm">
-            <thead className="bg-sunken text-xs text-muted-foreground"><tr><th className="px-3 py-2 font-medium">Act</th><th className="px-3 font-medium">Who</th></tr></thead>
+          <h3 className="pt-4 text-xl font-semibold">{t('Who may do what')}</h3>
+          <table aria-label={t('Who may do what')} className="w-full text-left text-sm">
+            <thead className="bg-sunken text-xs text-muted-foreground"><tr><th className="px-3 py-2 font-medium">{t('Act')}</th><th className="px-3 font-medium">{t('Who')}</th></tr></thead>
             <tbody>{RIGHTS.map(([act, who]) => <tr key={act} className="border-b border-border"><td className="px-3 py-2 font-medium">{act}</td><td className="px-3 text-muted-foreground">{who}</td></tr>)}</tbody>
           </table>
       </div>
       {template && group ? (
         <div className={`sticky top-0 flex max-h-screen min-w-0 flex-col self-start bg-surface ${PANEL}`}>
-          <SidePanel label="Template" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>Close panel</Button>}>
+          <SidePanel label={t('Template')} actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>{t('Close panel')}</Button>}>
             <h2 className="text-2xl font-semibold">{template.name}</h2>
             <p className="text-sm text-muted-foreground">{group.kind}. {template.fills}. For {FOR[template.own?.scope ?? 'workspace'].toLowerCase()}. {template.own ? `Made by ${template.own.maker_name}. Changed by ${template.own.changed_by}, ${day(template.own.changed_at)}.` : 'Built in.'}</p>
             {preset ? (
               <>
-                <h3 className="text-lg font-semibold">Data rules</h3>
+                <h3 className="text-lg font-semibold">{t('Data rules')}</h3>
                 <p className="text-sm">Who can open it: {preset.access === 'invited' ? 'Invited people only' : 'Everyone in the workspace'}. Guests: {preset.guests ? 'allowed' : 'not allowed'}. Audio: {preset.audio ? `deleted after ${preset.audio} days` : 'as the workspace'}.</p>
-                <h3 className="text-lg font-semibold">Milestones, weeks from the start</h3>
+                <h3 className="text-lg font-semibold">{t('Milestones, weeks from the start')}</h3>
                 {preset.milestones.map((milestone) => (
                   <div key={milestone.name} className="text-sm">
-                    <p className="font-medium">{milestone.name}, week {milestone.weeks}</p>
+                    <p className="font-medium">{t('{name}, week {weeks}', { name: milestone.name, weeks: milestone.weeks })}</p>
                     {[...milestone.workstreams.map((stream) => `${stream.name}, ${stream.tasks.length} tasks`), ...milestone.tasks].map((task) => <p key={task} className="pl-4">{task}</p>)}
                   </div>
                 ))}
               </>
             ) : null}
-            {template.outline && !template.headings ? <p className="text-sm text-muted-foreground">No {template.outline} headings are written yet, so it adds only the tasks.</p> : null}
+            {template.outline && !template.headings ? <p className="text-sm text-muted-foreground">{t('No {outline} headings are written yet, so it adds only the tasks.', { outline: template.outline })}</p> : null}
             {template.headings ? <ul className="text-sm">{template.headings.map((heading) => <li key={heading}>{heading}</li>)}</ul> : null}
             {template.tasks ? (
               <>
@@ -115,20 +116,20 @@ export function TemplatesPage() {
               </>
             ) : null}
             <div className="flex flex-wrap gap-2 pt-2">
-              {template.own?.can_edit ? <Button variant="outline" onClick={() => template.own && setDraft(draftOf(template.own))}>Edit</Button> : null}
-              {group.id === 'preset' || group.id === 'objective' ? null : <Button variant="secondary" onClick={() => setDraft({ kind: group.id as Kind, name: `${template.name} copy`, scope: 'me', project_id: null, headings: template.headings ?? [], tasks: template.tasks ?? [] })}>Duplicate</Button>}
-              {template.own?.can_edit ? <Button variant="ghost" onClick={() => template.own && setRemoving(template.own)}>Delete template</Button> : null}
+              {template.own?.can_edit ? <Button variant="outline" onClick={() => template.own && setDraft(draftOf(template.own))}>{t('Edit')}</Button> : null}
+              {group.id === 'preset' || group.id === 'objective' ? null : <Button variant="secondary" onClick={() => setDraft({ kind: group.id as Kind, name: `${template.name} copy`, scope: 'me', project_id: null, headings: template.headings ?? [], tasks: template.tasks ?? [] })}>{t('Duplicate')}</Button>}
+              {template.own?.can_edit ? <Button variant="ghost" onClick={() => template.own && setRemoving(template.own)}>{t('Delete template')}</Button> : null}
             </div>
           </SidePanel>
         </div>
       ) : null}
       <Dialog open={Boolean(removing)} onOpenChange={() => setRemoving(undefined)}>
         <DialogContent>
-          <DialogTitle>Delete {removing?.name}</DialogTitle>
-          <p className="text-sm">Items made from it stay.</p>
+          <DialogTitle>{t('Delete {name}', { name: removing?.name })}</DialogTitle>
+          <p className="text-sm">{t('Items made from it stay.')}</p>
           <div className="flex justify-end gap-2">
-            <Button autoFocus onClick={() => setRemoving(undefined)}>Keep</Button>
-            <Button variant="destructive" onClick={() => removing && save.mutate({ path: `templates/${removing.id}`, method: 'DELETE' }, { onSuccess: () => { setRemoving(undefined); setPicked(undefined) } })}>Delete</Button>
+            <Button autoFocus onClick={() => setRemoving(undefined)}>{t('Keep')}</Button>
+            <Button variant="destructive" onClick={() => removing && save.mutate({ path: `templates/${removing.id}`, method: 'DELETE' }, { onSuccess: () => { setRemoving(undefined); setPicked(undefined) } })}>{t('Delete')}</Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -7,6 +7,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useProjects } from '@/features/tasks/api/projects'
 import { useDecide, type Edit, type Item } from './api'
+import { t } from '@/features/circleai/i18n'
 
 /** Accept, edit or decline 1 proposal (D65, D202). The buttons name the thing. */
 export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccepted?: (edit: Edit) => void; primaryId?: string }) {
@@ -31,9 +32,9 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
             <>
               <label className="flex flex-col gap-1 font-medium">Title<Input defaultValue={item.title} onChange={(event) => setEdit({ ...edit, title: event.target.value })} /></label>
               <div className="flex flex-col gap-1">
-                <span className="font-medium">Owner</span>
+                <span className="font-medium">{t('Owner')}</span>
                 <Select items={owners} value={edit.person_id ?? item.owner.person_id ?? ''} onValueChange={(id) => setEdit({ ...edit, person_id: String(id ?? ''), owner_name: members.find((member) => member.id === id)?.name ?? '' })}>
-                  <SelectTrigger aria-label="Owner" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={t('Owner')} className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>{owners.map((owner) => <SelectItem key={owner.value} value={owner.value}>{owner.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
@@ -44,9 +45,9 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
       ) : null}
       {homeless ? (
         <div className="flex flex-col gap-1">
-          <span className="font-medium">Project</span>
+          <span className="font-medium">{t('Project')}</span>
           <Select items={projects} value={edit.project_id ?? ''} onValueChange={(id) => setEdit({ ...edit, project_id: String(id ?? '') })}>
-            <SelectTrigger aria-label="Project" className="w-full"><SelectValue placeholder="Pick a project" /></SelectTrigger>
+            <SelectTrigger aria-label={t('Project')} className="w-full"><SelectValue placeholder={t('Pick a project')} /></SelectTrigger>
             <SelectContent>{projects.map((project) => <SelectItem key={project.value} value={project.value}>{project.label}</SelectItem>)}</SelectContent>
           </Select>
         </div>
@@ -54,7 +55,7 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
       {mode === 'decline' ? <label className="flex flex-col gap-1 font-medium">Reason (optional)<Input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} /></label> : null}
       <div className="flex flex-wrap gap-2">
         <Button id={primaryId} disabled={decide.isPending || (homeless && !edit.project_id)} onClick={accept}>{busy === 'accept' ? 'Accepting...' : item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
-        <Button variant="outline" aria-expanded={mode === 'edit'} onClick={() => { setMode(mode === 'edit' ? null : 'edit'); setEdit({ project_id: edit.project_id }) }}>Edit</Button>
+        <Button variant="outline" aria-expanded={mode === 'edit'} onClick={() => { setMode(mode === 'edit' ? null : 'edit'); setEdit({ project_id: edit.project_id }) }}>{t('Edit')}</Button>
         <Button variant="ghost" disabled={decide.isPending} onClick={() => (mode === 'decline' ? decide.mutate({ id: item.id, action: 'decline', body: { reason } }, { onError: failed }) : setMode('decline'))}>{busy === 'decline' ? 'Declining...' : 'Decline'}</Button>
       </div>
     </div>

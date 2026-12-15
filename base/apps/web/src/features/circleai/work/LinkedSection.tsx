@@ -11,6 +11,7 @@ import { makesLoop } from './links'
 import { useOff } from '../switches'
 import type { useWork } from './useWork'
 import { reason, shortDate, statusOf } from './work'
+import { t } from '@/features/circleai/i18n'
 
 type Side = 'blocked_by' | 'blocks'
 
@@ -39,7 +40,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
   }
   async function link(kind: Side, other: string) {
     const [blocker, blocked] = kind === 'blocks' ? [task.id, other] : [other, task.id]
-    if (await makesLoop(blocker, blocked, blockedBy)) return void toast.error('Not linked. These tasks would wait on each other.')
+    if (await makesLoop(blocker, blocked, blockedBy)) return void toast.error(t('Not linked. These tasks would wait on each other.'))
     await add.mutateAsync({ type: kind, task_id: other })
   }
   const failed = (error: Error) => toast.error(`Not saved. ${reason(error)}`)
@@ -51,7 +52,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
         onRemove={readOnly ? undefined : (linked) => {
         const gone = relations.find((relation) => relation.id === linked.id)
         remove.mutate(linked.id, { onError: failed, onSuccess: () => {
-          if (gone) toast('Link removed', { action: { label: 'Undo', onClick: () => void link(relationGroupOf(gone) as Side, gone.task.id).catch(failed) } })
+          if (gone) toast(t('Link removed'), { action: { label: 'Undo', onClick: () => void link(relationGroupOf(gone) as Side, gone.task.id).catch(failed) } })
         } })
       }} />
       {adding ? <TaskPickerDialog open onOpenChange={(open) => { if (!open) setAdding(undefined) }} title={adding === 'blocks' ? 'This task blocks...' : 'This task is blocked by...'}

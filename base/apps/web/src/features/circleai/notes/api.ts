@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Item } from '../inbox/api'
 import { toast } from 'sonner'
 import { ai } from '../work/api'
+import { t } from '@/features/circleai/i18n'
 
 export type NoteType = 'meeting' | 'one_to_one' | 'voice_memo'
 export const TYPE_LABEL: Record<NoteType, string> = { meeting: 'Meeting', one_to_one: '1:1', voice_memo: 'Voice memo' }
@@ -67,6 +68,6 @@ export function useSaid(workspaceId: string, words: string) {
 }
 
 /** A project's docs live in its linked teamspace, so without one a new doc would land in General. */
-export const sayNoDocSpace = (projectId: string, navigate: (to: string) => void) => toast.error('This project has no doc space. Link one in project settings, under Docs.', {
+export const sayNoDocSpace = (projectId: string, navigate: (to: string) => void) => toast.error(t('This project has no doc space. Link one in project settings, under Docs.'), {
   action: { label: 'Open settings', onClick: () => navigate(`/tasks/projects/${projectId}/settings/docs`) },
 })

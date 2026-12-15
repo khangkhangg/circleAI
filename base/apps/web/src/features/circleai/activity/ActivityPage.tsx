@@ -11,6 +11,7 @@ import { useNotes } from '../notes/api'
 import { dayTime, shortDay } from '../inbox/words'
 import { useOff } from '../switches'
 import { ai } from '../work/api'
+import { t } from '@/features/circleai/i18n'
 
 export interface Activity { at: string | null; text: string; link: string | null; actor_id: string | null; by: string | null; ai: boolean; decision?: boolean; details: string[]; private: string | null }
 
@@ -27,7 +28,7 @@ export function ActivityPage() {
   const [closed, setClosed] = useState<string[]>([])
   const meeting = useNotes(workspace.id, projectId).data?.notes?.find((note) => note.type === 'meeting' && note.state === 'done')
   const feed = useQuery({ queryKey: ['circleai', 'activity', workspace.id, projectId], queryFn: () => ai<{ events: Activity[] }>(`${workspace.id}/projects/${projectId}/activity`), retry: false })
-  if (feed.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void feed.refetch()}>Try again</Button>}>Activity could not load.</Banner>
+  if (feed.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void feed.refetch()}>{t('Try again')}</Button>}>{t('Activity could not load.')}</Banner>
   if (!feed.data) return <Skeleton />
   const events = feed.data.events.filter((event) => show === 'all' || (show === 'ai' ? event.ai : show === 'decisions' ? event.decision : event.text.startsWith('commented')))
   const days = Map.groupBy(events, (event) => event.private ?? shortDay(event.at!))
@@ -37,7 +38,7 @@ export function ActivityPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       <FilterChips value={show} onChange={setShow} chips={CHIPS.filter((chip) => !off.includes(chip.id))} />
-      {!events.length ? <EmptyState title="No activity yet" sentence="Recordings, AI changes, comments and scope changes show here." /> : null}
+      {!events.length ? <EmptyState title={t('No activity yet')} sentence={t('Recordings, AI changes, comments and scope changes show here.')} /> : null}
       {[...days].map(([day, rows]) => (
         <section key={day} aria-label={day} className="flex flex-col">
           <h2 className="text-base"><GroupHeader name={day} open={!closed.includes(day)} onToggle={() => setClosed((days) => (days.includes(day) ? days.filter((other) => other !== day) : [...days, day]))} /></h2>

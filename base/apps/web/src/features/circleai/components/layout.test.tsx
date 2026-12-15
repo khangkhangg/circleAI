@@ -34,3 +34,10 @@ test('a plain progress bar stays black when it is done', () => {
   const { container } = render(<ProgressBar done={2} total={2} plain />)
   expect(container.querySelector('rect:last-child')!.getAttribute('class')).toBe('fill-foreground')
 })
+
+test('a Home feature row keeps a readable name and wraps the badge and bar under it', () => {
+  const page = readFileSync(new URL('../home/HomePage.tsx', import.meta.url), 'utf8')
+  const row = page.slice(page.indexOf('key={feature.task.id}'))
+  expect(row.slice(0, 400)).toContain('flex-wrap')
+  expect(row.slice(0, 500)).toContain('min-w-32 flex-1 truncate')
+})

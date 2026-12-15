@@ -6,6 +6,7 @@ export const SWITCHES = [
   { key: 'context', label: 'Context', description: 'The rules and words a project works by' },
   { key: 'task_links', label: 'Task links', description: 'What blocks what, on tasks, Work and Roadmap' },
   { key: 'my_tasks', label: 'Short My tasks', description: 'Meeting work and open tasks by project. Off shows filters, display options, search and views' },
+  { key: 'english', label: 'English screen text', description: 'Off shows every CircleAI screen in Vietnamese' },
 ] as const
 
 export type Switch = (typeof SWITCHES)[number]['key']

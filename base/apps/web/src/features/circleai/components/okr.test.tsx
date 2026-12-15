@@ -23,12 +23,6 @@ test('a bar that starts before the window has an arrow', () => {
   expect(box.textContent).toContain('←')
 })
 
-test('the today line stops short of a count that sits on it', () => {
-  const box = render(<ProjectTimelineRow rank={1} name="P" badge="on-track" detail="" from={45} to={45} done={0} diamonds={[]} today={50} label="0 of 0" track={1000} />).container
-  expect(box.querySelectorAll('line.stroke-primary').length).toBe(2)
-  expect(box.querySelector('rect.fill-surface')).not.toBeNull()
-})
-
 test('the today line runs whole when no count is on it', () => {
   const box = render(<ProjectTimelineRow rank={1} name="P" badge="on-track" detail="" from={10} to={20} done={0} diamonds={[]} today={50} label="0 of 0" track={1000} />).container
   expect(box.querySelector('line.stroke-primary')!.getAttribute('y2')).toBe('100%')
@@ -38,4 +32,10 @@ test('a bar that runs past the window has a 22 px arrow on the right', () => {
   const box = render(<ProjectTimelineRow rank={1} name="P" badge="on-track" detail="" from={10} to={100} done={0} diamonds={[]} today={50} label="1 of 2" offRight />).container
   expect(box.textContent).toContain('→')
   expect(box.querySelector('svg svg rect')!.getAttribute('width')).toBe('22')
+})
+
+test('a count that would sit on the Today line starts 8 px right of it', () => {
+  const box = render(<ProjectTimelineRow rank={1} name="P" badge="on-track" detail="" from={45} to={45} done={0} diamonds={[]} today={50} label="0 of 0" track={1000} />).container
+  const at = Number(box.querySelector('svg svg rect')!.getAttribute('x'))
+  expect(45 * 10 + at).toBeGreaterThanOrEqual(50 * 10 + 8)
 })

@@ -5,6 +5,7 @@ import { BoardItem, type CardData } from '../components/work'
 import { BlockedIcon, PlusIcon } from '../shell/icons'
 import { statusIcon } from '../shell/statusIcon'
 import { StatusMenu } from './useWork'
+import { t } from '@/features/circleai/i18n'
 
 const rank = (status: TaskStatusDef) => (status.name === 'Blocked' ? 3.5 : ['backlog', 'unstarted', 'started', 'completed'].indexOf(status.category) + 1 || 6)
 
@@ -36,7 +37,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
             }}>
             <header className="flex min-h-control items-center gap-2 px-1 text-sm text-muted-foreground">
               {status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category)}<h2 className="text-sm font-medium">{status.name}</h2><span className="ml-auto tabular-nums">{column.length + (status.category === 'completed' ? older ?? 0 : 0)}</span>
-              {onAdd ? <Button variant="ghost" size="icon" aria-label={`New task in ${status.name}`} onClick={() => onAdd(status.id)}><PlusIcon /></Button> : null}
+              {onAdd ? <Button variant="ghost" size="icon" aria-label={t('New task in {name}', { name: status.name })} onClick={() => onAdd(status.id)}><PlusIcon /></Button> : null}
             </header>
             <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
               {adding(status.id)}
@@ -45,7 +46,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
                   <BoardItem card={card(task)} onOpen={() => onOpen(task)} statusSlot={onMove ? <StatusMenu task={task} statuses={statuses} onPick={(id) => onMove(task, id)} /> : undefined} />
                 </div>
               ))}
-              {status.category === 'completed' && older && onOlder ? <Button variant="ghost" className="self-start text-muted-foreground" onClick={onOlder}>{older} older</Button> : null}
+              {status.category === 'completed' && older && onOlder ? <Button variant="ghost" className="self-start text-muted-foreground" onClick={onOlder}>{t('{older} older', { older })}</Button> : null}
             </div>
           </section>
         )

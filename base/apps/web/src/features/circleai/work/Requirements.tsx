@@ -13,6 +13,7 @@ import { ai } from './api'
 import { requirementLines } from './doclines'
 import type { useWork } from './useWork'
 import { reason, shortDate, statusOf } from './work'
+import { t } from '@/features/circleai/i18n'
 
 export interface FeatureFacts {
   links: { task_id: string; line: string }[]
@@ -84,18 +85,18 @@ export function Requirements({ feature, tasks, work, readOnly, onEdit, proposing
           )
         })}
       </div>
-      {onEdit ? <Button variant="ghost" className="self-start" onClick={onEdit}>Edit</Button> : null}
-      {!readOnly && !lines.length ? <p className="text-sm text-muted-foreground">To propose tasks from this doc, list them under a "Requirements" heading.</p> : null}
+      {onEdit ? <Button variant="ghost" className="self-start" onClick={onEdit}>{t('Edit')}</Button> : null}
+      {!readOnly && !lines.length ? <p className="text-sm text-muted-foreground">{t('To propose tasks from this doc, list them under a "Requirements" heading.')}</p> : null}
       {readOnly || !open.length ? null : !proposing ? null : (
-        <div aria-label="Proposed tasks" role="group" className="flex flex-col">
-          {!tasks.length && open.length > 1 ? <Button variant="outline" className="self-start" onClick={() => void (async () => { for (const line of open) await accept(line.text) })().catch(() => {})}>Accept all {open.length}</Button> : null}
+        <div aria-label={t('Proposed tasks')} role="group" className="flex flex-col">
+          {!tasks.length && open.length > 1 ? <Button variant="outline" className="self-start" onClick={() => void (async () => { for (const line of open) await accept(line.text) })().catch(() => {})}>{t('Accept all {length}', { length: open.length })}</Button> : null}
           {open.map(({ at, text }) => (
             <div key={at} className="flex min-h-row flex-wrap items-center gap-2 border-b border-border">
-              {editing === text ? <Input aria-label="Task title" autoFocus className="min-w-0 flex-1" defaultValue={titles[text] ?? text} onChange={(event) => setTitles((old) => ({ ...old, [text]: event.target.value }))} />
+              {editing === text ? <Input aria-label={t('Task title')} autoFocus className="min-w-0 flex-1" defaultValue={titles[text] ?? text} onChange={(event) => setTitles((old) => ({ ...old, [text]: event.target.value }))} />
                 : <span className="min-w-0 flex-1">{titles[text] ?? text}</span>}
-              <Button variant="outline" onClick={() => void accept(text).catch(() => {})}>Accept task</Button>
-              <Button variant="outline" onClick={() => setEditing(editing === text ? undefined : text)}>Edit</Button>
-              <Button variant="ghost" onClick={() => facts.decline(text)}>Decline</Button>
+              <Button variant="outline" onClick={() => void accept(text).catch(() => {})}>{t('Accept task')}</Button>
+              <Button variant="outline" onClick={() => setEditing(editing === text ? undefined : text)}>{t('Edit')}</Button>
+              <Button variant="ghost" onClick={() => facts.decline(text)}>{t('Decline')}</Button>
             </div>
           ))}
         </div>

@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
 import { cn } from '@/lib/utils'
 import { useOff } from '../switches'
+import { t } from '@/features/circleai/i18n'
 
 export function Choose({ label, value, options, onChange, className, icon }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void; className?: string; icon?: ReactNode }) {
   return (
@@ -20,7 +21,7 @@ export function PageHeader({ page, insights, action }: { page: 'projects' | 'obj
   const pages = [['projects', 'Projects'], ['objectives', 'Objectives'], ['insights', insights ? `Insights ${insights}` : 'Insights'], ...(off.includes('decisions') ? [] : [['decisions', 'Decisions'] as const])] as const
   return (
     <header className="flex min-h-header flex-wrap items-center gap-4 border-b border-border px-6">
-      <nav aria-label="Workspace pages" className="flex items-stretch gap-4 self-stretch">
+      <nav aria-label={t('Workspace pages')} className="flex items-stretch gap-4 self-stretch">
         {pages.map(([id, label]) => (
           <Link key={id} to={`/${id}`} aria-current={id === page ? 'page' : undefined} className={cn('inline-flex min-h-control items-center border-b-2 px-1 text-base font-medium', id === page ? 'border-foreground' : 'border-transparent text-muted-foreground')}>{label}</Link>
         ))}

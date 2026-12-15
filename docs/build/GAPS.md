@@ -600,6 +600,14 @@ No box is ticked. Restart the service to run `20261228000000_job_times.sql`.
 - Read access to a note is refused to a member who lacks it.
 - Recording: bar at 1440 and 1024, silent tab, notice to members, phone, and the recording indicator.
 
+### Vietnamese screen text, wording to check (K17)
+
+- The switch is Settings, Features, "English screen text". Off shows the moved screens in Vietnamese. Phrases without a Vietnamese line stay in English.
+- Words I chose and a native speaker should confirm: Inbox "Hộp thư", Roadmap "Lộ trình", Scope "Phạm vi", Memory "Bộ nhớ", Insights "Thống kê", Context "Bối cảnh", Work and Task "Công việc", Milestone "Cột mốc", Objective "Mục tiêu", Key result "Kết quả chính", Decision "Quyết định", Template "Mẫu", Proposal "Đề xuất", Guest "Khách", Transcript "Bản ghi chép", Audit log "Nhật ký kiểm tra", Embedding model "Mô hình nhúng", Licence "Giấy phép".
+- Short words that may read oddly alone: Serves "Phục vụ", Slipping "Đang trễ", Told "Đã báo", Act "Thao tác", Direction "Hướng", Fills in "Điền sẵn", Set by "Do ai đặt", Main "Chính", Rank "Xếp hạng", Blocking "Đang chặn".
+- Long lines to read once: the ROI line, "Pushes is how far past its due date...", "Undo removes a new task...", the sample proposals and sample transcript notices, the guest link line, and the data and audit lines on Privacy.
+- Not translated on purpose: product names, "Ctrl K", "Enter", the example model address and the example sender.
+
 ## Builder notes, UI-TEST.md rows 56-59 and local search by meaning (not yet seen on the Pi)
 
 - Row 56: the Overdue badge goes under the date when the column is narrow. Measured on this PC at 1024 and 1440.
@@ -669,3 +677,10 @@ Tested with unit tests and a fake model only. Nothing was viewed in a browser. R
 - Left to board sample data, not code. The roadmap headline and chain names (`Clinic calendar API keys`) appear in no seed text. Count labels sit left or right by hand, Slot picker shows no overdue on the roadmap but does on the Work board, and Lumen's Rollout kit is closed on the no-links board while M3 is open with the same status.
 
 - Timelines, round 4. Weeks and Months arrows now show on any row that runs off either edge. Labels keep 8 px from the left edge and 10 px from their bar. The blocker of a late link names itself left of its bar. Projects Month and Year zoom hide crowded or covered month names, and a count by a bar that runs off the edge sits on the bar. Blocking table columns are fixed at 2/7, 3/10, 1/7, 1/8 and the rest.
+
+## Builder notes, Vietnamese screen text (not yet seen on the Pi)
+
+- Built: the "english" switch (`service/circleai/switches.py`, `switches.ts`), `i18n.ts` with `t()`, `vi.ts` with the table, and `useLanguageSync` in `AppShell.tsx`. The shell remounts when the language changes, so `t()` needs no hook.
+- English is the key, so English text is unchanged. About 670 places on 59 CircleAI files now call `t()`, with 469 Vietnamese lines. Existing tests pass unchanged.
+- Not moved: text mixed with markup or with computed values (about 200 places), labels held in module-level lists and option pairs, words built in code (status names, plurals, dates), error strings outside `toast`, `label=` on Row, Button and AddRow, the `preview/` boards, and every other app page.
+- Unproven: the language is read after the first load, so a Vietnamese workspace shows English for a moment. Nothing was run in a browser.

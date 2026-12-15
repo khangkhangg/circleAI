@@ -30,6 +30,7 @@ import { useBulkTasks } from '@/features/tasks/api/tasks'
 import { useCurrentUser } from '@/features/auth/api'
 import { SelectionBar } from '../components/work'
 import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, waitingFor, type Completed } from './work'
+import { t } from '@/features/circleai/i18n'
 
 const WORK_GRID = 'grid-cols-(--work-columns)'
 const COMPLETED: [Completed, string][] = [['all', 'All'], ['week', 'Past week'], ['month', 'Past month'], ['none', 'None']]
@@ -46,8 +47,8 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
   return (
     <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); setOpen(false); onClose?.() }}>
       <Input name="title" aria-label={label} placeholder={label} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
-      {label === 'Add line' ? null : <Choose label="Template" value={template} onChange={setTemplate} options={[['', 'Template'], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />}
-      <Button type="submit" variant="outline">Add</Button>
+      {label === 'Add line' ? null : <Choose label={t('Template')} value={template} onChange={setTemplate} options={[['', 'Template'], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />}
+      <Button type="submit" variant="outline">{t('Add')}</Button>
     </form>
   )
 }
@@ -131,10 +132,10 @@ export function WorkPage() {
   const headerRow = <AddRow start label="New task" onClose={() => setParams((old) => { old.delete('new'); return old })} onAdd={(title, template) => void work.add(title, { milestone_id: current?.milestone?.id }, false, template)} />
 
   const body = () => {
-    if (work.failed) return <Banner tone="error" action={<Button variant="outline" onClick={work.failed}>Try again</Button>}>Tasks could not load. Your changes are safe.</Banner>
+    if (work.failed) return <Banner tone="error" action={<Button variant="outline" onClick={work.failed}>{t('Try again')}</Button>}>{t('Tasks could not load. Your changes are safe.')}</Banner>
     if (work.loading) return <Skeleton />
     if (!work.all.length && adding !== 'empty') {
-      return <EmptyState title="No work yet" sentence={work.aiOff ? 'Add a task or a feature.' : 'Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.'} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>New task</Button>} />
+      return <EmptyState title={t('No work yet')} sentence={work.aiOff ? 'Add a task or a feature.' : 'Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.'} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
     }
     if (view === 'board') {
       return (
@@ -152,8 +153,8 @@ export function WorkPage() {
       info={(task) => ({ status: statusOf(task, work.statuses), late: overdueDays(task, work.statuses, today), owner: work.nameOf(task), ai: work.aiIds.has(task.id) })} />
     if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
     return (
-      <div role="table" aria-label="Work">
-        <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', 'Name', <span key="owner" className="narrow-list:sr-only">Owner</span>, 'Due', 'Progress']} />
+      <div role="table" aria-label={t('Work')}>
+        <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', 'Name', <span key="owner" className="narrow-list:sr-only">{t('Owner')}</span>, 'Due', 'Progress']} />
         {groups.map((group) => {
           const features = group.features.filter((feature) => !filtered || feature.children.some(listed))
           const alone = group.tasks.filter(listed)
@@ -242,9 +243,9 @@ export function WorkPage() {
           {(Object.keys(filter) as Field[]).map((field) => <ConditionChip key={field} field={FIELDS[field]} value={choices[field].find(([id]) => id === filter[field])?.[1] ?? ''} onRemove={() => setFilter(({ [field]: _, ...rest }) => rest)} />)}
         </div>
       ) : null}
-      {work.adding ? <p role="status" className="text-sm text-muted-foreground">Adding "{work.adding}"...</p> : null}
+      {work.adding ? <p role="status" className="text-sm text-muted-foreground">{t('Adding "{adding}"...', { adding: work.adding })}</p> : null}
       {work.addError ? <Banner tone="error">{work.addError}</Banner> : null}
-      {work.featureError ? <Banner tone="warning">Features cannot load. {work.featureError}.</Banner> : null}
+      {work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
       {body()}
         {selecting && ticked.size && view !== 'board' ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} actions={[
@@ -253,7 +254,7 @@ export function WorkPage() {
           ['Due', [['Today', () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], ['No date', () => change({ due_at: null })]]],
           ['Feature', [['No feature', () => change({ parent_task_id: null })], ...features.map(([id, title]): [string, () => void] => [title, () => change({ parent_task_id: id })])]],
         ]} /></div> : null}
-      {nothing ? <EmptyState title="No work matches these filters." action={<Button variant="outline" onClick={() => setFilter({})}>Clear filters</Button>} /> : null}
+      {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => setFilter({})}>{t('Clear filters')}</Button>} /> : null}
     </div>
     {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
     </div>

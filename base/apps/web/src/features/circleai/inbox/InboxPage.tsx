@@ -29,6 +29,7 @@ import { Decision } from './Decision'
 import { Proof } from './Proof'
 import { Talk } from './Talk'
 import { acceptedText, dayTime, daysBetween, firstName, inPlace, restoreNote, saidAbout, sentence, shortDay } from './words'
+import { t } from '@/features/circleai/i18n'
 
 const TABS = ['decide', 'mentions', 'applied'] as const
 const PRIMARY = 'inbox-accept'
@@ -58,7 +59,7 @@ const Chip = ({ item, onClick }: { item: Item; onClick: () => void }) => item.qu
   ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} onClick={onClick} className="self-start" />
   : <span className="text-sm text-muted-foreground">{item.private}</span>
 
-const LoadError = ({ retry }: { retry: () => void }) => <Banner tone="error" action={<Button variant="outline" onClick={retry}>Try again</Button>}>The inbox did not load. Try again.</Banner>
+const LoadError = ({ retry }: { retry: () => void }) => <Banner tone="error" action={<Button variant="outline" onClick={retry}>{t('Try again')}</Button>}>{t('The inbox did not load. Try again.')}</Banner>
 
 const Facts = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="flex flex-col gap-2">{rows.map(([label, value]) => <div key={label} className="flex gap-3"><dt className="w-24 shrink-0 text-muted-foreground">{label}</dt><dd>{value}</dd></div>)}</dl>
 
@@ -70,12 +71,12 @@ function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () 
   const who = item.kind === 'date_change' ? 'Only the project lead decides a milestone date.'
     : [item.mine ? 'Waits for you.' : item.owner.name ? `Waits for ${item.owner.name}.` : 'Has no owner.', item.lead && !item.mine ? 'You can decide as project lead.' : ''].join(' ')
   return (
-    <SidePanel label="Proposal" className="flex-1" actions={<Button variant="ghost" size="icon" aria-label="Close panel" className="ml-auto" onClick={onClose}><CloseIcon /></Button>} footer={<Decision key={item.id} item={item} primaryId={PRIMARY} onAccepted={onAccepted} />}>
-      <p className="flex items-start gap-2"><AiBadge>AI proposes</AiBadge><span className="min-w-0 flex-1">{who}</span></p>
+    <SidePanel label={t('Proposal')} className="flex-1" actions={<Button variant="ghost" size="icon" aria-label={t('Close panel')} className="ml-auto" onClick={onClose}><CloseIcon /></Button>} footer={<Decision key={item.id} item={item} primaryId={PRIMARY} onAccepted={onAccepted} />}>
+      <p className="flex items-start gap-2"><AiBadge>{t('AI proposes')}</AiBadge><span className="min-w-0 flex-1">{who}</span></p>
       <h2 className="text-xl font-semibold">{item.kind === 'task' ? item.title : sentence(item)}</h2>
       <Proof item={item} />
-      <section aria-label="What will change" className="flex flex-col gap-2">
-        <h3 className="text-xs font-medium text-muted-foreground">What will change</h3>
+      <section aria-label={t('What will change')} className="flex flex-col gap-2">
+        <h3 className="text-xs font-medium text-muted-foreground">{t('What will change')}</h3>
         {item.kind === 'task'
           ? <Facts rows={[
               ['Owner', item.owner.name ? <span key="owner" className="flex items-center gap-2"><Avatar name={item.owner.name} />{item.owner.name}</span> : 'No owner'],
@@ -113,7 +114,7 @@ function Decided({ item, named, busy, onUndo, onRestore }: { item: Item; named?:
     <span className="flex shrink-0 items-center gap-2">
       {item.state === 'applied' || (named && item.state === 'accepted') ? null : <StatusBadge kind={item.state === 'undone' ? 'undone' : 'accepted'} />}
       {item.state === 'undone'
-        ? <Button variant="ghost" disabled={busy} onClick={onRestore}>Restore</Button>
+        ? <Button variant="ghost" disabled={busy} onClick={onRestore}>{t('Restore')}</Button>
         : <Button variant="ghost" disabled={busy} onClick={onUndo}><UndoIcon />{busy ? 'Undoing...' : 'Undo'}</Button>}
     </span>
   )
@@ -167,7 +168,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
       <div id="inbox-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6">
         {bar}
         <p aria-live="polite" className="sr-only">{live}</p>
-        {[...rows, ...declined].some((item) => item.sample) ? <Banner tone="warning">Sample proposals. No language model is installed on this server, so these are not taken from your recording.</Banner> : null}
+        {[...rows, ...declined].some((item) => item.sample) ? <Banner tone="warning">{t('Sample proposals. No language model is installed on this server, so these are not taken from your recording.')}</Banner> : null}
         {unnamed.map((note) => (
           <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
             Name {note.voices} speakers: {note.title}, {note.drafts} {note.drafts === 1 ? 'draft waits' : 'drafts wait'}
@@ -196,7 +197,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
                   {/* Inbox-default-390: a phone decides on the row */}
                   {phone && item.can_decide ? (
                     <span className="flex gap-2">
-                      <Button variant="ghost" disabled={decide.isPending} onClick={() => void decide.mutateAsync({ id: item.id, action: 'decline' }).then(() => still.keep({ ...item, state: 'declined' }), failed)}>Decline</Button>
+                      <Button variant="ghost" disabled={decide.isPending} onClick={() => void decide.mutateAsync({ id: item.id, action: 'decline' }).then(() => still.keep({ ...item, state: 'declined' }), failed)}>{t('Decline')}</Button>
                       <Button variant={item.id === open[0]?.id ? 'default' : 'outline'} className="flex-1" disabled={decide.isPending} onClick={() => (item.kind === 'task' && !item.project_id ? setPicked(item.id) : void decide.mutateAsync({ id: item.id, action: 'accept' }).then(() => onAccepted(item, {}), failed))}>{item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
                     </span>
                   ) : null}
@@ -205,10 +206,10 @@ function ToDecide({ bar }: { bar: ReactNode }) {
             </Group>
           )
         })}
-        {!rows.length && !unnamed.length ? <div className="pt-6"><EmptyState title="Nothing needs your decision." /></div> : null}
+        {!rows.length && !unnamed.length ? <div className="pt-6"><EmptyState title={t('Nothing needs your decision.')} /></div> : null}
         {declined.length ? (
           <section className="flex flex-col">
-            <Button variant="ghost" className="self-start" aria-expanded={showDeclined} onClick={() => setShowDeclined(!showDeclined)}>Declined {declined.length} · Restore for 30 days</Button>
+            <Button variant="ghost" className="self-start" aria-expanded={showDeclined} onClick={() => setShowDeclined(!showDeclined)}>{t('Declined {length} · Restore for 30 days', { length: declined.length })}</Button>
             {showDeclined ? declined.map((item) => (
               <div key={item.id} className="flex items-center justify-between gap-3 border-b border-border p-3">
                 <span className="flex min-w-0 flex-col items-start gap-1">
@@ -218,7 +219,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
                     {item.state === 'declined' && item.decided_at ? restoreNote(item.decided_at, item.reason) : item.reason}
                     </span>
                 </span>
-                <Button variant="outline" onClick={() => decide.mutate({ id: item.id, action: 'restore' }, { onError: failed })}>Restore</Button>
+                <Button variant="outline" onClick={() => decide.mutate({ id: item.id, action: 'restore' }, { onError: failed })}>{t('Restore')}</Button>
               </div>
             )) : null}
           </section>
@@ -245,7 +246,7 @@ function Applied({ bar }: { bar: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6">
       {bar}
-      {items.some((item) => item.sample) ? <Banner tone="warning">Sample items. No language model is installed on this server, so these are not taken from your recording.</Banner> : null}
+      {items.some((item) => item.sample) ? <Banner tone="warning">{t('Sample items. No language model is installed on this server, so these are not taken from your recording.')}</Banner> : null}
       {groups(items).map(([key, group]) => (
         <Group key={key} items={group} meta={group[0].decided_at ? [`applied at ${dayTime(group[0].decided_at)}`] : []}>
           {group.map((item) => (
@@ -253,7 +254,7 @@ function Applied({ bar }: { bar: ReactNode }) {
               <span className="flex min-w-0 flex-col items-start gap-1">
                 <button type="button" disabled={!item.task_id} onClick={() => navigate(`/work/${item.project_id}/${item.task_id}`)} className={cn('min-h-control rounded-sm text-left font-medium', focusRing)}>{sentence(item)}</button>
                 <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                  {item.decided_by ? <StatusBadge kind="accepted">Accepted by {firstName(members.find((member) => member.id === item.decided_by)?.name ?? 'someone')}</StatusBadge> : item.state === 'undone' ? null : <AiBadge>Applied by AI</AiBadge>}
+                  {item.decided_by ? <StatusBadge kind="accepted">Accepted by {firstName(members.find((member) => member.id === item.decided_by)?.name ?? 'someone')}</StatusBadge> : item.state === 'undone' ? null : <AiBadge>{t('Applied by AI')}</AiBadge>}
                   {item.quote ? `Said by ${firstName(item.quote.speaker)}` : null}
                 </span>
                 <Chip item={item} onClick={() => item.note && navigate(`/notes/${item.note.id}`)} />
@@ -265,8 +266,8 @@ function Applied({ bar }: { bar: ReactNode }) {
           ))}
         </Group>
       ))}
-      {items.length ? <p className="text-sm text-muted-foreground">Undo removes a new task, or puts a date back. It ends when a person edits, starts or finishes the task.</p>
-        : <EmptyState title="The AI has applied nothing yet." />}
+      {items.length ? <p className="text-sm text-muted-foreground">{t('Undo removes a new task, or puts a date back. It ends when a person edits, starts or finishes the task.')}</p>
+        : <EmptyState title={t('The AI has applied nothing yet.')} />}
     </div>
   )
 }
@@ -281,14 +282,14 @@ function MentionPanel({ taskId, onClose }: { taskId: string; onClose: () => void
   const actions = (
     <>
       <Button variant="ghost" className="ml-auto" disabled={!task} onClick={() => navigate(`/work/${task?.project_id}/${taskId}`)}><ExternalIcon />Open as page</Button>
-      <Button variant="ghost" size="icon" aria-label="Close panel" onClick={onClose}><CloseIcon /></Button>
+      <Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={onClose}><CloseIcon /></Button>
     </>
   )
-  if (!task) return <SidePanel label="Task" className="flex-1" actions={actions}><Skeleton rows={3} /></SidePanel>
+  if (!task) return <SidePanel label={t('Task')} className="flex-1" actions={actions}><Skeleton rows={3} /></SidePanel>
   return (
-    <SidePanel label="Task" className="flex-1" actions={actions}>
+    <SidePanel label={t('Task')} className="flex-1" actions={actions}>
       <h2 className="text-xl font-semibold">{task.title}</h2>
-      {proof ? <><p className="flex flex-wrap items-center gap-2"><AiBadge>Applied by AI</AiBadge>{saidAbout(proof, me)}</p><Proof item={proof} note={proof.undo_ended ?? undefined} /></> : null}
+      {proof ? <><p className="flex flex-wrap items-center gap-2"><AiBadge>{t('Applied by AI')}</AiBadge>{saidAbout(proof, me)}</p><Proof item={proof} note={proof.undo_ended ?? undefined} /></> : null}
       <Facts rows={[
         ['Status', work.statuses.find((status) => status.id === task.status_id)?.name ?? statusOf(task, work.statuses)],
         ['Owner', work.nameOf(task) ?? 'No owner'],
@@ -320,7 +321,7 @@ function Mentions({ mentions, bar }: { bar: ReactNode; mentions: NonNullable<Ret
             </button>
           )
         })}
-        {mentions.length ? null : <EmptyState title="Nobody has mentioned you." />}
+        {mentions.length ? null : <EmptyState title={t('Nobody has mentioned you.')} />}
       </div>
       {selected?.task_id ? <div className={cn('flex min-h-0', PANEL, !picked && 'max-panel:hidden')}><MentionPanel key={selected.task_id} taskId={selected.task_id} onClose={() => setPicked(null)} /></div> : null}
     </div>
@@ -344,7 +345,7 @@ export function InboxPage() {
   const bar = <div className="shrink-0"><Tabs tabs={tabs} value={tab} onChange={(id) => setParams(id === 'decide' ? {} : { tab: id }, { replace: true })} /></div>
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className="text-xl font-semibold md:text-2xl">Inbox</h1></header>
+      <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className="text-xl font-semibold md:text-2xl">{t('Inbox')}</h1></header>
       {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : <Mentions bar={bar} mentions={mentions} />}
     </div>
   )

@@ -11,6 +11,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useSave } from '../planning/api'
 import { Choose } from '../planning/common'
 import { nameIn, type Kind, type Saved, type Scope } from './saved'
+import { t } from '@/features/circleai/i18n'
 
 /** A new template, a copy, an edit, or "Save as template" from a task (`pick`: rows are ticked, not typed). */
 export interface Draft { id?: string; kind: Kind; name: string; scope: Scope; project_id: string | null; headings: string[]; tasks: string[]; pick?: boolean; source_task_id?: string }
@@ -50,19 +51,19 @@ export function TemplateForm({ draft, onClose }: { draft: Draft; onClose: () => 
         <DialogTitle>{draft.pick ? `Save as a ${kind} template` : draft.id ? 'Edit template' : 'New template'}</DialogTitle>
         <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); submit() }}>
           <label className="flex flex-col gap-1 text-sm font-medium">Template name<Input autoFocus required value={name} onChange={(event) => setName(event.target.value)} /></label>
-          {draft.id || draft.pick ? null : <div className="flex items-center gap-3 text-sm">Kind<Choose label="Kind" value={kind} onChange={setKind} options={KINDS} /></div>}
+          {draft.id || draft.pick ? null : <div className="flex items-center gap-3 text-sm">Kind<Choose label={t('Kind')} value={kind} onChange={setKind} options={KINDS} /></div>}
           {rows('h', 'Headings', headings, setHeadings)}
           {rows('t', 'Sub-tasks', tasks, setTasks)}
-          {draft.pick ? <p className="text-sm text-muted-foreground">Not saved: owner, dates, text under the headings, comments, quotes and who said them.</p> : null}
+          {draft.pick ? <p className="text-sm text-muted-foreground">{t('Not saved: owner, dates, text under the headings, comments, quotes and who said them.')}</p> : null}
           <div className="flex flex-wrap items-center gap-3 text-sm">For
-            <Choose label="For" value={scope} onChange={setScope} options={draft.pick ? [['me', 'Only me'], ['project', 'This project']] : [['me', 'Only me'], ['project', 'This project'], ['workspace', 'Whole workspace']]} />
-            {scope === 'project' && !draft.pick ? <Choose label="Project" value={project} onChange={setProject} options={[['', 'Pick the project'], ...projects.map((item): [string, string] => [item.id, item.name])]} /> : null}
+            <Choose label={t('For')} value={scope} onChange={setScope} options={draft.pick ? [['me', 'Only me'], ['project', 'This project']] : [['me', 'Only me'], ['project', 'This project'], ['workspace', 'Whole workspace']]} />
+            {scope === 'project' && !draft.pick ? <Choose label={t('Project')} value={project} onChange={setProject} options={[['', 'Pick the project'], ...projects.map((item): [string, string] => [item.id, item.name])]} /> : null}
           </div>
           {flagged.map((line) => <p key={line} className="text-sm text-muted-foreground">{line}</p>)}
           {scope === 'me' ? null : <p className="text-sm">{scope === 'workspace' ? `Everyone at ${workspace.name} can use it.` : `People in ${projects.find((item) => item.id === project)?.name ?? 'the project'} can use it.`}</p>}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={save.isPending}>Save template</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
+            <Button type="submit" disabled={save.isPending}>{t('Save template')}</Button>
           </div>
         </form>
       </DialogContent>

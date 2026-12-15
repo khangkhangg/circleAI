@@ -4,6 +4,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { CommentLine } from '../components/lists'
 import { usePlanning, useSave } from './api'
 import { day } from './words'
+import { t } from '@/features/circleai/i18n'
 
 interface Comment { id: number; author: string; body: string; created_at: string }
 
@@ -23,7 +24,7 @@ export function Comments({ kind, id }: { kind: 'objective' | 'project'; id: stri
         if (body) save.mutate({ path, body: { body } }, { onSuccess: () => form.reset() })
       }}>
         <label className="flex w-full flex-col gap-1 text-sm font-medium">Comment<Textarea name="comment" /></label>
-        <Button type="submit" variant="outline" disabled={save.isPending}>Comment</Button>
+        <Button type="submit" variant="outline" disabled={save.isPending}>{t('Comment')}</Button>
       </form>
     </section>
   )

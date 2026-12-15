@@ -4,6 +4,7 @@ import { cn } from 'cn'
 import { Switch } from '@/components/ui/switch'
 import { focusRing } from '../shell/Sidebar'
 import { BlockedIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DoneIcon, LockIcon, ProgressIcon, QuoteIcon, SpinnerIcon, TodoIcon, UndoIcon, WarnIcon } from '../shell/icons'
+import { t } from '@/features/circleai/i18n'
 
 export function Avatar({ name, size = 24, guest }: { name: string; size?: 24 | 32; guest?: boolean }) {
   const initials = name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
@@ -39,7 +40,7 @@ export function ProgressBar({ done, total, className = 'w-30', count = true, fil
       <span role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total} className={cn('block h-2 overflow-hidden rounded-full border border-control-edge bg-hover', className)}>
         <svg className="block size-full" preserveAspectRatio="none" viewBox="0 0 100 1"><rect height="1" width={total ? (done / total) * 100 : 0} className={total > 0 && done >= total && !plain ? 'fill-ok' : 'fill-foreground'} /></svg>
       </span>
-      {count ? <span className="tabular-nums whitespace-nowrap">{done} of {total}</span> : null}
+      {count ? <span className="tabular-nums whitespace-nowrap">{t('{done} of {total}', { done, total })}</span> : null}
     </span>
   )
 }
@@ -48,7 +49,7 @@ export function StepMarker({ step, steps, title }: { step: number; steps: number
   return (
     <div className="flex w-full flex-col gap-2">
       <ProgressBar done={step} total={steps} count={false} className="w-full" />
-      <span className="text-muted-foreground">Step {step} of {steps}</span>
+      <span className="text-muted-foreground">{t('Step {step} of {steps}', { step, steps })}</span>
       <h3 className="text-xl font-semibold">{title}</h3>
     </div>
   )
@@ -94,7 +95,7 @@ export function Tabs({ tabs, value, onChange }: { tabs: Choice[]; value: string;
 /** C27: 3 levels at most, the last one is the current page. */
 export function Breadcrumb({ items }: { items: { label: string; to?: string; className?: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-base">
+    <nav aria-label={t('Breadcrumb')} className="flex min-w-0 items-center gap-2 text-base">
       {items.slice(-3).map((item, index) => (
         <span key={item.label} className="flex min-w-0 items-center gap-2">
           {index ? <ChevronRightIcon className="size-3 text-muted-foreground" /> : null}

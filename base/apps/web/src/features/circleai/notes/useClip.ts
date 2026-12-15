@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { t } from '@/features/circleai/i18n'
 
 /** Plays 1 part of a recording. A second press on the same button pauses. */
 export function useClip() {
@@ -32,7 +33,7 @@ export function useClip() {
       // a pause before the sound starts also lands here, and is not a failure
       if (player.current !== audio || audio.paused === false) return
       setPlaying(undefined)
-      if (audio.error) toast.error('The audio could not play.')
+      if (audio.error) toast.error(t('The audio could not play.'))
     })
   }
 

@@ -2,7 +2,7 @@
 from . import settings
 from .notes import Refused
 
-KEYS = ("decisions", "context", "task_links", "my_tasks")
+KEYS = ("decisions", "context", "task_links", "my_tasks", "english")
 
 
 def off(db, workspace_id):

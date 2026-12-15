@@ -15,6 +15,7 @@ import { usePrivacy } from '../settings/api'
 import { DataRules } from '../settings/DataRules'
 import { AiBadge, Avatar } from '../components/labels'
 import { CheckIcon, TodoIcon, WarnIcon } from '../shell/icons'
+import { t } from '@/features/circleai/i18n'
 
 interface Row { at: string; actor_id: string; ai: boolean; what: string }
 
@@ -71,53 +72,53 @@ export function PrivacyPage() {
   }
 
   const table = (shown: Row[]) => (
-    <table aria-label="Audit log" className="w-full text-left">
-      <thead className="bg-sunken"><tr className="border-b border-border text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">When</th><th className="font-medium">Who</th><th className="font-medium">What</th></tr></thead>
+    <table aria-label={t('Audit log')} className="w-full text-left">
+      <thead className="bg-sunken"><tr className="border-b border-border text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">{t('When')}</th><th className="font-medium">{t('Who')}</th><th className="font-medium">{t('What')}</th></tr></thead>
       <tbody>{shown.map((row, index) => <tr key={index} className="border-b border-border"><td className="px-3 py-2 tabular-nums">{when(row.at)}</td><td className="pr-3">{row.ai ? <AiBadge /> : <span className="flex items-center gap-2"><Avatar name={who(row)} />{who(row)}</span>}</td><td>{row.what}</td></tr>)}</tbody>
     </table>
   )
-  const failed = log.isError ? <Banner tone="error" action={<Button variant="outline" onClick={() => void log.refetch()}>Try again</Button>}>The audit log did not load.</Banner> : null
+  const failed = log.isError ? <Banner tone="error" action={<Button variant="outline" onClick={() => void log.refetch()}>{t('Try again')}</Button>}>{t('The audit log did not load.')}</Banner> : null
 
   if (all) {
     return (
       <div className="flex w-full max-w-240 flex-col gap-3">
-        <Button variant="link" className="self-start" onClick={() => setParams({})}>Privacy and data</Button>
-        <h2 className="text-2xl font-semibold">Audit log</h2>
+        <Button variant="link" className="self-start" onClick={() => setParams({})}>{t('Privacy and data')}</Button>
+        <h2 className="text-2xl font-semibold">{t('Audit log')}</h2>
         {admin ? (
           <>
             <div className="flex flex-wrap items-end gap-3">
               <label className="flex flex-col gap-1">From<Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
               <label className="flex flex-col gap-1">To<Input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
               <Select items={[{ value: '', label: 'Everyone' }, ...members.map((member) => ({ value: member.id, label: member.name }))]} value={person} onValueChange={(next) => setPerson(String(next ?? ''))}>
-                <SelectTrigger aria-label="Person"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="">Everyone</SelectItem>{members.map((member) => <SelectItem key={member.id} value={member.id}>{member.name}</SelectItem>)}</SelectContent>
+                <SelectTrigger aria-label={t('Person')}><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="">{t('Everyone')}</SelectItem>{members.map((member) => <SelectItem key={member.id} value={member.id}>{member.name}</SelectItem>)}</SelectContent>
               </Select>
-              <Button variant="outline" onClick={() => download('audit-log.csv', new Blob([['When,Who,What', ...rows.map((row) => [row.at, who(row), row.what].map(quoted).join(','))].join('\n')], { type: 'text/csv' }))}>Download CSV</Button>
+              <Button variant="outline" onClick={() => download('audit-log.csv', new Blob([['When,Who,What', ...rows.map((row) => [row.at, who(row), row.what].map(quoted).join(','))].join('\n')], { type: 'text/csv' }))}>{t('Download CSV')}</Button>
             </div>
             {failed}
             {table(rows)}
             <p className="text-sm text-muted-foreground">{rows.length} {rows.length === 1 ? 'row' : 'rows'}</p>
           </>
-        ) : <p>Only the owner and admins can read the audit log.</p>}
+        ) : <p>{t('Only the owner and admins can read the audit log.')}</p>}
       </div>
     )
   }
 
   return (
     <main className="flex w-full max-w-240 flex-col gap-8">
-      <header className="flex flex-col gap-2"><h2 className="text-2xl font-semibold">Privacy and data</h2><PrivacyLine {...privacy} /></header>
+      <header className="flex flex-col gap-2"><h2 className="text-2xl font-semibold">{t('Privacy and data')}</h2><PrivacyLine {...privacy} /></header>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Where your data goes</h2>
-        <div className="@container"><table aria-label="Where your data goes" className="w-full text-left">
-          <thead className="bg-sunken"><tr className="border-b border-border text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">Data</th><th className="font-medium">Kept or sent to</th><th className="hidden font-medium @3xl:table-cell">Leaves this server</th></tr></thead>
-          <tbody>{data.map(([name, place, leaves]) => <tr key={name} className="border-b border-border"><td className="px-3 py-2 font-medium">{name}</td><td className="pr-3">{place}<span className="block text-muted-foreground @3xl:hidden">Leaves this server: {leaves}</span></td><td className="hidden @3xl:table-cell"><span className="flex items-center gap-2">{leaves === 'No' ? <CheckIcon className="text-ok" /> : leaves.startsWith('Yes') ? <WarnIcon className="text-warn" /> : <TodoIcon />}{leaves}</span></td></tr>)}</tbody>
+        <h2 className="text-lg font-semibold">{t('Where your data goes')}</h2>
+        <div className="@container"><table aria-label={t('Where your data goes')} className="w-full text-left">
+          <thead className="bg-sunken"><tr className="border-b border-border text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">{t('Data')}</th><th className="font-medium">{t('Kept or sent to')}</th><th className="hidden font-medium @3xl:table-cell">{t('Leaves this server')}</th></tr></thead>
+          <tbody>{data.map(([name, place, leaves]) => <tr key={name} className="border-b border-border"><td className="px-3 py-2 font-medium">{name}</td><td className="pr-3">{place}<span className="block text-muted-foreground @3xl:hidden">{t('Leaves this server: {leaves}', { leaves })}</span></td><td className="hidden @3xl:table-cell"><span className="flex items-center gap-2">{leaves === 'No' ? <CheckIcon className="text-ok" /> : leaves.startsWith('Yes') ? <WarnIcon className="text-warn" /> : <TodoIcon />}{leaves}</span></td></tr>)}</tbody>
         </table></div>
       </section>
-      {summary?.licence ? <section className="flex flex-col gap-2"><h2 className="text-lg font-semibold">Licence</h2><p className="whitespace-pre-wrap">{summary.licence}</p></section> : null}
+      {summary?.licence ? <section className="flex flex-col gap-2"><h2 className="text-lg font-semibold">{t('Licence')}</h2><p className="whitespace-pre-wrap">{summary.licence}</p></section> : null}
       {admin ? (
         <>
           <section className="flex flex-col gap-2">
-            <h2 id="ai-models" className="text-lg font-semibold">AI models</h2>
+            <h2 id="ai-models" className="text-lg font-semibold">{t('AI models')}</h2>
             {/* the choice is made on the AI models page, where the addresses are typed */}
             <RadioGroup aria-labelledby="ai-models" value={privacy.warning ? 'remote' : 'local'} onValueChange={() => navigate('/settings/ai')}>
               {[['local', 'Local models on this server'], ['remote', 'Remote model addresses']].map(([value, label]) => <label key={value} className="flex min-h-control items-center gap-2"><RadioGroupItem value={value!} />{label}</label>)}
@@ -125,26 +126,26 @@ export function PrivacyPage() {
           </section>
           <DataRules />
           <section className="flex flex-col gap-2">
-            <div className="flex items-baseline gap-3"><h2 className="text-lg font-semibold">Audit log</h2><Button variant="link" className="ml-auto" onClick={() => setParams({ log: 'all' })}>See all</Button></div>
+            <div className="flex items-baseline gap-3"><h2 className="text-lg font-semibold">{t('Audit log')}</h2><Button variant="link" className="ml-auto" onClick={() => setParams({ log: 'all' })}>{t('See all')}</Button></div>
             {failed}
             {table(rows.slice(0, 6))}
           </section>
           {summary?.questions ? (
             <section className="flex flex-col gap-2">
-              <h2 className="text-lg font-semibold">Memory and questions</h2>
+              <h2 className="text-lg font-semibold">{t('Memory and questions')}</h2>
               <p>Memory: {summary.memory_projects === 1 ? '1 project' : `${summary.memory_projects} projects`} up to date.</p>
-              {summary.questions.length === 0 ? <p className="text-muted-foreground">No questions asked yet.</p> : [...new Set(summary.questions.map((row) => row.month))].map((month) => (
+              {summary.questions.length === 0 ? <p className="text-muted-foreground">{t('No questions asked yet.')}</p> : [...new Set(summary.questions.map((row) => row.month))].map((month) => (
                 <p key={month}>{new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}: {summary.questions!.filter((row) => row.month === month).map((row) => `${row.n} ${row.kind}`).join(', ')}</p>
               ))}
             </section>
           ) : null}
           <section className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">Export</h2>
+            <h2 className="text-lg font-semibold">{t('Export')}</h2>
             <Button variant="outline" className="self-start" disabled={exporting || summary?.export_by === 'nobody' || (summary?.export_by === 'owner' && workspace.role !== 'owner')} onClick={() => void exportAll()}>{exporting ? 'Exporting...' : 'Export all data'}</Button>
-            {exporting ? <p role="status">Building your export.</p> : null}
+            {exporting ? <p role="status">{t('Building your export.')}</p> : null}
             {error ? <p role="alert" className="text-destructive">{error}</p> : null}
             {summary?.private_notes ? <p className="text-muted-foreground">{summary.private_notes} private 1:1 {summary.private_notes === 1 ? 'note is' : 'notes are'} not included.</p> : null}
-            <p className="text-muted-foreground">The person who runs this server can read its disk and its backups.</p>
+            <p className="text-muted-foreground">{t('The person who runs this server can read its disk and its backups.')}</p>
           </section>
         </>
       ) : null}
