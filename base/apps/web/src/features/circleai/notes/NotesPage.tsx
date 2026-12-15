@@ -1,4 +1,5 @@
-import { ChevronDownIcon } from '../shell/icons'
+import { ChevronDownIcon, DocIcon, MicIcon, UsersIcon } from '../shell/icons'
+import { HeaderActions } from '../shell/HeaderActions'
 import { useState } from 'react'
 import { useCreatePage, usePageTree } from '@/features/docs/api/pages'
 import { useTeamspaces } from '@/features/docs/api/teamspaces'
@@ -58,27 +59,27 @@ export function NotesPage() {
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: `${chip.label} ${chip.id === 'all' ? all.length + docs.length : all.filter((note) => chip.id === 'all' || note.type === chip.id).length}` })), ...(projectId ? [{ id: 'doc', label: `Docs ${docs.length}` }] : [])]} />
-        {add}
+        {add ? <HeaderActions>{add}</HeaderActions> : null}
       </div>
       <div role="table" aria-label="Notes" className="overflow-x-auto">
         <TableHeader className={GRID} columns={['Type', 'Note', 'When', 'People', 'Result']} />
-        {all.filter((note) => type === 'all' || note.type === type).map((note) => (
+        {[...all.filter((note) => type === 'all' || note.type === type).map((note) => ({ at: note.created_at, row: (
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
-            <span role="cell" className="text-muted-foreground">{TYPE_LABEL[note.type]}</span>
+            <span role="cell" className="flex items-center gap-2">{note.type === 'voice_memo' ? <MicIcon /> : <UsersIcon />}{TYPE_LABEL[note.type]}</span>
             <span role="cell" className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{note.title}</span>{note.type === 'meeting' && note.project_id ? null : <StatusBadge kind="private" />}</span>
             <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}{note.seconds ? `, ${Math.ceil(note.seconds / 60)} min` : ''}</span>
             <span role="cell">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? `${note.people} people` : ''}</span>
             <span role="cell"><Result note={note} /></span>
           </Link>
-        ))}
-        {type === 'all' || type === 'doc' ? docs.map((page) => (
+        ) })),
+        ...(type === 'all' || type === 'doc' ? docs : []).map((page) => ({ at: page.updated_at, row: (
           <Link role="row" key={page.id} to={`/docs/${page.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
-            <span role="cell" className="text-muted-foreground">Doc</span>
+            <span role="cell" className="flex items-center gap-2"><DocIcon />Doc</span>
             <span role="cell" className="truncate font-medium">{pageTitle(page)}</span>
             <span role="cell" className="tabular-nums">Edited {new Date(page.updated_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
             <span role="cell" /><span role="cell" />
           </Link>
-        )) : null}
+        ) }))].sort((a, b) => b.at.localeCompare(a.at)).map((entry) => entry.row)}
       </div>
     </div>
   )

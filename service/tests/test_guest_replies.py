@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from circleai import inbox, shares, work
+from circleai import activity, inbox, shares, work
 
 from .test_shares import MAYA, OPEN, Shares, orbit
 
@@ -74,6 +74,16 @@ class Replies(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT author, body FROM proposal_comments").fetchall(),
                          [("Lukas (guest)", "Declined: Not ours")])
         self.assertEqual(self.db.execute("SELECT state FROM proposals").fetchone()[0], "proposed")
+
+    def test_a_guest_answer_is_named_in_activity_and_marked_on_the_inbox_row(self):
+        self.meeting()
+        token = self.token(proposals=["pr1"])
+        shares.reply(self.db, token, {"item": "pr1", "kind": "decline", "text": "Not ours"})
+        [event] = [e for e in activity.feed(self.db, MAYA, "p1", OPEN)["events"] if e["link"] == "/inbox/pr1" and e["details"]]
+        self.assertEqual((event["by"], event["text"], event["details"]),
+                         ("Lukas (guest)", 'declined "Confirm the users"', ["Not ours"]))
+        row = inbox.find(self.db, MAYA, "pr1", OPEN)[0]
+        self.assertEqual(inbox.item(self.db, MAYA, row, OPEN)["guest_answer"], "Declined by Lukas (guest)")
 
     def test_a_private_or_other_project_proposal_cannot_be_shared(self):
         self.meeting("n2", "one_to_one", "pr2")

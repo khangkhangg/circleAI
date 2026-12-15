@@ -6,6 +6,7 @@ import { FilterChips } from '../components/labels'
 import { GroupHeader } from '../components/lists'
 import { SidePanel } from '../components/overlays'
 import { EmptyState } from '../components/states'
+import { PlusIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
 import { DOC_TEMPLATES, FEATURE_TEMPLATES, NOTE_TEMPLATES, OBJECTIVE_TEMPLATES, TASK_TEMPLATES, type Template } from './builtin'
@@ -19,6 +20,15 @@ import { day } from '../planning/words'
 type Row = Template & { own?: ReturnType<typeof useSavedTemplates>[number] }
 
 const FOR = { me: 'Only me', project: 'This project', workspace: 'Whole workspace' }
+// the rules of service/circleai/templates.py, so change both together
+const RIGHTS = [
+  ['Make a template only you see', 'Any member'],
+  ['Make a task, feature or doc template for a project', 'Anyone who can open that project'],
+  ['Make or edit a meeting note outline for others', "The owner and admins. The project's lead for a project"],
+  ['Edit or delete a project template', 'Its maker, the owner and admins. Meeting note outlines: the owner, admins and the lead'],
+  ['Edit or delete a workspace template', 'The owner and admins'],
+  ['Share a template with the whole workspace', "The owner, admins and the project's lead"],
+]
 const BUILT_IN = [
   { id: 'objective', label: 'Objective', kind: 'Objective', rows: OBJECTIVE_TEMPLATES },
   { id: 'feature', label: 'Feature', kind: 'Feature', rows: FEATURE_TEMPLATES },
@@ -26,6 +36,11 @@ const BUILT_IN = [
   { id: 'doc', label: 'Doc', kind: 'Doc', rows: DOC_TEMPLATES },
   { id: 'note', label: 'Meeting note', kind: 'Meeting note', rows: NOTE_TEMPLATES },
 ]
+
+const streams = (preset: Preset) => {
+  const count = new Set(preset.milestones.flatMap((milestone) => milestone.workstreams.map((stream) => stream.name))).size
+  return count ? `${count} workstreams` : ''
+}
 
 /** Templates-1440: what each template fills in. */
 export function TemplatesPage() {
@@ -40,7 +55,7 @@ export function TemplatesPage() {
   useRailWhile(Boolean(picked))
   const presets = usePlanning<{ presets: Preset[] }>(workspace.id, 'presets', workspace.role !== 'guest').data?.presets.filter((item) => item.name !== 'Blank') ?? []
   if (workspace.role === 'guest') return <EmptyState title="You cannot see templates." locked />
-  const presetRows: Template[] = presets.map((item) => ({ name: item.name, fills: `${item.milestones.length} milestones, ${planOf(item, '').tasks} tasks, 4 data rules` }))
+  const presetRows: Template[] = presets.map((item) => ({ name: item.name, fills: [`${item.milestones.length} milestones`, streams(item), `${planOf(item, '').tasks} tasks`, '4 data rules'].filter(Boolean).join(', ') }))
   const KINDS: { id: string; label: string; kind: string; rows: Row[] }[] = [{ id: 'preset', label: 'Project presets', kind: 'Project preset', rows: presetRows }, ...BUILT_IN.map((item) => ({ ...item, rows: [...item.rows, ...saved.filter((own) => own.kind === item.id).map((own) => ({ name: own.name, fills: fillsOf(own), headings: own.headings, tasks: own.tasks, own }))] }))]
   const total = KINDS.reduce((sum, group) => sum + group.rows.length, 0)
   const group = KINDS.find((item) => item.id === picked?.kind)
@@ -49,7 +64,7 @@ export function TemplatesPage() {
   return (
     <main className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
-        <div className="flex items-center gap-2"><h2 className="mr-auto text-xl font-semibold">Templates</h2><Button onClick={() => setDraft({ kind: 'task', name: '', scope: 'me', project_id: null, headings: [], tasks: [] })}>New template</Button></div>
+        <div className="flex items-center gap-2"><h2 className="mr-auto text-xl font-semibold">Templates</h2><Button onClick={() => setDraft({ kind: 'task', name: '', scope: 'me', project_id: null, headings: [], tasks: [] })}><PlusIcon />New template</Button></div>
         <FilterChips value={kind} onChange={setKind} chips={[{ id: 'all', label: `All ${total}` }, ...KINDS.map((item) => ({ id: item.id, label: `${item.label} ${item.rows.length}` }))]} />
         <div className="@container template-list">
           <div role="row" className="sticky top-0 z-10 grid h-8 grid-cols-(--template-columns) items-center gap-3 bg-sunken px-2 text-xs font-medium text-muted-foreground">
@@ -67,6 +82,11 @@ export function TemplatesPage() {
             </section>
           ))}
         </div>
+          <h3 className="pt-4 text-xl font-semibold">Who may do what</h3>
+          <table aria-label="Who may do what" className="w-full text-left text-sm">
+            <thead className="bg-sunken text-xs text-muted-foreground"><tr><th className="px-3 py-2 font-medium">Act</th><th className="px-3 font-medium">Who</th></tr></thead>
+            <tbody>{RIGHTS.map(([act, who]) => <tr key={act} className="border-b border-border"><td className="px-3 py-2 font-medium">{act}</td><td className="px-3 text-muted-foreground">{who}</td></tr>)}</tbody>
+          </table>
       </div>
       {template && group ? (
         <div className={`sticky top-0 flex max-h-screen min-w-0 flex-col self-start bg-surface ${PANEL}`}>

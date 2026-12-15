@@ -646,3 +646,23 @@ Tested with unit tests and a fake model only. Nothing was viewed in a browser. R
 - The board shows the columns under the project's own status names. A project without a `Blocked` status has no Blocked column.
 - 5 tests in `TasksPage.test.tsx` fail with and without this change.
 - Invented: `Short My tasks` and its description, `No open tasks are yours.`, `Clear date` and `From the PRD`.
+
+## Builder notes, timelines after Neo's run at 101ddf4
+
+- Fixed UI-TEST rows 60 to 68. Pictures with data shaped like the Pi's are `shots-pi/canvas/after/live-*.jpg`. Nothing was checked on the Pi.
+- Roadmap and Work timeline now fit the window at 1440. An arrow on a row moves the days shown, and Today moves them back. Only windows with a track under 800 px scroll sideways.
+- `e2e/playwright/9c-canvas.spec.js` still expects the Roadmap chart to scroll at 1440 (`home.max > 200`). That line needs the tester's change.
+- Projects at Month shows 49 days around today. Quarter and Year grow to hold the last date, so far dates squeeze the months.
+- Invented: under By objective the headings `No objective` and `Not shown to you`, the zoom kept in this browser, and on a 1024 window the Work timeline side panel lies over the chart.
+
+## Builder notes, the remaining screens against the canvas
+
+- Matched to their boards in screenshots with made-up server answers: Inbox, Memory, Ask with AI off, Privacy, Templates, Create project, Scope, Note-speakers, Portfolio, Notes list, Activity, Decisions, Context, Objectives, Insights, and the Work list overdue chip at 1024 and 768. Pairs are `shots-pi/canvas/after/app-*.jpg` and `board-*.jpg`. Nothing was checked on the Pi.
+- Neo rows 69 to 74: Memory lists every source, task comments are found by search (Palette keeps task and feature hits found in text), guest answers name the guest in Activity and show "Accepted by Lukas (guest)" on the Inbox row, a recorded note shows the date it was read, and Home without milestones offers Share. Row 63 was fixed by the other builder.
+- Shared shell: workspace tabs have the project tab underline, Projects in the sidebar is marked only on the list, Memory and Ask with AI off show a breadcrumb, Privacy and Templates hide the settings column.
+- Not built, because the app has no data for it: milestone fact row on the Inbox panel, "3 files hold no text" in Memory, decisions drafts and quote chips on Note-speakers and Scope, the "Play 10 seconds" on Decisions, People chevron on Notes, workspace audio days on Create project, a project picker on the Create row of search.
+- Differs still: Inbox group header wraps the meeting text below the project name at 1024. Privacy keeps three columns at 1024 where the board stacks them. Objectives key result rows wrap the state chip below at 1024. Portfolio by objective lists a project under its first objective only. Note-default boards show a confirmed note, the mock shows a draft one. Shell-default, Shell-portrait and Shell-rail-panel were looked at against the Work list and task panel only.
+- Invented: the "Who may do what" table on Templates (it states the rules of `service/circleai/templates.py`, not the board's wording), "Not on this server yet" and "Proof clips (10 seconds each)" rows on Privacy, the AI models radio on Privacy (a choice opens the AI models page), "Since the last meeting" divider on Activity, "Open Memory" and "Change in project settings" links on Context.
+
+- Timelines, round 3. Features list earliest start first, as both boards do. Work opens a feature only when it has a task in progress or blocked. Work links are off until Display, Show links is on.
+- Left to board sample data, not code. The roadmap headline and chain names (`Clinic calendar API keys`) appear in no seed text. Count labels sit left or right by hand, Slot picker shows no overdue on the roadmap but does on the Work board, and Lumen's Rollout kit is closed on the no-links board while M3 is open with the same status.

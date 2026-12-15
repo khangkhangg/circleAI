@@ -7,7 +7,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { SectionHeader } from '../components/lists'
 import { InsightRow } from '../components/okr'
 import { Banner, EmptyState, Skeleton } from '../components/states'
-import { TodoIcon, WarnIcon } from '../shell/icons'
+import { ArrowUpRightIcon, CalendarIcon, ChevronDownIcon, WarnIcon } from '../shell/icons'
 import { usePlanning, useSave, type Insight, type InsightList, type Objectives, type Portfolio } from './api'
 import { Choose, PageHeader } from './common'
 import { count, currentPeriod, periodName, periods } from './words'
@@ -47,7 +47,7 @@ export function InsightsPage() {
       const choices = (row.action === 'link' ? goals?.objectives : goals?.projects) ?? []
       return (
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="secondary" />}>{BUTTON[row.action]}</DropdownMenuTrigger>
+          <DropdownMenuTrigger render={<Button variant="secondary" />}>{BUTTON[row.action]}<ChevronDownIcon /></DropdownMenuTrigger>
           <DropdownMenuContent>
             {choices.map((choice) => <DropdownMenuItem key={choice.id} onClick={() => link(row, choice.id, choice.name)}>{choice.name}</DropdownMenuItem>)}
             {row.action === 'link' ? <DropdownMenuItem onClick={() => save.mutate({ path: 'insights/hide', body: { key: row.key, forever: true } })}>Needs none</DropdownMenuItem> : null}
@@ -63,7 +63,7 @@ export function InsightsPage() {
     <section aria-label={title} className="flex flex-col">
       <SectionHeader title={title} meta={String(rows.length)} />
       {rows.map((row) => (
-        <InsightRow key={row.key} icon={title === 'Problems' ? <WarnIcon /> : <TodoIcon />} title={row.title} detail={row.detail} owner={row.owner?.name ?? ''}
+        <InsightRow key={row.key} icon={title === 'Problems' ? <WarnIcon className="text-warn" /> : title === 'Improvements' ? <ArrowUpRightIcon /> : <CalendarIcon />} title={row.title} detail={row.detail} owner={row.owner?.name ?? ''}
           control={(
             <span className="flex items-center gap-2">
               {row.waiting_for ? <span className="text-sm text-muted-foreground">Waiting for {row.waiting_for}</span> : action(row)}

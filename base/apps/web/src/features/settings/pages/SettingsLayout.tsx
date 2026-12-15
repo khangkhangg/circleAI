@@ -55,7 +55,7 @@ function SettingsShell({ area }: { area: SettingsAreaName }) {
             </Link>
           ) : null}
           <Icon className="size-[15px] shrink-0" />
-          <span className="truncate text-[0.8125rem] font-semibold">{title}</span>
+          <Link to={root ?? '.'} className="truncate text-[0.8125rem] font-semibold">{title}</Link>
           {page ? (
             <>
               <span aria-hidden>/</span>

@@ -5,10 +5,10 @@ import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
 import { cn } from '@/lib/utils'
 import { useOff } from '../switches'
 
-export function Choose({ label, value, options, onChange, className }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void; className?: string }) {
+export function Choose({ label, value, options, onChange, className, icon }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void; className?: string; icon?: ReactNode }) {
   return (
     <Select items={options.map(([id, name]) => ({ value: id, label: name }))} value={value} onValueChange={(next) => onChange(next as string)}>
-      <SelectTrigger aria-label={label} className={cn('w-auto', className)}><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label={label} className={cn('w-auto', className)}>{icon}<SelectValue /></SelectTrigger>
       <SelectContent className="w-max" align="end" alignItemWithTrigger={false}>{options.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
     </Select>
   )
@@ -20,9 +20,9 @@ export function PageHeader({ page, insights, action }: { page: 'projects' | 'obj
   const pages = [['projects', 'Projects'], ['objectives', 'Objectives'], ['insights', insights ? `Insights ${insights}` : 'Insights'], ...(off.includes('decisions') ? [] : [['decisions', 'Decisions'] as const])] as const
   return (
     <header className="flex min-h-header flex-wrap items-center gap-4 border-b border-border px-6">
-      <nav aria-label="Workspace pages" className="flex gap-4">
+      <nav aria-label="Workspace pages" className="flex items-stretch gap-4 self-stretch">
         {pages.map(([id, label]) => (
-          <Link key={id} to={`/${id}`} aria-current={id === page ? 'page' : undefined} className={cn('flex min-h-control items-center text-base', id === page ? 'font-semibold' : 'text-muted-foreground')}>{label}</Link>
+          <Link key={id} to={`/${id}`} aria-current={id === page ? 'page' : undefined} className={cn('inline-flex min-h-control items-center border-b-2 px-1 text-base font-medium', id === page ? 'border-foreground' : 'border-transparent text-muted-foreground')}>{label}</Link>
         ))}
       </nav>
       <span className="ml-auto flex gap-2">{action}</span>

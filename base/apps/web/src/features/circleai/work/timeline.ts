@@ -1,7 +1,15 @@
+import { useState } from 'react'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import type { Feature, Group } from './work'
 
 export type Zoom = 'week' | 'month' | 'quarter'
+const ZOOM = 'circleai.timeline-zoom'
+
+/** The zoom someone picked stays when they come back from a task. */
+export function useZoom() {
+  const [zoom, setZoom] = useState<Zoom>(() => (localStorage.getItem(ZOOM) as Zoom | null) ?? 'month')
+  return [zoom, (next: Zoom) => { localStorage.setItem(ZOOM, next); setZoom(next) }] as const
+}
 // pixels a day, and how far into the window today sits, as each board draws it
 export const SCALES = {
   roadmap: { week: 13.5, month: 6.75, quarter: 4.67, past: 0.37 },
@@ -12,14 +20,19 @@ const DAY = 86_400_000
 export const dayNumber = (date: string) => Date.parse(date.slice(0, 10)) / DAY
 export const isoDay = (day: number) => new Date(day * DAY).toISOString().slice(0, 10)
 
-/** A track of `px` pixels a day. It opens on a window of `view` pixels and scrolls to any date outside it. */
-export function scale(today: string, px: number, past: number, view: number, dates: readonly string[]) {
-  const first = dayNumber(today) - (past * view) / px
-  const days = dates.map(dayNumber)
-  const start = Math.min(first, ...days.map((day) => day - 3))
-  // the room after the last date is for its label
-  const end = Math.max(first + view / px, ...days.map((day) => day + 20))
-  return { start, px, home: (first - start) * px, width: (end - start) * px, x: (date: string) => (dayNumber(date) - start) * px }
+/** The chart is as wide as its window, and `past` of it lies before today. A window under 800 px scrolls. `shift` moves it by days. */
+export function scale(today: string, px: number, past: number, view: number, shift = 0) {
+  const width = Math.max(view, 800)
+  const start = dayNumber(today) - (past * width) / px + shift
+  return { start, width, x: (date: string) => (dayNumber(date) - start) * px }
+}
+
+/** Where a bar's label goes: right while it fits, else left, else the side with more room, cut short. */
+export function side(from: number, to: number, need: number, left: number, right: number, before = false) {
+  const after = right - to - 8
+  const ahead = from - left - 8
+  const end = (before && ahead >= Math.min(need, 160)) || (need > after && ahead > after)
+  return end ? { from: left, to: from - 8, end } : { from: to + 8, to: right, end }
 }
 
 export interface Stuck { id: string; on?: string; depth: number; pushes: number; blocks: boolean }
@@ -55,33 +68,47 @@ export type Row =
   | { kind: 'task'; id: string; depth: 1 | 2; task: TaskRecord }
   | { kind: 'fold'; id: string; hidden: TaskRecord[] }
 
-/** The rows on screen. Undated tasks have no place on a timeline. */
-export function timelineRows(groups: readonly Group[], { toggled, shown, opens, fold = false, only }: {
+/** The rows on screen. Undated tasks have no place on a timeline, so a fold row counts them. */
+export function timelineRows(groups: readonly Group[], { toggled, shown, opens, fold = false, only, focus }: {
   toggled: Record<string, boolean | undefined>; shown: (task: TaskRecord) => boolean; opens: (feature: Feature, group: Group) => boolean; fold?: boolean
   /** the tasks to keep, and no feature or milestone without 1 of them */
   only?: ReadonlySet<string>
+  /** the chosen chain: other milestones close, and other features go */
+  focus?: ReadonlySet<string>
 }): Row[] {
   const kept = (task: TaskRecord) => !only || only.has(task.id)
+  const chosen = (task: TaskRecord) => Boolean(focus?.has(task.id))
   return groups.flatMap((group) => {
     const features = group.features.filter((feature) => !only || feature.children.some(kept))
     if (only && !features.length && !group.tasks.some(kept)) return []
     const id = group.milestone?.id ?? 'none'
-    const open = toggled[id] ?? (group.done < group.total || !group.total)
+    const set = toggled[id]
+    const open = set ?? (focus ? group.tasks.some(chosen) || features.some((feature) => feature.children.some(chosen)) : group.done < group.total || !group.total)
     const rows: Row[] = [{ kind: 'milestone', id, open, group }]
     if (!open) return rows
-    for (const feature of features) {
-      const set = toggled[feature.task.id]
-      const isOpen = set ?? opens(feature, group)
+    for (const feature of focus && !set ? features.filter((item) => item.children.some(chosen)) : features) {
+      const hand = toggled[feature.task.id]
+      const isOpen = hand ?? opens(feature, group)
       rows.push({ kind: 'feature', id: feature.task.id, open: isOpen, group, feature })
       if (!isOpen) continue
-      const dated = feature.children.filter((task) => task.due_at && kept(task)).sort((a, b) => a.due_at!.localeCompare(b.due_at!))
+      const children = feature.children.filter(kept)
+      const dated = children.filter((task) => task.due_at).sort((a, b) => a.due_at!.localeCompare(b.due_at!))
       // opened by hand shows every task, opened by default only the ones that matter
-      const listed = set ? dated : dated.filter(shown)
-      const hidden = dated.filter((task) => !listed.includes(task))
-      if (fold && hidden.length) rows.push({ kind: 'fold', id: `${feature.task.id} fold`, hidden })
+      const listed = hand ? dated : dated.filter(shown)
+      const hidden = children.filter((task) => !listed.includes(task) && (hand || (fold && task.due_at)))
+      if (hidden.length) rows.push({ kind: 'fold', id: `${feature.task.id} fold`, hidden })
       for (const task of listed) rows.push({ kind: 'task', id: task.id, depth: 2, task })
     }
-    for (const task of group.tasks.filter((item) => item.due_at && kept(item) && shown(item))) rows.push({ kind: 'task', id: task.id, depth: 1, task })
+    const alone = group.tasks.filter(kept)
+    const undated = set ? alone.filter((task) => !task.due_at) : []
+    if (undated.length) rows.push({ kind: 'fold', id: `${id} fold`, hidden: undated })
+    for (const task of alone.filter((item) => item.due_at && (set || shown(item)))) rows.push({ kind: 'task', id: task.id, depth: 1, task })
     return rows
   })
+}
+
+/** The features of a milestone, earliest first, as the boards list them. */
+export const sortedByStart = (features: Feature[]) => {
+  const first = (feature: Feature) => feature.children.flatMap((task) => [task.due_start_at ?? task.due_at]).filter(Boolean).sort()[0] ?? '9'
+  return [...features].sort((a, b) => first(a).localeCompare(first(b)))
 }

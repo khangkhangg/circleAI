@@ -1,6 +1,6 @@
 import { usePrivacy } from '../settings/api'
-import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -15,10 +15,10 @@ import { useNote, useNoteAction, type Note } from './api'
 import { clock } from './upload'
 import { useClip } from './useClip'
 import { DueCell } from './DueCell'
-import { StatusBadge, AiBadge } from '../components/labels'
+import { StatusBadge, AiBadge, Avatar } from '../components/labels'
 import { QuoteChip } from '../components/proof'
 import type { Item } from '../inbox/api'
-import { firstName, sentence, shortDay } from '../inbox/words'
+import { dayTime, firstName, sentence, shortDay } from '../inbox/words'
 
 type Name = { name: string; person_id?: string | null }
 
@@ -42,6 +42,7 @@ function Speakers({ note, run }: { note: Note; run: ReturnType<typeof useNoteAct
   return (
     <section className="flex flex-col gap-2">
       <h2 className="flex items-center gap-3 text-xl font-semibold">{open ? 'Who spoke?' : 'Who spoke'}{note.can_name && !open ? <Button variant="ghost" onClick={() => setChanging(true)}>Change names</Button> : null}</h2>
+      {open && note.can_name ? <p className="text-sm text-muted-foreground">Tasks are given to the person who spoke.</p> : null}
       <div>
         {labels.map((label) => {
           const sample = note.lines.find((line) => line.speaker === label)!
@@ -67,9 +68,9 @@ const ITEM_GRID = 'grid gap-2 border-b border-border py-3 sm:grid-cols-(--item-c
 /** Note-default and Note-drafts: the tasks and date changes that came out of this meeting. */
 function Items({ title, items, noteId, clip }: { title: string; items: Item[]; noteId: string; clip: ReturnType<typeof useClip> }) {
   return (
-    <section className="flex max-w-3xl flex-col">
+    <section className="flex flex-col">
       <h2 className="text-xl font-semibold">{title}</h2>
-      <div className={`${ITEM_GRID} text-sm text-muted-foreground`}><span>Task or change</span><span>Owner</span><span>Due</span></div>
+      <div className={`${ITEM_GRID} bg-sunken px-2 text-xs font-medium text-muted-foreground`}><span>Task or change</span><span>Owner</span><span>Due</span></div>
       {items.map((item) => {
         const name = item.kind === 'task' ? item.title : sentence(item)
         return (
@@ -82,7 +83,7 @@ function Items({ title, items, noteId, clip }: { title: string; items: Item[]; n
               {item.quote ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} playing={clip.second(noteId, item.quote.at) !== undefined} onClick={() => clip.toggle(noteId, item.quote!.at, 10)} /> : null}
               {item.words && item.due ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}
             </span>
-            <span>{item.owner.name ?? 'No owner'}</span>
+            <span className="flex items-center gap-2">{item.owner.name ? <Avatar name={item.owner.name} /> : null}{item.owner.name ?? 'No owner'}</span>
             <DueCell item={item} />
           </div>
         )
@@ -102,6 +103,12 @@ export function NotePage() {
   const clip = useClip()
   const me = useCurrentUser().data?.id
   const [transcript, setTranscript] = useState<boolean>()
+  // the shell draws the project's tabs from the address
+  const [search, setSearch] = useSearchParams()
+  const project = query.data?.project_id
+  useEffect(() => {
+    if (project && search.get('project') !== project) setSearch({ project }, { replace: true })
+  }, [project, search, setSearch])
   const run = { ...action, mutate: (input: Parameters<typeof action.mutate>[0]) => action.mutate(input, { onError: (error) => toast.error(error.message) }) } as typeof action
   // only a refusal means no access, and anything else is a load that failed
   if (query.isError && !query.data && (query.error as Error & { status?: number }).status !== 404) {
@@ -126,11 +133,11 @@ export function NotePage() {
       <div className="flex flex-col gap-6 p-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{note.title}</h1>
-        <p>{new Date(note.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}{labels.length ? `, ${labels.length} speakers` : ''}</p>
+        <p>{shortDay(note.created_at)}, {dayTime(note.created_at)}{note.seconds ? ` to ${dayTime(new Date(Date.parse(note.created_at) + note.seconds * 1000).toISOString())}` : ''}{labels.length ? ` · ${labels.length} speakers` : ''}</p>
         {note.type === 'meeting' ? null : <p className="flex items-center gap-2"><StatusBadge kind="private" />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : 'Private to you'}</p>}
         <PrivacyLine className="px-0" {...privacy} />
+          {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}, {labels.filter((label) => !note.voices[label]).length} voices to name</p> : null}
       </header>
-      {note.state === 'uploading' ? null : <audio controls preload="none" aria-label="Recording" src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />}
       {note.state === 'queued' || note.state === 'running' || note.state === 'uploading' ? <ProcessingSteps states={[note.state === 'running' ? 'running' : 'waiting', 'waiting', 'waiting']} /> : null}
       {note.state === 'done' && !note.heard_by ? <Banner tone="warning">Sample transcript. No speech model is set, so this is not what your recording says.</Banner> : null}
       {note.audio_deleted ? <Banner tone="note">The audio was deleted. Only the 10-second proof clips still play.</Banner> : null}
@@ -153,10 +160,11 @@ export function NotePage() {
         {waiting.length ? <Items title="Waits for a decision" items={waiting} noteId={note.id} clip={clip} /> : null}
         {applied.length ? <details className="max-w-3xl"><summary className="min-h-row cursor-pointer py-2">{applied.length} applied</summary><Items title="Applied" items={applied} noteId={note.id} clip={clip} /></details> : null}
         {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">Summary</h2><p>{note.summary}</p></section> : null}
+      {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="none" aria-label="Recording" src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
-          <h2 className="text-xl font-semibold">Transcript <span className="text-sm font-normal text-muted-foreground">{last ? `${clock(last.end)} long` : ''}</span></h2>
-          <Button variant="outline" className="self-start" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? 'Close transcript' : 'Open transcript'}</Button>
+          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">Transcript <span className="text-sm font-normal text-muted-foreground">{last ? `${clock(last.end)} long` : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? 'Close transcript' : 'Open transcript'}</Button></div>
+          <audio controls preload="none" aria-label="Recording" src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
           {(open ? note.lines : []).map((line, index) => (
             <TranscriptLine key={line.seq} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : nameOf(line.speaker)}>
               {note.can_name ? (

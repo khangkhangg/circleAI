@@ -107,6 +107,10 @@ def item(db, reader, row, project_open):
               "can_decide": lead or (mine and row["kind"] == "task"), "private": None,
               "note": None, "quote": None, "decided_at": None, "created_at": None}
     if reads:
+        answer = rows(db, "SELECT s.guest_name, r.kind FROM guest_replies r JOIN shares s ON s.id = r.share_id "
+                            "WHERE r.item = ? AND r.kind != 'comment' ORDER BY r.id DESC LIMIT 1", row["id"])
+        if answer:
+            found["guest_answer"] = f"{'Accepted' if answer[0]['kind'] == 'accept' else 'Declined'} by {answer[0]['guest_name']} (guest)"
         found |= {"note": {"id": row["note_id"], "title": row["note_title"], "date": row["met_at"]},
                   "quote": {"text": row["quote"], "speaker": speaker.get("name", row["speaker"]),
                             "person_id": speaker.get("person_id"), "at": row["start_s"]},

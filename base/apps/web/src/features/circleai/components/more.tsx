@@ -89,9 +89,9 @@ export function CopyBlock({ label, value }: { label: string; value: string }) {
 export type MemoryState = 'ok' | 'reading' | 'behind' | 'names' | 'failed' | 'rebuilding' | 'off'
 
 /** C60: the words carry the state. */
-export function MemoryLine({ state, title, detail, onOpen, className }: { state: MemoryState; title: string; detail?: string; onOpen?: () => void; className?: string }) {
+export function MemoryLine({ state, title, note, detail, onOpen, className }: { state: MemoryState; title: string; note?: string; detail?: string; onOpen?: () => void; className?: string }) {
   const Icon = state === 'behind' || state === 'names' || state === 'failed' ? WarnIcon : ServerIcon
-  const inner = <><Icon className={state === 'failed' ? 'text-destructive' : Icon === WarnIcon ? 'text-warn' : 'text-muted-foreground'} /><span className="font-medium">{title}</span><span className="text-muted-foreground">{detail}</span></>
+  const inner = <><Icon className={state === 'failed' ? 'text-destructive' : Icon === WarnIcon ? 'text-warn' : 'text-muted-foreground'} /><span className="font-medium">{title}</span>{note ? <span>{note}</span> : null}<span className="text-muted-foreground">{detail}</span></>
   if (!onOpen) return <p className={cn('flex min-h-control items-center gap-2 text-sm', className)}>{inner}</p>
   return <button type="button" onClick={onOpen} className={cn('flex min-h-control items-center gap-2 rounded-md px-1 text-sm hover:bg-hover', focusRing, className)}>{inner}</button>
 }

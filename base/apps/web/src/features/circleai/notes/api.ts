@@ -30,7 +30,7 @@ export function useNotes(workspaceId: string, projectId?: string) {
     queryKey: ['circleai', 'notes', workspaceId, projectId ?? ''],
     queryFn: () => ai<{ notes: NoteSummary[] }>(`${workspaceId}/notes${projectId ? `?project=${projectId}` : ''}`),
     retry: false,
-    refetchInterval: (query) => (query.state.data?.notes.some((note) => note.state === 'queued' || note.state === 'running') ? 5000 : false),
+    refetchInterval: (query) => (query.state.data?.notes?.some((note) => note.state === 'queued' || note.state === 'running') ? 5000 : false),
   })
 }
 

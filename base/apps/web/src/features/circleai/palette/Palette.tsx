@@ -103,8 +103,11 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     { heading: 'Said in meetings', items: typed ? said.map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <DocIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
   ]
   // meetings, tasks and docs already have a group above
-  const more = memory.filter((hit) => ['Decisions', 'Scope', 'Milestones', 'Open proposals'].includes(hit.kind))
-  if (typed && more.length) groups.push({ heading: 'In project memory', items: more.map((hit, at) => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: `${hit.kind}, ${project!.name}`, onSelect: go(hit.link) })) })
+  // a task listed by its title above is not repeated, but one found by a comment or its description is kept
+  const inText = (hit: { kind: string; link: string }, at: number) => ['Tasks', 'Features'].includes(hit.kind)
+    && !(tasks.data ?? []).some((task) => hit.link.endsWith(task.id)) && memory.findIndex((other) => other.link === hit.link) === at
+  const more = memory.filter((hit, at) => ['Decisions', 'Scope', 'Milestones', 'Open proposals'].includes(hit.kind) || inText(hit, at))
+  if (typed && more.length) groups.push({ heading: 'In project memory', items: more.map((hit, at) => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: [hit.kind, ['Tasks', 'Features'].includes(hit.kind) ? hit.title : '', project!.name].filter(Boolean).join(', '), onSelect: go(hit.link) })) })
   if (createNow) groups.push({ heading: 'Create', items: [{ id: 'create-now', icon: <PlusIcon />, title: `New task '${typed}' in ${project!.name}`, meta: 'Ctrl Enter', onSelect: createNow }] })
   // D164: the ask row is last, so Enter never calls a model by position, unless the text ends in "?"
   if (member && typed && asks?.ai === 'on') {

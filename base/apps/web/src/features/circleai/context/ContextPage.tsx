@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Textarea } from '@/components/ui/textarea'
 import { useProjects } from '@/features/tasks/api/projects'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { GroupHeader } from '../components/lists'
+import { PlusIcon } from '../shell/icons'
 import { SidePanel } from '../components/overlays'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { shortDay } from '../inbox/words'
@@ -41,6 +43,7 @@ export function ContextPage() {
   const found = useQuery({ queryKey: ['circleai', 'context', workspace.id, projectId], queryFn: () => ai<Context>(`${workspace.id}/projects/${projectId}/context`), retry: false, enabled: known && !off.includes('context') })
   const project = useProjects(workspace.id).data?.find((item) => item.id === projectId)
   const [picked, setPicked] = useState<string>()
+  const [closed, setClosed] = useState<string[]>([])
   const [editing, setEditing] = useState<{ id?: string; text: string }>()
   useRailWhile(Boolean(picked))
   const act = useMutation({
@@ -60,34 +63,55 @@ export function ContextPage() {
     ['Audio', rules.audio_delete_days ? `Deleted after ${rules.audio_delete_days} days` : 'Kept', ''],
     ['Outside AI', 'Not allowed', 'Cloud connections cannot see this project.'],
   ]
-  const add = canEdit ? <Button onClick={() => setEditing({ text: '' })}>Add entry</Button> : null
+  const add = canEdit ? <Button onClick={() => setEditing({ text: '' })}><PlusIcon />Add entry</Button> : null
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
         <div className="flex flex-wrap items-center gap-3"><h1 className="text-xl font-semibold">Context</h1>{entries.length ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}</div>
         <p className="text-sm text-muted-foreground">The team reads this before it acts on this project.</p>
-        <section aria-label="Data rules" className="max-w-240">
-          <h2 className="text-lg font-semibold">Data rules</h2>
-          <dl>
+        <section aria-label="Data rules" className="rounded-lg border border-border p-3">
+          <div className="flex flex-wrap items-center gap-2 pb-2">
+            <h2 className="font-semibold">Data rules</h2>
+            {canEdit ? <Link to={`/tasks/projects/${projectId}/settings`} className="ml-auto text-sm text-primary underline">Change in project settings</Link> : null}
+          </div>
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {data.map(([label, value, note]) => (
-              <div key={label} className="flex flex-wrap gap-x-4 border-b border-border py-2 text-sm">
-                <dt className="w-40 text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd><dd className="text-muted-foreground">{note}</dd>
+              <div key={label} className="text-sm">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="text-base font-medium">{value}</dd>
+                <dd className="text-muted-foreground">{note}</dd>
               </div>
             ))}
           </dl>
         </section>
-        {entries.length ? SECTIONS.map(([id, name, about]) => (
-          <section key={id} aria-label={name} className="max-w-240">
-            <h2 className="text-lg font-semibold">{name}</h2>
-            <p className="text-sm text-muted-foreground">{about}</p>
-            {entries.filter((item) => item.section === id).map((item) => (
-              <button key={item.id} type="button" onClick={() => setPicked(item.id)} className="flex min-h-row w-full flex-col gap-1 border-b border-border py-2 text-left hover:bg-hover">
-                <span>{item.versions[0]!.text}</span>
-                <span className="flex gap-3 text-sm text-muted-foreground"><span>{item.versions[0]!.by_name} · {shortDay(item.versions[0]!.at)}</span><span>{used(item.used_by.length)}</span></span>
-              </button>
+        {entries.length ? (
+          <div className="flex flex-col">
+            {SECTIONS.map(([id, name, about]) => (
+              <section key={id} aria-label={name}>
+                <h2 className="text-base"><GroupHeader wrap name={name} meta={about} open={!closed.includes(id)} onToggle={() => setClosed((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))} /></h2>
+                {(closed.includes(id) ? [] : entries.filter((item) => item.section === id)).map((item) => {
+                  const text = item.versions[0]!.text
+                  const term = id === 'glossary' ? text.indexOf(':') + 1 : 0
+                  return (
+                    <div key={item.id} className="flex flex-wrap items-center gap-x-4 border-b border-border px-3 hover:bg-hover">
+                      <button type="button" onClick={() => setPicked(item.id)} className="flex min-h-row min-w-0 flex-1 flex-wrap items-center gap-x-4 py-2 text-left">
+                        <span className="min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}{text.slice(term)}</span>
+                        <span className="w-56 text-sm text-muted-foreground">{item.versions[0]!.by_name} · {shortDay(item.versions[0]!.at)}</span>
+                      </button>
+                      {item.used_by.length
+                        ? <Link to={`/projects/${projectId}/decisions`} className="w-36 text-sm text-primary underline">{used(item.used_by.length)}</Link>
+                        : <span className="w-36 text-sm text-muted-foreground">{used(0)}</span>}
+                    </div>
+                  )
+                })}
+              </section>
             ))}
-          </section>
-        )) : <EmptyState title="No context yet" sentence="Add the brief, rules, guardrails, policies and words this project needs." action={add} />}
+            <p className="flex min-h-row items-center gap-3 border-b border-border px-3">
+              <span className="font-semibold">Memory</span><span className="text-sm text-muted-foreground">What search reads from meetings and docs</span>
+              <Link to={`/projects/${projectId}/memory`} className="ml-auto text-sm text-primary underline">Open Memory</Link>
+            </p>
+          </div>
+        ) : <EmptyState title="No context yet" sentence="Add the brief, rules, guardrails, policies and words this project needs." action={add} />}
       </div>
       {open ? (
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>

@@ -1,15 +1,23 @@
 import { expect, test } from 'bun:test'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
-import { chains, scale, timelineRows } from './timeline'
+import { chains, scale, side, sortedByStart, timelineRows } from './timeline'
 import { waitingFor, type Group } from './work'
 
-test('today sits at the same place in the window, and the track reaches older work', () => {
-  const near = scale('2026-12-14', 10, 0.4, 1000, [])
-  expect([near.width, near.home, near.x('2026-12-14')]).toEqual([1000, 0, 400])
-  const old = scale('2026-12-14', 10, 0.4, 1000, ['2026-10-05', '2027-03-01'])
-  expect(old.x('2026-12-14') - old.home).toBe(400)
-  expect(old.x('2026-10-05')).toBeGreaterThanOrEqual(0)
-  expect(old.x('2027-03-01')).toBeLessThan(old.width)
+test('the chart fits its window, today sits at the same place, and a narrow window scrolls 800 px', () => {
+  const wide = scale('2026-12-14', 10, 0.4, 1000)
+  expect([wide.width, wide.x('2026-12-14')]).toEqual([1000, 400])
+  expect(scale('2026-12-14', 10, 0.4, 500).width).toBe(800)
+  // an arrow moves the window by days
+  expect(scale('2026-12-14', 10, 0.4, 1000, 30).x('2026-12-14')).toBe(100)
+})
+
+test('a label goes where it fits, and takes the roomier side when neither does', () => {
+  expect(side(100, 200, 150, 0, 800)).toEqual({ from: 208, to: 800, end: false })
+  expect(side(600, 700, 300, 0, 800)).toEqual({ from: 0, to: 592, end: true })
+  expect(side(300, 500, 700, 0, 800)).toEqual({ from: 508, to: 800, end: false })
+  // a late link arrives from the right, so the name goes left while there is room for it
+  expect(side(400, 450, 100, 0, 800, true)).toEqual({ from: 0, to: 392, end: true })
+  expect(side(40, 90, 100, 0, 800, true).end).toBe(false)
 })
 
 test('a chain adds the delay of each blocker to the tasks behind it', () => {
@@ -42,4 +50,22 @@ test('a finished milestone stays closed, and an open feature shows the tasks tha
 test('the reason a task waits comes from its description', () => {
   expect(waitingFor('Owner: TS.\n\nBlocked: Waiting for API keys.')).toBe('Waiting for API keys')
   expect(waitingFor('No reason')).toBeUndefined()
+})
+
+test('a finished milestone that someone opens shows its done tasks, dated or not', () => {
+  const groups = [group('old', 2, [], [task('dated'), task('undated', { due_at: null })])]
+  groups[0]!.features = []
+  const rows = timelineRows(groups, { toggled: { old: true }, shown: () => false, opens: () => false })
+  expect(rows.map((row) => row.id)).toEqual(['old', 'old fold', 'dated'])
+})
+
+test('a chosen chain keeps its own tasks, and closes a milestone without them', () => {
+  const groups = [group('now', 0, [task('linked'), task('other')], [task('alone')]), group('later', 0, [task('far')], [])]
+  const rows = timelineRows(groups, { toggled: {}, shown: (item) => item.id === 'linked', opens: () => true, fold: true, focus: new Set(['linked']) })
+  expect(rows.map((row) => row.id)).toEqual(['now', 'now-feature', 'now-feature fold', 'linked', 'later'])
+})
+
+test('features list earliest first, and those without dates last', () => {
+  const feature = (name: string, due: string | null) => ({ task: task(name), children: due ? [task(`${name}-task`, { due_at: due })] : [], done: 0, total: 1, badge: 'started' }) as unknown as Group['features'][number]
+  expect(sortedByStart([feature('b', '2026-12-04'), feature('none', null), feature('a', '2026-12-01')]).map((item) => item.task.id)).toEqual(['a', 'b', 'none'])
 })

@@ -44,5 +44,8 @@ export const ClipIcon = icon(<path d="M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 
 export const FlagIcon = icon(<path d="M6 21V4h11l-2 4 2 4H6" />)
 export const DiamondIcon = icon(<path d="M12 4l8 8-8 8-8-8z" />)
 export const UploadIcon = icon(<path d="M12 16V4M7 9l5-5 5 5M4 20h16" />)
+export const TargetIcon = icon(<><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /></>)
+export const ArrowUpRightIcon = icon(<path d="M7 17L17 7M9 7h8v8" />)
+export const UsersIcon = icon(<><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5M17 14.5a6 6 0 0 1 4 5.5" /></>)
 export const CalendarIcon = icon(<><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></>)
 export const FilterIcon = icon(<path d="M4 6h16M7 12h10M10 18h4" />)

@@ -10,7 +10,7 @@ export interface Item {
   note: { id: string; title: string; date: string } | null
   quote: { text: string; speaker: string; person_id: string | null; at: number } | null
   private: string | null
-  task_id?: string | null; can_undo?: boolean; undo_ended?: string | null; version?: number
+  task_id?: string | null; can_undo?: boolean; undo_ended?: string | null; version?: number; guest_answer?: string
 }
 export interface ProposalComment { id: number; author: string; body: string; created_at: string }
 export interface Lines { lines: { seq: number; at: number; speaker: string; text: string; quoted: boolean }[]; comments?: ProposalComment[] }

@@ -108,7 +108,7 @@ def collect(db, reader, project_id, orbit, base, project_open):
         lines = [{"text": text, "speaker": names.get(speaker, speaker), "start": start} for speaker, start, text in db.execute(
             "SELECT speaker, start_s, text FROM transcript_lines WHERE note_id = ? ORDER BY seq", (note["id"],))]
         add(note["id"], NOTE_KINDS[note["type"]], note["title"], f"/notes/{note['id']}", note["met_on"] or note["created_at"],
-            lines, private=private[note["id"]], note_id=note["id"], mine=note["created_by"] == reader.user_id)
+            lines, private=private[note["id"]], note_id=note["id"], changed=note["created_at"], mine=note["created_by"] == reader.user_id)
 
     spaces = {space["id"] for space in orbit(f"{base}/teamspaces")["items"] if space.get("project_id") == project_id}
     for page in orbit(f"{base}/pages")["items"] if spaces else []:
@@ -250,12 +250,12 @@ def view(db, reader, project_id, orbit, base, project_open):
             detail = f"{count_word}, {changes} {'change' if changes == 1 else 'changes'}"
         elif kind == "Milestones":
             detail = "With their dates"
-        table.append({"kind": kind, "count": count, "detail": detail, "last": max((s["at"] for s in of), default=None) or None,
+        table.append({"kind": kind, "count": count, "detail": detail, "last": max((s.get("changed", s["at"]) for s in of), default=None) or None,
                       "sources": [{"id": s["id"], "title": s["title"], "link": s["link"], "at": s["at"],
-                                   "private": bool(s.get("private"))} for s in of[:50]]})
+                                   "private": bool(s.get("private"))} for s in of]})
     speech = settings.get(db, reader.workspace_id).get("speech")
     remote = bool(speech) and providers.is_remote(speech["base_url"])
     return {"rows": table, "ai": state(db, reader.workspace_id, project_id), "waiting": found["waiting"],
-            "unreadable": found["unreadable"], "newest": max((s["at"] for s in found["sources"]), default=None) or None,
+            "unreadable": found["unreadable"], "newest": max((s.get("changed", s["at"]) for s in found["sources"]), default=None) or None,
             "recordings": "The speech model is remote, so recordings are not turned into text. Search cannot find what was said in them."
                           if remote else "Recordings still become text, on this server."}

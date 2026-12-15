@@ -1,104 +1,54 @@
 # Canvas against the live app
 
-The Roadmap and both project timelines do not match because the app draws a task list with a diamond on each due date. The boards draw a Gantt chart with bars, links and labels. Most other screens follow their boards partly.
+None of the 11 timeline boards matches yet. At commit 101ddf4 the Roadmap, Work timeline and Projects timeline are real Gantt charts with bars, links and labels, so they are much closer than before. The gaps left are below, and the other screens were not compared again.
 
-Checked on 14 Dec 2026 against `http://localhost:5275` (Pi, commit 94c9e9e). The local `design-debate/project` copy matches the canvas on all 359 files (same sha256), so the board pictures come from the local copy.
+## Timelines at 101ddf4
 
-How to read the pictures:
+Checked on 14 Dec 2026 against `http://localhost:5275` (Pi). Live pictures are `shots-pi/canvas/live/app-<board>.jpg`. Board pictures are `shots-pi/canvas/board-<board>.jpg` from the earlier pass, because the board files have not changed since.
 
-- All paths are under `docs/build/shots-pi/canvas/`, as `board-<name>.jpg` and `app-<name>.jpg`.
-- The dark banner at the bottom belongs to the capture browser, not to the app.
-- The boards use 3 Dec and 4 tidy projects. The app uses 14 Dec, has 11 projects with test leftovers, and gives every task to Maya.
+The boards use 3 Dec and tidy demo data. The Pi uses 14 Dec, has test leftovers, gives every task to Maya and has no proposed dates. Gaps that come only from that are marked "data".
 
-## Fix these first
+### Fix these first
 
-1. Draw a bar from start date to due date for each task, with its title, owner initials and late part beside it. `TimelineRow` in `components/lists.tsx` draws only 1 diamond at the due date.
-2. Draw a bar, a diamond, the date and the count for each milestone and feature. `work/TimelineView.tsx` prints milestone rows as plain text in the chart column.
-3. Show more past time. `scale()` in `work/timeline.ts` starts only a quarter of the window before today, so Month starts on 30 Nov and older work disappears.
-4. Stop link lines at the chart edge. At Week zoom they run through the task names (`app-Roadmap-open-feature-1440.jpg`).
-5. Redraw link lines when the window size changes. After a resize from 1440 to 1024 pixels they stay at the old places (`app-Roadmap-resized-to-1024.jpg`). A reload fixes them.
+1. Projects timeline at Month zoom starts at 1 Oct, puts today at the right edge and cannot scroll, so almost every bar is off screen.
+2. Projects timeline at Quarter zoom cuts diamonds and task counts at the right edge for projects that end after March.
+3. Opening a finished milestone (M1, M2) turns the arrow but shows no rows.
+4. Draw link lines around labels. The red line runs through `Fix the timezone bug in slot picker`, because the board puts that label left of the bar.
+5. Fit the chart to the width. At 1440 pixels the app scrolls sideways (up to 2,022 pixels wide in Work), and the boards do not.
 
-`TimelineView` draws both the Roadmap and the Work timeline, so fixes 1 to 5 change both.
+### Roadmap, all boards
 
-## Differences on all screens
-
-| # | Board | App |
-| --- | --- | --- |
-| G1 | Sidebar has Inbox, My tasks, then Projects | Also lists Projects, Objectives, Insights, Chat, Docs, Views and a bell |
-| G2 | Project tree shows its docs | No docs listed. The demo project seems to have none |
-| G3 | Header buttons have icons, such as `+ New project` | Several buttons have no icon |
-| G4 | Project tabs end at Activity on most boards | Also has an Ask tab |
-
-## Roadmap
-
-### Shared differences
-
-1. Replace the diamonds with bars (fixes 1 and 2).
-2. Add the month row above the week row, vertical grid lines, a blue date pill for today and the dashed Launch line.
-3. Put 1 toolbar above the chart, with Weeks, Months, Quarter as 1 segmented control, then Today, then `Only linked and blocked`. The app stacks the switch and 3 separate blue buttons, says Week and Month, and has no Today button.
-4. Move Blocking below the chart. The app puts it above, so the chart starts lower.
-5. Make Blocking a table with What is stuck, Waits on, Owner, Due and Pushes, grouped into numbered chains. The app has 3 plain lines.
-6. Add the legend under the chart (Blocks, late blocker, Overdue, Blocked, Date, Proposed date).
-7. Add open and close arrows on milestone and feature rows. The app shows every row open.
-8. Name the first column `Milestone, feature, task`, make it about 280 pixels, and shade milestone rows. The app says `Task` and gives the names about 480 pixels.
-9. Use 32 pixel rows. The app uses about 41 pixels.
-10. Show blocked reasons in red beside the bar. The app shows none.
-11. Fold undated work away. The app ends with a `No dates (54)` list (`app-Roadmap-full-length-1440.jpg`).
-12. Put the finding in the headline, such as which task waits on which. The app states the due date and days left.
-
-### Boards
+1. The app adds an `Ask` tab and more sidebar links.
+2. M1 and M2 have a diamond and no bar. The boards draw a black bar (cause not checked, likely no start dates).
+3. Tasks sit directly under M3 and M4, not under features (data). Test features with no dates have empty rows.
+4. Overdue tasks get a red bar, hatching and an `Overdue` pill. The boards show far fewer because of their date (data).
+5. There is no hollow proposed diamond, `Proposed 22 Dec` text or `Proposed date` legend item (data).
+6. Labels near the right edge are cut, such as `Waiting for the clinic's records vend`.
 
 | Board | Verdict | Extra differences |
 | --- | --- | --- |
-| Roadmap-default-1440 | Does not match | 1 to 12 |
-| Roadmap-default-1024 | Does not match | 1 to 12. The board scrolls the chart sideways. The app cuts task names instead |
-| Roadmap-quarter-1440 | Does not match | 13. Label quarters and months. The app shows 6 week dates. 14. Add `Blocks 2` and `Waits on 1` chips on closed features |
-| Roadmap-open-feature-1440 | Does not match | 15. Show done tasks with a diamond, date and owner. 16. Lines cross the task names (fix 4). The app shows only 2 week dates |
-| Roadmap-blocked-only-1440 | Does not match | 17. Keep feature rows in the filtered view. 18. Say how many tasks are linked or blocked under the headline |
-| Roadmap-chain-selected-1440 | Does not match | 19. Clicking a task must highlight its chain in the chart and table. The app opens the task page instead |
-| Roadmap-no-links-1440 | Does not match, and there is no data to fill it | Compared on `Verify test project`, which has no dated tasks. 20. The board still draws milestone bars. The app prints `0 of 9, due Mon 4 Jan` as text |
+| Roadmap-default-1440 | Does not match | An extra `No milestone` group (data). Blocking table and legend now follow the board |
+| Roadmap-default-1024 | Does not match | Rows are 32 pixels, and the board uses 44. Titles and `Overdue` pills are cut at the right, and the board puts them left of the bar |
+| Roadmap-quarter-1440 | Does not match | Task rows stay open under milestones, and the board folds them into feature bars. No `Blocks 2` or `Waits on 1` chips (data) |
+| Roadmap-open-feature-1440 | Does not match | No done tasks to show under a feature (data). M1 and M5 sit off the chart at Weeks |
+| Roadmap-blocked-only-1440 | Does not match | No feature rows (data). The chart scrolls sideways |
+| Roadmap-chain-selected-1440 | Does not match | Bars and table rows highlight as on the board. The other rows stay open, and there are no `done tasks` fold rows |
+| Roadmap-no-links-1440 | Does not match | Compared on `Verify test project`. It opens at Months, and the board shows Weeks. Milestones have no bars (data) |
 
-Screenshot names are the board names above.
+After a resize from 1440 to 1024 pixels the link lines now redraw in the right places (`app-Roadmap-resized-to-1024.jpg`).
 
-## Work and project timelines
+### Work and Projects timelines
 
-### Work-timeline-1440: does not match
-
-Pictures are `board-Work-timeline-1440.jpg` and `app-Work-timeline-1440.jpg`.
-
-1. All of Roadmap differences 1, 2, 7, 8 and 9.
-2. Move Week, Month, Quarter to the right of the toolbar as 1 segmented control, and add Today.
-3. Add the Select button and the chevron on All work, and icons on Filter and Display.
-4. Show `dates from tasks` bars on features, and `AI` and owner chips beside task bars.
-5. Show the hatched late part and the red `Blocked` label.
-
-### Work-timeline-links-1440: does not match
-
-Pictures are `board-Work-timeline-links-1440.jpg` and `app-Work-timeline-links-1440.jpg`.
-
-1. All differences of Work-timeline-1440.
-2. Draw arrows from the end of 1 bar to the start of the next, with an arrow head. The app joins diamonds with no arrow head.
-
-### Tasks-timeline-months-1440: does not match
-
-Pictures are `board-Tasks-timeline-months-1440.jpg` and `app-Work-timeline-1440.jpg`, because the app has no separate screen for this board.
-
-1. Toolbar has `Open 35`, `Overdue 2`, `Blocked 3`, `Done 41` chips, a `Mine` switch, Weeks and Months, then Table, Board, Timeline. The app has none of the chips or the switch.
-2. This toolbar disagrees with Work-timeline-1440, so the owner has to pick 1 of the 2 before a builder starts.
-
-### Portfolio-timeline-1440 (`/projects`): does not match
-
-The app picture is at Quarter zoom.
-
-1. Replace the Layout and Zoom dropdowns with segmented controls for Month, Quarter, Year and for List, Timeline, in the filter row. Add Today.
-2. Add the quarter row above the months, grid lines and the blue date pill.
-3. Draw a thick bar per project with a black done part and a pale remaining part. The app draws a thin grey line, and no black part is visible on Meridian with 42 of 87 tasks done.
-4. Start the bar at the project's real start. The app starts it at about today, so the past milestone diamonds float without a bar. The seed data may cause this.
-5. Add the `41 of 76, Proposed 22 Dec` label and the hollow proposed diamond.
-6. Use 32 to 70 pixel rows with the detail under the name. The app's rows are taller, so the eleventh project is cut off.
-7. The app adds a value and ROI footer with a `Hide amounts` switch, which the board does not have.
+| Board | Verdict | Differences |
+| --- | --- | --- |
+| Work-timeline-1440 | Does not match | No `Select` button. Links always show, and this board has none. The chart scrolls sideways. No proposed diamond (data) |
+| Work-timeline-links-1440 | Does not match | No `Select` button. The red line crosses the label, and `Blocked` sits right of the bar, not left |
+| Tasks-timeline-months-1440 | Not built | No `Open`, `Overdue`, `Blocked`, `Done` chips or `Mine` switch. The owner has to choose between this toolbar and Work-timeline |
+| Portfolio-timeline-1440 | Does not match | Bars and diamonds now follow the board. Fixes 1 and 2 above. Test projects start at today (data). No proposed label (data) |
 
 ## Other screens
+
+These results are from commit 94c9e9e.
 
 "Partly" means the same layout with the listed gaps. Gaps that come only from missing demo data are marked "data".
 

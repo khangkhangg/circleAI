@@ -30,10 +30,10 @@ const rowBase = 'grid min-h-row items-center border-b border-border'
 export const rowState = (selected?: boolean) => cn(rowBase, selected ? 'bg-selected shadow-bar' : 'hover:bg-hover')
 
 /** C9: a closed group shows a right chevron. With `grid` it has the milestone's date, progress and add. */
-export function GroupHeader({ name, meta, open, onToggle, due, done, total, onAdd, grid, wrap }: { name: string; meta?: ReactNode; open: boolean; onToggle?: () => void; due?: string; done?: number; total?: number; onAdd?: () => void; grid?: string; wrap?: boolean }) {
+export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total, onAdd, grid, wrap }: { name: string; icon?: ReactNode; meta?: ReactNode; open: boolean; onToggle?: () => void; due?: string; done?: number; total?: number; onAdd?: () => void; grid?: string; wrap?: boolean }) {
   const title = (
     <button type="button" aria-expanded={open} onClick={onToggle} className={cn('flex min-w-0 items-center gap-3 rounded-md px-2 text-left', wrap && 'flex-wrap gap-y-0 py-1', focusRing)}>
-      {open ? <ChevronDownIcon /> : <ChevronRightIcon />}<span className={cn('font-semibold', !wrap && 'truncate')}>{name}</span>{meta ? <span className={cn('text-muted-foreground', !wrap && 'truncate')}>{meta}</span> : null}
+      {open ? <ChevronDownIcon /> : <ChevronRightIcon />}{icon}<span className={cn('font-semibold', !wrap && 'truncate')}>{name}</span>{meta ? <span className={cn('text-muted-foreground', !wrap && 'truncate')}>{meta}</span> : null}
     </button>
   )
   if (!grid) return (
@@ -85,6 +85,7 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
           {task.badge ? <StatusBadge kind={task.badge} /> : null}
           {task.subtasks ? <span className="text-sm whitespace-nowrap text-muted-foreground">{task.subtasks}</span> : null}
           {task.note ? <span className="truncate text-sm text-muted-foreground">{task.note}</span> : null}
+          {task.overdue ? <span className="hidden narrow-list:inline-flex"><StatusBadge kind="overdue">{task.overdue}</StatusBadge></span> : null}
         </span>
         {task.waitsOn || task.blocks ? (
           <span className="flex gap-2">
@@ -94,7 +95,7 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
         ) : null}
       </span>
       <span className="flex min-w-0 items-center gap-2 max-md:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate narrow-list:sr-only">{task.owner}</span></> : null}</span>
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums">{task.due}{task.overdue ? <StatusBadge kind="overdue">{task.overdue}</StatusBadge> : null}</span>
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums">{task.due}{task.overdue ? <span className="narrow-list:hidden"><StatusBadge kind="overdue">{task.overdue}</StatusBadge></span> : null}</span>
     </div>
   )
 }
@@ -136,7 +137,7 @@ export function TimelineRow({ title, status, ai, overdue, at, today, selected, c
 
 /** C31: one link at most, on the right. */
 export function SectionHeader({ title, meta, action }: { title: string; meta?: string; action?: ReactNode }) {
-  return <div className="flex w-full items-baseline gap-3"><h3 className="text-lg font-semibold">{title}</h3>{meta ? <span className="text-sm text-muted-foreground">{meta}</span> : null}<span className="ml-auto">{action}</span></div>
+  return <div className="flex w-full items-baseline gap-3"><h3 className="text-xl font-semibold">{title}</h3>{meta ? <span className="text-sm text-muted-foreground">{meta}</span> : null}<span className="ml-auto">{action}</span></div>
 }
 
 /** C29: a mention is the name in weight 500 on the hover ground. */

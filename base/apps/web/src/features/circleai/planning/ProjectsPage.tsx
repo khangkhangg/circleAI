@@ -21,10 +21,12 @@ import { Timeline } from './PortfolioTimeline'
 import { fitZoom, periodStart, type Zoom } from './timeline'
 import { ViewSwitch } from '../components/labels'
 import { amount, count, currentPeriod, day, periodName, periods } from './words'
-import { projectLine, sortProjects, type SortKey } from './rows'
+import { byObjective, projectLine, sortProjects, type SortKey } from './rows'
 
 const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
 const HIDE = 'circleai.hide-amounts'
+// the year shows only when it is not this year, as on Portfolio-default-1440
+const due = (value: string) => new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: new Date(value).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
 const LAYOUT = 'circleai.portfolio-layout'
 
 /** Portfolio-default-1440: every project in 1 row, in rank order. */
@@ -70,7 +72,7 @@ export function ProjectsPage() {
         </DropdownMenu>
       ) : undefined}
       project={{ rank: row.rank, name: row.name, serves: row.serves[0]?.name ?? (row.hidden_objective ? 'Not shown to you' : 'No objective'), more: Math.max(row.serves.length - 1, 0), done: row.done, total: row.total,
-        badge: BADGE[row.state], due: row.due ? day(row.due) : 'No due date', lead: row.lead?.name ?? '',
+        badge: BADGE[row.state], due: row.due ? due(row.due) : 'No due date', lead: row.lead?.name ?? '',
         value: money ? (row.value === null ? 'Not set' : amount(row.value, 'money')) : '', roi: money && row.roi !== null ? `${row.roi}%` : '', reason: row.reason ?? undefined }} />
   )
   const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{label}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
@@ -84,7 +86,7 @@ export function ProjectsPage() {
             <h1 className="text-xl font-semibold">{projectLine(data)} {data.projects.filter((row) => row.state === 'at_risk').slice(0, 2).map((row) => (
               <span key={row.id}><button type="button" className="text-primary underline" onClick={() => setPicked(row.id)}>{row.name}</button> is at risk. </span>
             ))}{data.projects.filter((row) => row.state === 'at_risk').length > 2 ? `And ${data.projects.filter((row) => row.state === 'at_risk').length - 2} more at risk.` : ''}</h1>
-            <p className="text-sm text-muted-foreground">{periodName(period)}, {count(data.days_left, 'day')} left.{data.results ? ` ${data.on_track} of ${count(data.results, 'key result')} on track.` : ''}</p>
+            <p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : `, ${count(data.days_left, 'day')} left`}.{data.results ? ` ${data.on_track} of ${count(data.results, 'key result')} on track.` : ''}</p>
           </section>
           <div className="flex flex-wrap items-center gap-2">
             <Choose label="View" value={view} onChange={setView} options={[['all', `All projects ${data.projects.length}`], ['risk', `At risk ${data.projects.filter((row) => row.state === 'at_risk').length}`], ['none', `No objective ${data.projects.filter((row) => !row.serves.length).length}`]]} />
@@ -103,7 +105,7 @@ export function ProjectsPage() {
           </div>
           {!data.projects.length ? (
             <EmptyState title="No projects yet" sentence="A project holds the notes, tasks and dates of one piece of work." action={<Button render={<Link to="/projects/new" />} nativeButton={false}>New project</Button>} />
-          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} zoom={zoom} onOpen={setPicked} /> : (
+          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
               <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
                 {header('rank', 'Rank', 'w-8')}<span className="w-44 @max-5xl:flex-1">Project</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : 'Serves'}</span>{header('progress', 'Progress', 'w-24')}{header('state', 'State', 'w-24')}{header('due', 'Due', 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">Lead</span>}
@@ -127,9 +129,9 @@ export function ProjectsPage() {
             </div>
           )}
           {data.sum && layout !== 'timeline' ? (
-            <div className="mt-auto md:sticky md:bottom-0 flex flex-wrap items-center gap-4 border-t border-border bg-surface py-2 text-sm">
+            <div className="flex flex-wrap items-center gap-4 py-2 text-sm">
               {hidden ? null : <span>{count(data.sum.projects, 'project')} with value and cost: value {amount(data.sum.value, 'money')}, cost {amount(data.sum.cost, 'money')}{data.sum.roi === null ? '' : `, expected ROI ${data.sum.roi}%`}.</span>}
-              <label className="flex min-h-control items-center gap-2"><Switch checked={hidden} onCheckedChange={(on) => { setHidden(on); localStorage.setItem(HIDE, on ? '1' : '0') }} />Hide amounts</label>
+              <label className="ml-auto flex min-h-control items-center gap-2"><Switch checked={hidden} onCheckedChange={(on) => { setHidden(on); localStorage.setItem(HIDE, on ? '1' : '0') }} />Hide amounts</label>
               <span className="text-muted-foreground">Expected ROI is value minus cost, over cost. Both numbers were typed, so this is a plan.</span>
             </div>
           ) : null}

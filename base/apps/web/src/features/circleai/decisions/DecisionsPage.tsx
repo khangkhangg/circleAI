@@ -12,6 +12,9 @@ import { SidePanel } from '../components/overlays'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { dayTime, shortDay } from '../inbox/words'
 import { useNotes } from '../notes/api'
+import { GroupHeader } from '../components/lists'
+import { StatusBadge, type BadgeKind } from '../components/labels'
+import { PlusIcon } from '../shell/icons'
 import { Choose, PageHeader } from '../planning/common'
 import { useRailWhile } from '../shell/panelRail'
 import { useOff, useSwitches } from '../switches'
@@ -27,6 +30,7 @@ export interface Decision {
 }
 
 const PAGE = 5
+const STATE: [string, BadgeKind][] = [['Done', 'done'], ['In progress', 'in-progress'], ['Not started', 'not-started']]
 const SELECT = 'min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm'
 
 export function headline(shown: readonly Decision[], aiOff: boolean): string {
@@ -47,6 +51,7 @@ export function DecisionsPage() {
   const projects = useProjects(workspace.id).data ?? []
   const members = useTeamMembers(workspace.id).data ?? []
   const [picked, setPicked] = useState<string>()
+  const [closed, setClosed] = useState<string[]>([])
   const [adding, setAdding] = useState(false)
   const [count, setCount] = useState(PAGE)
   const [project, setProject] = useState('all')
@@ -64,8 +69,9 @@ export function DecisionsPage() {
   const projectName = (id: string) => projects.find((item) => item.id === id)?.name ?? ''
   const names = (ids: string[] = []) => ids.map((id) => members.find((member) => member.id === id)?.name).filter(Boolean).join(', ')
   const followed = (item: Decision): ReactNode => (
-    <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium">What followed</span>
+    <div className="flex gap-4">
+      <span className="w-28 shrink-0 text-sm text-muted-foreground">What followed</span>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
       {item.followed.map((done, index) => (
         <p key={done.id ?? index} className="text-sm">
           {done.kind === 'task' ? <Link className="text-primary underline" to={`/work/${item.project_id}/${done.id}`}>{done.title}</Link> : done.text}
@@ -78,6 +84,7 @@ export function DecisionsPage() {
       ))}
       {item.followed.length ? null : <p className="text-sm text-muted-foreground">Nothing followed yet</p>}
       {item.followed.length ? null : <AddTask workspaceId={workspace.id} decisionId={item.id} onAdded={refresh} />}
+      </div>
     </div>
   )
   const facts = (item: Decision) => (
@@ -87,13 +94,18 @@ export function DecisionsPage() {
         {projectId ? '' : ` · ${projectName(item.project_id)}`}
         {item.meeting ? <> · <Link className="text-primary underline" to={`/notes/${item.meeting.id}`}>{item.meeting.title}</Link></> : null}
       </p>
-      {item.why ? <p className="text-sm"><span className="font-medium">Why </span>{item.why}</p> : null}
+      {item.why ? (
+        <p className="flex gap-4 text-sm">
+          <span className="w-28 shrink-0 text-muted-foreground">Why</span>
+          <span className={item.meeting ? 'border-l-2 border-control-edge bg-sunken px-3 py-1' : undefined}>{item.meeting ? `“${item.why}”` : item.why}</span>
+        </p>
+      ) : null}
       {item.replaces ? <p className="text-sm">Replaces {item.replaces.title}</p> : null}
       {item.replaced_by ? <p className="text-sm">Replaced by {item.replaced_by.title}</p> : null}
       {item.entry ? <p className="text-sm">Based on <Link className="text-primary underline" to={`/projects/${item.project_id}/context`}>{item.entry.text}</Link></p> : null}
     </>
   )
-  const add = <Button onClick={() => setAdding(true)}>Add decision</Button>
+  const add = <Button onClick={() => setAdding(true)}><PlusIcon />Add decision</Button>
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -118,13 +130,15 @@ export function DecisionsPage() {
               <ul className="flex max-w-240 flex-col">
                 {shown.map((item, index) => (
                   <li key={item.id} className="flex flex-col gap-2 border-b border-border py-3">
-                    {shortDay(item.at) !== (index ? shortDay(shown[index - 1]!.at) : '') ? <h2 className="text-sm font-medium text-muted-foreground">{shortDay(item.at)}</h2> : null}
+                    {shortDay(item.at) !== (index ? shortDay(shown[index - 1]!.at) : '') ? <h2 className="text-base"><GroupHeader name={shortDay(item.at)} open={!closed.includes(shortDay(item.at))} onToggle={() => setClosed((days) => (days.includes(shortDay(item.at)) ? days.filter((day) => day !== shortDay(item.at)) : [...days, shortDay(item.at)]))} /></h2> : null}
+                    {closed.includes(shortDay(item.at)) ? null : <>
                     <div className="flex flex-wrap items-center gap-3">
                       <button type="button" className="min-h-control text-left font-medium hover:underline" onClick={() => setPicked(item.id)}>{item.title}</button>
-                      <span className="text-sm text-muted-foreground">{item.state}</span>
+                      <span className="ml-auto"><StatusBadge kind={STATE.find(([word]) => item.state.startsWith(word))?.[1] ?? 'not-started'}>{item.state}</StatusBadge></span>
                     </div>
                     {facts(item)}
                     {followed(item)}
+                    </>}
                   </li>
                 ))}
               </ul>
@@ -154,7 +168,7 @@ export function DecisionsPage() {
 function AddTask({ workspaceId, decisionId, onAdded }: { workspaceId: string; decisionId: string; onAdded: () => void }) {
   const [typing, setTyping] = useState(false)
   const save = useMutation({ mutationFn: (title: string) => ai(`${workspaceId}/decisions/${decisionId}/tasks`, 'POST', { title }), onSuccess: () => { setTyping(false); onAdded() } })
-  if (!typing) return <Button variant="outline" className="self-start" onClick={() => setTyping(true)}>Add task</Button>
+  if (!typing) return <Button variant="outline" className="self-start" onClick={() => setTyping(true)}><PlusIcon />Add task</Button>
   return (
     <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); save.mutate(String(new FormData(event.currentTarget).get('title'))) }}>
       <Input name="title" aria-label="Task title" required autoFocus className="min-w-0 flex-1" />

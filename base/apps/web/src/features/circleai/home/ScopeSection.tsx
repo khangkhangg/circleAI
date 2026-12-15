@@ -25,8 +25,7 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
   const latest = scope.map((line) => ({ line, change: lastMove(line) })).filter((item) => item.change).sort((a, b) => b.change!.at.localeCompare(a.change!.at))[0]
   return (
     <section id="scope" aria-label="Scope" className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-3"><h2 className="text-xl font-semibold">Scope</h2><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span><Link to="scope" relative="path" className="ml-auto text-primary underline">Scope and changes</Link></div>
-      {latest ? <p className="text-sm text-muted-foreground">Last change {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? 'moved into scope' : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</p> : null}
+      <div className="flex items-baseline gap-3"><h2 className="text-xl font-semibold">Scope</h2><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground">Last change {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? 'moved into scope' : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary underline">Scope and changes</Link></div>
       {scope.length ? null : <p className="text-muted-foreground">No scope lines yet</p>}
       {[1, 0].map((into) => {
         const lines = scope.filter((line) => line.in_scope === into)
@@ -42,14 +41,14 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
               const change = line.history.at(-1)
               return (
                 <button key={line.id} type="button" onClick={() => onPick(line.id)} className="grid min-h-row grid-cols-(--scope-columns) items-center gap-x-3 border-b border-border px-2 text-left hover:bg-hover">
-                  <span className="min-w-0">{line.title}</span>
+                  <span className={line.in_scope ? 'min-w-0' : 'min-w-0 text-muted-foreground'}>{line.title}</span>
                   <span>{into && feature ? <ProgressBar done={feature.done} total={feature.total} className="w-24 narrow-list:w-12" /> : null}</span>
                   <span>{into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
                   <span className="text-sm text-muted-foreground narrow-list:col-span-full">{change ? `${line.moved_to ? `Moved to ${line.moved_to},` : change.what} ${shortDay(change.at)}, ${change.by_name}` : ''}</span>
                 </button>
               )
             })}
-            {canEdit ? <div><AddRow label="Add line" onAdd={(title) => action.mutate({ path: 'scope', body: { title, in_scope: Boolean(into) } })} /></div> : null}
+            {canEdit ? <div className="border-b border-border *:ml-0"><AddRow label="Add line" onAdd={(title) => action.mutate({ path: 'scope', body: { title, in_scope: Boolean(into) } })} /></div> : null}
           </div>
         )
       })}

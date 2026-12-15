@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
@@ -7,12 +8,11 @@ import type { TaskStatus } from '../components/lists'
 import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DoneIcon, ProgressIcon, TodoIcon } from '../shell/icons'
 import { focusRing } from '../shell/Sidebar'
 import type { Link } from './links'
-import { isoDay, scale, SCALES, timelineRows, type Row, type Zoom } from './timeline'
+import { isoDay, scale, SCALES, side, sortedByStart, timelineRows, type Row, type Zoom } from './timeline'
 import { shortDate, waitingFor, type Feature, type Group } from './work'
 
 const ICONS = { todo: TodoIcon, 'in-progress': ProgressIcon, done: DoneIcon, blocked: BlockedIcon }
-const H = 32 // the height of a row, h-8
-const NAME = 'sticky left-0 z-10 flex h-8 w-60 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-70'
+const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-60 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-70'
 // the chart has no room for the weekday
 const dayMonth = (date?: string | null) => shortDate(date).replace(/^\D+ /, '')
 const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
@@ -30,23 +30,28 @@ export function ZoomBar({ zoom, onZoom, onToday, names, className }: { zoom: Zoo
   )
 }
 
-const Diamond = ({ x, hollow }: { x: number; hollow?: boolean }) => <path d={`M${x - 8} ${H / 2}l8 -8 8 8 -8 8z`} className={hollow ? 'fill-surface stroke-muted-foreground' : 'fill-foreground'} />
-const Hatch = ({ from, to, height }: { from: number; to: number; height: number }) => <rect x={from} y={(H - height) / 2} width={Math.max(0, to - from)} height={height} fill="url(#timeline-late)" />
+const Diamond = ({ x, mid, hollow }: { x: number; mid: number; hollow?: boolean }) => <path d={`M${x - 8} ${mid}l8 -8 8 8 -8 8z`} className={hollow ? 'fill-surface stroke-muted-foreground' : 'fill-foreground'} />
+const Hatch = ({ from, to, mid, height }: { from: number; to: number; mid: number; height: number }) => <rect x={from} y={mid - height / 2} width={Math.max(0, to - from)} height={height} fill="url(#timeline-late)" />
 /** HTML beside or over a bar, so badges and icons need no text measuring. */
-const Label = ({ from, to, end, className, children }: { from: number; to: number; end?: boolean; className?: string; children: ReactNode }) => (
-  <foreignObject x={from} y={0} width={Math.max(0, to - from)} height={H}>
-    <div className={cn('flex h-8 items-center gap-1 overflow-hidden text-xs whitespace-nowrap', end && 'justify-end', className)}>{children}</div>
+const Label = ({ from, to, mid, end, ground, children }: { from: number; to: number; mid: number; end?: boolean; ground?: string; children: ReactNode }) => (
+  <foreignObject x={from} y={0} width={Math.max(0, to - from)} height={mid * 2}>
+    <div className={cn('flex h-full items-center overflow-hidden text-xs whitespace-nowrap', end && 'justify-end')}>
+      {/* the ground hides a link line that would cross the words */}
+      <span className={cn('flex min-w-0 items-center gap-1', ground)}>{children}</span>
+    </div>
   </foreignObject>
 )
 const Owner = ({ name }: { name?: string }) => (name ? <span className="rounded-sm bg-hover px-1 text-2xs font-semibold">{initials(name)}</span> : null)
-const Waiting = ({ reason }: { reason: string }) => <span className="inline-flex items-center gap-1 font-medium text-destructive"><BlockedIcon className="size-3" />{reason}</span>
+const Waiting = ({ reason }: { reason: string }) => <span className="flex min-w-0 items-center gap-1 font-medium text-destructive"><BlockedIcon className="size-3 shrink-0" /><span className="truncate">{reason}</span></span>
 
 /** Roadmap-default-1440 and Work-timeline-1440: a Gantt chart of milestones, features and tasks. */
-export function TimelineView({ groups, today, info, onOpen, links = [], kind = 'work', zoom = 'month', jump = 0, proposed = {}, only, picked = [], selected, onPick }: {
+export function TimelineView({ groups, today, info, onOpen, links = [], kind = 'work', zoom = 'month', jump = 0, proposed = {}, only, picked = [], selected, onPick, ticked, onTick }: {
   groups: Group[]; today: string; info: (task: TaskRecord) => Info; onOpen: (task: TaskRecord) => void; links?: readonly Link[]
   kind?: 'roadmap' | 'work'; zoom?: Zoom; jump?: number; proposed?: Record<string, string>; only?: ReadonlySet<string>
   /** the tasks of the chosen chain, and the one that was pressed */
   picked?: readonly string[]; selected?: string; onPick?: (task: TaskRecord) => void
+  /** set while selecting, and each task has a checkbox */
+  ticked?: ReadonlySet<string>; onTick?: (id: string) => void
 }) {
   const roadmap = kind === 'roadmap'
   const box = useRef<HTMLDivElement>(null)
@@ -56,21 +61,29 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   const [left, setLeft] = useState(0)
   const [toggled, setToggled] = useState<Record<string, boolean | undefined>>({})
 
+  const [tall, setTall] = useState(false)
+  // the arrows move the window, and Today or another zoom moves it back
+  const home = `${zoom} ${jump}`
+  const [moved, setMoved] = useState({ home, days: 0 })
+  const shift = moved.home === home ? moved.days : 0
+
   const tasks = groups.flatMap((group) => [...group.features.flatMap((feature) => feature.children), ...group.tasks])
   const targets = groups.flatMap((group) => (group.milestone?.target_at ? [group.milestone.target_at.slice(0, 10)] : [])).sort()
   const launch = roadmap ? targets.at(-1) : undefined
-  const dates = [...tasks.flatMap((task) => [task.due_start_at, task.due_at]), ...targets, ...Object.values(proposed)].filter((date): date is string => Boolean(date))
   const px = SCALES[kind][zoom]
-  // a narrow window keeps the same days before today as the 850 px chart of the 1440 board
-  const past = Math.min((SCALES[kind].past * 850) / view, 0.58)
-  const { x, width, home, start } = scale(today, px, past, view, dates)
+  const { x, width, start } = scale(today, px, SCALES[kind].past, view, shift)
   const now = x(today) + px / 2
+  // rows are 44 px for touch below 1280 px, as the 1024 board draws them
+  const H = tall ? 44 : 32
+  const mid = H / 2
 
   useLayoutEffect(() => {
     const element = box.current!
     const measure = () => {
       const own = names.current!.offsetWidth
-      if (own && element.clientWidth > own) setView(element.clientWidth - own)
+      if (!own || element.clientWidth <= own) return
+      setView(element.clientWidth - own)
+      setTall(window.innerWidth < 1280)
     }
     measure()
     const watch = new ResizeObserver(measure)
@@ -79,18 +92,21 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   }, [])
   useEffect(() => {
     // the scroll event that follows moves the labels and arrows
-    box.current!.scrollLeft = home
-  }, [home, jump, zoom])
+    box.current!.scrollLeft = 0
+  }, [home])
 
   const linked = new Set(links.flatMap((link) => [link.blocker, link.blocked]))
+  // finished milestones leave the Work timeline and a chosen chain
+  // the boards keep a quarter's loose tasks to the milestone in progress and to linked ones
   const current = groups.find((group) => group.milestone && group.done < group.total)
-  const listed = roadmap ? groups : groups.filter((group) => !group.total || group.done < group.total)
+  const listed = (roadmap && !picked.length ? groups : groups.filter((group) => !group.total || group.done < group.total)).map((group) => ({ ...group, features: sortedByStart(group.features) }))
   const rows = timelineRows(listed, {
     toggled,
     fold: picked.length > 0,
     only,
-    shown: (task) => Boolean(only) || (info(task).status !== 'done' && (!roadmap || linked.has(task.id) || !task.parent_task_id)),
-    opens: (feature, group) => Boolean(only) || (roadmap ? zoom !== 'quarter' && feature.children.some((task) => linked.has(task.id) && info(task).status !== 'done') : group === current && feature.done < feature.total),
+    focus: picked.length ? new Set(picked) : undefined,
+    shown: (task) => (picked.length ? picked.includes(task.id) : Boolean(only)) || (!picked.length && info(task).status !== 'done' && (!roadmap || linked.has(task.id) || (!task.parent_task_id && (zoom !== 'quarter' || Boolean(current?.tasks.includes(task)))))),
+    opens: (feature) => Boolean(only) || picked.length > 0 || (roadmap ? zoom !== 'quarter' && feature.children.some((task) => linked.has(task.id) && info(task).status !== 'done') : feature.children.some((task) => ['in-progress', 'blocked'].includes(info(task).status))),
   })
   const undated = roadmap ? [] : tasks.filter((task) => !task.due_at)
 
@@ -125,27 +141,28 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
       <line x1={now} x2={now} y1={0} y2={H} className="stroke-primary" />
     </>
   )
-  /** An arrow for a row whose dates are all outside the window. */
-  const Off = ({ from, to }: { from: number; to: number }) => (
-    <>
-      {to < left ? <text x={left + 6} y={21} className="fill-muted-foreground text-sm">&larr;</text> : null}
-      {from > left + view ? <text x={left + view - 18} y={21} className="fill-muted-foreground text-sm">&rarr;</text> : null}
-    </>
-  )
-  /** A label goes right of its bar while it fits in the window, else left. */
-  const beside = (from: number, to: number, need: number, content: ReactNode, className?: string, taken?: 'right') =>
-    // nothing to name when the bar is left of the window
-    to < left ? null : from - need < left || (taken !== 'right' && to + need <= left + view)
-      ? <Label from={to + 8} to={to + 8 + need + 80} className={className}>{content}</Label>
-      : <Label from={from - need - 88} to={from - 8} end className={className}>{content}</Label>
+  /** An arrow for a row whose dates are all outside the window. Pressing it brings them in. */
+  const Off = ({ from, to }: { from: number; to: number }) => {
+    const away = to < left ? '\u2190' : from > left + view ? '\u2192' : ''
+    return away ? (
+      <text x={to < left ? left + 6 : left + view - 18} y={mid + 5} onClick={() => setMoved({ home, days: shift + (from - left - view * 0.3) / px })} className="cursor-pointer fill-muted-foreground text-sm">{away}</text>
+    ) : null
+  }
+  const beside = (from: number, to: number, need: number, content: ReactNode, ground = 'bg-surface', before?: boolean, lean?: ReactNode) => {
+    // nothing to name when the bar is outside the window
+    if (to < left || from > left + view) return null
+    const room = side(from, to, need, left, left + view, before)
+    // the name column has the title, so a short space keeps only the badges
+    return <Label {...room} mid={mid} ground={ground}>{lean && room.to - room.from < need ? lean : content}</Label>
+  }
 
   /** The bar of a milestone or a feature: the done part black, the rest pale. */
   const Summary = ({ from, to, share, diamond, late }: { from: number; to: number; share: number; diamond?: boolean; late?: boolean }) => (
     <>
-      {to > from ? <rect x={from} y={13} width={to - from} height={6} rx={3} className="fill-hover stroke-control-edge" /> : null}
-      {to > from && share > 0 ? <rect x={from} y={13} width={(to - from) * share} height={6} rx={3} className="fill-foreground" /> : null}
-      {late && now > to ? <Hatch from={to + 4} to={now} height={6} /> : null}
-      {diamond ? <Diamond x={to} /> : null}
+      {to > from ? <rect x={from} y={mid - 3} width={to - from} height={6} rx={3} className="fill-hover stroke-control-edge" /> : null}
+      {to > from && share > 0 ? <rect x={from} y={mid - 3} width={(to - from) * share} height={6} rx={3} className="fill-foreground" /> : null}
+      {late && now > to ? <Hatch from={to + 4} to={now} mid={mid} height={6} /> : null}
+      {diamond ? <Diamond x={to} mid={mid} /> : null}
     </>
   )
   const span = (items: TaskRecord[], end?: string | null) => {
@@ -172,8 +189,8 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     return (
       <>
         <Summary from={from} to={to} share={group.total ? group.done / group.total : 0} diamond={Boolean(group.milestone?.target_at)} />
-        {nextAt === undefined ? null : <Diamond x={nextAt} hollow />}
-        {beside(from, end + 8, text.length * 6.5, text, 'text-muted-foreground')}
+        {nextAt === undefined ? null : <Diamond x={nextAt} mid={mid} hollow />}
+        {beside(from, end + 8, text.length * 6.5, <span className="truncate text-muted-foreground">{text}</span>, 'bg-sunken')}
         <Off from={from} to={end} />
       </>
     )
@@ -184,13 +201,15 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const { from, to } = found
     const late = feature.children.filter((task) => info(task).late).length
     const reason = feature.done ? undefined : feature.children.map((task) => (info(task).status === 'blocked' ? waitingFor(task.description) : undefined)).find(Boolean)
-    const text = `${feature.done} of ${feature.total}${late ? `, ${late} overdue` : ''}${roadmap ? '' : ', dates from tasks'}`
+    // the roadmap draws an open feature's late tasks as rows, so it names them only when closed
+    const flagged = late > 0 && (!roadmap || !open)
+    const text = `${feature.done} of ${feature.total}${flagged ? `, ${late} overdue` : ''}${roadmap ? '' : ', dates from tasks'}`
     const marks = open ? [] : chips(feature)
     const end = late ? Math.max(to, now) : to
     return (
       <>
         <Summary from={from} to={to} share={feature.total ? feature.done / feature.total : 0} diamond={to - from < 1} late={late > 0} />
-        {reason && roadmap ? beside(from, end, reason.length * 6.5 + 20, <Waiting reason={reason} />) : beside(from, end + (to - from < 1 ? 8 : 0), text.length * 6.5 + marks.length * 70, <><span className={late ? 'font-medium text-destructive' : 'text-muted-foreground'}>{text}</span>{marks.map((mark) => <AiBadge key={mark}>{mark}</AiBadge>)}</>)}
+        {reason && roadmap ? beside(from, end, reason.length * 6.5 + 20, <Waiting reason={reason} />) : beside(from, end + (to - from < 1 ? 8 : 0), text.length * 6.5 + marks.length * 70, <><span className={cn('truncate', flagged ? 'font-medium text-destructive' : 'text-muted-foreground')}>{text}</span>{marks.map((mark) => <AiBadge key={mark}>{mark}</AiBadge>)}</>, 'bg-surface', roadmap && flagged && !marks.length)}
         <Off from={from} to={end} />
       </>
     )
@@ -209,13 +228,22 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const Icon = ICONS[status]
     const reason = status === 'blocked' ? (roadmap ? waitingFor(task.description) ?? 'Blocked' : 'Blocked') : undefined
     const badge = late ? <StatusBadge kind="overdue">{`Overdue ${plural(late, 'day')}`}</StatusBadge> : null
+    // a short space shows the days only
+    const brief = late ? <StatusBadge kind="overdue">{`${late} d late`}</StatusBadge> : null
     const who = <>{ai && !roadmap ? <AiBadge /> : null}<Owner name={owner} /></>
+    // a late link arrives from the right, so the name goes left
+    const back = links.some((link) => link.late && link.blocked === task.id)
+    // a narrow space cuts the badges before the name
+    const title = <span className="min-w-16 truncate">{task.title}</span>
     if (from === undefined) {
-      const text = <>{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}<span className="truncate">{task.title}</span><span className="text-muted-foreground">{dayMonth(task.due_at)}</span>{who}{badge}{reason ? <span className="font-medium text-destructive">{reason}</span> : null}</>
+      // a blocked diamond names what it waits on, and the name column has its title
+      const text = reason
+        ? <><BlockedIcon className="size-3 shrink-0 text-destructive" /><span className="text-muted-foreground">{dayMonth(task.due_at)}</span>{who}{badge}<span className="min-w-0 truncate font-medium text-destructive">{reason}</span></>
+        : <>{title}<span className="text-muted-foreground">{dayMonth(task.due_at)}</span>{who}{badge}</>
       return (
         <>
-          <Diamond x={to} />
-          {beside(to - 8, to + 8, task.title.length * 6.5 + 90 + (badge ? 100 : 0) + (reason?.length ?? 0) * 6.5, text)}
+          <Diamond x={to} mid={mid} />
+          {beside(to - 8, to + 8, (reason ?? task.title).length * 6.5 + 80 + (badge ? 100 : 0), text, 'bg-surface', back, <>{who}{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
           <Off from={to} to={to} />
         </>
       )
@@ -227,16 +255,15 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const after = <>{badge}{reason ? <Waiting reason={reason} /> : null}</>
     return (
       <>
-        <rect x={from} y={4} width={wide} height={24} rx={5} strokeWidth={picked.includes(task.id) ? 2 : 1} className={cn(red ? 'fill-danger-tint stroke-destructive' : picked.includes(task.id) ? 'fill-hover stroke-foreground' : 'fill-hover stroke-control-edge')} />
-        {late && now > from + wide ? <Hatch from={from + wide + 4} to={now} height={24} /> : null}
+        <rect x={from} y={mid - 12} width={wide} height={24} rx={5} strokeWidth={picked.includes(task.id) ? 2 : 1} className={cn(red ? 'fill-danger-tint stroke-destructive' : picked.includes(task.id) ? 'fill-hover stroke-foreground' : 'fill-hover stroke-control-edge')} />
+        {late && now > from + wide ? <Hatch from={from + wide + 4} to={now} mid={mid} height={24} /> : null}
         {inside ? (
           <>
-            <Label from={from + 8} to={from + wide - 8}><Icon className={cn('size-3', status === 'blocked' && 'text-destructive')} /><span className="min-w-0 flex-1 truncate">{task.title}</span>{who}</Label>
-            {reason || badge ? beside(from, end, (reason?.length ?? 0) * 6.5 + 110, after) : null}
+            {/* the words stay inside the part of the bar that is on screen */}
+            <Label from={Math.max(from, left) + 8} to={Math.min(from + wide, left + view) - 8} mid={mid}><Icon className={cn('size-3 shrink-0', status === 'blocked' && 'text-destructive')} />{title}{who}</Label>
+            {reason || badge ? beside(from, end, (reason?.length ?? 0) * 6.5 + 110, after, 'bg-surface', back, <>{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>) : null}
           </>
-        ) : beside(from, end, task.title.length * 6 + 30 + (badge ? 100 : 0) + (reason?.length ?? 0) * 6.5, <><span>{task.title}</span>{who}{after}</>, undefined,
-          // a late link arrives from the right, so the name goes left
-          links.some((link) => link.late && link.blocked === task.id) ? 'right' : undefined)}
+        ) : beside(from, end, task.title.length * 6 + 30 + (badge ? 100 : 0) + (reason?.length ?? 0) * 6.5, <>{title}{who}{after}</>, 'bg-surface', back, <>{who}{brief}{reason ? <BlockedIcon className="size-3 text-destructive" /> : null}</>)}
         <Off from={from} to={end} />
       </>
     )
@@ -262,14 +289,15 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
     </button>
   )
+  const cell = cn(NAME, tall && 'h-11')
   const nameCell = (row: Row) => {
     if (row.kind === 'milestone') {
       const title = row.group.milestone?.name ?? 'No milestone'
-      return <div className={cn(NAME, 'bg-sunken pl-2 font-semibold')}>{chevron(row.id, row.open, title)}<span className="truncate">{title}</span></div>
+      return <div className={cn(cell, 'bg-sunken pl-2 font-semibold')}>{chevron(row.id, row.open, title)}<span className="truncate">{title}</span></div>
     }
     if (row.kind === 'feature') {
       return (
-        <div className={cn(NAME, 'bg-surface pl-6 font-medium')}>
+        <div className={cn(cell, 'bg-surface pl-6 font-medium')}>
           {chevron(row.id, row.open, row.feature.task.title)}
           <button type="button" className={cn('truncate rounded-sm text-left', focusRing)} onClick={() => onOpen(row.feature.task)}>{row.feature.task.title}</button>
         </div>
@@ -279,13 +307,19 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
       const finished = row.hidden.filter((task) => info(task).status === 'done').length
       const open = row.hidden.length - finished
       const words = open ? `${open} to do${finished ? ` and ${plural(finished, 'done task')}` : ''}` : plural(finished, 'done task')
-      return <div className={cn(NAME, 'bg-surface pl-15 text-muted-foreground')}>{words}</div>
+      return <div className={cn(cell, 'bg-surface pl-15 text-muted-foreground')}>{words}</div>
     }
     const { status, late } = info(row.task)
     const Icon = ICONS[status]
+    const press = () => (ticked ? onTick?.(row.task.id) : (onPick ?? onOpen)(row.task))
+    const look = cn(cell, row.depth === 2 ? 'pl-10' : 'pl-6', 'text-left', focusRing, selected === row.task.id || ticked?.has(row.task.id) ? 'bg-selected shadow-bar' : 'bg-surface hover:bg-hover')
+    const title = <span className="truncate">{row.task.title}</span>
+    if (ticked) {
+      return <label className={look}><Checkbox aria-label={`Select ${row.task.title}`} checked={ticked.has(row.task.id)} onCheckedChange={press} />{title}</label>
+    }
     return (
-      <button type="button" onClick={() => (onPick ?? onOpen)(row.task)} className={cn(NAME, row.depth === 2 ? 'pl-10' : 'pl-6', 'text-left', focusRing, selected === row.task.id ? 'bg-selected shadow-bar' : 'bg-surface hover:bg-hover')}>
-        <Icon className={cn((late || status === 'blocked') && 'text-destructive')} /><span className="truncate">{row.task.title}</span>
+      <button type="button" onClick={press} className={look}>
+        <Icon className={cn((late || status === 'blocked') && 'text-destructive')} />{title}
       </button>
     )
   }
@@ -296,9 +330,9 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
         {/* the chart is at least as wide as its dates, and narrow windows scroll it */}
         <div className="relative w-max">
           <div className="flex h-13 bg-sunken text-xs">
-            <div ref={names} className={cn(NAME, 'h-13 items-end bg-sunken px-2 pb-2 text-muted-foreground')}>{roadmap ? 'Milestone, feature, task' : 'Task'}</div>
+            <div ref={names} className={cn(NAME, 'h-13 max-xl:h-13 items-end bg-sunken px-2 pb-2 text-muted-foreground')}>{roadmap ? 'Milestone, feature, task' : 'Task'}</div>
             <svg width={width} height={52} aria-hidden="true" className="shrink-0">
-              {top.filter((item) => Math.max(at(item.day), left) < launchText - 75 || at(item.day) > launchText + 130).map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}
+              {top.filter((item) => at(item.day) < left + view - 60 && Math.max(at(item.day), left) < launchText - 75 || at(item.day) > launchText + 130).map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}
               {firsts.map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={28} className="stroke-border" />)}
               {ticks.map((tick) => <text key={tick.day} x={at(tick.day) + 6} y={43} className="fill-muted-foreground">{tick.text}</text>)}
               {done.filter((group) => x(group.milestone!.target_at!) > left + 110).map((group) => <text key={group.milestone!.id} x={x(group.milestone!.target_at!) - 6} y={18} className="fill-foreground font-medium">&#9670; {group.milestone!.name.split(' ')[0]}</text>)}
@@ -309,16 +343,17 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
           </div>
           <div className="relative">
             {rows.map((row) => (
-              <div key={row.id} className={cn('flex h-8 border-b border-border', row.kind === 'milestone' && 'bg-sunken')}>
+              <div key={row.id} className={cn('flex h-8 border-b border-border', tall && 'h-11', row.kind === 'milestone' && 'bg-sunken')}>
                 {nameCell(row)}
-                <svg width={width} height={H} aria-hidden="true" className="shrink-0 overflow-hidden">
+                {/* above the link lines, so bars and words hide them */}
+                <svg width={width} height={H} aria-hidden="true" className="relative z-1 shrink-0 overflow-hidden">
                   <Grid />
                   {row.kind === 'milestone' ? milestone(row) : row.kind === 'feature' ? feature(row) : row.kind === 'task' ? taskRow(row) : null}
                 </svg>
               </div>
             ))}
             {/* clipped to the track, so no line runs through the names */}
-            <div className="pointer-events-none absolute top-0 left-60 xl:left-70">
+            <div className="pointer-events-none absolute top-0 left-60 z-0 xl:left-70">
               <svg width={width} height={rows.length * H} aria-hidden="true" className="block overflow-hidden">
                 <defs>
                   <pattern id="timeline-late" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

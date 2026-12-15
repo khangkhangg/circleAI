@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import { Banner, EmptyState, Skeleton } from '../components/states'
 import { CloseIcon, ExternalIcon, UndoIcon } from '../shell/icons'
 import { focusRing } from '../shell/Sidebar'
 import { clock } from '../notes/upload'
+import { useClip } from '../notes/useClip'
 import { Comments } from '../work/ItemPage'
 import { useWork } from '../work/useWork'
 import { PANEL, shortDate, statusOf } from '../work/work'
@@ -37,12 +38,18 @@ const groups = (items: Item[]) => [...Map.groupBy(items, (item) => `${item.proje
 function Group({ items, meta, children }: { items: Item[]; meta: string[]; children: ReactNode }) {
   const { workspace } = useWorkspace()
   const [open, setOpen] = useState(true)
+  const phone = useWidthBelow(768)
   const project = useProjects(workspace.id).data?.find((item) => item.id === items[0].project_id)?.name
   const source = items[0].note ? [items[0].note.title, shortDay(items[0].note.date), ...meta] : [items[0].private ?? '']
   return (
     <section>
-      <GroupHeader wrap name={project ?? 'No project'} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />
-      {open ? children : null}
+      {phone ? (
+        <div className="border-b border-border p-3">
+          <h2 className="font-semibold">{items[0].note?.title ?? project ?? 'No project'}</h2>
+          <p className="text-sm text-muted-foreground">{[...(items[0].note ? [project, shortDay(items[0].note.date)] : []), ...meta].filter(Boolean).join(' · ')}</p>
+        </div>
+      ) : <GroupHeader wrap name={project ?? 'No project'} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />}
+      {open || phone ? children : null}
     </section>
   )
 }
@@ -59,11 +66,12 @@ function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () 
   const { workspace } = useWorkspace()
   const { data } = useProposal(workspace.id, item.id)
   const days = item.was && item.due ? daysBetween(item.was, item.due) : 0
+  const clip = useClip()
   const who = item.kind === 'date_change' ? 'Only the project lead decides a milestone date.'
     : [item.mine ? 'Waits for you.' : item.owner.name ? `Waits for ${item.owner.name}.` : 'Has no owner.', item.lead && !item.mine ? 'You can decide as project lead.' : ''].join(' ')
   return (
     <SidePanel label="Proposal" className="flex-1" actions={<Button variant="ghost" size="icon" aria-label="Close panel" className="ml-auto" onClick={onClose}><CloseIcon /></Button>} footer={<Decision key={item.id} item={item} primaryId={PRIMARY} onAccepted={onAccepted} />}>
-      <p className="flex flex-wrap items-center gap-2"><AiBadge>AI proposes</AiBadge>{who}</p>
+      <p className="flex items-start gap-2"><AiBadge>AI proposes</AiBadge><span className="min-w-0 flex-1">{who}</span></p>
       <h2 className="text-xl font-semibold">{item.kind === 'task' ? item.title : sentence(item)}</h2>
       <Proof item={item} />
       <section aria-label="What will change" className="flex flex-col gap-2">
@@ -80,8 +88,9 @@ function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () 
       </section>
       {data?.lines.length && item.note ? (
         <section className="flex flex-col">
-          <h3 className="text-xs font-medium text-muted-foreground">{item.note.title}, {shortDay(item.note.date)}</h3>
-          {data.lines.map((line) => <TranscriptLine key={line.seq} at={clock(line.at)} speaker={line.speaker} text={line.text} backs={line.quoted} className={line.quoted ? 'bg-sunken' : undefined} />)}
+          <h3 className="text-sm text-muted-foreground"><Link to={`/notes/${item.note.id}`} className="text-primary underline">{item.note.title}</Link>, {shortDay(item.note.date)}</h3>
+          {data.lines.map((line) => <TranscriptLine key={line.seq} at={clock(line.at)} speaker={line.speaker} text={line.text} backs={line.quoted} className={line.quoted ? 'bg-sunken' : undefined}
+                onPlay={() => clip.toggle(item.note!.id, line.at)} playing={clip.second(item.note!.id, line.at) !== undefined} />)}
         </section>
       ) : null}
       {item.reads ? <Talk key={item.id} id={item.id} comments={data?.comments ?? []} /> : null}
@@ -177,17 +186,18 @@ function ToDecide({ bar }: { bar: ReactNode }) {
                   <Decided item={kept[item.id]!} busy={decide.isPending && decide.variables?.id === item.id} onUndo={() => undo(item)} onRestore={() => restore(item)} />
                 </div>
               ) : (
-                <div key={item.id} className={cn('flex flex-col gap-1 border-b border-border p-3', selected?.id === item.id ? 'bg-selected font-semibold shadow-bar' : 'font-medium hover:bg-hover')}>
+                <div key={item.id} className={cn('flex flex-col gap-1 border-b border-border p-3', !phone && selected?.id === item.id ? 'bg-selected font-semibold shadow-bar' : 'font-medium hover:bg-hover')}>
                   <span className="flex items-start justify-between gap-3">
                     <button id={`row-${item.id}`} type="button" aria-current={selected?.id === item.id} onClick={() => setPicked(item.id)} onKeyDown={(event) => onKeyDown(event, open.indexOf(item))} className={cn('min-h-control min-w-0 rounded-sm text-left', focusRing)}>{sentence(item)}</button>
                     <StatusBadge kind="proposed" />
                   </span>
                   <Chip item={item} onClick={() => setPicked(item.id)} />
+                  {item.guest_answer ? <span className="text-sm text-muted-foreground">{item.guest_answer}</span> : null}
                   {/* Inbox-default-390: a phone decides on the row */}
                   {phone && item.can_decide ? (
                     <span className="flex gap-2">
-                      <Button disabled={decide.isPending} onClick={() => (item.kind === 'task' && !item.project_id ? setPicked(item.id) : void decide.mutateAsync({ id: item.id, action: 'accept' }).then(() => onAccepted(item, {}), failed))}>{item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
                       <Button variant="ghost" disabled={decide.isPending} onClick={() => void decide.mutateAsync({ id: item.id, action: 'decline' }).then(() => still.keep({ ...item, state: 'declined' }), failed)}>Decline</Button>
+                      <Button variant={item.id === open[0]?.id ? 'default' : 'outline'} className="flex-1" disabled={decide.isPending} onClick={() => (item.kind === 'task' && !item.project_id ? setPicked(item.id) : void decide.mutateAsync({ id: item.id, action: 'accept' }).then(() => onAccepted(item, {}), failed))}>{item.kind === 'task' ? 'Accept task' : 'Accept change'}</Button>
                     </span>
                   ) : null}
                 </div>
@@ -334,7 +344,7 @@ export function InboxPage() {
   const bar = <div className="shrink-0"><Tabs tabs={tabs} value={tab} onChange={(id) => setParams(id === 'decide' ? {} : { tab: id }, { replace: true })} /></div>
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className="text-xl font-semibold">Inbox</h1></header>
+      <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className="text-xl font-semibold md:text-2xl">Inbox</h1></header>
       {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : <Mentions bar={bar} mentions={mentions} />}
     </div>
   )

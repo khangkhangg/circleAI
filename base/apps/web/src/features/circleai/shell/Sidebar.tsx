@@ -37,7 +37,8 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
   const isOpen = (id: string, fallback: boolean) => toggled[id] ?? fallback
   const { pathname } = useLocation()
   const at = (to: string) => {
-    const here = pathname === to || pathname.startsWith(`${to}/`)
+    // the project tree marks a project's own pages
+    const here = pathname === to || (to !== '/projects' && pathname.startsWith(`${to}/`))
     return { to, 'aria-current': here ? ('page' as const) : undefined, className: cn(row, here && 'bg-selected font-semibold text-foreground shadow-bar') }
   }
   const toggle = (id: string, fallback: boolean) => setToggled({ ...toggled, [id]: !isOpen(id, fallback) })

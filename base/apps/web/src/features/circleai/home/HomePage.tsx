@@ -101,6 +101,8 @@ export function HomePage() {
   if (!work.milestones.length) {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
+        {home.data?.can_edit ? <HeaderActions>{share}</HeaderActions> : null}
+        {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={() => setSharing(false)} /> : null}
         <EmptyState title="Add the milestones of this project" sentence="Type a name and a date for each stage. Features and tasks go under them, and progress shows here."
           action={guest || adding ? undefined : <Button onClick={() => setAdding(true)}>Add milestone</Button>} />
         {adding ? (

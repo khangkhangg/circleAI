@@ -25,9 +25,9 @@ test('Ask with no model: no question box, and nothing is sent', async ({ page })
   await go(page, project('home'))
   await page.keyboard.press('Control+k')
   await page.getByRole('combobox', { name: 'Search' }).fill('PW test what was decided?')
-  await page.getByRole('option', { name: /^Ask: / }).click()
-  await expect(page).toHaveURL(/\/ask$/)
-  await expect(page.getByText('No model is set.')).toBeVisible()
+  // without a model the palette leaves out "Ask:", or the typed words would be lost
+  await expect(page.getByRole('option', { name: /^New task / })).toBeVisible()
+  await expect(page.getByRole('option', { name: /^Ask: / })).toHaveCount(0)
   expect(sent).toEqual([])
 })
 

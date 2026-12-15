@@ -1,5 +1,5 @@
 import type { Portfolio, ProjectFacts } from './api'
-import { count, day } from './words'
+import { count, day, periodName } from './words'
 
 export type SortKey = 'rank' | 'due' | 'progress' | 'state' | 'roi'
 
@@ -22,7 +22,17 @@ export function projectLine(data: Pick<Portfolio, 'projects' | 'starts_in' | 'pe
   if (data.starts_in) {
     const first = new Date()
     first.setDate(first.getDate() + data.starts_in)
-    return `${data.period} starts on ${day(first.toLocaleDateString('en-CA'))}, in ${count(data.starts_in, 'day')}. ${count(total, 'project')} ${total === 1 ? 'runs' : 'run'} into it.`
+    return `${periodName(data.period)} starts on ${day(first.toLocaleDateString('en-CA'))}, in ${count(data.starts_in, 'day')}. ${count(total, 'project')} ${total === 1 ? 'runs' : 'run'} into it.`
   }
   return `${count(total, 'project')}. ${data.projects.filter((row) => row.state !== 'at_risk').length} on track.`
+}
+
+/** The timeline's "By objective": 1 part for each objective with a project, then the rest. */
+export function byObjective(data: Pick<Portfolio, 'objectives'>, rows: ProjectFacts[]) {
+  const loose = rows.filter((row) => !row.serves.length)
+  return [
+    ...data.objectives.map((objective) => ({ name: objective.name, rows: rows.filter((row) => objective.project_ids.includes(row.id)) })),
+    { name: 'No objective', rows: loose.filter((row) => !row.hidden_objective) },
+    { name: 'Not shown to you', rows: loose.filter((row) => row.hidden_objective) },
+  ].filter((part) => part.rows.length)
 }

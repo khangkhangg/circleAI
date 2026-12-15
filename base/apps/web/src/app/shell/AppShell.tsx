@@ -1,3 +1,4 @@
+import { Breadcrumb } from '@/features/circleai/components/labels'
 import { usePrivacy, useSettings } from '@/features/circleai/settings/api'
 import { ProcessingBar } from '@/features/circleai/notes/ProcessingBar'
 import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
@@ -153,12 +154,16 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           {/* D7: the recording bar sits above the page header */}
           <RecordStatus />
           {          project ? (
-            <div className="max-md:hidden"><Header
+            <div className="max-md:hidden">{page === 'memory' || (page === 'ask' && aiOff) ? (
+                  <header className="flex h-header shrink-0 items-center border-b border-border px-6">
+                    <Breadcrumb items={[{ label: project.name, to: `/projects/${project.id}/home` }, { label: page === 'memory' ? 'Memory' : 'What search covers' }]} />
+                  </header>
+                ) : <Header
               label={project.name}
               links={links}
               current={current}
               action={current === 'Work' ? <Button onClick={() => { const next = new URLSearchParams(search); next.set('new', 'task'); navigate({ search: next.toString() }) }}><PlusIcon />New task</Button> : <span id="page-actions" className="flex gap-2" />}
-            /></div>
+            />}</div>
           ) : null}
           </>
         }
@@ -167,7 +172,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
         <ConnectionBanner live={live} />
         <ReadOnlyBanner />
         <ErrorBoundary resetKey={pathname}>
-          {area ? (
+          {area && !/\/settings\/(privacy|templates)$/.test(pathname) ? (
             <div className="flex min-h-0 flex-1">
               <nav aria-label="Settings" className="w-56 shrink-0 overflow-y-auto border-r border-border p-2 max-md:hidden"><SettingsAreaLinks area={area} /></nav>
               <div className="flex min-w-0 flex-1 flex-col"><Outlet /></div>

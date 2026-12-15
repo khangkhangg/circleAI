@@ -50,7 +50,7 @@ function Field({ label, value, options, onPick, disabled, bare, inline }: { labe
 }
 
 /** A date in words, with the calendar behind it. */
-function DateField({ label, value, onPick, disabled, bare }: { label: string; value: string | null | undefined; onPick: (day: string) => void; disabled?: boolean; bare?: boolean }) {
+export function DateField({ label, value, onPick, disabled, bare }: { label: string; value: string | null | undefined; onPick: (day: string) => void; disabled?: boolean; bare?: boolean }) {
   const [open, setOpen] = useState(false)
   const picked = value ? new Date(`${dateInInput(value)}T12:00:00`) : undefined
   const pick = (day: string) => { setOpen(false); onPick(day) }

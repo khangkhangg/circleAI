@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
@@ -7,7 +7,7 @@ import { useOff } from '../switches'
 import { useLinks, useProposed } from '../work/useLinks'
 import { EmptyState, Skeleton } from '../components/states'
 import { BlockedIcon } from '../shell/icons'
-import { chains, type Zoom } from '../work/timeline'
+import { chains, useZoom } from '../work/timeline'
 import { TimelineView, ZoomBar } from '../work/TimelineView'
 import { useWork } from '../work/useWork'
 import { buildWork, overdueDays, statusOf, waitingFor } from '../work/work'
@@ -28,9 +28,14 @@ export function RoadmapPage() {
   const proposed = useProposed(work.workspace.id, projectId)
   const linksOff = useOff(work.workspace.id).includes('task_links')
   const [only, setOnly] = useState(false)
-  const [zoom, setZoom] = useState<Zoom>('month')
+  const [zoom, setZoom] = useZoom()
   const [jump, setJump] = useState(0)
   const [selected, setSelected] = useState<string>()
+  useEffect(() => {
+    const clear = (event: KeyboardEvent) => event.key === 'Escape' && setSelected(undefined)
+    window.addEventListener('keydown', clear)
+    return () => window.removeEventListener('keydown', clear)
+  }, [])
 
   if (work.loading) return <Skeleton />
   const today = new Date().toLocaleDateString('en-CA')
@@ -58,7 +63,7 @@ export function RoadmapPage() {
   const legend = [
     links.length > 0 && <><Arrow />Blocks</>,
     links.some((link) => link.late) && <><Arrow className="text-destructive" />Blocker is due after the task it blocks</>,
-    <><span aria-hidden="true" className="text-destructive">&#9585;&#9585;</span>Overdue</>,
+    <><svg width="22" height="14" aria-hidden="true" className="shrink-0"><rect width="22" height="14" fill="url(#timeline-late)" /></svg>Overdue</>,
     <><BlockedIcon className="size-3 text-destructive" />Blocked</>,
     <><span aria-hidden="true" className="text-base text-foreground">&#9670;</span>Date</>,
     Object.keys(proposed).length > 0 && <><span aria-hidden="true" className="text-base">&#9671;</span>Proposed date</>,

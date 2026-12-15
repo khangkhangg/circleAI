@@ -87,7 +87,8 @@ test('task links, a refused loop, and the roadmap', async ({ page }) => {
   await expect(page.getByText('Not linked. These tasks would wait on each other.')).toBeVisible()
   await go(page, project('roadmap'))
   const blocking = page.getByRole('region', { name: 'Blocking' })
-  await expect(blocking).toContainText(`waits on ${names[1]}`)
+  // the cells are task, then what it waits on
+  await expect(blocking.getByRole('row', { name: new RegExp(`^${names[0]} ${names[1]} `) })).toBeVisible()
   await page.getByRole('switch').click()
   await expect(page.getByRole('switch')).toBeChecked()
   await expect(page.getByText(names[0]).first()).toBeVisible()

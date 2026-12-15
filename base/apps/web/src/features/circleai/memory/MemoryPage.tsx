@@ -57,16 +57,16 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
               ? <MemoryLine className="flex-wrap" state="off" title={state === 'off' ? 'AI is off.' : 'No model is set.'} detail={`Search finds words in everything below. Nothing is sent to a model. ${change}`} />
               : unreadable.length
                 ? <MemoryLine className="flex-wrap" state="failed" title={`${unreadable.length === 1 ? '1 doc' : `${unreadable.length} docs`} could not be read: ${unreadable.map((item) => item.title).join(', ')}.`} detail={`Answers use the version of ${when(unreadable[0]!.at)}.`} />
-                : <MemoryLine className="flex-wrap" state={waiting.length ? 'names' : 'ok'} title={waiting.length ? `Memory is up to date, except ${waiting.length === 1 ? '1 recording that waits' : `${waiting.length} recordings that wait`} for names.` : 'Memory is up to date.'} detail={`Checked today at ${dayTime(new Date(found.dataUpdatedAt).toISOString())}. ${change} The memory is kept on this server, with the notes it was read from.`} />}
+                : <MemoryLine className="flex-wrap" state={waiting.length ? 'names' : 'ok'} title={waiting.length ? `Memory is up to date, except ${waiting.length === 1 ? '1 recording that waits' : `${waiting.length} recordings that wait`} for names.` : 'Memory is up to date.'} note={`Checked today at ${dayTime(new Date(found.dataUpdatedAt).toISOString())}.`} detail={`${change} The memory is kept on this server, with the notes it was read from.`} />}
             {unreadable.length ? <Button variant="outline" onClick={() => void found.refetch()}>Try again</Button> : null}
             {waiting.length && state === 'on' ? <Button variant="outline" nativeButton={false} render={<Link to={`/notes/${waiting[0]}`} />}>Name the voices</Button> : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-semibold">{state === 'on' ? 'In memory for you' : 'Search covers'}</h1>
-            <span className="ml-auto flex min-h-control items-center gap-2 text-sm">Hide my private items<Switch aria-label="Hide my private items" checked={hidden} onCheckedChange={setHidden} /></span>
+            <span className="ml-auto flex min-h-control items-center gap-2 text-sm"><Switch aria-label="Hide my private items" checked={hidden} onCheckedChange={setHidden} />Hide my private items</span>
           </div>
           <div>
-            <p className={`${GRID} text-xs font-medium text-muted-foreground`}><span>Kind</span><span>Count</span><span>Last change read</span></p>
+            <p className={`${GRID} bg-sunken text-xs font-medium text-muted-foreground`}><span>Kind</span><span>Count</span><span>Last change read</span></p>
             {rows.map((row) => (
               <button key={row.kind} type="button" className={`${GRID} min-h-row text-sm hover:bg-hover`} onClick={() => setPicked(row.kind)}>
                 <span>{row.kind}{row.detail ? <span className="block text-muted-foreground">{row.detail}</span> : null}</span>
@@ -78,9 +78,9 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
           {state === 'on' ? null : <p className="text-sm text-muted-foreground">{recordings}</p>}
           {saved?.length ? <SavedAnswers projectId={projectId} questions={saved} /> : null}
           <section className="flex flex-col">
-            <h2 className="border-b border-border py-2 text-sm font-medium">Left out</h2>
+            <h2 className="border-b border-border py-2 text-xl font-semibold">Left out</h2>
             {LEFT_OUT.map(([name, why]) => (
-              <p key={name} className="border-b border-border py-2 text-sm"><span className="block">{name}</span><span className="text-muted-foreground">{why}</span></p>
+              <p key={name} className="border-b border-border px-3 py-2 text-sm"><span className="block text-base font-medium">{name}</span><span className="text-muted-foreground">{why}</span></p>
             ))}
           </section>
         </div>
@@ -119,7 +119,7 @@ function AskForAccess({ path }: { path: string }) {
 export function SavedAnswers({ projectId, questions }: { projectId: string; questions: Question[] }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">Saved answers {questions.length}</h2>
+      <h2 className="text-xl font-semibold">Saved answers {questions.length}</h2>
       <p className="text-sm text-muted-foreground">Read only. AI is off, so no new question can be asked.</p>
       <Questions projectId={projectId} questions={questions} />
     </section>
@@ -130,7 +130,7 @@ export function Questions({ projectId, questions }: { projectId: string; questio
   const grid = 'grid grid-cols-(--question-columns) items-center gap-3 border-b border-border px-2'
   return (
     <div>
-      <p className={`${grid} py-2 text-xs font-medium text-muted-foreground`}><span>Kind</span><span>Question</span><span>Sources</span><span>When</span></p>
+      <p className={`${grid} bg-sunken py-2 text-xs font-medium text-muted-foreground`}><span>Kind</span><span>Question</span><span>Sources</span><span>When</span></p>
       {questions.map((item) => (
         <Link key={item.id} to={`/projects/${projectId}/ask/${item.id}`} className={`${grid} min-h-row text-sm hover:bg-hover`}>
           <span className="text-muted-foreground">{KINDS[item.kind ?? 'answer']}</span>

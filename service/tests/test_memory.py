@@ -134,6 +134,14 @@ class Search(Case):
         counts = {row["kind"]: row["count"] for row in seen["rows"]}
         self.assertEqual((counts["Tasks"], counts["Docs"], counts["Meeting notes"], seen["waiting"]), (1, 1, 0, ["n1"]))
 
+    def test_the_panel_lists_every_source_and_a_recording_shows_when_it_was_read(self):
+        note(self.db, "n1", ["Reminders wait"])
+        self.db.execute("UPDATE notes SET met_on = '2026-12-14', created_at = '2026-12-14T12:41:00Z'")
+        self.orbit.tasks["p1"] = [{"id": f"t{n}", "title": f"Task {n}", "status_id": "s1"} for n in range(84)]
+        rows = {row["kind"]: row for row in memory.view(self.db, MAYA, "p1", self.orbit, "/base", OPEN)["rows"]}
+        self.assertEqual(len(rows["Tasks"]["sources"]), 84)
+        self.assertEqual(rows["Meeting notes"]["last"], "2026-12-14T12:41:00Z")
+
     def test_deleting_a_recording_deletes_its_passages(self):
         note(self.db, "n1", ["Budget line"])
         self.find("budget")

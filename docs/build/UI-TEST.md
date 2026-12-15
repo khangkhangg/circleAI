@@ -1,4 +1,4 @@
-# UI test of the deployed app (commits a173d01, 9ca4128, 97b1ffc, a60c304 and 232a148)
+# UI test of the deployed app (commits a173d01, 9ca4128, 97b1ffc, a60c304, 232a148 and 101ddf4)
 
 Tested in Neo on 14 Dec 2026 at `http://localhost:5275` on the Pi, signed in as Maya Okafor. Widths 1440x900, 1024x768 and 390x844. Test data is named "Verify test". Data named "PW test" belongs to another tester and was not touched.
 
@@ -6,8 +6,8 @@ Severity: high means a flow cannot be finished or fails silently. Medium means i
 
 ## Findings
 
-| # | Screen | Width | Steps | Seen | Expected | Severity | At 9ca4128 | At 97b1ffc | At a60c304 | At 232a148 |
-| --- | --- | --- | --- | --- | --- | --- | --- |---|---|---|
+| # | Screen | Width | Steps | Seen | Expected | Severity | At 9ca4128 | At 97b1ffc | At a60c304 | At 232a148 | At 101ddf4 |
+| --- | --- | --- | --- | --- | --- | --- | --- |---|---|---| --- |
 | 1 | Inbox, proposal panel | all | Select a proposal from a note with no project, press "Accept task" | Fails with "This note is in no project, so it cannot become a task". The button is still offered and there is no way to pick a project | A project picker before accept, or a disabled button with the reason | high | fixed | not rechecked | not rechecked | not rechecked |
 | 2 | My tasks | 390 | Open My tasks | Page title reads "My ...", task titles are cut, and due dates are hidden | Full title, and the due date on each row | medium | fixed | not rechecked | not rechecked | not rechecked |
 | 3 | My tasks, "From meetings this week" | 390 | Open My tasks | "Undo" and the "Undo ended" line drop to their own lines with uneven gaps, so rows are hard to tell apart | One tidy block per task | low | fixed | not rechecked | not rechecked | not rechecked |
@@ -66,9 +66,31 @@ Severity: high means a flow cannot be finished or fails silently. Medium means i
 | 56 | Feature page and side panel | 1024, 1440 panel | Open a feature with an overdue task | The Breakdown row is wider than its box. The "Overdue" badge is cut off and the box scrolls sideways | The whole row fits | medium | | | | open (new) |
 | 57 | Project Notes, "New note", "Write a doc" | all | In a project with no linked doc space, write a doc | The doc goes to the General space without a word. The project's "Docs" count stays 0 | The doc belongs to the project, or the page says how to link a space | medium | | | | open (new) |
 | 58 | Project Activity | all | Write a doc in the project, then open Activity | "Someone edited the doc" | The person's name | low | | | | open (new) |
-| 59 | Search (Ctrl K) | all | With no model, type words and pick "Ask: words" | Ask opens with no question box and the words are dropped | Hide the option, or show a word search for them | low | | | | open (new) |
+| 59 | Search (Ctrl K) | all | With no model, type words and pick "Ask: words" | Ask opens with no question box and the words are dropped | Hide the option, or show a word search for them | low | | | | open (new) | fixed |
+| 60 | Projects, Timeline | 1440 | Press "Month" | The chart starts at 1 Oct, today is cut off at the right edge, and it cannot scroll. "Today" does not move it | The month around today | high | | | | | open (new) |
+| 61 | Projects, Timeline | 1440, 1024 | Look at Quarter zoom | Projects ending after March have half diamonds at the edge and no task count | Whole bars, or a sideways scroll | medium | | | | | open (new) |
+| 62 | Projects, Timeline | 1440 | Switch "By objective" on | Nothing changes | Rows grouped by objective, or no switch in Timeline | medium | | | | | open (new) |
+| 63 | Projects | 1440 | Pick Q1 2027 in the period menu | The headline starts "2027-Q1", and the line under it says "90 days left" 18 days before the quarter starts | "Q1 2027", and no days left yet | low | | | | | open (new) |
+| 64 | Roadmap | 1440 | Press the arrow on M1 Discovery or M2 Design system | The arrow turns and no rows appear | The done tasks, or a "done tasks" row | medium | | | | | open (new) |
+| 65 | Roadmap, Work timeline | 1440 | Look at the red link line | It runs through the label "Fix the timezone bug in slot picker" | The label clear of the line | low | | | | | open (new) |
+| 66 | Roadmap | 1440 | Press a linked task, then Escape | The chain stays highlighted | Escape clears it | low | | | | | open (new) |
+| 67 | Roadmap | 1440 | Pick Weeks, open a task, go Back | The zoom is Months again | The zoom you picked | low | | | | | open (new) |
+| 68 | Work, Timeline | 1024 | Press a feature name | The side panel leaves about 170 px of chart | A wider chart, or the panel over it | low | | | | | open (new) |
+| 69 | Memory | all | Press the "Tasks 84" row | The panel lists 50 tasks and no more, with no message | All 84, or a "Show more" button | medium | | | | | open (new) |
+| 70 | Memory, Search (Ctrl K) | all | Comment "quillmoss" on a task, wait 3 minutes, search the word | Nothing is found, but Memory says "Search finds words in everything below" | The task is found, or the page says comments are left out | medium | | | | | open (new) |
+| 71 | Memory | all | Record a note at 19:41 and open Memory | "Last change read" for Meeting notes says 07:00 | The real time | low | | | | | open (new) |
+| 72 | Project Home | all | In a project with tasks and no milestone, look for "Share" | Only the "Add the milestones" screen shows, so there is no way to share | A "Share" button | medium | | | | | open (new) |
+| 73 | Project Activity | all | Comment, accept and decline as a guest | Each row reads "Someone commented", with the answer shown as comment text | The guest name, and "accepted" or "declined" | medium | | | | | open (new) |
+| 74 | Inbox | 1440 | Look at a proposal the guest accepted | The list row still reads only "Proposed". The answer shows in the panel only | A guest answer mark on the row | low | | | | | open (new) |
+
+## Passed at 101ddf4
+
+- Roadmap and Work timeline: zoom buttons, Today, milestone and feature arrows, "Only linked and blocked", task selection, "No dates" and the resize to 1024 worked.
+- Guest link on the test project "Verify test timeline guest": comment, "Accept task" and "Decline" stayed after a reload. The task page and Inbox panel showed them. "Turn off link" made the link stop working.
 
 ## Not pressed or not tried
+
+- "Go deeper", "Stop", "Send" and "Put in doc" on Ask. The Pi has no model set, so Ask shows no question box.
 
 - Sign out, send invites, account and appearance settings. No setting was saved and no email was sent.
 - "Delete key result", "Delete template" and context "Remove". The permission check refused the tester's delete press.

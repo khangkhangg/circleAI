@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Switch } from '@/components/ui/switch'
 import { useCommand } from '@/shortcuts/useCommand'
 import { toast } from 'sonner'
 import { useParams, useSearchParams } from 'react-router'
@@ -20,7 +21,7 @@ import { useTemplateChoices } from '../templates/saved'
 import { ItemPage } from './ItemPage'
 import { BoardView } from './BoardView'
 import { TimelineView, ZoomBar } from './TimelineView'
-import type { Zoom } from './timeline'
+import { useZoom } from './timeline'
 import { linkChips } from './links'
 import { useLinks, useProposed } from './useLinks'
 import { StatusMenu, useWork } from './useWork'
@@ -65,7 +66,8 @@ export function WorkPage() {
   const links = useLinks(work.workspace.id, work.all, work.statuses)
   const [hidden, setHidden] = useState<string[]>([])
   const today = new Date().toLocaleDateString('en-CA')
-  const [zoom, setZoom] = useState<Zoom>('month')
+  const [zoom, setZoom] = useZoom()
+  const [showLinks, setShowLinks] = useState(false)
   const [jump, setJump] = useState(0)
   const proposed = useProposed(work.workspace.id, params.get('view') === 'timeline' ? projectId : '')
   // C does what the header's "New task" does: the quick row in this project, with its templates
@@ -146,7 +148,7 @@ export function WorkPage() {
           adding={(id) => adding === `status ${id}` ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { status_id: id }, false, template) }} /> : null} />
       )
     }
-    if (view === 'timeline') return <TimelineView groups={groups} today={today} zoom={zoom} jump={jump} proposed={proposed} onOpen={openTask} links={links}
+    if (view === 'timeline') return <TimelineView groups={groups} today={today} zoom={zoom} jump={jump} proposed={proposed} onOpen={openTask} links={showLinks ? links : []} ticked={selecting ? ticked : undefined} onTick={tick}
       info={(task) => ({ status: statusOf(task, work.statuses), late: overdueDays(task, work.statuses, today), owner: work.nameOf(task), ai: work.aiIds.has(task.id) })} />
     if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
     return (
@@ -229,9 +231,10 @@ export function WorkPage() {
               emptyGroups={emptyGroups} onEmptyGroups={setEmptyGroups}
               properties={['Owner', 'Due', 'Sub-tasks'].map((name): [string, boolean] => [name, shows(name)])}
               onProperty={(name) => setHidden((old) => (old.includes(name) ? old.filter((item) => item !== name) : [...old, name]))} />
-            </PopoverContent>
+              {view === 'timeline' ? <label className="flex min-h-control items-center justify-between border-t border-border px-3 text-sm">Show links<Switch checked={showLinks} onCheckedChange={setShowLinks} /></label> : null}
+    </PopoverContent>
           </Popover>
-        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn((guest || view !== 'list') && 'hidden')}><CheckIcon />Select</Button>
+        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn((guest || view === 'board') && 'hidden')}><CheckIcon />Select</Button>
           {view === 'timeline' ? <ZoomBar className="ml-auto" zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Week', month: 'Month', quarter: 'Quarter' }} /> : null}
       </div>
       {filtered ? (
@@ -244,7 +247,7 @@ export function WorkPage() {
       {work.featureError ? <Banner tone="warning">Features cannot load. {work.featureError}.</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
       {body()}
-        {selecting && ticked.size && view === 'list' ? <div className="sticky bottom-4 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} actions={[
+        {selecting && ticked.size && view !== 'board' ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} actions={[
           ['Status', work.statuses.map((status): [string, () => void] => [status.name, () => change({ status_id: status.id })])],
           ['Owner', [['No owner', () => change({ assignee_ids: [] })], ...work.members.map((member): [string, () => void] => [member.name, () => change({ assignee_ids: [member.id] })])]],
           ['Due', [['Today', () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], ['No date', () => change({ due_at: null })]]],
@@ -252,7 +255,7 @@ export function WorkPage() {
         ]} /></div> : null}
       {nothing ? <EmptyState title="No work matches these filters." action={<Button variant="outline" onClick={() => setFilter({})}>Clear filters</Button>} /> : null}
     </div>
-    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL)}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
+    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
     </div>
   )
 }

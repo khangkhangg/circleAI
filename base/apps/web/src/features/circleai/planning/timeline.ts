@@ -10,30 +10,40 @@ export const periodStart = (period: string) => {
   return `${year}-${String(quarter ? Number(quarter) * 3 - 2 : 1).padStart(2, '0')}-01`
 }
 
-/** A day's place on the track in percent, kept inside it. */
-export const place = (date: string, start: string, zoom: Zoom) => Math.min(Math.max((days(start, date) / ZOOM_DAYS[zoom]) * 100, 0), 100)
+/** A day's place on a track of `length` days, in percent, kept inside it. */
+export const place = (date: string, start: string, length: number) => Math.min(Math.max((days(start, date) / length) * 100, 0), 100)
+
+/** The days on screen. Month zoom opens around today, and a longer zoom grows until the last date and its count fit. */
+export function frame(period: string, zoom: Zoom, today: string, dates: string[]) {
+  if (zoom === 'month') {
+    const running = days(period, today) >= 0 && days(period, today) < ZOOM_DAYS.quarter
+    return { start: running ? new Date(Date.parse(today) - 16 * DAY).toISOString().slice(0, 10) : period, days: ZOOM_DAYS.month }
+  }
+  // 0.8 leaves room for the count after the last bar
+  return { start: period, days: Math.max(ZOOM_DAYS[zoom], ...dates.map((date) => Math.ceil(days(period, date) / 0.8))) }
+}
 
 /** The widest step where every date fits. */
 export const fitZoom = (dates: string[], start: string): Zoom =>
   (['month', 'quarter'] as const).find((zoom) => dates.every((date) => days(start, date) <= ZOOM_DAYS[zoom])) ?? 'year'
 
-export function months(start: string, zoom: Zoom) {
+export function months(start: string, length: number) {
   const found: { name: string; at: number }[] = []
   const date = new Date(`${start}T00:00:00Z`)
-  while (days(start, date.toISOString()) < ZOOM_DAYS[zoom]) {
-    found.push({ name: date.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }), at: place(date.toISOString(), start, zoom) })
+  while (days(start, date.toISOString()) < length) {
+    found.push({ name: date.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }), at: place(date.toISOString(), start, length) })
     date.setUTCMonth(date.getUTCMonth() + 1, 1)
   }
   return found
 }
 
 /** The 2 header lines and the grid: quarters over months at quarter zoom, months over weeks else. */
-export function axis(start: string, zoom: Zoom) {
-  const shown = months(start, zoom)
+export function axis(start: string, length: number, zoom: Zoom) {
+  const shown = months(start, length)
   const weeks: { name: string; at: number }[] = []
   const date = new Date(`${start}T00:00:00Z`)
   date.setUTCDate(date.getUTCDate() + ((8 - date.getUTCDay()) % 7))
-  for (; days(start, date.toISOString()) < ZOOM_DAYS[zoom]; date.setUTCDate(date.getUTCDate() + 7)) weeks.push({ name: String(date.getUTCDate()), at: place(date.toISOString(), start, zoom) })
+  for (; days(start, date.toISOString()) < length; date.setUTCDate(date.getUTCDate() + 7)) weeks.push({ name: String(date.getUTCDate()), at: place(date.toISOString(), start, length) })
   const grid = weeks.map((week) => week.at)
   if (zoom === 'month') return { top: shown, bottom: weeks, grid }
   const top = shown.flatMap((month, index) => {

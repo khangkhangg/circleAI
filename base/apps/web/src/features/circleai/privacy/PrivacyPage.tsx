@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
@@ -11,6 +12,8 @@ import { Banner, PrivacyLine } from '../components/states'
 import { ai } from '../work/api'
 import { usePrivacy } from '../settings/api'
 import { DataRules } from '../settings/DataRules'
+import { AiBadge, Avatar } from '../components/labels'
+import { CheckIcon, TodoIcon, WarnIcon } from '../shell/icons'
 
 interface Row { at: string; actor_id: string; ai: boolean; what: string }
 
@@ -22,6 +25,7 @@ export function PrivacyPage() {
   const { workspace } = useWorkspace()
   const admin = workspace.role === 'owner' || workspace.role === 'admin'
   const baseMail = useMailEnabled()
+  const navigate = useNavigate()
   const privacy = usePrivacy()
   const members = useTeamMembers(admin ? workspace.id : null).data ?? []
   const [params, setParams] = useSearchParams()
@@ -40,6 +44,7 @@ export function PrivacyPage() {
   // the table says only what is true on this server today
   const data: [string, string, string][] = [
     ['Recordings', 'This server', 'No'],
+    ['Proof clips (10 seconds each)', 'This server', 'No'],
     ['Transcripts and notes', 'This server', 'No'],
     ['Speech model', summary?.speech ?? 'None set. Sample text stands in.', summary?.outside?.includes('speech') ? 'Yes' : 'No'],
     ['Language model', summary?.language ?? 'None set. Sample proposals stand in.', summary?.outside?.includes('language') ? 'Yes' : 'No'],
@@ -47,6 +52,7 @@ export function PrivacyPage() {
     ['Questions and answers', 'This server', summary?.outside?.includes('language') ? 'Yes' : 'No'],
     ['Backups', 'This server', 'No'],
     ['Email (invites and notices)', summary?.mail ? 'Resend' : baseMail ? 'The mail server set in Admin' : 'Mail is off', summary?.mail || baseMail ? 'Yes. No task names, no quotes' : 'No'],
+    ['Unsent audio on a member\'s device', 'That device, until it uploads', 'Not on this server yet'],
     ['Export files', 'The file you download', 'Yes, when you export'],
   ]
 
@@ -73,8 +79,8 @@ export function PrivacyPage() {
 
   const table = (shown: Row[]) => (
     <table aria-label="Audit log" className="w-full text-left">
-      <thead><tr className="border-b border-border text-muted-foreground"><th className="py-2 font-medium">When</th><th className="font-medium">Who</th><th className="font-medium">What</th></tr></thead>
-      <tbody>{shown.map((row, index) => <tr key={index} className="border-b border-border"><td className="py-2 pr-3 tabular-nums">{when(row.at)}</td><td className="pr-3">{who(row)}</td><td>{row.what}</td></tr>)}</tbody>
+      <thead className="bg-sunken"><tr className="border-b border-border text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">When</th><th className="font-medium">Who</th><th className="font-medium">What</th></tr></thead>
+      <tbody>{shown.map((row, index) => <tr key={index} className="border-b border-border"><td className="px-3 py-2 tabular-nums">{when(row.at)}</td><td className="pr-3">{row.ai ? <AiBadge /> : <span className="flex items-center gap-2"><Avatar name={who(row)} />{who(row)}</span>}</td><td>{row.what}</td></tr>)}</tbody>
     </table>
   )
   const failed = log.isError ? <Banner tone="error" action={<Button variant="outline" onClick={() => void log.refetch()}>Try again</Button>}>The audit log did not load.</Banner> : null
@@ -110,13 +116,21 @@ export function PrivacyPage() {
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Where your data goes</h2>
         <table aria-label="Where your data goes" className="w-full text-left">
-          <thead><tr className="border-b border-border text-muted-foreground"><th className="py-2 font-medium">Data</th><th className="font-medium">Kept or sent to</th><th className="font-medium">Leaves this server</th></tr></thead>
-          <tbody>{data.map(([name, place, leaves]) => <tr key={name} className="border-b border-border"><td className="py-2 pr-3">{name}</td><td className="pr-3">{place}</td><td>{leaves}</td></tr>)}</tbody>
+          <thead className="bg-sunken"><tr className="border-b border-border text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">Data</th><th className="font-medium">Kept or sent to</th><th className="font-medium">Leaves this server</th></tr></thead>
+          <tbody>{data.map(([name, place, leaves]) => <tr key={name} className="border-b border-border"><td className="px-3 py-2 font-medium">{name}</td><td className="pr-3">{place}</td><td><span className="flex items-center gap-2">{leaves === 'No' ? <CheckIcon className="text-ok" /> : leaves.startsWith('Yes') ? <WarnIcon className="text-warn" /> : <TodoIcon />}{leaves}</span></td></tr>)}</tbody>
         </table>
       </section>
       {summary?.licence ? <section className="flex flex-col gap-2"><h2 className="text-lg font-semibold">Licence</h2><p className="whitespace-pre-wrap">{summary.licence}</p></section> : null}
       {admin ? (
         <>
+          <section className="flex flex-col gap-2">
+            <h2 id="ai-models" className="text-lg font-semibold">AI models</h2>
+            {/* the choice is made on the AI models page, where the addresses are typed */}
+            <RadioGroup aria-labelledby="ai-models" value={privacy.warning ? 'remote' : 'local'} onValueChange={() => navigate('/settings/ai')}>
+              {[['local', 'Local models on this server'], ['remote', 'Remote model addresses']].map(([value, label]) => <label key={value} className="flex min-h-control items-center gap-2"><RadioGroupItem value={value!} />{label}</label>)}
+            </RadioGroup>
+          </section>
+          <DataRules />
           <section className="flex flex-col gap-2">
             <div className="flex items-baseline gap-3"><h2 className="text-lg font-semibold">Audit log</h2><Button variant="link" className="ml-auto" onClick={() => setParams({ log: 'all' })}>See all</Button></div>
             {failed}
@@ -131,10 +145,9 @@ export function PrivacyPage() {
               ))}
             </section>
           ) : null}
-          <DataRules />
           <section className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">Export</h2>
-            <Button className="self-start" disabled={exporting || summary?.export_by === 'nobody' || (summary?.export_by === 'owner' && workspace.role !== 'owner')} onClick={() => void exportAll()}>{exporting ? 'Exporting...' : 'Export all data'}</Button>
+            <Button variant="outline" className="self-start" disabled={exporting || summary?.export_by === 'nobody' || (summary?.export_by === 'owner' && workspace.role !== 'owner')} onClick={() => void exportAll()}>{exporting ? 'Exporting...' : 'Export all data'}</Button>
             {exporting ? <p role="status">Building your export.</p> : null}
             {error ? <p role="alert" className="text-destructive">{error}</p> : null}
             {summary?.private_notes ? <p className="text-muted-foreground">{summary.private_notes} private 1:1 {summary.private_notes === 1 ? 'note is' : 'notes are'} not included.</p> : null}

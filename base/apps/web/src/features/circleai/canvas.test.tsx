@@ -1,10 +1,16 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { BoardView } from './work/BoardView'
 import { ItemPage } from './work/ItemPage'
 import { MyTasks } from './work/MyTasks'
+import { HomePage } from './home/HomePage'
+import { InboxPage } from './inbox/InboxPage'
+import { NotesPage } from './notes/NotesPage'
+import { Palette } from './palette/Palette'
+import { Sidebar } from './shell/Sidebar'
+import { MemoryRouter } from 'react-router'
 import { WorkPage } from './work/WorkPage'
 
 const originalFetch = globalThis.fetch
@@ -61,4 +67,37 @@ test('the work list folds away a finished milestone', async () => {
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes>, { path: '/projects/p1/work' })
   expect(await screen.findByText('M2 Booking')).toBeTruthy()
   expect(screen.queryByText('M1 Discovery')).toBeNull()
+})
+
+test('search finds a task by what a comment on it says', async () => {
+  answer([[/\/projects(\?|$)/, { items: [{ id: 'p1', name: 'Meridian', key: 'MER' }] }], [/\/search\?q=/, { hits: [{ kind: 'Tasks', title: 'Fix it', text: 'the quillmoss case', link: '/work/p1/t9' }] }], [/\/notes/, { notes: [] }]])
+  renderWithWorkspace(<Palette onClose={() => {}} onNewTask={() => {}} />, { path: '/projects/p1/home' })
+  fireEvent.change(await screen.findByPlaceholderText('Search tasks, notes and what was said'), { target: { value: 'quillmoss' } })
+  expect(await screen.findByText(/the quillmoss|case/, undefined, { timeout: 3000 })).toBeTruthy()
+})
+
+test('a project with no milestone can still be shared', async () => {
+  answer([[/\/home$/, { can_edit: true, scope: [], dates: [] }], [/\/features$/, { features: [] }], [/\/notes/, { notes: [] }], [/./, { projects: [], objectives: [], items: [], waiting: [] }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
+  expect(await screen.findByRole('button', { name: 'Share' })).toBeTruthy()
+})
+
+test('an inbox row marks the answer of a guest', async () => {
+  const row = { id: 'i1', kind: 'task', state: 'proposed', title: 'Confirm users', due: null, words: null, owner: { name: null, person_id: null }, project_id: 'p1', can_decide: true, note: null, quote: null, private: null, guest_answer: 'Accepted by Lukas (guest)' }
+  answer([[/\/inbox$/, { waiting: [row], applied: [], declined: [], unnamed: [] }], [/\/proposals\/i1$/, { ...row, lines: [] }]])
+  renderWithWorkspace(<InboxPage />, { path: '/inbox' })
+  expect(await screen.findByText('Accepted by Lukas (guest)')).toBeTruthy()
+})
+
+test('the sidebar marks Projects only on the projects list', () => {
+  render(<MemoryRouter initialEntries={['/projects/p1/notes']}><Sidebar role="owner" workspace="H" user="Maya" projects={[{ id: 'p1', name: 'Portal', docs: [] }]} activeProject="p1" /></MemoryRouter>)
+  expect(screen.getByRole('link', { name: 'Projects' }).getAttribute('aria-current')).toBeNull()
+})
+
+test('the notes list mixes docs and notes by date, newest first', async () => {
+  const note = (id: string, title: string, created_at: string) => ({ id, title, type: 'meeting', project_id: 'p1', created_at, state: 'done', created_by: 'u', people: 2 })
+  answer([[/\/notes\?/, { notes: [note('a', 'Newer meeting', '2026-12-01T10:00:00Z'), note('b', 'Older meeting', '2026-11-01T10:00:00Z')] }], [/\/teamspaces/, { items: [{ id: 's', name: 'M', project_id: 'p1', position: 0 }] }], [/\/pages/, { items: [{ id: 'd', title: 'Middle doc', teamspace_id: 's', parent_id: null, position: 0, updated_at: '2026-11-15T10:00:00Z' }] }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/notes" element={<NotesPage />} /></Routes>, { path: '/projects/p1/notes' })
+  await screen.findByText('Middle doc')
+  expect(screen.getAllByRole('row').map((row) => row.textContent?.match(/(Newer meeting|Middle doc|Older meeting)/)?.[0]).filter(Boolean)).toEqual(['Newer meeting', 'Middle doc', 'Older meeting'])
 })

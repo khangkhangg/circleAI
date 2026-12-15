@@ -13,6 +13,7 @@ import { projectDraft } from '@/features/tasks/api/projectDraft'
 import { useProjects } from '@/features/tasks/api/projects'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { ai } from '../work/api'
+import { DateField } from '../work/ItemPage'
 import { shortDate } from '../work/work'
 import { planOf, type Preset } from './plan'
 import { suggestPreset } from './suggest'
@@ -79,7 +80,7 @@ export function NewProjectPage() {
   })
   return (
     <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6" onSubmit={(event) => { event.preventDefault(); send() }}>
-      <header className="flex flex-wrap items-center gap-2">
+      <header className="-mx-6 -mt-6 flex flex-wrap items-center gap-2 border-b border-border px-6 py-3">
         <h1 className="mr-auto text-2xl font-semibold">New project</h1>
         <Button type="button" variant="ghost" disabled={create.isPending} onClick={() => navigate(-1)}>Cancel</Button>
         <Button type="submit" disabled={!name.trim() || !start || !projects.data || create.isPending}>{create.isPending ? 'Creating...' : 'Create project'}</Button>
@@ -88,8 +89,8 @@ export function NewProjectPage() {
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-1 font-medium">Project name<Input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></label>
-          {suggested && suggested.preset !== picked ? <p className="flex flex-wrap items-center gap-2 text-sm">The name has '{suggested.word}'.<Button type="button" variant="secondary" onClick={() => { setPicked(suggested.preset); setRules({}); setAddTasks(true) }}>Use {suggested.preset}</Button></p> : null}
-          <label className="flex flex-col gap-1 font-medium">Starts<Input type="date" value={start} onChange={(event) => setStart(event.target.value)} /></label>
+          {suggested && suggested.preset !== picked ? <p className="flex flex-col items-start gap-2 border-l-2 border-control-edge bg-sunken p-3 text-sm">The name has '{suggested.word}'.<Button type="button" variant="secondary" onClick={() => { setPicked(suggested.preset); setRules({}); setAddTasks(true) }}>Use {suggested.preset}</Button></p> : null}
+          <DateField label="Starts" value={start} onPick={setStart} />
           <fieldset className="flex flex-col">
             <legend className="pb-1 font-medium">Start from</legend>
             <RadioGroup value={picked} onValueChange={(next) => { setPicked(String(next)); setRules({}); setAddTasks(true) }} className="gap-0">

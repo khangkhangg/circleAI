@@ -1,6 +1,6 @@
-import { MoreIcon } from '../shell/icons'
+import { CalendarIcon, MoreIcon, PlusIcon, TargetIcon } from '../shell/icons'
 import { useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -85,7 +85,7 @@ export function ObjectivesPage() {
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PageHeader page="objectives" insights={insights?.problems.length} action={data.can_edit
-          ? data.ended ? <Button onClick={() => setClosing(true)}>Close {period.includes('-Q') ? 'quarter' : 'year'}</Button> : <Button onClick={() => setAdding(true)}>New objective</Button>
+          ? data.ended ? <Button onClick={() => setClosing(true)}>Close {period.includes('-Q') ? 'quarter' : 'year'}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />New objective</Button>
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>Reopen</Button> : null} />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
           <section aria-label="Where the period stands">
@@ -98,7 +98,7 @@ export function ObjectivesPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Choose label="View" value={view} onChange={setView} options={[['all', `All key results ${results.length}`], ['risk', `At risk ${results.filter((result) => result.state === 'at_risk').length}`]]} />
             <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />Mine</label>
-            <Choose className="ml-auto" label="Period" value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+            <Choose className="ml-auto" icon={<CalendarIcon />} label="Period" value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
           </div>
               {adding ? (
                 <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={(event) => {
@@ -117,27 +117,27 @@ export function ObjectivesPage() {
           ) : (
             <div className="@container flex flex-col">
               <div aria-hidden className="flex flex-wrap gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                <span className="w-48 pl-6 @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0">Key result</span><span className="w-52 @max-2xl:w-44">Actual</span><span className="w-24 @max-2xl:hidden">Progress</span><span className="w-28 @max-2xl:w-24">State</span><span className="flex-1 @max-5xl:hidden">Set by</span><span className="@max-5xl:hidden">Owner</span>
+                <span className="w-48 @5xl:w-64 pl-6 @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0">Key result</span><span className="w-52 @max-2xl:w-44">Actual</span><span className="w-24 @max-2xl:hidden">Progress</span><span className="w-28 @max-2xl:w-24">State</span><span className="flex-1 @max-5xl:hidden">Set by</span><span className="@max-5xl:hidden">Owner</span>
               </div>
               {objectives.map((item) => (
                 <section key={item.id} aria-label={item.name}>
                   <div className="flex items-center gap-2 border-b border-border">
                   <div className="min-w-0 flex-1 *:border-b-0"><GroupHeader name={item.name} open={!closedRows.includes(item.id)} wrap
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
-                    onAdd={data.can_edit ? () => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => setPicked({ result: String(made.id) }) }) : undefined}
+                    icon={<TargetIcon />}
                     meta={<span className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted-foreground">
                       {item.visible === 'admins' ? <StatusBadge kind="private">Owners and admins</StatusBadge> : null}
                       <span>{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : 'No key results yet'}</span>
                       <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
-                      <Avatar name={item.owner.name ?? 'Former member'} />
                     </span>} /></div>
-                  <Button variant="ghost" onClick={() => setPicked({ objective: item.id })}>Details</Button>
-                  {data.can_edit || (data.closed && admin) ? <More name={item.name} items={data.can_edit ? [
+                  <Avatar name={item.owner.name ?? 'Former member'} />
+                  {data.can_edit ? <Button variant="ghost" size="icon" aria-label={`Add to ${item.name}`} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => setPicked({ result: String(made.id) }) })}><PlusIcon /></Button> : <span className="w-control" />}
+                  <More name={item.name} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit ? [
                     ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } })],
                     ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } })],
                     [`Copy to ${periodName(nextPeriod(period))}`, () => save.mutate({ path: `objectives/${item.id}/copy` })],
                     ['Delete objective', () => setRemoving({ path: `objectives/${item.id}`, name: item.name })],
-                  ] : [[`Copy to ${periodName(nextPeriod(period))}`, () => save.mutate({ path: `objectives/${item.id}/copy` })]]} /> : null}
+                  ] as [string, () => void][] : data.closed && admin ? [[`Copy to ${periodName(nextPeriod(period))}`, () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
                   </div>
                   {closedRows.includes(item.id) ? null : item.key_results.filter(shown).map((result) => (
                     <div key={result.id} className="flex items-center gap-2 border-b border-border">
@@ -145,11 +145,12 @@ export function ObjectivesPage() {
                       actual={unsourced(result) ? 'Pick source' : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
                       percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[result.state]?.[0]} badgeText={BADGE[result.state]?.[1]}
-                      source={unsourced(result) ? 'No source yet' : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? `Counted. Asks for the project${result.how === 'milestone' ? ', then the milestone' : ''}.` : result.reason ?? undefined}
+                      source={unsourced(result) ? 'No source yet' : result.how !== 'typed' && result.project_id ? <Link to={`/projects/${result.project_id}/home`} className="text-primary underline">{setBy(result)}</Link> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? `Counted. Asks for the project${result.how === 'milestone' ? ', then the milestone' : ''}.` : result.reason ?? undefined}
                       editing={typing === result.id} selected={picked.result === result.id}
                       onEdit={result.can_type ? () => setTyping(result.id) : unsourced(result) && data.can_edit ? () => setPicked({ result: result.id }) : undefined}
                       onSave={(value) => checkIn(result, value)} onCancel={() => setTyping(undefined)}
                       onOpen={() => setPicked({ result: result.id })} />
+                      <span className="w-control shrink-0 @max-5xl:hidden" />
                       {data.can_edit ? <More name={result.name} items={[
                         ['Move up', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'up' } })],
                         ['Move down', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'down' } })],
