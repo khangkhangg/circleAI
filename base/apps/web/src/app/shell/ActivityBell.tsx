@@ -169,7 +169,7 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
         className="group/all flex h-10 shrink-0 items-center gap-1.5 border-t px-3 text-[0.8125rem] text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground"
       >
         View all activity
-        <ArrowRight className="size-3.5 transition-transform duration-150 ease-out group-hover/all:translate-x-0.5 motion-reduce:transition-none" />
+        <ArrowRight className="size-3.5 transition-transform duration-(--dur-fast) ease-out group-hover/all:translate-x-0.5 motion-reduce:transition-none" />
         <span className="flex-1" />
         <Shortcut id="nav.inbox" />
       </Link>

@@ -1,7 +1,8 @@
-import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ProjectTimelineRow } from '../components/okr'
 import type { Portfolio, ProjectFacts } from './api'
 import { axis, behindPill, frame, periodStart, place, type Zoom } from './timeline'
+import { ProjectCard, flagText } from './ProjectCard'
 import { day } from './words'
 import { locale, t } from '@/features/circleai/i18n'
 
@@ -28,6 +29,15 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
   // off the track, where the rows clip it, when today is outside the days on screen
   const today = on(at) ? where(at) : -10
   const { top, bottom, grid } = axis(start, days, zoom)
+  const [card, setCard] = useState<{ row: ProjectFacts; top: number } | null>(null)
+  const timer = useRef(0)
+  const hide = () => { window.clearTimeout(timer.current); setCard(null) }
+  // the card opens after 300 ms of hover, at once on keyboard focus
+  const show = (row: ProjectFacts, el: HTMLElement, wait: number) => {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setCard({ row, top: el.offsetTop + el.offsetHeight }), wait)
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), [])
   const strip = useRef<HTMLDivElement>(null)
   const [track, setTrack] = useState(1000)
   useLayoutEffect(() => {
@@ -40,7 +50,9 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
     const current = row.milestones.find((milestone) => milestone.total === 0 || milestone.done < milestone.total)
     const proposed = row.milestones.find((milestone) => milestone.proposed)?.proposed
     return (
-      <ProjectTimelineRow key={row.id} rank={row.rank} name={row.name} badge={BADGE[row.state]} onOpen={() => onOpen(row.id)}
+      <div key={row.id} className="relative" aria-describedby={card?.row.id === row.id ? 'project-card' : undefined} onMouseEnter={(event) => show(row, event.currentTarget, 300)} onMouseLeave={hide}
+      onFocus={(event) => show(row, event.currentTarget, 0)} onBlur={hide}>
+      <ProjectTimelineRow rank={row.rank} name={row.name} badge={BADGE[row.state]} onOpen={() => onOpen(row.id)}
         detail={[row.reason, row.flags?.map((flag) => flag.title).filter(Boolean).join(', '), current?.due ? t('Next {name}, {n1}', { name: current.name, n1: day(current.due) }) : null].filter(Boolean).join(' · ')}
         lead={row.lead?.name ?? undefined} late={row.state !== 'done' && row.days !== null && row.days < 0}
         objective={row.serves[0]?.name ?? (row.hidden_objective ? t('Not shown to you') : t('No objective'))}
@@ -51,13 +63,15 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
           track={track} from={where(row.start ?? start)} to={where(row.due ?? row.start ?? start)}
         done={row.total ? row.done / row.total : 0} diamonds={row.milestones.flatMap((milestone) => (milestone.due && on(milestone.due) ? [{ at: where(milestone.due), state: milestone.state }] : []))}
         proposed={proposed && on(proposed) ? where(proposed) : undefined} today={today} grid={grid} />
+      {flagText(row) ? <span className="pointer-events-none absolute top-2 right-2 inline-flex h-5 items-center rounded-md bg-danger-tint px-2 text-xs font-medium text-destructive">{flagText(row)}</span> : null}
+    </div>
     )
   }
 
   return (
-    <section aria-label={t('Timeline')} className="flex flex-col gap-3">
+    <section aria-label={t('Timeline')} className="flex flex-col gap-3" onKeyDown={(event) => event.key === 'Escape' && hide()}>
       {/* a phone scrolls the months sideways, which else print on top of each other */}
-      <div className="overflow-x-auto"><div className="flex flex-col max-md:min-w-240">
+      <div className="overflow-x-auto"><div className="relative flex flex-col max-md:min-w-240">
         <div className="relative h-13 bg-sunken text-xs">
           <span className="absolute bottom-2 left-2 flex gap-3 font-medium text-muted-foreground"><span className="w-8 shrink-0 whitespace-nowrap [html[lang=vi]_&]:w-14">{t('Rank')}</span>{t('Project')}</span>
           <div ref={strip} className={TRACK}>
@@ -73,6 +87,7 @@ export function Timeline({ data, rows, sections, zoom, onOpen }: { data: Portfol
             </svg>
           </div>
         </div>
+        {card ? <ProjectCard row={card.row} top={card.top} /> : null}
         {sections
           ? sections.map((part) => (
             <Fragment key={part.name}>

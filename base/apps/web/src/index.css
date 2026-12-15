@@ -240,6 +240,7 @@
  */
 @theme {
   --dur-fast: 120ms;
+  --default-transition-duration: 120ms;
   --dur-base: 200ms;
   --dur-slow: 320ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -558,7 +559,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   [data-slot='page-editor'] .bn-editor .bn-block-outer[data-collab-presence]::after {
-    animation: collab-presence-enter 150ms var(--ease-out);
+    animation: collab-presence-enter var(--dur-fast) var(--ease-out);
   }
 }
 

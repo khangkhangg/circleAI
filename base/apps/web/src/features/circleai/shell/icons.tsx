@@ -13,6 +13,7 @@ function icon(paths: ReactNode) {
 }
 
 export const ChevronDownIcon = icon(<path d="M6 9l6 6 6-6" />)
+export const ChevronUpIcon = icon(<path d="M6 15l6-6 6 6" />)
 export const ChevronRightIcon = icon(<path d="M9 6l6 6-6 6" />)
 export const PanelIcon = icon(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></>)
 export const SearchIcon = icon(<><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></>)

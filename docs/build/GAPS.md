@@ -786,6 +786,32 @@ Findings, most severe first:
 
 Not tested: toast motion (no safe action produced one), row hover timing, Inbox accept and decline (real data), upload and record, dark mode (absent), 390 px and 1024 px widths, and the drag feel (item 7).
 
+### Recheck at f4fd1fe (15 Dec 2026, Neo, 1413 px, my "UX test" projects only)
+
+Verified:
+
+- 13 (commit in the version line): Settings reads "CircleAI v0.6.0 · f4fd1fe".
+- 1 (side panel motion): the panel has the `panel-enter` animation, 0.2 s, starting at opacity 0 and `translate(16px)` (first frame read at opacity 0.00). Not re-measured: whether the list behind still jumps. The Owner column is hidden while the panel is open (List shows only Name, Due, Progress).
+- 3 (loading): a top bar (2 to 4 px, fixed) appears on route changes to Inbox, My tasks and Projects and grows across the width on Projects, and a skeleton shows on Projects. Inbox and My tasks showed the bar but no skeleton (they answered in about 1 s). The New project presets error was not triggered.
+- 5 (keyboard): Escape closes the panel. `C` and Ctrl K still work.
+- 8 (empty project): in "UX test project B" the empty block disappears when the header "New task" is pressed, leaving the header button and one add row, no second button.
+- 4 (tokens), partly: `--dur-fast` (.12s), `--dur-base` (.2s), `--ease-out`, `--ease-in-out` and `--ease-drawer` exist and 12 rules use them. `--dur-slow` is empty. The old loose values are still there: 0.1, 0.125, 0.15, 0.24, 0.3, 0.4, 0.5 s (about 20 rules) plus 26 rules on the Tailwind default.
+
+Still failing:
+
+- 6 (panel layout and comment box): Status, Owner, Due, Start, Feature, Milestone now sit at the top of the panel, but above the task title (the title is under them), which reads backwards. The comment box has the placeholder "Write a comment" but the textarea is 25 px wide and 287 px tall, so the placeholder prints one letter per line. This is worse than before.
+- 10 (relative time): activity still reads "15 Dec 2026, 22:32" for entries 20 to 40 minutes old, and still says "changed status from Backlog to In Progress".
+- 5 (help): `?` (typed and as Shift+/) opens no shortcut list, and `/` does not focus search.
+- 4: loose durations remain (see above).
+
+Not rechecked: 2 (optimistic writes; creating a project took about 3.6 s now against about 6 s before, still no instant feedback).
+
+New findings:
+
+14. High. The comment box in the panel and the full page is about 25 px wide (see 6), so the new placeholder is unreadable. Fix: `w-full` and `min-height: 72px` on the textarea, and check the flex parent (the attach and Comment buttons share its row). Test: width at least 300 px at 1413 and 390.
+15. Low. In the panel the properties block now sits above the title. Fix: title first, then a properties row, then comments. Test: the heading is the first item under the panel top bar.
+16. Low. On a single task, the list behind the open panel hides Owner (and the Done chip). Linear keeps owner. Fix: hide Progress first, or collapse to icons. Test: Owner is visible at 1413 with the panel open.
+
 ### Motion and interaction guidelines (proposal)
 
 - Durations: 120 ms for hover, press, focus, tooltip and menu close. 200 ms for popovers, menus, dialogs and side panels opening. 320 ms for the largest moves (full-height panel, view change). Nothing above 400 ms except a loading bar.

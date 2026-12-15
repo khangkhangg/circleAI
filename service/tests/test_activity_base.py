@@ -5,7 +5,7 @@ from circleai.readers import Reader
 
 B = "/api/v1/workspaces/w1"
 ANSWERS = {
-    f"{B}/projects/p1/statuses": [{"id": "s2", "name": "Done"}],
+    f"{B}/projects/p1/statuses": [{"id": "s2", "name": "In Progress"}],
     f"{B}/tasks?project_id=p1&limit=100": [{"id": "t1", "title": "Ship it", "updated_at": "2026-12-03T10:00:00Z"}],
     f"{B}/tasks/t1/activity?limit=100": [
         {"action": "task.updated", "actor_id": "maya", "occurred_at": "2026-12-03T10:00:00Z", "metadata": {"changes": {"status": {"from": "s1", "to": "s2"}}}},
@@ -23,7 +23,7 @@ class BaseActivity(unittest.TestCase):
         found = activity.base_events(Reader("maya", "w1", "member"), "p1", lambda path: ANSWERS[path] if path.endswith("/d1") and "pages" in path else
                                      {"items": ANSWERS[path], "next_cursor": None})
         self.assertEqual([(e["text"], e["link"], e["actor_id"]) for e in found],
-                         [('moved "Ship it" to Done', "/tasks/t1", "maya"), ('edited the doc "Plan"', "/docs/d1", "priya")])
+                         [('moved "Ship it" to In progress', "/tasks/t1", "maya"), ('edited the doc "Plan"', "/docs/d1", "priya")])
         self.assertEqual(found[-1]["by"], "Priya Nair")
         silent = activity.base_events(Reader("maya", "w1", "member"), "p1", lambda path: {} if path == f"{B}/pages/d1" else
                                       {"items": ANSWERS[path], "next_cursor": None})[-1]

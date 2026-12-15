@@ -14,7 +14,13 @@ Neo cannot open `file:` URLs, so a board with no picture in `shots-pi/canvas/aft
 | Home-value-panel-1440 | Home, "Details" panel | fe75dd2 (row 151) | partly (text) | The panel lists a "Serves" toggle per objective, board has "Objectives and value" and a key results list. Value, Cost, Return are separate fields without "(planned)" text. No Save and Cancel pair seen. Needs a Playwright picture | builder |
 | Portfolio-timeline-improved-1440, -1024 | Projects, Timeline | 9b1da82 | partly (text, no picture) | Chip row, "+N more", avatar and "Showing N of M" now work (rows 152, 154 closed) | - |
 | Portfolio-timeline-objectives-picker-1440 | Projects, picker | 9b1da82 | partly (text) | Row 153: no "N selected", "N of M match", "Done", or project counts | builder |
-| Portfolio-timeline-objectives-all-1440, hover-card, click-panel (1440, 1024), click-modal | Projects | 5001b41 | not judged | Need board pictures from the Playwright agent (asked) and a visible chip row | - |
+| Portfolio-timeline-improved-1440 (picture) | Projects, Timeline | 1633b84 | partly | Row 155 | builder |
+| Portfolio-timeline-objectives-all-1440 | Projects, "+N more" | 1633b84 | partly | Row 158 | builder |
+| Portfolio-timeline-hover-card-1440 | Projects | 1633b84 | no | Row 156 | builder |
+| Portfolio-timeline-click-panel-1440, click-modal-1440 | Projects | 1633b84 | no | Row 157 | builder |
+| Tasks-table-panel-1440 | Work, List, task panel | 1633b84 | partly | Row 159 | builder |
+| Connect-default-1440 and the other Connect boards | Settings | 1633b84 | no | Row 160 (page missing) | builder |
+| Ask-answer, Ask-panel, guest and no-access boards | Ask, guest link | not checked | - | Pi has no model, so no answer. A guest link was not opened (no shares made) | - |
 | Notes-list-default-1440 | Project, Notes | fe75dd2 | match | Row 115 | builder |
 | Notes-activity-default-1440 | Project, Activity | fe75dd2 | match | Row 114 | builder |
 | Note-default-1440 | Note page | fe75dd2 | partly | Row 119 | builder |

@@ -1,6 +1,7 @@
-import { ChevronDownIcon, DocIcon, MicIcon, UsersIcon } from '../shell/icons'
+import { ChevronDownIcon, ChevronUpIcon, DocIcon, MicIcon, UsersIcon } from '../shell/icons'
 import { HeaderActions } from '../shell/HeaderActions'
 import { useState } from 'react'
+import { cn } from 'cn'
 import { useCreatePage, usePageTree } from '@/features/docs/api/pages'
 import { useTeamspaces } from '@/features/docs/api/teamspaces'
 import { pageTitle } from '@/features/docs/pageTree'
@@ -64,7 +65,7 @@ export function NotesPage() {
         {add ? <HeaderActions>{add}</HeaderActions> : null}
       </div>
       <div role="table" aria-label={t('Notes')} className="overflow-x-auto">
-        <TableHeader className={GRID} columns={[t('Type'), t('Note'), t('When'), <button key="people" type="button" aria-label={t('Sort by people')} onClick={() => setByPeople(!byPeople)} className="inline-flex items-center gap-1 text-left">{t('People')}<ChevronDownIcon /></button>, t('Result')]} />
+        <TableHeader className={GRID} columns={[t('Type'), t('Note'), t('When'), <button key="people" type="button" aria-label={t('Sort by people')} aria-pressed={byPeople} onClick={() => setByPeople(!byPeople)} className={cn('inline-flex items-center gap-1 text-left', byPeople && 'font-semibold')}>{t('People')}{byPeople ? <ChevronUpIcon /> : <ChevronDownIcon />}</button>, t('Result')]} />
         {[...all.filter((note) => type === 'all' || note.type === type).map((note) => ({ at: note.created_at, people: note.people, row: (
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="flex items-center gap-2">{note.type === 'voice_memo' ? <MicIcon /> : <UsersIcon />}{t(TYPE_LABEL[note.type])}</span>

@@ -175,10 +175,17 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
   return (
     <SidePanel label={t('Project')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
       <Button variant="ghost" className="self-start" render={<Link to={`/projects/${row.id}/home`} />} nativeButton={false}>{t('Open project')}</Button>
+        <Button variant="ghost" className="self-start" render={<Link to={`/projects/${row.id}/roadmap`} />} nativeButton={false}>{t('Open roadmap')}</Button>
+        {row.proposal ? <Button variant="ghost" className="self-start" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button> : null}
       <h2 className="text-2xl font-semibold">{row.name}</h2>
       <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[row.state]} />{row.reason}</p>
       <ProgressBar done={row.done} total={row.total} />
       <h3 className="text-lg font-semibold">{t('Serves')}</h3>
+      {row.serves.map((item) => {
+        const goal = data.objectives.find((objective) => objective.id === item.id)
+        return <p key={item.id} className="text-sm">{item.name}{goal ? <span className="text-muted-foreground"> {t('{n1} of {n2} key results on track', { n1: goal.on_track, n2: goal.results })}</span> : null}</p>
+      })}
+      <h3 className="text-lg font-semibold">{t('Change objectives')}</h3>
       {data.objectives.map((objective) => (
         <label key={objective.id} className="flex min-h-control items-center gap-3 text-sm">
           <Switch disabled={!row.can_value} checked={row.serves.some((item) => item.id === objective.id)}
@@ -200,6 +207,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
           {row.typed_by && row.typed_at ? <p className="text-sm text-muted-foreground">{t('Value minus cost, over cost. Typed by')} {row.typed_by} {t('on')} {day(row.typed_at)}.</p> : null}
         </>
       ) : null}
+      {row.flags?.length ? <h3 className="text-lg font-semibold">{t('Late and blocked')}</h3> : null}
       {row.flags?.map((flag) => <Row key={flag.task_id} label={flag.title ?? ''}>{flag.kind === 'late' ? t('Overdue by {n1} d', { n1: flag.days }) : flag.waits_on ? t('Waiting for {waitingFor}', { waitingFor: flag.waits_on }) : t('Blocked')}</Row>)}
               {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}{milestone.proposed ? ` ${t('Proposed {n1}.', { n1: day(milestone.proposed) })}` : ''}</Row>)}
       <Comments key={row.id} kind="project" id={row.id} />

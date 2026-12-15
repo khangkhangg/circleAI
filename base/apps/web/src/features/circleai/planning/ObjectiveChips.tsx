@@ -4,7 +4,7 @@ import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
 import { count } from './words'
 import { t } from '@/features/circleai/i18n'
-import { ChevronDownIcon } from '../shell/icons'
+import { CheckIcon, ChevronDownIcon } from '../shell/icons'
 import { NO_OBJECTIVE, objectiveCounts, visibleChips } from './filters'
 
 /** One row of objective chips. The picker chip chooses many, "+N more" holds the ones that did not fit. */
@@ -46,7 +46,7 @@ export function ObjectiveChips({ objectives, rows, picked, onChange }: {
       {picker(<Button variant="outline" className={`shrink-0 ${picked.length ? 'border-foreground' : ''}`}>{label}<ChevronDownIcon className="size-4" /></Button>)}
       {shown.map((item) => (
         <Button key={item.id} variant="outline" aria-pressed={picked.includes(item.id)} onClick={() => toggle(item.id)}
-          className={`shrink-0 ${picked.includes(item.id) ? 'border-foreground' : ''}`}>{item.name}</Button>
+          className={`shrink-0 ${picked.includes(item.id) ? 'border-foreground' : ''}`}>{picked.includes(item.id) ? <CheckIcon className="size-4" /> : null}{item.name}</Button>
       ))}
       {shown.length < items.length ? picker(<Button variant="outline" className="shrink-0">{t('+{n1} more', { n1: items.length - shown.length })}</Button>) : null}
     </div>

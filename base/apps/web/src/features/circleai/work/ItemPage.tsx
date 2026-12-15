@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ago } from '../ago'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useProjects } from '@/features/tasks/api/projects'
@@ -35,7 +36,7 @@ import { useWidthBelow } from '../shell/ShellFrame'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, reason, shortDate, statusOf } from './work'
-import { locale, t } from '@/features/circleai/i18n'
+import { t } from '@/features/circleai/i18n'
 
 const sentenceCase = (name: string) => name.charAt(0) + name.slice(1).toLowerCase()
 
@@ -85,7 +86,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach }: { task: 
   const guests = useTaskProof(workspaceId, task.id).data?.guest ?? []
   const send = useCreateTaskComment(workspaceId, task.id, false)
   const [draft, setDraft] = useState('')
-  const when = (at: string) => new Date(at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' })
+  const when = ago
   const lines = [
     ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <CommentLine key={comment.id} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)} onReply={() => reply(comment.author_service_account_name ?? nameOf(comment.author_id))}>{comment.body}</CommentLine> })),
     ...guests.map((comment, at) => ({ at: comment.at, line: <CommentLine key={`guest-${at}`} author={comment.author} at={when(comment.at)}>{comment.body}</CommentLine> })),
@@ -100,7 +101,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach }: { task: 
         const text = String(new FormData(form).get('comment') ?? '').trim()
         if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
-        <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label><div className="flex items-start gap-2"><Textarea ref={input} rows={1} id="comment-box" placeholder={t('Write a comment')} className="min-h-control min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} />{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant={draft.trim() ? 'default' : 'outline'} disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>)}</div></div>
+        <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label><div className="flex w-full items-start gap-2"><Textarea ref={input} rows={3} id="comment-box" placeholder={t('Write a comment')} className="field-sizing-content min-h-20 w-full min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} />{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant={draft.trim() ? 'default' : 'outline'} disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>)}</div></div>
         {send.error !== null ? <p role="alert" className="text-sm text-destructive">{t('Not saved.')} {reason(send.error)}</p> : null}
       </form>
     </Section>
@@ -283,6 +284,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const main = featurePage ?? (
     <div className={cn(column, 'flex-1')}>
       {title}
+      {panel && !feature ? properties : null}
       {inStrip ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{statusField}{ownerField}{dueField}</div> : null}
       {proof ? (
         <section aria-label={t('Why this task exists')} className="flex flex-col gap-2">
@@ -318,7 +320,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={panel.onClose}><CloseIcon /></Button>
       </>
     )
-    return <SidePanel label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={actions}>{panel && !feature ? properties : null}{main}{panel || feature ? null : properties}</SidePanel>
+    return <SidePanel label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={actions}>{main}{panel || feature ? null : properties}</SidePanel>
   }
 
   return (

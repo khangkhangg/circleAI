@@ -38,7 +38,7 @@ RECENT_TASKS = 30
 def base_events(reader, project_id, orbit):
     """Status changes and doc edits, read from the base app with the reader's own sign-in."""
     base = f"/api/v1/workspaces/{reader.workspace_id}"
-    statuses = {s["id"]: s["name"] for s in orbit(f"{base}/projects/{project_id}/statuses")["items"]}
+    statuses = {s["id"]: s["name"][:1] + s["name"][1:].lower() for s in orbit(f"{base}/projects/{project_id}/statuses")["items"]}
     tasks, cursor = [], ""
     while cursor is not None:
         page = orbit(f"{base}/tasks?project_id={project_id}&limit=100{cursor}")

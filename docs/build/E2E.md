@@ -13,6 +13,20 @@ Results, file by file. `d07186d` files were run by the coordinator, `5001b41` fi
 | `7-batch2` | `5001b41` | 8 passed in 5.1 minutes |
 | `8-settings`, `9-uitest`, `9c-canvas`, `6-buttons` | `5001b41` | Pending |
 
+### Run on `9b1da82` (fe4)
+
+| File | Result |
+| --- | --- |
+| `9d-projects-filters` (new, 4 tests) | Pass on `f4fd1fe` after 3 test faults were fixed: a `combobox` locator that matched the View menu, the `No objective` count that sits in the closed View menu, and an avatar locator that stopped matching once pressed. The two-avatar union runs only if the workspace has a second person, and it has 1, so that part is not covered |
+| `8-settings` | 8 passed |
+| `9-uitest` | 3 passed |
+| `9c-canvas` | 5 passed |
+| `6-buttons` | Failed after 48.2 minutes on 1 dead button, app fault: `Sort by people` on `/notes` does nothing visible. The bug fixer made its state visible, which was not deployed in that run |
+
+The 502 errors in one `9d` run came from the deploy restart, and the run passed when repeated.
+
+Pictures of the Projects page filters are in `docs/build/shots-pi/canvas/live6/`: 10 files at 1440 and 1024 on `f4fd1fe`. They show the chips on the timeline and list, the `+12 more` list, the picker with `PW` typed and 2 objectives picked, and the avatar filter with its one avatar picked. Board pictures for the canvas verifier are in `docs/build/shots-pi/canvas/boards/`, 29 files named `board-<name>-<width>.jpg`.
+
 ### Faults found on `5001b41`
 
 App fault: the objective chip bar on `/projects` has height 0 in List and Timeline. The bar is `div.flex.flex-nowrap.overflow-hidden` at top 188, and its chips are 32 pixels tall at top 172, so `overflow-hidden` clips all of them and they overlap the list. The `+12 more` button cannot be clicked because the page body covers it. A fix is `shrink-0` on the bar. `9d-projects-filters` fails on it until then.

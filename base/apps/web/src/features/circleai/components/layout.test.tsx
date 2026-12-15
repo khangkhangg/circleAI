@@ -97,3 +97,10 @@ test('a long feature task title wraps inside the Breakdown row', () => {
 test('the memory panel says when it lists fewer sources than the count', () => {
   expect(source('../memory/MemoryPage.tsx')).toContain("t('Showing {n1} of {n2}.'")
 })
+
+test('the People sort button shows its state', () => {
+  const page = source('../notes/NotesPage.tsx')
+  expect(page).toContain('aria-pressed={byPeople}')
+  expect(page).toContain("byPeople && 'font-semibold'")
+  expect(page).toContain('byPeople ? <ChevronUpIcon /> : <ChevronDownIcon />')
+})

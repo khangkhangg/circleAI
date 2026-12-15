@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { ProjectFacts } from './api'
-import { NO_OBJECTIVE, matches, objectiveCounts, peopleOn, visibleChips } from './filters'
+import { NO_OBJECTIVE, flagCounts, matches, objectiveCounts, peopleOn, visibleChips } from './filters'
 
 const row = (serves: string[], people: string[], hidden = false) => ({
   serves: serves.map((id) => ({ id, name: id })),
@@ -47,6 +47,12 @@ test('chips that are picked stay on the row, the rest fill what room is left', (
 
 test('each objective counts the projects that serve it', () => {
   expect(objectiveCounts([a, b, c, d], ['grow', 'hire', 'idle', NO_OBJECTIVE])).toEqual({ grow: 1, hire: 1, idle: 0, [NO_OBJECTIVE]: 1 })
+})
+
+test('late and blocked flags are counted per kind', () => {
+  const flagged = { flags: [{ kind: 'late' }, { kind: 'late' }, { kind: 'blocked' }] } as unknown as ProjectFacts
+  expect(flagCounts(flagged)).toEqual({ late: 2, blocked: 1 })
+  expect(flagCounts({} as ProjectFacts)).toEqual({ late: 0, blocked: 0 })
 })
 
 test('people on the portfolio are listed once, the busiest first', () => {

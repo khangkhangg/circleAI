@@ -11,3 +11,8 @@ test('the chip row keeps its height and shows the picker chip before it is measu
   expect(row.className).toContain('min-h-8')
   expect(box.textContent).toContain('All objectives')
 })
+
+test('a picked chip carries a check mark', () => {
+  const box = render(<ObjectiveChips objectives={[{ id: 'a', name: 'Grow' }]} rows={[]} picked={['a']} onChange={() => {}} />).container
+  expect(box.querySelector('[aria-pressed="true"] svg')).not.toBeNull()
+})

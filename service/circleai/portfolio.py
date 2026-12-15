@@ -74,6 +74,11 @@ def project_rows(base, period, today):
         value, cost = (own.get("value"), own.get("cost")) if money else (None, None)
         owners = Counter(u for t in tasks for u in (t.get("assignee_ids") or []))
         people = [p for p in map(base.person, list(dict.fromkeys([lead_id, *(u for u, _ in owners.most_common())]))[:PEOPLE]) if p["id"] and p["name"]]
+        ws = base.reader.workspace_id
+        last = next(iter(rows(db, "SELECT id, title, created_at FROM notes WHERE workspace_id = ? AND project_id = ? AND type = 'meeting' ORDER BY created_at DESC LIMIT 1", ws, project["id"])), None)
+        meeting = {"id": last["id"], "title": last["title"], "at": last["created_at"][:10]} if last else None
+        asked = next(iter(rows(db, "SELECT p.id, (SELECT quote FROM proofs WHERE proposal_id = p.id ORDER BY seq LIMIT 1) AS quote FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND n.type = 'meeting' AND p.kind = 'date_change' AND p.state = 'proposed' ORDER BY p.created_at DESC LIMIT 1", ws, project["id"])), None)
+        proposal = {"id": asked["id"], "quote": asked["quote"]} if asked else None
         row = {"id": project["id"], "name": project["name"], "rank": len(found) + 1, "done": done, "total": len(tasks),
                "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
@@ -85,7 +90,7 @@ def project_rows(base, period, today):
                "can_value": is_admin(reader) or lead_id == reader.user_id,
                "mine": lead_id == reader.user_id or any(reader.user_id in (t.get("assignee_ids") or []) and not t["done"] for t in tasks),
                "start": min((d[:10] for d in [project.get("created_at"), *(t.get("due_start_at") or t.get("due_at") for t in tasks), *(m.get("target_at") for m in milestones)] if d), default=None),
-               "people": people, "flags": base.flags(project["id"], today), "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
+               "meeting": meeting, "proposal": proposal, "people": people, "flags": base.flags(project["id"], today), "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
         if not reason and days is not None and 0 <= days <= DUE_SOON_DAYS and not finished:
             row["reason"] = f"{plural(days, 'day')} left, {plural(len(tasks) - done, 'task')} open"
         found.append(row)

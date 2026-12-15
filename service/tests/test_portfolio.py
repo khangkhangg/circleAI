@@ -97,6 +97,15 @@ class Portfolio(unittest.TestCase):
         portfolio.set_value(base, "p1", {"lead_id": "hana"}, "Hana")
         self.assertEqual(names(), ["Hana", "Daniel"])
 
+    def test_a_row_names_its_last_meeting_and_the_quote_of_a_proposed_date(self):
+        self.db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, created_at) VALUES ('n1', 'w1', 'p1', 'Sprint review', 'meeting', 'hana', '2026-12-01T10:00:00Z')")
+        self.db.execute("INSERT INTO proposals (id, note_id, kind, title, due, state, own) VALUES ('q1', 'n1', 'date_change', 'M', '2026-12-22', 'proposed', 0)")
+        self.db.execute("INSERT INTO proofs (proposal_id, seq, quote) VALUES ('q1', 1, 'Tuesday is safer.')")
+        first, second = self.rows()
+        self.assertEqual(first["meeting"], {"id": "n1", "title": "Sprint review", "at": "2026-12-01"})
+        self.assertEqual(first["proposal"], {"id": "q1", "quote": "Tuesday is safer."})
+        self.assertEqual((second["meeting"], second["proposal"]), (None, None))
+
     def test_rank_moves_1_place_and_money_reaches_admins_and_the_lead(self):
         self.assertEqual([r["name"] for r in self.rows()], ["Meridian", "Lumen"])
         portfolio.rank_move(self.base(), "p2", "up")
