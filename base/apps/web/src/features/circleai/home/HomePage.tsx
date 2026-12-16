@@ -1,6 +1,7 @@
 import { SectionTitle } from '../components/SectionTitle'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import { useEffect, useRef, useState } from 'react'
 import { HeaderActions } from '../shell/HeaderActions'
 import { Avatar } from '../components/labels'
 import { StatusButton } from '../components/lists'
@@ -16,7 +17,9 @@ import { cn } from '@/lib/utils'
 import { ProgressBar, StatusBadge } from '../components/labels'
 import { MilestoneRow } from '../components/lists'
 import { SidePanel } from '../components/overlays'
-import { Banner, EmptyState, Skeleton } from '../components/states'
+import { Skeleton as Bar } from '@/components/ui/skeleton'
+import { useCurrentUser } from '@/features/auth/api'
+import { Banner, EmptyState } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { useDecide, useInbox } from '../inbox/api'
 import { firstName, sentence } from '../inbox/words'
@@ -28,7 +31,8 @@ import { shortDay } from '../inbox/words'
 import { useNotes } from '../notes/api'
 import { rememberProject } from '../palette/lastProject'
 import { FinalFinding } from '../planning/FinalFinding'
-import { usePlanning, type Portfolio } from '../planning/api'
+import { usePlanning, useSave, type Portfolio } from '../planning/api'
+import { ObjectivePicker, objectiveOptions } from '../planning/ObjectivePicker'
 import { currentPeriod } from '../planning/words'
 import { ShareDialog } from '../guest/ShareDialog'
 import { InviteDialog } from '../setup/InviteDialog'
@@ -36,6 +40,7 @@ import { ValuePanel, ValueSection } from '../planning/ValueSection'
 import { useRailWhile } from '../shell/panelRail'
 import { useWork } from '../work/useWork'
 import { buildWork, dateFromInput, overdueDays, PANEL, shortDate, statusOf, type Group } from '../work/work'
+import { AddRow } from '../work/WorkPage'
 import { useHome, useHomeAction } from './api'
 import { health, launch, milestoneBadge, slipping, tasksOf } from './home'
 import { ScopePanel, scopeCounts, ScopeSection } from './ScopeSection'
@@ -64,23 +69,36 @@ export function HomePage() {
   const [showValue, setShowValue] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [inviting, setInviting] = useState(false)
+  const [showAllLate, setShowAllLate] = useState(false)
+  const shareButton = useRef<HTMLButtonElement>(null)
+  const moreButton = useRef<HTMLButtonElement>(null)
   const period = currentPeriod(new Date())
-  const facts = usePlanning<Portfolio>(work.workspace.id, `portfolio?period=${period}`).data?.projects.find((item) => item.id === projectId)
+  const planning = usePlanning<Portfolio>(work.workspace.id, `portfolio?period=${period}`)
+  const save = useSave(work.workspace.id)
+  const me = useCurrentUser().data?.id
+  const facts = planning.data?.projects.find((item) => item.id === projectId)
   useEffect(() => { if (projectId) rememberProject(projectId) }, [projectId])
   useRailWhile(Boolean(picked.milestone || picked.line || showValue))
   // Home-error board
   if (work.failed) return <div className="p-6"><Banner tone="error" action={<Button variant="outline" onClick={work.failed}>{t('Try again')}</Button>}>{t('Project home could not load. Your changes are safe.')}</Banner></div>
-  if (work.loading) return <Skeleton />
+  if (work.loading) return <HomeSkeleton />
 
+  const closeShare = () => {
+    setSharing(false)
+    requestAnimationFrame(() => shareButton.current?.focus())
+  }
   const link = 'text-primary underline touch:inline-flex touch:min-h-control touch:items-center'
   const share = (
     <>
-      <Button variant="outline" onClick={() => setSharing(true)}>{t('Share')}</Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('More')} className="size-8 min-w-0 p-0 touch:size-11" />}><MoreIcon /></DropdownMenuTrigger>
+      <Button ref={shareButton} variant="outline" onClick={() => setSharing(true)}>{t('Share')}</Button>
+      <DropdownMenu onOpenChange={(open, details) => { if (!open && details.reason === 'escape-key') requestAnimationFrame(() => moreButton.current?.focus()) }}>
+        <DropdownMenuTrigger render={<Button ref={moreButton} variant="ghost" aria-label={t('More')} className="size-8 min-w-0 p-0 touch:size-11" />}><MoreIcon /></DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem render={<Link to={`/projects/${projectId}/roadmap`} />}>{t('Open roadmap')}</DropdownMenuItem>
+              <DropdownMenuItem render={<Link to={`/projects/${projectId}/work`} />}>{t('Open work')}</DropdownMenuItem>
           <DropdownMenuItem render={<Link to={`/projects/${projectId}/scope`} />}>{t('Scope')}</DropdownMenuItem>
+              <DropdownMenuItem render={<Link to={`/tasks/projects/${projectId}/settings`} />}>{t('Project settings')}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => { void navigator.clipboard?.writeText(window.location.href); toast(t('Link copied')) }}>{t('Copy link')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>
@@ -125,7 +143,8 @@ export function HomePage() {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
         {home.data?.can_edit ? <HeaderActions>{share}</HeaderActions> : null}
-        {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={() => setSharing(false)} /> : null}
+        {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={closeShare} /> : null}
+        <PageTitle>{work.project?.name ?? t('Project home')}</PageTitle>
         <EmptyState title={t('Add the milestones of this project')} sentence={t('Type a name and a date for each stage. Features and tasks go under them, and progress shows here.')}
           action={guest || adding ? undefined : <Button onClick={() => setAdding(true)}>{t('Add milestone')}</Button>} />
         {adding ? (
@@ -182,17 +201,18 @@ export function HomePage() {
         <div className="work-list mx-auto flex max-w-240 flex-col gap-8">
           <section aria-label={t('Status')} className="flex flex-col gap-2">
             {home.data?.can_edit ? <HeaderActions>{share}</HeaderActions> : null}
-            {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={() => setSharing(false)} /> : null}
+            {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={closeShare} /> : null}
             <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-              <PageTitle>{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</PageTitle>
-              {end ? <p className="text-sm text-muted-foreground">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</p> : null}
+              <div className="flex min-w-0 flex-col gap-1"><PageTitle>{work.project?.name ?? t('Project home')}</PageTitle><p className="text-lg font-medium"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p></div>
+              {end ? <p className="text-sm text-muted-foreground"><Link to={`/projects/${projectId}/roadmap`} className="underline hover:text-foreground">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
             </div>
             {tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} className="w-full" /> : null}
-            {guest ? null : <p className="flex flex-wrap items-center gap-2"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason}</p>}
+            {guest ? null : <p className="flex flex-wrap items-center gap-2"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}
             <p className="flex flex-wrap gap-x-6">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
               {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : null}
             </p>
+            {facts?.can_value && planning.data ? <div className="flex flex-wrap items-center gap-2"><span className="text-sm text-muted-foreground">{t('Serves')}</span><ObjectivePicker selected={facts.serves.map((item) => item.id)} options={objectiveOptions(planning.data, facts, me, period)} onChange={(ids) => save.mutate({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })} /></div> : null}
           </section>
       <FinalFinding finding={facts?.finding} projectId={projectId} period={period} />
 
@@ -225,13 +245,14 @@ export function HomePage() {
             {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">{t('Done {length}', { length: closed.length })}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone!.name).join(', ')}</span></button> : null}
             {showDone ? closed.map(row) : null}
             {milestones.filter((group) => !closed.includes(group)).map(row)}
+          {home.data?.can_edit ? <AddRow label="Add milestone" onAdd={(name) => create.mutate({ name, target_at: dateFromInput('') })} /> : null}
           </section>
 
   
           {!guest && late.rows.length ? (
             <section aria-label={t('Slipping')} className="flex flex-col">
               <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Slipping')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{late} overdue, {blocked} blocked', { late: late.late, blocked: late.blocked })}</span></div>
-              {late.rows.slice(0, shown).map((task) => {
+              {late.rows.slice(0, showAllLate ? undefined : shown).map((task) => {
                 const days = overdueDays(task, work.statuses, today)
                 const who = work.nameOf(task)
                 return (
@@ -243,7 +264,7 @@ export function HomePage() {
                   </button>
                 )
               })}
-              {late.rows.length > shown ? <Link to={`/projects/${projectId}/work`} className={cn('p-2', link)}>{late.rows.length - shown} {t('more')}</Link> : null}
+              {late.rows.length > shown ? <Button variant="ghost" className="self-start text-primary" aria-expanded={showAllLate} onClick={() => setShowAllLate(!showAllLate)}>{showAllLate ? t('Show fewer') : tn(late.rows.length - shown, '{n1} more', '{n1} more', { n1: late.rows.length - shown })}</Button> : null}
             </section>
           ) : null}
 
@@ -262,6 +283,7 @@ export function HomePage() {
           {panelGroup ? (
             <SidePanel key={panelGroup.milestone!.id} label={t('Milestone')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked({})}>{t('Close panel')}</Button>}>
               <h2 className="text-2xl font-semibold">{panelGroup.milestone!.name}</h2>
+          <Link to={`/projects/${projectId}/roadmap?milestone=${panelGroup.milestone!.id}`} className={link}>{t('Open on roadmap')}</Link>
               <p>{panelGroup.milestone!.target_at ? longDate(panelGroup.milestone!.target_at.slice(0, 10)) : t('No date')}</p>
               {home.data?.can_edit ? (
                 <form className="flex items-end gap-2" onSubmit={(event) => {
@@ -284,6 +306,22 @@ export function HomePage() {
           ) : null}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+/** The Home layout while it loads: title, headline, then the section blocks. */
+function HomeSkeleton() {
+  return (
+    <div className="flex min-h-0 flex-1" aria-busy="true">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-6">
+        <div className="work-list mx-auto flex max-w-240 flex-col gap-8">
+          <div className="flex flex-col gap-2"><Bar className="h-8 w-64" /><Bar className="h-6 w-48" /><Bar className="h-2 w-full" /></div>
+          {[0, 1, 2].map((block) => (
+            <div key={block} className="flex flex-col gap-2"><Bar className="h-5 w-32" /><Bar className="h-10 w-full" /><Bar className="h-10 w-full" /></div>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

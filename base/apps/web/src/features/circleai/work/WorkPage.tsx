@@ -18,8 +18,9 @@ import { Avatar, ViewSwitch } from '../components/labels'
 import { ConditionChip, DisplayPanel, FeatureRow } from '../components/work'
 import { GroupHeader, TableHeader, TaskRow } from '../components/lists'
 import { PageTitle } from '../components/PageTitle'
+import { LoadingText } from '@/components/ui/spinner'
 import { Banner, EmptyState, ListSkeleton } from '../components/states'
-import { CheckIcon, ChevronDownIcon, FilterIcon, PlusIcon, SettingsIcon } from '../shell/icons'
+import { CheckIcon, ChevronDownIcon, CloseIcon, FilterIcon, PlusIcon, SettingsIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { Choose } from '../planning/common'
 import type { Template } from '../templates/builtin'
@@ -31,7 +32,10 @@ import { useZoom } from './timeline'
 import { linkChips } from './links'
 import { useLinks, useProposed } from './useLinks'
 import { descendantCounts, nestRows, useFolded, type NestedRow } from './nest'
+import { currentPeriod } from '../planning/words'
+import { usePlanning, type Objectives } from '../planning/api'
 import { StatusMenu, useWork } from './useWork'
+import { useUndoRemove } from './removeUndo'
 import { DUE, inView, matchesFilter, PRIORITY, SOURCE, VIEWS, type View } from './views'
 import { useBulkTasks } from '@/features/tasks/api/tasks'
 import { useCurrentUser } from '@/features/auth/api'
@@ -64,10 +68,14 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
 export function WorkPage() {
   const { projectId = '' } = useParams()
   const work = useWork(projectId)
+  const undoRemove = useUndoRemove(work.workspace.id)
   const [folded, fold] = useFolded(projectId)
   const [toggled, toggle] = useFolded(projectId, 'toggled')
   const [adding, setAdding] = useState<string>()
   const [params, setParams] = useSearchParams()
+  // tasks carry no key result link, so the chip only says where the person came from
+  const resultId = params.get('result')
+  const resultName = usePlanning<Objectives>(work.workspace.id, `objectives?period=${currentPeriod(new Date())}`, !!resultId).data?.objectives.flatMap((item) => item.key_results).find((item) => item.id === resultId)?.name
   const [filter, setFilter] = useState<Partial<Record<Field, string>>>({})
   const [display, setDisplay] = useState(false)
   const [completed, setCompleted] = useState<Completed>('week')
@@ -92,8 +100,14 @@ export function WorkPage() {
   }
   const deleteTicked = async () => {
     const chosen = work.all.filter((item) => ticked.has(item.id))
-    if (!(await confirmAction({ title: t('Delete {n1} tasks?', { n1: chosen.length }), description: t('They move to the trash.'), confirmLabel: t('Delete'), danger: true }))) return
+    // C43: at once with an Undo; ask only above 5 tasks or when some have sub-tasks
+    const kids = work.all.filter((item) => chosen.some((task) => task.id === item.parent_task_id) && !ticked.has(item.id)).length
+    if (chosen.length > 5 || kids > 0) {
+      const description = kids > 0 ? t('{n1} tasks and their {n2} sub-tasks are deleted.', { n1: chosen.length, n2: kids }) : t('They move to the trash.')
+      if (!(await confirmAction({ title: t('Delete {n1} tasks?', { n1: chosen.length }), description, confirmLabel: t('Delete'), danger: true }))) return
+    }
     await Promise.all(chosen.map((task) => work.remove(task)))
+    undoRemove(chosen.map((task) => task.id), chosen[0]!.title)
     setTicked(new Set())
   }
   const priorityNames: Record<TaskPriority, string> = { none: t('No priority'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
@@ -258,6 +272,7 @@ export function WorkPage() {
     <div className="flex min-h-0 min-w-0 flex-1">
     <div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8">
       <div className="pt-6"><PageTitle>{t('Work')}</PageTitle></div>
+        {resultId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('For key result: {name}', { name: resultName ?? '…' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear key result')} onClick={() => setParams((old) => { old.delete('result'); return old })}><CloseIcon /></Button></div> : null}
       <div className="flex flex-wrap items-center gap-2 py-2">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />
@@ -298,7 +313,7 @@ export function WorkPage() {
           {(Object.keys(filter) as Field[]).map((field) => <ConditionChip key={field} field={FIELDS[field]} value={choices[field].find(([id]) => id === filter[field])?.[1] ?? ''} onRemove={() => setFilter(({ [field]: _, ...rest }) => rest)} />)}
         </div>
       ) : null}
-      {work.adding ? <p role="status" className="text-sm text-muted-foreground">{t('Adding "{adding}"...', { adding: work.adding })}</p> : null}
+      {work.adding ? <LoadingText className="text-sm">{t('Adding "{adding}"...', { adding: work.adding })}</LoadingText> : null}
       {work.addError ? <Banner tone="error">{work.addError}</Banner> : null}
       {work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}

@@ -128,6 +128,7 @@ class Portfolio(unittest.TestCase):
         serves = next(r for r in self.rows() if r["id"] == "p1")["serves"][0]
         self.assertEqual(serves["name"], "Income")
         self.assertEqual([(k["id"], k["name"]) for k in serves["key_results"]], [(kr, "Invoiced")])
+        self.assertEqual(set(serves["key_results"][0]) >= {"actual", "due"}, True)
         self.assertIn("state", serves["key_results"][0])
 
     def test_rank_moves_1_place_and_money_reaches_admins_and_the_lead(self):

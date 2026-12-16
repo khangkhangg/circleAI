@@ -19,6 +19,9 @@ import { t } from '@/features/circleai/i18n'
 import { failToast } from '../components/failure'
 
 /** Everything the work list and the task pages read for 1 project. */
+/** How long an add waits for the statuses before it asks for a Retry. */
+const STATUS_WAIT_MS = 10_000
+
 export function useWork(projectId: string) {
   const { workspace } = useWorkspace()
   const tasks = useTasks(workspace.id, { project_id: projectId }, { exhaustive: true, enabled: Boolean(projectId) })
@@ -32,6 +35,7 @@ export function useWork(projectId: string) {
   const mark = useMarkFeature(workspace.id)
   const remove = useDeleteTask(workspace.id)
   const [addError, setAddError] = useState<string>()
+  const [waiting, setWaiting] = useState<string>()
   const statusList: TaskStatusDef[] = statuses.data ?? []
   const all: TaskRecord[] = tasks.data?.pages.flatMap((page) => page.items) ?? []
   const nameOf = (task: TaskRecord) => members.data?.find((member) => member.id === task.assignee_ids[0])?.name
@@ -51,13 +55,19 @@ export function useWork(projectId: string) {
 
   async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false, template?: Template) {
     // the server needs a status: the first not-started one, else the first there is
-    const status = statusList.find((item) => item.category === 'unstarted') ?? statusList[0]
+    const pick = (list: readonly TaskStatusDef[]) => list.find((item) => item.category === 'unstarted') ?? list[0]
+    let status = pick(statusList)
     if (!status) {
-      // the statuses are still loading or the project has none: say so, and never throw
-      const message = t('"{title}" was not added. The statuses are still loading, try again in a moment.', { title })
+      // the statuses are still loading (or came back empty): hold the add, show it as adding, and send it once they are here
+      setWaiting(title)
+      const fresh = await Promise.race([statuses.refetch().then((result) => result.data ?? []), new Promise<undefined>((resolve) => window.setTimeout(resolve, STATUS_WAIT_MS))])
+      setWaiting(undefined)
+      status = pick(fresh ?? [])
+    }
+    if (!status) {
+      const message = t('"{title}" was not added. The statuses did not load.', { title })
       setAddError(message)
-      toast.error(message)
-      void statuses.refetch()
+      toast.error(message, { action: { label: t('Retry'), onClick: () => void add(title, extra, feature, template) } })
       return
     }
     setAddError(undefined)
@@ -103,7 +113,7 @@ export function useWork(projectId: string) {
     patch,
     add,
     addError,
-    adding: create.isPending || mark.isPending ? create.variables?.title : undefined,
+    adding: waiting ?? (create.isPending || mark.isPending ? create.variables?.title : undefined),
     mark,
   }
 }

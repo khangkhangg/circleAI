@@ -86,7 +86,8 @@ def project_rows(base, period, today):
         row = {"id": project["id"], "name": project["name"], "rank": len(found) + 1, "done": done, "total": len(tasks),
                "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
-               "serves": [{"id": o["id"], "name": o["name"], "key_results": [{"id": k["id"], "name": k["name"], "state": k["state"], "percent": k["percent"]} for k in o["key_results"]]} for o in serves], "hidden_objective": bool(linked) and not serves,
+               "serves": [{"id": o["id"], "name": o["name"], "key_results": [{"id": k["id"], "name": k["name"], "state": k["state"], "percent": k["percent"],
+                                                    "actual": k.get("actual"), "due": (k.get("due") or "")[:10] or None} for k in o["key_results"]]} for o in serves], "hidden_objective": bool(linked) and not serves,
                "feeds": [k["name"] for o in objectives for k in o["key_results"] if k["project_id"] == project["id"]],
                "money": money, "value": value, "cost": cost, "why": own.get("why") if money else None,
                "roi": round((value - cost) / cost * 100) if value is not None and cost else None,
@@ -96,7 +97,7 @@ def project_rows(base, period, today):
                "start": min((d[:10] for d in [project.get("created_at"), *(t.get("due_start_at") or t.get("due_at") for t in tasks), *(m.get("target_at") for m in milestones)] if d), default=None),
                "meeting": meeting, "proposal": proposal, "people": people, "flags": all_flags[:FLAGS], "flags_total": len(all_flags), "flags_late": sum(f["kind"] == "late" for f in all_flags),
                "needs_check_in": closeout.needs_check_in(serves, today),
-               "finding": closeout.finding(serves, done, len(tasks), sum(f["kind"] == "late" for f in all_flags), moves, finished), "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
+               "finding": closeout.finding(serves, done, len(tasks), sum(f["kind"] == "late" for f in all_flags), moves, finished, today), "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
         if not reason and days is not None and 0 <= days <= DUE_SOON_DAYS and not finished:
             row["reason"] = f"{plural(days, 'day')} left, {plural(len(tasks) - done, 'task')} open"
         found.append(row)

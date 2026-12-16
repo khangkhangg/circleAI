@@ -1,0 +1,63 @@
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, test, afterAll, beforeAll } from 'bun:test'
+import { cleanup, fireEvent, screen, waitFor, configure, getConfig } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { HomePage } from './HomePage'
+
+const original = globalThis.fetch
+afterEach(() => { cleanup(); globalThis.fetch = original })
+
+const line = { id: 'l1', title: 'Billing', in_scope: 1, moved_to: null, created_at: '2026-01-01', history: [{ what: 'Added', note: null, by_name: 'Maya', at: '2026-01-01' }] }
+const calls: { method: string; path: string; body: unknown }[] = []
+
+function open() {
+  calls.length = 0
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    const method = init?.method ?? 'GET'
+    if (url.pathname.includes('/projects/p1/') && method !== 'GET') {
+      calls.push({ method, path: url.pathname.split('/projects/p1/')[1], body: init?.body ? JSON.parse(String(init.body)) : null })
+      return Response.json({ ok: true, id: `n${calls.length}` })
+    }
+    if (url.pathname.endsWith('/milestones')) return Response.json({ items: [{ id: 'm1', name: 'Launch', target_at: '2026-12-31', project_id: 'p1', position: 1, version: 1 }], next_cursor: null })
+    return Response.json({ items: [], next_cursor: null, scope: [line], dates: [], can_edit: true, notes: [], waiting: [], proposals: [], projects: [] })
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
+}
+
+// the full suite loads the machine: waits for rows and toasts get 5 s
+const slowWaits = getConfig().asyncUtilTimeout
+beforeAll(() => configure({ asyncUtilTimeout: 5000 }))
+afterAll(() => configure({ asyncUtilTimeout: slowWaits }))
+
+test('a scope row menu deletes at once and Undo puts the line back', async () => {
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Billing' }))
+  expect(await screen.findByRole('menuitem', { name: 'Rename' })).toBeTruthy()
+  expect(screen.getByRole('menuitem', { name: 'Move out of scope' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+  await waitFor(() => expect(calls.at(-1)).toEqual({ method: 'DELETE', path: 'scope/l1', body: null }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(calls.at(-1)).toEqual({ method: 'POST', path: 'scope', body: { title: 'Billing', in_scope: true } }))
+}, 60_000)
+
+test('Rename edits the title in place and saves on Enter', async () => {
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Billing' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }))
+  const input = await screen.findByLabelText('Rename Billing')
+  await userEvent.clear(input)
+  await userEvent.type(input, 'Invoicing{Enter}')
+  await waitFor(() => expect(calls.at(-1)).toEqual({ method: 'PUT', path: 'scope/l1', body: { title: 'Invoicing' } }))
+})
+
+test('pasting several lines into Add line adds one scope line for each', async () => {
+  open()
+  const field = await screen.findAllByRole('button', { name: 'Add line' })
+  fireEvent.click(field[0])
+  const input = await screen.findByPlaceholderText('Add line')
+  fireEvent.paste(input, { clipboardData: { getData: () => '- Reports\nExports\n\n' } })
+  await waitFor(() => expect(calls.filter((call) => call.path === 'scope').map((call) => (call.body as { title: string }).title)).toEqual(['Reports', 'Exports']))
+  expect(await screen.findByText('Added 2 lines')).toBeTruthy()
+})

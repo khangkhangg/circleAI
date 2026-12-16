@@ -1,0 +1,28 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { ObjectivesPage } from './ObjectivesPage'
+
+const originalFetch = globalThis.fetch
+afterEach(() => { cleanup(); globalThis.fetch = originalFetch })
+
+const answer = (routes: [RegExp, unknown][]) => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const empty: [RegExp, unknown][] = [[/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }]]
+    return Response.json([...routes, ...empty].find(([path]) => path.test(url))?.[1] ?? { items: [], next_cursor: null })
+  }) as typeof fetch
+}
+
+test('7 key results show 5, expand in place with Show 2 more and fold back', async () => {
+  const result = (id: string, name: string, how: string, actual: number) => ({ id, name, how, unit: 'number', start: 0, target: 6, actual, state: 'on_track', history: [], owner: { id: 'u', name: 'Hana' }, source: null, can_type: false })
+  answer([[/insights/, { problems: [], improvements: [] }], [/objectives\?/, { period: '2026-Q4', ended: false, end: '2026-12-31', closed: null, can_edit: true, starts_in: 0, days_left: 0, gone: 100, projects: [], members: [],
+    objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner: { id: 'u', name: 'Hana' }, key_results: Array.from({ length: 7 }, (_, i) => result(`kr${i}`, `Result ${i}`, 'typed', i)) }] }]])
+  renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4' })
+  expect(await screen.findByText('Result 0')).toBeTruthy()
+  expect(screen.queryByText('Result 5')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }))
+  expect(screen.getByText('Result 6')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }))
+  expect(screen.queryByText('Result 5')).toBeNull()
+})

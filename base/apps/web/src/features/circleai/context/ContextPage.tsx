@@ -1,9 +1,10 @@
 import { HeaderActions } from '../shell/HeaderActions'
 import { SectionTitle } from '../components/SectionTitle'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { confirmAction } from '@/components/common/confirmAction'
+import { undoToast } from '../home/undoToast'
+import { MarkdownText } from '../components/MarkdownText'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { RichField } from '../components/RichField'
@@ -102,7 +103,7 @@ export function ContextPage() {
                   return (
                     <div key={item.id} className="flex flex-wrap items-center gap-x-4 border-b border-border px-3 hover:bg-hover">
                       <button type="button" onClick={() => setPicked(item.id)} className="flex min-h-row min-w-0 flex-1 flex-wrap items-center gap-x-4 py-2 text-left">
-                        <span className="min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}{text.slice(term)}</span>
+                        <span className="min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}<MarkdownText text={text.slice(term)} /></span>
                         <span className="w-56 text-sm text-muted-foreground">{item.versions[0]!.by_name} · {shortDay(item.versions[0]!.at)}</span>
                       </button>
                       {item.used_by.length
@@ -140,11 +141,12 @@ export function ContextPage() {
             {canEdit ? (
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]!.text })}>{t('Edit')}</Button>
-                <Button variant="ghost" onClick={async () => {
-                  if (!await confirmAction({ title: t('Remove this entry?'), description: t('It leaves the page. Its history is kept.'), confirmLabel: 'Remove', danger: true })) return
-                  act.mutate({ id: open.id, method: 'DELETE' })
-                  setPicked(undefined)
-                }}>{t('Remove')}</Button>
+                <Button variant="ghost" onClick={() => {
+                const gone = { section: open.section, text: open.versions[0]!.text }
+                act.mutate({ id: open.id, method: 'DELETE' })
+                setPicked(undefined)
+                undoToast(t('Entry removed'), () => act.mutate({ method: 'POST', body: gone }))
+              }}>{t('Remove')}</Button>
               </div>
             ) : null}
           </SidePanel>
@@ -165,7 +167,7 @@ export function ContextPage() {
               )}
               <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key={editing.id ?? 'new'} id={editing.id} text={editing.text} save={editing.id ? (body) => saveNow(editing.id!, body) : undefined} /></div>
               {act.error ? <p role="alert" className="text-sm text-destructive">{act.error.message}</p> : null}
-              {editing.id ? null : <Button type="submit" disabled={act.isPending}>{t('Save')}</Button>}
+              {editing.id ? <Button type="button" onClick={() => setEditing(undefined)}>{t('Done')}</Button> : <Button type="submit" disabled={act.isPending}>{t('Add')}</Button>}
             </form>
           </DialogContent>
         </Dialog>
@@ -177,10 +179,11 @@ export function ContextPage() {
 /** The entry text: autosaves for an existing entry, else it goes with the form as `text`. */
 function EntryText({ id, text, save }: { id?: string; text: string; save?: (body: object) => Promise<unknown> }) {
   const [draft, setDraft] = useState(text)
+  const field = useRef<HTMLInputElement>(null)
   return (
     <>
-      <input type="hidden" name="text" value={draft} />
-      <RichField id={`context-${id ?? 'new'}`} value={text} label={t('Entry')} wide onChange={setDraft} onSave={save ? (markdown) => save({ text: markdown }) : undefined} />
+      <input ref={field} type="hidden" name="text" value={draft} />
+      <RichField id={`context-${id ?? 'new'}`} value={text} label={t('Entry')} placeholder="entry" wide onChange={setDraft} onSubmit={id ? undefined : () => field.current?.form?.requestSubmit()} onSave={save ? (markdown) => save({ text: markdown }) : undefined} />
     </>
   )
 }

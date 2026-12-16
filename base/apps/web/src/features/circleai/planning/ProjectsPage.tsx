@@ -1,4 +1,5 @@
 import { useUpdateProject, useProjects } from '@/features/tasks/api/projects'
+import { ResultRows } from './ResultRows'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -18,7 +19,7 @@ import { usePanelMode } from './panelMode'
 import { FinalFinding } from './FinalFinding'
 import { ProjectName } from './ProjectName'
 import { ObjectivePicker, objectiveOptions } from './ObjectivePicker'
-import { attribution, flagDetail, keyResultBadge, moveLine } from './panelText'
+import { attribution, flagDetail, moveLine } from './panelText'
 import { Avatar, ProgressBar, StatusBadge } from '../components/labels'
 import { GroupHeader } from '../components/lists'
 import { ProjectRow } from '../components/okr'
@@ -241,13 +242,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
         return (
           <div key={item.id} className="flex flex-col gap-1 text-sm">
             <p className="font-medium">{item.name}{goal ? <span className="font-normal text-muted-foreground"> {t('{n1} of {n2} key results on track', { n1: goal.on_track, n2: goal.results })}</span> : null}</p>
-            {item.key_results.map((result) => (
-              <p key={result.id} className="flex items-center gap-2 pl-3">
-                <span className="min-w-0 flex-1 truncate">{result.name}</span>
-                {result.percent === null ? null : <span className="tabular-nums text-muted-foreground">{result.percent}%</span>}
-                <StatusBadge kind={keyResultBadge(result.state)} />
-              </p>
-            ))}
+            <ResultRows results={item.key_results} />
             <Link to={`/objectives?period=${period}`} className="self-start text-primary underline">{t('Open objective')}</Link>
           </div>
         )

@@ -53,6 +53,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, shortDate, statusOf } from './work'
 import { t, tn } from '@/features/circleai/i18n'
+import { useUndoRemove } from './removeUndo'
 
 const sentenceCase = (name: string) => name.charAt(0) + name.slice(1).toLowerCase()
 
@@ -205,6 +206,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           trigger?.focus()
           // select triggers open on the press, not on the click
           for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) trigger?.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 }))
+      // only if the picker is still closed a frame later: press once more, never toggle it shut
+      requestAnimationFrame(() => { if (trigger?.isConnected && trigger.getAttribute('aria-expanded') === 'false') trigger.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 })) })
         })
   useCommand('task.setStatus', openPicker(t('Status')))
   useCommand('task.setAssignee', openPicker(t('Owner')))
@@ -212,6 +215,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   useCommand('task.setLabels', openPicker(t('Labels')))
   useCommand('task.setDueDate', openPicker(t('Due')))
   const remove = useDeleteTask(work.workspace.id)
+  const undoRemove = useUndoRemove(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
   const [descSaved, setDescSaved] = useState(false)
   const [showActivity, setShowActivity] = useState(() => localStorage.getItem('circleai.work.activity') === '1')
@@ -257,13 +261,18 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const workPage = `/projects/${projectId}/work`
 
   async function deleteIt() {
-    const lost = isFeature ? 'Its tasks stay.' : 'Its sub-tasks and comments go with it.'
-    if (!(await confirmAction({ title: isFeature ? 'Delete feature?' : 'Delete task?', description: t('"{title}" is deleted. {lost}', { title: task!.title, lost }), confirmLabel: 'Delete', danger: true }))) return
+    // C43: delete at once with an Undo; ask only for a feature or a task with sub-tasks
+    const kids = isFeature ? 0 : work.all.filter((item) => item.parent_task_id === task!.id).length
+    if (isFeature || kids > 0) {
+      const description = isFeature ? t('"{title}" is deleted. Its tasks stay.', { title: task!.title }) : t('"{title}" and its {n} sub-tasks are deleted.', { title: task!.title, n: kids })
+      if (!(await confirmAction({ title: isFeature ? 'Delete feature?' : 'Delete task?', description, confirmLabel: 'Delete', danger: true }))) return
+    }
     // D105: a feature's tasks stay
     for (const child of isFeature ? childrenToDetach(work.all, task!.id) : []) await work.patch(child, { parent_task_id: null, milestone_id: task!.milestone_id })
     if (isFeature) await work.mark.mutateAsync({ taskId: task!.id, on: false })
     const fresh = work.all.find((item) => item.id === task!.id) ?? task!
     await remove.mutateAsync({ taskId: fresh.id, version: fresh.version })
+    undoRemove([fresh.id], task!.title)
     if (panel) panel.onClose()
     else navigate(workPage)
   }

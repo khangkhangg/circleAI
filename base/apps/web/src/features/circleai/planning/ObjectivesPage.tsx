@@ -1,6 +1,7 @@
 import { CalendarIcon, MoreIcon, PlusIcon, TargetIcon } from '../shell/icons'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { RichField } from '../components/RichField'
+import { keyResultStatus, todayIso, uniqueResults } from './keyResultStatus'
 import { DateField } from '../work/ItemPage'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -60,6 +61,7 @@ export function ObjectivesPage() {
   const [view, setView] = useState('all')
   const [mine, setMine] = useState(false)
   const [closedRows, setClosedRows] = useState<string[]>([])
+  const [expanded, setExpanded] = useState<string[]>([])
   const [picked, setPicked] = useState<{ result?: string; objective?: string }>({ result: params.get('result') ?? undefined })
   const [typing, setTyping] = useState<string>()
   const [adding, setAdding] = useState(false)
@@ -67,7 +69,8 @@ export function ObjectivesPage() {
   const [removing, setRemoving] = useState<{ path: string; name: string }>()
   useRailWhile(Boolean(picked.result || picked.objective))
   if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{found.error.message}</Banner>
-  const data = found.data
+  // the data can hold the same key result twice: show it once
+  const data = found.data && { ...found.data, objectives: found.data.objectives.map((objective) => ({ ...objective, key_results: uniqueResults(objective.key_results) })) }
   if (!data) return <Skeleton />
 
   const results = data.objectives.flatMap((objective) => objective.key_results)
@@ -148,12 +151,12 @@ export function ObjectivesPage() {
                     ['Delete objective', () => setRemoving({ path: `objectives/${item.id}`, name: item.name })],
                   ] as [string, () => void][] : data.closed && admin ? [[t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
                   </div>
-                  {closedRows.includes(item.id) ? null : item.key_results.filter(shown).map((result) => (
-                    <div key={result.id} className="flex items-center gap-2 border-b border-border">
+                  {closedRows.includes(item.id) ? null : (expanded.includes(item.id) ? item.key_results.filter(shown) : item.key_results.filter(shown).slice(0, ROWS_SHOWN)).map((result) => (
+                    <div key={result.id} className="flex max-w-4xl items-center gap-2 border-b border-border">
                     <KeyResultRow className="min-w-0 flex-1 border-b-0" name={result.name}
                       actual={unsourced(result) ? t('Pick source') : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
-                      percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[result.state]?.[0]} badgeText={BADGE[result.state]?.[1]}
+                      percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[keyResultStatus(result, todayIso())]?.[0]} badgeText={BADGE[keyResultStatus(result, todayIso())]?.[1]}
                       source={unsourced(result) ? t('No source yet') : result.how !== 'typed' && result.project_id ? <Link to={`/projects/${result.project_id}/home`} className="text-primary underline">{setBy(result)}</Link> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? t('Counted. Asks for the project{word}.', { word: (result.how === 'milestone' ? t(', then the milestone') : '') }) : result.reason ?? undefined}
                       editing={typing === result.id} selected={picked.result === result.id}
                       onEdit={result.can_type ? () => setTyping(result.id) : unsourced(result) && data.can_edit ? () => setPicked({ result: result.id }) : undefined}
@@ -167,7 +170,12 @@ export function ObjectivesPage() {
                       ]} /> : null}
                     </div>
                   ))}
-                  {!item.key_results.length && data.can_edit ? (
+                  {!closedRows.includes(item.id) && item.key_results.filter(shown).length > ROWS_SHOWN ? (
+              <Button type="button" variant="ghost" size="sm" className="ml-6 self-start" onClick={() => setExpanded((ids) => (ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id]))}>
+                {expanded.includes(item.id) ? t('Show fewer') : t('Show {n} more', { n: item.key_results.filter(shown).length - ROWS_SHOWN })}
+              </Button>
+            ) : null}
+            {!item.key_results.length && data.can_edit ? (
                     <div className="flex flex-wrap gap-2 border-b border-border py-2 pl-6">
                       {PRESETS.map(([id, label]) => <Button key={id} variant="outline" disabled={save.isPending} onClick={() => save.mutate({ path: `objectives/${item.id}/preset`, body: { preset: id } })}>{t(label)}</Button>)}
                     </div>
@@ -234,12 +242,15 @@ function CloseRow({ result }: { result: KeyResult }) {
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{t(label)}</span><span className="min-w-0 flex-1">{children}</span></div>
 
 /** The check-in note: the docs editor, sent with the form as `note`. */
+const ROWS_SHOWN = 5
+
 function NoteField() {
   const [note, setNote] = useState('')
+  const field = useRef<HTMLInputElement>(null)
   return (
     <>
-      <input type="hidden" name="note" value={note} />
-      <RichField id="check-in-note" value="" label={t('Note, optional')} onChange={setNote} />
+      <input ref={field} type="hidden" name="note" value={note} />
+      <RichField id="check-in-note" value="" label={t('Note, optional')} placeholder="note" onChange={setNote} onSubmit={() => field.current?.form?.requestSubmit()} />
     </>
   )
 }
@@ -249,13 +260,15 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
   const [round, setRound] = useState(0)
   const save = useSave(workspace.id)
   const [draft, setDraft] = useState({ name: result.name, unit: result.unit as string, how: result.how as string, project_id: result.project_id ?? '', milestone_id: result.milestone_id ?? '', due: result.due ?? '', start: String(result.start), target: String(result.target ?? ''), owner_id: result.owner.id })
+  const [initial] = useState(() => JSON.stringify(draft))
+  const dirty = JSON.stringify(draft) !== initial
   const milestones = useProjectsMilestones(workspace.id, draft.how === 'milestone' && draft.project_id ? [draft.project_id] : [])
   const set = (key: keyof typeof draft) => (value: string) => setDraft((current) => ({ ...current, [key]: value }))
   const counted = ['project', 'milestone', 'on_time'].includes(draft.how)
   return (
     <SidePanel label={t('Key result')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
       <h2 className="text-2xl font-semibold">{result.name}</h2>
-      {BADGE[result.state] ? <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[result.state]![0]}>{BADGE[result.state]![1]}</StatusBadge>{result.reason}</p> : null}
+      {BADGE[result.state] ? <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[keyResultStatus(result, todayIso())]![0]}>{BADGE[keyResultStatus(result, todayIso())]![1]}</StatusBadge>{result.reason}</p> : null}
       {result.percent === null ? null : <PaceBar percent={result.percent} pace={data.gone} />}
       {result.expected === null ? null : <p className="text-sm text-muted-foreground">{t('Pace today:')} {data.gone}{t('%. Expected by today:')} {amount(result.expected, result.unit)}.</p>}
       {result.how === 'typed' ? null : <p className="text-sm">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
@@ -269,7 +282,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
         }}>
           <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input name="value" required inputMode="decimal" className="w-28" /></label>
           <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">{t('Note, optional')}<NoteField key={round} /></div>
-          <Button type="submit" variant="secondary">{t('Save value')}</Button>
+          <Button type="submit">{t('Save value')}</Button>
         </form>
       ) : null}
       {data.can_edit ? (
@@ -289,7 +302,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
           {draft.how === 'milestone' && draft.project_id ? <Row label={t('Milestone')}><Choose label={t('Milestone')} value={draft.milestone_id} onChange={set('milestone_id')} options={[['', 'Pick the milestone'], ...milestones.map((milestone): [string, string] => [milestone.id, milestone.name])]} /></Row> : null}
           <Row label={t('Owner')}><Choose label={t('Owner')} value={draft.owner_id} onChange={set('owner_id')} options={data.members.map((member) => [member.id, member.name ?? ''])} /></Row>
           <div className="flex gap-2">
-            <Button type="submit" variant="outline" disabled={save.isPending}>{t('Save changes')}</Button>
+            {dirty ? <Button type="submit" variant="outline" disabled={save.isPending}>{t('Save changes')}</Button> : null}
             <Button type="button" variant="ghost" onClick={onDelete}>{t('Delete key result')}</Button>
           </div>
         </form>

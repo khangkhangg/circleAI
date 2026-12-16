@@ -133,7 +133,7 @@ export interface PageEditorProps {
   /** Escape while no menu is open (cancel an edit). */
   onEscape?: () => void
   /** Hint shown while the document is empty (task profile). */
-  placeholder?: 'description' | 'comment' | 'reply'
+  placeholder?: 'description' | 'comment' | 'reply' | 'entry' | 'note'
   /**
    * The block side menu (+ and drag handle) in a 54px gutter left of the text. Off for small fields (dialogs, comment
    * cards), which have no room for the gutter: blocks start at the field's edge and `/` still inserts blocks.
@@ -600,6 +600,10 @@ function PageEditorInner({
               "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Leave_a_comment…_Use_@_to_mention']!",
             placeholder === 'reply' &&
               "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Leave_a_reply…']!",
+            placeholder === 'entry' &&
+              "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Write_what_the_team_should_know…']!",
+            placeholder === 'note' &&
+              "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Add_a_note_about_this_check-in…']!",
             className,
           )}
           sideMenu={false}

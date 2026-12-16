@@ -25,9 +25,13 @@ import {
   subPagesOf,
   usePage,
   usePageTree,
+  useRestorePage,
   useTrashPage,
   useTrashedPage,
 } from '@/features/docs/api/pages'
+import { getTrashedPage } from '@orbit/api/generated/sdk.gen'
+import { apiClient } from '@/api/client'
+import { undoToast } from '@/features/circleai/home/undoToast'
 import { useTeamspaces } from '@/features/docs/api/teamspaces'
 import { landingPage, pageTitle } from '@/features/docs/pageTree'
 import { useMovePageTo, type MoveDestination } from '@/features/docs/useMovePageTo'
@@ -70,6 +74,7 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
   const page = usePage(workspace.id, view === 'page' && !leaving ? pageId : undefined)
   const createPage = useCreatePage(workspace.id)
   const trashPage = useTrashPage(workspace.id)
+  const restore = useRestorePage(workspace.id)
   const moveTo = useMovePageTo(workspace.id, tree.data ?? [], teamspaces.data)
   const duplicatePage = useDuplicatePage(workspace.id)
   const editorControl = useRef<DocEditorControl>(null)
@@ -108,6 +113,15 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
   }
 
   /** Confirm, save the open editor if it is affected, trash the subtree, then leave it if it was open. */
+  const undo = async (pageId: string) => {
+    try {
+      const trashed = await getTrashedPage({ client: apiClient, path: { workspace_id: workspace.id, page_id: pageId }, throwOnError: true })
+      restore.mutate({ pageId, version: trashed.data.page.version })
+    } catch {
+      toast.error('Could not undo. The page is in Trash.')
+    }
+  }
+
   const requestTrash = async (targetId: string) => {
     const target = await findTarget(targetId)
     if (!target) return
@@ -116,7 +130,8 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
       toast.error('Could not move the page to the trash.')
       return
     }
-    const confirmed = await confirmAction({
+    // C43: at once with an Undo; ask only when sub-pages go with it
+    const confirmed = descendants.length === 0 || await confirmAction({
       title: `Move “${pageTitle(target)}” to the trash?`,
       description:
         descendants.length > 0
@@ -147,7 +162,7 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
             markGone(activeIdRef.current!)
             navigate(target.parent_id ? `/docs/${target.parent_id}` : '/docs', { replace: true })
           }
-          toast.success('Moved to trash')
+          undoToast('Moved to trash', () => void undo(targetId))
         },
         onError: (error) => {
           undoExpectGone?.()

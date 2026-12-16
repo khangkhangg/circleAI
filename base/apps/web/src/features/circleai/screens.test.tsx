@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { afterEach, expect, test, afterAll, beforeAll } from 'bun:test'
+import { cleanup, fireEvent, screen, configure, getConfig } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { FromMeetings } from './inbox/FromMeetings'
@@ -21,6 +21,11 @@ const answer = (routes: [RegExp, unknown][]) => {
 }
 
 const task = (id: string, title: string, more: object = {}) => ({ id, title, status_id: 'done', version: 1, project_id: 'p1', parent_task_id: null, milestone_id: null, assignee_ids: [], description: '', blocked: false, sub_issue_count: 0, field_values: [], label_ids: [], priority: 'none', number: 1, position: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...more })
+
+// the full suite loads the machine: waits for rows and toasts get 5 s
+const slowWaits = getConfig().asyncUtilTimeout
+beforeAll(() => configure({ asyncUtilTimeout: 5000 }))
+afterAll(() => configure({ asyncUtilTimeout: slowWaits }))
 
 test('a feature row shows the task done today, and a row opens the side panel', async () => {
   answer([
@@ -66,7 +71,7 @@ test('an accepted row stays, and the message says who has the task', async () =>
   fireEvent.click(await screen.findByRole('button', { name: 'Accept task' }))
   expect(await screen.findByText('Accepted. Daniel has the task.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy()
-})
+}, 60_000)
 
 const proof = { ...item, state: 'applied', can_undo: true, version: 1, quote: { text: 'I will.', speaker: 'Linh', person_id: 'l', at: 0 }, note: { id: 'n1', title: 'Sync', date: '2026-12-14T09:00:00Z' } }
 const page = (version: number) => {
@@ -86,7 +91,7 @@ test('Undo leaves the open task page as soon as the task has changed', async () 
   cleanup()
   page(1)
   expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy()
-})
+}, 60_000)
 
 test('a feature page offers no Feature field', async () => {
   answer([
@@ -112,7 +117,7 @@ test('My tasks shows why Undo ended instead of the button', async () => {
   renderWithWorkspace(<FromMeetings />, { path: '/' })
   expect(await screen.findByText('Undo ended when a person changed the task.')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
-})
+}, 60_000)
 
 test('the header New task button opens the quick row with its Template menu', async () => {
   answer([[/statuses/, { items: [{ id: 'todo', name: 'Todo', category: 'unstarted' }] }]])

@@ -34,3 +34,10 @@ class Nudge(unittest.TestCase):
             return {"how": how, "state": state, "target": 10, "history": [{"at": at}] if at else []}
         objectives = [{"key_results": [typed("2026-12-01T10:00:00Z"), typed("2026-12-10T10:00:00Z"), typed("2026-12-01T10:00:00Z", "achieved"), typed("2026-12-01T10:00:00Z", how="project"), typed(None)]}]
         self.assertEqual(needs_check_in(objectives, date(2026, 12, 20)), 1)
+
+    def test_a_key_result_with_no_value_is_not_started_until_its_due_day_has_passed(self):
+        from circleai.closeout import verdict
+        result = kr("no_value", None, due="2026-12-31")
+        self.assertEqual(verdict(result, "2026-12-16"), "not_started")
+        self.assertEqual(verdict(result, "2027-01-02"), "missed")
+        self.assertEqual(verdict(result), "missed")

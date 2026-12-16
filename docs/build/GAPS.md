@@ -1271,6 +1271,35 @@ Counts at a6067d3 on this screen, of the 40 original checks: pass 1 (C03), fail 
 - [x] UX 2 optimistic (partly: status change was already optimistic with rollback in `useUpdateTask`; it now toasts "Could not save. Try again." except on a version conflict. Create task is not optimistic).
 - [x] UX 8 header "New task" on an empty project (built, not yet verified: the header row is the only add row, the empty block is hidden while it shows; test in `screens.test.tsx`).
 
+### Rich text editing recheck at 732c51c
+
+Neo only, 1528 wide, 2026-12-16. Build read on `/settings` after a hard reload: "CircleAI v0.6.0 · 732c51c", bundle `index-DW7BjfUw.js`. An earlier try on "8233554" still showed 6d87915 and the old Edit button, so nothing was scored then. I typed only into my own task "Neo desc two" and a new doc, both removed. On seeded pages I only clicked and read. Pictures are Neo captures (saving to disk fails): panel empty `fy876s`, panel typed `1qa0q8`, docs empty page `gz98bl`, Context add `8vmax4`, Context edit `9tkzcu`, key result panel `wurke1`. Not tested: hover, drag, touch, 1024 and 390 widths.
+
+What changed. The feature page, task page, sub-task page and side panel now use the same block editor as Docs (`tiptap ProseMirror bn-editor`). No Edit, Save or Cancel button is left on them. Seeded "- " lines show as real bullet lists (4 list items on the feature page, no raw dashes). Activity is hidden behind "Show activity (n)" and the choice survives a reload.
+
+Notion-feel checks (8): 1 click in place with no Edit or Save, 2 placeholder, 3 "/" slash menu, 4 markdown shortcuts, 5 floating toolbar with bold, 6 undo, 7 "Saved" and text kept after reload, 8 Esc leaves the field and keeps text.
+
+| Page | Score | Note |
+| --- | --- | --- |
+| Side panel (my task, typed) | 8 of 8 | `#`, `-`, `[]`, `1.`, `>` made heading, bullet, check, number, quote. `**bold**` became bold. The toolbar shows on selection. Ctrl+B and Ctrl+Z work. Pasted markdown made heading, bullets and bold. `@` lists people. `/table` inserts a table. "Saved" shows. After reload all 13 blocks came back. Esc blurred the editor and left the panel open. |
+| Task page, sub-task page, feature page | 8 of 8 by structure, not typed | Same editor, no Edit or Save button, seeded text shows as blocks. I did not type into seeded text. |
+| Docs page | 8 of 8 | "Saved" in the header, 10 templates in "New from template", empty page shows chips and "Enter text or type '/' for commands". |
+
+Before: 0 of 8 on task pages and 4 of 8 on docs. Now 8 of 8 on both.
+
+Templates work on my empty task. PRD fills the page with focus in the editor, Ctrl+Z empties it and the chips return. "More templates" opens with Enter and lists 9 templates, arrows and Enter pick one and focus lands in the editor. Comments show alone, "Show activity (n)" toggles and keeps its state after reload.
+
+Fixed: description editing on all four places, templates, activity toggle, "Saved", seeded bullets. Partly fixed: Context entries, Decisions and the key result note (editor yes, but Save buttons and dialogs stay, 119 to 122). Not fixed: Undo toast on deletes (121), project description (123).
+
+| ID | Rubric | Picture | Sev | What is wrong | Fix | Notion or Linear |
+| --- | --- | --- | --- | --- | --- | --- |
+| 119 | C41 | 8vmax4, 9tkzcu | medium | Context "Add entry" still needs a Save button and a section picker. The list then shows the entry flattened as "Neo ctx one - a point" (the bullet is plain text, no list). The Edit dialog has only Close and no "Saved". | Save as you type and show "Saved". Render the entry as blocks in the list. | Notion: a block edits where it sits and autosaves. |
+| 120 | C41 | 8vmax4, wurke1 | low | The empty editor in Context entry and in the key result note says "Add description...", not "Write the entry" or "Add a note". | Give each field its own placeholder. | Linear: "Add a note" on a check-in. |
+| 121 | C43 | none | medium | Delete task and Remove context entry use a confirm dialog and show no Undo toast. Moving a doc to trash asks too, and its toast "Moved to trash" has no Undo. A table row delete does it right: "Row moved to the trash. Undo". | Delete at once with an Undo toast for 5 s. Keep a confirm only when sub-tasks go too. | Linear: delete then Undo toast. Notion: trash with a toast. |
+| 122 | C41 | wurke1 | low | Decisions "Add decision" opens a dialog with a Why editor and an Add button, not an inline row. The key result panel has "Save value" for the note and a second "Save changes" below. I did not submit either on seeded data. | One inline row, Enter to add. One save path. | Linear: updates are written in place. |
+| 123 | C50 | none | medium | I found no project description field. Project settings General shows only Name, Tag, Color and Icon, and Home of a new project has no Details link. | Put a block editor "About this project" on Home or in settings. | Notion: a page starts with its own text. |
+| 124 | C42 | gz98bl | low | One click on a table "New" button inside the seeded doc "PW sim Syllabus" added a blank row (my slip). Ctrl+Z did not undo it. I deleted the row, so the table reads "No rows yet" again, but the doc history has two edits. | Make Ctrl+Z undo a row add. | Notion: Ctrl+Z undoes a new row. |
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

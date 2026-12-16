@@ -9,17 +9,19 @@ import { useAutosave } from './useAutosave'
  * as markdown. `onSave` runs a pause after the last edit and on blur, Esc or leaving. Pass `onChange` instead to
  * collect the text into a form. The editor is keyed by `id`, so a different record starts a fresh editor.
  */
-export function RichField({ id, value, onSave, onChange, readOnly = false, placeholder = 'description', label, wide = false, onEscape, delay }: {
+export function RichField({ id, value, onSave, onChange, readOnly = false, placeholder = 'description', label, wide = false, onEscape, onSubmit, delay }: {
   id: string
   value: string
   onSave?: (markdown: string) => Promise<unknown> | void
   onChange?: (markdown: string) => void
   readOnly?: boolean
-  placeholder?: 'description' | 'comment' | 'reply'
+  placeholder?: 'description' | 'comment' | 'reply' | 'entry' | 'note'
   label: string
   /** Room for the block side menu (dialogs and pages), off for narrow inline fields. */
   wide?: boolean
   onEscape?: () => void
+  /** Cmd or Ctrl+Enter, to add or send the form this field sits in. */
+  onSubmit?: () => void
   delay?: number
 }) {
   const save = useAutosave(value, (text) => onSave?.(text), delay)
@@ -37,6 +39,7 @@ export function RichField({ id, value, onSave, onChange, readOnly = false, place
           placeholder={placeholder}
           sideMenu={wide}
           ariaLabel={label}
+          submitShortcut={onSubmit}
           onEscape={() => { flush(); onEscape?.() }}
           onChange={(content) => {
             const markdown = blocksToMarkdown(content)
@@ -47,7 +50,7 @@ export function RichField({ id, value, onSave, onChange, readOnly = false, place
       </Suspense>
       {onSave && !readOnly ? (
         <span role="status" className="min-h-4 text-xs text-muted-foreground">
-          {save.state === 'saving' ? t('Saving...') : save.state === 'saved' ? t('Saved') : save.state === 'failed' ? t('Not saved. Try again.') : ''}
+          {save.state === 'saving' ? t('Saving...') : save.state === 'saved' ? t('Saved') : save.state === 'failed' ? t('Not saved. Try again.') : t('Saves as you type')}
         </span>
       ) : null}
     </div>

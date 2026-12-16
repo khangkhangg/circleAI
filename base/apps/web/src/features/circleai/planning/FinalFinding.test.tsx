@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { FinalFinding } from './FinalFinding'
 import type { Finding } from './api'
@@ -21,9 +21,9 @@ test('each key result shows met or missed with its number and due date', () => {
 
 test('a missed key result offers the three actions and a met one offers none', () => {
   show(finding(true))
-  expect(screen.getAllByRole('link', { name: 'Add a check-in' })).toHaveLength(1)
-  expect(screen.getAllByRole('link', { name: 'Move the target date' })).toHaveLength(1)
-  expect(screen.getAllByRole('link', { name: 'Add a task that moves it' })).toHaveLength(1)
+  expect(screen.getAllByRole('link', { name: /^Add a check-in/ })).toHaveLength(1)
+  expect(screen.getAllByRole('link', { name: /^Move the target date/ })).toHaveLength(1)
+  expect(screen.getAllByRole('link', { name: /^Add a task that moves/ })).toHaveLength(1)
 })
 
 test('an open project says so, and no results means no block', () => {
@@ -32,4 +32,42 @@ test('an open project says so, and no results means no block', () => {
   cleanup()
   const { container } = render(<MemoryRouter><FinalFinding finding={{ final: true, results: [] }} projectId="p1" period="2026-Q4" /></MemoryRouter>)
   expect(container.textContent).toBe('')
+})
+
+const many = (count: number): Finding => ({
+  final: true,
+  results: Array.from({ length: count }, (_, i) => ({ objective: 'Grow', objective_id: 'o1', id: `k${i}`, name: `Result ${i}`, unit: 'number', verdict: 'missed' as const, actual: 1, target: 5, due: null, why: 'why' })),
+})
+
+test('the links name their key result and open its own panel', () => {
+  show(finding(true))
+  const link = screen.getByRole('link', { name: 'Add a check-in for Budget overrun' })
+  expect(link.getAttribute('href')).toBe('/objectives?period=2026-Q4&result=k2')
+  expect(link.getAttribute('title')).toBe('Add a check-in for Budget overrun')
+  expect(screen.getByRole('link', { name: 'Move the target date for Budget overrun' }).getAttribute('href')).toBe('/objectives?period=2026-Q4&result=k2')
+})
+
+test('a key result with no value is Not started until its due date passes, never Missed early', () => {
+  const nothing = (due: string | null) => ({ final: true, results: [{ objective: 'Grow', objective_id: 'o1', id: 'k9', name: 'Open', unit: 'number', verdict: 'missed' as const, actual: null, target: 5, due, why: 'w' }] })
+  show(nothing('2999-01-01'))
+  expect(screen.getByText('Not started')).toBeTruthy()
+  expect(screen.queryByText('Missed')).toBeNull()
+  cleanup()
+  show(nothing('2020-01-01'))
+  expect(screen.getByText('Missed')).toBeTruthy()
+})
+
+test('a key result listed twice shows once', () => {
+  const twice = finding(true)
+  show({ ...twice, results: [...twice.results, { ...twice.results[0], id: 'copy' }] })
+  expect(screen.getAllByText('Hire 10')).toHaveLength(1)
+})
+
+test('11 key results show 5, then expand in place and fold back', () => {
+  show(many(11))
+  expect(screen.getAllByText(/^Result \d+$/)).toHaveLength(5)
+  fireEvent.click(screen.getByRole('button', { name: 'Show 6 more' }))
+  expect(screen.getAllByText(/^Result \d+$/)).toHaveLength(11)
+  fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }))
+  expect(screen.getAllByText(/^Result \d+$/)).toHaveLength(5)
 })

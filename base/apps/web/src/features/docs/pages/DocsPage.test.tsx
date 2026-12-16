@@ -867,12 +867,12 @@ test('"Move to trash" on a favorite row (not in the tree, not open) reads the ro
   const favorite = await waitFor(() => section.querySelector('[data-page-id="r1"]') as HTMLElement)
   fireEvent.click(within(favorite).getByRole('button', { name: 'Page options' }))
   await userEvent.click(await view.findByRole('menuitem', { name: 'Move to trash' }))
-  await userEvent.click(await view.findByRole('button', { name: 'Move to trash' }))
   await waitFor(() => expect(calls.some((call) => call.method === 'DELETE' && call.path === '/pages/r1')).toBeTrue())
   expect(calls.find((call) => call.method === 'DELETE' && call.path === '/pages/r1')?.search).toBe('?expected_version=1')
 })
 
 test('"Move to trash" on a row opened as a full page trashes it and goes back to its database', async () => {
+  await import('sonner').then(({ toast }) => toast.dismiss()) // an earlier test's Undo toast would show twice
   const { view, calls } = setup('/docs/r1', (call) => {
     if (call.path === '/pages') return Response.json({ items: [databaseSummary] })
     if (call.path === '/databases/db') return Response.json(databaseDetail([databaseRow('r1', 'Paper A')]))
@@ -880,17 +880,20 @@ test('"Move to trash" on a row opened as a full page trashes it and goes back to
     if (call.path === '/pages/r1' && call.method === 'DELETE') return new Response(null, { status: 204 })
     if (call.path === '/pages/r1/descendants') return Response.json({ items: [] })
     if (call.path === '/pages/db') return Response.json(fullPage('db', { title: 'Research', kind: 'database' }))
-  })
+  if (call.path === '/pages/trash/r1') return Response.json({ can_purge: true, deleted_by: null, sub_pages: [], page: { ...rowPage('r1', 'Paper A'), version: 2 } })
+  if (call.path === '/pages/r1/restore') return Response.json(rowPage('r1', 'Paper A'))
+  }, 'owner', { toasts: true })
   await view.findByLabelText('Page title')
   fireEvent.click(within(view.container.querySelector('section:last-of-type') as HTMLElement).getAllByRole('button', { name: 'Page options' }).at(-1)!)
   await userEvent.click(await view.findByRole('menuitem', { name: 'Move to trash' }))
-  const dialog = await view.findByRole('dialog')
-  expect(dialog.textContent).toContain('Move “Paper A” to the trash?')
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Move to trash' }))
   await waitFor(() => expect(location(view)).toBe('/docs/db'))
   const trash = calls.find((call) => call.method === 'DELETE' && call.path === '/pages/r1')
   expect(trash?.search).toBe('?expected_version=1')
-})
+  // no confirm for a page without sub-pages, and Undo restores it from the trash
+  await userEvent.click(await view.findByRole('button', { name: 'Undo' }, { timeout: 5000 }))
+  await waitFor(() => expect(calls.find((call) => call.path === '/pages/r1/restore')?.body).toEqual({ expected_version: 2 }))
+  await import('sonner').then(({ toast }) => toast.dismiss())
+}, 60_000)
 
 test('a row with sub-pages (not in the tree) offers the sub-page copy and export', async () => {
   const { view, calls } = setup('/docs/r1', (call) => {

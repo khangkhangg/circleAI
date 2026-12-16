@@ -110,3 +110,11 @@ test('Escape keeps the text and leaves the field', async () => {
   expect(document.activeElement).not.toBe(box)
   expect(screen.getByText('Keep me')).toBeTruthy()
 })
+
+test('the L key opens the Labels picker, like S, A and P open theirs', async () => {
+  const user = userEvent.setup()
+  mount(task())
+  await screen.findByRole('button', { name: 'Labels' })
+  await user.keyboard('l')
+  expect(await screen.findByPlaceholderText(/Find|Search|label/i)).toBeTruthy()
+})

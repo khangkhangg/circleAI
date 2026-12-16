@@ -1,5 +1,20 @@
 # End-to-end tests with Playwright
 
+## Run on `732c51c` (Neo active in parallel; the 8233554 chain ran on the old build and was discarded)
+
+Pi shows CircleAI v0.6.0, 732c51c, bundle index-DW7BjfUw.js.
+
+| File | Result | Judgement |
+| --- | --- | --- |
+| 3-work | 2 passed, no wait | Add-before-statuses fault is fixed |
+| 9k | 7 passed | Palette dialog, fold after reload, Copy link overlap, failed status and project toasts pass |
+| 9f | 3 passed, 2 failed (status failure with 500 and 502) | App fault: no toast within 120 s for a 500 or 502 on a status change. Abort case passes |
+| 9i | 2 passed, 1 failed (keys) | Key L opens no picker. Keys S, A, P, Shift+D pass. App fault |
+| 7-batch2 | 5 passed, 3 failed | Test faults likely: Add entry button, Decision select, new task row in a collapsed group. Spec update needed |
+| 9g | 2 failed | App faults: Work layout shift 0.83, no shell or skeleton at 3 s on projects, inbox, my-tasks |
+| 9h | 3 cold boots | First API 5.8, 5.8, 5.4 s. Content 13.3, 16.7, 15.8 s. Entry 1.47 MB, no compression |
+| 9l-editing | seed passed, bullets test failed, 5 skipped | Seeded markdown "- bullet a" shows as plain paragraphs, not a list. Likely seed format, unjudged. Serial run skipped the rest |
+
 ## Run on `d07186d` and `5001b41` (running)
 
 Results, file by file. `d07186d` files were run by the coordinator, `5001b41` files are from the second run.
@@ -30,6 +45,34 @@ Checks on the Pi with the test account, route `/decisions`, 4 widths:
 | Second pair of runs | Add decision shows at 15.0 s at both 390 and 768, and the slow part is the first API call at 11.6 s |
 
 What stays an app fault: on a slow load the 390 screen shows only a small centered spinner for 10 to 24 seconds, the same fault as the first paint finding (9g). Pictures: `live6/decisions-blank-<width>.png` and `decisions-blank-retry-<width>-<n>.png`. The `1874d99-decisions-all-768.png` and `-390.png` pictures should be retaken with a longer wait.
+
+### a6067d3 run
+
+Neo was active on the Pi during part of this run, and it only created "Neo ..." items. The Pi served the app slowly at times, so a few steps were rerun. Files ran one at a time.
+
+| File | Result |
+| --- | --- |
+| `9j-counts` (new) | Pass. Project `01a27d96...`: API 303 rows, 15 top-level features, 288 without them. Home `61 of 288`, Roadmap `61 of 288`, Ask Tasks 288 and Features 15, the Work group done numbers add up to 61, and the API done count is 61. The expected 66 was stale. Work group totals match the API per group (38, 38, 36, 36, 36, 36, 35, 18 and No milestone 15) |
+| `9k-work-add-nest` (new) | Adds from the header button, its inline row and the Work page button pass. The palette dialog saves, but it opens in "General" and not in the open project. A failed status change shows exactly 1 toast `Could not reach the server. Check your connection.` with Retry, and Retry saves. A failed project create shows a toast with Retry. Nesting: 6 fold chevrons, `5 of 12 sub-tasks` equals the 12 descendants in the API, Right and Left keys work, the collapse is not kept after reload. My `PW a60` tasks were deleted through the select bar |
+| `9g-first-paint` | 2 failed (app faults) |
+| `9h-boot-time` | 1 passed, numbers below |
+| `9e`, `9d`, `1-signin`, `2-project-meeting`, `4-home-planning` | 8, 4, 1, 6 and 6 passed |
+| `3-work` | 1 failed on `"PW test task" was not added. The statuses are still loading, try again in a moment.` I added a 6 s wait to the spec, then 2 passed. App fault below |
+| `7-batch2` | 5 passed, 2 failed (context add, edit and restore; decisions add one with a selectOption timeout). Not judged: they look like test faults after the picker changes |
+| `9f-error-toast` | The status tests failed on the old `try again` text. I updated the spec for the one toast with a Retry button. The rerun was cut off by the next deploy, so the status tests (abort, 500, 502) are not confirmed on this build |
+| `9i-shipped` | Not done. The seed step reported console errors. Keys S, A, P, Shift+D and J/K work in the task panel, key L showed no picker, the other 11 checks did not run |
+
+App faults on `a6067d3`:
+1. The New task row takes input before the statuses have loaded, and the first add is lost with a message (picture `live8/a6067d3-work-add-before-statuses-1440.png`).
+2. The New task dialog from the palette does not default to the open project.
+3. The collapse in the Work list is not kept after reload (no storage key is written).
+4. In the task panel header `Copy link` overlaps `Open full page` at 1440 (`live8/a6067d3-task-panel-1440.png`).
+5. First paint: no shell or skeleton at 3 s on all 7 pages on a slow network. Layout shift (limit 0.05): Work 0.83, Notes 0.83, Docs 0.045, Chat 0.006 (0.072 in the reduced motion run), My tasks and Inbox 0.006. Reduced motion runs show Work 0.84, Notes 0.84 and Docs 0.056.
+6. Cold boot: first API call 5.7 and 6.2 s, first content 15.4 and 16.7 s (before 5.5 and 15 s). The entry file `index-BpjCP2lq.js` is still 1,546,789 bytes and not compressed.
+
+Test faults found: the status field is now a button with `aria-label="Status"` and no combobox, the fold button label is `Close` or `Open` plus the title, and sub-task rows use the title button, not the first button. The specs use these now.
+
+Pictures: `docs/build/shots-pi/canvas/live8/a6067d3-<screen>-<width>.png` (Home, Roadmap, Work and Ask at 1440, the task panel at 1440). The pictures at 1024, 768 and 390 were not taken.
 
 ### Run on `f73d6cc`
 

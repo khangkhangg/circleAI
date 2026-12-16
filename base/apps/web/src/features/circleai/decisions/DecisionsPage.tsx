@@ -208,7 +208,7 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
         <DialogHeader><DialogTitle>{t('Add decision')}</DialogTitle></DialogHeader>
         <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), why }) }}>
           <label className="flex flex-col gap-1 text-sm">{t('Decision')}<Input name="title" required autoFocus /></label>
-          <div className="flex flex-col gap-1 text-sm">{t('Why')}<RichField id="decision-why" value="" label={t('Why')} onChange={setWhy} wide /></div>
+          <div className="flex flex-col gap-1 text-sm">{t('Why')}<RichField id="decision-why" value="" label={t('Why')} placeholder="entry" onChange={setWhy} wide /></div>
           {projectId ? null : (
             <label className="flex flex-col gap-1 text-sm">{t('Project')}
               <select className={SELECT} value={project} onChange={(event) => setChosen(event.target.value)}>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>

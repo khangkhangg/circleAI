@@ -1,0 +1,25 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { apiClient } from '@/api/client'
+import { getTrashedTask, restoreTask } from '@orbit/api/generated/sdk.gen'
+import { queryKeys } from '@/api/queryKeys'
+import { t, tn } from '@/features/circleai/i18n'
+import { undoToast } from '../home/undoToast'
+
+/** C43: a delete is at once, with 8 seconds to Undo. Undo restores from the trash, which brings the sub-tasks back too. */
+export function useUndoRemove(workspaceId: string) {
+  const queryClient = useQueryClient()
+  return (ids: string[], title: string) =>
+    undoToast(ids.length === 1 ? t('Deleted "{title}"', { title }) : tn(ids.length, 'Deleted {count} task', 'Deleted {count} tasks'), async () => {
+      try {
+        for (const taskId of ids) {
+          const { data } = await getTrashedTask({ client: apiClient, path: { workspace_id: workspaceId, task_id: taskId }, throwOnError: true })
+          await restoreTask({ client: apiClient, path: { workspace_id: workspaceId, task_id: taskId }, body: { expected_version: data.version }, throwOnError: true })
+        }
+      } catch {
+        toast.error(t('Could not undo the delete. It is in the trash.'))
+      }
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all(workspaceId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.taskTrash(workspaceId) })
+    })
+}

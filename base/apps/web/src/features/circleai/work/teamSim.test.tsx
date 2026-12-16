@@ -115,3 +115,106 @@ test('a deep panel breadcrumb collapses its middle into a menu and keeps the act
   await userEvent.click(await screen.findByRole('menuitem', { name: 'TASK-1 Grand one' }))
   expect(moved).toEqual(['g1'])
 })
+
+test('in the Work panel the L key opens the Labels picker, with and without labels on the task', async () => {
+  const user = userEvent.setup()
+  answer([task({ label_ids: ['l1'] })])
+  const base = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (/\/labels/.test(url)) return Response.json({ items: [{ id: 'l1', workspace_id: 'w', name: 'urgent', color: '#f00', version: 1, created_at: '', updated_at: '' }], next_cursor: null })
+    return base(input, init)
+  }) as typeof fetch
+  page('/projects/p1/work?task=t', <WorkPage />, '/projects/:projectId/work')
+  await screen.findAllByRole('button', { name: 'Labels' })
+  await user.keyboard('l')
+  expect(await screen.findByPlaceholderText(/Find|Search|label/i)).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  expect(screen.queryByPlaceholderText(/Find|Search|label/i)).toBeTruthy()
+})
+
+test('a task added before the statuses are there waits for them and is then sent, not lost', async () => {
+  const calls: string[] = []
+  answer([task({ id: 'a', title: 'Old' })], calls)
+  const base = globalThis.fetch
+  let statusCalls = 0
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
+    if (/\/statuses/.test(url) && method === 'GET') {
+      statusCalls += 1
+      // the first answer is empty, the next ones are real
+      if (statusCalls === 1) return Response.json({ items: [] })
+    }
+    if (/\/tasks$/.test(url.split('?')[0]) && method === 'POST') { calls.push(`POST ${url} ${await (input instanceof Request ? input.clone().text() : Promise.resolve(String(init?.body)))}`); return Response.json(task({ id: 'new', title: 'Pack boxes' })) }
+    return base(input, init)
+  }) as typeof fetch
+  page('/projects/p1/work?new=task', <WorkPage />, '/projects/:projectId/work')
+  const field = await screen.findByPlaceholderText('New task')
+  await userEvent.setup().type(field, 'Pack boxes{Enter}')
+  await waitFor(() => expect(calls.some((call) => call.startsWith('POST') && call.includes('"status_id":"open"'))).toBe(true))
+  expect(screen.queryByText(/still loading/)).toBeNull()
+})
+
+test('?result= shows a dismissible chip with the key result name and keeps the list whole', async () => {
+  answer([task({ id: 'a', title: 'Old' })])
+  const base = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (/\/objectives\?/.test(url)) return Response.json({ objectives: [{ id: 'o1', name: 'Grow', key_results: [{ id: 'kr1', name: 'Reach 50 users' }] }] })
+    return base(input, init)
+  }) as typeof fetch
+  page('/projects/p1/work?result=kr1', <WorkPage />, '/projects/:projectId/work')
+  expect(await screen.findByText('For key result: Reach 50 users')).toBeTruthy()
+  expect(await screen.findByText('Old')).toBeTruthy()
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Clear key result' }))
+  await waitFor(() => expect(screen.queryByText(/For key result/)).toBeNull())
+})
+
+test('deleting a task that has sub-tasks asks first and counts them', async () => {
+  const user = userEvent.setup()
+  answer([task({ id: 'pp' }), task({ id: 'c1', title: 'Child', parent_task_id: 'pp' }), task({ id: 'c2', title: 'Child 2', parent_task_id: 'pp' })])
+  const asked: string[] = []
+  const unregister = registerConfirmationHandler(async (options) => { asked.push(String(options.description)); return false })
+  page('/work/p1/pp', <ItemPage />)
+  await user.click((await screen.findAllByRole('button', { name: 'More' }))[0]!)
+  await user.click(await screen.findByRole('menuitem', { name: 'Delete task' }))
+  await waitFor(() => expect(asked.length).toBe(1))
+  expect(asked[0]).toContain('2 sub-tasks')
+  unregister()
+})
+
+// one toast per failed save, in plain words that name the cause, for every class of answer
+const failures: [number, string][] = [
+  [500, 'Could not save. The server answered 500.'],
+  [502, 'Could not save. The server answered 502.'],
+  [403, 'You do not have permission to do that.'],
+  [409, 'Changed by someone else. Reload the page.'],
+]
+for (const [status, text] of failures) {
+  test(`a save the server answers with ${status} shows one toast: ${text}`, async () => {
+    const { toast } = await import('sonner')
+    const calls: [unknown, { action?: { label: string } } | undefined][] = []
+    const original = toast.error
+    toast.error = ((message: unknown, options?: { action?: { label: string } }) => { calls.push([message, options]); return 1 }) as typeof toast.error
+    try {
+      answer([task()])
+      const base = globalThis.fetch
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
+        if (method === 'PATCH') return new Response('<html>bad gateway</html>', { status, headers: { 'content-type': 'text/html' } })
+        return base(input, init)
+      }) as typeof fetch
+      page('/work/p1/t', <ItemPage panel={{ taskId: 't', onClose: () => {}, onMove: () => {} }} />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Priority' }))
+      await userEvent.click(await screen.findByRole('option', { name: /High/ }))
+      await waitFor(() => expect(calls.length).toBeGreaterThan(0))
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      expect(calls).toHaveLength(1)
+      expect(calls[0]![0]).toBe(text)
+      expect(calls[0]![1]?.action?.label).toBe('Retry')
+    } finally {
+      toast.error = original
+    }
+  })
+}

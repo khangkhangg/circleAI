@@ -33,7 +33,9 @@ for (const failure of ['abort', 500, 502]) {
     await expect(status(page)).toContainText(/in progress/i, { timeout: 300 });
     await expect(toast(page)).toBeVisible({ timeout: 3000 });
     // the toast says "Try again" as text, it has no button
-    await expect(toast(page)).toContainText(/try again/i);
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(1);
+    await expect(toast(page)).toContainText(/Could not (reach|save)/);
+    await expect(toast(page).getByRole('button', { name: 'Retry' })).toBeVisible();
     await expect(status(page)).toContainText(before);
     await page.unroute('**/api/**/tasks/**');
     await status(page).click();

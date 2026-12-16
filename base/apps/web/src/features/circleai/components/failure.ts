@@ -6,6 +6,10 @@ const NETWORK = /failed to fetch|networkerror|load failed|network request failed
 /** A failed save in plain words: a lost connection, a refusal that has its own words, or a general failure. */
 export function plainFailure(error: Error & { problem?: unknown }): string {
   if (error instanceof TypeError || NETWORK.test(error.message)) return t('Could not reach the server. Check your connection.')
+  const status = (error as { status?: unknown }).status
+  if (status === 403) return t('You do not have permission to do that.')
+  if (status === 409) return t('Changed by someone else. Reload the page.')
+  if (typeof status === 'number' && status >= 500) return t('Could not save. The server answered {status}.', { status })
   return error.problem && error.message ? error.message : t('Could not save. Try again.')
 }
 

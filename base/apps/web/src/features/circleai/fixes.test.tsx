@@ -56,17 +56,20 @@ test('a quote on a note plays that part, and the page has a main area', async ()
   expect(chip.getAttribute('aria-pressed')).toBe('true')
 })
 
-test('"Delete task" asks first', async () => {
+test('"Delete task" deletes at once with an Undo that restores from the trash', async () => {
   const calls: string[] = []
   const task = { id: 't', title: 'Fix it', status_id: 'open', version: 1, project_id: 'p1', parent_task_id: null, milestone_id: null, assignee_ids: [], description: '', blocked: false, sub_issue_count: 0, field_values: [], label_ids: [], priority: 'none', number: 1, position: 1, created_at: '2026-12-14T09:00:00Z', updated_at: '2026-12-14T09:00:00Z' }
-  answer([[/features$/, { features: [] }], [/proof$/, { proposal: null }], [/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/tasks\?/, { items: [task], next_cursor: null }]], calls)
+  answer([[/\/features$/, { features: [] }], [/\/proof$/, { proposal: null }], [/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/tasks\/t\/restore$/, { ...task, version: 3 }], [/\/trash\/t$/, { ...task, version: 2 }], [/\/tasks\?/, { items: [task], next_cursor: null }]], calls)
   const asked: string[] = []
   const unregister = registerConfirmationHandler(async (options) => { asked.push(options.title); return false })
   renderWithWorkspace(<Routes><Route path="/work/:projectId/:taskId" element={<ItemPage />} /></Routes>, { path: '/work/p1/t' })
   fireEvent.click(await screen.findByRole('button', { name: 'More' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete task' }))
-  await waitFor(() => expect(asked).toEqual(['Delete task?']))
-  expect(calls.filter((call) => call.startsWith('DELETE'))).toEqual([])
+  await waitFor(() => expect(calls.some((call) => call.startsWith('DELETE'))).toBe(true))
+  expect(asked).toEqual([])
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(calls.some((call) => call.startsWith('POST') && call.endsWith('/tasks/t/restore'))).toBe(true))
+  await import('sonner').then(({ toast }) => toast.dismiss()) // the toast would leak into the next tests
   unregister()
 })
 
@@ -505,7 +508,8 @@ test('adding a task while the project has no statuses says so instead of throwin
   const input = await screen.findByPlaceholderText('New task')
   fireEvent.change(input, { target: { value: 'Pack boxes' } })
   fireEvent.submit(input.closest('form')!)
-  expect(await screen.findByText(/"Pack boxes" was not added. The statuses are still loading/)).toBeTruthy()
+  expect((await screen.findAllByText(/"Pack boxes" was not added. The statuses did not load/, {}, { timeout: 5000 })).length).toBeGreaterThan(0)
+  expect(await screen.findByRole('button', { name: 'Retry' }, { timeout: 5000 })).toBeTruthy()
   expect(screen.queryByText(/Cannot read properties/)).toBeNull()
 })
 
@@ -530,4 +534,16 @@ test('a failed save in the task panel shows the shared failure toast once, with 
   } finally {
     toast.error = original
   }
+})
+
+test('index.html carries a static shell that paints before the bundle, with inline styles only', async () => {
+  const html = await Bun.file(new URL('../../../index.html', import.meta.url)).text()
+  const root = html.slice(html.indexOf('<div id="root">'), html.indexOf('<script type="module"'))
+  expect(root).toContain('role="status"')
+  expect(root).toContain('--sk-bg')
+  expect(root).toContain('style="')
+  expect(root).not.toContain('<style')
+  // the theme and sidebar width are set before first paint, so dark mode and the rail do not flash
+  expect(html.slice(0, html.indexOf('<body>'))).toContain('prefers-color-scheme: dark')
+  expect(html.slice(0, html.indexOf('<body>'))).toContain("'--sk-side-w'")
 })

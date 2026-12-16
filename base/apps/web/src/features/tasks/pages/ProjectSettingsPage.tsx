@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { RichField } from '@/features/circleai/components/RichField'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Check, ChevronRight, Lock, UserAdd, MoreH as MoreHorizontal, Edit as Pencil, Add as Plus, TaskSquare as SquareCheck, Trash as Trash2 } from 'reicon-react'
 import { Button } from '@/components/ui/button'
@@ -759,7 +758,16 @@ function StatusEditor({
           if (e.key === 'Escape') onCancel()
         }}
       />
-      <div className="min-w-0 flex-1"><RichField id="project-description" value={description} label={t('Description')} onChange={setDescription} onEscape={onCancel} /></div>
+      <Input
+        className="h-9 min-w-0 flex-1"
+        placeholder={t('Description…')}
+        aria-label={t('Description')}
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onCancel()
+        }}
+      />
       <Button type="button" variant="ghost" onClick={onCancel}>
         {t('Cancel')}
       </Button>

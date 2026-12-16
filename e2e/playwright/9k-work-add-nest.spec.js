@@ -117,6 +117,20 @@ test('failed status change shows one toast with Retry, failed project create sho
   await page.unroute('**/ai/**/projects');
 });
 
+test('task panel header: Copy link does not overlap Open full page', async ({ page }) => {
+  test.setTimeout(300000);
+  await toWork(page);
+  const r = page.locator('[role=row][data-task-id]', { hasText: NAMES[0] }).first();
+  await r.locator('button', { hasText: NAMES[0] }).first().click();
+  const copy = page.getByText('Copy link', { exact: true }).first();
+  const open = page.getByText('Open full page', { exact: true }).first();
+  await expect(open).toBeVisible();
+  const a = await copy.boundingBox(); const b = await open.boundingBox();
+  note(`header boxes copy=${JSON.stringify(a)} open=${JSON.stringify(b)}`);
+  if (a && b) expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y || b.y + b.height <= a.y, 'Copy link overlaps Open full page').toBe(true);
+  await shot(page, 'task-panel', 1440);
+});
+
 test('remove the PW a60 tasks with the select bar', async ({ page }) => {
   test.setTimeout(300000);
   await toWork(page);
