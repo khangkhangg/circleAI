@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { ViewSwitch } from '../components/labels'
 import { ConditionChip, DisplayPanel, FeatureRow } from '../components/work'
 import { GroupHeader, TableHeader, TaskRow } from '../components/lists'
+import { PageTitle } from '../components/PageTitle'
 import { Banner, EmptyState, ListSkeleton } from '../components/states'
 import { CheckIcon, ChevronDownIcon, FilterIcon, PlusIcon, SettingsIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
@@ -205,7 +206,13 @@ export function WorkPage() {
                     )
                   })}
                   {alone.map((task) => row(task, false))}
-                  {adding === id ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { milestone_id: group.milestone?.id }, false, template) }} /> : null}
+                  {empty && !filtered && adding !== id ? (
+                <div className="flex min-h-row items-center gap-3 border-b border-border px-3 text-sm text-muted-foreground">
+                  <span>{t('No tasks in this milestone')}</span>
+                  {guest ? null : <Button variant="ghost" onClick={() => setAdding(id)}><PlusIcon />{t('Add task')}</Button>}
+                </div>
+              ) : null}
+              {adding === id ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { milestone_id: group.milestone?.id }, false, template) }} /> : null}
                   {guest ? null : <div><AddRow label="New feature" onAdd={(title, template) => void work.add(title, { milestone_id: group.milestone?.id }, true, template)} /></div>}
                 </>
               ) : null}
@@ -222,6 +229,7 @@ export function WorkPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
     <div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8">
+      <div className="pt-6"><PageTitle>{t('Work')}</PageTitle></div>
       <div className="flex flex-wrap items-center gap-2 py-2">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />

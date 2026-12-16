@@ -1,3 +1,4 @@
+import { SectionTitle } from '../components/SectionTitle'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -27,7 +28,7 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
   const latest = scope.map((line) => ({ line, change: lastMove(line) })).filter((item) => item.change).sort((a, b) => b.change!.at.localeCompare(a.change!.at))[0]
   return (
     <section id="scope" aria-label={t('Scope')} className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-3"><h2 className="text-xl font-semibold">{t('Scope')}</h2><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary underline">{t('Scope and changes')}</Link></div>
+      <div className="flex items-baseline gap-3"><SectionTitle>{t('Scope')}</SectionTitle><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary underline">{t('Scope and changes')}</Link></div>
       {scope.length ? null : <p className="text-muted-foreground">{t('No scope lines yet')}</p>}
       {[1, 0].map((into) => {
         const lines = scope.filter((line) => line.in_scope === into)

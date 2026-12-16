@@ -120,7 +120,7 @@ export function AskInput({ placeholder, scope, audience, onAsk, disabled }: { pl
   return (
     <form className="flex w-full max-w-2xl flex-col gap-2 rounded-lg border border-control-edge bg-surface p-2 has-[textarea:focus-visible]:shadow-focus" onSubmit={(event) => { event.preventDefault(); onAsk?.(String(new FormData(event.currentTarget).get('q') ?? '')) }}>
       <textarea name="q" onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} aria-label={placeholder} placeholder={placeholder} rows={2} className="resize-none bg-transparent p-1 text-lg outline-none" />
-      <div className="flex items-center gap-3 text-sm text-muted-foreground"><span>{t('In: {scope}', { scope })}</span>{audience ? <span>{t('For: {audience}', { audience })}</span> : null}<Button type="submit" className="ml-auto" disabled={disabled}>{t('Ask')}</Button></div>
+      <div className="flex items-center gap-3 text-sm text-muted-foreground"><span>{t('In: {scope}', { scope })}</span>{audience ? <span>{t('For: {audience}', { audience })}</span> : null}<span className="ml-auto hidden text-xs sm:inline">{t('Enter to send, Shift+Enter for a new line')}</span><Button type="submit" disabled={disabled}>{t('Ask')}</Button></div>
     </form>
   )
 }

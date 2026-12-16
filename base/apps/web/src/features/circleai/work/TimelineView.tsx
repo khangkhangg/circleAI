@@ -8,7 +8,7 @@ import type { TaskStatus } from '../components/lists'
 import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DoneIcon, ProgressIcon, TodoIcon } from '../shell/icons'
 import { focusRing } from '../shell/Sidebar'
 import type { Link } from './links'
-import { isoDay, scale, SCALES, side, sortedByStart, timelineRows, type Row, type Zoom } from './timeline'
+import { fitShift, isoDay, scale, SCALES, side, sortedByStart, timelineRows, type Row, type Zoom } from './timeline'
 import { shortDate, waitingFor, type Feature, type Group } from './work'
 import { locale, t, tn } from '@/features/circleai/i18n'
 
@@ -72,7 +72,9 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   const targets = groups.flatMap((group) => (group.milestone?.target_at ? [group.milestone.target_at.slice(0, 10)] : [])).sort()
   const launch = roadmap ? targets.at(-1) : undefined
   const px = SCALES[kind][zoom]
-  const { x, width, start } = scale(today, px, SCALES[kind].past, view, shift)
+  // untouched, the window opens far enough right to show the next milestone
+  const open = moved.home === home ? shift : fitShift(today, targets, px, SCALES[kind].past, view)
+  const { x, width, start } = scale(today, px, SCALES[kind].past, view, open)
   const now = x(today) + px / 2
   // rows are 44 px for touch below 1280 px, as the 1024 board draws them
   const H = tall ? 44 : 32
@@ -148,15 +150,15 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   const crossed = (day: number) => shownTop.some((item) => at(day) > Math.max(at(item.day), left) - 2 && at(day) < Math.max(at(item.day), left) + 12 + item.text.length * 8)
   const Off = ({ from, to }: { from: number; to: number }) => {
     // a chip, so the arrow stays clear of the bar under it
-    const arrow = (x: number, glyph: string, days: number) => (
+    const arrow = (x: number, glyph: string, days: number, label?: string) => (
       <g onClick={() => setMoved({ home, days: shift + days })} className="cursor-pointer">
-        <rect x={x - 11} y={mid - 11} width={22} height={22} rx={5} className="fill-surface stroke-border" />
-        <text x={x} y={mid + 5} textAnchor="middle" className="fill-foreground text-base">{glyph}</text>
+        <rect x={x - 11} y={mid - 11} width={label ? 40 + label.length * 7 : 22} height={22} rx={5} className="fill-surface stroke-border" />
+        <text x={x + (label ? 4 + label.length * 3.5 : 0)} y={mid + 5} textAnchor="middle" className="fill-foreground text-base">{label ? `${glyph} ${label}` : glyph}</text>
       </g>
     )
     return (
       <>
-        {from < left ? arrow(left + 11, '\u2190', (from - left - view * 0.3) / px) : null}
+        {from < left ? arrow(left + 11, '\u2190', (from - left - view * 0.3) / px, to < left ? t('Earlier: {a} to {b}', { a: dayMonth(isoDay(start + from / px)), b: dayMonth(isoDay(start + to / px)) }) : undefined) : null}
         {to > left + view ? arrow(left + view - 11, '\u2192', (from - left - view * 0.3) / px) : null}
       </>
     )

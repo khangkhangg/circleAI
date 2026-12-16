@@ -1,4 +1,7 @@
+import { SectionTitle } from '../components/SectionTitle'
 import { useEffect, useState } from 'react'
+import { PageTitle } from '../components/PageTitle'
+import { MilestoneList } from './MilestoneList'
 import { useNavigate, useParams } from 'react-router'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
@@ -72,7 +75,7 @@ export function RoadmapPage() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5">
-      <h1 className="text-xl font-semibold">{said.line}</h1>
+      <PageTitle>{said.line}</PageTitle>
       <p className="text-sm text-muted-foreground">{only ? t('{size} tasks of {total} have a link or are blocked.', { size: keep.size, total }) : said.note}</p>
       <div role="toolbar" aria-label={t('View options')} className="flex flex-wrap items-center gap-2 py-2">
         <ZoomBar zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Weeks', month: 'Months', quarter: 'Quarter' }} />
@@ -84,9 +87,10 @@ export function RoadmapPage() {
       <ul aria-label={t('Legend')} className="flex flex-wrap gap-x-6 gap-y-1 py-2 text-xs text-muted-foreground">
         {legend.map((item, index) => <li key={index} className="flex items-center gap-2">{item}</li>)}
       </ul>
+      <MilestoneList info={(task) => ({ status: statusOf(task, work.statuses), owner: work.nameOf(task) })} groups={groups} workspaceId={work.workspace.id} projectId={projectId} canEdit={work.workspace.role !== 'guest'} onAdd={(title, milestoneId) => void work.add(title, { milestone_id: milestoneId })} />
       {linksOff ? null : (
         <section aria-label={t('Blocking')} className="flex flex-col pt-3">
-          <h2 className="text-lg font-semibold">{t('Blocking')}</h2>
+          <SectionTitle>{t('Blocking')}</SectionTitle>
           {table.length ? (
             <>
               <p className="pb-2 text-sm text-muted-foreground">{t('Pushes is how far past its due date a task lands if it waits for its blocker.')}</p>

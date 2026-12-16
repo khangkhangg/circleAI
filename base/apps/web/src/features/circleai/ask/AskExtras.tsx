@@ -144,3 +144,15 @@ export function AnswerMore({ path, onDelete }: { path: string; onDelete: () => v
     </>
   )
 }
+
+/** Questions a team asks most, one click each. */
+export function SuggestedQuestions({ onAsk, disabled }: { onAsk: (question: string) => void; disabled?: boolean }) {
+  const questions = [t('What changed this week?'), t('Which tasks are late?'), t('What did we decide this week?')]
+  return (
+    <div role="group" aria-label={t('Suggested questions')} className="flex flex-wrap gap-2">
+      {questions.map((question) => (
+        <Button key={question} type="button" variant="outline" disabled={disabled} onClick={() => onAsk(question)}>{question}</Button>
+      ))}
+    </div>
+  )
+}

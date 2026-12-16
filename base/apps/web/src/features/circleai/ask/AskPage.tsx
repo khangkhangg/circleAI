@@ -9,11 +9,12 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { Answer, AskInput, HowMade } from '../components/more'
 import { ProofBlock } from '../components/proof'
 import { Banner, EmptyState, Skeleton } from '../components/states'
+import { PageTitle } from '../components/PageTitle'
 import { dayTime, shortDay } from '../inbox/words'
 import { MemoryPage, Questions, when, type Question } from '../memory/MemoryPage'
 import { useClip } from '../notes/useClip'
 import { clock } from '../notes/upload'
-import { AnswerMore, PutInDoc, StartRows, Written } from './AskExtras'
+import { AnswerMore, PutInDoc, StartRows, SuggestedQuestions, Written } from './AskExtras'
 import { download } from '../components/download'
 import { ai } from '../work/api'
 import { t, tn } from '@/features/circleai/i18n'
@@ -43,19 +44,28 @@ export function AskPage() {
   }, [handed, found.data?.ai, send])
   if (found.isError) return <EmptyState locked title={t('You cannot see this project\'s memory.')} />
   if (!found.data) return <Skeleton />
-  if (found.data.ai !== 'on') return <MemoryPage saved={found.data.questions} />
+  if (found.data.ai !== 'on') {
+    return (
+      <>
+        <Banner tone="note" action={<Link className="text-primary underline" to="/settings/ai">{t('Open AI models')}</Link>}>{t('Ask needs an AI model. Add one in Settings, AI models.')}</Banner>
+        <MemoryPage saved={found.data.questions} />
+      </>
+    )
+  }
+  const count = found.data.questions.length
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-6">
-      <div className="flex max-w-240 flex-col gap-4">
-        <AskInput placeholder={t('Ask about this project')} scope={project} disabled={send.isPending} onAsk={(question) => { if (question.trim()) send.mutate({ question }) }} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto p-6">
+        <div className="flex max-w-240 flex-col gap-4">
+          <PageTitle>{count ? t('Your questions {length}', { length: count }) : t('Ask')}</PageTitle>
+          <SuggestedQuestions onAsk={(question) => send.mutate({ question })} disabled={send.isPending} />
+          <StartRows projectId={projectId} onStart={send.mutate} />
+          {count ? <Questions projectId={projectId} questions={found.data.questions} /> : <EmptyState art title={t('Ask your first question')} sentence={t('CircleAI answers from this project\'s notes, docs, tasks and decisions, and shows where each sentence comes from.')} />}
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-background px-6 py-3">
         {send.error ? <p role="alert" className="text-sm text-destructive">{send.error.message}</p> : null}
-        <StartRows projectId={projectId} onStart={send.mutate} />
-        {found.data.questions.length ? (
-          <section className="flex flex-col gap-2">
-            <h1 className="text-xl font-semibold">{t('Your questions {length}', { length: found.data.questions.length })}</h1>
-            <Questions projectId={projectId} questions={found.data.questions} />
-          </section>
-        ) : <EmptyState title={t('Ask your first question')} sentence={t('CircleAI answers from this project\'s notes, docs, tasks and decisions, and shows where each sentence comes from.')} />}
+        <AskInput placeholder={t('Ask about this project')} scope={project} disabled={send.isPending} onAsk={(question) => { if (question.trim()) send.mutate({ question }) }} />
       </div>
     </div>
   )

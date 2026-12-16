@@ -234,7 +234,7 @@ def view(db, reader, project_id, orbit, base, project_open):
     likeness(db, reader.workspace_id, project_id, [], "")  # AI off deletes what was made while it was on
     table = []
     for kind in KINDS:
-        of = [source for source in found["sources"] if source["kind"] == kind and not source.get("sub")]
+        of = [source for source in found["sources"] if source["kind"] == kind]
         count, detail = len(of), None
         if kind == "1:1 notes":
             detail = "The ones you are in"

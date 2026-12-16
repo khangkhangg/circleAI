@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
-import { chains, scale, side, sortedByStart, timelineRows } from './timeline'
+import { chains, fitShift, scale, side, sortedByStart, timelineRows } from './timeline'
 import { waitingFor, type Group } from './work'
 
 test('the chart fits its window, today sits at the same place, and a narrow window scrolls 800 px', () => {
@@ -76,4 +76,22 @@ test('a label cut short on the left keeps 8 px from the edge', () => {
 
 test('the name of a link target keeps 20 px from the line when it goes right', () => {
   expect(side(40, 90, 100, 0, 800, true)).toEqual({ from: 110, to: 800, end: false })
+})
+
+test('the window moves right until the next milestone shows, keeping today in view', () => {
+  const px = 13.5
+  const today = '2026-12-03'
+  const plain = scale(today, px, 0.37, 1000, 0)
+  const next = '2027-02-01'
+  expect(plain.x(next)).toBeGreaterThan(1000)
+  const shift = fitShift(today, [next], px, 0.37, 1000)
+  const moved = scale(today, px, 0.37, 1000, shift)
+  expect(moved.x(next)).toBeLessThan(1000)
+  expect(moved.x(today)).toBeGreaterThanOrEqual(0)
+})
+
+test('a milestone already in view, or none at all, leaves the window alone', () => {
+  expect(fitShift('2026-12-03', ['2026-12-18'], 6.75, 0.37, 1000)).toBe(0)
+  expect(fitShift('2026-12-03', [], 6.75, 0.37, 1000)).toBe(0)
+  expect(fitShift('2026-12-03', ['2020-01-01'], 6.75, 0.37, 1000)).toBe(0)
 })

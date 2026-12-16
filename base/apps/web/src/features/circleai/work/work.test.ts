@@ -58,3 +58,25 @@ test('a child without its own milestone follows its feature', () => {
   const [group] = buildWork(made, new Set(['f']), [m3], statuses, today)
   expect(group!.total).toBe(1)
 })
+
+/** The shape of the hotel project: 15 milestone-less features, 144 children over 8 milestones, 25 plain tasks (10 with milestones). */
+const hotel = () => {
+  const ms = Array.from({ length: 8 }, (_, i) => ({ id: `m${i}`, name: `M${i}` }) as TaskMilestone)
+  const features = Array.from({ length: 15 }, (_, i) => task(`f${i}`))
+  const children = Array.from({ length: 144 }, (_, i) => task(`c${i}`, { parent_task_id: `f${i % 15}`, milestone_id: `m${i % 8}`, status_id: i < 66 ? 'done' : 'todo' }))
+  const plain = Array.from({ length: 25 }, (_, i) => task(`p${i}`, { milestone_id: i < 10 ? `m${i % 8}` : null }))
+  return { ms, all: [...features, ...children, ...plain], marked: new Set(features.map((f) => f.id)) }
+}
+
+test('hotel shape: every task is counted once and a feature shows under each milestone that holds its children', () => {
+  const { ms, all, marked } = hotel()
+  const groups = buildWork(all, marked, ms, statuses, today)
+  expect(groups.reduce((sum, g) => sum + g.total, 0)).toBe(144 + 25)
+  expect(groups.reduce((sum, g) => sum + g.done, 0)).toBe(66)
+  const first = groups.find((g) => g.milestone?.id === 'm0')!
+  expect(first.features.length).toBeGreaterThan(1)
+  expect(first.features.every((f) => f.children.every((c) => c.milestone_id === 'm0'))).toBe(true)
+  const none = groups.find((g) => !g.milestone)!
+  expect(none.features).toHaveLength(0)
+  expect(none.total).toBe(15)
+})

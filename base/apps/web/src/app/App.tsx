@@ -197,6 +197,7 @@ export default function App() {
                 <Route path="projects/new" element={<NewProjectPage />} />
                 <Route path="objectives" element={<ObjectivesPage />} />
                 <Route path="projects" element={<ProjectsPage />} />
+                <Route path="projects/:projectId" element={<Navigate to="home" replace />} />
                 <Route path="insights" element={<InsightsPage />} />
                 <Route path="projects/:projectId/work" element={<WorkPage />} />
                 <Route path="work/:projectId/:taskId" element={<ItemPage />} />

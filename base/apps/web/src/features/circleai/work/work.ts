@@ -45,9 +45,12 @@ export function buildWork(tasks: readonly TaskRecord[], featureIds: ReadonlySet<
   const homeOf = (x: (typeof made)[number]) => known(x.root.milestone_id) ?? known(x.feature.children.find((child) => known(child.milestone_id))?.milestone_id)
   const groups = [...milestones, null].map((milestone) => {
     const key = milestone?.id ?? null
-    const features = made.filter((x) => homeOf(x) === key).map((x) => x.feature)
+    const mine = (x: (typeof made)[number], child: TaskRecord) => (known(child.milestone_id) ?? known(x.root.milestone_id)) === key
+    // a feature shows in every group that holds some of its children, with only those children
+    const features = made.filter((x) => x.feature.children.some((child) => mine(x, child)) || (known(x.root.milestone_id) === key && !x.feature.children.length) || (!x.feature.children.length && homeOf(x) === key))
+      .map((x) => featureOf(x.root, tasks.filter((t) => t.parent_task_id !== x.root.id || mine(x, t)), statuses, today))
     const alone = roots.filter((task) => !featureIds.has(task.id) && known(task.milestone_id) === key)
-    const counted = [...made.flatMap((x) => x.feature.children.filter((child) => (known(child.milestone_id) ?? known(x.root.milestone_id)) === key)), ...alone]
+    const counted = [...made.flatMap((x) => x.feature.children.filter((child) => mine(x, child))), ...alone]
     return { milestone, features, tasks: alone, total: counted.length, done: counted.filter((task) => statusOf(task, statuses) === 'done').length, blocked: counted.filter((task) => statusOf(task, statuses) === 'blocked').length }
   })
   return groups.filter((group) => group.milestone || group.features.length || group.tasks.length)

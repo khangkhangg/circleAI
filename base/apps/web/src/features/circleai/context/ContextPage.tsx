@@ -12,6 +12,7 @@ import { GroupHeader } from '../components/lists'
 import { PlusIcon } from '../shell/icons'
 import { SidePanel } from '../components/overlays'
 import { Banner, EmptyState, Skeleton } from '../components/states'
+import { PageTitle } from '../components/PageTitle'
 import { shortDay } from '../inbox/words'
 import { useRailWhile } from '../shell/panelRail'
 import { useSwitches } from '../switches'
@@ -64,11 +65,11 @@ export function ContextPage() {
     [t('Audio'), rules.audio_delete_days ? t('Deleted after {audio_delete_days} days', { audio_delete_days: rules.audio_delete_days }) : 'Kept', ''],
     ['Outside AI', t('Not allowed'), t('Cloud connections cannot see this project.')],
   ]
-  const add = canEdit ? <Button onClick={() => setEditing({ text: '' })}><PlusIcon />{t('Add entry')}</Button> : null
+  const add = canEdit ? <Button onClick={() => setEditing({ text: '' })}><PlusIcon />{t('Add context')}</Button> : null
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
-        <div className="flex flex-wrap items-center gap-3"><h1 className="text-xl font-semibold">{t('Context')}</h1>{entries.length ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}</div>
+        <div className="flex flex-wrap items-center gap-3"><PageTitle>{t('Context')}</PageTitle>{entries.length ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}</div>
         <p className="text-sm text-muted-foreground">{t('The team reads this before it acts on this project.')}</p>
         <section aria-label={t('Data rules')} className="rounded-lg border border-border p-3">
           <div className="flex flex-wrap items-center gap-2 pb-2">
@@ -112,7 +113,7 @@ export function ContextPage() {
               <Link to={`/projects/${projectId}/memory`} className="ml-auto text-sm text-primary underline">{t('Open Memory')}</Link>
             </p>
           </div>
-        ) : <EmptyState title={t('No context yet')} sentence={t('Add the brief, rules, guardrails, policies and words this project needs.')} action={add} />}
+        ) : <EmptyState art title={t('Nothing to remember yet')} sentence={t('Context is what the team agreed about this project: add a note.')} action={add} />}
       </div>
       {open ? (
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>

@@ -10,6 +10,7 @@ import { useTeamMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { SidePanel } from '../components/overlays'
 import { Banner, EmptyState, Skeleton } from '../components/states'
+import { PageTitle } from '../components/PageTitle'
 import { dayTime, shortDay } from '../inbox/words'
 import { useNotes } from '../notes/api'
 import { GroupHeader } from '../components/lists'
@@ -121,7 +122,7 @@ export function DecisionsPage() {
           {all.length ? (
             <>
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-xl font-semibold">{t('Decisions')}</h1>
+                <PageTitle>{t('Decisions')}</PageTitle>
                 {projectId ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}
               </div>
               <p className="text-sm text-muted-foreground">
@@ -151,7 +152,7 @@ export function DecisionsPage() {
               </ul>
               {rows.length > count ? <Button variant="ghost" className="self-start" onClick={() => setCount(count + PAGE)}>{t('Show earlier decisions')}</Button> : null}
             </>
-          ) : <EmptyState title={t('No decisions yet')} sentence={t('Decisions from meetings, and ones you add by hand, show here with what followed.')} action={add} />}
+          ) : <><PageTitle>{t('Decisions')}</PageTitle><EmptyState art title={t('No decisions yet')} sentence={t('Decisions appear after a meeting is recorded and reviewed.')} action={<span className="flex flex-wrap justify-center gap-2"><Button variant="outline" render={<Link to="/notes/upload" />} nativeButton={false}>{t('Record a meeting')}</Button>{add}</span>} /></>}
         </div>
       </div>
       {open ? (

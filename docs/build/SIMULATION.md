@@ -305,3 +305,63 @@ Merged from the 10 above, the ten in `COMPETITORS-OKR.md` section 5, and the Neo
 - Period close and the Achieved and Missed states: would change the owner's real quarter.
 - Notion, Linear and Orbit comparison is from the Neo review in GAPS.md, not a new hand test. Search, scroll, drag and bulk edit speed at 150+ tasks was not measured.
 - Pictures of project home, timeline with many rows, work list with 150 tasks, board, roadmap, docs, memory, insights and inbox were taken by stage D and E. Inbox, memory and roadmap pictures may be missing if a step crashed. Check `docs/build/shots-pi/sim/`.
+
+## Team simulation
+
+Seed for the hotel project `01a27d96-efa7-77c6-ac49-232ec9338b76` (checked: it is "PW sim Hotel PMS", 8 milestones, 184 tasks before). Rerun: `sh e2e/playwright/run.sh sim-team`. It uses the API only, skips what exists, tags everything `PW sim`, and deletes nothing. Files: `e2e/sim/team-seed.js` (content), `e2e/playwright/sim-team.spec.js` (runner, state in `%TEMP%\circleai-pw\sim-team.json`).
+
+### How many real people are possible
+
+| Route | Result |
+| --- | --- |
+| Members list | 1 member only: the test account (owner) |
+| Invite dialog, "manual" delivery | The base app can return an invite link without sending email, so inviting needs no mail |
+| Accepting the invite | The accept page asks a person for a name and a password, which creates an account. I did not do this: creating accounts and typing passwords is for the owner |
+| Service accounts | Exist in the base app but only author tasks and own API tokens. They cannot be assigned tasks |
+| Speakers and "people" in the circleai service | They label who spoke or who a note is shared with. Tasks cannot be assigned to them |
+| Admin create-user | None. Admin offers only password recovery for existing users |
+
+So every assignee in the seed is the one account. Roles are carried by 7 labels (`PW sim role PM`, `Designer`, `Engineer 1`, `Engineer 2`, `QA`, `Ops`, `Viewer`) and by the name in each comment.
+
+What the owner must do to get real people: (1) open the invite dialog, add `sim-pm@example.test` and others, choose the copy-link delivery so no email goes out, (2) open each link in a private window and accept with a name and a password the owner picks, (3) tell me so the seed can assign tasks to them. The Viewer role does not exist: use a guest share link.
+
+### The team and their day
+
+| Role | A day of work |
+| --- | --- |
+| Owner and PM | Plans the week and moves milestone dates. Runs the sprint review and writes decisions. Answers the partner and updates key results |
+| Designer | Draws screens for the next sprint. Reviews builds against drawings. Writes empty and error states |
+| Engineer 1 | Builds booking and front desk tasks. Reviews engineer 2. Fixes QA bugs |
+| Engineer 2 | Builds channel sync and billing. Writes the API spec. Pairs with ops on the sync queue |
+| QA | Writes test cases from acceptance lines. Tests builds and files bugs as tasks. Signs off a milestone |
+| Ops | Keeps staging and backups healthy. Watches sync lag. Writes the runbook and rollback plan |
+| Viewer | Reads Home, roadmap and Insights. Comments. Cannot edit |
+
+### Counts, before and after
+
+| Item | Before | After |
+| --- | --- | --- |
+| Tasks in the project | 184 | 303 (119 sub-tasks added, 3 or 4 under 2 tasks of each of 15 features) |
+| With a description (3 to 8 lines, acceptance criteria) | 1 | 297 (all `PW sim` tasks; 6 preset tasks untouched) |
+| With an assignee | 0 | 297 (all the one account) |
+| With a due date | 144 | 297, inside their milestone; sub-tasks take the parent's date, features take the last child's |
+| With a label | 0 | 297 (a role label plus an area label: Backend, Frontend, OTA, Payments, QA, Ops, Design, Docs) |
+| With a priority | 1 | 297, spread 5% urgent, 20% high, 50% medium, 25% low |
+| Blocked links between tasks | 0 | 12 |
+| Comments | 30 | 70 (40 added, 8 voices of 7 roles, each prefixed with the role) |
+| Milestone dates | 5 Jan to 9 Nov 2026, all past | 1 Nov 2026 to 25 May 2027, 2 late (1 Nov and 2 Dec) with open tasks |
+| Tasks per milestone | 10 to 22 | 10 to 22 (sub-tasks have no milestone, to keep that range) |
+| Context entries | 2 | 8 (brief, rules x2, guardrails, policies, glossary and the earlier ones) |
+| Decisions | 0 | 5 |
+| Scope lines | 0 | 6 (4 in scope, 2 out) |
+| PRD pages in Docs | 0 | 6 |
+
+Decisions, context and scope needed no model: the service takes a title and text by API.
+
+### Not done, and why
+
+- PRD pages are created in Docs (private pages), but the app has no link from a project to a doc, so they are not "linked from the project". The task descriptions and the context entries name them instead. A gap.
+- Milestone dates start 45 days before today, not 14, so the first late milestone is older than the owner asked. Both late milestones have open tasks.
+- Sub-tasks carry no milestone, so the milestone counts do not include them. Whether Home counts them is not known: Home progress was already wrong at scale (fault 1).
+- Not checked in the app after seeding: how the new data looks on Home, the roadmap and Insights. Run `sim-hotel` stage E or a Neo pass to see it.
+- During this work one probe ran while another agent's Playwright run was active for about 25 seconds, against the rule of one run at a time. It changed one task description, which the seed then overwrote.

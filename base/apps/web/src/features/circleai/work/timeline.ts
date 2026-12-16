@@ -28,6 +28,16 @@ export function scale(today: string, px: number, past: number, view: number, shi
   return { start, width, x: (date: string) => (dayNumber(date) - start) * px }
 }
 
+/** Days to move the window right so the next milestone shows, while today stays in view. */
+export function fitShift(today: string, dates: readonly string[], px: number, past: number, view: number) {
+  const { start, width } = scale(today, px, past, view, 0)
+  const end = start + width / px
+  const now = dayNumber(today)
+  const next = Math.min(...dates.map(dayNumber).filter((day) => day > now))
+  if (!Number.isFinite(next) || next < end - 2) return 0
+  return Math.max(0, Math.min(Math.ceil(next + 3 - end), Math.floor(now - 2 - start)))
+}
+
 /** Where a bar's label goes: right while it fits, else left, else the side with more room, cut short. */
 export function side(from: number, to: number, need: number, left: number, right: number, before = false) {
   // a link line enters a bar from the right 8 px out, so its name keeps 20 px clear of it

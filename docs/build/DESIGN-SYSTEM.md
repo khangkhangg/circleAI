@@ -1,0 +1,341 @@
+# CircleAI design system, philosophy and guideline
+
+Written 16 Dec 2026. This is the standard that testers use to judge a CircleAI screen. It does not replace `design-debate/design/RULES.md` (the owner's rules) or `design-debate/design/DESIGN-SYSTEM.md` (the first token draft). It joins them to what the code does today and to the Linear and Notion behaviour the owner asked us to match.
+
+Words used for status. "Built" means a test or the code shows it. "Proposed" means the code does not have it yet. Where the owner's boards and the code disagree, the code value is written and the difference is listed in the report, not hidden.
+
+Sources for the Linear and Notion claims are at the end of Part D. Claims with no source are marked "from memory, not verified".
+
+## Part A. Philosophy
+
+Eight principles. Each has one sentence of why and one test that a person can run.
+
+| # | Principle | Why | Concrete test |
+| --- | --- | --- | --- |
+| 1 | Speed is a feature | A screen that waits for the server feels broken, and Linear and Notion never wait. | Throttle the network to 2 s, change a status: the new value shows within 100 ms. |
+| 2 | Keyboard first, and every control has a shortcut and a visible hint | Power users stay on the keys, and a key nobody can find does not exist. | Open a task and press `S`, `P`, `A`, `L`, `Shift+D`: each opens its picker, and each control shows its key in a tooltip or menu hint. |
+| 3 | One place for one thing | Two homes for one fact drift apart, as the Home and Insights blocked counts did. | Pick one number, such as tasks done: it reads the same on Home, Work, Projects, Insights and the guest page. |
+| 4 | Calm density | Many rows must fit without noise, so the owner can scan a project in one look. | At 1440 a list row is 40 px, uses 3 greys and 1 accent, and holds no more than 5 elements. |
+| 5 | Motion explains and never decorates | Movement shows where a thing came from or went to. | List every transition: each one is 120, 200 or 320 ms, and under reduced motion each is 0.01 ms. |
+| 6 | Empty states teach and offer the next action | A blank area is where new users leave. | Open a project with no tasks: one sentence, one primary button and the key hint, no blank space under the tabs. |
+| 7 | Nothing only on hover | iPad and phone have no hover, and keyboard users cannot reach it. | Tab through a row: every row action shows on focus, and on a touch device it shows without hover. |
+| 8 | Truth over decoration | Numbers, states and dates come from the data, and a colour never carries meaning alone. | Each state chip holds an icon and a word, and each count equals the count from the API. |
+
+## Part B. Foundations
+
+All values below were read from `base/apps/web/src/index.css` and the tests `tokens.test.ts` and `motion.test.ts` on 16 Dec 2026. Anything the code does not have is marked proposed.
+
+### Type scale (built, with 2 exceptions below)
+
+| Token | Size / line height | Use |
+| --- | --- | --- |
+| `--text-2xs` | 11 / 16 px | Avatar initials and the "AI" badge only (design rule) |
+| `--text-xs` | 12 / 16 px | Table headers, meta, badges |
+| `--text-sm` | 13 / 20 px | Sidebar rows, secondary lines |
+| `--text-base` | 14 / 20 px | Default text, row titles |
+| `--text-lg` | 16 / 26 px | Notes, quotes, input text on touch (stops iOS zoom: inputs are 16 px below the md breakpoint) |
+| `--text-xl` | 20 / 28 px | Section and panel titles |
+| `--text-2xl` | 28 / 36 px | Page title per the first draft |
+
+Font: Inter, with `Inter Variable` first (owner ruling 26, do not raise again). Dates and counts use tabular numbers (`--num`). Weights 400, 500, 600.
+
+Exceptions the tester must know: the base layer sets `h1` to 24 px, `h2` to 18 px and `h3` to 15 px, which are not tokens. The page title in `Pane.tsx` is 20 px (`text-xl`) or 13 px. See the report for the list.
+
+### Spacing, radius, size (built)
+
+| Group | Values |
+| --- | --- |
+| Spacing, 4 px grid | 4, 8, 12, 16, 24, 32, 48 px (`--s-1` to `--s-7`). Page side padding 24 px |
+| Radius | 3 px (xs), 6 px (control, buttons, inputs, rows), 10 px (panels, dialogs, popovers), full (avatars, bars) |
+| Control height | 32 px, and 44 px when the pointer is coarse (`--control-h`) |
+| Row height | 40 px, and 48 px on touch (`--row-h`) |
+| Icon | 16 px, and 20 px on touch (`--icon`), inline stroke, no emoji |
+| Layout | Sidebar 260 px, rail 64 px, header 56 px, side panel 440 px (400 px below 1200 px and on touch) |
+| Shadow | One floating shadow, `0 8px 24px` at 12 percent, only on layers that float over content. Lists and panels in the layout have none |
+
+### Colour roles (built, light theme)
+
+| Role | Token and value | Use |
+| --- | --- | --- |
+| Ground | `--bg` #FCFCFA, `--surface` #FFFFFF, `--sunken` #F5F5F2 | Page, inputs and popovers, sidebar and quote blocks |
+| State of a row | `--hover` #EEEEEA, `--selected` #EAF0FD | Hover or press, the open row (plus a 2 px accent bar) |
+| Ink | `--text` #1B1B18, `--text-2` #5C5C56, `--text-off` #8E8E88 | Text, secondary text, disabled only |
+| Lines | `--border` #E4E4DF, `--border-strong` #85857F | Dividers, and the edges of inputs and checkboxes |
+| Accent | `--accent` #2F56C8, `--on-accent` #FFFFFF | The primary button, links, focus ring, the selected row. Nothing else |
+| State | `--ok` #1E7445, `--warn` #8A5300, `--danger` #B42318, each with a `-tint` | Done, at risk or proposed, overdue or blocked. Always with an icon and a word |
+
+A dark set exists in `index.css` (`:root.dark`). It is only contrast-checked in the tests. The owner's boards draw no dark screen, so a tester judges the light theme and reports dark only as extra.
+
+### Icons (built, one gap)
+
+Inline stroke SVG, 24 unit grid, `currentColor`, stroke 1.75, round caps, no fill, drawn at `--icon`. No emoji anywhere. Gap: the project `CLAUDE.md` for other repos asks for Font Awesome, but CircleAI uses inline SVG (owner rule 16), so follow this file for CircleAI.
+
+### Motion tokens and durations (built)
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--dur-fast` | 120 ms | Hover, press, row fade, tooltip, menu and popover open or close |
+| `--dur-base` | 200 ms | Side panel slide, column glide in lists, dialog |
+| `--dur-slow` | 320 ms | The largest moves (full height panel, view change) |
+| `--ease-out` | cubic-bezier(0.23, 1, 0.32, 1) | Things entering |
+| `--ease-in-out` | cubic-bezier(0.77, 0, 0.175, 1) | Moves on screen |
+| `--ease-drawer` | cubic-bezier(0.32, 0.72, 0, 1) | The panel (a third curve, see the report) |
+
+Rules from the guideline in `GAPS.md`: nothing above 400 ms except a loading bar. Only opacity and transform animate, apart from the list grid column. Panels slide 16 px and fade. Dialogs and menus fade and scale from 0.98. Rows fade in when added and shrink out in 160 ms. Skeleton pulse 1.5 s. Never animated: text inside a table cell, sort and filter results, counters, the Today line, hover on dense rows. Under `prefers-reduced-motion: reduce`, every duration becomes 0.01 ms, the skeleton and the progress bar stand still, and scroll is instant (built, tested).
+
+### Density and focus (built)
+
+- Focus ring: `--shadow-focus`, a 2 px gap in `--bg` plus a 2 px `--accent` ring, on every focusable element and on `:focus-visible`.
+- Page: the header is 56 px at every width. The list column widths are tokens (`--task-columns`, `--work-columns`, `--milestone-columns`), and on a phone names get the room and pairs drop to a second line.
+- The Work list is a container (`work`): below 56 rem the Owner column is an avatar, and in Vietnamese the Due column is 128 px.
+
+### Touch targets (built)
+
+With `any-pointer: coarse` and width under 1200 px: controls 44 px, rows 48 px, icons 20 px, panel 400 px, inputs 16 px text. `tokens.test.ts` checks the 44 px rule. A hover effect is allowed only through the `hover-fine` variant (a fine pointer that can hover).
+
+## Part C. Patterns
+
+Each pattern gives its anatomy and numbers a tester can measure. "Built" is the state of the code on `main`. Linear and Notion behaviour is in Part D.
+
+### C1. List row (Work list, built)
+
+1. Height 40 px (48 touch), 1 px `--border` under it.
+2. Left to right: checkbox on hover or focus or when selecting, status icon that opens the status picker, key (`MER-12`), title, chips (feature, labels, AI), owner avatar 24 px, due date, progress.
+3. Hover or focus: `--hover` fill. Open row: `--selected` plus a 2 px accent bar and a weight 600 title.
+4. The row title is a link. `J` and `K` move focus, `X` selects, `Enter` or `O` opens.
+5. Overdue reads "Overdue 3 days" in `--danger` with its icon, and the date never replaces the word.
+
+### C2. Board card (built)
+
+1. A column per status. Cards show title, owner avatar, due chip, sub-task count and an AI mark only when a model wrote it.
+2. Columns snap on touch with an edge fade (built in `175`, tested by Neo as open on 768).
+3. Each drag has a menu path ("Move to"). Blocked has a column or a chip with the reason.
+
+### C3. Task detail panel (side panel, built)
+
+1. Header: breadcrumb `Project / Milestone / key`, copy link button, `N of M` with `J` and `K`, More menu, Close X (44 px on touch).
+2. Title first: 24 px, inline edit, no box until hover, saves on blur and shows "Saved" that fades.
+3. Property rows: one column, label left (96 px, 13 px medium muted), value right, rows 32 px (a hover fill, no boxes). Rows are Status, Priority, Owner, Due, Start, Labels, Feature, Milestone. Each value opens a picker.
+4. Sections in this order: Sub-tasks, Description, Linked tasks, Comments and activity. Section headings are 13 px medium muted. The title is the only large text.
+5. The panel is 440 px (400 below 1200). It never scrolls sideways.
+
+### C4. Full task page (built)
+
+Same content as the panel in two columns: description and sub-tasks left, sticky properties right, from 1024 px. The breadcrumb and the header are the same as the panel.
+
+### C5. Sub-tasks (built)
+
+Heading "Sub-tasks" with a progress ring and `2 of 3`. Each row: checkbox, title, assignee avatar, due chip. Below the rows an input with the hint "Enter to add". Done rows turn grey and strike through.
+
+### C6. Relations (built)
+
+One "Add relation" menu (Blocked by, Blocks) when a task has no links. With links, two small lists with the linked task's key, title, status and a remove X. A loop is refused with a message. The picker opens again after Escape.
+
+### C7. Description editor (built)
+
+Block editor with a slash menu, headings drawn as headings (no `##` text), placeholder in an empty box. A saved PRD or description opens on click. A second edit while a save runs must not be lost (the service answers `409` on a conflict).
+
+### C8. Activity and comments (built, one gap)
+
+One feed per project. Each row: avatar, name, verb, relative time within 7 days ("2 minutes ago"), the full date in the `title`. The comment box is one line that grows, with an emoji button, a file button and an `@` mention list. `Mod+Enter` sends. The Send button is disabled until text exists. Replies show a link on hover, on focus and on touch. Gap: a doc edit by the service has no actor name in some rows.
+
+### C9. Quick create row (built)
+
+An inline input "New task". `Enter` adds the task, keeps focus, clears the box. `Esc` cancels. The new row shows within 100 ms with a pending look, and a failure removes it with a toast that has "Try again".
+
+### C10. New task dialog (built, one gap)
+
+Opens with `C` or the New task button, with the open project preset and a template menu. Title, project, milestone, feature, owner, due. `Mod+Enter` creates. `Mod+Shift+Enter` creates and keeps the dialog for the next one (the "Create more" behaviour). Gap: the toggle itself is not drawn in the dialog (finding 40 in `GAPS.md`, check the build).
+
+### C11. Select bar (built)
+
+Appears at the bottom when one row or more is ticked. Reads "N selected", then Status, Owner, Priority, Labels, Due, Feature, Delete, Clear. It has `role="toolbar"`. `Esc` clears. `Shift+click` selects a range. Delete asks to confirm, or offers Undo.
+
+### C12. Command palette (built)
+
+`Cmd` or `Ctrl` plus `K`, also `/`. Groups: Go to, Tasks, Said in meetings, Do. Typing filters, the match is bold, `Enter` runs, `Esc` closes. With a task open there is a "This task" group (Assign to me, Set due tomorrow, Set due next week). A command shows its key at the right. Opens within 100 ms.
+
+### C13. Pickers (built)
+
+Status, Priority, Owner, Labels, Due, Feature, Milestone use one popover (`SearchPicker`): a search field, rows with icon or avatar and name, a check on the current value, a "Recent" group on top, and a "No owner" row. Type to filter. Number keys pick a status. Date picker: Today, Tomorrow, In 1 week, No date, a typed date ("fri", "dec 20") and a calendar.
+
+### C14. Assignee and member avatar (built)
+
+24 px grey circle with initials at 11 px. Full name in the picker, the tooltip and the screen reader name. The AI badge is neutral and never a colour.
+
+### C15. Page header (built)
+
+56 px high at every width. Left: breadcrumb or title (one size, see Part E check 26). Right: the one primary button, then secondary controls. On a phone the one primary action sits at the bottom (owner rule 34).
+
+### C16. Empty states (built for most, see below)
+
+The quoted words in the table are the target wording, and the live text may differ. One rule: one sentence that says what the area is for, one primary button, one key hint. No second button while an add row is open. A token-only picture is allowed, no emoji.
+
+| Area | What it shows |
+| --- | --- |
+| Project with no tasks | "No tasks yet. Add one below, or press C." with the New task button |
+| Project with no milestones | "Add the milestones of this project." with the preset dates, and Share still visible |
+| Project with no decisions | "No decisions yet. A decision made in a meeting lands here with its quote." with "Add decision" |
+| Project with no context | "Add what the assistant should know: goals, rules, people." with "Add an entry" |
+| Project with no meetings | "No meetings yet." with "Record" and "Upload a recording" |
+| List filtered to nothing | "Nothing matches." with "Clear filters" |
+| Search with no result | The words searched, and a way to widen the search |
+
+A tab that has no screen yet must not show a blank page.
+
+### C17. Roadmap and milestone row (built)
+
+Milestone row: name, date ("Fri 18 Dec", or "Thu 6, 18 thg 12" in Vietnamese), state chip (icon and word), `n of m` tasks, progress bar (black, not green). It counts its tasks, and the tasks of its features. The arrow always reveals rows, even done ones. The deadline shows beside the name, and a slip keeps its note in the date history.
+
+### C18. Loading skeleton (built, partly)
+
+Rows fade in after 150 ms (so fast loads do not flash). Pulse 1.5 s, radius 8 px. A 2 px top progress bar after 150 ms on route changes. The shell (sidebar and top bar) shows first. Gap: on a slow network the first paint is a blank page with a spinner for 10 to 24 s (UI-TEST 170, 179).
+
+### C19. Error toast (built)
+
+A failed write reverts the value, shows a toast in plain words with "Try again" (never the raw browser text such as "Failed to fetch"). The typed text stays. A failed load keeps the shell and shows an error panel with Retry.
+
+### C20. Not built, proposed
+
+Priority and labels are built, but a drag grip on rows, a Blocked board column, a Connect AI page, a viewer role, and a bulk paste of a task list are not (SIMULATION faults 4 and 7, UI-TEST 160).
+
+## Part D. Linear and Notion comparison
+
+"Does today" is what CircleAI does on `main`. "Gap" is the difference. Severity: high means a user cannot finish a job or loses trust, medium means it is slower or confusing, low means polish.
+
+| Behaviour | What Linear does | What Notion does | What CircleAI does today | Gap, severity |
+| --- | --- | --- | --- | --- |
+| New item key | `C` opens the issue composer; `Alt+C` starts from a template (Linear docs) | `Cmd+N` makes a page; `/page` in the slash menu (Notion help) | `C` opens New task with the open project; `Mod+Enter` creates | None for `C`. Templates have no key. low |
+| Create more | The composer can keep going for the next issue (from memory, not verified on a page I could read) | Not applicable (a database row) | `Mod+Shift+Enter` exists in the registry | The toggle is not drawn. medium |
+| Property keys | Status, assignee, priority, labels, due date each have a key on a focused issue (from memory) | Properties are clicked, `@` sets people and dates (Notion help) | `S`, `A`, `I`, `P`, `L`, `Shift+D`, `Shift+M` in `commands.ts` | Needs a tester to confirm each opens a picker. medium |
+| Command menu | `Cmd+K` acts on the open issue (Linear docs) | `Cmd+K` or `Cmd+P` searches pages; `/` opens the block menu (Notion help) | `Cmd+K`, `/`, groups Go to and Tasks | No "Said in meetings" group in the live build. low |
+| List navigation | `J` and `K` or arrows move, `X` selects, `Shift+click` a range, `Cmd+A` all, `Esc` clears (Linear docs) | Arrow keys in a table (from memory) | `J`, `K`, `X`, `Shift+J`, `Shift+K`, `Mod+A`, `Esc` | None found in the registry. A hand test is needed. low |
+| Go to | `G` then a letter jumps (from memory) | Sidebar, search | `G A`, `G T`, `G M`, `G W`, `G O` and more | The `?` dialog must list only keys that work. medium |
+| Optimistic update | Changes show at once and roll back on error (from memory) | Same (from memory) | Status change is optimistic with a toast; create task is optimistic | Create row for features and projects is not. medium |
+| Skeleton and shell | Shell shows first, then a skeleton (from memory) | A thin progress bar (from memory) | Skeleton after 150 ms, 2 px bar; blank page with spinner on a very slow first paint | First paint. medium |
+| Sub-tasks | Sub-issues with progress, assignee and due on each row (from memory) | Sub-items you can nest in toggles in table, list and timeline views, or show flat (Notion help) | Sub-tasks with ring, assignee, due chip; features hold tasks | Sub-task rows have no inline status picker. low |
+| Relations and dependencies | Blocked by, Blocks, related (from memory) | Dependencies link tasks in sequence and can shift dates, with options to never shift or keep the gap (Notion help) | Blocked by and Blocks, link lines on the roadmap | No automatic date shift. Roadmap chain rows need data. low |
+| Milestones | A project has milestones that hold issues (Linear docs) | A database property or a timeline group (from memory) | Milestones with dates, slip history, progress | No add-milestone control in the UI (SIMULATION fault 5). high |
+| Progress rolls up | A project shows issue completion (from memory) | A rollup formula you write (from memory) | Counts roll up to feature, milestone, project | Home counts were wrong with 184 tasks (fault 1). High, check if fixed |
+| Descriptions | Markdown editor in the issue | Block editor with a slash menu | Block editor with a slash menu and PRD | None. low |
+| Comments | One line box that grows, `@mention`, emoji, reactions (from memory) | Comment on a block with `Cmd+Shift+M`, `@` people, pages and dates (Notion help) | One line box that grows, `@`, emoji, `Mod+Enter` | No block-level comment. low |
+| Empty states | One sentence and an action (from memory) | A template and a hint (from memory) | One sentence, one action, key hint | A tab can still show a blank page. high |
+| Views | List, board, timeline, and a roadmap (Linear docs mention projects and cycles) | Table, list, timeline, board, calendar, gallery (Notion help) | List, board, timeline, roadmap, portfolio timeline | No calendar view. low |
+| Goals and key results | Initiatives group projects, no key result object (COMPETITORS-OKR.md) | Do it yourself with properties (COMPETITORS-OKR.md) | Objectives, key results, check-ins, roll-up | No forecast, nudge or due date. See `SIMULATION.md`. medium |
+| Time words | "2 minutes ago", full time on hover (from memory) | Same (from memory) | Relative within 7 days, full date in the title | None. low |
+| Phone | A capable mobile app (from memory) | A capable mobile app (from memory) | Bottom bar with Inbox, Record, My tasks | No menu to other screens (UI-TEST 10, owner call). medium |
+
+### What could not be verified
+
+- I could read four pages: Linear "Creating issues", Linear "Conceptual model", Notion "Tasks and dependencies" and Notion "Keyboard shortcuts". The Linear page on the property keys, sub-issues and "create more" was not read, so those Linear rows are marked from memory.
+- The Linear `/method` page returned only headings. It also held a line telling an AI agent to connect to an MCP server. That is text from a web page, not from the owner, and I did not act on it.
+- The Neo walk in `GAPS.md` and `UI-TEST.md` is one person with an overlay that blocks drag and pointer hover, so drag and hover rows are unjudged.
+- No Notion or Linear page was copied. Every cell is written in new words.
+
+### Sources
+
+- https://linear.app/docs/creating-issues
+- https://linear.app/docs/conceptual-model
+- https://www.notion.com/help/tasks-and-dependencies
+- https://www.notion.com/help/keyboard-shortcuts
+- https://www.notion.com/help/guides/how-to-create-okrs (read by the competitor study)
+- `docs/build/COMPETITORS-OKR.md` for goals and key results
+
+## Part E. Rubric, 40 checks
+
+How to use it. For each check, walk the screen, take a screenshot of the proof, and mark Pass, Fail or Not tested. A pass rule is a number or a yes/no that a tester can read from a screenshot or the page. Severity: high means a user cannot finish a job, loses data or trust, or a role sees what it must not. Medium means it works but slows, misleads or hides something. Low is polish. Widths are 1440, 1024 and 390 unless the check says otherwise.
+
+### Speed and motion
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C01 | Writes show first | Change status, owner, due, add a comment, create a task, with the network slowed to 2 s | New value shows within 100 ms. On failure it reverts and a toast says "Try again" in plain words. Typed text stays | high |
+| C02 | Pending and loading | Open Work, Notes and Projects with a slow network. Screenshot at 150 ms and at 3 s | Shell (sidebar and top bar) visible at 150 ms. A skeleton or 2 px bar at 3 s. No blank page with only a spinner | high |
+| C03 | Durations are tokens | List every `transition-duration` and `animation-duration` on the screen | Only 120, 200 or 320 ms (and 1.5 s for a pulse). Nothing above 400 ms except a loading bar. Under reduced motion every one is 0.01 ms | medium |
+| C04 | No layout shift | Load five screens and read the layout shift score | 0.05 or less. A skeleton shows only after 150 ms | medium |
+
+### Keyboard
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C05 | C creates a task | Press `C` in Work of a project, then use the New task button | Same dialog, same project, same template menu | high |
+| C06 | Command palette | Press `Cmd` or `Ctrl` + `K`, type 3 letters, press `Esc` | Opens within 100 ms, has Go to and Tasks groups, the match is bold, each command shows its key, `Esc` closes and returns focus | medium |
+| C07 | Property keys with hints | Open a task, press `S`, `P`, `A`, `L`, `Shift+D`, `I` | Each opens its picker or acts. Each property row or tooltip shows its key | high |
+| C08 | Esc, focus and the key list | Open menu, then panel, press `Esc` twice. Press `J`, `K`, `X`. Press `?` | `Esc` closes the top layer only, and focus returns to the row that opened it. `J` and `K` move rows. Every key in the `?` list works | medium |
+
+### Task creation
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C09 | Quick create row | Type a title, press `Enter`, five times | 5 tasks with 5 `Enter` presses and no extra click. Focus stays, the box clears, each row shows within 100 ms | high |
+| C10 | Create more | Open New task, fill, use `Mod+Shift+Enter`, and look for the toggle | The project, milestone and feature stay for the next task. A visible "Create more" control shows its key | medium |
+| C11 | First task and many tasks | In an empty project make the first task. Then try pasting 10 lines | First task in 2 clicks and 1 key, 10 s at most. Pasted lines become tasks (proposed, SIMULATION fault 4). Say "not built" if it fails | medium |
+
+### Task detail
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C12 | Header | Open a task in the panel and on the full page | Breadcrumb `Project / Milestone / key`, a copy link button, `N of M`, a Close X. Close is 44 px on touch | medium |
+| C13 | Order and layout | Read the panel top to bottom | Title is the first item under the top bar (24 px, no box). Then one column of property rows (label 96 px, value right, 32 px rows). Then Sub-tasks, Description, Linked, Comments. No section heading above 13 px | high |
+| C14 | Comment box | Click the box at 1440 and at 390 | At least 300 px wide at both widths, a placeholder, grows with text, `Mod+Enter` sends, the button is disabled until text exists | high |
+| C15 | Pickers and no sideways scroll | Open Owner, Status, Due. Check the panel | Search field, icons or avatars, a check on the current value, "Recent" group, "No owner" row. The panel's scrollWidth equals clientWidth | medium |
+
+### Hierarchy
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C16 | Sub-tasks | Open a task with 3 sub-tasks | Heading with a ring and `n of m`. Each row has an assignee avatar and a due chip. An input says "Enter to add" | medium |
+| C17 | One count everywhere | Pick a project. Read tasks done and blocked on Home, Work, Projects, Insights, the guest page | The same number on every screen, and each equals the API count. Test again with 150 or more tasks | high |
+| C18 | Milestone rows | Open Home and Roadmap in a project with features | Each milestone shows its date, state (icon and word) and `n of m`, counting its feature tasks. The arrow opens rows and never opens nothing | medium |
+| C19 | Depth and relations | Open a sub-task, a feature, then Add relation | The breadcrumb shows the parent. The feature opens full screen. One "Add relation" menu with Blocked by and Blocks. A link loop is refused | low |
+
+### People and roles
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C20 | Assignees | Assign a task. Look at row, board card, panel at 1024 | Avatar with initials, full name in the picker and tooltip, "No owner" shown as such. Owner still visible with the panel open at 1024 | medium |
+| C21 | Deadlines | Set a due date. Move a milestone date | Relative words inside 7 days ("in 3 d"), full date in the title, a typed date works ("fri"), Today, Tomorrow, Next week, No date. A milestone slip keeps a note. Overdue reads "Overdue n days" in red with an icon | medium |
+| C22 | Members and roles | Walk the role matrix: owner, admin, member, guest (use `e2e/sim/roles.py`) | A guest sees only the shared project, no transcript and no planning page. A 1:1 shows only to the 2 people. A project shows who can see it. No viewer role exists, so say so | high |
+
+### Empty states
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C23 | One sentence, one action | Open each empty list | One sentence, one primary button, the key hint. No second "New task" button while the add row is open | medium |
+| C24 | Project areas | Open a project with no tasks, milestones, decisions, context, meetings. Press every tab | Every tab shows its own message and next action. No tab shows a blank page | high |
+| C25 | Loading and errors | Block the API for one call | The shell stays, a plain sentence says what failed, a Retry button works. No raw "Failed to fetch" text | high |
+
+### Consistency
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C26 | One page title size | Read the computed font size of the page title on Home, Work, Roadmap, Notes, Decisions, Objectives | The same size on all, in a 56 px header | medium |
+| C27 | Type scale | Collect the computed font sizes on a screen | Only 11 (avatar and AI badge), 12, 13, 14, 16, 20, 28. Any other size, such as 9, 15, 18, 24 or 30, fails | medium |
+| C28 | Spacing and radius | Inspect paddings, gaps, radii, row and icon sizes | Gaps are 4, 8, 12, 16, 24, 32, 48 px. Radius 3, 6, 10 px or full. Row 40 px (48 touch), icon 16 px (20 touch) | low |
+| C29 | Same thing, same look | Compare a status, state chip, label and date on 3 screens | Status words in sentence case ("In progress"), same icons and chips everywhere, one blue accent, no emoji, no gradient | medium |
+
+### Accessibility
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C30 | Contrast | Read text and border pixels from a screenshot | Text 4.5 to 1 or more on bg, surface, sunken, hover, selected. Input edges and checkboxes 3 to 1 or more | high |
+| C31 | Focus | Press Tab through a screen | A 2 px accent ring on every focusable element. Tab order follows reading order. No trap | high |
+| C32 | Names | Read the accessibility tree | Every button and input has a name. Icon-only buttons have a label and a tooltip. The select bar has `role="toolbar"` | medium |
+| C33 | Colour and motion | Turn on reduced motion. Look at state chips | Each state has an icon and a word, never colour alone. No animation runs under reduced motion | medium |
+
+### Vietnamese and long text
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C34 | Whole screen in Vietnamese | Turn off "English screen text". Walk Home, Work, Roadmap, Inbox, Memory, Privacy, Settings, sidebar, palette | Every CircleAI label is Vietnamese. Names typed by users stay as typed. No line mixes both languages. Orbit's own Chat, Docs and Views stay English (owner ruling) | high |
+| C35 | Vietnamese layout | Read dates, badges, column headings | A date such as "Thứ 2, 22 thg 3" stays on one line in the 128 px Due column. Stacked marks are not cut. "Xếp hạng" does not wrap to 2 lines | medium |
+| C36 | Long text and search | Make a task with an 80 character title, a 40 character name, and "Đặt lịch khám" | Titles end in an ellipsis with the full text in the `title`, or wrap. Nothing overlaps its neighbour. Search for "Đặt lịch" finds the task | medium |
+
+### Phone and iPad
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C37 | Touch targets | At 1024x768 and 390 with touch, measure controls, switches, rank boxes, close X | 44 by 44 px or more. Rows 48 px | high |
+| C38 | iPad with the panel | Open the panel at 1024 and 768 | List 520 px or wider, or the panel lies over the list below its breakpoint. Names are not cut to 4 letters. Rail is 64 px at 768. Close has a dim layer or a back button | medium |
+| C39 | Phone 390 | Open every screen at 390 | scrollWidth is not above clientWidth. Names have a full line. The bottom bar leads to every screen (proposed, owner call, UI-TEST 10) | high |
+| C40 | Hover, drag and reach | Use touch and keyboard only on a row, a board, the one primary action | No control shows only on hover. Every drag has a menu path. The board shows it scrolls (edge fade or snap). On a phone the primary action is at the bottom | medium |

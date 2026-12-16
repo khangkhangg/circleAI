@@ -1,3 +1,4 @@
+import { SectionTitle } from '../components/SectionTitle'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { HeaderActions } from '../shell/HeaderActions'
@@ -16,6 +17,7 @@ import { ProgressBar, StatusBadge } from '../components/labels'
 import { MilestoneRow } from '../components/lists'
 import { SidePanel } from '../components/overlays'
 import { Banner, EmptyState, Skeleton } from '../components/states'
+import { PageTitle } from '../components/PageTitle'
 import { useDecide, useInbox } from '../inbox/api'
 import { firstName, sentence } from '../inbox/words'
 import { clock } from '../notes/upload'
@@ -104,7 +106,7 @@ export function HomePage() {
 
   const sinceList = meeting && (since.length || decisions.length) ? (
             <section aria-label={t('Since the last meeting')} className="flex flex-col">
-              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">{t('Since the last meeting')}</h2><span className="text-sm text-muted-foreground">{t('Since')} {shortDate(meeting.created_at)}</span></div>
+              <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Since the last meeting')}</SectionTitle><span className="text-sm text-muted-foreground">{t('Since')} {shortDate(meeting.created_at)}</span></div>
               {/* shortcut: the base app keeps no completion time, so the last change of a done task stands for it */}
             {decisions.slice(0, 5).map((item) => (
               <Link key={item.id} to={`/projects/${projectId}/decisions`} className="flex min-h-row flex-wrap items-center gap-x-3 border-b border-border px-2 hover:bg-hover">
@@ -183,14 +185,14 @@ export function HomePage() {
             {home.data?.can_edit ? <HeaderActions>{share}</HeaderActions> : null}
             {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={() => setSharing(false)} /> : null}
             <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-              <p className="text-xl font-semibold">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</p>
-              {end ? <p className="text-xl">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</p> : null}
+              <PageTitle>{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</PageTitle>
+              {end ? <p className="text-sm text-muted-foreground">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</p> : null}
             </div>
             {tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} className="w-full" /> : null}
             {guest ? null : <p className="flex flex-wrap items-center gap-2"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason}</p>}
             <p className="flex flex-wrap gap-x-6">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
-              {serves ? <Link to="/objectives" className={link}>{t('Serves: {name}', { name: serves.name })}</Link> : null}
+              {serves && guest ? <Link to="/objectives" className={link}>{t('Serves: {name}', { name: serves.name })}</Link> : null}
           {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : null}
             </p>
           </section>
@@ -199,7 +201,7 @@ export function HomePage() {
 
           {first ? (
             <section aria-label={t('Needs a decision')} className="flex flex-col">
-              <div className="flex items-baseline gap-3 border-b border-border pb-2"><h2 className="text-xl font-semibold">{t('Needs a decision')}</h2>
+              <div className="flex items-baseline gap-3 border-b border-border pb-2"><SectionTitle>{t('Needs a decision')}</SectionTitle>
                 {waiting.length > 1 ? <Link to="/inbox" className={cn('ml-auto', link)}>{waiting.length - 1} {t('more to decide')}</Link> : null}
               </div>
               <div className="flex flex-wrap items-center gap-3 border-b border-border px-3 py-3">
@@ -220,7 +222,7 @@ export function HomePage() {
           ) : null}
 
         <section aria-label={t('Milestones')} className="flex flex-col">
-            <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">{t('Milestones')}</h2><span className="text-sm text-muted-foreground">{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
+            <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Milestones')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
               <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-primary underline touch:inline-flex touch:min-h-control touch:items-center">{t('Open timeline')}</Link></div>
             {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">{t('Done {length}', { length: closed.length })}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone!.name).join(', ')}</span></button> : null}
             {showDone ? closed.map(row) : null}
@@ -230,7 +232,7 @@ export function HomePage() {
   
           {!guest && late.rows.length ? (
             <section aria-label={t('Slipping')} className="flex flex-col">
-              <div className="flex items-baseline gap-3 pb-2"><h2 className="text-xl font-semibold">{t('Slipping')}</h2><span className="text-sm text-muted-foreground">{t('{late} overdue, {blocked} blocked', { late: late.late, blocked: late.blocked })}</span></div>
+              <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Slipping')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{late} overdue, {blocked} blocked', { late: late.late, blocked: late.blocked })}</span></div>
               {late.rows.slice(0, shown).map((task) => {
                 const days = overdueDays(task, work.statuses, today)
                 const who = work.nameOf(task)

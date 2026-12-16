@@ -94,3 +94,9 @@ test('a short bar with a long name shows the whole name outside it', () => {
   const label = box.querySelector(`span[title="${name}"]`)!.closest('foreignObject')!
   expect(Number(label.getAttribute('x'))).toBeGreaterThan(Number(box.querySelector('rect[height="24"]')!.getAttribute('x')))
 })
+
+test('a bar wholly left of the window says Earlier with its date range', () => {
+  const box = draw([task('a', '2026-10-20', { due_start_at: '2026-10-01T12:00:00Z' })])
+  const texts = [...box.querySelectorAll('text')].map((text) => text.textContent ?? '')
+  expect(texts.some((text) => /Earlier: .+ to .+/.test(text))).toBe(true)
+})

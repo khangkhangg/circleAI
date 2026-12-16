@@ -12,6 +12,15 @@ const row = (page, title) => page.locator('[role=row][data-task-id]', { hasText:
 const TITLE1 = 'PW f73 more one';
 const TITLE2 = 'PW f73 more two';
 
+// new tasks land in the collapsed No milestone group, so open every group first
+async function toWork(page) {
+  await go(page, workUrl());
+  const table = page.getByRole('table', { name: 'Work' });
+  await table.waitFor({ timeout: 60000 });
+  const group = table.getByRole('button', { name: /No milestone/ }).first();
+  if ((await group.getAttribute('aria-expanded')) === 'false') await group.click();
+}
+
 async function openNewTask(page) {
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox', { name: 'Search' }).fill('New task');
@@ -22,7 +31,7 @@ async function openNewTask(page) {
 }
 
 async function openPanel(page, title) {
-  await go(page, workUrl());
+  await toWork(page);
   const r = row(page, title);
   await r.waitFor({ timeout: 60000 });
   await r.getByRole('button').first().click();
@@ -48,7 +57,7 @@ test('create more keeps the dialog open for the next task', async ({ page }) => 
   if (!wasOn) await more.click();
   await shot(page, 'new-task-create-more', 1440);
   await page.keyboard.press('Escape');
-  await go(page, workUrl());
+  await toWork(page);
   await expect(row(page, TITLE1)).toBeVisible({ timeout: 60000 });
   await expect(row(page, TITLE2)).toBeVisible();
 });
@@ -137,7 +146,7 @@ test('add relation menu opens', async ({ page }) => {
 
 test('row actions menu opens from the keyboard', async ({ page }) => {
   test.setTimeout(300000);
-  await go(page, workUrl());
+  await toWork(page);
   const r = row(page, TITLE1);
   await r.waitFor({ timeout: 60000 });
   await r.getByRole('button').first().focus();
@@ -154,7 +163,7 @@ test('row actions menu opens from the keyboard', async ({ page }) => {
 
 test('select bar adds a label and deletes a PW task', async ({ page }) => {
   test.setTimeout(300000);
-  await go(page, workUrl());
+  await toWork(page);
   const r = row(page, TITLE2);
   await r.waitFor({ timeout: 60000 });
   await r.getByRole('checkbox').first().check();

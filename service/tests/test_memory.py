@@ -142,6 +142,16 @@ class Search(Case):
         self.assertEqual(len(rows["Tasks"]["sources"]), 84)
         self.assertEqual(rows["Meeting notes"]["last"], "2026-12-14T12:41:00Z")
 
+    def test_features_and_their_sub_tasks_are_all_counted(self):
+        features = [{"id": f"f{n}", "title": f"Feature {n}", "status_id": "s1"} for n in range(15)]
+        children = [{"id": f"c{n}", "title": f"Child {n}", "status_id": "s1", "parent_task_id": f"f{n % 15}"} for n in range(144)]
+        plain = [{"id": f"p{n}", "title": f"Plain {n}", "status_id": "s1"} for n in range(25)]
+        self.orbit.tasks["p1"] = features + children + plain
+        for task in features:
+            self.db.execute("INSERT INTO feature_marks (workspace_id, task_id, project_id, marked_by) VALUES ('w1', ?, 'p1', 'u1')", (task["id"],))
+        rows = {row["kind"]: row["count"] for row in memory.view(self.db, MAYA, "p1", self.orbit, "/base", OPEN)["rows"]}
+        self.assertEqual((rows["Features"], rows["Tasks"]), (15, 169))
+
     def test_deleting_a_recording_deletes_its_passages(self):
         note(self.db, "n1", ["Budget line"])
         self.find("budget")

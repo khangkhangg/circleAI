@@ -1032,6 +1032,52 @@ New findings.
 
 Not tested: pointer hover, drag, the 1024 px iPad tap, key result form.
 
+### Project 01a27d96 review
+
+Project "PW sim Hotel PMS" at the Pi, f73d6cc or later. Read-only. No playwright process ran on this PC when I started. The viewport in Neo is 1528x921 and cannot be resized, so this is a wide desktop view, not exactly 1440. DESIGN-SYSTEM.md and the circleai-ux-test skill did not exist yet, so I used the earlier rubric (type scale, density, motion, keyboard). Pictures are Neo captures in `C:\Users\khang\.claude\projects\C--Projects-CircleAI\418769dc-be8e-4458-a02c-8dd5e0b9e065\tool-results\`.
+
+#### Data audit (GET /tasks, /milestones, /members, /statuses)
+
+| Count | Value |
+| --- | --- |
+| Tasks in project | 184 (4 pages) |
+| Top level (no parent) | 40, of which 15 are features (have sub-issues) and 25 plain tasks |
+| With a parent (sub-issues) | 144, in 15 parents, 5 to 10 each (sum 144) |
+| With a milestone | 154 (all 144 sub-issues and 10 plain tasks) |
+| Without a milestone | 30 (all 15 features and 15 plain tasks) |
+| Milestones | 8, with 21, 20, 22, 22, 20, 20, 19 and 10 tasks (API task_count) |
+| Milestones with 0 tasks in data | 0 |
+| Milestone dates | 5 Jan, 2 Feb, 27 Mar, 11 May, 22 Jun, 3 Aug, 14 Sep, 9 Nov, all in 2026 (all past, today is 16 Dec 2026) |
+| With a due date | 144 (every sub-issue). The 40 top-level items have none |
+| With an assignee | 0 |
+| Members | 1 (Maya Okafor, owner). No roles beyond owner |
+| With a description | 0 (no text, no PRD) |
+| With labels | 0. With priority: 1 urgent, 183 none |
+| Status | 111 Backlog, 66 Done, 7 Todo |
+| Decisions, Scope lines, Docs, Notes | 0 (Ask page counts) |
+| Context entries | 2 (Rules, Guardrails). Brief, Policies, Glossary empty |
+
+Summary: the simulation made the tasks, parents, dates and milestones. It made no assignees, no members, no descriptions, no labels and no decisions. That is a data gap. The grouping is an app fault.
+
+63. High, app fault. Work list shows milestones with no tasks. Discovery shows 6 tasks, Design shows "0 of 0" and no tasks, Payments, Beta, Launch and Post-launch show "0 of 0", while the API says 21, 20, 22, 22, 20, 20, 19 and 10 tasks per milestone. Cause: the list groups only top-level items by their own milestone. The 144 sub-issues have the milestone, but their 15 feature parents have none, so the features and all their children land in "No milestone" (30 rows, "6 of 30"). Fix: show a feature under every milestone that holds any of its children (with only those children), or inherit the feature's milestone from its children, or count and list sub-issues under the milestone they carry. Linear and Notion group by the item's own field and still list a sub-issue under its own group. Evidence: mcp-browseros-neo-blob-1797415120386-f02vux.jpg
+64. High, app fault. The milestone row count and progress ignore sub-issues: "PW sim Discovery 6 tasks 0 of 6" when 21 tasks and 15 done exist. Home shows the same: "0 of 8 done", per milestone "0 of 6", "0 of 0", "Not started", and "6 of 40 tasks done (15%)" while 66 of 184 are Done (36%). Count tasks the same way as the API (task_count, completed_count). Evidence: mcp-browseros-neo-blob-1797415197284-5tkl4u.jpg
+65. High, app fault plus data gap. "0 of n": feature rows show "0 of 10", "5 of 10" and so on, which is the count of sub-issues done, with no label. Owner reads it as "no sub-tasks". The sub-issues exist (144) but are hidden until the feature row is expanded, and the feature sits in "No milestone". Show "10 sub-tasks, 0 done" with a ring, expand the first feature by default, and show the title in rows with the assignee and due date.
+66. High, data gap. 0 of 184 tasks have an assignee, a description or a label, and the workspace has 1 member. The Owner column in Work is empty for all rows. This is why the screen looks unfinished. Seed 4 to 6 members (roles: owner, admin, member, guest), assign tasks across them, give each feature a 3 line description and 20 sub-issues a short description, and add 3 labels.
+67. Medium, data gap. The 40 top-level tasks and 15 features have no due date, only the sub-issues do. Give features a due date equal to their last child. All 8 milestones are dated in 2026 (past), so every item is overdue and the Roadmap bars start off screen. Move the sim dates to start after today.
+68. High, app fault. Roadmap shows no tasks per milestone. Each milestone row shows only a `←` chip at the left edge (bars start before Oct 2026, the visible window), and "PW sim Post-launch" shows a diamond "9 Nov, 0 of 0". The rows have a chevron but nothing under it, for the same reason as 63 (children sit under features with no milestone). Also "No milestone" has no bar. Fix: draw a bar from first to last child date even when off screen, scroll the chart to the first item, and nest the children as in Linear's project timeline. Evidence: mcp-browseros-neo-blob-1797415215992-hup8b8.jpg
+69. Medium, app fault. Roadmap headline "PW sim Hotel PMS is due Mon 9 Nov, 37 days ago. 6 of 40 tasks are done. 6 are open in PW sim Discovery." counts 40, not 184, and says "6 are open in Discovery" when 6 are the top-level ones. Same count rule as 64.
+70. Medium, data gap. Decisions is empty ("No decisions yet", Add decision) and Context has 2 of 5 sections filled. Both pages are fine as empty states. Seed 5 decisions with owner and date, a Brief and a Glossary, and 3 policies. The empty states could show an example row and a keyboard hint like Notion's.
+71. Medium, app fault. Ask does not look right because it is a coverage report, not an ask screen: the page starts with "No model is set." then a table "Search covers" (Kind, Count, Last change read) and "Left out". There is no question box, no suggested questions, no result list. When no model is set it should still offer search, with an input at the top, recent searches and the table below as a collapsed "What is searched" section. Its counts are wrong too: Tasks "With sub-tasks" 40 (actual 184), Features 0 (actual 15). Evidence: mcp-browseros-neo-blob-1797415233610-t76k37.jpg
+72. Medium, app fault. Home heading sizes. Home has no h1. The first line "6 of 40 tasks done (15%)" and "Launch 9 Nov 2026, 37 days ago" are 20 px, and section headings `Milestones`, `Scope`, `Since the last meeting` are h2 at 20 px, bold. On Context and Roadmap the h1 is 20 px and the h2 headings are 14 to 18 px (`Data rules` 18, `Blocking` 16, `Brief` 14). So Home's section headings are 2 to 6 px bigger than the other pages. Use h1 20 px once, and 14 px semibold for sections, as on Context. Evidence: mcp-browseros-neo-blob-1797415197284-5tkl4u.jpg and mcp-browseros-neo-blob-1797415253614-qbdr8f.jpg
+73. Low, data gap. Home "Final finding" repeats "Core PMS done by week 10" and "OTA certification passed by week 24" twice (4 rows for 2 key results), and every row says "No value yet / 100" and "Missed". Dedupe the sim key results. "Missed" on 6 key results of a project with no dates in the future is noise.
+74. Low, app fault. `/projects/<id>/` with a trailing slash returns "Page not found" and the `/home` path is also not found. Redirect both to the project Home.
+75. Medium, app fault. Adding tasks and the detail panel (owner's other two complaints). With no members, Owner shows "No owner" and the picker has one person, so assigning cannot be judged. Findings 35 to 62 cover keys, pickers and quick-create. The panel for a feature shows "Breakdown" but no description area to write a PRD: add a Description editor with a "Write a PRD or press / for blocks" hint, a template picker (PRD, Bug, Spike) and show the description first line in the list row like Notion's page preview.
+
+Target spec, Work list: group by milestone, show each feature once under every milestone it has children in, with sub-issue progress "4 of 10" with a ring, avatar stack and due date on each row, and "No milestone" last and collapsed.
+Target spec, Roadmap: one bar per milestone from first to last child, features nested, today line, an overdue hatch, chart scrolled to the first item.
+Target spec, Home: one h1, 14 px section headings, counts from the API, a "Next 7 days" list, and key results deduped.
+Target spec, Ask: question input first, 3 suggested questions, the coverage table folded below.
+
 ### Motion and interaction guidelines (proposal)
 
 - Durations: 120 ms for hover, press, focus, tooltip and menu close. 200 ms for popovers, menus, dialogs and side panels opening. 320 ms for the largest moves (full-height panel, view change). Nothing above 400 ms except a loading bar.
@@ -1087,6 +1133,8 @@ Not tested: pointer hover, drag, the 1024 px iPad tap, key result form.
 - Slice 6, built, not yet verified (Neo recheck at f73d6cc): 39 Linked tasks heading is 13 px. 53 panel header shows "Project / KEY" and a Copy link button. 55 panel body hides x overflow and the sub-task input can shrink. 56 "Added by" is a one-column row. 57 compact Work list Due column is 128 px. 58 Vietnamese Owner label is "Phụ trách". 59 module-level `t()` in the status words and the sidebar privacy line now run at render, settings nav titles, sidebar section titles, header "New task" and the inbox undo-ended text go through `t()`. 60 `thin` counts labels drawn backwards at the right end. 61 Status and Priority use `SearchPicker`; Recent heading shows only after one pick (rendered test). 62 comment buttons sit under the box. 36 Due tooltip says Shortcut: Shift+D. 42 and 61 were already in f73d6cc.
 
 - Slice 7, built, not yet verified: 58 module-level tables that called `t()` at import (31 files in features/circleai, features/settings, features/tasks) are wrapped in `lazy(() => ...)` from `i18n.ts`, so they follow a language switch. `lazyT.test.ts` checks `lazy` and scans for new ones.
+
+- Slice 8, built, not yet verified (owner review of one project): all six project pages use `PageTitle` (`text-xl font-semibold`, `components/PageTitle.tsx`); Home's "Launch in n days" line is now small muted text instead of a second large line, and Work got a title. Decisions and Context have art empty states with next steps (Record a meeting, Add decision, Add context). Ask has suggested question chips, the box pinned at the bottom with a send button and keyboard hint, and a note with a link to Settings, AI models when no model is set. Work shows "No tasks in this milestone" with an Add task button. The Roadmap has a milestone list with date (or No date and a date box), "n of m done" and the same empty row (`roadmap/MilestoneList.tsx`). Milestone grouping is unchanged (D102): Roadmap and Work both use `buildWork`. Not done: the Ask board has no suggested chips, so they follow the owner's text, not a board.
 
 ### D102 revised (child milestones)
 A task under a feature counts in its own milestone when it has one, and in the feature's milestone only when it has none. Features and other sub-tasks are still not counted. Reason: the hotel simulation (`e2e/playwright/sim-hotel.spec.js`) creates 15 features with no milestone and 150 child tasks that each carry a milestone, so the old rule put every child in "no milestone" and Home showed empty milestone groups. Code: `buildWork` in `work/work.ts` and `under_features` in `service/circleai/work.py`. Tests: `work.test.ts` and `tests/test_work.py`.
