@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { confirmAction } from '@/components/common/confirmAction'
 import { useLabels } from '@/features/tasks/api/labels'
-import type { TaskPriority } from '@/features/tasks/api/models'
+import { taskIdentifier, type TaskPriority } from '@/features/tasks/api/models'
 import { PRIORITY_ORDER } from '@/features/tasks/taskMeta'
 import { usePanelMode } from '../planning/panelMode'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -64,6 +64,7 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
 export function WorkPage() {
   const { projectId = '' } = useParams()
   const work = useWork(projectId)
+  const [folded, fold] = useFolded(projectId)
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
   const [adding, setAdding] = useState<string>()
   const [params, setParams] = useSearchParams()
@@ -147,6 +148,12 @@ export function WorkPage() {
     work.all.filter((task) => ticked.has(task.id)).map((task) => ({ id: task.id, expected_version: task.version, ...body })),
     { onSuccess: () => setTicked(new Set()), onError: (error) => toast.error(t('Not saved. {n1}', { n1: reason(error) })) })
   const inDays = (days: number) => dateFromInput(new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10))
+  // every level below counts, so a parent reads the same whether or not its children are on screen
+  const counts = descendantCounts(work.all, (item) => statusOf(item, work.statuses) === 'done')
+  const subtaskText = (task: TaskRecord) => {
+    const below = counts.get(task.id) ?? { done: task.sub_issue_closed_count, total: task.sub_issue_count }
+    return below.total ? t('{done} of {total} sub-tasks', below) : undefined
+  }
   const conditions = (task: TaskRecord) => {
     const late = overdueDays(task, work.statuses, today)
     return { status: statusOf(task, work.statuses), overdue: late ? t('Overdue {late}', { late: tn(late, '{count} day', '{count} days') }) : undefined }
@@ -169,7 +176,7 @@ export function WorkPage() {
         <BoardView ticked={selecting ? ticked : undefined} onTick={selecting ? tick : undefined} statuses={work.statuses} tasks={leaves} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
           card={(task) => {
             const feature = work.all.find((item) => item.id === task.parent_task_id)?.title ?? work.milestones.find((item) => item.id === task.milestone_id)?.name
-            return { ...linkChips(links, task.id), title: task.title, ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined, parent: parent ? `${taskIdentifier(parent.id, work.project, parent.number)} ${parent.title}` : undefined }
+            return { ...linkChips(links, task.id), title: task.title, ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined,  }
           }}
           onMove={guest ? undefined : (task, id) => void work.patch(task, { status_id: id })}
           onAdd={guest ? undefined : (id) => setAdding(t('status {id}', { id }))}
@@ -180,7 +187,13 @@ export function WorkPage() {
       info={(task) => ({ status: statusOf(task, work.statuses), late: overdueDays(task, work.statuses, today), owner: work.nameOf(task), ai: work.aiIds.has(task.id) })} />
     if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
     return (
-      <div role="table" aria-label={t('Work')}>
+      <div role="table" aria-label={t('Work')} onKeyDown={(event) => {
+            // Right opens and Left closes the focused row, as in Linear
+            const rowEl = event.target as HTMLElement
+            if (rowEl.getAttribute('role') !== 'row' || (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft')) return
+            const chevron = rowEl.querySelector<HTMLButtonElement>('button[data-fold]')
+            if (chevron && chevron.getAttribute('aria-expanded') === String(event.key === 'ArrowLeft')) { event.preventDefault(); chevron.click() }
+          }}>
         <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', t('Name'), <span key="owner" className="narrow-list:sr-only">{t('Owner')}</span>, t('Due'), t('Progress')]} />
         {byOwner ? ownerGroups.map((group) => {
             const left = group.tasks.filter((task) => statusOf(task, work.statuses) !== 'done')

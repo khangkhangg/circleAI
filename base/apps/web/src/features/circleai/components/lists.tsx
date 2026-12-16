@@ -85,7 +85,7 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
       </span>
       <span className={cn('flex min-w-0 flex-col gap-1 py-1', PAD[(indent ? 2 : 0) + depth])}>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-          {fold ? <button type="button" aria-expanded={fold.open} aria-label={`${fold.open ? t('Collapse') : t('Expand')} ${task.title}`} onClick={(event) => { event.stopPropagation(); fold.onToggle() }} className={cn('inline-flex size-5 shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing)}>{fold.open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}
+          {fold ? <button type="button" data-fold aria-expanded={fold.open} aria-label={`${fold.open ? t('Collapse') : t('Expand')} ${task.title}`} onClick={(event) => { event.stopPropagation(); fold.onToggle() }} className={cn('inline-flex size-5 shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing)}>{fold.open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}
           <button type="button" className={cn('min-w-32 max-w-full truncate rounded-sm text-left max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
           {task.ai ? <AiBadge /> : null}
           {task.unread ? <StatusBadge kind="new" /> : null}

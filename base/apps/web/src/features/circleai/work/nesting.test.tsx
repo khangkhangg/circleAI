@@ -61,16 +61,19 @@ test('the Work list nests three levels, 16 px each, and counts every level below
 
 test('a sub-task in another milestone is not nested and names its parent', async () => {
   open()
+  await screen.findByText('Plan site')
+  await userEvent.click(screen.getAllByRole('button', { name: /Design/ }).find((button) => button.hasAttribute('aria-expanded'))!)
   await screen.findByText('Design sketch')
   expect(rowOf('d')!.textContent).toContain('TASK-1 Plan site')
   expect(rowOf('d')!.querySelector('.pl-4')).toBeNull()
-  expect(rowOf('d')!.querySelector('button[aria-expanded]')).toBeNull()
+  expect(rowOf('d')!.querySelector('button[data-fold]')).toBeNull()
   expect(rowOf('b')!.textContent).not.toContain('TASK-1 Plan site')
 })
 
 test('a fold hides the sub-tasks, is kept per project, and Left and Right keys fold and unfold the focused row', async () => {
   const user = userEvent.setup()
   open()
+  await screen.findByText('Plan site')
   await user.click(await screen.findByRole('button', { name: 'Collapse Plan site' }))
   expect(rowOf('b')).toBeNull()
   expect(JSON.parse(localStorage.getItem('circleai.work.folded.p1')!)).toEqual(['a'])

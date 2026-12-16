@@ -752,6 +752,8 @@ export const vi: Record<string, string> = {
   '{count} sub-tasks still open': 'Còn {count} việc con chưa xong',
   'Mark all done': 'Đánh dấu tất cả là xong',
   'Group by': 'Nhóm theo',
+  'Collapse': 'Thu gọn',
+  'Expand': 'Mở rộng',
   '{open} open, {overdue} overdue': '{open} đang mở, {overdue} quá hạn',
   'No matches.': 'Không có kết quả.',
   'Undo ended when a person changed the task.': 'Hoàn tác đã kết thúc vì có người đã đổi công việc.',
