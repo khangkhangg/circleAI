@@ -61,7 +61,7 @@ export function NotesPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: `${chip.label} ${chip.id === 'all' ? all.length + docs.length : all.filter((note) => chip.id === 'all' || note.type === chip.id).length}` })), ...(projectId ? [{ id: 'doc', label: t('Docs {length}', { length: docs.length }) }] : [])]} />
+        <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: chip.label, count: chip.id === 'all' ? all.length + docs.length : all.filter((note) => note.type === chip.id).length })).filter((chip) => chip.count > 0 || chip.id === 'all' || chip.id === type).map((chip) => ({ id: chip.id, label: `${t(chip.label)} ${chip.count}` })), ...(projectId ? [{ id: 'doc', label: t('Docs {length}', { length: docs.length }) }] : [])]} />
         {add ? <HeaderActions>{add}</HeaderActions> : null}
       </div>
       <div role="table" aria-label={t('Notes')} className="overflow-x-auto">
@@ -70,7 +70,7 @@ export function NotesPage() {
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="flex items-center gap-2">{note.type === 'voice_memo' ? <MicIcon /> : <UsersIcon />}{t(TYPE_LABEL[note.type])}</span>
             <span role="cell" className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{note.title}</span>{note.type === 'meeting' && note.project_id ? null : <StatusBadge kind="private" />}</span>
-            <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}{note.seconds ? t(', {n1} min', { n1: Math.ceil(note.seconds / 60) }) : ''}</span>
+            <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}, {new Date(note.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}{note.seconds ? t(', {n1} min', { n1: Math.ceil(note.seconds / 60) }) : ''}</span>
             <span role="cell">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? t('{people} people', { people: note.people }) : ''}</span>
             <span role="cell"><Result note={note} /></span>
           </Link>

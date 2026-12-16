@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '@/features/circleai/i18n'
 import { Link } from 'react-router'
 import { Lock } from 'reicon-react'
 import { PAYMENT_REQUIRED_EVENT } from '@/api/client'
@@ -35,7 +36,7 @@ export function ReadOnlyBanner() {
           Trial: {days} {days === 1 ? 'day' : 'days'} left
         </span>
         <Link to="/settings/billing" className="shrink-0 font-semibold text-destructive underline underline-offset-4">
-          {data.can_manage ? 'Choose a plan' : 'View billing'}
+          {data.can_manage ? t('Choose a plan') : t('View billing')}
         </Link>
       </div>
     )
@@ -48,9 +49,9 @@ export function ReadOnlyBanner() {
       className="flex min-h-8 shrink-0 items-center justify-center gap-2 border-b border-border bg-muted px-3 py-1 text-xs text-muted-foreground"
     >
       <Lock className="size-3.5 shrink-0" />
-      <span className="min-w-0 truncate">This workspace is read-only because it has no active subscription.</span>
+      <span className="min-w-0 truncate">{t('This workspace is read-only because it has no active subscription.')}</span>
       <Link to="/settings/billing" className="shrink-0 font-medium text-foreground underline-offset-4 hover:underline">
-        {data.can_manage ? 'Choose a plan' : 'View billing'}
+        {data.can_manage ? t('Choose a plan') : t('View billing')}
       </Link>
     </div>
   )

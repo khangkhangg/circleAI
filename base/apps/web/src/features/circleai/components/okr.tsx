@@ -6,6 +6,7 @@ import { focusRing } from '../shell/Sidebar'
 import { Avatar, ProgressBar, StatusBadge, type BadgeKind } from './labels'
 import { rowState } from './lists'
 import { t } from '@/features/circleai/i18n'
+import { placeLabels } from '../planning/timeline'
 
 export interface ProjectData { rank: number; name: string; serves: string; more?: number; done: number; total: number; badge: BadgeKind; due: string; lead: string; value: string; roi?: string; reason?: string }
 
@@ -81,7 +82,7 @@ export function InsightRow({ icon, title, detail, owner, action, onAction, contr
 }
 
 /** C74: read only, and the row is the 1 target. Places are percents of the track. */
-export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, late, lead, objective, objectiveNone, objectiveMore = [], label, grid = [], offLeft, offRight, track = 1000, onOpen, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: { at: number; state: string }[]; proposed?: number; late?: boolean; lead?: string; objective?: string; objectiveNone?: boolean; objectiveMore?: string[]; today: number; label?: string; grid?: number[]; offLeft?: boolean; offRight?: boolean; track?: number; onOpen?: () => void; className?: string }) {
+export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, late, lead, objective, objectiveNone, objectiveMore = [], label, labels = [], grid = [], offLeft, offRight, track = 1000, onOpen, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: { at: number; state: string }[]; proposed?: number; late?: boolean; lead?: string; objective?: string; objectiveNone?: boolean; objectiveMore?: string[]; today: number; label?: string; labels?: { at: number; text: string; below?: boolean }[]; grid?: number[]; offLeft?: boolean; offRight?: boolean; track?: number; onOpen?: () => void; className?: string }) {
   const end = Math.max(to, proposed ?? to, ...diamonds.map((item) => item.at))
   const [ground, bar] = late ? ['fill-danger-tint stroke-destructive', 'fill-destructive']
     : badge === 'at-risk' ? ['fill-warn-tint stroke-warn', 'fill-warn'] : ['fill-ok-tint stroke-ok', 'fill-ok']
@@ -117,15 +118,8 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
       <span className="relative min-w-0 flex-1 self-stretch">
         <svg className="absolute inset-0 size-full overflow-hidden" aria-hidden="true">
           {grid.map((at) => <line key={at} x1={`${at}%`} x2={`${at}%`} y1="0" y2="100%" className="stroke-border" />)}
-          {/* the line stops short of the count pill so no line crosses its text */}
-          {hidden && end > 80 ? (
-            <>
-              <line x1={`${today}%`} x2={`${today}%`} y1="0" y2={2} className="stroke-primary" />
-              <line x1={`${today}%`} x2={`${today}%`} y1={30} y2="100%" className="stroke-primary" />
-            </>
-          ) : (
-            <line x1={`${today}%`} x2={`${today}%`} y1="0" y2="100%" className="stroke-primary" />
-          )}
+          <line x1={`${today}%`} x2={`${today}%`} y1="0" y2="100%" className="stroke-primary" />
+          <g data-centre style={{ transformBox: 'view-box', transform: 'translateY(calc(50% - 16px))' }}>
           {/* 16 px down is the middle of the first line of the name */}
           {to > from ? <rect x={`${from}%`} y={13} width={`${to - from}%`} height={6} rx={3} className={ground} /> : null}
           {to > from && done > 0 ? <rect x={`${from}%`} y={13} width={`${(to - from) * done}%`} height={6} rx={3} className={bar} /> : null}
@@ -152,6 +146,10 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
               <text x={end > 80 ? -18 - (offRight ? 28 : 0) : 17 + nudge} y={20} textAnchor={end > 80 ? 'end' : 'start'} className="fill-foreground text-xs">{t(label)}</text>
             </svg>
           ) : null}
+        {placeLabels(labels, track).map(({ left, text, below }) => (
+            <text key={text} x={left} y={below ? 43 : 0} className={below ? 'fill-warn text-xs font-medium' : 'fill-foreground text-xs font-medium'}>{text}</text>
+          ))}
+        </g>
         </svg>
       </span>
     </button>

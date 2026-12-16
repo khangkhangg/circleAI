@@ -15,7 +15,7 @@ export function Talk({ id, comments }: { id: string; comments: ProposalComment[]
   const [draft, setDraft] = useState('')
   return (
     <section className="flex flex-col gap-2">
-      {comments.map((comment) => <CommentLine key={comment.id} author={comment.author} at={shortDay(comment.created_at)}>{comment.body}</CommentLine>)}
+      {comments.map((comment) => <CommentLine key={comment.id} author={comment.guest ? t('{name} (guest)', { name: comment.author }) : comment.author} at={shortDay(comment.created_at)}>{comment.body}</CommentLine>)}
       <form className="flex flex-col items-start gap-2" onSubmit={(event) => {
         event.preventDefault()
         const form = event.currentTarget

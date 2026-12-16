@@ -15,7 +15,7 @@ function Form({ saved, owner }: { saved: Workspace; owner: boolean }) {
   const [who, setWho] = useState(saved.export_by ?? 'admins')
   const save = useSave('workspace')
   async function submit() {
-    if (days && !await confirmAction({ title: `Delete audio after ${days} days?`, description: clips ? 'Older audio and its proof clips are deleted for good.' : 'Older audio is deleted for good. The 10-second proof clips are kept.', confirmLabel: t('Save'), danger: true })) return
+    if (days && !await confirmAction({ title: t('Delete audio after {n1} days?', { n1: days }), description: clips ? t('Older audio and its proof clips are deleted for good.') : t('Older audio is deleted for good. The 10-second proof clips are kept.'), confirmLabel: t('Save'), danger: true })) return
     save.mutate({ audio_days: days, delete_clips: clips, ...(owner ? { export_by: who } : {}) })
   }
   return (

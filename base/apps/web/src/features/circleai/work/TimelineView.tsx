@@ -390,8 +390,8 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
       </div>
       {undated.length ? (
         <details>
-          <summary className={cn('flex h-8 cursor-pointer items-center px-6 text-muted-foreground', focusRing)}>{t('No dates ({length})', { length: undated.length })}</summary>
-          {undated.map((task) => <button key={task.id} type="button" className="block h-8 w-full border-b border-border px-6 text-left hover:bg-hover" onClick={() => onOpen(task)}>{task.title}</button>)}
+          <summary className={cn('flex h-8 touch:h-11 cursor-pointer items-center px-6 text-muted-foreground', focusRing)}>{t('No dates ({length})', { length: undated.length })}</summary>
+          {undated.map((task) => <button key={task.id} type="button" className="block h-8 touch:h-11 w-full border-b border-border px-6 text-left hover:bg-hover" onClick={() => onOpen(task)}>{task.title}</button>)}
         </details>
       ) : null}
     </div>

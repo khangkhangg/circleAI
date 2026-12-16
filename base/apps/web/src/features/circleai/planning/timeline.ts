@@ -73,3 +73,16 @@ export const thin = <T extends { name: string; at: number }>(items: T[], track: 
     return true
   })
 }
+
+/** Date labels for a row: centred on their diamond, kept inside the chart, one that would touch the one before on its side is dropped. */
+export const placeLabels = (labels: { at: number; text: string; below?: boolean }[], track: number) => {
+  const free = { above: -Infinity, below: -Infinity }
+  return [...labels].sort((a, b) => a.at - b.at).flatMap((label) => {
+    const width = label.text.length * 6.5 + 8
+    const left = Math.max(0, Math.min((label.at * track) / 100 - width / 2, track - width))
+    const side = label.below ? 'below' : 'above'
+    if (left < free[side]) return []
+    free[side] = left + width + 4
+    return [{ ...label, left, width }]
+  })
+}

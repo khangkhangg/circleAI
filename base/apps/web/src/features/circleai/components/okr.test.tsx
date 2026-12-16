@@ -76,3 +76,10 @@ test('the objective sits under the name, with the others in a title', () => {
   expect(box.textContent).toContain('Next M3')
   expect(html({ objective: 'No objective', objectiveNone: true }).querySelector('.border-dashed')).not.toBeNull()
 })
+
+test('the bar group is centred in the row, and date labels sit above and below the bar', () => {
+  const box = html({ labels: [{ at: 30, text: 'Fri 18 Dec' }, { at: 35, text: 'Proposed Tue 22 Dec', below: true }], track: 1000 })
+  expect(box.querySelector('g[data-centre]')!.getAttribute('style')).toContain('calc(50% - 16px)')
+  expect(box.textContent).toContain('Fri 18 Dec')
+  expect(box.textContent).toContain('Proposed Tue 22 Dec')
+})

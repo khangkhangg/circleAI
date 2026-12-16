@@ -19,14 +19,14 @@ export function PeopleFilter({ people, picked, onChange }: {
       {shown.map((person) => (
         <Tip key={person.id} label={person.name ?? ''}>
           <button type="button" aria-pressed={picked.includes(person.id)} aria-label={person.name ?? ''} onClick={() => toggle(person.id)}
-            className={`rounded-full ${focusRing} ${picked.includes(person.id) ? 'ring-2 ring-foreground' : ''}`}>
+            className={`rounded-full touch:p-2.5 ${focusRing} ${picked.includes(person.id) ? 'ring-2 ring-foreground' : ''}`}>
             <Avatar name={person.name ?? ''} />
           </button>
         </Tip>
       ))}
       {rest > 0 ? (
         <SearchPicker
-          trigger={<Button variant="outline" aria-label={t('{n1} more people', { n1: rest })} className="size-6 min-w-0 rounded-full p-0 text-xs">+{rest}</Button>}
+          trigger={<Button variant="outline" aria-label={t('{n1} more people', { n1: rest })} className="size-6 min-w-0 rounded-full p-0 text-xs touch:size-11">+{rest}</Button>}
           label={t('People')} placeholder={t('Find a person')} emptyText={t('No one matches.')} multiple
           options={people.map((person) => ({ value: person.id, label: person.name ?? '' }))} selected={picked} onSelect={toggle}
         />

@@ -50,3 +50,19 @@ test('Escape on the rail button closes the sidebar overlay', () => {
   fireEvent.keyDown(projects, { key: 'Escape' })
   expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull()
 })
+
+describe('skip link', () => {
+  test('is the first link and moves focus to main', () => {
+    render(
+      <MemoryRouter>
+        <ShellFrame sidebar={{ role: 'member', workspace: 'W', user: 'U', projects: [] } as never}>
+          <main>Body</main>
+        </ShellFrame>
+      </MemoryRouter>,
+    )
+    const skip = screen.getAllByRole('link')[0]
+    expect(skip.textContent).toBe('Skip to content')
+    fireEvent.click(skip)
+    expect(document.activeElement?.tagName).toBe('MAIN')
+  })
+})

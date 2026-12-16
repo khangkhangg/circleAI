@@ -61,6 +61,19 @@ class Decisions(unittest.TestCase):
             self.add(replaces=old)
         self.assertFalse(hasattr(decisions, "change"))
 
+    def test_a_quoted_why_says_where_the_clip_starts(self):
+        note(self.db, "n1", "meeting")
+        quote = "Move it to phase two."
+        self.db.execute("INSERT INTO recordings (id, note_id, file_name, size) VALUES ('r1', 'n1', 'a.m4a', 5)")
+        self.db.execute("INSERT INTO transcript_lines (note_id, seq, speaker, start_s, end_s, text) VALUES ('n1', 0, 'Maya', 12.5, 20, ?)", (quote,))
+        self.db.execute("INSERT INTO proposals (id, note_id, kind, title, own) VALUES ('q1', 'n1', 'task', 'Move', 0)")
+        self.db.execute("INSERT INTO proofs (proposal_id, seq, quote) VALUES ('q1', 0, ?)", (quote,))
+        self.add(note_id="n1", why=quote)
+        self.add(note_id="n1", why="Something else.", title="Other")
+        found = {d["title"]: d for d in self.listed()}
+        self.assertEqual((found["Upload moves to phase 2"]["quote_at"], found["Upload moves to phase 2"]["audio"]), (12.5, True))
+        self.assertEqual((found["Other"]["quote_at"], found["Other"]["audio"]), (None, False))
+
     def test_a_private_decision_shows_to_its_2_people_only(self):
         note(self.db, "n1", "one_to_one")
         self.add(note_id="n1")

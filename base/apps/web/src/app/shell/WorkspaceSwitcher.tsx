@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentProps } from 'react'
+import { t } from '@/features/circleai/i18n'
 import { ApiProblem } from '@orbit/api/problem'
 import { Add as Plus, ChevronDown, ChevronExpandY } from 'reicon-react'
 import { cn } from 'cn'
@@ -75,12 +76,12 @@ function WorkspaceMenu({ onSelect, createWorkspace }: { onSelect: () => void; cr
 
   if (creating) return (
     <form className="flex w-60 max-w-full flex-col gap-2 p-2" onSubmit={(event) => { event.preventDefault(); void create() }}>
-      <Label className="mb-1.5 h-4 gap-1 text-[0.8125rem] leading-4 font-medium text-muted-foreground" htmlFor={inputId}>New workspace</Label>
+      <Label className="mb-1.5 h-4 gap-1 text-[0.8125rem] leading-4 font-medium text-muted-foreground" htmlFor={inputId}>{t('New workspace')}</Label>
       <Input id={inputId} autoFocus required value={name} disabled={createWorkspace.isPending} onChange={(event) => setName(event.target.value)} />
       {trialNote ? <p className="text-xs text-muted-foreground">{trialNote}</p> : null}
-      {createWorkspace.isError ? <p role="alert" className="text-xs text-destructive">{createWorkspace.error instanceof ApiProblem ? createWorkspace.error.detail : 'Workspace creation failed. Try again.'}</p> : null}
-      <Button type="submit" disabled={!name.trim() || createWorkspace.isPending}>{createWorkspace.isPending ? 'Creating…' : 'Create workspace'}</Button>
-      <Button type="button" variant="ghost" disabled={createWorkspace.isPending} onClick={() => { setCreating(false); setName(''); createWorkspace.reset() }}>Cancel</Button>
+      {createWorkspace.isError ? <p role="alert" className="text-xs text-destructive">{createWorkspace.error instanceof ApiProblem ? createWorkspace.error.detail : t('Workspace creation failed. Try again.')}</p> : null}
+      <Button type="submit" disabled={!name.trim() || createWorkspace.isPending}>{createWorkspace.isPending ? t('Creating…') : t('Create workspace')}</Button>
+      <Button type="button" variant="ghost" disabled={createWorkspace.isPending} onClick={() => { setCreating(false); setName(''); createWorkspace.reset() }}>{t('Cancel')}</Button>
     </form>
   )
 
@@ -96,7 +97,7 @@ function WorkspaceMenu({ onSelect, createWorkspace }: { onSelect: () => void; cr
       </WorkspaceOption>
     ))}
     <Separator className="my-1" />
-    <WorkspaceOption disabled={createWorkspace.isPending} onClick={() => { createWorkspace.reset(); setCreating(true) }}><Plus className="size-[15px]" />Create workspace</WorkspaceOption>
+    <WorkspaceOption disabled={createWorkspace.isPending} onClick={() => { createWorkspace.reset(); setCreating(true) }}><Plus className="size-[15px]" />{t('Create workspace')}</WorkspaceOption>
   </>
 }
 

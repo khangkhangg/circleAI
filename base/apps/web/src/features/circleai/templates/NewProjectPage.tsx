@@ -13,6 +13,7 @@ import { projectDraft } from '@/features/tasks/api/projectDraft'
 import { useProjects } from '@/features/tasks/api/projects'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { ai } from '../work/api'
+import { useSettings, type Workspace } from '../settings/api'
 import { DateField } from '../work/ItemPage'
 import { shortDate } from '../work/work'
 import { planOf, type Preset } from './plan'
@@ -44,6 +45,7 @@ export function NewProjectPage() {
   const [name, setName] = useState('')
   const [start, setStart] = useState(() => new Date().toLocaleDateString('en-CA'))
   const [picked, setPicked] = useState(t('Blank'))
+  const kept = useSettings<Workspace>('workspace').data?.audio_days
   const [rules, setRules] = useState<{ access?: string; guests?: string; ai?: string; audio?: string }>({})
   const [addTasks, setAddTasks] = useState(true)
   const create = useMutation({
@@ -81,7 +83,7 @@ export function NewProjectPage() {
   })
   return (
     <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6" onSubmit={(event) => { event.preventDefault(); send() }}>
-      <header className="-mx-6 -mt-6 flex flex-wrap items-center gap-2 border-b border-border px-6 py-3">
+      <header className="-mx-6 -mt-6 flex flex-wrap items-center gap-2 border-b border-border px-6 pt-7 pb-3">
         <h1 className="mr-auto text-2xl font-semibold">{t('New project')}</h1>
         <Button type="button" variant="ghost" disabled={create.isPending} onClick={() => navigate(-1)}>{t('Cancel')}</Button>
         <Button type="submit" disabled={!name.trim() || !start || !projects.data || create.isPending}>{create.isPending ? t('Creating...') : t('Create project')}</Button>
@@ -91,12 +93,12 @@ export function NewProjectPage() {
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-1 font-medium">{t('Project name')}<Input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></label>
           {suggested && suggested.preset !== picked ? <p className="flex flex-col items-start gap-2 border-l-2 border-control-edge bg-sunken p-3 text-sm">{t('The name has \'')}{suggested.word}'.<Button type="button" variant="secondary" onClick={() => { setPicked(suggested.preset); setRules({}); setAddTasks(true) }}>{t('Use {preset}', { preset: suggested.preset })}</Button></p> : null}
-          <DateField label={t('Starts')} value={start} onPick={setStart} />
+          <DateField label={t('Starts')} value={start} onPick={setStart} icon />
           <fieldset className="flex flex-col">
             <legend className="pb-1 font-medium">{t('Start from')}</legend>
             <RadioGroup value={picked} onValueChange={(next) => { setPicked(String(next)); setRules({}); setAddTasks(true) }} className="gap-0">
               {presets.data!.presets.map((item) => (
-                <label key={item.name} className="flex min-h-row items-center gap-3 border-b border-border px-2 has-data-checked:bg-selected"><RadioGroupItem value={item.name} />{item.name}</label>
+                <label key={item.name} className="flex min-h-11 items-center gap-3 border-b border-l-2 border-border border-l-transparent px-2 has-data-checked:border-l-primary has-data-checked:bg-selected"><RadioGroupItem value={item.name} />{item.name}</label>
               ))}
             </RadioGroup>
           </fieldset>
@@ -107,7 +109,7 @@ export function NewProjectPage() {
             <Rule label={t('Who can open it')} value={access} items={[{ value: 'workspace', label: t('Everyone in the workspace') }, { value: 'invited', label: t('Invited people only') }]} note={t('The workspace default is everyone.')} onPick={(value) => setRules({ ...rules, access: value })} />
             <Rule label={t('Guests')} value={guests} items={[{ value: 'allowed', label: t('Allowed') }, { value: 'not', label: t('Not allowed') }]} note={t('The workspace allows guests.')} onPick={(value) => setRules({ ...rules, guests: value })} />
             <Rule label={t('AI')} value={model} items={[{ value: 'workspace', label: t('As the workspace') }, { value: 'off', label: t('Off') }]} note={model === 'off' ? 'Recordings still become text on this server. No summary and no proposed tasks.' : t('Local models. No data leaves this server.')} onPick={(value) => setRules({ ...rules, ai: value })} />
-            <Rule label={t('Audio')} value={audio} items={[{ value: 'workspace', label: t('As the workspace') }, { value: '7', label: t('Deleted after 7 days') }]} note={audio === '7' ? 'Recordings here are deleted for good after 7 days.' : 'Recordings are kept as the workspace keeps them.'} onPick={(value) => setRules({ ...rules, audio: value })} />
+            <Rule label={t('Audio')} value={audio} items={[{ value: 'workspace', label: kept ? t('As the workspace, {n} days', { n: kept }) : t('As the workspace') }, { value: '7', label: t('Deleted after 7 days') }]} note={audio === '7' ? 'Recordings here are deleted for good after 7 days.' : kept ? t('Recordings here are deleted for good after {n} days.', { n: kept }) : 'Recordings are kept as the workspace keeps them.'} onPick={(value) => setRules({ ...rules, audio: value })} />
           </section>
           {plan.milestones.length ? (
             <section aria-label={t('Milestones')} className="flex flex-col">

@@ -104,3 +104,9 @@ test('the People sort button shows its state', () => {
   expect(page).toContain("byPeople && 'font-semibold'")
   expect(page).toContain('byPeople ? <ChevronUpIcon /> : <ChevronDownIcon />')
 })
+
+test('the notes list hides empty type chips and shows the time of day', () => {
+  const page = source('../notes/NotesPage.tsx')
+  expect(page).toContain("chip.count > 0 || chip.id === 'all' || chip.id === type")
+  expect(page).toContain('toLocaleTimeString(locale()')
+})

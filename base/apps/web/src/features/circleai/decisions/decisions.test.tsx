@@ -31,6 +31,15 @@ test('a decision row says what followed and opens its panel', async () => {
   expect(screen.getByRole('button', { name: 'Close panel' })).toBeTruthy()
 })
 
+test('a quoted why with audio offers 10 seconds and the project filter counts projects', async () => {
+  const quoted = { ...decision, meeting: { id: 'n1', title: 'Weekly sync', met_on: null, created_at: '2026-12-01T10:00:00Z' }, quote_at: 12.5, audio: true }
+  const plain = { ...quoted, id: 'd2', audio: false, quote_at: null }
+  answer([[/\/decisions$/, { decisions: [quoted, plain], ai_off: false }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions' })
+  expect(await screen.findAllByText('Booking ships first', { exact: false })).toHaveLength(2)
+  expect(screen.getAllByRole('button', { name: 'Play 10 seconds' })).toHaveLength(1)
+})
+
 test('context lists entries by section and members cannot edit', async () => {
   const rules = { access: 'workspace', guests: 1, ai: 'workspace', audio_delete_days: 30, remote: false, line: 'Local' }
   const entry = { id: 'e1', section: 'guardrails', versions: [{ text: 'No real patient data', by_name: 'Hana', at: '2026-10-19T10:00:00Z' }], used_by: [] }

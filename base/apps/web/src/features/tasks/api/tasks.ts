@@ -45,7 +45,7 @@ import type {
 import { queryKeys } from '@/api/queryKeys'
 import { announceAutoClosed } from './autoClosed'
 import { isTaskVersionConflict } from './conflicts'
-import { findCachedTask, patchWorkspaceTask, reconcileWorkspaceTask, restoreWorkspaceTasks, snapshotTasks, type WorkspaceTaskSnapshot } from './optimistic'
+import { addWorkspaceTask, findCachedTask, newTaskDraft, patchWorkspaceTask, reconcileWorkspaceTask, restoreWorkspaceTasks, snapshotTasks, type WorkspaceTaskSnapshot } from './optimistic'
 import { isTaskUuid, normalizeTaskParam, taskSlug } from '@/lib/taskLinks'
 import { loadFailed } from '@/lib/connection'
 import { toast } from 'sonner'
@@ -368,7 +368,19 @@ export function useCreateTask(workspaceId: string) {
       const { data } = await createTask({ client: apiClient, path: { workspace_id: workspaceId }, body, throwOnError: true })
       return required(data, 'Create task response was empty.')
     },
-    onSuccess: (record) => {
+    // shown in its project list at once; a failed save takes it away again
+    onMutate: async (body) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.tasks.all(workspaceId) })
+      const snapshot: WorkspaceTaskSnapshot = { entries: queryClient.getQueriesData({ queryKey: queryKeys.tasks.all(workspaceId) }) }
+      const draft = newTaskDraft(workspaceId, body)
+      addWorkspaceTask(queryClient, workspaceId, draft)
+      return { snapshot, draftId: draft.id }
+    },
+    onError: (_error, _body, context) => {
+      if (context) restoreWorkspaceTasks(queryClient, context.snapshot)
+    },
+    onSuccess: (record, _body, context) => {
+      if (context) patchWorkspaceTask(queryClient, workspaceId, context.draftId, record)
       queryClient.setQueryData(queryKeys.tasks.detail(workspaceId, record.id), record)
       // a sub-issue created in a closed status can close its parent
       announceAutoClosed(queryClient, workspaceId, [record], record)

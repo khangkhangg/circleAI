@@ -44,6 +44,18 @@ test('a note lists its drafts and its summary', async () => {
   expect(screen.getByText('Two things were agreed.')).toBeTruthy()
 })
 
+test('the speaker check lists the recorder, and a draft row says it waits for names', async () => {
+  const draft = { ...item, state: 'draft' }
+  answer([
+    [/\/members/, { items: [{ id: 'm1', user_id: 'u1', display_name: 'Maya Okafor', email: 'maya@x.io', role: 'member', avatar_url: null, version: 1, can_change_role: false, can_remove: false, can_transfer_ownership: false }], next_cursor: null }],
+    [/\/notes\/n1$/, { id: 'n1', title: 'Weekly sync', type: 'meeting', state: 'done', created_at: '2026-12-14T09:00:00Z', created_by: 'u1', can_name: true, names_confirmed: false, lines: [{ seq: 1, speaker: 'Speaker 1', start: 0, end: 3, text: 'Hello' }], voices: {}, suggested: [], items: [draft] }],
+  ])
+  renderWithWorkspace(<Routes><Route path="/notes/:noteId" element={<NotePage />} /></Routes>, { path: '/notes/n1' })
+  const recorder = await screen.findByRole('group', { name: 'Recorder' })
+  expect(recorder.textContent).toContain('Maya Okafor')
+  expect(screen.getByText('Draft, waiting for names')).toBeTruthy()
+})
+
 test('an accepted row stays, and the message says who has the task', async () => {
   const waiting = { ...item, state: 'proposed', project_id: 'p1', owner: { name: 'Daniel Reyes', person_id: 'd' } }
   answer([

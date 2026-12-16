@@ -14,7 +14,7 @@ import { ai } from '../work/api'
 import { ChevronDownIcon, ChevronRightIcon, QuoteIcon } from '../shell/icons'
 import { locale, t } from '@/features/circleai/i18n'
 
-export interface Activity { at: string | null; text: string; link: string | null; actor_id: string | null; by: string | null; ai: boolean; decision?: boolean; details: string[]; private: string | null }
+export interface Activity { at: string | null; text: string; link: string | null; actor_id: string | null; by: string | null; guest?: boolean; ai: boolean; decision?: boolean; details: string[]; private: string | null }
 
 const CHIPS = [{ id: 'all', label: 'All' }, { id: 'decisions', label: t('Decisions') }, { id: 'ai', label: 'By AI' }, { id: 'comments', label: 'Comments' }]
 const time = (at: string) => {
@@ -51,7 +51,8 @@ export function ActivityPage() {
         <section key={day} aria-label={day} className="flex flex-col">
           <h2 className="text-base"><GroupHeader name={day} open={!closed.includes(day)} onToggle={() => setClosed((days) => (days.includes(day) ? days.filter((other) => other !== day) : [...days, day]))} /></h2>
           {(closed.includes(day) ? [] : rows).map((event, index) => {
-            const name = event.by ?? members.find((member) => member.id === event.actor_id)?.name ?? 'Someone'
+            const who = event.by ?? members.find((member) => member.id === event.actor_id)?.name ?? 'Someone'
+            const name = event.guest ? t('{name} (guest)', { name: who }) : who
             return (
               <Fragment key={index}>
               {event === since ? <p className="flex items-center gap-3 px-2 py-2 text-xs text-muted-foreground after:flex-1 after:border-b after:border-border">{t('Since the last meeting,')} {shortDay(ended)}, {dayTime(ended)}</p> : null}

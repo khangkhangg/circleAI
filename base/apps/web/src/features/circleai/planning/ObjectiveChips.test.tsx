@@ -16,3 +16,10 @@ test('a picked chip carries a check mark', () => {
   const box = render(<ObjectiveChips objectives={[{ id: 'a', name: 'Grow' }]} rows={[]} picked={['a']} onChange={() => {}} />).container
   expect(box.querySelector('[aria-pressed="true"] svg')).not.toBeNull()
 })
+
+test('the "+N more" chip has the chevron of a picker', () => {
+  const many = Array.from({ length: 40 }, (_, index) => ({ id: `o${index}`, name: `Objective number ${index}` }))
+  const box = render(<ObjectiveChips objectives={many} rows={[]} picked={[]} onChange={() => {}} />).container
+  const more = [...box.querySelectorAll('button')].find((button) => button.textContent?.includes('more'))!
+  expect(more.querySelector('svg')).not.toBeNull()
+})

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { getLanguage, setLanguage } from './i18n'
+import { toast } from 'sonner'
+import { getLanguage, setLanguage, t } from './i18n'
 import { useSwitches } from './switches'
 
 // The "english" switch off means Vietnamese, so a workspace that never touched it stays English.
@@ -13,7 +14,11 @@ export function useLanguageSync(workspaceId: string) {
     if (getLanguage() === next) return
     setLanguage(next)
     try {
-      if (globalThis.localStorage?.getItem('circleai.language') === next) globalThis.location.reload()
+      if (globalThis.localStorage?.getItem('circleai.language') === next) {
+        toast(t('Changing language…'))
+        // a short pause so the message shows before the one reload
+        setTimeout(() => globalThis.location.reload(), 400)
+      }
     } catch { /* no storage: the remount still switches the screens */ }
   }, [known, vietnamese])
 }

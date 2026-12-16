@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { t } from '@/features/circleai/i18n'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -171,7 +172,7 @@ function ProfileCard({ userId, name, action, onClose }: { userId: string; name: 
   const status = own ? mine.presence : others.status
   const custom = own ? mine : others
   const localTime = localTimeLabel(profile?.timezone, now)
-  const copyEmail = () => void writeClipboard(member.email).then(() => toast('Email copied'), () => toast.error('Could not copy to the clipboard.'))
+  const copyEmail = () => void writeClipboard(member.email).then(() => toast(t('Email copied')), () => toast.error(t('Could not copy to the clipboard.')))
 
   return (
     <div data-slot="profile-card" className="flex flex-col gap-3 p-4">
@@ -274,7 +275,7 @@ function MessageAction({ userId, name, onDone }: { userId: string; name: string;
             onDone()
             openConversation(dm.id)
           },
-          onError: (error) => toast.error(dmErrorMessage(error, `Could not open the conversation with ${name}. Try again.`)),
+          onError: (error) => toast.error(dmErrorMessage(error, t('Could not open the conversation with {n1}. Try again.', { n1: name }))),
         })
       }
     >
@@ -332,7 +333,7 @@ function ProfileNote({ workspaceId, userId, name, saved }: { workspaceId: string
     <Textarea
       data-slot="profile-note"
       aria-label={`Private note about ${name}`}
-      placeholder="Add a note. Only you can see it."
+      placeholder={t('Add a note. Only you can see it.')}
       maxLength={PROFILE_LIMITS.note}
       rows={2}
       value={draft ?? saved}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '@/features/circleai/i18n'
 import { Heart, Xmark } from 'reicon-react'
 import { buttonVariants } from '@/components/ui/button'
 import { useAuthOptions } from '@/features/auth/api'
@@ -26,7 +27,7 @@ function readDismissedAt(): string | null {
 
 /**
  * Self-hosted Orbit only (no billing): a card in the bottom corner asks installation admins for a donation, once a
- * month. Any choice (donate, "Maybe next time", close) hides it until next month in this browser.
+ * month. Any choice (donate, "{t('Maybe next time')}", close) hides it until next month in this browser.
  */
 export function DonationReminder() {
   const options = useAuthOptions().data
@@ -46,12 +47,12 @@ export function DonationReminder() {
   return (
     <section
       data-slot="donation-reminder"
-      aria-label="Support CircleAI"
+      aria-label={t('Support CircleAI')}
       className="fixed right-4 bottom-4 z-40 w-[min(380px,calc(100vw-2rem))] rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg animate-in fade-in-0 slide-in-from-bottom-2 duration-(--dur-base) ease-out motion-reduce:animate-none max-[899px]:bottom-[calc(5rem+env(safe-area-inset-bottom,0px))]"
     >
       <button
         type="button"
-        aria-label="Dismiss donation reminder"
+        aria-label={t('Dismiss donation reminder')}
         onClick={dismiss}
         className="absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-[color,background-color] hover:bg-muted hover:text-foreground"
       >
@@ -62,7 +63,7 @@ export function DonationReminder() {
           <Heart className="size-5" />
         </span>
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold">Enjoy CircleAI? Support our work.</h2>
+          <h2 className="text-sm font-semibold">{t('Enjoy CircleAI? Support our work.')}</h2>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             CircleAI will be free forever. To support our work, please consider a donation.
           </p>
@@ -76,7 +77,7 @@ export function DonationReminder() {
           Other ways
         </a>
         <button type="button" onClick={dismiss} className="ml-auto px-1 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground">
-          Maybe next time
+          {t('Maybe next time')}
         </button>
       </div>
     </section>

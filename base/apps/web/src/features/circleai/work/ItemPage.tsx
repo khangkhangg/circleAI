@@ -54,7 +54,7 @@ function Field({ label, value, options, onPick, disabled, bare, inline }: { labe
 }
 
 /** A date in words, with the calendar behind it. */
-export function DateField({ label, value, onPick, disabled, bare }: { label: string; value: string | null | undefined; onPick: (day: string) => void; disabled?: boolean; bare?: boolean }) {
+export function DateField({ label, value, onPick, disabled, bare, icon }: { label: string; value: string | null | undefined; onPick: (day: string) => void; disabled?: boolean; bare?: boolean; icon?: boolean }) {
   const [open, setOpen] = useState(false)
   const picked = value ? new Date(`${dateInInput(value)}T12:00:00`) : undefined
   const pick = (day: string) => { setOpen(false); onPick(day) }
@@ -62,7 +62,7 @@ export function DateField({ label, value, onPick, disabled, bare }: { label: str
     <div className="flex min-w-0 flex-col gap-1">
       <span className={cn('font-medium', bare && 'sr-only')}>{t(label)}</span>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger render={<Button variant="outline" aria-label={t(label)} disabled={disabled} className={cn('w-full justify-start font-normal', bare && 'border-transparent bg-sunken text-base')}>{bare ? <CalendarIcon /> : null}{shortDate(value) || t('No date')}</Button>} />
+        <PopoverTrigger render={<Button variant="outline" aria-label={t(label)} disabled={disabled} className={cn('w-full justify-start font-normal', bare && 'border-transparent bg-sunken text-base')}>{bare ? <CalendarIcon /> : null}{shortDate(value) || t('No date')}{icon ? <CalendarIcon className="ml-auto" /> : null}</Button>} />
         <PopoverContent align="start" className="w-auto p-0">
           <Calendar mode="single" selected={picked} defaultMonth={picked} onSelect={(day) => day && pick(day.toLocaleDateString('en-CA'))} />
           {value ? <Button variant="ghost" className="m-2" onClick={() => pick('')}>{t('Clear date')}</Button> : null}
@@ -89,7 +89,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach }: { task: 
   const when = ago
   const lines = [
     ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <CommentLine key={comment.id} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)} onReply={() => reply(comment.author_service_account_name ?? nameOf(comment.author_id))}>{comment.body}</CommentLine> })),
-    ...guests.map((comment, at) => ({ at: comment.at, line: <CommentLine key={`guest-${at}`} author={comment.author} at={when(comment.at)}>{comment.body}</CommentLine> })),
+    ...guests.map((comment, at) => ({ at: comment.at, line: <CommentLine key={`guest-${at}`} author={comment.guest ? t('{name} (guest)', { name: comment.author }) : comment.author} at={when(comment.at)}>{comment.body}</CommentLine> })),
     ...(events ?? []).map((event) => ({ at: event.at, line: <p key={event.id} className="text-sm text-muted-foreground">{event.text} · {when(event.at)}</p> })),
   ].sort((a, b) => a.at.localeCompare(b.at))
   return (
@@ -230,7 +230,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     const late = overdueDays(item, work.statuses, today)
     const who = work.nameOf(item)
     return (
-      <div key={item.id} role="row" onClick={() => navigate(`/work/${projectId}/${item.id}`)} className="flex cursor-pointer gap-3 border-b border-border px-2 py-2 hover:bg-hover">
+      <div key={item.id} role="row" onClick={() => navigate(`/work/${projectId}/${item.id}`)} className="flex min-w-0 cursor-pointer gap-3 border-b border-border px-2 py-2 hover:bg-hover">
         {guest ? <StatusButton status={statusOf(item, work.statuses)} /> : <StatusMenu task={item} statuses={work.statuses} onPick={(id) => void work.patch(item, { status_id: id })} />}
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2 pl-2">
           <button type="button" className={cn('max-w-full wrap-break-word rounded-sm py-1 text-left focus-visible:shadow-focus', statusOf(item, work.statuses) === 'done' && 'text-muted-foreground')}>{item.title}</button>
@@ -240,7 +240,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
             {item.sub_issue_count ? <span className="text-sm text-muted-foreground">{t('{sub_issue_closed_count} of {sub_issue_count}', { sub_issue_closed_count: item.sub_issue_closed_count, sub_issue_count: item.sub_issue_count })}</span> : null}
             {who ? <span className="inline-flex items-center gap-2"><Avatar name={who} />{who}</span> : null}
             <span className="tabular-nums">{shortDate(item.due_at)}</span>
-            {linked.some((link) => link.task_id === item.id) ? <span className="ml-auto rounded-md bg-hover px-2 text-xs text-muted-foreground">{t('From the PRD')}</span> : null}
+            {linked.some((link) => link.task_id === item.id) ? <span className="ml-auto shrink-0 rounded-md bg-hover px-2 text-xs text-muted-foreground">{t('From the PRD')}</span> : null}
           </div>
         </div>
       </div>
@@ -267,8 +267,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       <div className={cn('grid grid-cols-1 items-start gap-6', !panel && 'xl:grid-cols-2')}>
         <div className={cn('flex min-w-0 flex-col gap-6', !panel && 'xl:col-start-1 xl:row-start-1')}>
           <Section title={t('Breakdown')} meta={t('{n1} open', { n1: feature.total - feature.done })} action={guest || proposing || !prd.open ? undefined : <Button variant="outline" onClick={() => setProposing(true)}>{t('Propose tasks')}</Button>}>
-            <div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) !== 'done').map(featureRow)}</div>
-            {feature.done ? <details className="group"><summary className="flex min-h-row cursor-pointer list-none items-center gap-3 border-b border-border px-2 text-muted-foreground"><ChevronRightIcon className="group-open:rotate-90" />{feature.done} {t('done')}</summary><div role="table">{feature.children.filter((item) => statusOf(item, work.statuses) === 'done').map(featureRow)}</div></details> : null}
+            <div role="table" className="min-w-0">{feature.children.filter((item) => statusOf(item, work.statuses) !== 'done').map(featureRow)}</div>
+            {feature.done ? <details className="group"><summary className="flex min-h-row cursor-pointer list-none items-center gap-3 border-b border-border px-2 text-muted-foreground"><ChevronRightIcon className="group-open:rotate-90" />{feature.done} {t('done')}</summary><div role="table" className="min-w-0">{feature.children.filter((item) => statusOf(item, work.statuses) === 'done').map(featureRow)}</div></details> : null}
             {guest ? null : <div><AddRow key={String(adding)} start={adding} onClose={() => setAdding(false)} label="New task" onAdd={(title, template) => void work.add(title, { parent_task_id: task.id }, false, template)} /></div>}
           </Section>
           <Meetings facts={facts.data} />

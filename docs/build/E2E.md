@@ -13,6 +13,19 @@ Results, file by file. `d07186d` files were run by the coordinator, `5001b41` fi
 | `7-batch2` | `5001b41` | 8 passed in 5.1 minutes |
 | `8-settings`, `9-uitest`, `9c-canvas`, `6-buttons` | `5001b41` | Pending |
 
+### Run on `d6c7667`
+
+| File | Result |
+| --- | --- |
+| `9e-projects-panel` | 8 passed. 5 tests were added: key results with a state chip and `Open objective`, the due line and owner of late tasks, `Change objectives` collapsed then open, the pill counts equal the portfolio flags, no console error, and the hover card stays inside the window with the panel open. No test fault was found |
+| `9d-projects-filters` | 4 passed |
+| `5-layout` | 1 passed in 6.9 minutes |
+| `7-batch2` | Run alone: 6 passed, 2 failed (`scope page` and the share dialog), because they need data from `3-work` and `4-home-planning`. Run after those two files, which passed: 7 passed and 1 failed, `decisions: add one...`, a different test. That looks like the deploy restart, not a fault. Rerun it |
+
+App fault (from the canvas verifier, UI-TEST row 162): at 1024 with the panel open, the Projects chart is about 100 pixels wide and its counts are cut off.
+
+Pictures: `live6/projects-click-panel-top-<width>.png`, `projects-click-panel-bottom-<width>.png` and `projects-hover-card-panel-open-<width>.png` at 1440 and 1024.
+
 ### Run on `c6e4471`
 
 The commit shows on `/settings` as `CircleAI v0.6.0 · c6e4471`, not on `/settings/general`.

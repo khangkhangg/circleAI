@@ -39,6 +39,18 @@ export function ShellFrame({ sidebar, panelOpen = false, header, panel, children
 
   return (
     <div onKeyDown={(event) => event.key === 'Escape' && setOverlay(false)} className="flex h-full w-full flex-col overflow-hidden bg-background pt-safe-top pr-safe-right pl-safe-left text-base text-foreground">
+      <a
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault()
+          const main = document.querySelector('main')
+          main?.setAttribute('tabindex', '-1')
+          main?.focus()
+        }}
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-1 focus:shadow-float"
+      >
+        {t('Skip to content')}
+      </a>
       <div className="flex min-h-0 flex-1">
         {phone ? null : rail ? <Rail {...sidebar} current={current ?? 'projects'} onExpand={expand} /> : <Sidebar {...sidebar} onCollapse={() => setCollapsed(true)} />}
         {overlay && rail && !phone ? (

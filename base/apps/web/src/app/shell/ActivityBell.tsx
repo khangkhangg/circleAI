@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '@/features/circleai/i18n'
 import { Link, useLocation } from 'react-router'
 import { ArrowRight, Bell, Notification as BellOutline } from 'reicon-react'
 import { cn } from 'cn'
@@ -48,10 +49,10 @@ export function ActivityBell({ unread = false, topbar = false }: { unread?: bool
   const open = openOn === key
   const setOpen = (next: boolean) => setOpenOn(next ? key : null)
   const onPage = pathname === '/activity' || pathname.startsWith('/activity/')
-  const name = unread ? 'Activity, unread' : 'Activity'
+  const name = unread ? t('Activity, unread') : t('Activity')
   const tip = useShortcutTitle('nav.inbox', 'Activity')
   const className = cn(
-    'relative flex shrink-0 items-center justify-center rounded-md transition-colors outline-none focus-visible:outline-1 focus-visible:outline-primary',
+    'relative flex shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-1 focus-visible:outline-solid focus-visible:outline-primary',
     topbar
       ? 'size-9 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground data-[active=true]:bg-muted data-[active=true]:text-foreground'
       : 'size-8 text-sidebar-nav hover:bg-black/4 hover:text-sidebar-nav-active data-[active=true]:bg-black/4 data-[active=true]:text-sidebar-nav-active dark:hover:bg-white/5 dark:data-[active=true]:bg-white/5',
@@ -118,7 +119,7 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
         {unreadCount > 0 ? <Badge className="h-4 min-w-4 px-1 text-[0.625rem] tabular-nums">{countLabel}</Badge> : null}
         <span className="flex-1" />
         <Button variant="ghost" size="xs" type="button" disabled={unreadCount === 0 || markAll.isPending} onClick={() => markAll.mutate()}>
-          {marking ? 'Marking…' : 'Mark all read'}
+          {marking ? t('Marking…') : t('Mark all read')}
         </Button>
       </div>
       <Tabs className="shrink-0 gap-0" value={tab} onValueChange={(value) => setTab(value as PanelTab)}>
@@ -132,7 +133,7 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
       </Tabs>
       <div data-slot="activity-panel-list" className="max-h-[min(560px,calc(100dvh-180px))] min-h-0 overflow-y-auto overscroll-contain">
         {query.isPending ? (
-          <div role="status" aria-label="Loading activity" className="flex flex-col">
+          <div role="status" aria-label={t('Loading activity')} className="flex flex-col">
             {[0, 1, 2].map((index) => (
               <div key={index} className="flex h-14 items-center gap-2.5 border-b px-3 last:border-b-0">
                 <span className="w-2 shrink-0" />
@@ -148,14 +149,14 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
           <EmptyState
             size="sm"
             icon={BellOutline}
-            title="Activity unavailable"
-            description="Notifications could not be loaded."
+            title={t('Activity unavailable')}
+            description={t('Notifications could not be loaded.')}
             action={<Button variant="outline" size="sm" type="button" onClick={() => void query.refetch()}>Retry</Button>}
           />
         ) : items.length === 0 ? (
           tab === 'unread'
-            ? <EmptyState size="sm" icon={BellOutline} title="No unread notifications" description="You're all caught up." />
-            : <EmptyState size="sm" icon={BellOutline} title="You're all caught up" description="Assignments and mentions appear here." />
+            ? <EmptyState size="sm" icon={BellOutline} title={t('No unread notifications')} description={t("You're all caught up.")} />
+            : <EmptyState size="sm" icon={BellOutline} title={t("You're all caught up")} description={t('Assignments and mentions appear here.')} />
         ) : (
           // the last row's border would double the footer's
           <div className="[&>[data-slot=notification-row]:last-child_button]:border-b-0">
@@ -168,7 +169,7 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
         onClick={onNavigate}
         className="group/all flex h-10 shrink-0 items-center gap-1.5 border-t px-3 text-[0.8125rem] text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground"
       >
-        View all activity
+        {t('View all activity')}
         <ArrowRight className="size-3.5 transition-transform duration-(--dur-fast) ease-out group-hover/all:translate-x-0.5 motion-reduce:transition-none" />
         <span className="flex-1" />
         <Shortcut id="nav.inbox" />

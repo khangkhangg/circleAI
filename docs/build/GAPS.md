@@ -290,6 +290,7 @@ Owner decision:
 
 - Name, logo and licence (K13).
 - Vietnamese screen text (K17).
+  - Decided 17 Dec 2026: Orbit's own Chat, Docs and Views stay English. Tasks and Settings get a later mechanical `t()` pass (queued, see the UX section).
 - Deletion, retention and upload size (K19).
 - U09 task links and roadmap links (marked open in SPEC).
 - U10 Decisions (marked open).
@@ -602,6 +603,8 @@ No box is ticked. Restart the service to run `20261228000000_job_times.sql`.
 
 ### Vietnamese screen text, wording to check (K17)
 
+- Round five, words to check: "Để lần sau" (Maybe next time), "Ủng hộ CircleAI" (Support CircleAI), "Không gian làm việc" (Workspace in the new shell strings), "Gói" (plan), "Lượt nhắc" (mentions), "Bộ nhớ tạm" (clipboard), "Trễ" and "Bị chặn" on the late and blocked pill, "Dời từ ... sang ..." (moves from ... to ...), "Kết quả chính" (key result), "Xem ngày đề xuất" (Review proposed date).
+
 - The switch is Settings, Features, "English screen text". Off shows the moved screens in Vietnamese. Phrases without a Vietnamese line stay in English.
 - Words I chose and a native speaker should confirm: Inbox "Hộp thư", Roadmap "Lộ trình", Scope "Phạm vi", Memory "Bộ nhớ", Insights "Thống kê", Context "Bối cảnh", Work and Task "Công việc", Milestone "Cột mốc", Objective "Mục tiêu", Key result "Kết quả chính", Decision "Quyết định", Template "Mẫu", Proposal "Đề xuất", Guest "Khách", Transcript "Bản ghi chép", Audit log "Nhật ký kiểm tra", Embedding model "Mô hình nhúng", Licence "Giấy phép".
 - Short words that may read oddly alone: Serves "Phục vụ", Slipping "Đang trễ", Told "Đã báo", Act "Thao tác", Direction "Hướng", Fills in "Điền sẵn", Set by "Do ai đặt", Main "Chính", Rank "Xếp hạng", Blocking "Đang chặn".
@@ -764,6 +767,13 @@ Open owner questions:
 
 ## UX and motion review (Linear, Notion, Orbit)
 
+Owner decisions (17 Dec 2026, from the owner's delegate, final):
+- Finding 21 (English in Vietnamese): decided. Only the CircleAI screens are translated for now. Orbit's own Chat, Docs and Views stay English, because Orbit has no translation system (no i18next, only our `t()`).
+- Finding 25 (shortcut help lists keys): decided. Leave as is, the keys exist in `features/tasks/TaskCommands.tsx`.
+- Finding "(guest)": done. The server sends the name and `guest: true`, and the web adds the translated suffix with `t()`.
+- [ ] Later: a mechanical `t()` pass over Orbit's Tasks and Settings pages (queued, not started).
+
+
 Tested in Neo on 15 Dec 2026 at `http://localhost:5275` (Pi, Settings shows only "CircleAI v0.6.0", no commit), signed in as Maya, window 1413 px. Test items are named "UX test" (project "UX test project A", one task, one comment). Timings include Neo's own click delay (about 100 to 300 ms) and a busy Pi, so read them as upper bounds. What Linear, Notion and Orbit do comes from my knowledge of those products, not from a side-by-side run.
 
 What is already good: `prefers-reduced-motion` is handled globally (transition and animation set to 0.01 ms, `scroll-behavior: auto`, toasts, shimmer and the pull overlay have their own rules). Focus rings show (2 px blue outline on buttons). Empty states exist ("No work yet", "Add the milestones of this project"). The palette opens in about 50 ms. There are 234 hover rules and 8 press rules that scale. Layout shift while loading measured 0 on five screen changes.
@@ -860,6 +870,76 @@ Corrects the two "Still failing" hover lines above.
 - Keyboard: verified. Tab onto the Meridian row button makes `#project-card` (`role=tooltip`, display flex, opacity 1, visibility visible) at x 660, y 482, 384 by 229 px, below the row (row top 409, height 73), with "Meridian patient portal | At risk | 42 of 87 | Lead | Dates | Next | Late | Serves | Meeting". Escape removes it (`#project-card` is null afterwards).
 - Pointer: not verifiable in Neo. After CDP mouse moves and Neo's `hoverAt` held 700 to 900 ms on the row name and on the bar, `#project-card` stayed null. `document.elementFromPoint` at those points returns `BROWSEROS-AGENT-OVERLAY`, not the row, so Neo's overlay sits on top of the page. Playwright saw the card on hover, so treat the pointer path as passing.
 
+### Round 3 at 5dcc650 (Neo, 17 Dec 2026, read and navigate only)
+
+Verified: 18 (keyboard access to "+N more"): the trigger has `aria-haspopup="dialog"`, Enter opens a popover with a search combobox focused (21 items), Escape closes it and focus returns to the "+14 more" button. Language switch: turning "English screen text" off reloaded the page once (about 6 s after the click) and did not loop. Keyboard: `?` lists a full shortcut map (G A, G T, G M, J/K, O, X, S, A, I and more), `/` opens the palette, G then A goes to `/activity`. Contrast: no text below 4.5:1 on Projects, Work, Notes or Ask (the two hits are the 9 px avatar "MO" and a screen-reader span). Focus rings show on 205 of 206 focusable elements on Work.
+
+20. Medium. Language switch feedback. Turning English off gives no sign for about 6 s, then the page reloads. Turning it back on did not reload at all (the marker I set in `window` survived 20 s, `html[lang]` changed to `en`). The two directions behave differently. Linear and Notion switch language without a visible reload and show a toast. Fix: apply both directions the same way, show a toast "Changing language..." on click, and keep the scroll position. Selector: the "English screen text" `[role=switch]` on `/settings/features`. Test: marker survives in both directions or both reload once within 1 s.
+21. Medium. English still shown with the switch off (page, text), at 5dcc650:
+    - Inbox: "To decide 83", "Accepted by ... (guest)", "Declined by ... (guest)", "Local models, no data leaves this server" (sidebar, every page), aria "Workspace: Harbor & Finch", "Activity", "Notifications alt+T", "Account menu for Maya Okafor".
+    - My tasks: "Undo ended when a person changed the task.", "Online".
+    - Objectives: "Actual value of People hired: none" (aria, 3 times), "Xem" mixed with English labels.
+    - Insights: "Problems", "Improvements", "No project serves it.", "Nothing measures it.", "... has no target", "Open the project to set it.", "Due soon".
+    - Activity (bell page): "Mark all read", "All", "Unread", "Mentions", "You're all caught up", "Assignments and mentions appear here."
+    - Chat (all of it): "Unreads", "Threads", "Channels", "Direct messages", "This is the start of #general", "Messages in #general", "Pinned messages", "Files", "Members".
+    - Docs (all of it): "Documents", "Teamspaces", "Private", "No pages inside", "Add icon", "Add cover", "New page", "New teamspace", "Page options".
+    - Views: "Tasks", "Views", "No views yet", "Filter or rearrange any task page, then save it as a view to come back to it."
+    - Project Notes: "Meetings 5", "Voice memos 0". Roadmap: "What is stuck", "Waits on", "Pushes". Work: "Status: Backlog", "Status: In Progress", "Status: Todo", "Status: Done" (aria), "Xem". Decisions: "· Todo". Context: "Kept".
+    - Project Activity feed: every line ("moved ... to In progress", "added the decision ...", "accepted ... from ...", "commented on ...", "AI proposed 2 changes from ... 2 are waiting", "recorded ...", "confirmed 3 names").
+    - Ask and Memory: "Meeting notes", "Interviews", "The ones you are in", "Voice memos", "Docs", "With sub-tasks", "Decisions", "With their dates", "Open proposals", "Recordings still become text, on this server.", "A 1:1 is read only for its 2 people...", "An answer is not a source...".
+    - Privacy: heading "Settings", "Privacy and data", audit lines ("Changed the workspace settings", "Turned off a guest link", "Shared a page with a guest", "Added a decision", "Changed a context entry").
+    - Settings: the left list shows "Workspace", "General", "Members", "Roles", "Tasks", "Task fields", "Chat", "Emoji", "Stickers", "Reports", "Integrations", "File storage", "GitHub", "API & MCP", "Advanced", "Import", "Danger zone". Members page: "Invite a member", "Create a reusable invitation link or deliver it by email.", "Name A-Z", "All roles". Templates page: "Templates", "Objective 5", "Doc 9", "Meeting note 8", and the preset rows.
+    - Home, Projects (list, timeline), palette and the sidebar page names are fully Vietnamese now.
+    Fix: put each string through `t()` with a key in `vi.ts`; build the activity sentence from parts. Test: the render check on each page above must list zero English leftovers outside user data.
+22. Medium. Keyboard order. The first Tab stops are all in the sidebar: 206 focusable elements on Work, about 90 of them project rows (a toggle and a link for each of 43 projects). There is no "Skip to content" link. Linear and Notion keep the sidebar as one tab stop with arrow keys inside (roving tabindex). Fix: a skip link as the first focusable element, and roving tabindex in the project list. Selector: `nav[aria-label=Main] a[href^="/projects/"]` and the "Open <project>" buttons. Test: Tab from page load reaches the first main control in 12 presses or fewer.
+23. Low. Focus ring. The "Activity" bell button in the top left has no outline or ring when focused (every other control has one). Linear shows the same ring on every control. Selector: `button[aria-label=Activity]`. Test: focus it and read `outline` and `box-shadow`.
+24. Low. Type scale. 9 px text in the sidebar avatar initials (`span.flex` inside the account row, "MO") on every page, and 29 labels at 11 px in the Work list. Linear's smallest text is 11 to 12 px and avatars use 10 px initials with 4.5:1 contrast. Fix: 10 px minimum with the weight at 600, or drop initials below 20 px avatars. Test: computed `font-size` below 11 px is empty.
+25. Low. Shortcut help promises more than the app does. The `?` dialog lists "Change priority P", "Change labels L", "Change cycle Shift C", "Set estimate Shift E" and "Move to project", but I did not find priority, labels, cycles or estimates anywhere in Work or the task panel. Linear lists only what exists. Fix: hide keys whose action is not available. Test: every row in the dialog has a working key, or is hidden.
+26. Low. Notes list. The filter bar shows empty types ("1:1s 0", "Voice memos 0", "Docs 0") as buttons, and the list has no row hover mark I could see (pointer events are blocked by Neo's overlay, so hover could not be checked). Linear hides empty filters and tints the hovered row (`:hover` background, 120 ms). Fix: hide zero-count chips, keep the three durations. Test: with no voice memos, no "Voice memos 0" chip.
+27. Low. Notes data check, not a fault: five rows read "Verify test, Mon 14 Dec, 1 min" and cannot be told apart. Notion shows a title and a time. Fix: show the time (hh:mm) beside the date, or the first line of the summary. Test: rows of one day differ.
+
+Not tested at 5dcc650: error toasts (no safe way to cause one), skeleton on first paint (every page answered in under 2 s here), dark mode (the shortcut "Change theme Ctrl Shift L" exists, I did not press it), pointer hover (Neo's overlay).
+
+### Round 4 at 5dcc650: dark mode, Orbit screens, and test scripts for the Playwright agent
+
+Dark mode (Neo, 17 Dec 2026): the key Ctrl Shift L toggles `html.dark` and stores `localStorage.theme` ("light" or "dark"). Projects, Work and Notes in dark: no text below 4.5:1 (the one hit is a false positive from the avatar's oklch colour), no light-coloured panels left behind, status pills, diamonds and bars keep their meaning. I switched it back to light.
+
+28. Low. Dark mode has no visible control. The Features switch "Themes: Appearance settings and dark mode" is off, and the only way I found was the key Ctrl Shift L, which is listed in the `?` dialog. There is no "system" option (only light or dark) and no first-visit follow of `prefers-color-scheme`. Linear and Notion offer Light, Dark and System in Settings, Appearance, and follow the system by default. Fix: a three-way choice in Settings (General or a new Appearance row) and a default of System. Test: with the system set to dark and `localStorage.theme` empty, `html.dark` is set.
+29. Medium. Three header heights. CircleAI screens use a 56 px header (`header` on Projects and project pages), Settings uses 48 px (three `header` elements at 48), Chat and Docs use about 36 px (`h1` 13 px "Chat", "general", breadcrumb row). Linear keeps one top bar height across every view. Fix: one `--header-h` token, 48 px, on all shells. Test: `document.querySelector('header').getBoundingClientRect().height` equal on `/projects`, `/settings`, `/chat`, `/docs`, `/views`.
+30. Medium. Page title scale. Projects shows its headline as `h1` 20 px, 600. Settings, Chat, Docs and Views use `h1` 13 px, 600 ("General", "Chat", "Views") and `h3` 13 px, 500 for sections. So the same weight of heading reads three times smaller on Orbit screens. Notion and Linear title every page at the same size. Fix: one `h1` token (20 px on page-level screens, 13 px only for panel headers). Test: computed `font-size` of `h1` is the same on those screens.
+31. Medium. Chat shows two sidebars plus two account blocks. The main sidebar is 260 px (`nav[aria-label=Main]`), then Chat adds its own 260 px list (Unreads, Threads, Channels, Direct messages) and a second "Maya Okafor, Online" block at its foot, next to the main sidebar's account row. Docs does the same with a Documents tree (`Teamspaces`, `Private`, `Trash`). At 1440 that leaves about 920 px for the message list, at 1024 about 500 px. Linear shows one sidebar and puts channels (cycles, views) inside it. Notion shows one sidebar with the page tree. Fix: at widths under 1280 collapse the main sidebar to icons automatically when Chat or Docs is open, and drop the second account block. Test: at 1024 the content column is at least 600 px.
+32. Low. Docs first paint. `/docs` showed an empty page for about 3.4 s (150 buttons appeared only then, one skeleton element), with no top bar or shape. The CircleAI screens now show the top bar and a skeleton from 150 ms. Fix: use the same `Skeleton` and route progress bar for Orbit routes. Test: throttled network, a skeleton within 200 ms.
+33. Low. Chat input takes focus on open and draws a 2 px blue ring around the whole composer at once, which is heavier than the 2 px ring on buttons (the ring on a text field in Projects, "Search", is lighter). Linear and Notion focus the editor without a ring (caret only). Fix: `focus-within` on the composer uses `shadow-focus` at 50% and no ring when focused by script. Test: open `/chat`, the composer has no outline until a key is pressed.
+34. Low. Same radius and font on all Orbit screens (6 px, Inter Variable, 12 to 13 px) and same 0.12 s hover transition as the shell: matches. The one exception is the Docs "+" button, a filled blue square 24 px with an 8 px radius next to 6 px buttons elsewhere. Fix: use the shell `Button`. Test: computed `border-radius` of buttons on `/docs` is 6 px.
+
+Test script for the Playwright agent: error toast (use a test project named "PW", not shared data).
+1. Open `/projects/<PW id>/work` and wait for the list to render.
+2. `await page.route('**/api/**/tasks/**', r => r.request().method() === 'PATCH' ? r.abort('failed') : r.continue())`.
+3. Open a task (click the row), change Status to "In progress" in the panel.
+4. Expect within 300 ms: the status shows the new value (optimistic), then within 3 s a toast with the text of the failure and a "Try again" button, and the status reverts to the old value.
+5. Remove the route, click "Try again", expect the new value to stay and the toast to close.
+6. Repeat with `route.fulfill({ status: 500 })` and `{ status: 502 }` and check the same toast.
+7. Record: toast position, duration visible (Linear: about 5 s, pauses on hover), whether Escape closes it, whether it is announced (`role=status` or `aria-live`).
+Same steps for the comment box (POST) and project create (POST `/projects`, expect the form stays filled).
+
+Test script for the Playwright agent: skeleton on first paint.
+1. `const c = await ctx.newCDPSession(page); await c.send('Network.emulateNetworkConditions', { offline: false, latency: 800, downloadThroughput: 200*1024/8, uploadThroughput: 200*1024/8 })`.
+2. For each of `/projects`, `/inbox`, `/my-tasks`, `/projects/<id>/work`, `/projects/<id>/notes`, `/docs`, `/chat`: `page.goto(url, { waitUntil: 'commit' })`, then take a screenshot at 150 ms, 400 ms, 1 s and 3 s.
+3. Expect: the shell (sidebar, top bar) at 150 ms, a skeleton or progress bar by 400 ms, no blank white main area for more than 400 ms, and no layout shift when content arrives (`PerformanceObserver('layout-shift')` sum under 0.05).
+4. Also run once with `prefers-reduced-motion: reduce` (`page.emulateMedia`) and expect no pulse animation (`getAnimations().length` is 0 on skeleton nodes).
+
+iPad checklist for the Playwright agent. Please take pictures (full viewport, light) at 1024 by 768 and 768 by 1024 of: Projects (Timeline, Month, and List), Work (List, with a task panel open, and Board), Notes list, a project Home, Inbox (with a proposal selected). I judge them afterwards. What to look at in each picture, and measure with `boundingBox()` in the script:
+- Touch targets: every `button`, `a`, `[role=tab]`, `[role=switch]`, `[role=combobox]` is at least 44 by 44 px (or has 44 px of hit area). List the ones under 32 px tall: the sidebar rows (32 px), chart arrow chips, "..." menus, filter chips.
+- Sidebar: at 768 it should be hidden or an overlay with a button, never squeezing the content under 600 px. Check `nav[aria-label=Main]` width and the open and close motion (slide 200 ms, backdrop).
+- Task and Project panel: at 1024 beside the list (list at least 480 px), at 768 as a full-width sheet or overlay with a Close button that is 44 px, Escape and swipe-down closing.
+- Truncation: project names and the "Next ..." second line on Projects, names in the Work list, tab bar of a project (Home, Work, Roadmap, Notes, Decisions, Context, Activity, Ask: does it scroll or wrap?).
+- Timeline chart: width of the name column against the chart (name column about 190 px already cuts names at 1413), arrow chips and the "N late" column.
+- Hover-only content: the project hover card (`#project-card`) is shown on hover and focus. On touch there is no hover: check that a tap opens the project panel and the card details are inside it.
+- Scrolling: sticky headers stay (Rank header, Work list header), no horizontal page scroll (`document.documentElement.scrollWidth <= innerWidth`).
+- Type: nothing below 11 px (the 9 px avatar initials), line length of descriptions.
+
+Not tested: all items above that need a smaller window (Neo cannot resize), pointer hover (Neo's overlay), the first load on a cold cache.
+
 ### Motion and interaction guidelines (proposal)
 
 - Durations: 120 ms for hover, press, focus, tooltip and menu close. 200 ms for popovers, menus, dialogs and side panels opening. 320 ms for the largest moves (full-height panel, view change). Nothing above 400 ms except a loading bar.
@@ -882,3 +962,13 @@ Corrects the two "Still failing" hover lines above.
 - [x] UX 3 progress bar (built, not yet verified: `app/shell/RouteProgress.tsx`, 2 px bar after 150 ms from `useIsFetching()` and route changes, test added).
 - [x] UX 2 optimistic (partly: status change was already optimistic with rollback in `useUpdateTask`; it now toasts "Could not save. Try again." except on a version conflict. Create task is not optimistic).
 - [x] UX 8 header "New task" on an empty project (built, not yet verified: the header row is the only add row, the empty block is hidden while it shows; test in `screens.test.tsx`).
+
+### Blockers of the unticked items (builder, 16 Dec 2026)
+- Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
+- Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
+- Gap-9: blocked on owner question 3 (do objectives and key results at risk belong on the timeline row).
+- Gap-10: blocked on owner question 4 (do proposals other than date changes show as a flag on Projects).
+- Questions 1 to 5: owner decisions, nothing to build.
+- All other unticked rows say what they need in their own line: an owner decision, a real model key, a second member, a microphone, an iPad, or a fresh or hosted server.
+- UX 2 optimistic create (built, not yet verified: `useCreateTask` shows the new task in its project list at once with a temporary id, swaps in the server task, and restores the lists on failure; the existing "was not added" toast in `useWork.add` reports the failure, so no second toast was added).
+- Finding 18 (keyboard on the "+N more" chip): checked with a rendered test, no change needed (Tab reaches it, Enter opens, Escape closes, focus returns, `aria-expanded` follows).

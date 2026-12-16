@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { t } from '@/features/circleai/i18n'
 import { useRender } from '@base-ui/react/use-render'
 import { NavLink, useLocation } from 'react-router'
 import { Home2 as Home, Message as MessageSquare, DocumentText as FileText, Setting2 as Settings, Sms as Mail, TaskSquare as SquareCheck } from 'reicon-react'
@@ -72,7 +73,7 @@ export function MobileDock({ chatEnabled: chat = chatEnabled, chatBadge = 0, cha
   return (
     <nav
       className="hidden h-auto min-h-14 shrink-0 items-stretch bg-background pt-3 [@media(display-mode:standalone)]:pb-[env(safe-area-inset-bottom,0px)] max-[899px]:not-in-data-keyboard:flex"
-      aria-label="Mobile navigation"
+      aria-label={t('Mobile navigation')}
     >
       {links.map((link) => (
         <MobileDockItem key={link.to} {...link} enabled={paths.includes(link.to) && (link.to !== '/mail' || mailEnabled)} badge={link.to === '/chat' ? chatBadge : link.to === '/mail' ? mailBadge : 0} unread={link.to === '/chat' && chatUnread} />

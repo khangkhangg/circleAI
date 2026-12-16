@@ -83,7 +83,7 @@ test('a project with no milestone can still be shared', async () => {
 })
 
 test('an inbox row marks the answer of a guest', async () => {
-  const row = { id: 'i1', kind: 'task', state: 'proposed', title: 'Confirm users', due: null, words: null, owner: { name: null, person_id: null }, project_id: 'p1', can_decide: true, note: null, quote: null, private: null, guest_answer: 'Accepted by Lukas (guest)' }
+  const row = { id: 'i1', kind: 'task', state: 'proposed', title: 'Confirm users', due: null, words: null, owner: { name: null, person_id: null }, project_id: 'p1', can_decide: true, note: null, quote: null, private: null, guest_answer: { kind: 'accept', name: 'Lukas' } }
   answer([[/\/inbox$/, { waiting: [row], applied: [], declined: [], unnamed: [] }], [/\/proposals\/i1$/, { ...row, lines: [] }]])
   renderWithWorkspace(<InboxPage />, { path: '/inbox' })
   expect(await screen.findByText('Accepted by Lukas (guest)')).toBeTruthy()

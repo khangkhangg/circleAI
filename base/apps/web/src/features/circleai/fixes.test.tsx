@@ -235,6 +235,12 @@ test('the processing bar tells the minutes left once the server has measured its
   expect(await screen.findByText('Working on your notes. About 6 minutes left')).toBeTruthy()
 })
 
+test('a guest comment on the task page names the guest', async () => {
+  answer([[/\/features$/, { features: ['t'] }], [/\/proof$/, { proposal: null, guest: [{ author: 'Lukas', guest: true, body: 'Looks right', at: '2026-01-02T10:00:00Z' }] }], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/tasks\?/, { items: [item()], next_cursor: null }], [/\/(relations|attachments)$/, []]])
+  renderWithWorkspace(<Routes><Route path="/work/:projectId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes>, { path: '/work/p1' })
+  expect(await screen.findByText('Lukas (guest)')).toBeTruthy()
+})
+
 test('a feature panel puts Owner and Milestone above Breakdown', async () => {
   answer([[/features$/, { features: ['t'] }], [/proof$/, { proposal: null }], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/tasks\?/, { items: [item()], next_cursor: null }], [/\/(relations|attachments)$/, []]])
   renderWithWorkspace(<Routes><Route path="/work/:projectId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes>, { path: '/work/p1' })

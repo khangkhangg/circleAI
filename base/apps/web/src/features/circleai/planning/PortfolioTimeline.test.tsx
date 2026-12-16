@@ -55,3 +55,10 @@ test('with the side panel open the pill column goes, so the chart keeps its widt
   const box = render(<Timeline data={data} rows={[row]} zoom="quarter" compact onOpen={() => {}} />).container
   expect(box.querySelector('[title="3 late"]')).toBeNull()
 })
+
+test('the next milestone date and a proposed date are written beside their diamonds', () => {
+  const dated = { ...row, milestones: [{ name: 'M3', due: '2026-12-18', done: 0, total: 3, state: 'At risk', proposed: '2026-12-22' }] } as unknown as ProjectFacts
+  const box = render(<Timeline data={{ ...data, projects: [dated] }} rows={[dated]} zoom="quarter" onOpen={() => {}} />).container
+  expect(box.textContent).toContain('Proposed')
+  expect([...box.querySelectorAll('g[data-centre] text')].map((item) => item.textContent).join('|')).toMatch(/18 Dec.*Proposed.*22 Dec|Proposed.*22 Dec.*18 Dec/)
+})

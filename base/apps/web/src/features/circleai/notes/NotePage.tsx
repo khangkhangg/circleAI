@@ -41,11 +41,13 @@ function Speakers({ note, run, changing, setChanging }: { note: Note; run: Retur
     return who ? [[label, who]] : []
   }))
   const spoke = Object.values(note.voices).some((voice) => voice.person_id === me.data?.id)
+  const recorder = members.data?.find((member) => member.id === note.created_by)
 
   return (
     <section className="flex flex-col gap-2">
       <h2 className="flex items-center gap-3 text-xl font-semibold">{open ? t('Who spoke?') : t('Who spoke')}{note.can_name && !open ? <Button variant="ghost" onClick={() => setChanging(true)}>{t('Change names')}</Button> : null}</h2>
       {open && note.can_name ? <p className="text-sm text-muted-foreground">{t('Tasks are given to the person who spoke.')}</p> : null}
+      {open && note.can_name && recorder ? <div role="group" aria-label={t('Recorder')} className="flex flex-wrap items-center gap-3 border-b border-border py-2"><span className="w-20 shrink-0 font-medium">{t('Recorder')}</span><Avatar name={recorder.name} /><span className="text-sm text-muted-foreground">{recorder.name}</span></div> : null}
       <div>
         {labels.map((label) => {
           const sample = note.lines.find((line) => line.speaker === label)!

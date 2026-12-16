@@ -10,9 +10,9 @@ export interface Item {
   note: { id: string; title: string; date: string } | null
   quote: { text: string; speaker: string; person_id: string | null; at: number } | null
   private: string | null
-  task_id?: string | null; can_undo?: boolean; undo_ended?: string | null; version?: number; guest_answer?: string
+  task_id?: string | null; can_undo?: boolean; undo_ended?: string | null; version?: number; guest_answer?: { kind: 'accept' | 'decline'; name: string }
 }
-export interface ProposalComment { id: number; author: string; body: string; created_at: string }
+export interface ProposalComment { id: number; author: string; guest?: boolean; body: string; created_at: string }
 export interface Lines { lines: { seq: number; at: number; speaker: string; text: string; quoted: boolean }[]; comments?: ProposalComment[] }
 export interface Inbox { waiting: Item[]; applied: Item[]; declined: Item[]; unnamed: { note_id: string; title: string; voices: number; drafts: number }[] }
 export interface Edit { title?: string; due?: string; person_id?: string; owner_name?: string; reason?: string; project_id?: string }
@@ -27,7 +27,7 @@ export function useProposal(workspaceId: string, id: string | undefined) {
 
 export function useTaskProof(workspaceId: string, taskId: string, change = '') {
   // `change` moves with the task, so that "Undo ended" is read again after an edit
-  return useQuery({ placeholderData: keepPreviousData, queryKey: ['circleai', 'proof', workspaceId, taskId, change], queryFn: () => ai<{ proposal: Item | null; guest?: { author: string; body: string; at: string }[] }>(`${workspaceId}/tasks/${taskId}/proof`), retry: false })
+  return useQuery({ placeholderData: keepPreviousData, queryKey: ['circleai', 'proof', workspaceId, taskId, change], queryFn: () => ai<{ proposal: Item | null; guest?: { author: string; guest?: boolean; body: string; at: string }[] }>(`${workspaceId}/tasks/${taskId}/proof`), retry: false })
 }
 
 export function useProposalComment(workspaceId: string, id: string) {

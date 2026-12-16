@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import { useCurrentUser } from '@/features/auth/api'
 import { ObjectiveChips } from './ObjectiveChips'
 import { PeopleFilter } from './PeopleFilter'
 import { matches, peopleOn } from './filters'
+import { usePanelMode } from './panelMode'
 import { attribution, flagDetail, keyResultBadge, moveLine } from './panelText'
 import { Avatar, ProgressBar, StatusBadge } from '../components/labels'
 import { GroupHeader } from '../components/lists'
@@ -53,7 +54,14 @@ export function ProjectsPage() {
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE) === '1')
   const [layout, setLayout] = useState(() => localStorage.getItem(LAYOUT) ?? 'list')
   const [zoomed, setZoom] = useState<Zoom>()
-  useRailWhile(Boolean(picked))
+  const overlay = usePanelMode() === 'overlay'
+  useRailWhile(Boolean(picked) && !overlay)
+  useEffect(() => {
+    if (!picked) return
+    const close = (event: KeyboardEvent) => event.key === 'Escape' && !(event.target instanceof HTMLInputElement) && setPicked(undefined)
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [picked])
   if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{found.error.message}</Banner>
   const data = found.data
   if (!data) return <Skeleton />
@@ -69,7 +77,7 @@ export function ProjectsPage() {
   })
 
   const line = (row: ProjectFacts) => (
-    <ProjectRow key={row.id} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={Boolean(selected)}
+    <ProjectRow key={row.id} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={Boolean(selected) && !overlay}
       rankMenu={data.can_rank && sort === 'rank' && !grouped && view === 'all' && !objectives.length && !people.length ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" className="w-8 min-w-0 [html[lang=vi]_&]:w-16" aria-label={t('Rank {rank}', { rank: row.rank })} onClick={(event) => event.stopPropagation()} />}>{row.rank}</DropdownMenuTrigger>
@@ -120,7 +128,7 @@ export function ProjectsPage() {
           {data.objectives.length ? <ObjectiveChips objectives={data.objectives} rows={data.projects} picked={objectives} onChange={setObjectives} /> : null}
             {!data.projects.length ? (
             <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
-          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected)} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
+          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected) && !overlay} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
               <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
                 {header('rank', 'Rank', 'w-8 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
@@ -153,9 +161,12 @@ export function ProjectsPage() {
         </div>
       </div>
       {selected ? (
-        <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
+        <>
+        {overlay ? <button type="button" tabIndex={-1} aria-label={t('Close panel')} className="fixed inset-0 z-20 bg-foreground/10" onClick={() => setPicked(undefined)} /> : null}
+        <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full shadow-lg' : PANEL}`}>
           <ProjectPanel key={selected.id} row={selected} data={data} period={period} hidden={hidden} admin={data.can_rank} onClose={() => setPicked(undefined)} />
         </div>
+        </>
       ) : null}
     </div>
   )

@@ -42,7 +42,8 @@ class Replies(unittest.TestCase):
         shares.reply(self.db, token, {"item": "t2", "kind": "comment", "text": "Looks right"})
         self.assertEqual([r["text"] for r in shares.public(self.db, token)["tasks"][0]["replies"]], ["Looks right"])
         self.assertEqual(shares.public(self.db, other)["tasks"][0]["replies"], [])
-        self.assertEqual(shares.guest_comments(self.db, "w1", "t2")[0]["author"], "Lukas (guest)")
+        self.assertEqual(shares.guest_comments(self.db, "w1", "t2")[0]["author"], "Lukas")
+        self.assertTrue(shares.guest_comments(self.db, "w1", "t2")[0]["guest"])
 
     def test_only_shared_items_of_a_working_link_take_a_reply(self):
         self.meeting()
@@ -72,7 +73,7 @@ class Replies(unittest.TestCase):
         self.assertEqual(self.status(answer), 409)
         self.assertEqual(shares.public(self.db, token)["waiting"][0]["answer"], "decline")
         self.assertEqual(self.db.execute("SELECT author, body FROM proposal_comments").fetchall(),
-                         [("Lukas (guest)", "Declined: Not ours")])
+                         [("Lukas", "Declined: Not ours")])
         self.assertEqual(self.db.execute("SELECT state FROM proposals").fetchone()[0], "proposed")
 
     def test_a_guest_answer_is_named_in_activity_and_marked_on_the_inbox_row(self):
@@ -80,10 +81,11 @@ class Replies(unittest.TestCase):
         token = self.token(proposals=["pr1"])
         shares.reply(self.db, token, {"item": "pr1", "kind": "decline", "text": "Not ours"})
         [event] = [e for e in activity.feed(self.db, MAYA, "p1", OPEN)["events"] if e["link"] == "/inbox/pr1" and e["details"]]
+        self.assertTrue(event["guest"])
         self.assertEqual((event["by"], event["text"], event["details"]),
-                         ("Lukas (guest)", 'declined "Confirm the users"', ["Not ours"]))
+                         ("Lukas", 'declined "Confirm the users"', ["Not ours"]))
         row = inbox.find(self.db, MAYA, "pr1", OPEN)[0]
-        self.assertEqual(inbox.item(self.db, MAYA, row, OPEN)["guest_answer"], "Declined by Lukas (guest)")
+        self.assertEqual(inbox.item(self.db, MAYA, row, OPEN)["guest_answer"], {"kind": "decline", "name": "Lukas"})
 
     def test_a_private_or_other_project_proposal_cannot_be_shared(self):
         self.meeting("n2", "one_to_one", "pr2")

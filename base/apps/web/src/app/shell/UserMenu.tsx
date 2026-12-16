@@ -1,4 +1,5 @@
 import { useDisabledFeatures } from '@/lib/features'
+import { t } from '@/features/circleai/i18n'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Brush, Logout as LogOut, User } from 'reicon-react'
@@ -32,7 +33,7 @@ export function UserMenu({ collapsed = false, topbar = false }: { collapsed?: bo
   const hasCustomStatus = status.emoji !== null || status.text !== null
   const [editingStatus, setEditingStatus] = useState(false)
 
-  const userName = me?.display_name ?? 'Account'
+  const userName = me?.display_name ?? t('Account')
 
   return (
     <>
@@ -43,7 +44,7 @@ export function UserMenu({ collapsed = false, topbar = false }: { collapsed?: bo
               <Button
                 variant="ghost"
                 className={cn('mx-2 justify-start gap-2 px-2', collapsed && 'justify-center px-0', topbar && 'mx-0 w-auto')}
-                aria-label={`Account menu for ${userName}`}
+                aria-label={t('Account menu for {n1}', { n1: userName })}
               />
             }
           >
@@ -83,7 +84,7 @@ export function UserMenu({ collapsed = false, topbar = false }: { collapsed?: bo
           ) : null}
           <DropdownMenuItem onClick={() => navigate('/profile')}>
             <User />
-            Account settings
+            {t('Account settings')}
           </DropdownMenuItem>
           {disabled.includes('themes') ? null : <DropdownMenuItem onClick={() => navigate('/profile/appearance')}>
             <Brush />
@@ -99,9 +100,9 @@ export function UserMenu({ collapsed = false, topbar = false }: { collapsed?: bo
             onClick={() => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) })}
           >
             <LogOut />
-            {logout.isPending ? 'Logging out…' : 'Log out'}
+            {logout.isPending ? t('Logging out…') : t('Log out')}
           </DropdownMenuItem>
-          {logout.isError ? <p className="px-2 py-1.5 text-xs text-destructive" role="alert">Could not log out. Please try again.</p> : null}
+          {logout.isError ? <p className="px-2 py-1.5 text-xs text-destructive" role="alert">{t('Could not log out. Please try again.')}</p> : null}
         </DropdownMenuContent>
       </DropdownMenu>
       {editingStatus ? <CustomStatusDialog onClose={() => setEditingStatus(false)} /> : null}

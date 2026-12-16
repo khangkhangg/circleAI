@@ -48,7 +48,7 @@ export function ObjectiveChips({ objectives, rows, picked, onChange }: {
         <Button key={item.id} variant="outline" aria-pressed={picked.includes(item.id)} onClick={() => toggle(item.id)}
           className={`shrink-0 ${picked.includes(item.id) ? 'border-foreground' : ''}`}>{picked.includes(item.id) ? <CheckIcon className="size-4" /> : null}{item.name}</Button>
       ))}
-      {shown.length < items.length ? picker(<Button variant="outline" className="shrink-0">{t('+{n1} more', { n1: items.length - shown.length })}</Button>) : null}
+      {shown.length < items.length ? picker(<Button variant="outline" className="shrink-0">{t('+{n1} more', { n1: items.length - shown.length })}<ChevronDownIcon className="size-4" /></Button>) : null}
     </div>
   )
 }

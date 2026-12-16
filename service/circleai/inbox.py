@@ -110,7 +110,7 @@ def item(db, reader, row, project_open):
         answer = rows(db, "SELECT s.guest_name, r.kind FROM guest_replies r JOIN shares s ON s.id = r.share_id "
                             "WHERE r.item = ? AND r.kind != 'comment' ORDER BY r.id DESC LIMIT 1", row["id"])
         if answer:
-            found["guest_answer"] = f"{'Accepted' if answer[0]['kind'] == 'accept' else 'Declined'} by {answer[0]['guest_name']} (guest)"
+            found["guest_answer"] = {"kind": answer[0]["kind"], "name": answer[0]["guest_name"]}
         found |= {"note": {"id": row["note_id"], "title": row["note_title"], "date": row["met_at"]},
                   "quote": {"text": row["quote"], "speaker": speaker.get("name", row["speaker"]),
                             "person_id": speaker.get("person_id"), "at": row["start_s"]},
@@ -176,8 +176,10 @@ def one(db, reader, proposal_id, project_open):
                   "speaker": named.get(line["speaker"], {}).get("name", line["speaker"]), "quoted": line["seq"] == row["seq"]}
                  for line in rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? AND seq BETWEEN ? AND ? ORDER BY seq",
                                   row["note_id"], row["seq"] - 3, row["seq"] + 3)]
-    comments = rows(db, "SELECT id, author, body, created_at FROM proposal_comments WHERE proposal_id = ? ORDER BY id",
+    comments = rows(db, "SELECT id, author, body, created_at, EXISTS(SELECT 1 FROM shares s WHERE s.id = author_id) AS guest FROM proposal_comments WHERE proposal_id = ? ORDER BY id",
                     proposal_id) if seen["reads"] else []
+    # guest comments from before the flag carry the English suffix in the stored name
+    comments = [{**c, "author": c["author"].removesuffix(" (guest)"), "guest": bool(c["guest"])} for c in comments]
     return {**seen, "lines": lines, "comments": comments}
 
 
@@ -356,8 +358,14 @@ def _quoted(comment):
         line = re.sub(r"([\\`*_\[\]<>#|~!@&])", r"\\\1", line)
         return re.sub(r"^(\s*\d*)([-+=.)])", r"\1\\\2", line)
 
-    return "\n".join([f"{plain(' '.join(comment['author'].split()))} wrote on the proposal:", "",
+    return "\n".join([f"{plain(' '.join(_named(comment).split()))} wrote on the proposal:", "",
                       *(f"> {plain(line)}" for line in comment["body"].splitlines())])
+
+
+def _named(comment):
+    """The author as the base app reads it: plain English, so a guest keeps the suffix."""
+    name = comment["author"].removesuffix(" (guest)")
+    return f"{name} (guest)" if comment["guest"] else name
 
 
 def copy_comments(db, orbit, workspace_id, proposal_id):
@@ -369,7 +377,7 @@ def copy_comments(db, orbit, workspace_id, proposal_id):
     for comment in said:
         try:
             orbit(f"/api/v1/workspaces/{workspace_id}/tasks/{comment['orbit_id']}/comments", "POST", {"body": _quoted(comment) if comment["guest"] else
-                   f"{comment['author']} wrote on the proposal: {comment['body']}"})
+                   f"{_named(comment)} wrote on the proposal: {comment['body']}"})
         except OSError:
             return  # the task is made already, and the comment stays readable on the proposal
 

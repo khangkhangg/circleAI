@@ -14,9 +14,9 @@ def utc(at):
     return at and at.replace(" ", "T").rstrip("Z") + "Z"
 
 
-def event(at, text, link=None, actor_id=None, by=None, ai=False, details=(), private=None, decision=False):
+def event(at, text, link=None, actor_id=None, by=None, ai=False, details=(), private=None, decision=False, guest=False):
     return {"at": utc(at), "text": text, "link": link, "actor_id": actor_id, "by": by, "ai": ai,
-            "details": list(details), "private": private, "decision": decision}
+            "details": list(details), "private": private, "decision": decision, "guest": guest}
 
 
 def counted(count, word):
@@ -116,14 +116,14 @@ def feed(db, reader, project_id, project_open, orbit=None):
             events.append(event(named["at"], f"AI proposed {counted(waiting, 'change')} from {title}. {waiting} {'is' if waiting == 1 else 'are'} waiting",
                                 page, ai=True))
         links = {row["id"]: f"/tasks/{row['task_id']}" for row in decided if row["task_id"]}
-        for comment in rows(db, "SELECT c.author_id, c.author, c.body, c.created_at, p.title, p.id, r.kind AS answer, r.text AS reason "
+        for comment in rows(db, "SELECT c.author_id, c.author, EXISTS(SELECT 1 FROM shares s WHERE s.id = c.author_id) AS guest, c.body, c.created_at, p.title, p.id, r.kind AS answer, r.text AS reason "
                             "FROM proposal_comments c LEFT JOIN guest_replies r ON r.share_id = c.author_id AND r.item = c.proposal_id "
                             "AND r.kind != 'comment' AND c.body LIKE CASE r.kind WHEN 'accept' THEN 'Accepted' ELSE 'Declined%' END "
                                 "JOIN proposals p ON p.id = c.proposal_id WHERE p.note_id = ?", note_id):
             verb = {"accept": "accepted", "decline": "declined"}.get(comment["answer"], "commented on")
             body = comment["reason"] if comment["answer"] else comment["body"]
             events.append(event(comment["created_at"], f'{verb} "{comment["title"]}"', links.get(comment["id"], f"/inbox/{comment['id']}"),
-                                comment["author_id"], comment["author"], details=[body] if body else []))
+                                comment["author_id"], comment["author"].removesuffix(" (guest)"), details=[body] if body else [], guest=bool(comment["guest"])))
     for row in rows(db, "SELECT h.what, h.by_name, h.at, l.title FROM scope_history h "
                         "JOIN scope_lines l ON l.id = h.line_id WHERE l.workspace_id = ? AND l.project_id = ?", *where):
         events.append(event(row["at"], f"changed scope: {row['title']}, {row['what'].lower()}", by=row["by_name"]))

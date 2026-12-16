@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router'
+import { t } from '@/features/circleai/i18n'
 import { SidebarRight2 } from 'reicon-react'
 import { Button } from '@/components/ui/button'
 import { useIsGuest } from '@/features/workspaces/permissions'
@@ -28,7 +29,7 @@ export function Topbar({ onOpenDrawer, inboxUnread = false }: { onOpenDrawer: ()
         {guest ? null : <ActivityBell topbar unread={inboxUnread} />}
         <UserMenu topbar />
         {guest ? null : (
-          <Button variant="ghost" size="icon-lg" className="-mr-1 text-muted-foreground" aria-label="Open sidebar" onClick={onOpenDrawer}>
+          <Button variant="ghost" size="icon-lg" className="-mr-1 text-muted-foreground" aria-label={t('Open sidebar')} onClick={onOpenDrawer}>
             <SidebarRight2 className="size-5" />
           </Button>
         )}

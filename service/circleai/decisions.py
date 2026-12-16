@@ -63,8 +63,13 @@ def listing(db, reader, project_id, project_open, orbit, base):
                                              "ON e.id = v.entry_id WHERE e.id = ? AND e.removed = 0 "
                                              "ORDER BY v.id DESC LIMIT 1", row["entry_id"])
         other = lambda item: item and {"id": item["id"], "title": item["title"]}
+        at = None
+        if row["meeting"] and row["why"]:
+            line = db.execute("SELECT l.start_s FROM proofs f JOIN proposals p ON p.id = f.proposal_id JOIN transcript_lines l ON l.note_id = p.note_id AND l.seq = f.seq WHERE p.note_id = ? AND f.quote = ? LIMIT 1", (row["meeting"]["id"], row["why"])).fetchone()
+            heard = db.execute("SELECT 1 FROM recordings r WHERE r.note_id = ? AND r.audio_deleted_at IS NULL", (row["meeting"]["id"],)).fetchone()
+            at = line[0] if line and heard else None
         out.append({**{key: row[key] for key in ("id", "project_id", "title", "why", "at", "meeting")},
-                    "by": row["by_name"], "followed": followed, "state": _state(followed),
+                    "by": row["by_name"], "quote_at": at, "audio": at is not None, "followed": followed, "state": _state(followed),
                     "replaces": other(by_id.get(row["replaces"])), "replaced_by": other(replaced.get(row["id"])),
                     "entry": {"id": row["entry_id"], "text": entry[0]["text"]} if entry else None})
     off = project_id and db.execute("SELECT 1 FROM project_rules WHERE workspace_id = ? AND project_id = ? AND "

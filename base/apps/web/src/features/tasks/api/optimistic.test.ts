@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/api/queryKeys'
 import type { PageTaskRecord, TaskRecord } from '@orbit/api/generated/types.gen'
-import { cachedDescendantIds, findCachedTask, patchWorkspaceTask, reconcileWorkspaceTask, restoreWorkspaceTasks } from './optimistic'
+import { addWorkspaceTask, cachedDescendantIds, newTaskDraft, findCachedTask, patchWorkspaceTask, reconcileWorkspaceTask, restoreWorkspaceTasks } from './optimistic'
 
 const task = (workspaceId: string, version = 1): TaskRecord => ({
   id: 'task-1', workspace_id: workspaceId, project_id: 'project-1', number: 1, status_id: 'todo', title: 'Before',
@@ -110,4 +110,16 @@ test('an update reaches the task inside cached relations lists and sub-issues, a
   expect(relatedTasks()).toEqual([{ ...related, status_id: 'done', title: 'Server title', version: 2 }, other])
   expect(client.getQueryData<PageTaskRecord>(subIssuesKey)?.items[0]).toMatchObject({ status_id: 'done', title: 'Server title', version: 2 })
   expect(client.getQueryData<unknown>(commentsKey)).toEqual(comments)
+})
+
+test('a new task appears in its project list at once and is replaced by the server task', () => {
+  const queryClient = new QueryClient()
+  const key = queryKeys.tasks.list('w1', { project_id: 'project-1', exhaustive: true })
+  queryClient.setQueryData(key, { pages: [{ items: [task('w1')], next_cursor: null }], pageParams: [undefined] })
+  const draft = newTaskDraft('w1', { title: 'New', project_id: 'project-1', status_id: 'todo' })
+  addWorkspaceTask(queryClient, 'w1', draft)
+  const items = () => (queryClient.getQueryData(key) as { pages: Array<{ items: TaskRecord[] }> }).pages[0].items
+  expect(items().map((item) => item.title)).toEqual(['Before', 'New'])
+  patchWorkspaceTask(queryClient, 'w1', draft.id, { id: 'real-1' })
+  expect(items().map((item) => item.id)).toEqual(['task-1', 'real-1'])
 })

@@ -339,12 +339,12 @@ def reply(db, token, body):
     if item in waiting:  # the lead reads it beside the proposal, and still decides there
         words = {"comment": text, "accept": "Accepted", "decline": f"Declined: {text}" if text else "Declined"}[kind]
         db.execute("INSERT INTO proposal_comments (proposal_id, author_id, author, body) VALUES (?, ?, ?, ?)",
-                   (item, share["id"], f"{share['guest_name']} (guest)", words))
+                   (item, share["id"], share["guest_name"], words))
     return {"ok": True}
 
 
 def guest_comments(db, workspace_id, task_id):
     """For the team's task page. The caller has checked that the reader may open the task."""
-    return [{"author": f"{row['guest_name']} (guest)", "body": row["text"], "at": row["at"]} for row in rows(
+    return [{"author": row["guest_name"], "guest": True, "body": row["text"], "at": row["at"]} for row in rows(
         db, "SELECT s.guest_name, r.text, r.at FROM guest_replies r JOIN shares s ON s.id = r.share_id "
             "WHERE s.workspace_id = ? AND r.item = ? AND r.kind = 'comment' ORDER BY r.id", workspace_id, task_id)]

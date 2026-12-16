@@ -14,8 +14,9 @@ import { dayTime, shortDay } from '../inbox/words'
 import { useNotes } from '../notes/api'
 import { GroupHeader } from '../components/lists'
 import { StatusBadge, type BadgeKind } from '../components/labels'
-import { PlusIcon, DoneIcon, TasksIcon } from '../shell/icons'
+import { FlagIcon, PauseIcon, PlayIcon, PlusIcon, TasksIcon } from '../shell/icons'
 import { Choose, PageHeader } from '../planning/common'
+import { useClip } from '../notes/useClip'
 import { useRailWhile } from '../shell/panelRail'
 import { useOff, useSwitches } from '../switches'
 import { ai } from '../work/api'
@@ -27,6 +28,8 @@ type Ref = { id: string; title: string } | null
 export interface Decision {
   id: string; project_id: string; title: string; why: string | null; by: string; at: string
   meeting: { id: string; title: string; met_on: string | null; created_at: string } | null
+  quote_at?: number | null
+  audio?: boolean
   followed: Followed[]; state: string; replaces: Ref; replaced_by: Ref; entry: { id: string; text: string } | null
 }
 
@@ -58,6 +61,7 @@ export function DecisionsPage() {
   const [project, setProject] = useState('all')
   const [person, setPerson] = useState('all')
   const [state, setState] = useState('all')
+  const clip = useClip()
   useRailWhile(Boolean(picked))
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['circleai', 'decisions'] })
   if (off.includes('decisions')) return <Navigate to={projectId ? `/projects/${projectId}/home` : '/projects'} replace />
@@ -75,7 +79,7 @@ export function DecisionsPage() {
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
       {item.followed.map((done, index) => (
         <p key={done.id ?? index} className="text-sm">
-          {done.kind === 'task' ? <TasksIcon className="mr-2 inline align-text-bottom" /> : <DoneIcon className="mr-2 inline align-text-bottom" />}
+          {done.kind === 'task' ? <TasksIcon className="mr-2 inline align-text-bottom" /> : <FlagIcon className="mr-2 inline align-text-bottom" />}
           {done.kind === 'task' ? <Link className="text-primary underline" to={`/work/${item.project_id}/${done.id}`}>{done.title}</Link> : done.text}
           <span className="text-muted-foreground">
             {done.kind === 'task'
@@ -100,6 +104,7 @@ export function DecisionsPage() {
         <p className="flex gap-4 text-sm">
           <span className="w-28 shrink-0 text-muted-foreground">{t('Why')}</span>
           <span className={item.meeting ? 'border-l-2 border-control-edge bg-sunken px-3 py-1' : undefined}>{item.meeting ? `“${item.why}”` : item.why}</span>
+          {item.meeting && item.audio && item.quote_at != null ? <Button variant="outline" onClick={() => clip.toggle(item.meeting!.id, item.quote_at!, 10)}>{clip.second(item.meeting.id, item.quote_at) !== undefined ? <PauseIcon /> : <PlayIcon />}{clip.second(item.meeting.id, item.quote_at) !== undefined ? t('Pause') : t('Play 10 seconds')}</Button> : null}
         </p>
       ) : null}
       {item.replaces ? <p className="text-sm">{t('Replaces {title}', { title: item.replaces.title })}</p> : null}
@@ -124,7 +129,7 @@ export function DecisionsPage() {
               </p>
               {projectId ? null : (
                 <div className="flex flex-wrap gap-2">
-                  <Choose label={t('Project')} value={project} onChange={setProject} options={[['all', 'Project: All'], ...[...new Set(all.map((item) => item.project_id))].map((id): [string, string] => [id, projectName(id)])]} />
+                  <Choose label={t('Project')} value={project} onChange={setProject} options={[['all', t('Project: All {n}', { n: new Set(all.map((item) => item.project_id)).size })], ...[...new Set(all.map((item) => item.project_id))].map((id): [string, string] => [id, projectName(id)])]} />
                   <Choose label={t('Person')} value={person} onChange={setPerson} options={[['all', 'Person: Anyone'], ...[...new Set(all.map((item) => item.by))].map((name): [string, string] => [name, name])]} />
                   <Choose label={t('State')} value={state} onChange={setState} options={[['all', 'State: Any'], ['Done', t('Done')], ['In progress', t('In progress')], ['Not started', t('Not started')]]} />
                 </div>

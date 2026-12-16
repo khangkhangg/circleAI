@@ -39,7 +39,7 @@ export function sentence(item: Pick<Item, 'kind' | 'title' | 'due' | 'was' | 'ow
 export function saidAbout(item: Pick<Item, 'quote' | 'owner'>, me: string): string {
   if (!item.quote) return ''
   const own = item.quote.speaker === item.owner.name
-  if (item.quote.person_id === me) return own ? 'You said this about your own work.' : 'You said this in the meeting.'
+  if (item.quote.person_id === me) return own ? t('You said this about your own work.') : t('You said this in the meeting.')
   if (own) return t('{speaker} said this about their own work.', { speaker: item.quote.speaker })
   // asking takes the owner's name and a question, or nothing shows that it was a request
   const asked = item.owner.person_id === me && item.quote.text.includes('?') && item.quote.text.includes(firstName(item.owner.name ?? ''))

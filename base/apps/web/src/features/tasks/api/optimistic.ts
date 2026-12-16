@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { PageTaskRecord, TaskRecord } from '@orbit/api/generated/types.gen'
+import type { CreateTaskBody, PageTaskRecord, TaskRecord } from '@orbit/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
 
 export interface WorkspaceTaskSnapshot {
@@ -148,3 +148,24 @@ export function cachedDescendantIds(queryClient: QueryClient, workspaceId: strin
 }
 
 export type { PageTaskRecord }
+
+/** A new task shown at once, with a temporary id, in the cached lists of its project. */
+export function newTaskDraft(workspaceId: string, body: CreateTaskBody): TaskRecord {
+  const now = new Date().toISOString()
+  return {
+    id: `temp-${crypto.randomUUID()}`, workspace_id: workspaceId, number: 0, position: 0, priority: 'none', description: '', description_json: null, collab_epoch: '',
+    creator_id: null, created_at: now, updated_at: now, duplicate_of: null, blocked: false, version: 1, parent: null, sub_issue_count: 0, sub_issue_closed_count: 0,
+    recurrence: null, milestone_id: null, cycle_id: null, estimate: null, field_values: [], assignee_ids: [], label_ids: [], parent_task_id: null, ...body,
+  } as unknown as TaskRecord
+}
+
+type Lists = { pages?: Array<{ items: TaskRecord[] }> }
+
+export function addWorkspaceTask(queryClient: QueryClient, workspaceId: string, record: TaskRecord): void {
+  for (const [key, data] of queryClient.getQueriesData<Lists>({ queryKey: queryKeys.tasks.all(workspaceId) })) {
+    const filters = key.at(-1) as { project_id?: string } | undefined
+    if (key.at(-2) !== 'list' || filters?.project_id !== record.project_id || !data?.pages?.length) continue
+    const last = data.pages.length - 1
+    queryClient.setQueryData(key, { ...data, pages: data.pages.map((page, index) => (index === last ? { ...page, items: [...page.items, record] } : page)) })
+  }
+}

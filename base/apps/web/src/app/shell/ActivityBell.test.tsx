@@ -163,3 +163,12 @@ test('navigating elsewhere closes the popover', async () => {
   expect(view.getByRole('button', { name: 'Activity' }).getAttribute('aria-current')).toBe('page')
   await waitFor(() => expect(client.isFetching()).toBe(0))
 })
+
+test('the bell button keeps a visible focus ring', async () => {
+  const { readFileSync } = await import('node:fs')
+  const source = readFileSync(new URL('./ActivityBell.tsx', import.meta.url), 'utf8')
+  const button = source.slice(source.indexOf("'relative flex shrink-0"), source.indexOf("'relative flex shrink-0") + 160)
+  // outline-none sets the style to none, which hides the focus outline
+  expect(button).not.toContain('outline-none')
+  expect(button).toContain('focus-visible:outline-solid')
+})

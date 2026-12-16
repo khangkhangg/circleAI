@@ -147,7 +147,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
     still.keep({ ...item, state: 'accepted', title: edit.title || item.title, due: edit.due ?? item.due, owner })
     const next = open[open.indexOf(item) + 1] ?? open.find((other) => other.id !== item.id)
     setPicked(next?.id)
-    setLive(item.kind === 'task' ? acceptedText(owner) : 'Accepted.')
+    setLive(item.kind === 'task' ? acceptedText(owner) : t('Accepted.'))
     // the live region is for screen readers only, and a task with no owner needs to be seen
     if (item.kind === 'task' && owner.name && !owner.person_id) toast(acceptedText(owner))
     document.getElementById(next ? `row-${next.id}` : 'inbox-list')?.focus()
@@ -193,7 +193,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
                     <StatusBadge kind="proposed" />
                   </span>
                   <Chip item={item} onClick={() => setPicked(item.id)} />
-                  {item.guest_answer ? <span className="text-sm text-muted-foreground">{item.guest_answer}</span> : null}
+                  {item.guest_answer ? <span className="text-sm text-muted-foreground">{item.guest_answer.kind === 'accept' ? t('Accepted by {name} (guest)', { name: item.guest_answer.name }) : t('Declined by {name} (guest)', { name: item.guest_answer.name })}</span> : null}
                   {/* Inbox-default-390: a phone decides on the row */}
                   {phone && item.can_decide ? (
                     <span className="flex gap-2">

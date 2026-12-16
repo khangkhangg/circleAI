@@ -1,4 +1,5 @@
 import { Breadcrumb } from '@/features/circleai/components/labels'
+import { t } from '@/features/circleai/i18n'
 import { usePrivacy, useSettings } from '@/features/circleai/settings/api'
 import { RouteProgress } from './RouteProgress'
 import { ProcessingBar } from '@/features/circleai/notes/ProcessingBar'
@@ -161,7 +162,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           {          project ? (
             <div className="max-md:hidden">{page === 'memory' || (page === 'ask' && aiOff) ? (
                   <header className="flex h-header shrink-0 items-center border-b border-border px-6">
-                    <Breadcrumb items={[{ label: project.name, to: `/projects/${project.id}/home` }, { label: page === 'memory' ? 'Memory' : 'What search covers' }]} />
+                    <Breadcrumb items={[{ label: project.name, to: `/projects/${project.id}/home` }, { label: page === 'memory' ? 'Memory' : t('What search covers') }]} />
                   </header>
                 ) : <Header
               label={project.name}
