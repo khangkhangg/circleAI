@@ -27,7 +27,7 @@ function api() {
 function Wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return <QueryClientProvider client={client}><MemoryRouter><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}><NewTaskProvider>{children}</NewTaskProvider></WorkspaceContext.Provider></MemoryRouter></QueryClientProvider>
-
+}
 
 function WrapperAt({ children, path }: { children: ReactNode; path: string }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
