@@ -44,7 +44,7 @@ import { useSlowPending } from '@/lib/useDebouncedValue'
 import { loadFailed } from '@/lib/connection'
 import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { projectSettingsGroups, projectSettingsItem, projectSettingsPath, type ProjectSettingsSection } from '@/features/tasks/projectSettingsNav'
-import { t, tn } from '@/features/circleai/i18n'
+import { t, tn, lazy } from '@/features/circleai/i18n'
 
 /** The sections the server changes only for holders of `projects.manage`; milestones, cycles, docs and GitHub stay open. */
 const MANAGED_SECTIONS: ReadonlySet<ProjectSettingsSection> = new Set(['general', 'access', 'statuses', 'labels', 'fields', 'sub-issues', 'danger-zone'])
@@ -613,10 +613,10 @@ function ProjectAccessCard({ project, readOnly }: { project: Project; readOnly: 
   )
 }
 
-const SUB_ISSUE_SETTINGS = [
+const SUB_ISSUE_SETTINGS = lazy(() => ([
   { field: 'auto_close_parent', label: t('Close parent when all sub-issues are done'), description: t('When every sub-issue is closed and at least one is done, the parent moves to its first done status.') },
   { field: 'auto_close_sub_issues', label: t('Close open sub-issues when parent is closed'), description: t('Open sub-issues at every level move to done, or to cancelled when the parent is cancelled.') },
-] as const
+] as const))
 
 type SubIssueSettingField = (typeof SUB_ISSUE_SETTINGS)[number]['field']
 type SubIssueSettingValues = Record<SubIssueSettingField, boolean>

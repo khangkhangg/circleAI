@@ -92,7 +92,7 @@ test('the work board can select cards like the list', () => {
 })
 
 test('a long feature task title wraps inside the Breakdown row', () => {
-  expect(source('../work/ItemPage.tsx')).toContain("cn('max-w-full wrap-break-word rounded-sm py-1 text-left")
+  expect(source('../work/ItemPage.tsx')).toContain("cn('max-w-full wrap-anywhere rounded-sm py-1 text-left")
 })
 
 test('the memory panel says when it lists fewer sources than the count', () => {

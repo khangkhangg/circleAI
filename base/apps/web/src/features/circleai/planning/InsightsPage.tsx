@@ -11,9 +11,9 @@ import { ArrowUpRightIcon, CalendarIcon, ChevronDownIcon, WarnIcon } from '../sh
 import { usePlanning, useSave, type Insight, type InsightList, type Objectives, type Portfolio } from './api'
 import { Choose, PageHeader } from './common'
 import { count, currentPeriod, periodName, periods } from './words'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
-const BUTTON = { project: t('Open project'), value: t('Add a value'), link: t('Link objective'), link_project: 'Link project', target: 'Set target' } as const
+const BUTTON = lazy(() => ({ project: t('Open project'), value: t('Add a value'), link: t('Link objective'), link_project: 'Link project', target: 'Set target' } as const))
 
 /** Insights-default-1440: problems, improvements and due soon, computed by rules. */
 export function InsightsPage() {

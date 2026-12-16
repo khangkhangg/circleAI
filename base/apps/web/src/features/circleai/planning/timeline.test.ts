@@ -53,3 +53,9 @@ test('date labels sit on the diamond, stay inside the chart, and an overlapping 
   expect(placeLabels([{ at: 50, text: 'Fri 18 Dec' }, { at: 51, text: 'Proposed Tue 22 Dec', below: true }], 1000).length).toBe(2)
   expect(placeLabels([], 1000)).toEqual([])
 })
+
+test('a label at the right end is drawn backwards, so it is dropped when it would cover the one before', () => {
+  const labels = [{ name: 'Q3 2027', at: 80 }, { name: 'Q4 2027', at: 90 }]
+  expect(thin(labels, 1300).map((item) => item.name)).toEqual(['Q3 2027', 'Q4 2027'])
+  expect(thin(labels, 1100).map((item) => item.name)).toEqual(['Q3 2027'])
+})

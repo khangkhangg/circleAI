@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import type { OptionalTaskProperty, WorkspaceRecord } from '@orbit/api/generated/types.gen'
 import { showsTaskProperty } from '@orbit/api/taskProperties'
 import { Calendar, Category, Danger, DocumentText, Flag, Hierarchy, Link2, Lock, Setting2 as Settings, Tag, TaskSquare } from 'reicon-react'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 export type ProjectSettingsSection = 'general' | 'access' | 'statuses' | 'labels' | 'fields' | 'sub-issues' | 'milestones' | 'cycles' | 'docs' | 'github' | 'danger-zone'
 
@@ -13,7 +13,7 @@ export interface ProjectSettingsGroup {
 }
 
 /** The project settings pages, grouped as the sidebar shows them. */
-const PROJECT_SETTINGS_GROUPS: ProjectSettingsGroup[] = [
+const PROJECT_SETTINGS_GROUPS: ProjectSettingsGroup[] = lazy(() => ([
   {
     label: t('Project'),
     items: [
@@ -48,7 +48,7 @@ const PROJECT_SETTINGS_GROUPS: ProjectSettingsGroup[] = [
     label: t('Advanced'),
     items: [{ section: 'danger-zone', label: t('Danger zone'), icon: Danger }],
   },
-]
+]))
 
 type TaskPropertyScope = Pick<WorkspaceRecord, 'hidden_task_properties'> | null | undefined
 

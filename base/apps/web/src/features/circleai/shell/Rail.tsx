@@ -31,7 +31,7 @@ export function Rail({ role, user, inbox, onSearch, onRecord, onExpand, current,
         <PanelIcon />
       </button>
       <div className="flex-1" />
-      <span role="img" aria-label={privacy} title={privacy} className={item}>
+      <span role="img" aria-label={t(privacy)} title={t(privacy)} className={item}>
         <ServerIcon />
       </span>
       <Link to="/profile" aria-label={t('{user}, account', { user })} className={item}>

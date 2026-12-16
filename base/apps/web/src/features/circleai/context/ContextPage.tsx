@@ -17,15 +17,15 @@ import { useRailWhile } from '../shell/panelRail'
 import { useSwitches } from '../switches'
 import { ai } from '../work/api'
 import { PANEL } from '../work/work'
-import { t, tn } from '@/features/circleai/i18n'
+import { t, tn, lazy } from '@/features/circleai/i18n'
 
-const SECTIONS = [
+const SECTIONS = lazy(() => ([
   ['brief', t('Brief'), t('What the project is')],
   ['rules', t('Rules'), t('How the team works')],
   ['guardrails', t('Guardrails'), t('What the AI must never do')],
   ['policies', t('Policies'), t('What the client and the studio must do')],
   ['glossary', t('Glossary'), t('Words with one meaning here')],
-] as const
+] as const))
 
 interface Entry { id: string; section: string; versions: { text: string; by_name: string; at: string }[]; used_by: { id: string; title: string; by: string; at: string }[] }
 interface Context {

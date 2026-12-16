@@ -1,5 +1,5 @@
 import type { AsanaImportStatus, LinearImportStatus, TrelloImportStatus } from '@orbit/api/generated/types.gen'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 /** The states every task import (Asana, Linear, Trello) goes through. */
 export type TaskImportStatus = AsanaImportStatus | LinearImportStatus | TrelloImportStatus
@@ -17,7 +17,7 @@ export function isFinalImport(status: TaskImportStatus | undefined): boolean {
   return status === 'completed' || status === 'failed' || status === 'cancelled' || status === 'expired'
 }
 
-export const IMPORT_STATUS_LABELS: Record<TaskImportStatus, string> = {
+export const IMPORT_STATUS_LABELS: Record<TaskImportStatus, string> = lazy(() => ({
   scanning: t('Scanning'),
   ready: t('Ready to import'),
   queued: t('Queued'),
@@ -26,7 +26,7 @@ export const IMPORT_STATUS_LABELS: Record<TaskImportStatus, string> = {
   failed: t('Failed'),
   cancelled: t('Cancelled'),
   expired: t('Expired'),
-}
+}))
 
 /** The badge variant of an import status. */
 export function importStatusVariant(status: TaskImportStatus): 'default' | 'secondary' | 'destructive' | 'outline' {

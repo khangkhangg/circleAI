@@ -24,24 +24,24 @@ import { useApiTokens, useCreateApiToken, useRevokeApiToken } from '@/features/s
 import type { ApiTokenScope } from '@orbit/api/generated/types.gen'
 import { LoadingText } from '@/components/ui/spinner'
 import { writeClipboard } from '@/lib/clipboard'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
-const EXPIRATION_OPTIONS = [
+const EXPIRATION_OPTIONS = lazy(() => ([
   { value: 'never', label: t('Never expires') },
   { value: '7', label: t('7 days') },
   { value: '30', label: t('30 days') },
   { value: '90', label: t('90 days') },
   { value: '365', label: t('1 year') },
-] as const
+] as const))
 
 type ExpirationValue = typeof EXPIRATION_OPTIONS[number]['value']
 
 /** An export scope stands alone on a personal token, so it is a kind of token, not an access level. */
-const TOKEN_KINDS = [
+const TOKEN_KINDS = lazy(() => ([
   { value: 'access', label: t('Tasks, docs, chat and mail'), description: t('For scripts, bots and AI clients.') },
   { value: 'workspace:export', label: t('Workspace export'), description: t('Lets another CircleAI instance import this workspace as you see it: tasks, docs, chat and files.') },
   { value: 'workspace:export:personal', label: t('Personal export'), description: t('Lets another CircleAI instance import only your private docs, your private channels and your DMs.') },
-] as const
+] as const))
 
 type TokenKind = typeof TOKEN_KINDS[number]['value']
 

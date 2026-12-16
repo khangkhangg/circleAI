@@ -68,8 +68,11 @@ export const thin = <T extends { name: string; at: number }>(items: T[], track: 
   let free = -Infinity
   return items.filter((item) => {
     const x = (item.at * track) / 100
-    if (x < free) return false
-    free = x + item.name.length * 7 + 8
+    const width = item.name.length * 7 + 8
+    // a label past 85% is drawn ending at its mark, so it covers the space before it
+    const start = item.at > 85 ? x - width : x
+    if (start < free) return false
+    free = start + width
     return true
   })
 }

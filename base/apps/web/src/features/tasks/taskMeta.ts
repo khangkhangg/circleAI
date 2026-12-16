@@ -1,17 +1,17 @@
 import type { LabelRecord } from '@orbit/api/generated/types.gen'
 import type { StatusCategory, TaskPriority, TaskStatusDef } from '@/features/tasks/api/models'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 /** Status categories (workflow stages). Every status belongs to one; the glyph shape comes from it. */
 export const CATEGORY_ORDER: StatusCategory[] = ['unstarted', 'started', 'completed', 'cancelled', 'duplicate']
 
-export const CATEGORY_LABEL: Record<StatusCategory, string> = {
+export const CATEGORY_LABEL: Record<StatusCategory, string> = lazy(() => ({
   unstarted: t('Unstarted'),
   started: t('Started'),
   completed: t('Completed'),
   cancelled: t('Cancelled'),
   duplicate: t('Duplicate'),
-}
+}))
 
 /** Closed work: never overdue, dimmed on the timeline, left out of open totals. */
 export function isClosedCategory(category: StatusCategory | undefined): boolean {
@@ -105,13 +105,13 @@ export function labelRepresentatives(labels: LabelRecord[]): { labels: LabelReco
   return { labels: [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name)), representativeOf }
 }
 
-export const PRIORITY_LABEL: Record<TaskPriority, string> = {
+export const PRIORITY_LABEL: Record<TaskPriority, string> = lazy(() => ({
   none: t('No priority'),
   low: t('Low'),
   medium: t('Medium'),
   high: t('High'),
   urgent: t('Urgent'),
-}
+}))
 
 export const PRIORITY_ORDER: TaskPriority[] = ['urgent', 'high', 'medium', 'low', 'none']
 

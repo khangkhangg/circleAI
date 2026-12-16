@@ -39,3 +39,20 @@ export const tn = (count: number, one: string, other: string, values?: Record<st
 export const locale = () => (language === 'vi' ? 'vi-VN' : 'en-GB')
 
 if (language === 'vi' && typeof document !== 'undefined') document.documentElement.lang = 'vi'
+
+/**
+ * A table of translated lines built at the first read after each language change, so a
+ * `const X = lazy(() => [...t('..')])` at the top of a file follows the language like `t()` does.
+ */
+export function lazy<T extends object>(make: () => T): T {
+  const target = (Array.isArray(make()) ? [] : {}) as T
+  return new Proxy(target, {
+    get: (_, key) => Reflect.get(make(), key),
+    has: (_, key) => Reflect.has(make(), key),
+    ownKeys: () => Reflect.ownKeys(make()),
+    getOwnPropertyDescriptor: (_, key) => {
+      const found = Reflect.getOwnPropertyDescriptor(make(), key)
+      return found && key !== 'length' ? { ...found, configurable: true } : found
+    },
+  })
+}

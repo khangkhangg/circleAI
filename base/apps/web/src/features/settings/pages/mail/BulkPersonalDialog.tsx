@@ -12,13 +12,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useBulkPersonal } from '@/features/mail/api/mutations'
 import { useBulkPersonalPreview } from '@/features/mail/api/queries'
 import { count, mailProblem } from './mailSettingsLib'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
-const PATTERN_OPTIONS: { value: MailNamePattern; label: string }[] = [
+const PATTERN_OPTIONS: { value: MailNamePattern; label: string }[] = lazy(() => ([
   { value: 'first', label: t('first@ (ann@)') },
   { value: 'first_dot_last', label: t('first.last@ (ann.lee@)') },
   { value: 'flast', label: t('flast@ (alee@)') },
-]
+]))
 
 /** What the server keeps of a local part: lower-case letters, digits, dots and hyphens, no dot at an end or twice. */
 const LOCAL_PART = /^[a-z0-9-]+(\.[a-z0-9-]+)*$/

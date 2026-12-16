@@ -59,7 +59,7 @@ export function SubtaskRow({ title, done, owner: who, due, onToggle, actions, cl
 export function AddSubtask({ onAdd }: { onAdd?: (title: string) => void }) {
   return (
     <form className="group flex items-center gap-3 border-b border-border px-3 py-1" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd?.(field.value.trim()); field.value = '' }}>
-      <PlusIcon /><Input className="border-0 bg-transparent" name="title" aria-label={t('Add sub-task')} placeholder={t('Add sub-task')} />
+      <PlusIcon /><Input className="min-w-0 flex-1 border-0 bg-transparent" name="title" aria-label={t('Add sub-task')} placeholder={t('Add sub-task')} />
       <span className="hidden shrink-0 text-xs text-muted-foreground group-focus-within:inline">{t('Enter to add')}</span>
     </form>
   )
@@ -71,7 +71,7 @@ export interface LinkedTask { id: string; title: string; status: TaskStatus; own
 export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; onRemove?: (task: LinkedTask) => void; onAdd?: (side: 'blocked_by' | 'blocks') => void }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-xl font-semibold">{t('Linked tasks')}</h3>
+      <h3 className="text-sm font-medium text-muted-foreground">{t('Linked tasks')}</h3>
       {onAdd && !blockedBy.length && !blocks.length ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="ghost" className="self-start" />}><PlusIcon />{t('Add relation')}</DropdownMenuTrigger>

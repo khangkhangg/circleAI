@@ -11,12 +11,12 @@ import { MemberPicker } from '@/features/chat/components/dialogs/MemberPicker'
 import { useCreateMailbox } from '@/features/mail/api/mutations'
 import type { User } from '@/features/workspaces/models'
 import { mailProblem } from './mailSettingsLib'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
-const KIND_OPTIONS: { value: MailboxKind; label: string }[] = [
+const KIND_OPTIONS: { value: MailboxKind; label: string }[] = lazy(() => ([
   { value: 'shared', label: t('Shared: the members you choose read it') },
   { value: 'personal', label: t('Personal: only its owner reads it') },
-]
+]))
 
 /** The address field: the local part, `@` and the domain. */
 export function AddressFields({ id, localPart, domainId, domains, onLocalPart, onDomain }: {

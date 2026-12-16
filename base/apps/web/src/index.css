@@ -738,7 +738,10 @@ html .bn-mobile-formatting-toolbar {
   transition: grid-template-columns var(--dur-base) var(--ease-out);
 }
 @container work (width < 56rem) {
-  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 96px 128px; --group-columns: minmax(0, 1fr) 96px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 96px; --scope-columns: minmax(0, 12rem) 176px 88px minmax(0, 1fr); }
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 128px 128px; --group-columns: minmax(0, 1fr) 128px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 96px; --scope-columns: minmax(0, 12rem) 176px 88px minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  :root { --memory-columns: minmax(0, 1fr) 48px 96px; }
 }
 @custom-variant narrow-list (@container work (width < 56rem));
 

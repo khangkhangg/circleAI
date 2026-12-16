@@ -33,3 +33,12 @@ test('only the language model has a field for the embedding model name', () => {
   show('local', 'language')
   expect(screen.getByLabelText('Embedding model')).toBeTruthy()
 })
+
+test('None says what it does and Save stays off until the form changes', () => {
+  show('none')
+  expect(screen.getByText(/fixed sample transcript so you can try the app without a model/)).toBeTruthy()
+  expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
+  cleanup()
+  show('groq')
+  expect(screen.queryByText(/fixed sample transcript/)).toBeNull()
+})

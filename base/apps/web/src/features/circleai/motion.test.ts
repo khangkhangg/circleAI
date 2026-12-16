@@ -27,3 +27,13 @@ test('reduced motion stops the skeleton pulse and the progress bar', () => {
   expect(block).toContain('animation: none')
 })
 
+
+test('on a phone the Memory table keeps a fixed 48 px Count column so Kind and Count never overprint', async () => {
+  const css = await Bun.file(new URL('../../index.css', import.meta.url)).text()
+  expect(css).toMatch(/max-width: 40rem\)[^}]*--memory-columns: minmax\(0, 1fr\) 48px 96px/s)
+})
+
+test('the compact Work list gives the Due column 128 px so a Vietnamese date stays on one line', async () => {
+  const css = await Bun.file(new URL('../../index.css', import.meta.url)).text()
+  expect(css).toContain('--work-columns: 44px minmax(0, 1fr) 44px 128px 128px')
+})

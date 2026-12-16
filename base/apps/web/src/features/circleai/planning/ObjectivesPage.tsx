@@ -22,16 +22,16 @@ import { usePlanning, useSave, type InsightList, type KeyResult, type Objective,
 import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
 import { amount, count, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 // a result with no target has nothing to be on track for, so it gets no badge
-const BADGE: Partial<Record<KeyResult['state'], [BadgeKind, string]>> = {
+const BADGE: Partial<Record<KeyResult['state'], [BadgeKind, string]>> = lazy(() => ({
   not_started: ['not-started', t('Not started')], no_value: ['todo', 'No value yet'], done: ['done', t('Done')],
   on_track: ['on-track', t('On track')], at_risk: ['at-risk', t('At risk')], achieved: ['done', 'Achieved'], missed: ['declined', 'Missed'],
-}
-const PRESETS: [string, string][] = [['deliver', t('Deliver on time')], ['income', t('Grow income')], ['hire', t('Hire')], ['ship', t('Ship a release')], ['keep', t('Keep clients')]]
-const UNITS: [string, string][] = [['number', 'Number'], ['percent', 'Percent'], ['money', t('Money')], ['done', 'Done or not']]
-const HOWS: [string, string][] = [['typed', t('Typed')], ['project', 'Tasks done in a project'], ['milestone', 'Tasks done in a milestone'], ['on_time', 'Milestones done by their date'], ['sum', 'Sum of its quarter key results']]
+}))
+const PRESETS: [string, string][] = lazy(() => ([['deliver', t('Deliver on time')], ['income', t('Grow income')], ['hire', t('Hire')], ['ship', t('Ship a release')], ['keep', t('Keep clients')]]))
+const UNITS: [string, string][] = lazy(() => ([['number', 'Number'], ['percent', 'Percent'], ['money', t('Money')], ['done', 'Done or not']]))
+const HOWS: [string, string][] = lazy(() => ([['typed', t('Typed')], ['project', 'Tasks done in a project'], ['milestone', 'Tasks done in a milestone'], ['on_time', 'Milestones done by their date'], ['sum', 'Sum of its quarter key results']]))
 const VISIBLE: [string, string][] = [['everyone', 'Everyone'], ['admins', 'Owners and admins']]
 
 const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time') && !result.project_id
@@ -105,7 +105,7 @@ export function ObjectivesPage() {
           </section>
           <div className="flex flex-wrap items-center gap-2">
             <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: results.length })], ['risk', t('At risk {length}', { length: results.filter((result) => result.state === 'at_risk').length })]]} />
-            <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
+            <label className="flex min-h-control items-center gap-2 text-sm touch:min-h-11"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
             <Choose className="ml-auto" icon={<CalendarIcon />} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
           </div>
               {adding ? (

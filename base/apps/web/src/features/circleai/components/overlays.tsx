@@ -5,11 +5,11 @@ import { CloseIcon, ExternalIcon, MoreIcon } from '../shell/icons'
 import { t } from '@/features/circleai/i18n'
 
 /** C19 side panel on desktop, C40 sheet on the phone: the footer is pinned and Close becomes Back. */
-export function SidePanel({ label, children, footer, phone, onClose, onOpen, actions, className }: { label: string; children: ReactNode; footer?: ReactNode; phone?: boolean; onClose?: () => void; onOpen?: () => void; actions?: ReactNode; className?: string }) {
+export function SidePanel({ label, crumb, children, footer, phone, onClose, onOpen, actions, className }: { crumb?: ReactNode; label: string; children: ReactNode; footer?: ReactNode; phone?: boolean; onClose?: () => void; onOpen?: () => void; actions?: ReactNode; className?: string }) {
   return (
     <section aria-label={t(label)} className={cn('flex h-full min-h-0 flex-col bg-surface', className)}>
       <header className="flex h-header shrink-0 items-center gap-2 border-b border-border px-4 text-muted-foreground">
-        {phone ? <Button variant="ghost" onClick={onClose}>{t('Back')}</Button> : <span className="text-sm">{t(label)}</span>}
+        {phone ? <Button variant="ghost" onClick={onClose}>{t('Back')}</Button> : <span className="flex min-w-0 items-center gap-1 text-sm">{crumb ?? t(label)}</span>}
         {actions ?? (
           <>
             <Button variant="ghost" className="ml-auto" onClick={onOpen}><ExternalIcon />{t('Open full page')}</Button>
@@ -18,7 +18,7 @@ export function SidePanel({ label, children, footer, phone, onClose, onOpen, act
           </>
         )}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden p-4">{children}</div>
       {footer ? <footer className="shrink-0 border-t border-border p-4">{footer}</footer> : null}
     </section>
   )

@@ -13,9 +13,9 @@ import { useImportPeople, useMapImportPerson } from '@/features/settings/api/imp
 import { useMembers } from '@/features/workspaces/api'
 import { useCan } from '@/features/workspaces/permissions'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
-const SOURCES = [
+const SOURCES = lazy(() => ([
   { name: 'Notion', description: t('Import pages and databases into Docs.'), to: '/docs/import' },
   { name: 'Obsidian', description: t('Import a vault (.zip) into Docs.'), to: '/docs/import/obsidian' },
   { name: 'CSV', description: t('Create a Docs database from a .csv file.'), to: '/docs/import/csv' },
@@ -23,7 +23,7 @@ const SOURCES = [
   { name: 'Linear', description: t('Import teams and their issues into Tasks.'), to: '/tasks-import/linear' },
   { name: 'Trello', description: t('Import boards and their cards into Tasks.'), to: '/tasks-import/trello' },
   { name: 'CircleAI', description: t('Import projects, pages and chats from another CircleAI instance.'), to: '/settings/import/orbit' },
-]
+]))
 
 const SOURCE_NAMES: Record<ImportSource, string> = { asana: 'Asana', linear: 'Linear', trello: 'Trello' }
 /** The Select value of "Not assigned" (Select values are strings). */

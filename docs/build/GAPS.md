@@ -73,7 +73,7 @@ Fixed and seen:
 - [x] TaskPage-default-1024: done: two columns, links and upload work.
 - [x] TaskPage-links-1440: seen: added "Blocked by", removed it, Undo offered.
 - [x] Feature-default-1440: done: "At risk" line, PRD edit, "Propose tasks" and "From meetings" work.
-- [ ] Feature-default-1024: broken or missing: The badge no longer covers the side column, but the Breakdown row overflows and cuts it off (UI-TEST 56). Wrap or shrink the row.
+- [x] Feature-default-1024 (built, not yet verified): broken or missing: The badge no longer covers the side column, but the Breakdown row overflows and cuts it off (UI-TEST 56). Wrap or shrink the row.
 - [x] Feature-new-1440: "New feature" made "Verify test feature 2" with no error and no extra task. It was slow to appear.
 - [x] Create-task-row-1024: done: the row with "Template" and "Add" fits at 1024.
 - [x] Add a task from the feature page. It takes the feature and milestone.
@@ -987,6 +987,51 @@ Projects panel (row click on `/projects`, owners: builder D) needs 38, 39, 43, 4
 #### Target spec, Projects panel
 - Same one column property rows as the task panel, the same popover pickers, the same 13 px muted section headings, a 200 ms slide, Esc to close with focus returned to the row, J and K to move between projects.
 
+#### Recheck of 35 to 54 at f73d6cc
+
+Checked in Neo on the Pi (settings footer reads "CircleAI v0.6.0 · f73d6cc"). No playwright process was running on this PC, so I started at once. "UX walk two" was created and deleted. Pictures are Neo captures in `C:\Users\khang\.claude\projects\C--Projects-CircleAI\418769dc-be8e-4458-a02c-8dd5e0b9e065\tool-results\` named below.
+
+| No | Rating | Evidence |
+| --- | --- | --- |
+| 35 | Done in the panel | Rows `Priority` (Urgent, High, Medium, Low, No priority) and `Labels` ("This project has no labels yet. Type a name to create one."). Not seen: chips in list rows. mcp-browseros-neo-blob-1797412565245-cdm664.jpg |
+| 36 | Partly | S, A, P, L open pickers. Plain D does nothing, Shift+D opens the date picker. Make D work as the `?` dialog says. |
+| 37 | Partly | Owner (A) has `Find a person` with avatars. Status and Priority listboxes have no search and no "Recent" group. Only 2 people exist, so Recent could not be judged. |
+| 38 | Done, with 2 faults | One column rows, 36 px apart. Milestone is a row. "Added by" still stacks label over value (finding 56). mcp-browseros-neo-blob-1797412933620-8saab5.jpg |
+| 39 | Partly | `Sub-tasks`, `Description`, `Comments and activity` are 13 px. `Linked tasks` is still 20 px. |
+| 40 | Partly | The inline `input[placeholder="New task"]` keeps focus and clears after Enter, 2 tasks in a row work. No "Create more" toggle. |
+| 41 | Done | `role=toolbar` with "1 selected", Status, Owner, Labels, Priority, Due, Feature, Delete, Clear. A row "..." shows on the selected row. Range select not tested. mcp-browseros-neo-blob-1797412876447-ya0c62.jpg |
+| 42 | Partly | Date picker has Today, Tomorrow, In 1 week above the calendar. I found no typed date input. |
+| 43 | Not tested | Pointer hover is blocked by Neo's overlay. |
+| 44 | Not tested | Drag blocked the same way. |
+| 45 | Partly | Header shows "5 of 5" for J and K. Focus return after Esc not tested. |
+| 46 | Done | `#comment-box` is a 1 line box (37 px) with `Emoji`, `Add a file`, `Comment`. Ctrl+Enter posts. The box is only 159 px wide in a 439 px panel. |
+| 47 | Partly | "Enter to add" hint and a ring before "0 of 1". No assignee or due chips on sub-task rows. |
+| 48 | Partly | One `Add relation` button opens "Blocked by, Blocks". Description reads "No description." |
+| 49 | Not tested | |
+| 50 | Done | Ctrl K shows a "This task" group: Assign to me, Set due tomorrow, Set due next week and others. |
+| 51 | Not tested | |
+| 52 | Not tested | |
+| 53 | Not done | Header still shows only "Task", no breadcrumb or id. |
+| 54 | Not tested | |
+
+Projects panel (Meridian patient portal, mcp-browseros-neo-blob-1797413044422-5a2afz.jpg):
+- Serves is a chip box with `combobox "Add objective"`. It has a `Search objectives` input and filters ("PW" gives 4 hits). Done. I could not tell if the user's own objectives come first, because the account owns none.
+- "Final finding So far" and per key result rows "Add a check-in", "Move the target date", "Add a task that moves it" exist.
+- Not tested: the key result form with due date and "Lower is better". The only form I reached on `/objectives` was the check-in form ("New value", "Note, optional").
+
+New findings.
+
+55. Medium. The task panel scrolls sideways. A horizontal scrollbar sits at the bottom of the 439 px panel and the content shifts left when dragged. Cause is some row wider than the panel. Check the Add sub-task row (345 px plus hint) and the property rows.
+56. Medium. In the panel, "Added by" is a label above its value, and in Vietnamese "Cột mốc" (Milestone) is too. All other rows put the label left. Make them one row style.
+57. Medium. Vietnamese, Work list: the Due column wraps ("Thứ 2, 22 thg 3" breaks into 2 lines) and touches the progress text ("0 trên 2"). Widen Due or use "22 thg 3". mcp-browseros-neo-blob-1797413215103-lje8ml.jpg
+58. Medium. Vietnamese, panel: label "Người phụ trách" wraps to 2 lines and the row grows. Give the label column 110 px or use "Phụ trách".
+59. Medium. Vietnamese leftovers in English: Settings group titles `Workspace`, `Tasks`, `Chat`, `Integrations`, `Advanced`, the breadcrumb "Settings / Features", the top button "New task" on Work, the sidebar line "Local models, no data leaves this server", the status value `Done` in the panel and `Status: Todo` aria labels, and on My tasks the line "Undo ended when a person changed the task." Date format "Thứ 6 18 thg 12" has no comma.
+60. Low. Projects timeline header at about 1100 px: "Q3 2027" and "Q4 2027" overlap with month labels "Sep" and "Aug" at the right end. Thin the labels.
+61. Low. Serves list and the Owner list have no "Recent" group and no "you first" order, so finding 37 stays partly.
+62. Low. Panel width: the comment box is 159 px in a 439 px panel. Let the box fill the row and move Emoji, file and Comment buttons to a second line or into the box.
+
+Not tested: pointer hover, drag, the 1024 px iPad tap, key result form.
+
 ### Motion and interaction guidelines (proposal)
 
 - Durations: 120 ms for hover, press, focus, tooltip and menu close. 200 ms for popovers, menus, dialogs and side panels opening. 320 ms for the largest moves (full-height panel, view change). Nothing above 400 ms except a loading bar.
@@ -1036,6 +1081,12 @@ Projects panel (row click on `/projects`, owners: builder D) needs 38, 39, 43, 4
 - 43 to 50 built: 44 panel header "N of M", J and K move between tasks, Escape returns focus to the row. 45 comment box is one line that grows, Enter sends, Shift+Enter adds a line. 46 sub-task progress ring and "Enter to add" hint. 48 title hover fill and a "Saved" tick.
 - Slice 4, built, not yet verified: 43 row actions menu (shows on hover, keyboard focus-within and touch; Open and Mark done). 45 inline avatar, @mention list of members, emoji button, Reply shown on hover, focus and touch. 46 sub-task due chip (assignee avatar already existed). 47 one "Add relation" menu when a task has no links (the Add link test was rewritten). 49 and 50 palette group "This task" with Assign to me, Set due tomorrow and Set due next week for the open task (task search, Create task and status icons already existed).
 - Still not done: 43 and 46 drag grip (no drag reorder exists in the list, so a grip would do nothing), 47 empty Breakdown and empty project illustration, 49 and 50 have no rendered test (Palette needs many providers).
+- Slice 5, built, not yet verified: Feature-default-1024 (UI-TEST 56): Breakdown rows wrap (`flex-wrap`, `wrap-anywhere`, Section `min-w-0`), rendered test at 1024. Empty feature shows "No tasks yet. Add one below, or press C." Empty project shows a token-only picture and "Press C to create a task." UI-TEST 185: Memory keeps a 48 px Count column on phones (`index.css`). UI-TEST 177: Mine switch and rank box reach 44 px on touch. UI-TEST 191: None says what it does and Save stays off until the form changes; 192: AI form capped at `max-w-md`. UI-TEST 193: Decisions subtitle drops "from 0 meetings".
+- Checked, already done by another builder (code reads right, no browser check): UI-TEST 171, 172, 176 (Notes columns), 186 (list capped at 3 names), 187 (No value yet and Pick source), 188 (palette groups and icons). Skipped: 174 and 175 are mine from slice 2; 178 to 184 and 189 and 190 need a browser or are closed.
+
+- Slice 6, built, not yet verified (Neo recheck at f73d6cc): 39 Linked tasks heading is 13 px. 53 panel header shows "Project / KEY" and a Copy link button. 55 panel body hides x overflow and the sub-task input can shrink. 56 "Added by" is a one-column row. 57 compact Work list Due column is 128 px. 58 Vietnamese Owner label is "Phụ trách". 59 module-level `t()` in the status words and the sidebar privacy line now run at render, settings nav titles, sidebar section titles, header "New task" and the inbox undo-ended text go through `t()`. 60 `thin` counts labels drawn backwards at the right end. 61 Status and Priority use `SearchPicker`; Recent heading shows only after one pick (rendered test). 62 comment buttons sit under the box. 36 Due tooltip says Shortcut: Shift+D. 42 and 61 were already in f73d6cc.
+
+- Slice 7, built, not yet verified: 58 module-level tables that called `t()` at import (31 files in features/circleai, features/settings, features/tasks) are wrapped in `lazy(() => ...)` from `i18n.ts`, so they follow a language switch. `lazyT.test.ts` checks `lazy` and scans for new ones.
 
 ### D102 revised (child milestones)
 A task under a feature counts in its own milestone when it has one, and in the feature's milestone only when it has none. Features and other sub-tasks are still not counted. Reason: the hotel simulation (`e2e/playwright/sim-hotel.spec.js`) creates 15 features with no milestone and 150 child tasks that each carry a milestone, so the old rule put every child in "no milestone" and Home showed empty milestone groups. Code: `buildWork` in `work/work.ts` and `under_features` in `service/circleai/work.py`. Tests: `work.test.ts` and `tests/test_work.py`.

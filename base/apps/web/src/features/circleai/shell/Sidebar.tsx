@@ -30,7 +30,7 @@ export interface SidebarProps {
 export const focusRing = 'outline-none focus-visible:shadow-focus'
 const row = cn('mx-2 flex h-control shrink-0 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-hover', focusRing)
 // shortcut: fixed text, read it from the live settings when the data page is built (U12)
-export const PRIVACY = t('Local models, no data leaves this server')
+export const PRIVACY = 'Local models, no data leaves this server'
 
 export function Sidebar({ role, workspace, user, projects, activeProject, inbox, myTasks, onSearch, onRecord, onCollapse, onNewProject, workspaceMenu, accountMenu, links, bell, logo, privacy = PRIVACY }: SidebarProps) {
   const guest = role === 'guest'
@@ -139,7 +139,7 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
       <div className="flex shrink-0 flex-col border-t border-border pt-2">
         <p className="flex min-h-control items-center gap-2 px-3 py-1 text-sm text-muted-foreground">
           <ServerIcon />
-          <span>{privacy}</span>
+          <span>{t(privacy)}</span>
         </p>
         {role === 'owner' || role === 'admin' ? (
           <Link to="/settings/members" className={row}>

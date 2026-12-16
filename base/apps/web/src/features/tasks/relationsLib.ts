@@ -1,18 +1,18 @@
 import type { TaskRelationRecord } from '@orbit/api/generated/types.gen'
 import type { Task, TaskStatusDef } from '@/features/tasks/api/models'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 /** What the picker chooses a task for. `blocked_by` is stored server-side as "the other task blocks this one". */
 export type RelationKind = 'duplicate' | 'blocks' | 'blocked_by' | 'related'
 export type RelationGroupKey = 'duplicate_of' | 'blocked_by' | 'blocks' | 'related' | 'duplicated_by'
 
-export const RELATION_GROUP_LABEL: Record<RelationGroupKey, string> = {
+export const RELATION_GROUP_LABEL: Record<RelationGroupKey, string> = lazy(() => ({
   duplicate_of: t('Duplicate of'),
   blocked_by: t('Blocked by'),
   blocks: t('Blocks'),
   related: t('Related'),
   duplicated_by: t('Duplicated by'),
-}
+}))
 
 const GROUP_ORDER: RelationGroupKey[] = ['duplicate_of', 'blocked_by', 'blocks', 'related', 'duplicated_by']
 
@@ -59,12 +59,12 @@ export function pickerTitle(kind: RelationKind, subject: string | number): strin
   }
 }
 
-export const ADD_RELATION_OPTIONS: Array<{ kind: RelationKind; label: string }> = [
+export const ADD_RELATION_OPTIONS: Array<{ kind: RelationKind; label: string }> = lazy(() => ([
   { kind: 'blocks', label: t('Blocks…') },
   { kind: 'blocked_by', label: t('Blocked by…') },
   { kind: 'related', label: t('Related to…') },
   { kind: 'duplicate', label: t('Mark as duplicate of…') },
-]
+]))
 
 /** Deduped picker rows: identifier, title or description contain the query; excluded ids and (optionally) duplicates dropped. */
 export function pickerCandidates({ tasks, query, excludeIds, excludeDuplicates, statuses = [], limit = 20 }: {

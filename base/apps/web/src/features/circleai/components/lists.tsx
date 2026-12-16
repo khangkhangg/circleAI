@@ -10,11 +10,11 @@ import { AiBadge, Avatar, ProgressBar, StatusBadge, type BadgeKind } from './lab
 import { t } from '@/features/circleai/i18n'
 
 export type TaskStatus = 'todo' | 'in-progress' | 'blocked' | 'done'
-const STATUS = { todo: [t('To do'), TodoIcon], 'in-progress': [t('In progress'), ProgressIcon], blocked: [t('Blocked'), BlockedIcon], done: [t('Done'), DoneIcon] } as const
+const statusWords = () => ({ todo: [t('To do'), TodoIcon], 'in-progress': [t('In progress'), ProgressIcon], blocked: [t('Blocked'), BlockedIcon], done: [t('Done'), DoneIcon] }) as const
 
 /** C43: the status icon, a button only for readers who can change the task. */
 export function StatusButton({ status, onClick, className }: { status: TaskStatus; onClick?: () => void; className?: string }) {
-  const [word, Icon] = STATUS[status]
+  const [word, Icon] = statusWords()[status]
   if (!onClick) return <span role="img" aria-label={word} className="inline-flex size-control shrink-0 items-center justify-center"><Icon /></span>
   return <button type="button" aria-label={t('Status: {word}', { word })} onClick={(event) => { event.stopPropagation(); onClick() }} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing, className)}><Icon /></button>
 }
@@ -97,7 +97,7 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
         ) : null}
       </span>
       <span className="flex min-w-0 items-center gap-2 max-md:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate narrow-list:sr-only">{task.owner}</span></> : null}</span>
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums">{task.due}{task.overdue ? <span className="narrow-list:hidden"><StatusBadge kind="overdue">{task.overdue}</StatusBadge></span> : null}</span>
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums"><span className="shrink-0 whitespace-nowrap">{task.due}</span>{task.overdue ? <span className="narrow-list:hidden"><StatusBadge kind="overdue">{task.overdue}</StatusBadge></span> : null}</span>
       {actions?.length ? (
         <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100" onClick={(event) => event.stopPropagation()}>
           <DropdownMenu>

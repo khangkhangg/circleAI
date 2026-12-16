@@ -30,6 +30,7 @@ import { Proof } from './Proof'
 import { Talk } from './Talk'
 import { acceptedText, dayTime, daysBetween, firstName, inPlace, restoreNote, saidAbout, sentence, shortDay } from './words'
 import { t, tn } from '@/features/circleai/i18n'
+import { undoEnded } from './undoEnded'
 
 const TABS = ['decide', 'mentions', 'applied'] as const
 const PRIMARY = 'inbox-accept'
@@ -261,7 +262,7 @@ function Applied({ bar }: { bar: ReactNode }) {
               </span>
               {still.kept[item.id] || item.can_undo
                 ? <Decided item={item} named busy={decide.isPending && decide.variables?.id === item.id} onUndo={() => undo(item)} onRestore={() => restore(item)} />
-                : <span className="max-w-44 shrink-0 text-right text-sm text-muted-foreground">{item.undo_ended}</span>}
+                : <span className="max-w-44 shrink-0 text-right text-sm text-muted-foreground">{undoEnded(item.undo_ended)}</span>}
             </div>
           ))}
         </Group>

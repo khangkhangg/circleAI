@@ -22,13 +22,13 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { RequiredMark, RowIcon, SettingsRow } from '@/features/settings/components/SettingsParts'
 import { useCreateWebhook, useDeleteWebhook, useRetryWebhookDelivery, useRotateWebhookSecret, useUpdateWebhook, useWebhookDeliveries, useWebhooks } from '@/features/settings/api/webhooks'
 import { writeClipboard } from '@/lib/clipboard'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
-const EVENT_TYPES: { value: WebhookEventType; label: string }[] = [
+const EVENT_TYPES: { value: WebhookEventType; label: string }[] = lazy(() => ([
   { value: 'task.created', label: t('Task created') },
   { value: 'task.updated', label: t('Task updated') },
   { value: 'task.deleted', label: t('Task moved to the trash') },
-]
+]))
 
 const FIELD_MESSAGES: Record<string, string> = {
   name: 'Enter a name of 1 to 100 characters.',
@@ -44,12 +44,12 @@ function failure(error: unknown, fallback: string) {
   return fallback
 }
 
-const STATE_BADGES: Record<string, { label: string; variant: 'secondary' | 'outline' | 'destructive' | 'default' }> = {
+const STATE_BADGES: Record<string, { label: string; variant: 'secondary' | 'outline' | 'destructive' | 'default' }> = lazy(() => ({
   pending: { label: t('Pending'), variant: 'secondary' },
   succeeded: { label: t('Delivered'), variant: 'outline' },
   failed: { label: t('Failed'), variant: 'destructive' },
   cancelled: { label: t('Cancelled'), variant: 'secondary' },
-}
+}))
 
 export function WebhooksPage() {
   const { workspace } = useWorkspace()

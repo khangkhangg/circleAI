@@ -11,22 +11,22 @@ import { dayTime, shortDay } from '../inbox/words'
 import { useRailWhile } from '../shell/panelRail'
 import { ai } from '../work/api'
 import { PANEL } from '../work/work'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 interface Source { id: string; title: string; link: string; at: string; private: boolean }
 export interface MemoryRow { kind: string; count: number; detail: string | null; last: string | null; sources: Source[] }
 export interface Memory { rows: MemoryRow[]; ai: 'on' | 'off' | 'no_model'; waiting: string[]; unreadable: { title: string; at: string | null }[]; newest: string | null; recordings: string }
 export interface Question { id: string; question: string; at: string; state: string; sources: number; kind?: string; sent_by?: string | null }
 
-const KINDS: Record<string, string> = { answer: 'Answer', research: 'Research', suggest: t('Suggestions'), draft: 'Draft' }
+const KINDS: Record<string, string> = lazy(() => ({ answer: 'Answer', research: 'Research', suggest: t('Suggestions'), draft: 'Draft' }))
 export const when = (at: string | null) => (at ? `${shortDay(at)}, ${dayTime(at)}` : '')
 
-const LEFT_OUT = [
+const LEFT_OUT = lazy(() => ([
   [t('Notes private to other people'), 'A 1:1 is read only for its 2 people. A voice memo that is not shared is read only for its author. This page does not count them.'],
   [t('Other projects'), t('Each project has its own memory. An answer here never reads another project.')],
   [t('Sound'), t('Memory reads the transcript. The proof clip plays from the source until the audio timer removes it.')],
   [t('Answers from Ask'), 'An answer is not a source. A doc saved from an answer joins memory only through the paragraphs a person edited.'],
-]
+]))
 const GRID = 'memory-row grid w-full grid-cols-(--memory-columns) items-center gap-3 border-b border-border px-2 py-2 text-left'
 
 /** Memory-default and -ai-off boards: what this reader's memory of 1 project reads. With the AI off it also lists the saved answers (Ask-ai-off). */

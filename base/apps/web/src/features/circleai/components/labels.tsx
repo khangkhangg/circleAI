@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import { Switch } from '@/components/ui/switch'
 import { focusRing } from '../shell/Sidebar'
 import { BlockedIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DoneIcon, LockIcon, ProgressIcon, QuoteIcon, SpinnerIcon, TodoIcon, UndoIcon, WarnIcon } from '../shell/icons'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 export function Avatar({ name, size = 24, guest }: { name: string; size?: 24 | 32; guest?: boolean }) {
   const initials = name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
@@ -13,7 +13,7 @@ export function Avatar({ name, size = 24, guest }: { name: string; size?: 24 | 3
 
 const plain = 'bg-hover text-muted-foreground'
 // C12: an icon and a word, the colour is extra
-const BADGES = {
+const BADGES = lazy(() => ({
   todo: [t('To do'), TodoIcon, plain], 'in-progress': [t('In progress'), ProgressIcon, 'bg-hover text-foreground'], done: [t('Done'), DoneIcon, 'bg-ok-tint text-ok'],
   blocked: [t('Blocked'), BlockedIcon, 'bg-danger-tint text-destructive'], overdue: [t('Overdue'), WarnIcon, 'bg-danger-tint text-destructive'],
   'at-risk': [t('At risk'), WarnIcon, 'bg-warn-tint text-warn'], 'on-track': [t('On track'), DoneIcon, 'bg-ok-tint text-ok'],
@@ -21,7 +21,7 @@ const BADGES = {
   proposed: [t('Proposed'), QuoteIcon, 'bg-warn-tint text-warn'], draft: [t('Draft, waiting for names'), TodoIcon, plain],
   accepted: [t('Accepted'), CheckIcon, plain], declined: [t('Declined'), CloseIcon, plain], undone: [t('Undone'), UndoIcon, plain],
   new: [t('New'), null, 'bg-selected text-primary'], private: [t('Private'), LockIcon, plain], processing: [t('Processing'), SpinnerIcon, plain],
-} as const
+} as const))
 
 export type BadgeKind = keyof typeof BADGES
 

@@ -222,7 +222,7 @@ function SidebarSection({ label, collapsed }: { label: string; collapsed: boolea
   return (
     // Coolify's section header: Title Case in light, small mono capitals in dark.
     <div className="mt-3 px-2.5 py-1 text-[0.6875rem] leading-4 font-medium text-sidebar-nav-muted select-none dark:font-mono dark:text-[0.65625rem] dark:tracking-[0.08em] dark:uppercase">
-      {label}
+      {t(label)}
     </div>
   )
 }

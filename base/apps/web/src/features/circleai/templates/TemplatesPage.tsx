@@ -16,27 +16,27 @@ import { fillsOf, useSavedTemplates, type Kind } from './saved'
 import { draftOf, TemplateForm, type Draft } from './TemplateForm'
 import { useSave } from '../planning/api'
 import { day } from '../planning/words'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 type Row = Template & { own?: ReturnType<typeof useSavedTemplates>[number] }
 
 const FOR = { me: 'Only me', project: 'This project', workspace: 'Whole workspace' }
 // the rules of service/circleai/templates.py, so change both together
-const RIGHTS = [
+const RIGHTS = lazy(() => ([
   [t('Make a template only you see'), t('Any member')],
   [t('Make a task, feature or doc template for a project'), t('Anyone who can open that project')],
   [t('Make or edit a meeting note outline for others'), "The owner and admins. The project's lead for a project"],
   [t('Edit or delete a project template'), 'Its maker, the owner and admins. Meeting note outlines: the owner, admins and the lead'],
   [t('Edit or delete a workspace template'), t('The owner and admins')],
   [t('Share a template with the whole workspace'), t('The owner, admins and the project\'s lead')],
-]
-const BUILT_IN = [
+]))
+const BUILT_IN = lazy(() => ([
   { id: 'objective', label: 'Objective', kind: 'Objective', rows: OBJECTIVE_TEMPLATES },
   { id: 'feature', label: t('Feature'), kind: t('Feature'), rows: FEATURE_TEMPLATES },
   { id: 'task', label: t('Task'), kind: t('Task'), rows: TASK_TEMPLATES },
   { id: 'doc', label: 'Doc', kind: 'Doc', rows: DOC_TEMPLATES },
   { id: 'note', label: 'Meeting note', kind: 'Meeting note', rows: NOTE_TEMPLATES },
-]
+]))
 
 const streams = (preset: Preset) => {
   const count = new Set(preset.milestones.flatMap((milestone) => milestone.workstreams.map((stream) => stream.name))).size

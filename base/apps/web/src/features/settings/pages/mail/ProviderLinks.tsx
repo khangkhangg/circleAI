@@ -1,5 +1,5 @@
 import { ArrowRight } from 'reicon-react'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 interface Link {
   label: string
@@ -8,21 +8,21 @@ interface Link {
 
 type Purpose = 'receive' | 'send'
 
-const POSTSHIBA = { label: t('PostShiba'), href: 'https://www.postshiba.com' }
-const POSTSHIBA_SIGNATURES = { label: t('Webhook signatures'), href: 'https://www.postshiba.com/docs/webhooks/verify-webhooks-requests' }
-const MAILGUN = { label: t('Mailgun'), href: 'https://app.mailgun.com' }
-const MAILGUN_SIGNING = { label: t('Signing key guide'), href: 'https://documentation.mailgun.com/docs/mailgun/user-manual/webhooks/securing-webhooks' }
-const RESEND_KEYS = { label: t('API keys'), href: 'https://resend.com/api-keys' }
-const RESEND_WEBHOOKS = { label: t('Webhooks'), href: 'https://resend.com/webhooks' }
-const SES_CONSOLE = { label: t('SES console'), href: 'https://console.aws.amazon.com/ses/home' }
-const IAM_USERS = { label: t('IAM users'), href: 'https://console.aws.amazon.com/iam/home#/users' }
-const POSTMARK_SERVERS = { label: t('Postmark servers'), href: 'https://account.postmarkapp.com/servers' }
+const POSTSHIBA = lazy(() => ({ label: t('PostShiba'), href: 'https://www.postshiba.com' }))
+const POSTSHIBA_SIGNATURES = lazy(() => ({ label: t('Webhook signatures'), href: 'https://www.postshiba.com/docs/webhooks/verify-webhooks-requests' }))
+const MAILGUN = lazy(() => ({ label: t('Mailgun'), href: 'https://app.mailgun.com' }))
+const MAILGUN_SIGNING = lazy(() => ({ label: t('Signing key guide'), href: 'https://documentation.mailgun.com/docs/mailgun/user-manual/webhooks/securing-webhooks' }))
+const RESEND_KEYS = lazy(() => ({ label: t('API keys'), href: 'https://resend.com/api-keys' }))
+const RESEND_WEBHOOKS = lazy(() => ({ label: t('Webhooks'), href: 'https://resend.com/webhooks' }))
+const SES_CONSOLE = lazy(() => ({ label: t('SES console'), href: 'https://console.aws.amazon.com/ses/home' }))
+const IAM_USERS = lazy(() => ({ label: t('IAM users'), href: 'https://console.aws.amazon.com/iam/home#/users' }))
+const POSTMARK_SERVERS = lazy(() => ({ label: t('Postmark servers'), href: 'https://account.postmarkapp.com/servers' }))
 
 /**
  * Where to get each provider's keys and set it up, for receiving and for sending, by the input they help fill.
  * The key `''` holds the links of the provider as a whole (no input of its own). `smtp` and `direct` have none.
  */
-const LINKS: Record<string, Record<Purpose, Record<string, Link[]>>> = {
+const LINKS: Record<string, Record<Purpose, Record<string, Link[]>>> = lazy(() => ({
   postshiba: {
     receive: {
       api_key: [POSTSHIBA, { label: t('Receiving guide'), href: 'https://www.postshiba.com/docs/dashboard/receiving/get-email-content' }],
@@ -85,7 +85,7 @@ const LINKS: Record<string, Record<Purpose, Record<string, Link[]>>> = {
       topic_arn: [{ label: t('Event publishing guide'), href: 'https://docs.aws.amazon.com/ses/latest/dg/monitor-using-event-publishing.html' }],
     },
   },
-}
+}))
 
 /**
  * Links that open the provider's dashboard pages and guides in a new tab: those that help fill `field` (put them

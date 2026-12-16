@@ -15,7 +15,7 @@ export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selecte
   return (
     <div role="row" onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
       <div className="flex items-center gap-4 @max-2xl:flex-wrap @max-2xl:gap-2">
-        {rankMenu ?? (onRank ? <Button variant="outline" className="w-8 min-w-0 touch:w-11" aria-label={t('Rank {rank}', { rank: project.rank })} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground touch:w-11">{project.rank}</span>)}
+        {rankMenu ?? (onRank ? <Button variant="outline" className="w-8 min-w-0 touch:size-11" aria-label={t('Rank {rank}', { rank: project.rank })} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground touch:w-11">{project.rank}</span>)}
         <button type="button" className={cn('w-44 wrap-break-word @max-5xl:flex-1 @max-2xl:basis-3/4 rounded-sm text-left font-medium', focusRing)}>{project.name}</button>
         <span className={cn('min-w-0 flex-1 truncate @max-5xl:hidden', compact && 'invisible')}>{project.serves}{project.more ? <span className="text-muted-foreground"> {t('and {more} more', { more: project.more })}</span> : null}</span>
         <span aria-hidden className="hidden h-0 basis-full @max-2xl:block" />

@@ -35,11 +35,11 @@ import { useBulkTasks } from '@/features/tasks/api/tasks'
 import { useCurrentUser } from '@/features/auth/api'
 import { SelectionBar } from '../components/work'
 import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, waitingFor, type Completed } from './work'
-import { t, tn } from '@/features/circleai/i18n'
+import { t, tn, lazy } from '@/features/circleai/i18n'
 
 const WORK_GRID = 'grid-cols-(--work-columns)'
-const COMPLETED: [Completed, string][] = [['all', 'All'], ['week', t('Past week')], ['month', 'Past month'], ['none', t('None')]]
-const FIELDS = { status: 'Status', owner: t('Owner'), due: t('Due'), milestone: t('Milestone'), feature: t('Feature'), source: t('Source'), priority: t('Priority') } as const
+const COMPLETED: [Completed, string][] = lazy(() => ([['all', 'All'], ['week', t('Past week')], ['month', 'Past month'], ['none', t('None')]]))
+const FIELDS = lazy(() => ({ status: 'Status', owner: t('Owner'), due: t('Due'), milestone: t('Milestone'), feature: t('Feature'), source: t('Source'), priority: t('Priority') } as const))
 type Field = keyof typeof FIELDS
 
 const count = (n: number, word: string) => tn(n, `{count} ${word}`, `{count} ${word}s`)
@@ -154,7 +154,7 @@ export function WorkPage() {
     if (work.loading) return <div className="flex min-h-0 min-w-0 flex-1"><div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pb-8"><ListSkeleton bar="py-2" /></div></div>
     if (!work.all.length && fromHeader) return null // the header row is the add row
     if (!work.all.length && adding !== 'empty') {
-      return <EmptyState title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
+      return <EmptyState art hint={guest ? undefined : t('Press C to create a task.')} title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
     }
     if (view === 'board') {
       return (

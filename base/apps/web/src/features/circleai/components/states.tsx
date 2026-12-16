@@ -47,12 +47,28 @@ export function Banner({ tone, children, action }: { tone: 'error' | 'warning' |
   )
 }
 
-export function EmptyState({ title, sentence, action, locked }: { title: string; sentence?: string; action?: ReactNode; locked?: boolean }) {
+/** Three task rows, the first one ticked: a picture for a list with nothing in it. */
+function TaskArt() {
+  return (
+    <svg aria-hidden viewBox="0 0 96 64" className="h-16 w-24 text-control-edge">
+      {[8, 26, 44].map((y, row) => (
+        <g key={y}>
+          <circle cx="12" cy={y + 6} r="5" fill={row ? 'none' : 'currentColor'} stroke="currentColor" strokeWidth="2" />
+          <rect x="24" y={y + 2} width={row === 1 ? 52 : 64} height="8" rx="4" fill="currentColor" className="opacity-40" />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+export function EmptyState({ title, sentence, action, locked, art, hint }: { title: string; sentence?: string; action?: ReactNode; locked?: boolean; art?: boolean; hint?: string }) {
   return (
     <div className="mx-auto flex max-w-sm flex-col items-center gap-3 px-4 py-12 text-center">
       {locked ? <LockIcon className="text-muted-foreground" /> : null}
+      {art ? <TaskArt /> : null}
       <h2 className="text-xl font-semibold">{title}</h2>
       {sentence ? <p className="text-muted-foreground">{sentence}</p> : null}
+      {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
       {action}
     </div>
   )
@@ -97,7 +113,7 @@ export function RecordingBar({ state, time, title, percent = 0, eta, onPause, on
 export function PrivacyLine({ text = PRIVACY, warning, className }: { text?: string; warning?: boolean; className?: string }) {
   return (
     <p tabIndex={0} className={cn('flex min-h-control items-center gap-2 rounded-md px-3 py-1 text-sm', warning ? 'bg-warn-tint text-warn' : 'text-muted-foreground', focusRing, className)}>
-      {warning ? <WarnIcon /> : <ServerIcon />}<span>{text}</span>
+      {warning ? <WarnIcon /> : <ServerIcon />}<span>{t(text)}</span>
     </p>
   )
 }

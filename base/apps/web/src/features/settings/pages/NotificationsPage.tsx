@@ -25,10 +25,10 @@ import { shortDate } from '@/lib/format'
 import { MIN_VOLUME, playSound, SOUND_SETS, type SoundSet, useSoundSettings } from '@/lib/sounds'
 import { LoadingText } from '@/components/ui/spinner'
 import { useIsGuest } from '@/features/workspaces/permissions'
-import { t, tn } from '@/features/circleai/i18n'
+import { t, tn, lazy } from '@/features/circleai/i18n'
 
 /** `chat`: also shown to a guest, who has only chat. */
-const PREFERENCES: { field: keyof NotificationPrefs; label: string; chat?: true }[] = [
+const PREFERENCES: { field: keyof NotificationPrefs; label: string; chat?: true }[] = lazy(() => ([
   { field: 'direct_messages', label: t('Direct messages'), chat: true },
   { field: 'chat_mentions', label: t('Mentions in chat'), chat: true },
   { field: 'thread_replies', label: t('Replies in threads I follow'), chat: true },
@@ -36,7 +36,7 @@ const PREFERENCES: { field: keyof NotificationPrefs; label: string; chat?: true 
   { field: 'task_assigned', label: t('Tasks assigned to me') },
   { field: 'mentions', label: t('Mentions in comments and pages') },
   { field: 'github', label: t('GitHub pull requests') },
-]
+]))
 
 /** Whether this browser gets notifications, with the button that changes it. */
 function ThisDevice() {
@@ -159,7 +159,7 @@ function Preferences() {
   )
 }
 
-const AWAY_OPTIONS = AWAY_MINUTES.map((minutes) => ({ value: String(minutes), label: minutes === 1 ? '1 minute' : t('{n1} minutes', { n1: minutes }) }))
+const AWAY_OPTIONS = lazy(() => (AWAY_MINUTES.map((minutes) => ({ value: String(minutes), label: minutes === 1 ? '1 minute' : t('{n1} minutes', { n1: minutes }) }))))
 
 function OtherDevices() {
   const [minutes, setMinutes] = useAwayMinutes()

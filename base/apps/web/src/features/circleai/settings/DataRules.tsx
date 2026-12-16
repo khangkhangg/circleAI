@@ -5,9 +5,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useSave, useSettings, type Workspace } from './api'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
-const WHO = { admins: t('Owner and admins'), owner: 'Owner only', nobody: 'Nobody' }
+const WHO = lazy(() => ({ admins: t('Owner and admins'), owner: 'Owner only', nobody: 'Nobody' }))
 
 function Form({ saved, owner }: { saved: Workspace; owner: boolean }) {
   const [days, setDays] = useState(saved.audio_days ?? null)

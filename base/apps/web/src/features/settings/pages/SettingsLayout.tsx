@@ -56,11 +56,11 @@ function SettingsShell({ area }: { area: SettingsAreaName }) {
             </Link>
           ) : null}
           <Icon className="size-[15px] shrink-0" />
-          <Link to={root ?? '.'} className="truncate text-[0.8125rem] font-semibold">{title}</Link>
+          <Link to={root ?? '.'} className="truncate text-[0.8125rem] font-semibold">{t(title)}</Link>
           {page ? (
             <>
               <span aria-hidden>/</span>
-              <PaneTitle render={<h1 />}>{page.label}</PaneTitle>
+              <PaneTitle render={<h1 />}>{t(page.label)}</PaneTitle>
             </>
           ) : null}
         </PaneHeader>
@@ -79,14 +79,14 @@ function SettingsShell({ area }: { area: SettingsAreaName }) {
 /** A phone's settings menu: the area's sections as cards of links, like the native app's lists. */
 function SettingsMenu({ sections }: { sections: SettingsNavSection[] }) {
   return sections.map((section) => (
-    <nav key={section.label} aria-label={section.label} className="flex flex-col gap-2">
-      <h2 className="px-1 text-xs font-medium text-muted-foreground">{section.label}</h2>
+    <nav key={section.label} aria-label={t(section.label)} className="flex flex-col gap-2">
+      <h2 className="px-1 text-xs font-medium text-muted-foreground">{t(section.label)}</h2>
       <ul className="overflow-hidden rounded-lg bg-card shadow-[0_0_0_1px_var(--border)]">
         {section.items.map((item) => (
           <li key={item.to} className="not-first:border-t">
             <Link to={phonePath(item)} className="flex min-h-12 items-center gap-3 px-4 text-sm font-medium text-foreground active:bg-muted">
               <item.icon className="size-[18px] shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </Link>
           </li>

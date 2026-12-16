@@ -33,20 +33,20 @@ import { GuestBadge } from '@/components/common/GuestBadge'
 import { GuestChannelsField } from '@/features/settings/components/GuestChannelsField'
 import { INVITABLE_ROLES, invitationRequest, type InvitableRole } from '@/features/settings/lib/invitation'
 import { writeClipboard } from '@/lib/clipboard'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 type Role = User['role']
 type Sort = 'name_asc' | 'name_desc' | 'email_asc' | 'role'
 
 const ROLES: Role[] = ['Owner', 'Admin', 'Member', 'Guest']
 // `items` lets Select.Value render the option label instead of the raw value.
-const ROLE_FILTER_OPTIONS = [{ value: 'all', label: t('All roles') }, ...ROLES.map((role) => ({ value: role, label: t(role) }))]
-const SORT_OPTIONS: { value: Sort; label: string }[] = [
+const ROLE_FILTER_OPTIONS = lazy(() => ([{ value: 'all', label: t('All roles') }, ...ROLES.map((role) => ({ value: role, label: t(role) }))]))
+const SORT_OPTIONS: { value: Sort; label: string }[] = lazy(() => ([
   { value: 'name_asc', label: t('Name A–Z') },
   { value: 'name_desc', label: t('Name Z–A') },
   { value: 'email_asc', label: t('Email A–Z') },
   { value: 'role', label: t('Role') },
-]
+]))
 const INVITE_ROLE_OPTIONS = INVITABLE_ROLES.map((role) => ({ value: role, label: t(role) }))
 const EMPTY_USERS: User[] = []
 

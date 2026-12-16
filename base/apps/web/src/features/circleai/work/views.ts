@@ -1,10 +1,10 @@
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { overdueDays, statusOf } from './work'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 type Statuses = Parameters<typeof statusOf>[1]
 export type View = 'all' | 'mine' | 'overdue' | 'blocked'
-export const VIEWS: Record<View, string> = { all: 'All work', mine: t('Mine'), overdue: t('Overdue'), blocked: t('Blocked') }
+export const VIEWS: Record<View, string> = lazy(() => ({ all: 'All work', mine: t('Mine'), overdue: t('Overdue'), blocked: t('Blocked') }))
 
 /** The preset views of the view menu. "Mine" counts open tasks only. */
 export function inView(task: TaskRecord, view: View, me: string, statuses: Statuses, today: string): boolean {
@@ -13,9 +13,9 @@ export function inView(task: TaskRecord, view: View, me: string, statuses: Statu
   return view !== 'blocked' || statusOf(task, statuses) === 'blocked'
 }
 
-export const DUE: [string, string][] = [['overdue', t('Overdue')], ['week', 'In the next 7 days'], ['none', t('No date')]]
-export const SOURCE: [string, string][] = [['meeting', 'From a meeting'], ['typed', t('Typed')]]
-export const PRIORITY: [string, string][] = [['urgent', 'Urgent'], ['high', t('High')], ['medium', 'Medium'], ['low', 'Low'], ['none', 'No priority']]
+export const DUE: [string, string][] = lazy(() => ([['overdue', t('Overdue')], ['week', 'In the next 7 days'], ['none', t('No date')]]))
+export const SOURCE: [string, string][] = lazy(() => ([['meeting', 'From a meeting'], ['typed', t('Typed')]]))
+export const PRIORITY: [string, string][] = lazy(() => ([['urgent', 'Urgent'], ['high', t('High')], ['medium', 'Medium'], ['low', 'Low'], ['none', 'No priority']]))
 export type Filter = Partial<Record<'status' | 'owner' | 'due' | 'milestone' | 'feature' | 'source' | 'priority', string>>
 
 /** Every condition must match. The milestone filter is applied per group by the list. */

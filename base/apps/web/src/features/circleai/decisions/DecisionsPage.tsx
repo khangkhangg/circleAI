@@ -40,7 +40,7 @@ const SELECT = 'min-h-control rounded-md border border-control-edge bg-surface p
 export function headline(shown: readonly Decision[], aiOff: boolean): string {
   const meetings = new Set(shown.flatMap((item) => (item.meeting ? [item.meeting.id] : []))).size
   const bare = shown.filter((item) => !item.followed.length).length
-  const start = aiOff ? 'AI is off, so people add decisions by hand.' : t('{length} newest, from {meetings}.', { length: shown.length, meetings: tn(meetings, '{count} meeting', '{count} meetings') })
+  const start = aiOff ? 'AI is off, so people add decisions by hand.' : !meetings ? t('{length} newest.', { length: shown.length }) : t('{length} newest, from {meetings}.', { length: shown.length, meetings: tn(meetings, '{count} meeting', '{count} meetings') })
   return bare ? t('{start} {bare} nothing following it yet.', { start, bare: tn(bare, '{count} has', '{count} have') }) : start
 }
 

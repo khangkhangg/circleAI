@@ -18,7 +18,7 @@ import { setMailSwipes, SWIPE_ACTIONS, SWIPE_LABELS, useMailSwipes, type SwipeAc
 import { SettingsRow } from '@/features/settings/components/SettingsParts'
 import { mailProblem, UNDO_SECONDS } from './mailSettingsLib'
 import { MailBodyField, VacationForm } from './VacationForm'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 /** Settings → Mail → Mail preferences: each member's signatures, undo send delay, swipe actions, snippets and vacation reply. */
 export function MyMailPage() {
@@ -100,7 +100,7 @@ function SignatureForm({ address, saved, onClose }: { address: MailFromAddress; 
   )
 }
 
-const UNDO_OPTIONS = UNDO_SECONDS.map((seconds) => ({ value: String(seconds), label: seconds === 0 ? 'Off' : t('{n1} seconds', { n1: seconds }) }))
+const UNDO_OPTIONS = lazy(() => (UNDO_SECONDS.map((seconds) => ({ value: String(seconds), label: seconds === 0 ? 'Off' : t('{n1} seconds', { n1: seconds }) }))))
 
 function UndoSendCard() {
   const settings = useMailSettingsMe()
@@ -132,10 +132,10 @@ function UndoSendCard() {
 }
 
 const SWIPE_OPTIONS = SWIPE_ACTIONS.map((value) => ({ value, label: SWIPE_LABELS[value] }))
-const SWIPE_SIDES: ReadonlyArray<{ side: keyof SwipeSettings; title: string }> = [
+const SWIPE_SIDES: ReadonlyArray<{ side: keyof SwipeSettings; title: string }> = lazy(() => ([
   { side: 'left', title: t('Swipe left') },
   { side: 'right', title: t('Swipe right') },
-]
+]))
 
 /** The mail list's swipe actions on a touch screen: kept in this browser. */
 function SwipeActionsCard() {

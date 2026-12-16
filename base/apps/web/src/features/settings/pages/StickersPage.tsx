@@ -17,10 +17,10 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { STICKER_IMAGE_TYPES, STICKER_NAME_MAX, stickerNameFromFile, stickerProblem } from '@/lib/customSticker'
 import { shortDate } from '@/lib/format'
 import { LoadingText } from '@/components/ui/spinner'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 /** What the server can answer to a new sticker or a delete, in words for the page. */
-const SERVER_PROBLEMS: Record<string, string> = {
+const SERVER_PROBLEMS: Record<string, string> = lazy(() => ({
   chat_forbidden: t('Only workspace owners and administrators can manage stickers.'),
   sticker_too_large: 'The image is too large. The limit is 512 KB.',
   storage_quota_exceeded: 'The workspace storage is full. Delete files, or ask the administrator of this CircleAI for a higher quota.',
@@ -28,7 +28,7 @@ const SERVER_PROBLEMS: Record<string, string> = {
   validation_failed: 'A name has 2 to 30 characters.',
   sticker_name_taken: 'A sticker with this name exists already. Choose another name.',
   sticker_limit_reached: 'The workspace has 100 stickers, which is the limit. Delete one first.',
-}
+}))
 
 /** The reason in words: ours for a known code, else what the server said (with the status), else that it did not answer. */
 function serverProblem(error: unknown, fallback: string): string {

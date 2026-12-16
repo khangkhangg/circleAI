@@ -27,11 +27,11 @@ import { taskPath } from '@/lib/taskLinks'
 import { focusTaskRow, focusedTaskId, useTaskTarget } from '@/shortcuts/taskTarget'
 import { useCommand } from '@/shortcuts/useCommand'
 import { writeClipboard } from '@/lib/clipboard'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 type TaskField = 'status' | 'priority' | 'assignee' | 'labels' | 'dueDate' | 'project' | 'milestone' | 'cycle' | 'estimate'
 
-const FIELD_TITLE: Record<TaskField, string> = {
+const FIELD_TITLE: Record<TaskField, string> = lazy(() => ({
   status: t('Change status'),
   priority: t('Change priority'),
   assignee: t('Change assignee'),
@@ -41,7 +41,7 @@ const FIELD_TITLE: Record<TaskField, string> = {
   milestone: t('Change milestone'),
   cycle: t('Change cycle'),
   estimate: t('Set estimate'),
-}
+}))
 
 interface TaskCommandsProps {
   /** The tasks in view, or the open task. */

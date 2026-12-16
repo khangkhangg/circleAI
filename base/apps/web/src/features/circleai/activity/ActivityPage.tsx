@@ -12,11 +12,11 @@ import { dayTime, shortDay } from '../inbox/words'
 import { useOff } from '../switches'
 import { ai } from '../work/api'
 import { ChevronDownIcon, ChevronRightIcon, QuoteIcon } from '../shell/icons'
-import { locale, t } from '@/features/circleai/i18n'
+import { locale, t, lazy } from '@/features/circleai/i18n'
 
 export interface Activity { at: string | null; text: string; link: string | null; actor_id: string | null; by: string | null; guest?: boolean; ai: boolean; decision?: boolean; details: string[]; private: string | null }
 
-const CHIPS = [{ id: 'all', label: 'All' }, { id: 'decisions', label: t('Decisions') }, { id: 'ai', label: 'By AI' }, { id: 'comments', label: 'Comments' }]
+const CHIPS = lazy(() => ([{ id: 'all', label: 'All' }, { id: 'decisions', label: t('Decisions') }, { id: 'ai', label: 'By AI' }, { id: 'comments', label: 'Comments' }]))
 const time = (at: string) => {
   const ms = Date.parse(at) - Date.now()
   if (Math.abs(ms) >= 7 * 864e5) return clock(at)

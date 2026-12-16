@@ -11,12 +11,12 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useSave } from '../planning/api'
 import { Choose } from '../planning/common'
 import { nameIn, type Kind, type Saved, type Scope } from './saved'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 /** A new template, a copy, an edit, or "Save as template" from a task (`pick`: rows are ticked, not typed). */
 export interface Draft { id?: string; kind: Kind; name: string; scope: Scope; project_id: string | null; headings: string[]; tasks: string[]; pick?: boolean; source_task_id?: string }
 
-const KINDS: [string, string][] = [['task', t('Task')], ['feature', t('Feature')], ['doc', 'Doc'], ['note', 'Meeting note']]
+const KINDS: [string, string][] = lazy(() => ([['task', t('Task')], ['feature', t('Feature')], ['doc', 'Doc'], ['note', 'Meeting note']]))
 const lines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean)
 
 export const draftOf = (item: Saved): Draft => ({ id: item.id, kind: item.kind, name: item.name, scope: item.scope, project_id: item.project_id, headings: item.headings, tasks: item.tasks })

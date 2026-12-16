@@ -25,11 +25,11 @@ test('click panel: Late and blocked shows only for a row with flags, and Open ro
   const { project } = shared().canvas;
   const name = await open(page);
   await row(page, 'General').click();
-  await expect(page.locator('a', { hasText: 'Open roadmap' })).toBeVisible();
+  await expect(page.locator('a', { hasText: 'Open roadmap' }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Late and blocked' })).toHaveCount(0);
   await row(page, name).click();
   await expect(page.getByRole('heading', { name: 'Late and blocked' })).toBeVisible();
-  const link = page.locator('a', { hasText: 'Open roadmap' });
+  const link = page.locator('a', { hasText: 'Open roadmap' }).first();
   await expect(link).toHaveAttribute('href', `/projects/${project}/roadmap`);
   await link.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project}/roadmap$`));
@@ -60,18 +60,15 @@ test('click panel: key results under Serves have a state chip and an Open object
   expect((await line.innerText()).replace('Open objective', '').trim().length, 'the key result line has a name and a state chip').toBeGreaterThan(3);
 });
 
-test('click panel: late and blocked tasks have a due line and an owner, and Change objectives is collapsed', async ({ page }) => {
+test('click panel: late and blocked tasks have a due line and an owner, and Serves has an Add an objective picker', async ({ page }) => {
   const name = await open(page);
   await row(page, name).click();
   const heading = page.getByRole('heading', { name: 'Late and blocked' });
   await expect(heading).toBeVisible();
   const detail = heading.locator('xpath=following-sibling::div[1]//p[2]');
   expect((await detail.innerText()).trim().length, 'due line and owner').toBeGreaterThan(3);
-  const change = page.getByRole('button', { name: /^Change objectives/ });
-  await expect(change).toHaveAttribute('aria-expanded', 'false');
-  await change.click();
-  await expect(change).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('switch').first()).toBeVisible();
+  // f73d6cc: the Change objectives fold became a picker field in the Serves section
+  await expect(page.getByText('Add an objective').first()).toBeVisible();
 });
 
 test('late and blocked pill: late and blocked counts equal the portfolio flags', async ({ page }) => {

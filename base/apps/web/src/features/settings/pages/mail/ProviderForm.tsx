@@ -12,21 +12,21 @@ import { useCreateProvider, useUpdateProvider } from '@/features/mail/api/mutati
 import type { ProviderScope } from '@/features/mail/api/queries'
 import { defaultMxHosts, mailProblem, PROVIDER_LABELS } from './mailSettingsLib'
 import { ProviderLinks } from './ProviderLinks'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 const RECOMMENDED: MailProviderKind = 'postshiba'
-const KIND_OPTIONS = (Object.keys(PROVIDER_LABELS) as MailProviderKind[]).map((kind) => ({
+const KIND_OPTIONS = lazy(() => ((Object.keys(PROVIDER_LABELS) as MailProviderKind[]).map((kind) => ({
   value: kind,
   label: kind === RECOMMENDED ? t('{n1} (recommended)', { n1: PROVIDER_LABELS[kind] }) : PROVIDER_LABELS[kind],
-}))
+}))))
 
-const MAILGUN_REGIONS = [
+const MAILGUN_REGIONS = lazy(() => ([
   { value: 'us', label: t('US') },
   { value: 'eu', label: t('EU') },
-]
+]))
 
 /** The secrets each kind needs from its provider; Orbit makes Cloudflare's and Postmark's. */
-const SECRET_FIELDS: Record<MailProviderKind, { name: keyof MailProviderSecretsBody; label: string; hint?: string }[]> = {
+const SECRET_FIELDS: Record<MailProviderKind, { name: keyof MailProviderSecretsBody; label: string; hint?: string }[]> = lazy(() => ({
   postshiba: [
     { name: 'api_key', label: t('API key'), hint: t('Create it in PostShiba while signed in as a team admin: a key of another role cannot read received messages. CircleAI only uses it to read the raw message of each received email.') },
     { name: 'webhook_secret', label: t('Inbox signing secret'), hint: t('In PostShiba, open the inbox of the domain, then its Webhook dialog (webhook URL: the one CircleAI shows after you add the provider; format: PostShiba JSON). Copy the signing secret from there.') },
@@ -42,7 +42,7 @@ const SECRET_FIELDS: Record<MailProviderKind, { name: keyof MailProviderSecretsB
     { name: 'access_key_id', label: t('Access key ID'), hint: t('An access key of an IAM user whose policy allows s3:GetObject and s3:DeleteObject on the bucket (arn:aws:s3:::<bucket>/*). It needs no other permission.') },
     { name: 'secret_access_key', label: t('Secret access key') },
   ],
-}
+}))
 
 /** Add a provider (kind, name, its secrets and settings), or change one: secrets left empty stay as they are. */
 export function ProviderForm({

@@ -19,10 +19,10 @@ import { EMOJI_IMAGE_TYPES, emojiNameFromFile, emojiProblem } from '@/lib/custom
 import { shortDate } from '@/lib/format'
 import { EMOJI_SHORTCODES } from '@/lib/markdown'
 import { LoadingText } from '@/components/ui/spinner'
-import { t } from '@/features/circleai/i18n'
+import { t, lazy } from '@/features/circleai/i18n'
 
 /** What the server can answer to a new emoji or a delete, in words for the page. */
-const SERVER_PROBLEMS: Record<string, string> = {
+const SERVER_PROBLEMS: Record<string, string> = lazy(() => ({
   chat_forbidden: t('Only workspace owners and administrators can manage custom emoji.'),
   emoji_too_large: 'The image is too large. The limit is 256 KB.',
   invalid_emoji: 'The file is not a PNG, JPEG, WebP or GIF image.',
@@ -30,7 +30,7 @@ const SERVER_PROBLEMS: Record<string, string> = {
   emoji_name_taken: 'An emoji with this name exists already. Choose another name.',
   emoji_limit_reached: 'The workspace has 200 custom emoji, which is the limit. Delete one first.',
   storage_quota_exceeded: 'The workspace storage is full. Delete files, or ask the administrator of this CircleAI for a higher quota.',
-}
+}))
 
 /** The reason in words: ours for a known code, else what the server said (with the status), else that it did not answer. */
 function serverProblem(error: unknown, fallback: string): string {
