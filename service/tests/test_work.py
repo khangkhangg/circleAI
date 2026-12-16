@@ -82,3 +82,17 @@ class Features(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class UnderFeatures(unittest.TestCase):
+    def test_a_feature_child_counts_in_its_own_milestone_else_the_features(self):
+        from circleai.work import under_features
+        tasks = [
+            {"id": "f", "milestone_id": None},
+            {"id": "g", "milestone_id": "m1"},
+            {"id": "a", "parent_task_id": "f", "milestone_id": "m2"},
+            {"id": "b", "parent_task_id": "g", "milestone_id": None},
+        ]
+        got = {t["id"]: t["milestone_id"] for t in under_features(tasks, {"f", "g"})}
+        self.assertEqual(got, {"a": "m2", "b": "m1"})

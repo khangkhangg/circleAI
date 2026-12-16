@@ -6,6 +6,7 @@ import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { statusPickerOptions } from '@/features/tasks/pickerLib'
 import { useTaskPickerUpdate } from '@/features/tasks/useTaskPickerUpdate'
 import { TaskStatusIcon } from './TaskStatusIcon'
+import { t } from '@/features/circleai/i18n'
 
 /** What the picker needs of a task: also fits a relation's other task. */
 export interface StatusPickerTask {
@@ -35,10 +36,10 @@ export function StatusPicker({ task, statuses, size, align = 'start', className,
   return (
     <div className="flex shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <DropdownMenu modal={false}>
-        <Tip label="Change status">
+        <Tip label={t('Change status')}>
           <DropdownMenuTrigger
             render={
-              <Button variant="ghost" size="icon-sm" className={cn('size-[22px]', className)} aria-label={`Status: ${status?.name ?? 'None'}`}>
+              <Button variant="ghost" size="icon-sm" className={cn('size-[22px]', className)} aria-label={t('Status: {n1}', { n1: status?.name ?? 'None' })}>
                 <TaskStatusIcon status={status} size={size} />
               </Button>
             }

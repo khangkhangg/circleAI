@@ -33,6 +33,7 @@ import {
   useCancelAsanaImport,
   useStartAsanaImport,
 } from '@/features/tasks/api/asanaImports'
+import { t } from '@/features/circleai/i18n'
 
 const TOKEN_URL = 'https://app.asana.com/0/my-apps'
 
@@ -67,24 +68,22 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 
   return (
     <>
-      <ImportHeader title="Import from Asana" />
+      <ImportHeader title={t('Import from Asana')} />
       <Body>
         <section className="flex flex-col gap-4 rounded-lg border border-border p-5">
           <div className="flex flex-col gap-1">
-            <h2 className="text-sm font-semibold text-foreground">Connect Asana</h2>
+            <h2 className="text-sm font-semibold text-foreground">{t('Connect Asana')}</h2>
             <p className="text-sm text-muted-foreground">
-              In Asana, open{' '}
+              {t('In Asana, open')}{' '}
               <a className="text-primary underline underline-offset-2" href={TOKEN_URL} target="_blank" rel="noreferrer noopener">
                 {TOKEN_URL}
               </a>
-              , choose <span className="font-medium text-foreground">Create new token</span>, name it (for example “CircleAI import”) and copy it. The
-              token can read everything you can see in Asana. CircleAI keeps it encrypted only until the import finishes; you can delete it in Asana
-              afterwards.
+              {t(', choose')} <span className="font-medium text-foreground">{t('Create new token')}</span>{t(', name it (for example “CircleAI import”) and copy it. The token can read everything you can see in Asana. CircleAI keeps it encrypted only until the import finishes; you can delete it in Asana afterwards.')}
             </p>
           </div>
           <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)} autoComplete="off">
             <div className="grid gap-1.5">
-              <Label htmlFor="asana-token">Asana personal access token</Label>
+              <Label htmlFor="asana-token">{t('Asana personal access token')}</Label>
               <PasswordInput
                 id="asana-token"
                 name="asana-token"
@@ -102,7 +101,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
                 {asanaImportErrorMessage(error)}{' '}
                 {isAsanaImportInProgress(error) && running ? (
                   <Link className="text-primary underline underline-offset-2" to={`/tasks-import/${running.id}`}>
-                    Open the running import
+                    {t('Open the running import')}
                   </Link>
                 ) : null}
               </p>
@@ -110,7 +109,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
             <div>
               <Button type="submit" disabled={!token.trim() || pending}>
                 {pending ? <Spinner className="size-4" /> : null}
-                Find projects
+                {t('Find projects')}
               </Button>
             </div>
           </form>
@@ -124,8 +123,8 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 function RecentImports({ imports }: { imports: AsanaImport[] | undefined }) {
   if (!imports?.length) return null
   return (
-    <section className="flex flex-col gap-2" aria-label="Recent imports">
-      <h2 className="text-xs font-medium text-muted-foreground">Recent imports</h2>
+    <section className="flex flex-col gap-2" aria-label={t('Recent imports')}>
+      <h2 className="text-xs font-medium text-muted-foreground">{t('Recent imports')}</h2>
       <div className="flex flex-col border-t border-border">
         {imports.map((item) => (
           <Link
@@ -158,8 +157,8 @@ function useCancel(workspaceId: string, item: AsanaImport) {
       description: started
         ? 'Projects and tasks already imported stay. The import stops before the next task.'
         : 'CircleAI deletes the Asana token. You can start a new import at any time.',
-      confirmLabel: 'Cancel import',
-      cancelLabel: 'Keep going',
+      confirmLabel: t('Cancel import'),
+      cancelLabel: t('Keep going'),
       danger: true,
     })
     if (!confirmed) return
@@ -173,14 +172,14 @@ function ScanningStep({ workspaceId, item }: { workspaceId: string; item: AsanaI
   const cancel = useCancel(workspaceId, item)
   return (
     <>
-      <ImportHeader title="Import from Asana" detail={item.asana_user_name} />
+      <ImportHeader title={t('Import from Asana')} detail={item.asana_user_name} />
       <Body>
         <div className="flex flex-col items-center gap-3 py-16 text-center" role="status">
           <Spinner className="size-6 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">Finding your Asana projects…</p>
-          <p className="max-w-sm text-sm text-muted-foreground">Listing every workspace and project the token can see.</p>
+          <p className="text-sm font-medium text-foreground">{t('Finding your Asana projects…')}</p>
+          <p className="max-w-sm text-sm text-muted-foreground">{t('Listing every workspace and project the token can see.')}</p>
           <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </div>
       </Body>
@@ -241,7 +240,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
       {tree.truncated ? (
         <p role="status" className="flex items-start gap-2 border-b border-border bg-amber-500/5 px-4 py-2 text-xs text-foreground">
           <Warning className="mt-px size-3.5 shrink-0 text-amber-600" />
-          This token can see more than 5,000 projects. Only the first 5,000 are listed.
+          {t('This token can see more than 5,000 projects. Only the first 5,000 are listed.')}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-3 py-2">
@@ -252,28 +251,28 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
           <InputGroupInput
             type="search"
             className="text-xs"
-            placeholder="Filter projects"
-            aria-label="Filter projects"
+            placeholder={t('Filter projects')}
+            aria-label={t('Filter projects')}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </InputGroup>
         <div className="flex items-center gap-2 text-[0.8125rem] text-foreground">
           <Checkbox
-            aria-label="Select all projects"
+            aria-label={t('Select all projects')}
             checked={all.checked}
             indeterminate={all.indeterminate}
             disabled={visible.length === 0}
             onCheckedChange={() => toggle(visible, !all.checked)}
           />
           <button type="button" tabIndex={-1} disabled={visible.length === 0} onClick={() => toggle(visible, !all.checked)}>
-            Select all
+            {t('Select all')}
           </button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {workspaces.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">{needle ? 'No project matches the filter.' : 'This token cannot see any project.'}</p>
+          <p className="p-4 text-sm text-muted-foreground">{needle ? t('No project matches the filter.') : t('This token cannot see any project.')}</p>
         ) : (
           workspaces.map((workspace) => (
             <section key={workspace.gid} className="flex flex-col gap-1 pb-3" aria-label={workspace.name}>
@@ -285,7 +284,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
                   <div key={group.team} className="flex flex-col">
                     <div className="flex h-8 items-center gap-2 px-2 text-xs font-medium text-muted-foreground">
                       <Checkbox
-                        aria-label={`Select team ${group.team}`}
+                        aria-label={t('Select team {n1}', { n1: group.team })}
                         checked={state.checked}
                         indeterminate={state.indeterminate}
                         onCheckedChange={() => toggle(gids, !state.checked)}
@@ -300,7 +299,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
                         className="flex h-8 items-center gap-2 rounded-md pr-2 pl-8 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
                       >
                         <Checkbox
-                          aria-label={`Select ${project.name}`}
+                          aria-label={t('Select {n1}', { n1: project.name })}
                           checked={selected.has(project.gid)}
                           onCheckedChange={(checked) => toggle([project.gid], checked)}
                         />
@@ -313,7 +312,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
                         >
                           {project.name}
                         </button>
-                        {project.archived ? <Badge variant="outline">Archived</Badge> : null}
+                        {project.archived ? <Badge variant="outline">{t('Archived')}</Badge> : null}
                       </div>
                     ))}
                   </div>
@@ -325,7 +324,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-3 py-3">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          Each project becomes a new CircleAI project with its sections, tasks, subtasks, comments, files and dependencies. Nobody is notified.
+          {t('Each project becomes a new CircleAI project with its sections, tasks, subtasks, comments, files and dependencies. Nobody is notified.')}
         </p>
         <div className="flex flex-col items-end gap-1.5">
           {start.isError ? (
@@ -339,7 +338,7 @@ function ProjectChooser({ workspaceId, item, tree }: { workspaceId: string; item
             disabled={count === 0 || start.isPending}
             onClick={() => start.mutate({ importId: item.id, projectGids: [...selected] })}
           >
-            Import {count} {count === 1 ? 'project' : 'projects'}
+            {t('Import')} {count} {count === 1 ? 'project' : 'projects'}
           </Button>
         </div>
       </div>
@@ -353,11 +352,11 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
   return (
     <>
       <ImportHeader
-        title="Choose projects"
+        title={t('Choose projects')}
         detail={item.asana_user_name}
         actions={
           <Button type="button" variant="ghost" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
         }
       />
@@ -365,9 +364,9 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
         <ProjectChooser workspaceId={workspaceId} item={item} tree={scan.data} />
       ) : scan.isError || (scan.isSuccess && !scan.data) ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center" role="alert">
-          <p className="text-sm text-muted-foreground">{scan.isError ? asanaImportErrorMessage(scan.error) : 'The project list is not available.'}</p>
+          <p className="text-sm text-muted-foreground">{scan.isError ? asanaImportErrorMessage(scan.error) : t('The project list is not available.')}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => void scan.refetch()}>
-            Retry
+            {t('Retry')}
           </Button>
         </div>
       ) : (
@@ -385,29 +384,28 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Asana
   const { done, total, failed } = item.progress
   return (
     <>
-      <ImportHeader title="Import from Asana" detail={item.asana_user_name} />
+      <ImportHeader title={t('Import from Asana')} detail={item.asana_user_name} />
       <Body>
         <section className="flex flex-col gap-4 py-10" role="status" aria-live="polite">
           <div className="flex items-center gap-2">
             <Spinner className="size-4 text-muted-foreground" />
             <p className="text-sm font-medium text-foreground">
-              {item.status === 'queued' ? 'Waiting for the import to start…' : total === 0 ? 'Reading projects…' : 'Importing tasks…'}
+              {item.status === 'queued' ? t('Waiting for the import to start…') : total === 0 ? t('Reading projects…') : t('Importing tasks…')}
             </p>
           </div>
           <ProgressBar done={done + failed} total={total} />
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <span>
-              {done} of {total} tasks imported
+              {done} of {total} {t('tasks imported')}
             </span>
             {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
             <span className="flex-1" />
             <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
-              Cancel import
+              {t('Cancel import')}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            You can leave this page; the import continues on the server. Asana allows about two requests per second, so large projects take a
-            while.
+            {t('You can leave this page; the import continues on the server. Asana allows about two requests per second, so large projects take a while.')}
           </p>
         </section>
       </Body>
@@ -430,18 +428,18 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
           : 'Import expired'
   const notes: string[] = []
   if (report) {
-    if (report.dependencies_linked > 0) notes.push(`${report.dependencies_linked} dependencies became “blocked by” relations.`)
-    if (report.links_added > 0) notes.push(`${report.links_added} linked files (Google Drive, Dropbox and others) were added to descriptions as links.`)
+    if (report.dependencies_linked > 0) notes.push(t('{n1} dependencies became “blocked by” relations.', { n1: report.dependencies_linked }))
+    if (report.links_added > 0) notes.push(t('{n1} linked files (Google Drive, Dropbox and others) were added to descriptions as links.', { n1: report.links_added }))
     if (report.unmatched_assignees > 0)
-      notes.push(`${report.unmatched_assignees} tasks had an assignee with no CircleAI member of the same email; they are unassigned and name the assignee. Assign them to a member in Settings → Import.`)
-    if (report.missing_files > 0) notes.push(`${report.missing_files} Asana files could not be downloaded.`)
-    if (report.skipped_subtasks > 0) notes.push(`${report.skipped_subtasks} subtasks deeper than five levels were not imported.`)
-    if (report.time_entries_imported > 0) notes.push(`${report.time_entries_imported} time entries were imported.`)
-    if (report.skipped_time_entries > 0) notes.push(`${report.skipped_time_entries} time entries were not imported: no duration, more than 24 hours, or no valid day.`)
+      notes.push(t('{n1} tasks had an assignee with no CircleAI member of the same email; they are unassigned and name the assignee. Assign them to a member in Settings → Import.', { n1: report.unmatched_assignees }))
+    if (report.missing_files > 0) notes.push(t('{n1} Asana files could not be downloaded.', { n1: report.missing_files }))
+    if (report.skipped_subtasks > 0) notes.push(t('{n1} subtasks deeper than five levels were not imported.', { n1: report.skipped_subtasks }))
+    if (report.time_entries_imported > 0) notes.push(t('{n1} time entries were imported.', { n1: report.time_entries_imported }))
+    if (report.skipped_time_entries > 0) notes.push(t('{n1} time entries were not imported: no duration, more than 24 hours, or no valid day.', { n1: report.skipped_time_entries }))
   }
   return (
     <>
-      <ImportHeader title="Import from Asana" detail={item.asana_user_name} />
+      <ImportHeader title={t('Import from Asana')} detail={item.asana_user_name} />
       <Body>
         <section className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
@@ -456,15 +454,15 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
         </section>
         {report ? (
           <div className="grid grid-cols-4 gap-2 max-[599px]:grid-cols-2">
-            <Stat label="Tasks imported" value={item.progress.done} />
-            <Stat label="Comments" value={report.comments_imported} />
-            <Stat label="Files" value={report.files_imported} />
-            <Stat label="Failed" value={item.progress.failed} />
+            <Stat label={t('Tasks imported')} value={item.progress.done} />
+            <Stat label={t('Comments')} value={report.comments_imported} />
+            <Stat label={t('Files')} value={report.files_imported} />
+            <Stat label={t('Failed')} value={item.progress.failed} />
           </div>
         ) : null}
         {item.project_ids.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Imported projects">
-            <h3 className="text-xs font-medium text-muted-foreground">Imported projects</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Imported projects')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Imported projects')}</h3>
             <ul className="flex flex-col border-t border-border">
               {item.project_ids.map((id) => {
                 const project = names.get(id)
@@ -484,8 +482,8 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
           </section>
         ) : null}
         {notes.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Import notes">
-            <h3 className="text-xs font-medium text-muted-foreground">Notes</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Import notes')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Notes')}</h3>
             {notes.map((note) => (
               <p key={note} className="text-sm text-foreground">
                 {note}
@@ -494,14 +492,14 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
           </section>
         ) : null}
         {report && report.failures.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Failed items">
-            <h3 className="text-xs font-medium text-muted-foreground">Not imported</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Failed items')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Not imported')}</h3>
             <ul className="flex flex-col border-t border-border">
               {report.failures.map((failure) => (
                 <li key={`${failure.kind}-${failure.asana_gid}`} className="flex flex-col gap-0.5 border-b border-border px-1 py-2">
                   <span className="text-[0.8125rem] text-foreground">
-                    {failure.title.trim() ? failure.title : 'Untitled'}
-                    {failure.kind === 'project' ? <span className="text-muted-foreground"> (project)</span> : null}
+                    {failure.title.trim() ? failure.title : t('Untitled')}
+                    {failure.kind === 'project' ? <span className="text-muted-foreground"> {t('(project)')}</span> : null}
                   </span>
                   <span className="text-xs text-muted-foreground">{failure.error}</span>
                 </li>
@@ -512,7 +510,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
         <div>
           <Link className={buttonVariants({ variant: 'outline' })} to="/tasks-import">
             <Import className="size-4" />
-            Import more
+            {t('Import more')}
           </Link>
         </div>
       </Body>
@@ -541,21 +539,21 @@ export function AsanaImportPage() {
     const missing = query.error instanceof ApiProblem && query.error.status === 404
     content = (
       <>
-        <ImportHeader title="Import from Asana" />
+        <ImportHeader title={t('Import from Asana')} />
         <div className="flex flex-1 flex-col p-6">
           <EmptyState
             icon={Import}
-            title={missing ? 'Import not found' : 'Import unavailable'}
-            description={missing ? 'This import does not exist or belongs to someone else.' : 'The server could not load this import.'}
+            title={missing ? t('Import not found') : t('Import unavailable')}
+            description={missing ? t('This import does not exist or belongs to someone else.') : t('The server could not load this import.')}
             action={
               <div className="flex gap-2">
                 {missing ? null : (
                   <Button type="button" variant="outline" onClick={() => void query.refetch()}>
-                    Retry
+                    {t('Retry')}
                   </Button>
                 )}
                 <Link className={buttonVariants({ variant: 'outline' })} to="/tasks-import">
-                  New import
+                  {t('New import')}
                 </Link>
               </div>
             }
@@ -566,7 +564,7 @@ export function AsanaImportPage() {
   } else {
     content = (
       <>
-        <ImportHeader title="Import from Asana" />
+        <ImportHeader title={t('Import from Asana')} />
         <div className="flex flex-1 items-center justify-center">
           <Spinner className="text-muted-foreground" />
         </div>

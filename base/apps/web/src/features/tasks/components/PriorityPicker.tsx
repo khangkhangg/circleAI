@@ -5,6 +5,7 @@ import { PriorityIcon } from './PriorityIcon'
 import { PRIORITY_LABEL, PRIORITY_ORDER } from '@/features/tasks/taskMeta'
 import type { Task } from '@/features/tasks/api/models'
 import { useTaskPickerUpdate } from '@/features/tasks/useTaskPickerUpdate'
+import { t } from '@/features/circleai/i18n'
 
 /** Priority glyph that opens a menu to change the priority in place (list rows, board cards, timeline and sub-issue rows). */
 export function PriorityPicker({ task, align = 'left', className }: { task: Pick<Task, 'id' | 'version' | 'priority'>; align?: 'left' | 'right'; className?: string }) {
@@ -12,10 +13,10 @@ export function PriorityPicker({ task, align = 'left', className }: { task: Pick
   return (
     <div className={className} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <DropdownMenu modal={false}>
-        <Tip label="Change priority">
+        <Tip label={t('Change priority')}>
           <DropdownMenuTrigger
             render={
-              <Button variant="ghost" size="icon-sm" className="size-[22px] text-muted-foreground/70" aria-label={`Priority: ${PRIORITY_LABEL[task.priority]}`}>
+              <Button variant="ghost" size="icon-sm" className="size-[22px] text-muted-foreground/70" aria-label={t('Priority: {n1}', { n1: PRIORITY_LABEL[task.priority] })}>
                 <PriorityIcon priority={task.priority} />
               </Button>
             }

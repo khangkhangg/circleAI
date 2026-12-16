@@ -3,6 +3,7 @@ from collections import Counter
 from datetime import date, datetime
 
 from .notes import Refused, rows
+from . import closeout
 from .objectives import QUIET_DAYS, amount, gone, is_admin, key_result, now, number, objectives_of, period_range, sees
 from .work import audit
 
@@ -81,6 +82,7 @@ def project_rows(base, period, today):
         asked = next(iter(rows(db, "SELECT p.id, p.title, p.due, p.was, n.title AS meeting, n.created_at AS at, (SELECT quote FROM proofs WHERE proposal_id = p.id ORDER BY seq LIMIT 1) AS quote, (SELECT v.name FROM proofs f JOIN transcript_lines l ON l.note_id = p.note_id AND l.seq = f.seq JOIN voices v ON v.note_id = l.note_id AND v.label = l.speaker WHERE f.proposal_id = p.id ORDER BY f.seq LIMIT 1) AS speaker FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND n.type = 'meeting' AND p.kind = 'date_change' AND p.state = 'proposed' ORDER BY p.created_at DESC LIMIT 1", ws, project["id"])), None)
         proposal = {"id": asked["id"], "quote": asked["quote"], "milestone": asked["title"], "was": (asked["was"] or "")[:10] or None, "due": (asked["due"] or "")[:10] or None, "speaker": asked["speaker"], "meeting": asked["meeting"], "at": asked["at"][:10]} if asked else None
         all_flags = base.flags(project["id"], today)
+        moves = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind = 'date_change' AND p.state IN ('applied', 'accepted')", (base.reader.workspace_id, project["id"])).fetchone()[0]
         row = {"id": project["id"], "name": project["name"], "rank": len(found) + 1, "done": done, "total": len(tasks),
                "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
@@ -92,7 +94,9 @@ def project_rows(base, period, today):
                "can_value": is_admin(reader) or lead_id == reader.user_id,
                "mine": lead_id == reader.user_id or any(reader.user_id in (t.get("assignee_ids") or []) and not t["done"] for t in tasks),
                "start": min((d[:10] for d in [project.get("created_at"), *(t.get("due_start_at") or t.get("due_at") for t in tasks), *(m.get("target_at") for m in milestones)] if d), default=None),
-               "meeting": meeting, "proposal": proposal, "people": people, "flags": all_flags[:FLAGS], "flags_total": len(all_flags), "flags_late": sum(f["kind"] == "late" for f in all_flags), "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
+               "meeting": meeting, "proposal": proposal, "people": people, "flags": all_flags[:FLAGS], "flags_total": len(all_flags), "flags_late": sum(f["kind"] == "late" for f in all_flags),
+               "needs_check_in": closeout.needs_check_in(serves, today),
+               "finding": closeout.finding(serves, done, len(tasks), sum(f["kind"] == "late" for f in all_flags), moves, finished), "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
         if not reason and days is not None and 0 <= days <= DUE_SOON_DAYS and not finished:
             row["reason"] = f"{plural(days, 'day')} left, {plural(len(tasks) - done, 'task')} open"
         found.append(row)

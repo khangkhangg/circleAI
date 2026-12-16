@@ -2,6 +2,7 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { DisclosureChevron } from '@/features/views/components/GroupIcon'
 import { MAX_TREE_INDENT, TREE_INDENT_PX } from '@/features/views/taskTree'
+import { t } from '@/features/circleai/i18n'
 
 const CHEVRON_SLOT_PX = 16
 
@@ -39,7 +40,7 @@ export function TreeGutter({ depth, hasChildren, expanded, onToggle, identifier,
           variant="ghost"
           size="icon-xs"
           aria-expanded={expanded}
-          aria-label={`${expanded ? 'Collapse' : 'Expand'} sub-issues of ${identifier}`}
+          aria-label={expanded ? t('Collapse sub-issues of {n1}', { n1: identifier }) : t('Expand sub-issues of {n1}', { n1: identifier })}
           // the ::after overlay grows the 16px chevron to a 24px hit area; no open fill, every expanded row has one
           className="relative size-4 rounded-sm text-muted-foreground after:absolute after:-inset-1 aria-expanded:bg-transparent"
           onClick={(event) => {

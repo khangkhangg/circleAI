@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { vi } from './vi'
 
 // Words that stay English on purpose: product names, keys and example addresses.
-const ENGLISH = new Set(['is', 'Ctrl K', 'Ctrl Enter', 'Enter', 'http://127.0.0.1:11434/v1', 'CircleAI <hello@example.com>'])
+const ENGLISH = new Set(['is', 'Ctrl K', 'Ctrl Enter', 'Enter', 'http://127.0.0.1:11434/v1', 'CircleAI <hello@example.com>', 'first@ (ann@)', 'first.last@ (ann.lee@)', 'flast@ (alee@)', 'US', 'EU', 'arn:aws:sns:…', 'PostShiba', 'Mailgun', 'Ann Lee'])
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -17,7 +17,7 @@ test('every t() and tn() text in the screens has a Vietnamese line', () => {
   const missing: string[] = []
   const literal = "'((?:[^'\\\\]|\\\\.)*)'"
   const calls = [new RegExp(`(?<![\\w.])t\\(${literal}`, 'g'), new RegExp(`(?<![\\w.])tn\\([^,]+, ${literal}, ${literal}`, 'g')]
-  for (const file of files(import.meta.dir)) {
+  for (const file of [...files(import.meta.dir), ...files(join(import.meta.dir, '../settings')), ...files(join(import.meta.dir, '../tasks'))]) {
     const source = readFileSync(file, 'utf8')
     for (const call of calls) {
       for (const match of source.matchAll(call)) {

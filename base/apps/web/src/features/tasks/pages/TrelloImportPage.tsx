@@ -35,6 +35,7 @@ import {
   useTrelloImports,
   useStartTrelloImport,
 } from '@/features/tasks/api/trelloImports'
+import { t } from '@/features/circleai/i18n'
 
 const POWER_UP_ADMIN_URL = 'https://trello.com/apps/admin'
 const ROOT = '/tasks-import/trello'
@@ -96,29 +97,28 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
         <section className="flex flex-col gap-4 rounded-lg border border-border p-5">
           <TitleTip
             as="h2"
-            title="Connect Trello"
+            title={t('Connect Trello')}
             text="CircleAI needs an API key and a token. It keeps both encrypted only until the import finishes."
             className="text-sm font-semibold text-foreground"
           />
           <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)} autoComplete="off">
             <div className="grid gap-1.5">
-              <Label htmlFor="trello-key">API key</Label>
+              <Label htmlFor="trello-key">{t('API key')}</Label>
               <ol className="list-decimal space-y-0.5 pl-5 text-sm text-muted-foreground">
                 <li>
-                  Open the{' '}
+                  {t('Open the')}{' '}
                   <a className="text-primary underline underline-offset-2" href={POWER_UP_ADMIN_URL} target="_blank" rel="noreferrer noopener">
-                    Trello Power-Up admin page
+                    {t('Trello Power-Up admin page')}
                   </a>{' '}
-                  and click <span className="font-medium text-foreground">New</span>.
+                  {t('and click')} <span className="font-medium text-foreground">{t('New')}</span>.
                 </li>
                 <li>
-                  Choose <span className="font-medium text-foreground">My app doesn’t use Power-up capabilities</span>, type a name (for
-                  example “CircleAI import”), pick your Trello workspace, fill in your email, and click{' '}
-                  <span className="font-medium text-foreground">Create</span>.
+                  {t('Choose')} <span className="font-medium text-foreground">{t('My app doesn’t use Power-up capabilities')}</span>{t(', type a name (for example “CircleAI import”), pick your Trello workspace, fill in your email, and click')}{' '}
+                  <span className="font-medium text-foreground">{t('Create')}</span>.
                 </li>
                 <li>
-                  Under <span className="font-medium text-foreground">Authorization</span>, open{' '}
-                  <span className="font-medium text-foreground">Trello Auth</span>, generate an API key if there is none, and copy the key.
+                  {t('Under')} <span className="font-medium text-foreground">{t('Authorization')}</span>{t(', open')}{' '}
+                  <span className="font-medium text-foreground">{t('Trello Auth')}</span>{t(', generate an API key if there is none, and copy the key.')}
                 </li>
               </ol>
               <PasswordInput
@@ -138,16 +138,16 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
               {fieldError('key')}
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="trello-token">Token</Label>
+              <Label htmlFor="trello-token">{t('Token')}</Label>
               <p className="text-sm text-muted-foreground">
                 {trimmedKey ? (
                   <a className="text-primary underline underline-offset-2" href={tokenUrl(trimmedKey)} target="_blank" rel="noreferrer noopener">
-                    Generate a token
+                    {t('Generate a token')}
                   </a>
                 ) : (
-                  <span>Generate a token (paste the API key first)</span>
+                  <span>{t('Generate a token (paste the API key first)')}</span>
                 )}{' '}
-                and click Allow. Trello then shows the token. It only gives read access and expires in a day.
+                {t('and click Allow. Trello then shows the token. It only gives read access and expires in a day.')}
               </p>
               <PasswordInput
                 id="trello-token"
@@ -170,7 +170,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
                 {trelloImportErrorMessage(error)}{' '}
                 {isTrelloImportInProgress(error) && running ? (
                   <Link className="text-primary underline underline-offset-2" to={`${ROOT}/${running.id}`}>
-                    Open the running import
+                    {t('Open the running import')}
                   </Link>
                 ) : null}
               </p>
@@ -178,7 +178,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
             <div>
               <Button type="submit" disabled={!trimmedKey || !token.trim() || pending}>
                 {pending ? <Spinner className="size-4" /> : null}
-                Find boards
+                {t('Find boards')}
               </Button>
             </div>
           </form>
@@ -192,8 +192,8 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 function RecentImports({ imports }: { imports: TrelloImport[] | undefined }) {
   if (!imports?.length) return null
   return (
-    <section className="flex flex-col gap-2" aria-label="Recent imports">
-      <h2 className="text-xs font-medium text-muted-foreground">Recent imports</h2>
+    <section className="flex flex-col gap-2" aria-label={t('Recent imports')}>
+      <h2 className="text-xs font-medium text-muted-foreground">{t('Recent imports')}</h2>
       <div className="flex flex-col border-t border-border">
         {imports.map((item) => (
           <Link
@@ -226,8 +226,8 @@ function useCancel(workspaceId: string, item: TrelloImport) {
       description: started
         ? 'Projects and cards already imported stay. The import stops before the next card.'
         : 'CircleAI deletes the Trello key and token. You can start a new import at any time.',
-      confirmLabel: 'Cancel import',
-      cancelLabel: 'Keep going',
+      confirmLabel: t('Cancel import'),
+      cancelLabel: t('Keep going'),
       danger: true,
     })
     if (!confirmed) return
@@ -245,10 +245,10 @@ function ScanningStep({ workspaceId, item }: { workspaceId: string; item: Trello
       <ImportBody>
         <div className="flex flex-col items-center gap-3 py-16 text-center" role="status">
           <Spinner className="size-6 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">Finding your Trello boards…</p>
-          <p className="max-w-sm text-sm text-muted-foreground">Listing every board the token can see.</p>
+          <p className="text-sm font-medium text-foreground">{t('Finding your Trello boards…')}</p>
+          <p className="max-w-sm text-sm text-muted-foreground">{t('Listing every board the token can see.')}</p>
           <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </div>
       </ImportBody>
@@ -291,7 +291,7 @@ function BoardChooser({ workspaceId, item, tree }: { workspaceId: string; item: 
       {tree.truncated ? (
         <p role="status" className="flex items-start gap-2 border-b border-border bg-amber-500/5 px-4 py-2 text-xs text-foreground">
           <Warning className="mt-px size-3.5 shrink-0 text-amber-600" />
-          This token can see more than 1,000 boards. Only the first 1,000 are listed.
+          {t('This token can see more than 1,000 boards. Only the first 1,000 are listed.')}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-3 py-2">
@@ -302,28 +302,28 @@ function BoardChooser({ workspaceId, item, tree }: { workspaceId: string; item: 
           <InputGroupInput
             type="search"
             className="text-xs"
-            placeholder="Filter boards"
-            aria-label="Filter boards"
+            placeholder={t('Filter boards')}
+            aria-label={t('Filter boards')}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </InputGroup>
         <div className="flex items-center gap-2 text-[0.8125rem] text-foreground">
           <Checkbox
-            aria-label="Select all boards"
+            aria-label={t('Select all boards')}
             checked={allChecked}
             indeterminate={someChecked}
             disabled={visible.length === 0}
             onCheckedChange={() => toggle(visible, !allChecked)}
           />
           <button type="button" tabIndex={-1} disabled={visible.length === 0} onClick={() => toggle(visible, !allChecked)}>
-            Select all
+            {t('Select all')}
           </button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {groups.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">{needle ? 'No board matches the filter.' : 'This token cannot see any board.'}</p>
+          <p className="p-4 text-sm text-muted-foreground">{needle ? t('No board matches the filter.') : t('This token cannot see any board.')}</p>
         ) : (
           groups.map((group) => {
             const heading = group.id === null ? 'Other boards' : group.name
@@ -335,12 +335,12 @@ function BoardChooser({ workspaceId, item, tree }: { workspaceId: string; item: 
                     key={board.id}
                     className="flex h-8 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
                   >
-                    <Checkbox aria-label={`Select ${board.name}`} checked={selected.has(board.id)} onCheckedChange={(checked) => toggle([board.id], checked)} />
+                    <Checkbox aria-label={t('Select {n1}', { n1: board.name })} checked={selected.has(board.id)} onCheckedChange={(checked) => toggle([board.id], checked)} />
                     {/* Clicking the name toggles the row, like the checkbox (the checkbox is the keyboard control). */}
                     <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left" onClick={() => toggle([board.id], !selected.has(board.id))}>
                       {board.name}
                     </button>
-                    {board.archived ? <Badge variant="outline">Archived</Badge> : null}
+                    {board.archived ? <Badge variant="outline">{t('Archived')}</Badge> : null}
                     {board.card_count === null ? null : (
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{plural(board.card_count, 'card', 'cards')}</span>
                     )}
@@ -353,8 +353,7 @@ function BoardChooser({ workspaceId, item, tree }: { workspaceId: string; item: 
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-3 py-3">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          Each board becomes a new CircleAI project. Its open lists become statuses, and its open cards become tasks with their labels,
-          checklists, comments and files. Nobody is notified.
+          {t('Each board becomes a new CircleAI project. Its open lists become statuses, and its open cards become tasks with their labels, checklists, comments and files. Nobody is notified.')}
         </p>
         <div className="flex flex-col items-end gap-1.5">
           {start.isError ? (
@@ -366,10 +365,10 @@ function BoardChooser({ workspaceId, item, tree }: { workspaceId: string; item: 
             type="button"
             className="tabular-nums"
             disabled={count === 0 || start.isPending}
-            title={count > 0 ? `About ${cards} cards` : undefined}
+            title={count > 0 ? t('About {n1} cards', { n1: cards }) : undefined}
             onClick={() => start.mutate({ importId: item.id, boardIds: [...selected] })}
           >
-            Import {plural(count, 'board', 'boards')}
+            {t('Import')} {plural(count, 'board', 'boards')}
           </Button>
         </div>
       </div>
@@ -383,11 +382,11 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: TrelloIm
   return (
     <>
       <ImportHeader
-        title="Choose boards"
+        title={t('Choose boards')}
         detail={item.trello_user_name}
         actions={
           <Button type="button" variant="ghost" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
         }
       />
@@ -395,9 +394,9 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: TrelloIm
         <BoardChooser workspaceId={workspaceId} item={item} tree={scan.data} />
       ) : scan.isError || (scan.isSuccess && !scan.data) ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center" role="alert">
-          <p className="text-sm text-muted-foreground">{scan.isError ? trelloImportErrorMessage(scan.error) : 'The board list is not available.'}</p>
+          <p className="text-sm text-muted-foreground">{scan.isError ? trelloImportErrorMessage(scan.error) : t('The board list is not available.')}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => void scan.refetch()}>
-            Retry
+            {t('Retry')}
           </Button>
         </div>
       ) : (
@@ -421,23 +420,22 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Trell
           <div className="flex items-center gap-2">
             <Spinner className="size-4 text-muted-foreground" />
             <p className="text-sm font-medium text-foreground">
-              {item.status === 'queued' ? 'Waiting for the import to start…' : total === 0 ? 'Reading boards…' : 'Importing cards…'}
+              {item.status === 'queued' ? t('Waiting for the import to start…') : total === 0 ? t('Reading boards…') : t('Importing cards…')}
             </p>
           </div>
           <ImportProgressBar done={done + failed} total={total} />
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <span>
-              {done} of {total} cards imported
+              {done} of {total} {t('cards imported')}
             </span>
             {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
             <span className="flex-1" />
             <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
-              Cancel import
+              {t('Cancel import')}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            You can leave this page; the import continues on the server. Trello limits how fast CircleAI can read, so large boards take a
-            while.
+            {t('You can leave this page; the import continues on the server. Trello limits how fast CircleAI can read, so large boards take a while.')}
           </p>
         </section>
       </ImportBody>
@@ -460,22 +458,22 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: TrelloIm
           : 'Import expired'
   const notes: string[] = []
   if (report) {
-    if (report.checklists_added > 0) notes.push(`${plural(report.checklists_added, 'checklist was', 'checklists were')} written into card descriptions.`)
-    if (report.links_added > 0) notes.push(`${plural(report.links_added, 'link attachment was', 'link attachments were')} added to card descriptions.`)
+    if (report.checklists_added > 0) notes.push(t('{n1} written into card descriptions.', { n1: plural(report.checklists_added, 'checklist was', 'checklists were') }))
+    if (report.links_added > 0) notes.push(t('{n1} added to card descriptions.', { n1: plural(report.links_added, 'link attachment was', 'link attachments were') }))
     if (report.unmatched_members > 0)
       notes.push(
-        `${plural(report.unmatched_members, 'card member has', 'card members have')} no CircleAI member of the same full name; the card description names them. Assign them to a member in Settings → Import.`,
+        t('{n1} no CircleAI member of the same full name; the card description names them. Assign them to a member in Settings → Import.', { n1: plural(report.unmatched_members, 'card member has', 'card members have') }),
       )
     if (report.archived_lists_skipped > 0)
       notes.push(
-        `${plural(report.archived_lists_skipped, 'archived list and its', 'archived lists and their')} cards were left out.`,
+        t('{n1} cards were left out.', { n1: plural(report.archived_lists_skipped, 'archived list and its', 'archived lists and their') }),
       )
     if (report.archived_cards_skipped > 0)
-      notes.push(`${plural(report.archived_cards_skipped, 'archived card was', 'archived cards were')} left out.`)
+      notes.push(t('{n1} left out.', { n1: plural(report.archived_cards_skipped, 'archived card was', 'archived cards were') }))
     if (report.refused_files > 0)
-      notes.push(`Trello refused ${plural(report.refused_files, 'file download', 'file downloads')}; some Enterprise workspaces block them.`)
+      notes.push(t('Trello refused {n1}; some Enterprise workspaces block them.', { n1: plural(report.refused_files, 'file download', 'file downloads') }))
     if (report.missing_files > 0)
-      notes.push(`${plural(report.missing_files, 'Trello file', 'Trello files')} could not be downloaded or attached (too large, or gone).`)
+      notes.push(t('{n1} could not be downloaded or attached (too large, or gone).', { n1: plural(report.missing_files, 'Trello file', 'Trello files') }))
   }
   return (
     <>
@@ -494,15 +492,15 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: TrelloIm
         </section>
         {report ? (
           <div className="grid grid-cols-4 gap-2 max-[599px]:grid-cols-2">
-            <ImportStat label="Cards imported" value={item.progress.done} />
-            <ImportStat label="Comments" value={report.comments_imported} />
-            <ImportStat label="Files" value={report.files_imported} />
-            <ImportStat label="Failed" value={item.progress.failed} />
+            <ImportStat label={t('Cards imported')} value={item.progress.done} />
+            <ImportStat label={t('Comments')} value={report.comments_imported} />
+            <ImportStat label={t('Files')} value={report.files_imported} />
+            <ImportStat label={t('Failed')} value={item.progress.failed} />
           </div>
         ) : null}
         {item.project_ids.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Imported projects">
-            <h3 className="text-xs font-medium text-muted-foreground">Imported projects</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Imported projects')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Imported projects')}</h3>
             <ul className="flex flex-col border-t border-border">
               {item.project_ids.map((id) => {
                 const project = names.get(id)
@@ -522,8 +520,8 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: TrelloIm
           </section>
         ) : null}
         {notes.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Import notes">
-            <h3 className="text-xs font-medium text-muted-foreground">Notes</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Import notes')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Notes')}</h3>
             {notes.map((note) => (
               <p key={note} className="text-sm text-foreground">
                 {note}
@@ -532,13 +530,13 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: TrelloIm
           </section>
         ) : null}
         {report && report.failures.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Failed items">
-            <h3 className="text-xs font-medium text-muted-foreground">Not imported</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Failed items')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Not imported')}</h3>
             <ul className="flex flex-col border-t border-border">
               {report.failures.map((failure) => (
                 <li key={`${failure.kind}-${failure.trello_id}`} className="flex flex-col gap-0.5 border-b border-border px-1 py-2">
                   <span className="text-[0.8125rem] text-foreground">
-                    {failure.title.trim() ? failure.title : 'Untitled'}
+                    {failure.title.trim() ? failure.title : t('Untitled')}
                     {failure.kind === 'card' ? null : <span className="text-muted-foreground"> ({failure.kind})</span>}
                   </span>
                   <span className="text-xs text-muted-foreground">{failure.error}</span>
@@ -550,7 +548,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: TrelloIm
         <div>
           <Link className={buttonVariants({ variant: 'outline' })} to={ROOT}>
             <Import className="size-4" />
-            Import more
+            {t('Import more')}
           </Link>
         </div>
       </ImportBody>
@@ -583,17 +581,17 @@ export function TrelloImportPage() {
         <div className="flex flex-1 flex-col p-6">
           <EmptyState
             icon={Import}
-            title={missing ? 'Import not found' : 'Import unavailable'}
-            description={missing ? 'This import does not exist or belongs to someone else.' : 'The server could not load this import.'}
+            title={missing ? t('Import not found') : t('Import unavailable')}
+            description={missing ? t('This import does not exist or belongs to someone else.') : t('The server could not load this import.')}
             action={
               <div className="flex gap-2">
                 {missing ? null : (
                   <Button type="button" variant="outline" onClick={() => void query.refetch()}>
-                    Retry
+                    {t('Retry')}
                   </Button>
                 )}
                 <Link className={buttonVariants({ variant: 'outline' })} to={ROOT}>
-                  New import
+                  {t('New import')}
                 </Link>
               </div>
             }

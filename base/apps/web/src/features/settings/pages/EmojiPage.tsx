@@ -19,10 +19,11 @@ import { EMOJI_IMAGE_TYPES, emojiNameFromFile, emojiProblem } from '@/lib/custom
 import { shortDate } from '@/lib/format'
 import { EMOJI_SHORTCODES } from '@/lib/markdown'
 import { LoadingText } from '@/components/ui/spinner'
+import { t } from '@/features/circleai/i18n'
 
 /** What the server can answer to a new emoji or a delete, in words for the page. */
 const SERVER_PROBLEMS: Record<string, string> = {
-  chat_forbidden: 'Only workspace owners and administrators can manage custom emoji.',
+  chat_forbidden: t('Only workspace owners and administrators can manage custom emoji.'),
   emoji_too_large: 'The image is too large. The limit is 256 KB.',
   invalid_emoji: 'The file is not a PNG, JPEG, WebP or GIF image.',
   validation_failed: 'A name has 2 to 32 characters: lower case letters, digits and underscores.',
@@ -33,7 +34,7 @@ const SERVER_PROBLEMS: Record<string, string> = {
 
 /** The reason in words: ours for a known code, else what the server said (with the status), else that it did not answer. */
 function serverProblem(error: unknown, fallback: string): string {
-  if (!(error instanceof ApiProblem)) return `${fallback} CircleAI did not answer. Check your connection and try again.`
+  if (!(error instanceof ApiProblem)) return t('{n1} CircleAI did not answer. Check your connection and try again.', { n1: fallback })
   return SERVER_PROBLEMS[error.code] ?? `${fallback} ${error.detail} (${error.status} ${error.code})`
 }
 
@@ -52,7 +53,7 @@ export function EmojiPage() {
   /** From the click to the answer: the emoji data loads before the request, and a second click must not send a second one. */
   const [submitting, setSubmitting] = useState(false)
 
-  if (!canManage) return <SettingsCard title="Emoji"><p className="m-0 text-muted-foreground">Only workspace owners and administrators can manage custom emoji.</p></SettingsCard>
+  if (!canManage) return <SettingsCard title={t('Emoji')}><p className="m-0 text-muted-foreground">{t('Only workspace owners and administrators can manage custom emoji.')}</p></SettingsCard>
 
   const memberNames = new Map<string, string>(members.data?.map((member) => [member.id, member.name]))
 
@@ -73,23 +74,23 @@ export function EmojiPage() {
       setName('')
       if (fileInput.current) fileInput.current.value = ''
     } catch (error) {
-      setProblem(serverProblem(error, 'The emoji could not be added.'))
+      setProblem(serverProblem(error, t('The emoji could not be added.')))
     } finally {
       setSubmitting(false)
     }
   }
 
   async function remove(entry: CustomEmojiRecord) {
-    if (!await confirmAction({ title: `Delete :${entry.name}:?`, description: 'Messages and reactions that use it show its name as text. You cannot undo this.', confirmLabel: 'Delete', danger: true })) return
+    if (!await confirmAction({ title: t('Delete :{n1}:?', { n1: entry.name }), description: t('Messages and reactions that use it show its name as text. You cannot undo this.'), confirmLabel: t('Delete'), danger: true })) return
     deleteEmoji.mutate(entry)
   }
 
   return <>
-    <SettingsCard title="Add emoji" description="Custom emoji are for everyone in this workspace: in chat messages and as reactions.">
+    <SettingsCard title={t('Add emoji')} description={t('Custom emoji are for everyone in this workspace: in chat messages and as reactions.')}>
       <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
         <FieldGrid>
           <Field>
-            <div className="flex items-center gap-1.5"><FieldLabel htmlFor="emoji-file">Image <RequiredMark /></FieldLabel><InfoTip text="PNG, JPEG, WebP or GIF, at most 256 KB." /></div>
+            <div className="flex items-center gap-1.5"><FieldLabel htmlFor="emoji-file">{t('Image')} <RequiredMark /></FieldLabel><InfoTip text="PNG, JPEG, WebP or GIF, at most 256 KB." /></div>
             <Input
               ref={fileInput}
               id="emoji-file"
@@ -104,31 +105,31 @@ export function EmojiPage() {
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="emoji-name" className="items-center gap-1.5">Name <RequiredMark /> <InfoTip text={`Lower case letters, digits and underscores. In a message, type :${name || 'name'}:`} /></FieldLabel>
+            <FieldLabel htmlFor="emoji-name" className="items-center gap-1.5">{t('Name')} <RequiredMark /> <InfoTip text={t('Lower case letters, digits and underscores. In a message, type :{n1}:', { n1: name || 'name' })} /></FieldLabel>
             <Input id="emoji-name" value={name} maxLength={32} placeholder="party_parrot" onChange={(event) => { setName(event.target.value.toLowerCase()); setProblem(null) }} />
           </Field>
         </FieldGrid>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={!file || !name || submitting}>Add emoji</Button>
+          <Button type="submit" disabled={!file || !name || submitting}>{t('Add emoji')}</Button>
           {problem ? <p className="text-xs text-destructive" role="alert">{problem}</p> : null}
         </div>
       </form>
     </SettingsCard>
     {emoji.data?.length === 0 ? (
-      <EmptyState icon={SmileCircle} title="No custom emoji yet" description="Add an image above. Everyone in the workspace can then use it in chat." />
+      <EmptyState icon={SmileCircle} title={t('No custom emoji yet')} description={t('Add an image above. Everyone in the workspace can then use it in chat.')} />
     ) : (
-      <SettingsCard title="Emoji" description={emoji.data ? `${emoji.data.length} of 200 in this workspace.` : undefined} flush>
+      <SettingsCard title={t('Emoji')} description={emoji.data ? t('{n1} of 200 in this workspace.', { n1: emoji.data.length }) : undefined} flush>
         <div className="flex flex-col divide-y">
-          {emoji.isPending ? <SettingsRow><LoadingText>Loading emoji…</LoadingText></SettingsRow> : null}
-          {emoji.isError ? <SettingsRow role="alert">Emoji could not be loaded.</SettingsRow> : null}
+          {emoji.isPending ? <SettingsRow><LoadingText>{t('Loading emoji…')}</LoadingText></SettingsRow> : null}
+          {emoji.isError ? <SettingsRow role="alert">{t('Emoji could not be loaded.')}</SettingsRow> : null}
           {emoji.data?.map((entry) => (
             <SettingsRow className="flex-nowrap" key={entry.id}>
               <RowIcon><img src={entry.url} alt="" draggable={false} className="size-6 object-contain" /></RowIcon>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-[0.8125rem] font-medium text-foreground">:{entry.name}:</span>
-                <span className="truncate text-xs text-muted-foreground/70">Added by {memberNames.get(entry.created_by) ?? 'a former member'} · {shortDate(entry.created_at)}</span>
+                <span className="truncate text-xs text-muted-foreground/70">{t('Added by')} {memberNames.get(entry.created_by) ?? 'a former member'} · {shortDate(entry.created_at)}</span>
               </div>
-              <Button variant="ghost" type="button" aria-label={`Delete :${entry.name}:`} disabled={deleteEmoji.isPending} onClick={() => void remove(entry)}>Delete</Button>
+              <Button variant="ghost" type="button" aria-label={t('Delete :{n1}:', { n1: entry.name })} disabled={deleteEmoji.isPending} onClick={() => void remove(entry)}>{t('Delete')}</Button>
             </SettingsRow>
           ))}
           {deleteEmoji.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{serverProblem(deleteEmoji.error, 'The emoji could not be deleted.')}</SettingsRow> : null}

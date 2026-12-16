@@ -9,18 +9,19 @@ import { queryKeys } from '@/api/queryKeys'
 import { chatKeys } from '@/features/chat/api/keys'
 import { UploadUnreachable, uploadImportArchive } from '@/features/docs/api/obsidianImports'
 import { IMPORT_POLL_MS, isActiveImport, isFinalImport } from '@/features/tasks/api/importStatus'
+import { t } from '@/features/circleai/i18n'
 
 /** A user-facing sentence for a failed Orbit import request. */
 export function orbitImportErrorMessage(error: unknown): string {
   if (error instanceof ApiProblem) {
     const message = orbitImportProblemMessage(error.code)
     if (message) return message
-    if (error.status === 404) return 'This import no longer exists.'
-    if (error.status === 413) return 'The file is larger than the server’s upload limit.'
-    if (error.status === 422) return 'The request was not valid. Check your input and try again.'
+    if (error.status === 404) return t('This import no longer exists.')
+    if (error.status === 413) return t('The file is larger than the server’s upload limit.')
+    if (error.status === 422) return t('The request was not valid. Check your input and try again.')
   }
-  if (error instanceof UploadUnreachable) return 'The server could not be reached. Check your connection and try again.'
-  return 'Something went wrong. Try again.'
+  if (error instanceof UploadUnreachable) return t('The server could not be reached. Check your connection and try again.')
+  return t('Something went wrong. Try again.')
 }
 
 export const isOrbitImportInProgress = (error: unknown) => error instanceof ApiProblem && error.code === 'import_in_progress'

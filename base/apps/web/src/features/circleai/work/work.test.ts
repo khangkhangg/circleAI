@@ -41,3 +41,20 @@ test('an at-risk feature names the one task that is late', () => {
   const [group] = buildWork(late, new Set(['f']), [m3], statuses, today)
   expect([group?.features[0]?.reason, group?.features[0]?.riskTask]).toEqual(['1 task overdue', 'one'])
 })
+
+test('children of a feature with no milestone count in their own milestone', () => {
+  const m4 = { id: 'm4', name: 'M4' } as TaskMilestone
+  const made = [
+    task('f'),
+    ...Array.from({ length: 20 }, (_, i) => task(`a${i}`, { parent_task_id: 'f', milestone_id: 'm3', status_id: i < 5 ? 'done' : 'todo' })),
+    ...Array.from({ length: 10 }, (_, i) => task(`b${i}`, { parent_task_id: 'f', milestone_id: 'm4' })),
+  ]
+  const groups = buildWork(made, new Set(['f']), [m3, m4], statuses, today)
+  expect(groups.map((g) => [g.milestone?.id ?? null, g.done, g.total])).toEqual([['m3', 5, 20], ['m4', 0, 10]])
+})
+
+test('a child without its own milestone follows its feature', () => {
+  const made = [task('f', { milestone_id: 'm3' }), task('c', { parent_task_id: 'f' })]
+  const [group] = buildWork(made, new Set(['f']), [m3], statuses, today)
+  expect(group!.total).toBe(1)
+})

@@ -10,6 +10,7 @@ import { SettingsCard } from '@/components/common/SettingsCard'
 import { UnsavedBar } from '@/components/common/UnsavedBar'
 import { useDeleteGithubProjectConnection, useGithubProjectSettings, useSaveGithubProjectConnection } from '@/features/tasks/api/github'
 import { loadFailed } from '@/lib/connection'
+import { t } from '@/features/circleai/i18n'
 
 export type PendingProjectSave = { reset: () => void; save: () => void; saving: boolean }
 
@@ -22,8 +23,8 @@ export function ProjectGithubCard({ workspaceId, projectId, onPendingChange }: {
   const save = useSaveGithubProjectConnection(workspaceId, projectId)
   const remove = useDeleteGithubProjectConnection(workspaceId, projectId)
 
-  if (loadFailed(query)) return <SettingsCard title="GitHub">GitHub settings are not available.</SettingsCard>
-  if (query.data === undefined) return <SettingsCard title="GitHub">Loading GitHub settings.</SettingsCard>
+  if (loadFailed(query)) return <SettingsCard title={t('GitHub')}>{t('GitHub settings are not available.')}</SettingsCard>
+  if (query.data === undefined) return <SettingsCard title={t('GitHub')}>{t('Loading GitHub settings.')}</SettingsCard>
 
   return <GithubCardContent
     key={`${projectId}:${query.data.repository}:${query.data.label}`}
@@ -56,7 +57,7 @@ function GithubCardContent({ settings, workspaceId, save, remove, onPendingChang
   const disconnecting = selection === NO_REPOSITORY && !!settings.repository
   const dirty = selection !== savedSelection || label !== savedLabel
   const repositoryOptions = [
-    { value: NO_REPOSITORY, label: 'No repository' },
+    { value: NO_REPOSITORY, label: t('No repository') },
     ...settings.repositories.map((item) => ({ value: `${item.installation_id}:${item.repository}`, label: item.repository })),
   ]
   const saveConnection = save.mutate
@@ -73,20 +74,20 @@ function GithubCardContent({ settings, workspaceId, save, remove, onPendingChang
     return () => onPendingChange?.(null)
   }, [dirty, saving, reset, saveChanges, onPendingChange])
 
-  return <><SettingsCard title="GitHub" description="Connect this project to a GitHub repository and issue label.">
+  return <><SettingsCard title={t('GitHub')} description={t('Connect this project to a GitHub repository and issue label.')}>
     <div className="flex flex-col gap-4">
       {!settings.app_slug ? (
-        <p className="text-sm text-muted-foreground">Set up the GitHub App in <Link className="text-primary underline" to={`/settings/github?workspace=${workspaceId}`}>workspace settings</Link> first.</p>
+        <p className="text-sm text-muted-foreground">{t('Set up the GitHub App in')} <Link className="text-primary underline" to={`/settings/github?workspace=${workspaceId}`}>{t('workspace settings')}</Link> {t('first.')}</p>
       ) : (
         <>
-          {settings.needs_recreate ? <p role="alert" className="text-sm text-muted-foreground">This workspace's GitHub App is from an older CircleAI version. Upgrade it in <Link className="text-primary underline" to={`/settings/github?workspace=${workspaceId}`}>workspace settings</Link> to review pull requests in CircleAI.</p> : null}
-          {settings.repositories.length === 0 ? <p className="text-sm text-muted-foreground">Install the App on a repository in <Link className="text-primary underline" to={`/settings/github?workspace=${workspaceId}`}>workspace settings</Link>, then refresh this page.</p> : null}
+          {settings.needs_recreate ? <p role="alert" className="text-sm text-muted-foreground">{t('This workspace\'s GitHub App is from an older CircleAI version. Upgrade it in')} <Link className="text-primary underline" to={`/settings/github?workspace=${workspaceId}`}>{t('workspace settings')}</Link> {t('to review pull requests in CircleAI.')}</p> : null}
+          {settings.repositories.length === 0 ? <p className="text-sm text-muted-foreground">{t('Install the App on a repository in')} <Link className="text-primary underline" to={`/settings/github?workspace=${workspaceId}`}>{t('workspace settings')}</Link>{t(', then refresh this page.')}</p> : null}
           {settings.can_manage ? <>
             <div className="grid gap-1.5">
-              <Label htmlFor="github-repository">Repository</Label>
+              <Label htmlFor="github-repository">{t('Repository')}</Label>
               <SearchPicker
-                label="Repository"
-                placeholder="Search repositories…"
+                label={t('Repository')}
+                placeholder={t('Search repositories…')}
                 emptyText="No repositories match"
                 options={repositoryOptions}
                 selected={[selection]}
@@ -102,14 +103,14 @@ function GithubCardContent({ settings, workspaceId, save, remove, onPendingChang
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="github-label">
-                Issue label
+                {t('Issue label')}
                 <InfoTip text="Add this label to a GitHub issue to create a task in this project. Create the label in GitHub first." />
               </Label>
               <Input id="github-label" maxLength={50} value={label} onChange={(event) => setLabel(event.target.value)} />
             </div>
-            {save.isError || remove.isError ? <p role="alert" className="text-xs text-destructive">{save.error instanceof Error ? save.error.message : remove.error instanceof Error ? remove.error.message : 'The GitHub connection could not be saved.'}</p> : null}
+            {save.isError || remove.isError ? <p role="alert" className="text-xs text-destructive">{save.error instanceof Error ? save.error.message : remove.error instanceof Error ? remove.error.message : t('The GitHub connection could not be saved.')}</p> : null}
           </> : null}
-          {!settings.can_manage && settings.repository ? <p className="text-sm text-muted-foreground">Connected to {settings.repository} with the {settings.label} label.</p> : null}
+          {!settings.can_manage && settings.repository ? <p className="text-sm text-muted-foreground">{t('Connected to')} {settings.repository} {t('with the')} {settings.label} {t('label.')}</p> : null}
         </>
       )}
     </div>

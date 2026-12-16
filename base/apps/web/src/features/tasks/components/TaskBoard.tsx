@@ -31,6 +31,7 @@ import { CustomFieldChip, CycleChip, DateStamp, EstimateChip, MilestoneChip, Mil
 import { taskFieldValue } from '@/features/tasks/fieldsLib'
 import { DueDatePicker } from './DueDatePicker'
 import { StatusPicker } from './StatusPicker'
+import { t } from '@/features/circleai/i18n'
 
 export interface TaskBoardProps {
   tasks: Task[]
@@ -380,7 +381,7 @@ function GroupTotals({ tasks, className }: { tasks: Task[]; className?: string }
   return (
     <span className={cn('flex items-center gap-2 font-normal whitespace-nowrap text-muted-foreground/70 tabular-nums', className)}>
       <span>{tasks.length}</span>
-      {points === null ? null : <span title="Total estimate">{estimateShortLabel(points)}</span>}
+      {points === null ? null : <span title={t('Total estimate')}>{estimateShortLabel(points)}</span>}
     </span>
   )
 }
@@ -506,7 +507,7 @@ function BoardZone({ variant, zone, values, cell, header, scroller, savedTop, si
       {header}
       <div className="min-h-[120px] px-[7px] pb-[7px]">
         {cards}
-        {others === 0 && drop?.zone !== zone ? <div className="flex h-[72px] items-center justify-center text-xs text-muted-foreground/70">No tasks</div> : null}
+        {others === 0 && drop?.zone !== zone ? <div className="flex h-[72px] items-center justify-center text-xs text-muted-foreground/70">{t('No tasks')}</div> : null}
       </div>
     </section>
   )

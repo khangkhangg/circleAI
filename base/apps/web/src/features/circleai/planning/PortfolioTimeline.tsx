@@ -87,8 +87,8 @@ export function Timeline({ data, rows, sections, zoom, compact, onOpen }: { comp
           <span className="absolute bottom-2 left-2 flex gap-3 font-medium text-muted-foreground"><span className="w-8 shrink-0 whitespace-nowrap [html[lang=vi]_&]:w-14">{t('Rank')}</span>{t('Project')}</span>
           <div ref={strip} className={compact ? TRACK.replace('right-24', 'right-0') : TRACK}>
             <svg width="100%" height="100%" role="img" aria-label={t('Months')}>
-              {thin(top, track).map((item) => <text key={item.at} x={`${item.at}%`} dx={8} y={18} className="fill-foreground font-semibold">{item.name}</text>)}
-              {thin(bottom.filter((item) => !behindPill(item.at, today, track)), track).map((item) => <text key={item.at} x={`${item.at}%`} dx={6} y={43} className="fill-muted-foreground">{item.name}</text>)}
+              {thin(top, track).map((item) => <text key={item.at} x={`${item.at}%`} dx={item.at > 85 ? -8 : 8} textAnchor={item.at > 85 ? 'end' : 'start'} y={18} className="fill-foreground font-semibold">{item.name}</text>)}
+              {thin(bottom.filter((item) => !behindPill(item.at, today, track)), track).map((item) => <text key={item.at} x={`${item.at}%`} dx={item.at > 85 ? -6 : 6} textAnchor={item.at > 85 ? 'end' : 'start'} y={43} className="fill-muted-foreground">{item.name}</text>)}
               {on(at) ? (
                 <svg x={`${today}%`} overflow="visible">
                   <rect x={-24} y={30} width={48} height={18} rx={9} className="fill-primary" />

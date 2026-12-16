@@ -49,4 +49,5 @@ export function ProjectCard({ row, top, left }: { row: ProjectFacts; top: number
 }
 
 /** Only a mouse hovers. A tap opens the panel, which holds the same facts. */
-export const finePointer = (pointerType: string) => pointerType === 'mouse'
+export const finePointer = (pointerType: string, media: (query: string) => { matches: boolean } = (query) => window.matchMedia?.(query) ?? { matches: true }) =>
+  pointerType === 'mouse' && media('(hover: hover) and (pointer: fine)').matches

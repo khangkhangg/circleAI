@@ -6,6 +6,7 @@ import type { LinearImport, LinearImportTree } from '@orbit/api/generated/types.
 import { ApiProblem } from '@orbit/api/problem'
 import { queryKeys } from '@/api/queryKeys'
 import { IMPORT_POLL_MS, isActiveImport, isFinalImport } from '@/features/tasks/api/importStatus'
+import { t } from '@/features/circleai/i18n'
 
 type ApiClient = ReturnType<typeof createApiClient>
 
@@ -14,21 +15,21 @@ export function linearImportErrorMessage(error: unknown): string {
   if (error instanceof ApiProblem) {
     switch (error.code) {
       case 'linear_token_invalid':
-        return 'Linear rejected this API key. Check that you copied the whole key and that it was not revoked.'
+        return t('Linear rejected this API key. Check that you copied the whole key and that it was not revoked.')
       case 'app_key_missing':
-        return 'CircleAI is not ready to import from Linear yet. Ask the CircleAI administrator to set the app key.'
+        return t('CircleAI is not ready to import from Linear yet. Ask the CircleAI administrator to set the app key.')
       case 'import_in_progress':
-        return 'You already have an import running. Wait for it to finish or cancel it.'
+        return t('You already have an import running. Wait for it to finish or cancel it.')
       case 'linear_unavailable':
-        return 'Linear could not be reached. Try again in a moment.'
+        return t('Linear could not be reached. Try again in a moment.')
       case 'linear_import_state_conflict':
-        return 'This import changed in the meantime (it may have expired or been cancelled).'
+        return t('This import changed in the meantime (it may have expired or been cancelled).')
       case 'linear_import_not_found':
-        return 'This import no longer exists.'
+        return t('This import no longer exists.')
     }
-    if (error.status === 422) return 'The request was not valid. Check your input and try again.'
+    if (error.status === 422) return t('The request was not valid. Check your input and try again.')
   }
-  return 'Something went wrong. Try again.'
+  return t('Something went wrong. Try again.')
 }
 
 /**
@@ -179,18 +180,18 @@ const count = (value: number) => value.toLocaleString('en-US')
 export function linearImportProgress(item: LinearImport): LinearImportProgressView {
   const { done, total, failed, expected, read, created, stage } = item.progress
   const imported = `${count(done)} of ${count(total)} issues imported`
-  if (item.status === 'queued') return { label: 'Waiting for the import to start…', step: null, done: 0, total: 0, detail: '' }
+  if (item.status === 'queued') return { label: t('Waiting for the import to start…'), step: null, done: 0, total: 0, detail: '' }
   switch (stage) {
     case 'reading':
-      return { label: 'Reading issues from Linear…', step: 1, done: read, total: Math.max(expected, read), detail: `${count(read)} of about ${count(expected)} issues read${done > 0 ? `, ${count(done)} imported` : ''}` }
+      return { label: t('Reading issues from Linear…'), step: 1, done: read, total: Math.max(expected, read), detail: `${count(read)} of about ${count(expected)} issues read${done > 0 ? `, ${count(done)} imported` : ''}` }
     case 'creating':
-      return { label: 'Creating tasks…', step: 2, done: created, total, detail: `${count(created)} of ${count(total)} tasks created` }
+      return { label: t('Creating tasks…'), step: 2, done: created, total, detail: `${count(created)} of ${count(total)} tasks created` }
     case 'details':
-      return { label: 'Adding files and comments…', step: 3, done: done + failed, total, detail: imported }
+      return { label: t('Adding files and comments…'), step: 3, done: done + failed, total, detail: imported }
     case 'linking':
-      return { label: 'Linking related issues…', step: 4, done: done + failed, total, detail: imported }
+      return { label: t('Linking related issues…'), step: 4, done: done + failed, total, detail: imported }
     default:
-      return { label: 'Importing issues…', step: null, done: done + failed, total, detail: imported }
+      return { label: t('Importing issues…'), step: null, done: done + failed, total, detail: imported }
   }
 }
 

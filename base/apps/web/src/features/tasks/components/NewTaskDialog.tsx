@@ -49,6 +49,7 @@ import { LabelPicker } from './TaskLabels'
 import { TaskPickerDialog } from './TaskPickerDialog'
 import { AddRelationMenu } from './TaskRelations'
 import { TaskStatusIcon } from './TaskStatusIcon'
+import { t } from '@/features/circleai/i18n'
 
 const CREATE_MORE_KEY = 'orbit:new_task_create_more'
 // a duplicate needs a Duplicate status, which a new task cannot have
@@ -179,7 +180,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
       })
       if (relations.length > 0) {
         const results = await Promise.allSettled(relations.map((relation) => createTaskRelation({ client: apiClient, path: { workspace_id: workspace.id, task_id: task.id }, body: { type: relation.kind, task_id: relation.task.id }, throwOnError: true })))
-        if (results.some((result) => result.status === 'rejected')) toast.error('The task was created, but some relations were not added.')
+        if (results.some((result) => result.status === 'rejected')) toast.error(t('The task was created, but some relations were not added.'))
       }
       const heldUrls = [...new Set(fileUrls(content).filter((url) => held.current.has(url)))]
       if (files.length > 0 || heldUrls.length > 0) {
@@ -194,7 +195,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
           await updateTask({ client: apiClient, path: { workspace_id: workspace.id, task_id: task.id }, body: { expected_version: task.version, description_json: [...text, ...blocks] }, throwOnError: true })
         } catch {
           // the task exists; its page can take the files again
-          toast.error('The task was created, but some files were not added.')
+          toast.error(t('The task was created, but some files were not added.'))
         } finally {
           setUploading(false)
         }
@@ -251,22 +252,22 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
         >
           <div className="flex items-center gap-1.5 pr-8">
             <SearchPicker
-              label="Project"
-              placeholder="Change project…"
+              label={t('Project')}
+              placeholder={t('Change project…')}
               emptyText="No projects match"
               options={projects.map(projectOption)}
               selected={project ? [project.id] : []}
               // the status follows by name into the other project's workflow
               onSelect={(id) => setDraft((current) => ({ ...current, projectId: id, statusId: resolveStatusId(statuses, id, status ? statusKeyOf(status) : null) }))}
               trigger={
-                <Button type="button" variant="outline" size="xs" className="max-w-48 font-normal" aria-label={`Project: ${project?.name ?? 'none'}`}>
+                <Button type="button" variant="outline" size="xs" className="max-w-48 font-normal" aria-label={t('Project: {n1}', { n1: project?.name ?? 'none' })}>
                   <ProjectMark project={project} iconClassName="size-3.5" />
                   <span className="truncate">{project?.name ?? 'No project'}</span>
                 </Button>
               }
             />
             <ChevronRight aria-hidden className="size-3 text-muted-foreground/70" />
-            <DialogTitle className="text-xs font-normal text-muted-foreground">New task</DialogTitle>
+            <DialogTitle className="text-xs font-normal text-muted-foreground">{t('New task')}</DialogTitle>
           </div>
 
           <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto">
@@ -274,8 +275,8 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
               ref={titleRef}
               className="h-auto rounded-none border-0 bg-transparent p-0 text-lg font-medium focus-visible:ring-0 md:text-lg dark:bg-transparent"
               value={title}
-              placeholder="Task title"
-              aria-label="Task title"
+              placeholder={t('Task title')}
+              aria-label={t('Task title')}
               readOnly={busy}
               onChange={(event) => setTitle(event.target.value)}
               onKeyDown={(event) => {
@@ -348,14 +349,14 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                     <span key={`${file.name}:${index}`} className="inline-flex h-6 max-w-56 items-center gap-1 rounded-md border pr-0.5 pl-1.5 text-xs text-muted-foreground">
                       <Paperclip aria-hidden className="size-3 shrink-0" />
                       <span className="truncate">{file.name}</span>
-                      <Button type="button" variant="ghost" size="icon-xs" className="size-4 rounded-full" aria-label={`Remove ${file.name}`} disabled={busy} onClick={() => setFiles((current) => current.filter((_, at) => at !== index))}>
+                      <Button type="button" variant="ghost" size="icon-xs" className="size-4 rounded-full" aria-label={t('Remove {n1}', { n1: file.name })} disabled={busy} onClick={() => setFiles((current) => current.filter((_, at) => at !== index))}>
                         <X />
                       </Button>
                     </span>
                   ))}
                 </div>
               ) : null}
-              <input ref={fileInputRef} type="file" multiple hidden aria-label="Attach files" onChange={(event) => { attach(event.target.files); event.target.value = '' }} />
+              <input ref={fileInputRef} type="file" multiple hidden aria-label={t('Attach files')} onChange={(event) => { attach(event.target.files); event.target.value = '' }} />
               {relations.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-1">
                   {relations.map((relation) => (
@@ -363,7 +364,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                       <span className="shrink-0 text-muted-foreground">{RELATION_LABEL[relation.kind]}</span>
                       <span className="shrink-0 text-muted-foreground tabular-nums">{relation.task.identifier}</span>
                       <span className="truncate">{relation.task.title || 'Untitled'}</span>
-                      <Button type="button" variant="ghost" size="icon-xs" className="size-4 rounded-full" aria-label={`Remove relation to ${relation.task.identifier}`} disabled={busy} onClick={() => setRelations((current) => current.filter((item) => item !== relation))}>
+                      <Button type="button" variant="ghost" size="icon-xs" className="size-4 rounded-full" aria-label={t('Remove relation to {n1}', { n1: relation.task.identifier })} disabled={busy} onClick={() => setRelations((current) => current.filter((item) => item !== relation))}>
                         <X />
                       </Button>
                     </span>
@@ -373,7 +374,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
               <div className="mt-1.5 -ml-2 flex items-center">
                 <Button type="button" variant="ghost" className="text-xs text-muted-foreground/70" disabled={busy} onClick={() => fileInputRef.current?.click()}>
                   <Paperclip className="size-3.5" />
-                  Attach
+                  {t('Attach')}
                 </Button>
                 <AddRelationMenu options={RELATION_OPTIONS} onChoose={(kind) => setPicker(kind as PendingRelation['kind'])} />
               </div>
@@ -384,7 +385,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={`Status: ${status?.name ?? 'none'}`}>
+                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Status: {n1}', { n1: status?.name ?? 'none' })}>
                     <TaskStatusIcon status={status} />
                     {status?.name ?? 'No status'}
                   </Button>
@@ -407,9 +408,9 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={`Priority: ${PRIORITY_LABEL[draft.priority]}`}>
+                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Priority: {n1}', { n1: PRIORITY_LABEL[draft.priority] })}>
                     <PriorityIcon priority={draft.priority} />
-                    {draft.priority === 'none' ? 'Priority' : PRIORITY_LABEL[draft.priority]}
+                    {draft.priority === 'none' ? t('Priority') : PRIORITY_LABEL[draft.priority]}
                   </Button>
                 }
               />
@@ -429,14 +430,14 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
             </DropdownMenu>
             <SearchPicker
               multiple
-              label="Assignees"
-              placeholder="Assign to…"
+              label={t('Assignees')}
+              placeholder={t('Assign to…')}
               emptyText="No people match"
               options={audience.map(personOption)}
               selected={draft.assigneeIds}
               onSelect={(id) => setDraft((current) => ({ ...current, assigneeIds: current.assigneeIds.includes(id) ? current.assigneeIds.filter((item) => item !== id) : [...current.assigneeIds, id] }))}
               trigger={
-                <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" aria-label="Assignees">
+                <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" aria-label={t('Assignees')}>
                   {assignees.length > 0 ? (
                     <>
                       <UserAvatarStack users={assignees} size={16} />
@@ -445,7 +446,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                   ) : (
                     <>
                       <UserIcon aria-hidden="true" className="text-muted-foreground" />
-                      Assignee
+                      {t('Assignee')}
                     </>
                   )}
                 </Button>
@@ -458,7 +459,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
               labels={labels}
               onChange={(labelIds) => setDraft((current) => ({ ...current, labelIds }))}
               trigger={
-                <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" disabled={!project} aria-label={chosenLabels.length > 0 ? `Labels: ${chosenLabels.map((label) => label.name).join(', ')}` : 'Labels'}>
+                <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" disabled={!project} aria-label={chosenLabels.length > 0 ? t('Labels: {n1}', { n1: chosenLabels.map((label) => label.name).join(', ') }) : t('Labels')}>
                   {chosenLabels.length > 0 ? (
                     <>
                       <span aria-hidden="true" className="flex -space-x-0.5">
@@ -469,7 +470,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                   ) : (
                     <>
                       <Tag aria-hidden="true" className="text-muted-foreground" />
-                      Labels
+                      {t('Labels')}
                     </>
                   )}
                 </Button>
@@ -481,7 +482,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                 value={milestone?.id ?? null}
                 onChange={(milestoneId) => setDraft((current) => ({ ...current, milestoneId }))}
                 trigger={
-                  <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" aria-label={`Milestone: ${milestone?.name ?? 'none'}`}>
+                  <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" aria-label={t('Milestone: {n1}', { n1: milestone?.name ?? 'none' })}>
                     <Diamonds aria-hidden="true" className="text-muted-foreground" />
                     <span className="truncate">{milestone?.name ?? 'Milestone'}</span>
                   </Button>
@@ -494,9 +495,9 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                 value={cycle?.id ?? null}
                 onChange={(cycleId) => setDraft((current) => ({ ...current, cycleId }))}
                 trigger={
-                  <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" aria-label={`Cycle: ${cycle ? cycleName(cycle) : 'none'}`}>
+                  <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" aria-label={t('Cycle: {n1}', { n1: cycle ? cycleName(cycle) : t('none') })}>
                     <RefreshCircle aria-hidden="true" className="text-muted-foreground" />
-                    <span className="truncate">{cycle ? cycleName(cycle) : 'Cycle'}</span>
+                    <span className="truncate">{cycle ? cycleName(cycle) : t('Cycle')}</span>
                   </Button>
                 }
               />
@@ -506,9 +507,9 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                 value={draft.estimate}
                 onChange={(estimate) => setDraft((current) => ({ ...current, estimate }))}
                 trigger={
-                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={`Estimate: ${draft.estimate === null ? 'none' : estimateLabel(draft.estimate)}`}>
+                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Estimate: {n1}', { n1: draft.estimate === null ? t('none') : estimateLabel(draft.estimate) })}>
                     <Triangle aria-hidden="true" className="text-muted-foreground" />
-                    {draft.estimate === null ? 'Estimate' : estimateLabel(draft.estimate)}
+                    {draft.estimate === null ? t('Estimate') : estimateLabel(draft.estimate)}
                   </Button>
                 }
               />
@@ -516,9 +517,9 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
             <Popover open={dueDateOpen} onOpenChange={setDueDateOpen}>
               <PopoverTrigger
                 render={
-                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label="Due date">
+                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Due date')}>
                     <Calendar aria-hidden="true" />
-                    {draft.dueAt ? dueDateLabel(draft.dueAt, draft.dueStartAt) : 'Due date'}
+                    {draft.dueAt ? dueDateLabel(draft.dueAt, draft.dueStartAt) : t('Due date')}
                   </Button>
                 }
               />
@@ -538,7 +539,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
-                    <Button type="button" variant="outline" size="sm" className="max-w-64 font-normal" aria-label={`Parent: ${draft.parent.identifier} ${draft.parent.title}`}>
+                    <Button type="button" variant="outline" size="sm" className="max-w-64 font-normal" aria-label={t('Parent: {n1} {n2}', { n1: draft.parent.identifier, n2: draft.parent.title })}>
                       <Hierarchy2 aria-hidden="true" />
                       <span className="shrink-0 text-muted-foreground tabular-nums">{draft.parent.identifier}</span>
                       <span className="truncate">{draft.parent.title || 'Untitled'}</span>
@@ -546,22 +547,22 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                   }
                 />
                 <DropdownMenuContent className="w-auto min-w-45">
-                  <DropdownMenuItem onClick={() => setPicker('parent')}>Change parent…</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setDraft((current) => ({ ...current, parent: null }))}>Remove parent</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setPicker('parent')}>{t('Change parent…')}</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setDraft((current) => ({ ...current, parent: null }))}>{t('Remove parent')}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
               <Button type="button" variant="outline" size="sm" className="font-normal" onClick={() => setPicker('parent')}>
                 <Hierarchy2 aria-hidden="true" className="text-muted-foreground" />
-                Parent
+                {t('Parent')}
               </Button>
             )}
             <Popover open={sourceOpen} onOpenChange={setSourceOpen}>
               <PopoverTrigger
                 render={
-                  <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" aria-label={draft.sourceUrl ? `Source: ${draft.sourceUrl}` : 'Source'}>
+                  <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" aria-label={draft.sourceUrl ? t('Source: {n1}', { n1: draft.sourceUrl }) : t('Source')}>
                     <Link2 aria-hidden="true" className="text-muted-foreground" />
-                    <span className="truncate">{draft.sourceUrl ? draft.sourceUrl.replace(/^https?:\/\//, '').split('/')[0] : 'Source'}</span>
+                    <span className="truncate">{draft.sourceUrl ? draft.sourceUrl.replace(/^https?:\/\//, '').split('/')[0] : t('Source')}</span>
                   </Button>
                 }
               />
@@ -576,9 +577,9 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                     setSourceOpen(false)
                   }}
                 >
-                  <label htmlFor="new-task-source-url" className="text-xs font-medium">Source URL</label>
+                  <label htmlFor="new-task-source-url" className="text-xs font-medium">{t('Source URL')}</label>
                   <Input id="new-task-source-url" name="source_url" type="url" placeholder="https://..." defaultValue={draft.sourceUrl ?? ''} />
-                  <Button type="submit" size="sm">Save</Button>
+                  <Button type="submit" size="sm">{t('Save')}</Button>
                 </form>
               </PopoverContent>
             </Popover>
@@ -587,16 +588,16 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
           <DialogFooter className="items-center py-2.5 sm:justify-between">
             <div className="min-w-0 text-xs">
               {createTask.isError ? (
-                <span role="alert" className="text-destructive">The task was not created. Try again.</span>
+                <span role="alert" className="text-destructive">{t('The task was not created. Try again.')}</span>
               ) : created ? (
                 <span role="status" className="flex items-center gap-1 text-muted-foreground">
-                  Created
+                  {t('Created')}
                   <Button type="button" variant="link" size="xs" className="px-0" onClick={() => openTask(created)}>
                     {taskIdentifier(created.id, projects.find((candidate) => candidate.id === created.project_id), created.number)}
                   </Button>
                 </span>
               ) : projects.length === 0 ? (
-                <span className="text-muted-foreground">Create a project before you add tasks.</span>
+                <span className="text-muted-foreground">{t('Create a project before you add tasks.')}</span>
               ) : null}
             </div>
             <div className="flex items-center gap-3">
@@ -609,11 +610,11 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                     window.localStorage.setItem(CREATE_MORE_KEY, checked ? '1' : '0')
                   }}
                 />
-                Create more
+                {t('Create more')}
               </Label>
-              <Tip label="Ctrl/⌘ + Enter">
+              <Tip label={t('Ctrl/⌘ + Enter')}>
                 <Button type="submit" disabled={!canCreate}>
-                  {uploading ? 'Attaching…' : createTask.isPending ? 'Creating…' : 'Create task'}
+                  {uploading ? t('Attaching…') : createTask.isPending ? t('Creating…') : t('Create task')}
                 </Button>
               </Tip>
             </div>
@@ -623,7 +624,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
           <TaskPickerDialog
             open
             onOpenChange={(next) => { if (!next) setPicker(null) }}
-            title={picker === 'parent' ? 'New task: Parent…' : `New task: ${RELATION_LABEL[picker]}…`}
+            title={picker === 'parent' ? t('New task: Parent…') : t('New task: {n1}…', { n1: RELATION_LABEL[picker] })}
             statuses={statuses}
             excludeIds={picker === 'parent' ? [] : relations.map((relation) => relation.task.id)}
             onSelect={(target) => {

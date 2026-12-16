@@ -1,4 +1,5 @@
 import { ArrowRight } from 'reicon-react'
+import { t } from '@/features/circleai/i18n'
 
 interface Link {
   label: string
@@ -7,15 +8,15 @@ interface Link {
 
 type Purpose = 'receive' | 'send'
 
-const POSTSHIBA = { label: 'PostShiba', href: 'https://www.postshiba.com' }
-const POSTSHIBA_SIGNATURES = { label: 'Webhook signatures', href: 'https://www.postshiba.com/docs/webhooks/verify-webhooks-requests' }
-const MAILGUN = { label: 'Mailgun', href: 'https://app.mailgun.com' }
-const MAILGUN_SIGNING = { label: 'Signing key guide', href: 'https://documentation.mailgun.com/docs/mailgun/user-manual/webhooks/securing-webhooks' }
-const RESEND_KEYS = { label: 'API keys', href: 'https://resend.com/api-keys' }
-const RESEND_WEBHOOKS = { label: 'Webhooks', href: 'https://resend.com/webhooks' }
-const SES_CONSOLE = { label: 'SES console', href: 'https://console.aws.amazon.com/ses/home' }
-const IAM_USERS = { label: 'IAM users', href: 'https://console.aws.amazon.com/iam/home#/users' }
-const POSTMARK_SERVERS = { label: 'Postmark servers', href: 'https://account.postmarkapp.com/servers' }
+const POSTSHIBA = { label: t('PostShiba'), href: 'https://www.postshiba.com' }
+const POSTSHIBA_SIGNATURES = { label: t('Webhook signatures'), href: 'https://www.postshiba.com/docs/webhooks/verify-webhooks-requests' }
+const MAILGUN = { label: t('Mailgun'), href: 'https://app.mailgun.com' }
+const MAILGUN_SIGNING = { label: t('Signing key guide'), href: 'https://documentation.mailgun.com/docs/mailgun/user-manual/webhooks/securing-webhooks' }
+const RESEND_KEYS = { label: t('API keys'), href: 'https://resend.com/api-keys' }
+const RESEND_WEBHOOKS = { label: t('Webhooks'), href: 'https://resend.com/webhooks' }
+const SES_CONSOLE = { label: t('SES console'), href: 'https://console.aws.amazon.com/ses/home' }
+const IAM_USERS = { label: t('IAM users'), href: 'https://console.aws.amazon.com/iam/home#/users' }
+const POSTMARK_SERVERS = { label: t('Postmark servers'), href: 'https://account.postmarkapp.com/servers' }
 
 /**
  * Where to get each provider's keys and set it up, for receiving and for sending, by the input they help fill.
@@ -24,7 +25,7 @@ const POSTMARK_SERVERS = { label: 'Postmark servers', href: 'https://account.pos
 const LINKS: Record<string, Record<Purpose, Record<string, Link[]>>> = {
   postshiba: {
     receive: {
-      api_key: [POSTSHIBA, { label: 'Receiving guide', href: 'https://www.postshiba.com/docs/dashboard/receiving/get-email-content' }],
+      api_key: [POSTSHIBA, { label: t('Receiving guide'), href: 'https://www.postshiba.com/docs/dashboard/receiving/get-email-content' }],
       webhook_secret: [POSTSHIBA_SIGNATURES],
     },
     send: {
@@ -35,27 +36,27 @@ const LINKS: Record<string, Record<Purpose, Record<string, Link[]>>> = {
   cloudflare: {
     receive: {
       '': [
-        { label: 'Email Routing', href: 'https://dash.cloudflare.com/?to=/:account/:zone/email/routing' },
-        { label: 'Email Workers guide', href: 'https://developers.cloudflare.com/email-routing/email-workers/' },
+        { label: t('Email Routing'), href: 'https://dash.cloudflare.com/?to=/:account/:zone/email/routing' },
+        { label: t('Email Workers guide'), href: 'https://developers.cloudflare.com/email-routing/email-workers/' },
       ],
     },
     send: {
-      '': [{ label: 'Email Service guide', href: 'https://developers.cloudflare.com/email-service/' }],
-      api_token: [{ label: 'API tokens', href: 'https://dash.cloudflare.com/profile/api-tokens' }],
+      '': [{ label: t('Email Service guide'), href: 'https://developers.cloudflare.com/email-service/' }],
+      api_token: [{ label: t('API tokens'), href: 'https://dash.cloudflare.com/profile/api-tokens' }],
     },
   },
   postmark: {
     receive: {
-      '': [POSTMARK_SERVERS, { label: 'Inbound guide', href: 'https://postmarkapp.com/developer/user-guide/inbound/configure-an-inbound-server' }],
+      '': [POSTMARK_SERVERS, { label: t('Inbound guide'), href: 'https://postmarkapp.com/developer/user-guide/inbound/configure-an-inbound-server' }],
     },
     send: {
-      '': [{ label: 'SMTP guide', href: 'https://postmarkapp.com/developer/user-guide/send-email-with-smtp' }],
+      '': [{ label: t('SMTP guide'), href: 'https://postmarkapp.com/developer/user-guide/send-email-with-smtp' }],
       server_token: [POSTMARK_SERVERS],
     },
   },
   mailgun: {
     receive: {
-      '': [{ label: 'Receiving routes guide', href: 'https://documentation.mailgun.com/docs/mailgun/user-manual/receive-forward-store/receive-http' }],
+      '': [{ label: t('Receiving routes guide'), href: 'https://documentation.mailgun.com/docs/mailgun/user-manual/receive-forward-store/receive-http' }],
       signing_key: [MAILGUN, MAILGUN_SIGNING],
     },
     send: {
@@ -66,7 +67,7 @@ const LINKS: Record<string, Record<Purpose, Record<string, Link[]>>> = {
   resend: {
     receive: {
       api_key: [RESEND_KEYS],
-      webhook_secret: [RESEND_WEBHOOKS, { label: 'Receiving guide', href: 'https://resend.com/docs/webhooks/emails/received' }],
+      webhook_secret: [RESEND_WEBHOOKS, { label: t('Receiving guide'), href: 'https://resend.com/docs/webhooks/emails/received' }],
     },
     send: {
       api_key: [RESEND_KEYS],
@@ -75,13 +76,13 @@ const LINKS: Record<string, Record<Purpose, Record<string, Link[]>>> = {
   },
   ses: {
     receive: {
-      '': [SES_CONSOLE, { label: 'Receiving guide', href: 'https://docs.aws.amazon.com/ses/latest/dg/receiving-email.html' }],
+      '': [SES_CONSOLE, { label: t('Receiving guide'), href: 'https://docs.aws.amazon.com/ses/latest/dg/receiving-email.html' }],
       access_key_id: [IAM_USERS],
     },
     send: {
       '': [SES_CONSOLE],
       access_key_id: [IAM_USERS],
-      topic_arn: [{ label: 'Event publishing guide', href: 'https://docs.aws.amazon.com/ses/latest/dg/monitor-using-event-publishing.html' }],
+      topic_arn: [{ label: t('Event publishing guide'), href: 'https://docs.aws.amazon.com/ses/latest/dg/monitor-using-event-publishing.html' }],
     },
   },
 }

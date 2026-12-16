@@ -13,6 +13,7 @@ import { CheckMark } from '@/components/common/CheckMark'
 import { ColorDot } from '@/components/common/ColorDot'
 import { Tip } from '@/components/common/Tip'
 import { projectSettingsPath } from '@/features/tasks/projectSettingsNav'
+import { t } from '@/features/circleai/i18n'
 
 /** The label palette: soft tones (the status colours' family) that read on light and dark, each with a name to say. */
 const LABEL_PALETTE = [
@@ -59,7 +60,7 @@ export function LabelColorPicker({ value, onChange }: { value: string; onChange:
   return (
     <div
       role="radiogroup"
-      aria-label="Label color"
+      aria-label={t('Label color')}
       className="flex flex-wrap items-center gap-1.5"
       onKeyDown={(event) => {
         // the arrows, Enter and Space belong to the swatches, not to a command list around them
@@ -138,8 +139,8 @@ export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabel
     }}>
       <PopoverTrigger render={trigger} />
       <PopoverContent align="start" className="w-auto gap-0 p-0">
-        <Command label="Change labels" shouldFilter={false} className="w-60">
-          <CommandInput autoFocus aria-label="Change labels" placeholder={labels.length > 0 || !canManage ? 'Change labels…' : 'New label name…'} value={query} onValueChange={setQuery} />
+        <Command label={t('Change labels')} shouldFilter={false} className="w-60">
+          <CommandInput autoFocus aria-label={t('Change labels')} placeholder={labels.length > 0 || !canManage ? t('Change labels…') : t('New label name…')} value={query} onValueChange={setQuery} />
           <CommandList>
             {shown.length > 0 ? (
               <CommandGroup>
@@ -159,7 +160,7 @@ export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabel
               <CommandGroup>
                 <CommandItem value="create-label" disabled={createLabel.isPending} onSelect={() => void create()}>
                   <Plus className="size-3.5 text-muted-foreground" />
-                  <span className="shrink-0 text-muted-foreground">{createLabel.isPending ? 'Creating' : 'Create'}</span>
+                  <span className="shrink-0 text-muted-foreground">{createLabel.isPending ? t('Creating') : t('Create')}</span>
                   {/* the label as it will look; it follows the colour picked below */}
                   <LabelPill label={{ name, color }} className="min-w-0 truncate" />
                 </CommandItem>
@@ -167,21 +168,21 @@ export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabel
             ) : null}
           </CommandList>
           {labels.length === 0 && !name ? (
-            <p className="px-3 pt-2.5 pb-2 text-xs text-muted-foreground">{canManage ? 'This project has no labels yet. Type a name to create one.' : 'This project has no labels yet.'}</p>
+            <p className="px-3 pt-2.5 pb-2 text-xs text-muted-foreground">{canManage ? t('This project has no labels yet. Type a name to create one.') : t('This project has no labels yet.')}</p>
           ) : null}
-          {name && shown.length === 0 && !creatable ? <p className="px-3 py-2.5 text-xs text-muted-foreground">No labels match.</p> : null}
+          {name && shown.length === 0 && !creatable ? <p className="px-3 py-2.5 text-xs text-muted-foreground">{t('No labels match.')}</p> : null}
           {creatable ? (
             // preventDefault keeps the focus in the search, so Enter still creates after a click on a colour
             <div className="px-3 pt-1 pb-2.5" onMouseDown={(event) => event.preventDefault()}>
               <LabelColorPicker value={color} onChange={setPickedColor} />
             </div>
           ) : null}
-          {createLabel.isError ? <p className="px-3 pb-2 text-xs text-destructive" role="alert">The label could not be created. Try again.</p> : null}
+          {createLabel.isError ? <p className="px-3 pb-2 text-xs text-destructive" role="alert">{t('The label could not be created. Try again.')}</p> : null}
           {editLink && canManage ? (
             <div className="-mx-1 -mb-1 mt-1 border-t p-1">
               <Button type="button" variant="ghost" size="sm" className="w-full justify-start font-normal text-muted-foreground" onClick={() => navigate(projectSettingsPath(projectId, 'labels'))}>
                 <Settings className="size-3.5" />
-                Edit labels
+                {t('Edit labels')}
               </Button>
             </div>
           ) : null}

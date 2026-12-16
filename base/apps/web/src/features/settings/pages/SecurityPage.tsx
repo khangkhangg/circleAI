@@ -31,6 +31,7 @@ import { RowIcon, SettingsRow } from '@/features/settings/components/SettingsPar
 import { relativeTime } from '@/lib/format'
 import { LoadingText } from '@/components/ui/spinner'
 import { writeClipboard } from '@/lib/clipboard'
+import { t, tn } from '@/features/circleai/i18n'
 
 function problemDetail(error: unknown, fallback: string) {
   return error instanceof ApiProblem ? error.detail : fallback
@@ -40,7 +41,7 @@ function problemDetail(error: unknown, fallback: string) {
 function ago(iso: string) {
   const relative = relativeTime(iso)
   if (relative === 'now') return 'just now'
-  return /^\d+[mhd]$/.test(relative) ? `${relative} ago` : `on ${relative}`
+  return /^\d+[mhd]$/.test(relative) ? t('{n1} ago', { n1: relative }) : `on ${relative}`
 }
 
 /** Where `connect` and `confirm` flows come back to. */
@@ -72,34 +73,34 @@ function AuthenticatorCard() {
 
   return (
     <SettingsCard
-      title="Authenticator app"
-      description="Sign-in asks for a code from an app such as 1Password, Authy or Google Authenticator after your password."
+      title={t('Authenticator app')}
+      description={t('Sign-in asks for a code from an app such as 1Password, Authy or Google Authenticator after your password.')}
       actions={status.data ? (
         enabled ? (
           <>
-            <Button type="button" variant="outline" onClick={() => setDialog('regenerate')}>New recovery codes</Button>
-            <Button type="button" variant="destructive" onClick={() => setDialog('disable')}>Turn off</Button>
+            <Button type="button" variant="outline" onClick={() => setDialog('regenerate')}>{t('New recovery codes')}</Button>
+            <Button type="button" variant="destructive" onClick={() => setDialog('disable')}>{t('Turn off')}</Button>
           </>
         ) : (
-          <Button type="button" variant="outline" onClick={() => setDialog('setup')}>Set up</Button>
+          <Button type="button" variant="outline" onClick={() => setDialog('setup')}>{t('Set up')}</Button>
         )
       ) : undefined}
       flush
     >
-      {status.isPending ? <SettingsRow><LoadingText>Loading…</LoadingText></SettingsRow> : null}
-      {status.isError ? <SettingsRow role="alert">Two-factor sign-in could not be loaded. <Button variant="ghost" onClick={() => void status.refetch()}>Retry</Button></SettingsRow> : null}
+      {status.isPending ? <SettingsRow><LoadingText>{t('Loading…')}</LoadingText></SettingsRow> : null}
+      {status.isError ? <SettingsRow role="alert">{t('Two-factor sign-in could not be loaded.')} <Button variant="ghost" onClick={() => void status.refetch()}>{t('Retry')}</Button></SettingsRow> : null}
       {status.data ? (
         <SettingsRow className="flex-nowrap">
           <RowIcon><Mobile /></RowIcon>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex items-center gap-2 text-[0.8125rem] font-medium text-foreground">
-              Two-factor sign-in
-              {enabled ? <Badge>On</Badge> : <Badge variant="secondary">Off</Badge>}
+              {t('Two-factor sign-in')}
+              {enabled ? <Badge>{t('On')}</Badge> : <Badge variant="secondary">{t('Off')}</Badge>}
             </span>
             <span className="text-xs text-muted-foreground/70">
               {enabled
-                ? `On · ${status.data.recovery_codes_left} recovery ${status.data.recovery_codes_left === 1 ? 'code' : 'codes'} left`
-                : 'Only your password is needed to sign in.'}
+                ? tn(status.data.recovery_codes_left, 'On · {n1} recovery code left', 'On · {n1} recovery codes left', { n1: status.data.recovery_codes_left })
+                : t('Only your password is needed to sign in.')}
             </span>
           </div>
         </SettingsRow>
@@ -125,26 +126,26 @@ function SetupTotpDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent>
         {codes ? (
-          <RecoveryCodesStep codes={codes} title="Two-factor sign-in is on" onDone={onClose} />
+          <RecoveryCodesStep codes={codes} title={t('Two-factor sign-in is on')} onDone={onClose} />
         ) : secret ? (
           <form className="grid gap-4" onSubmit={(event) => {
             event.preventDefault()
             enable.mutate(code.trim(), { onSuccess: setCodes })
           }}>
             <DialogHeader>
-              <DialogTitle>Scan the QR code</DialogTitle>
-              <DialogDescription>Scan it with your authenticator app, or enter the key by hand. Then enter the code the app shows.</DialogDescription>
+              <DialogTitle>{t('Scan the QR code')}</DialogTitle>
+              <DialogDescription>{t('Scan it with your authenticator app, or enter the key by hand. Then enter the code the app shows.')}</DialogDescription>
             </DialogHeader>
-            <img src={secret.qr_code} alt="QR code for your authenticator app" className="size-48 justify-self-center rounded-lg bg-white p-3" />
-            <CopyField label="Setup key" value={secret.secret} />
+            <img src={secret.qr_code} alt={t('QR code for your authenticator app')} className="size-48 justify-self-center rounded-lg bg-white p-3" />
+            <CopyField label={t('Setup key')} value={secret.secret} />
             <Field data-invalid={enable.isError ? true : undefined}>
-              <FieldLabel htmlFor={codeId}>Code from the app</FieldLabel>
+              <FieldLabel htmlFor={codeId}>{t('Code from the app')}</FieldLabel>
               <Input id={codeId} required autoComplete="one-time-code" inputMode="numeric" spellCheck={false} aria-invalid={enable.isError ? true : undefined} value={code} onChange={(event) => setCode(event.target.value)} />
               {enable.isError ? <FieldError>{problemDetail(enable.error, 'Two-factor sign-in could not be turned on.')}</FieldError> : null}
             </Field>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-              <Button type="submit" disabled={enable.isPending || !code.trim()}>{enable.isPending ? 'Turning on…' : 'Turn on'}</Button>
+              <Button type="button" variant="outline" onClick={onClose}>{t('Cancel')}</Button>
+              <Button type="submit" disabled={enable.isPending || !code.trim()}>{enable.isPending ? t('Turning on…') : t('Turn on')}</Button>
             </DialogFooter>
           </form>
         ) : (
@@ -153,13 +154,13 @@ function SetupTotpDialog({ onClose }: { onClose: () => void }) {
             setup.mutate(hasPassword ? password : null, { onSuccess: setSecret })
           }}>
             <DialogHeader>
-              <DialogTitle>Set up an authenticator app</DialogTitle>
-              <DialogDescription>{hasPassword ? 'Confirm your password to start.' : 'CircleAI makes a key for your authenticator app.'}</DialogDescription>
+              <DialogTitle>{t('Set up an authenticator app')}</DialogTitle>
+              <DialogDescription>{hasPassword ? t('Confirm your password to start.') : t('CircleAI makes a key for your authenticator app.')}</DialogDescription>
             </DialogHeader>
             <CurrentPassword returnTo={SECURITY_PATH} hasPassword={hasPassword} value={password} onChange={setPassword} error={setup.error} fallback="The setup could not start." />
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-              <Button type="submit" disabled={setup.isPending || (hasPassword && !password)}>{setup.isPending ? 'Please wait…' : 'Continue'}</Button>
+              <Button type="button" variant="outline" onClick={onClose}>{t('Cancel')}</Button>
+              <Button type="submit" disabled={setup.isPending || (hasPassword && !password)}>{setup.isPending ? t('Please wait…') : t('Continue')}</Button>
             </DialogFooter>
           </form>
         )}
@@ -177,20 +178,20 @@ function RegenerateCodesDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent>
         {codes ? (
-          <RecoveryCodesStep codes={codes} title="New recovery codes" onDone={onClose} />
+          <RecoveryCodesStep codes={codes} title={t('New recovery codes')} onDone={onClose} />
         ) : (
           <form className="grid gap-4" onSubmit={(event) => {
             event.preventDefault()
             regenerate.mutate(hasPassword ? password : null, { onSuccess: setCodes })
           }}>
             <DialogHeader>
-              <DialogTitle>New recovery codes</DialogTitle>
-              <DialogDescription>Your current recovery codes stop working.</DialogDescription>
+              <DialogTitle>{t('New recovery codes')}</DialogTitle>
+              <DialogDescription>{t('Your current recovery codes stop working.')}</DialogDescription>
             </DialogHeader>
             <CurrentPassword returnTo={SECURITY_PATH} hasPassword={hasPassword} value={password} onChange={setPassword} error={regenerate.error} fallback="New recovery codes could not be made." />
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-              <Button type="submit" disabled={regenerate.isPending || (hasPassword && !password)}>{regenerate.isPending ? 'Please wait…' : 'Make new codes'}</Button>
+              <Button type="button" variant="outline" onClick={onClose}>{t('Cancel')}</Button>
+              <Button type="submit" disabled={regenerate.isPending || (hasPassword && !password)}>{regenerate.isPending ? t('Please wait…') : t('Make new codes')}</Button>
             </DialogFooter>
           </form>
         )}
@@ -216,13 +217,13 @@ function DisableTwoFactorDialog({ onClose }: { onClose: () => void }) {
           })
         }}>
           <DialogHeader>
-            <DialogTitle>Turn off two-factor sign-in?</DialogTitle>
-            <DialogDescription>Sign-in no longer asks for a code, and your recovery codes stop working.</DialogDescription>
+            <DialogTitle>{t('Turn off two-factor sign-in?')}</DialogTitle>
+            <DialogDescription>{t('Sign-in no longer asks for a code, and your recovery codes stop working.')}</DialogDescription>
           </DialogHeader>
           <CurrentPassword returnTo={SECURITY_PATH} hasPassword={hasPassword} value={password} onChange={setPassword} error={disable.error} fallback="Two-factor sign-in could not be turned off." />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" variant="destructive" disabled={disable.isPending || (hasPassword && !password)}>{disable.isPending ? 'Turning off…' : 'Turn off'}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('Cancel')}</Button>
+            <Button type="submit" variant="destructive" disabled={disable.isPending || (hasPassword && !password)}>{disable.isPending ? t('Turning off…') : t('Turn off')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -238,7 +239,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="flex items-center gap-2">
         <Input id={id} readOnly value={value} className="font-mono" onFocus={(event) => event.target.select()} />
-        <Button type="button" variant="outline" size="icon" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copyText(value)}>
+        <Button type="button" variant="outline" size="icon" aria-label={t('Copy {n1}', { n1: label.toLowerCase() })} onClick={() => void copyText(value)}>
           <Copy />
         </Button>
       </div>
@@ -251,7 +252,7 @@ async function copyText(text: string) {
     await writeClipboard(text)
     toast('Copied')
   } catch {
-    toast.error('Could not copy. Select and copy it manually.')
+    toast.error(t('Could not copy. Select and copy it manually.'))
   }
 }
 
@@ -271,16 +272,16 @@ function RecoveryCodesStep({ codes, title, onDone }: { codes: string[]; title: s
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>
-          Save these recovery codes somewhere safe. Each one signs you in once if you lose your authenticator app. They are shown only now.
+          {t('Save these recovery codes somewhere safe. Each one signs you in once if you lose your authenticator app. They are shown only now.')}
         </DialogDescription>
       </DialogHeader>
-      <ul aria-label="Recovery codes" className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-muted p-4 font-mono text-[0.8125rem] text-foreground">
+      <ul aria-label={t('Recovery codes')} className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-muted p-4 font-mono text-[0.8125rem] text-foreground">
         {codes.map((code) => <li key={code}>{code}</li>)}
       </ul>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => void copyText(codes.join('\n'))}><Copy />Copy</Button>
-        <Button type="button" variant="outline" onClick={() => downloadCodes(codes)}><DocumentDownload />Download</Button>
-        <Button type="button" onClick={onDone}>Done</Button>
+        <Button type="button" variant="outline" onClick={() => void copyText(codes.join('\n'))}><Copy />{t('Copy')}</Button>
+        <Button type="button" variant="outline" onClick={() => downloadCodes(codes)}><DocumentDownload />{t('Download')}</Button>
+        <Button type="button" onClick={onDone}>{t('Done')}</Button>
       </DialogFooter>
     </>
   )
@@ -304,7 +305,7 @@ function PasskeysCard() {
         await new Promise((resolve) => requestAnimationFrame(resolve))
       },
     }, {
-      onSuccess: (passkey) => toast(`${passkey.name} is added`),
+      onSuccess: (passkey) => toast(t('{n1} is added', { n1: passkey.name })),
     })
   }
   const available = options.data?.passkeys_enabled === true
@@ -313,9 +314,9 @@ function PasskeysCard() {
 
   async function confirmRemove(passkey: PasskeyRecord) {
     const confirmed = await confirmAction({
-      title: `Remove ${passkey.name}?`,
-      description: 'You can no longer sign in with this passkey.',
-      confirmLabel: 'Remove passkey',
+      title: t('Remove {n1}?', { n1: passkey.name }),
+      description: t('You can no longer sign in with this passkey.'),
+      confirmLabel: t('Remove passkey'),
       danger: true,
     })
     if (!confirmed) return
@@ -326,30 +327,30 @@ function PasskeysCard() {
 
   return (
     <SettingsCard
-      title="Passkeys"
-      description="Sign in with your fingerprint, face or device screen lock instead of a password."
-      actions={available && supported ? <Button type="button" variant="outline" disabled={add.isPending} onClick={() => { add.reset(); setAdding(true) }}>Add passkey</Button> : undefined}
+      title={t('Passkeys')}
+      description={t('Sign in with your fingerprint, face or device screen lock instead of a password.')}
+      actions={available && supported ? <Button type="button" variant="outline" disabled={add.isPending} onClick={() => { add.reset(); setAdding(true) }}>{t('Add passkey')}</Button> : undefined}
       flush
     >
       <div className="flex flex-col divide-y">
-        {options.data && !available ? <SettingsRow className="text-[0.8125rem] text-muted-foreground">Passkeys need CircleAI to be opened at a domain name.</SettingsRow> : null}
-        {available && !supported ? <SettingsRow className="text-[0.8125rem] text-muted-foreground">This browser does not support passkeys.</SettingsRow> : null}
-        {!adding && add.isPending ? <SettingsRow role="status" className="text-[0.8125rem] text-muted-foreground">Confirm the new passkey in your browser…</SettingsRow> : null}
+        {options.data && !available ? <SettingsRow className="text-[0.8125rem] text-muted-foreground">{t('Passkeys need CircleAI to be opened at a domain name.')}</SettingsRow> : null}
+        {available && !supported ? <SettingsRow className="text-[0.8125rem] text-muted-foreground">{t('This browser does not support passkeys.')}</SettingsRow> : null}
+        {!adding && add.isPending ? <SettingsRow role="status" className="text-[0.8125rem] text-muted-foreground">{t('Confirm the new passkey in your browser…')}</SettingsRow> : null}
         {addError ? <SettingsRow role="alert" className="text-[0.8125rem] text-destructive">{addError}</SettingsRow> : null}
-        {passkeys.isPending ? <SettingsRow><LoadingText>Loading passkeys…</LoadingText></SettingsRow> : null}
-        {passkeys.isError ? <SettingsRow role="alert">Passkeys could not be loaded. <Button variant="ghost" onClick={() => void passkeys.refetch()}>Retry</Button></SettingsRow> : null}
-        {passkeys.isSuccess && list.length === 0 && available ? <SettingsRow className="text-[0.8125rem] text-muted-foreground">No passkeys yet.</SettingsRow> : null}
+        {passkeys.isPending ? <SettingsRow><LoadingText>{t('Loading passkeys…')}</LoadingText></SettingsRow> : null}
+        {passkeys.isError ? <SettingsRow role="alert">{t('Passkeys could not be loaded.')} <Button variant="ghost" onClick={() => void passkeys.refetch()}>{t('Retry')}</Button></SettingsRow> : null}
+        {passkeys.isSuccess && list.length === 0 && available ? <SettingsRow className="text-[0.8125rem] text-muted-foreground">{t('No passkeys yet.')}</SettingsRow> : null}
         {list.map((passkey) => (
           <SettingsRow key={passkey.id} className="flex-nowrap" data-passkey={passkey.id}>
             <RowIcon><FingerScan /></RowIcon>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-[0.8125rem] font-medium text-foreground">{passkey.name}</span>
               <span className="text-xs text-muted-foreground/70">
-                Added {ago(passkey.created_at)} · {passkey.last_used_at ? `Last used ${ago(passkey.last_used_at)}` : 'Never used'}
+                {t('Added')} {ago(passkey.created_at)} · {passkey.last_used_at ? t('Last used {n1}', { n1: ago(passkey.last_used_at) }) : t('Never used')}
               </span>
             </div>
-            <Button type="button" variant="ghost" aria-label={`Remove ${passkey.name}`} disabled={remove.isPending} onClick={() => void confirmRemove(passkey)}>
-              Remove
+            <Button type="button" variant="ghost" aria-label={t('Remove {n1}', { n1: passkey.name })} disabled={remove.isPending} onClick={() => void confirmRemove(passkey)}>
+              {t('Remove')}
             </Button>
           </SettingsRow>
         ))}
@@ -373,20 +374,20 @@ function AddPasskeyDialog({ add, onAdd, onClose }: { add: ReturnType<typeof useA
           onAdd(name.trim(), hasPassword ? password : null)
         }}>
           <DialogHeader>
-            <DialogTitle>Add a passkey</DialogTitle>
-            <DialogDescription>Your browser asks you to confirm with your fingerprint, face, screen lock or security key.</DialogDescription>
+            <DialogTitle>{t('Add a passkey')}</DialogTitle>
+            <DialogDescription>{t('Your browser asks you to confirm with your fingerprint, face, screen lock or security key.')}</DialogDescription>
           </DialogHeader>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor={nameId} className="items-center gap-1.5">Name <InfoTip text={'So you can tell your passkeys apart, e.g. "MacBook" or "YubiKey".'} /></FieldLabel>
+              <FieldLabel htmlFor={nameId} className="items-center gap-1.5">{t('Name')} <InfoTip text={'So you can tell your passkeys apart, e.g. "MacBook" or "YubiKey".'} /></FieldLabel>
               <Input id={nameId} required maxLength={64} value={name} onChange={(event) => setName(event.target.value)} />
             </Field>
             {/* Only the password check fails while the dialog is open. */}
             <CurrentPassword returnTo={SECURITY_PATH} hasPassword={hasPassword} value={password} onChange={setPassword} error={add.error} fallback="The passkey could not be added." />
           </FieldGroup>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={add.isPending || (hasPassword && !password) || !name.trim()}>{add.isPending ? 'Checking…' : 'Add passkey'}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('Cancel')}</Button>
+            <Button type="submit" disabled={add.isPending || (hasPassword && !password) || !name.trim()}>{add.isPending ? t('Checking…') : t('Add passkey')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -407,13 +408,13 @@ function ConnectProviderDialog({ provider, onClose }: { provider: Provider; onCl
           connect.mutate({ provider, intent: 'connect', returnTo: SECURITY_PATH, password })
         }}>
           <DialogHeader>
-            <DialogTitle>Connect {name}</DialogTitle>
-            <DialogDescription>Confirm your password, then sign in with {name}.</DialogDescription>
+            <DialogTitle>{t('Connect')} {name}</DialogTitle>
+            <DialogDescription>{t('Confirm your password, then sign in with')} {name}.</DialogDescription>
           </DialogHeader>
           <CurrentPassword returnTo={SECURITY_PATH} hasPassword value={password} onChange={setPassword} error={connect.error} fallback="The connection could not start." />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={connect.isPending || connect.isSuccess || !password}>{connect.isPending ? 'Please wait…' : 'Continue'}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('Cancel')}</Button>
+            <Button type="submit" disabled={connect.isPending || connect.isSuccess || !password}>{connect.isPending ? t('Please wait…') : t('Continue')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -438,14 +439,14 @@ function ConnectedAccountsCard() {
   async function confirmDisconnect(account: ConnectedAccount) {
     const name = providerName(account.provider)
     const confirmed = await confirmAction({
-      title: `Disconnect ${name}?`,
-      description: `You can no longer sign in with this ${name} account.`,
-      confirmLabel: 'Disconnect',
+      title: t('Disconnect {n1}?', { n1: name }),
+      description: t('You can no longer sign in with this {n1} account.', { n1: name }),
+      confirmLabel: t('Disconnect'),
       danger: true,
     })
     if (!confirmed) return
     connect.reset()
-    disconnect.mutate(account.provider, { onSuccess: () => toast(`${name} is disconnected`) })
+    disconnect.mutate(account.provider, { onSuccess: () => toast(t('{n1} is disconnected', { n1: name })) })
   }
 
   function connectProvider(provider: Provider) {
@@ -455,13 +456,13 @@ function ConnectedAccountsCard() {
   }
 
   return (
-    <SettingsCard title="Connected accounts" description="Sign in to CircleAI with an account you already have." flush>
+    <SettingsCard title={t('Connected accounts')} description={t('Sign in to CircleAI with an account you already have.')} flush>
       <div className="flex flex-col divide-y">
         {disconnect.isError ? <SettingsRow role="alert" className="text-[0.8125rem] text-destructive">{problemDetail(disconnect.error, 'The account could not be disconnected.')}</SettingsRow> : null}
         {connect.error instanceof ApiProblem && connect.error.code === 'reauthentication_required'
           ? <SettingsRow><ConfirmWithProvider returnTo={SECURITY_PATH} /></SettingsRow>
           : connect.isError ? <SettingsRow role="alert" className="text-[0.8125rem] text-destructive">{problemDetail(connect.error, 'The connection could not start.')}</SettingsRow> : null}
-        {accounts.isError ? <SettingsRow role="alert">Connected accounts could not be loaded. <Button variant="ghost" onClick={() => void accounts.refetch()}>Retry</Button></SettingsRow> : null}
+        {accounts.isError ? <SettingsRow role="alert">{t('Connected accounts could not be loaded.')} <Button variant="ghost" onClick={() => void accounts.refetch()}>{t('Retry')}</Button></SettingsRow> : null}
         {providers.map((provider) => {
           const account = connected.find((item) => item.provider === provider)
           const name = providerName(provider)
@@ -471,13 +472,13 @@ function ConnectedAccountsCard() {
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-[0.8125rem] font-medium text-foreground">{name}</span>
                 <span className="truncate text-xs text-muted-foreground/70">
-                  {account ? `${account.email ? `${account.email} · ` : ''}Connected ${ago(account.created_at)}` : 'Not connected'}
+                  {account ? `${account.email ? `${account.email} · ` : ''}${t('Connected {n1}', { n1: ago(account.created_at) })}` : t('Not connected')}
                 </span>
               </div>
               {account ? (
-                <Button type="button" variant="ghost" aria-label={`Disconnect ${name}`} disabled={disconnect.isPending} onClick={() => void confirmDisconnect(account)}>Disconnect</Button>
+                <Button type="button" variant="ghost" aria-label={t('Disconnect {n1}', { n1: name })} disabled={disconnect.isPending} onClick={() => void confirmDisconnect(account)}>{t('Disconnect')}</Button>
               ) : accounts.isSuccess && configured.includes(provider) ? (
-                <Button type="button" variant="outline" aria-label={`Connect ${name}`} disabled={connect.isPending || connect.isSuccess} onClick={() => connectProvider(provider)}>Connect</Button>
+                <Button type="button" variant="outline" aria-label={t('Connect {n1}', { n1: name })} disabled={connect.isPending || connect.isSuccess} onClick={() => connectProvider(provider)}>{t('Connect')}</Button>
               ) : null}
             </SettingsRow>
           )

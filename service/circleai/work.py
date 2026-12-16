@@ -7,9 +7,9 @@ def features(db, workspace_id, project_id):
 
 
 def under_features(tasks, marked):
-    """D102: features and other sub-tasks are not counted. A feature's task counts in the feature's milestone, as on Work."""
+    """D102: features and other sub-tasks are not counted. A feature's task counts in its own milestone, else in the feature's, as on Work."""
     milestones = {t["id"]: t.get("milestone_id") for t in tasks if t["id"] in marked}
-    return [{**t, "milestone_id": milestones.get(t["parent_task_id"])} if t.get("parent_task_id") else t
+    return [{**t, "milestone_id": t.get("milestone_id") or milestones.get(t["parent_task_id"])} if t.get("parent_task_id") else t
             for t in tasks if t["id"] not in marked and (not t.get("parent_task_id") or t["parent_task_id"] in marked)]
 
 

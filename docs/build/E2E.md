@@ -13,7 +13,46 @@ Results, file by file. `d07186d` files were run by the coordinator, `5001b41` fi
 | `7-batch2` | `5001b41` | 8 passed in 5.1 minutes |
 | `8-settings`, `9-uitest`, `9c-canvas`, `6-buttons` | `5001b41` | Pending |
 
-### Run on `5dcc650`
+### Decisions blank page (row 184)
+
+Result: not an app fault in the Decisions page. The pictures were taken before the app had started, because the Pi served the page slowly and the test helper `go` returned too early.
+
+How `go` works: it returns when no API call has run for 2 seconds. On 1874d99 with the Pi busy, the first API call (`/api/v1/setup/status`) started 11.6 to 18.6 seconds after the page request, so `go` returned while the page was still loading and the screenshot caught a blank shell.
+
+Checks on the Pi with the test account, route `/decisions`, 4 widths:
+
+| Check | Result |
+| --- | --- |
+| Console errors, page errors, failed requests, HTTP 4xx or 5xx | None at 390, 768, 1024 and 1440 |
+| 390 right after `go` | `main` holds only the Loading spinner and no text, then the full Decisions page shows at 24.4 s |
+| 768 right after `go` | No `main`, the full page is there at 3.5 s in one run |
+| Waiting 6 s after `go`, then reading the page | Decisions page, filters and the first decisions draw at all 4 widths |
+| Second pair of runs | Add decision shows at 15.0 s at both 390 and 768, and the slow part is the first API call at 11.6 s |
+
+What stays an app fault: on a slow load the 390 screen shows only a small centered spinner for 10 to 24 seconds, the same fault as the first paint finding (9g). Pictures: `live6/decisions-blank-<width>.png` and `decisions-blank-retry-<width>-<n>.png`. The `1874d99-decisions-all-768.png` and `-390.png` pictures should be retaken with a longer wait.
+
+### Run on `1874d99`
+
+The Pi showed `CircleAI v0.6.0 · 1874d99` on `/settings`. Files ran one at a time, with a check that no other run was active. The Simulation agent used the Pi between files, so some files waited.
+
+| File | Result |
+| --- | --- |
+| `9e-projects-panel` | 8 passed (2.6 min) |
+| `9d-projects-filters` | 4 passed (2.0 min) |
+| `9f-error-toast` | 5 passed (4.1 min). The comment and project create failures now show a toast |
+| `1-signin` | 1 passed |
+| `2-project-meeting` | 6 passed (1.7 min) |
+| `3-work` | 2 passed (1.2 min) |
+| `4-home-planning` | 6 passed (1.8 min) |
+| `7-batch2` | 8 passed (4.8 min) |
+| `9g-first-paint` | 2 failed on app faults, see below |
+
+Baseline for 9g on 1874d99, layout shift (limit 0.05): My tasks 0.24, Work 0.83, Notes 0.83, Chat 0.006 (it was 0.06 on 5dcc650, so Chat is fixed), Inbox, Docs and Projects 0.006 or less. At 3 s on a slow network all 7 pages still show no shell or skeleton. Under reduced motion, Inbox still runs 1 pulse animation. Work and Notes loading states change in the next deploy, so these numbers are the baseline.
+
+Volume: the Pi held about 184 hotel tasks, 12 docs and 10 meetings from the Simulation agent. No suite failed or ran clearly slower because of it. The run times match earlier builds (`7-batch2` 4.8 min against 5.1 min, `3-work` 1.2 min against 1.1 min). One side check saw a slow app boot of 11 to 19 seconds, see "Decisions blank page", while the Simulation agent was also active, so I cannot name the volume as the cause.
+
+Pictures in `live6/`: `1874d99-<screen>-<width>.png` at 1440, 1024, 768 and 390 for decisions-all, decisions-project, context, memory, insights, objectives, privacy, create-palette and settings-ai. The `1874d99-setup-<width>.png` files show My tasks, because `/setup` is the first-run page and redirects when the server is set up. That was a wrong URL in my capture, not an app fault. The decisions-all pictures at 768 and 390 were taken before the app finished starting, see the next section.
+
 
 | File | Result |
 | --- | --- |

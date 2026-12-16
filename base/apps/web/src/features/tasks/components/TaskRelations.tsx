@@ -7,6 +7,7 @@ import { taskIdentifier, type Project, type TaskRef, type TaskStatusDef } from '
 import { ADD_RELATION_OPTIONS, groupRelations, type RelationKind } from '@/features/tasks/relationsLib'
 import { StatusPicker } from './StatusPicker'
 import { TaskStatusIcon } from './TaskStatusIcon'
+import { t } from '@/features/circleai/i18n'
 
 const DUPLICATE_FALLBACK = { category: 'duplicate', color: '#8b8f98' } as const
 
@@ -26,18 +27,18 @@ export function DuplicateBanner({ duplicateOf, projects, status, animate, pendin
   return (
     <div
       role="note"
-      aria-label={`Duplicate of ${identifier}`}
+      aria-label={t('Duplicate of {n1}', { n1: identifier })}
       className={cn('mb-5 flex min-h-10 min-w-0 items-center gap-2 border-b pb-2 text-[0.8125rem] text-muted-foreground', animate && 'animate-relation-enter')}
     >
       <TaskStatusIcon status={status ?? DUPLICATE_FALLBACK} />
-      <span className="shrink-0">Duplicate of</span>
+      <span className="shrink-0">{t('Duplicate of')}</span>
       <Button type="button" variant="link" className="h-auto min-w-0 shrink p-0 text-[0.8125rem] font-normal text-foreground" onClick={() => onOpen(duplicateOf.id)}>
         <span className="shrink-0 text-muted-foreground tabular-nums">{identifier}</span>
         <span className="truncate font-medium">{duplicateOf.title || 'Untitled'}</span>
       </Button>
       <div className="flex-1" />
       <Button variant="ghost" size="xs" className="shrink-0 text-muted-foreground" disabled={pending} onClick={onUnmark}>
-        Unmark
+        {t('Unmark')}
       </Button>
     </div>
   )
@@ -60,9 +61,9 @@ export function TaskRelationsSection({ relations, statuses, projects, newRelatio
   if (groups.length === 0) return null
   const count = groups.reduce((total, group) => total + group.relations.length, 0)
   return (
-    <section aria-label="Relations" className="mt-6 border-t pt-4">
+    <section aria-label={t('Relations')} className="mt-6 border-t pt-4">
       <h3 className="mb-2 flex items-baseline gap-1.5 text-xs font-semibold text-muted-foreground">
-        Relations
+        {t('Relations')}
         <span className="font-normal text-muted-foreground/60 tabular-nums">{count}</span>
       </h3>
       {/* one grid for every row (kind · status · id · title · remove): subgrid rows share its columns, so every title
@@ -96,7 +97,7 @@ export function TaskRelationsSection({ relations, statuses, projects, newRelatio
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={`Remove relation to ${identifier}`}
+                    aria-label={t('Remove relation to {n1}', { n1: identifier })}
                     disabled={removingId === relation.id}
                     className="mr-1 shrink-0 text-muted-foreground hover-fine:opacity-0 hover-fine:group-hover/relation:opacity-100 focus-visible:opacity-100"
                     onClick={() => onRemove(relation.id)}
@@ -126,7 +127,7 @@ export function AddRelationMenu({ open, onOpenChange, onChoose, options = ADD_RE
         render={
           <Button type="button" variant="ghost" className="text-xs text-muted-foreground/70">
             <Hierarchy className="size-3.5" aria-hidden="true" />
-            Add relation
+            {t('Add relation')}
           </Button>
         }
       />

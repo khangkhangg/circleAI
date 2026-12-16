@@ -1,0 +1,18 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { HomePage } from './HomePage'
+
+const original = globalThis.fetch
+afterEach(() => { cleanup(); globalThis.fetch = original })
+
+test('the More menu opens, lists the roadmap and scope links, and Escape closes it', async () => {
+  globalThis.fetch = (async () => Response.json({ items: [], next_cursor: null, scope: [], dates: [], can_edit: true, notes: [], waiting: [], proposals: [], projects: [], members: [], features: [], statuses: [], milestones: [], decisions: [], ai_off: false })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }))
+  expect(screen.getByRole('menuitem', { name: 'Open roadmap' }).getAttribute('href')).toBe('/projects/p1/roadmap')
+  expect(screen.getByRole('menuitem', { name: 'Scope' }).getAttribute('href')).toBe('/projects/p1/scope')
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+})

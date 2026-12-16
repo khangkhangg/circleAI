@@ -37,6 +37,13 @@ test('with the AI off, Ask shows what search covers and the saved answers, and p
   expect(screen.getByText('Private to you')).toBeTruthy()
 })
 
+test('memory rows sit in a container the narrow layout can stack', async () => {
+  answer([[/\/memory$/, memory]])
+  show('/projects/p1/memory')
+  const row = (await screen.findAllByRole('button')).find((item) => item.classList.contains('memory-row'))
+  expect(row?.closest('.memory-list')).toBeTruthy()
+})
+
 test('a reader without access sees the lock and no project name', async () => {
   answer([[/\/memory$/, { error: "You cannot see this project's memory." }]], 403)
   show('/projects/p1/memory')

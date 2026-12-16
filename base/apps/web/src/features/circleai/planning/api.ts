@@ -7,7 +7,7 @@ export interface Named { id: string; name: string | null }
 export interface CheckIn { id: number; value: number; note: string | null; by_name: string; at: string }
 export interface KeyResult {
   id: string; name: string; unit: 'number' | 'percent' | 'money' | 'done'; how: 'typed' | 'project' | 'milestone' | 'on_time' | 'sum'
-  project_id: string | null; milestone_id: string | null; start: number; target: number | null; actual: number | null; percent: number | null; expected: number | null
+  project_id: string | null; milestone_id: string | null; start: number; due?: string | null; direction?: 'up' | 'down'; target: number | null; actual: number | null; percent: number | null; expected: number | null
   state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed' | 'no_target'; reason: string | null; source: string | null; owner: Named; can_type: boolean; history: CheckIn[]
 }
 export interface Objective { id: string; name: string; visible: 'everyone' | 'admins'; owner: Named; project_ids: string[]; key_results: KeyResult[]; on_track: number }
@@ -16,11 +16,14 @@ export interface Objectives {
   can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string }[]; members: Named[]; objectives: Objective[]
 }
 
+export interface FindingResult { objective: string; objective_id: string; id: string; name: string; unit: string; verdict: 'met' | 'partly' | 'missed'; actual: number | null; target: number | null; due: string | null; why: string }
+export interface Finding { final: boolean; results: FindingResult[] }
+
 export interface ProjectFacts {
   id: string; name: string; rank: number; done: number; total: number; finished: boolean; state: 'done' | 'at_risk' | 'on_track'; reason: string | null
   due: string | null; days: number | null; lead: Named | null; serves: { id: string; name: string; key_results: { id: string; name: string; state: KeyResult['state']; percent: number | null }[] }[]; hidden_objective: boolean; feeds: string[]
   money: boolean; value: number | null; cost: number | null; why: string | null; roi: number | null; typed_by: string | null; typed_at: string | null
-  can_value: boolean; mine: boolean; start: string | null; people: Named[]; meeting: { id: string; title: string; at: string } | null; proposal: { id: string; quote: string | null; milestone: string; was: string | null; due: string | null; speaker: string | null; meeting: string; at: string } | null; flags_total: number; flags_late: number; flags: { task_id: string; title: string | null; kind: 'late' | 'blocked'; days: number | null; waits_on?: string | null; due?: string | null; owner?: string | null }[]; milestones: { name: string; due: string | null; done: number; total: number; state: string; proposed: string | null }[]
+  can_value: boolean; mine: boolean; start: string | null; people: Named[]; meeting: { id: string; title: string; at: string } | null; proposal: { id: string; quote: string | null; milestone: string; was: string | null; due: string | null; speaker: string | null; meeting: string; at: string } | null; flags_total: number; needs_check_in?: number; finding?: Finding; flags_late: number; flags: { task_id: string; title: string | null; kind: 'late' | 'blocked'; days: number | null; waits_on?: string | null; due?: string | null; owner?: string | null }[]; milestones: { name: string; due: string | null; done: number; total: number; state: string; proposed: string | null }[]
 }
 export interface Portfolio {
   period: string; days_left: number; starts_in: number; can_rank: boolean; projects: ProjectFacts[]

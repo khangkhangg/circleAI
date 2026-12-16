@@ -27,19 +27,20 @@ import { taskPath } from '@/lib/taskLinks'
 import { focusTaskRow, focusedTaskId, useTaskTarget } from '@/shortcuts/taskTarget'
 import { useCommand } from '@/shortcuts/useCommand'
 import { writeClipboard } from '@/lib/clipboard'
+import { t } from '@/features/circleai/i18n'
 
 type TaskField = 'status' | 'priority' | 'assignee' | 'labels' | 'dueDate' | 'project' | 'milestone' | 'cycle' | 'estimate'
 
 const FIELD_TITLE: Record<TaskField, string> = {
-  status: 'Change status',
-  priority: 'Change priority',
-  assignee: 'Change assignee',
-  labels: 'Change labels',
-  dueDate: 'Set due date',
-  project: 'Move to project',
-  milestone: 'Change milestone',
-  cycle: 'Change cycle',
-  estimate: 'Set estimate',
+  status: t('Change status'),
+  priority: t('Change priority'),
+  assignee: t('Change assignee'),
+  labels: t('Change labels'),
+  dueDate: t('Set due date'),
+  project: t('Move to project'),
+  milestone: t('Change milestone'),
+  cycle: t('Change cycle'),
+  estimate: t('Set estimate'),
 }
 
 interface TaskCommandsProps {
@@ -83,7 +84,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
   const oneProject = () => available() && sharedProjectId(targets()) !== null
   // one task only: these have no form for several tasks
   const single = () => targets().length === 1
-  const copy = (text: string, done: string) => void writeClipboard(text).then(() => toast(done), () => toast.error('Could not copy to the clipboard.'))
+  const copy = (text: string, done: string) => void writeClipboard(text).then(() => toast(done), () => toast.error(t('Could not copy to the clipboard.')))
 
   useCommand('task.setStatus', open('status'), { available })
   useCommand('task.setPriority', open('priority'), { available })
@@ -117,7 +118,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
       if (focusedTaskId() !== row) focusTaskRow(row, pointer)
     }, 50)
   }
-  const scope = menuTasks.length === 1 ? menuTasks[0].identifier : `${menuTasks.length} tasks`
+  const scope = menuTasks.length === 1 ? menuTasks[0].identifier : t('{n1} tasks', { n1: menuTasks.length })
 
   if (menu.field === 'dueDate') {
     return (
@@ -154,9 +155,9 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
         <div className="px-3 pt-2.5 pb-1">
           <span className="rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{scope}</span>
         </div>
-        <CommandInput autoFocus placeholder={menu.field === 'estimate' ? 'Points…' : `${FIELD_TITLE[menu.field]}…`} value={search} onValueChange={setSearch} />
+        <CommandInput autoFocus placeholder={menu.field === 'estimate' ? t('Points…') : `${FIELD_TITLE[menu.field]}…`} value={search} onValueChange={setSearch} />
         <CommandList className="mx-1.5 mt-1 mb-1.5 max-h-none min-h-0 flex-1 rounded-lg bg-background p-1 ring-1 ring-border">
-          <CommandEmpty className="p-6 text-[0.8125rem] text-muted-foreground">No match</CommandEmpty>
+          <CommandEmpty className="p-6 text-[0.8125rem] text-muted-foreground">{t('No match')}</CommandEmpty>
           {menu.field === 'status' ? statusOptions.map((group) => (
             <CommandItem key={group.key} value={group.label} data-checked={statusKeys.has(group.key)} onSelect={() => choose(statusUpdates(menuTasks, statuses, group.value))}>
               <GroupIcon group={group} context={groupContext} />
@@ -183,7 +184,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
           )) : null}
           {menu.field === 'milestone' ? (
             <>
-              <CommandItem value="No milestone" data-checked={menuTasks.every((task) => !task.milestoneId)} onSelect={() => choose(milestoneUpdates(menuTasks, null))}>No milestone</CommandItem>
+              <CommandItem value="No milestone" data-checked={menuTasks.every((task) => !task.milestoneId)} onSelect={() => choose(milestoneUpdates(menuTasks, null))}>{t('No milestone')}</CommandItem>
               {milestones.map((milestone) => (
                 <CommandItem key={milestone.id} value={milestone.name} data-checked={menuTasks.every((task) => task.milestoneId === milestone.id)} onSelect={() => choose(milestoneUpdates(menuTasks, milestone))}>
                   {milestone.name}
@@ -193,7 +194,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
           ) : null}
           {menu.field === 'cycle' ? (
             <>
-              <CommandItem value="No cycle" data-checked={menuTasks.every((task) => !task.cycleId)} onSelect={() => choose(cycleUpdates(menuTasks, null))}>No cycle</CommandItem>
+              <CommandItem value="No cycle" data-checked={menuTasks.every((task) => !task.cycleId)} onSelect={() => choose(cycleUpdates(menuTasks, null))}>{t('No cycle')}</CommandItem>
               {cycleGroups.open.map(cycleItem)}
               {cycleGroups.past.length > 0 ? <CommandGroup heading="Past cycles">{cycleGroups.past.map(cycleItem)}</CommandGroup> : null}
             </>
@@ -203,7 +204,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
               {typedEstimate !== null && !(ESTIMATE_OPTIONS as readonly number[]).includes(typedEstimate) ? (
                 <CommandItem value={search} onSelect={() => choose(estimateUpdates(menuTasks, typedEstimate))}>{estimateLabel(typedEstimate)}</CommandItem>
               ) : null}
-              <CommandItem value="No estimate" data-checked={menuTasks.every((task) => task.estimate == null)} onSelect={() => choose(estimateUpdates(menuTasks, null))}>No estimate</CommandItem>
+              <CommandItem value="No estimate" data-checked={menuTasks.every((task) => task.estimate == null)} onSelect={() => choose(estimateUpdates(menuTasks, null))}>{t('No estimate')}</CommandItem>
               {ESTIMATE_OPTIONS.map((points) => (
                 <CommandItem key={points} value={`${points} ${estimateLabel(points)}`} data-checked={menuTasks.every((task) => task.estimate === points)} onSelect={() => choose(estimateUpdates(menuTasks, points))}>
                   {estimateLabel(points)}

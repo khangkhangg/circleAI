@@ -1,3 +1,4 @@
+import { finePointer } from './ProjectCard'
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, render } from '@testing-library/react'
 import type { ProjectFacts } from './api'
@@ -24,4 +25,10 @@ test('the card stays inside the visible chart, and is left alone when the width 
   expect(placeCard(316, 500)).toBe(500 - CARD)
   expect(placeCard(316, 100)).toBe(0)
   expect(placeCard(316, 0)).toBe(316)
+})
+
+test('the hover card needs a mouse and a device that can hover', () => {
+  expect(finePointer('mouse', () => ({ matches: true }))).toBe(true)
+  expect(finePointer('mouse', () => ({ matches: false }))).toBe(false)
+  expect(finePointer('touch', () => ({ matches: true }))).toBe(false)
 })

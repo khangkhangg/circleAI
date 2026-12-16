@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FieldGrid, SettingsRow } from '@/features/settings/components/SettingsParts'
 import { formatBytes } from '@/lib/formatBytes'
 import { cacheUsage, clearLocalCache, MEDIA_LIMITS_MB, useMediaLimit } from '@/lib/localCache'
+import { t } from '@/features/circleai/i18n'
 
 const LIMIT_OPTIONS = MEDIA_LIMITS_MB.map((megabytes) => ({ value: String(megabytes), label: megabytes >= 1000 ? `${megabytes / 1000} GB` : `${megabytes} MB` }))
 const USAGE_KEY = ['local-cache-usage'] as const
@@ -19,29 +20,29 @@ export function StoragePage() {
   const usage = useQuery({ queryKey: USAGE_KEY, queryFn: cacheUsage, staleTime: 0, gcTime: 0 })
   const clear = useMutation({
     mutationFn: clearLocalCache,
-    onSuccess: () => toast.success('The cache on this device is clear.'),
-    onError: () => toast.error('The cache could not be cleared.'),
+    onSuccess: () => toast.success(t('The cache on this device is clear.')),
+    onError: () => toast.error(t('The cache could not be cleared.')),
     onSettled: () => queryClient.invalidateQueries({ queryKey: USAGE_KEY }),
   })
 
   return (
     <SettingsCard
-      title="Storage on this device"
-      description="CircleAI keeps a copy of your chat on this device, so a reload does not read everything from the server again. Sign-out removes it."
+      title={t('Storage on this device')}
+      description={t('CircleAI keeps a copy of your chat on this device, so a reload does not read everything from the server again. Sign-out removes it.')}
       actions={
         <Button type="button" variant="outline" disabled={clear.isPending} onClick={() => clear.mutate()}>
-          Clear cache
+          {t('Clear cache')}
         </Button>
       }
       flush
     >
       <div className="flex flex-col divide-y">
         <SettingsRow className="justify-between">
-          <span className="text-[0.8125rem] font-medium text-foreground">Messages and conversations</span>
+          <span className="text-[0.8125rem] font-medium text-foreground">{t('Messages and conversations')}</span>
           <span className="text-xs text-muted-foreground tabular-nums">{usage.data ? `${usage.data.entries} ${usage.data.entries === 1 ? 'list' : 'lists'} · ${formatBytes(usage.data.entryBytes)}` : '…'}</span>
         </SettingsRow>
         <SettingsRow className="justify-between">
-          <span className="text-[0.8125rem] font-medium text-foreground">Images</span>
+          <span className="text-[0.8125rem] font-medium text-foreground">{t('Images')}</span>
           <span className="text-xs text-muted-foreground tabular-nums">
             {usage.data ? `${usage.data.mediaFiles} ${usage.data.mediaFiles === 1 ? 'file' : 'files'} · ${formatBytes(usage.data.mediaBytes)} of ${formatBytes(limit * 1_000_000)}` : '…'}
           </span>
@@ -49,7 +50,7 @@ export function StoragePage() {
         <div className="p-4">
           <FieldGrid>
             <Field>
-              <FieldLabel htmlFor="media-limit" className="items-center gap-1.5">Space for images <InfoTip text="Over the limit, the images kept for the longest time go first. Messages are kept for the 100 conversations you opened last, for 30 days." /></FieldLabel>
+              <FieldLabel htmlFor="media-limit" className="items-center gap-1.5">{t('Space for images')} <InfoTip text="Over the limit, the images kept for the longest time go first. Messages are kept for the 100 conversations you opened last, for 30 days." /></FieldLabel>
               <Select
                 items={LIMIT_OPTIONS}
                 value={String(limit)}

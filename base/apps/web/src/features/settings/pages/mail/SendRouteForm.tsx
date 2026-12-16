@@ -43,6 +43,7 @@ import {
   type SendRouteKind,
   uuidV7,
 } from './mailSettingsLib'
+import { t } from '@/features/circleai/i18n'
 
 /** The help of the Kind field for the chosen kind. */
 function kindHelp(kind: SendRouteKind): string | null {
@@ -52,7 +53,7 @@ function kindHelp(kind: SendRouteKind): string | null {
     default: {
       const made = generatedSecrets(kind).map((name) => (SECRET_LABELS[name] ?? name).toLowerCase())
       if (made.length === 0) return null
-      return `CircleAI makes the ${made.join(' and ')} and shows ${made.length > 1 ? 'them' : 'it'} once, after you add the route.`
+      return t('CircleAI makes the {n1} and shows {n2} once, after you add the route.', { n1: made.join(t(' and ')), n2: made.length > 1 ? t('them') : t('it') })
     }
   }
 }
@@ -113,7 +114,7 @@ function RouteFields({
               type={field.input}
               inputMode={field.input === 'number' ? 'numeric' : undefined}
               autoComplete="off"
-              placeholder={field.group === 'secrets' && secretsSet.includes(field.name) ? 'Set. Leave empty to keep it.' : field.placeholder}
+              placeholder={field.group === 'secrets' && secretsSet.includes(field.name) ? t('Set. Leave empty to keep it.') : field.placeholder}
               value={values[field.name] ?? ''}
               onChange={(event) => set(field.name, event.target.value)}
             />
@@ -129,8 +130,8 @@ function MaxBytesField({ id, kind, value, onChange }: { id: string; kind: SendRo
   return (
     <Field>
       <FieldLabel htmlFor={id}>
-        Largest message (MB)
-        <InfoTip text={`Messages are refused above this size, as sent (attachments grow by a third). Empty: ${megabytes(defaultMaxBytes(kind))}, the most this kind takes.`} />
+        {t('Largest message (MB)')}
+        <InfoTip text={t('Messages are refused above this size, as sent (attachments grow by a third). Empty: {n1}, the most this kind takes.', { n1: megabytes(defaultMaxBytes(kind)) })} />
       </FieldLabel>
       <Input
         id={id}
@@ -142,7 +143,7 @@ function MaxBytesField({ id, kind, value, onChange }: { id: string; kind: SendRo
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      {!maxBytesValid(value) ? <p className="m-0 text-xs text-destructive">Enter a size in MB above 0, or leave it empty.</p> : null}
+      {!maxBytesValid(value) ? <p className="m-0 text-xs text-destructive">{t('Enter a size in MB above 0, or leave it empty.')}</p> : null}
     </Field>
   )
 }
@@ -190,7 +191,7 @@ export function SendRouteForm({
   const cloud = useBillingEnabled()
   const kindOptions = SEND_ROUTE_KINDS.filter((value) => value !== 'direct' || !cloud || route?.kind === 'direct').map((value) => ({
     value,
-    label: value === 'direct' && !directAvailable ? `${ROUTE_LABELS[value]} (needs the mail hostname)` : ROUTE_LABELS[value],
+    label: value === 'direct' && !directAvailable ? t('{n1} (needs the mail hostname)', { n1: ROUTE_LABELS[value] }) : ROUTE_LABELS[value],
   }))
 
   function chooseKind(next: SendRouteKind) {
@@ -218,9 +219,9 @@ export function SendRouteForm({
   async function removeLogin() {
     if (!route) return
     const confirmed = await confirmAction({
-      title: `Remove the login of ${route.name}?`,
-      description: 'CircleAI connects to the relay without a user name and password.',
-      confirmLabel: 'Remove login',
+      title: t('Remove the login of {n1}?', { n1: route.name }),
+      description: t('CircleAI connects to the relay without a user name and password.'),
+      confirmLabel: t('Remove login'),
       danger: true,
     })
     if (!confirmed) return
@@ -232,8 +233,8 @@ export function SendRouteForm({
 
   return (
     <Modal
-      title={route ? `Change ${route.name}` : 'Add an outgoing provider'}
-      description="Outgoing mail: how CircleAI sends the mail of the domains that use it."
+      title={route ? t('Change {n1}', { n1: route.name }) : t('Add an outgoing provider')}
+      description={t('Outgoing mail: how CircleAI sends the mail of the domains that use it.')}
       onClose={onClose}
       dismissible={!saving}
     >
@@ -241,7 +242,7 @@ export function SendRouteForm({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor={`${ids}-kind`}>
-              Kind
+              {t('Kind')}
               {help && !route ? <InfoTip text={help} /> : null}
             </FieldLabel>
             <Select items={kindOptions} value={kind} disabled={Boolean(route)} onValueChange={(value) => chooseKind(value as SendRouteKind)}>
@@ -254,12 +255,12 @@ export function SendRouteForm({
             </Select>
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${ids}-name`}>Name</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-name`}>{t('Name')}</FieldLabel>
             <Input id={`${ids}-name`} autoComplete="off" maxLength={80} placeholder={ROUTE_LABELS[kind]} value={name} onChange={(event) => setName(event.target.value)} />
           </Field>
         </div>
         <ProviderLinks kind={kind} purpose="send" />
-        {eventsUrl ? <CopyRow label="Events URL" value={eventsUrl} /> : null}
+        {eventsUrl ? <CopyRow label={t('Events URL')} value={eventsUrl} /> : null}
         <RouteFields
           kind={kind}
           ids={ids}
@@ -272,14 +273,14 @@ export function SendRouteForm({
         />
         {hasLogin ? (
           <div>
-            <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={saving} onClick={() => void removeLogin()}>Remove login</Button>
+            <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={saving} onClick={() => void removeLogin()}>{t('Remove login')}</Button>
           </div>
         ) : null}
         <MaxBytesField id={`${ids}-max`} kind={kind} value={maxBytes} onChange={setMaxBytes} />
-        {error ? <p role="alert" className="text-sm text-destructive">{mailProblem(error, 'The route was not saved.')}</p> : null}
+        {error ? <p role="alert" className="text-sm text-destructive">{mailProblem(error, t('The route was not saved.'))}</p> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={saving || !ready}>{saving ? 'Saving…' : route ? 'Save' : 'Add provider'}</Button>
+          <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
+          <Button type="submit" disabled={saving || !ready}>{saving ? t('Saving…') : route ? t('Save') : t('Add provider')}</Button>
         </DialogFooter>
       </form>
     </Modal>
@@ -318,8 +319,8 @@ export function ProviderSendRouteForm({
 
   return (
     <Modal
-      title={`Also send through ${provider.name}`}
-      description={`A send route with your ${ROUTE_LABELS[kind]} account. CircleAI reuses what the provider already has.`}
+      title={t('Also send through {n1}', { n1: provider.name })}
+      description={t('A send route with your {n1} account. CircleAI reuses what the provider already has.', { n1: ROUTE_LABELS[kind] })}
       onClose={onClose}
       dismissible={!create.isPending}
     >
@@ -335,10 +336,10 @@ export function ProviderSendRouteForm({
           onSecret={(field, value) => setSecrets((current) => ({ ...current, [field]: value }))}
         />
         <MaxBytesField id={`${ids}-max`} kind={kind} value={maxBytes} onChange={setMaxBytes} />
-        {create.error ? <p role="alert" className="text-sm text-destructive">{mailProblem(create.error, 'The route was not added.')}</p> : null}
+        {create.error ? <p role="alert" className="text-sm text-destructive">{mailProblem(create.error, t('The route was not added.'))}</p> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={create.isPending || !ready}>{create.isPending ? 'Adding…' : 'Add route'}</Button>
+          <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
+          <Button type="submit" disabled={create.isPending || !ready}>{create.isPending ? t('Adding…') : t('Add route')}</Button>
         </DialogFooter>
       </form>
     </Modal>
@@ -374,23 +375,23 @@ export function RouteSetup({ route }: { route: MailSendRouteView }) {
       {secrets.length > 0 ? (
         <Alert>
           <Danger />
-          <AlertTitle>Copy these now. CircleAI does not show them again.</AlertTitle>
-          <AlertDescription>If you lose them, remove the route and add it again.</AlertDescription>
+          <AlertTitle>{t('Copy these now. CircleAI does not show them again.')}</AlertTitle>
+          <AlertDescription>{t('If you lose them, remove the route and add it again.')}</AlertDescription>
         </Alert>
       ) : null}
-      {route.events_url ? <CopyRow label="Events URL" value={eventsUrlWithLogin(route.events_url, login)} /> : null}
+      {route.events_url ? <CopyRow label={t('Events URL')} value={eventsUrlWithLogin(route.events_url, login)} /> : null}
       {route.events_url && missingEventSecret(route) ? (
         <Alert>
           <Danger />
-          <AlertTitle>CircleAI refuses this route’s events until it has the webhook’s signing secret.</AlertTitle>
-          <AlertDescription>Add the webhook with this URL, then Edit the route and paste its signing secret.</AlertDescription>
+          <AlertTitle>{t('CircleAI refuses this route’s events until it has the webhook’s signing secret.')}</AlertTitle>
+          <AlertDescription>{t('Add the webhook with this URL, then Edit the route and paste its signing secret.')}</AlertDescription>
         </Alert>
       ) : null}
       {kind === 'postmark' && !login ? (
         <p className="m-0 text-xs text-muted-foreground">
           {route.provider_id
-            ? 'Put the user name and password of the provider’s inbound webhook in this URL (https://user:password@…).'
-            : 'Put the webhook user name and password CircleAI showed when you added the route in this URL (https://user:password@…).'}
+            ? t('Put the user name and password of the provider’s inbound webhook in this URL (https://user:password@…).')
+            : t('Put the webhook user name and password CircleAI showed when you added the route in this URL (https://user:password@…).')}
         </p>
       ) : null}
       {secrets.map(([name, value]) => <CopyRow key={name} label={SECRET_LABELS[name] ?? name} value={value} />)}
@@ -400,8 +401,8 @@ export function RouteSetup({ route }: { route: MailSendRouteView }) {
       {kind === 'cloudflare' && !fromProvider ? (
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Queue Worker script</span>
-            <CopyButton text={CLOUDFLARE_EVENTS_WORKER} label="Script" />
+            <span className="text-xs font-medium text-muted-foreground">{t('Queue Worker script')}</span>
+            <CopyButton text={CLOUDFLARE_EVENTS_WORKER} label={t('Script')} />
           </div>
           <pre className="m-0 max-h-72 overflow-auto rounded-md border bg-muted/40 p-2 font-mono text-xs">{CLOUDFLARE_EVENTS_WORKER}</pre>
         </div>

@@ -62,6 +62,7 @@ import { TimeEntryDialog } from './TimeEntryDialog'
 import { PropertyButton, PropertyGroup } from './TaskPropertyParts'
 import { TaskFieldProperties } from './TaskFieldProperties'
 import { useTimeTrackingField } from '@/features/tasks/api/fields'
+import { t } from '@/features/circleai/i18n'
 
 interface TaskDetailProps {
   task: Task | undefined
@@ -163,7 +164,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
     if (!task) return
     // the whole subtree goes to trash with it: count every loaded level (the Sub-issues section loads them)
     const below = descendantCount(task.subIssueCount ?? 0, (id) => queryClient.getQueryData<PageTaskRecord>(subIssuesQuery(workspace.id, id).queryKey)?.items, task.id)
-    if (!await confirmAction({ title: `Move ${task.identifier} to trash?`, description: trashConfirmDescription(below), confirmLabel: 'Move to trash', danger: true })) return
+    if (!await confirmAction({ title: t('Move {n1} to trash?', { n1: task.identifier }), description: trashConfirmDescription(below), confirmLabel: t('Move to trash'), danger: true })) return
     void deleteAndClose({ taskId: task.id, version: task.version })
   }
   useCommand('task.trash', task ? () => void trash() : null)
@@ -176,15 +177,15 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
   return (
     <Pane>
       <PaneHeader>
-        <Button variant="ghost" size="icon-sm" className="text-muted-foreground/70 min-[900px]:hidden" onClick={onClose} aria-label="Back to tasks">
+        <Button variant="ghost" size="icon-sm" className="text-muted-foreground/70 min-[900px]:hidden" onClick={onClose} aria-label={t('Back to tasks')}>
           <ArrowLeft className="size-4" />
         </Button>
         <TaskBreadcrumb project={project} ancestors={task?.ancestors ?? []} identifier={task?.identifier ?? 'Task'} onOpen={openTask} onOpenProject={onOpenProject} />
-        {githubSyncPaused ? <Badge variant="secondary">GitHub sync paused</Badge> : null}
+        {githubSyncPaused ? <Badge variant="secondary">{t('GitHub sync paused')}</Badge> : null}
         <div className="flex-1" />
-        {task ? <Tip label="Move to trash" side="bottom"><Button variant="destructive" disabled={deleteTask.isPending} onClick={() => void trash()}>Delete</Button></Tip> : null}
-        <Tip label="Close task" side="bottom">
-          <Button variant="ghost" size="icon-sm" className="text-muted-foreground/70 max-[899px]:hidden" onClick={onClose} aria-label="Close task">
+        {task ? <Tip label={t('Move to trash')} side="bottom"><Button variant="destructive" disabled={deleteTask.isPending} onClick={() => void trash()}>{t('Delete')}</Button></Tip> : null}
+        <Tip label={t('Close task')} side="bottom">
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground/70 max-[899px]:hidden" onClick={onClose} aria-label={t('Close task')}>
             <X className="size-4" />
           </Button>
         </Tip>
@@ -193,8 +194,8 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
         <div className="min-h-0 flex-1 overflow-y-auto">
           <EmptyState
             icon={SquareCheck}
-            title="Task not found"
-            description="This task does not exist or was removed."
+            title={t('Task not found')}
+            description={t('This task does not exist or was removed.')}
           />
         </div>
       ) : (
@@ -231,20 +232,20 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
               {(task.subIssueCount ?? 0) === 0 && childIds.length === 0 && !composingSubIssue ? (
                 <Button ref={subIssueAddRef} variant="ghost" className="text-xs text-muted-foreground/70" onClick={() => setComposingSubIssue(true)}>
                   <Hierarchy2 className="size-3.5" aria-hidden="true" />
-                  Add sub-issue
+                  {t('Add sub-issue')}
                 </Button>
               ) : null}
             </div>
-            {githubLinks.data?.some((link) => link.source) ? <p className="mt-2 text-xs text-muted-foreground">This task's title and description are read-only while it is linked to GitHub.</p> : null}
-            {githubSyncPaused ? <p className="mt-2 text-xs text-muted-foreground">Add the project label to the GitHub issue or pull request again to resume updates.</p> : null}
-            {updateTask.isError ? <p role="alert" className="text-xs text-destructive">Task update failed. <Button variant="ghost" onClick={() => updateTask.variables && updateTask.mutate(updateTask.variables)}>Retry</Button></p> : null}
-            {deleteAttachment.isError ? <p role="alert" className="text-xs text-destructive">Attachment removal failed. <Button variant="ghost" onClick={() => deleteAttachment.variables && deleteAttachment.mutate(deleteAttachment.variables)}>Retry</Button></p> : null}
-            {deleteTask.isError ? <p role="alert" className="text-xs text-destructive">Task deletion failed. <Button variant="ghost" onClick={() => deleteTask.variables && void deleteAndClose(deleteTask.variables)}>Retry</Button></p> : null}
-            {addRelation.isError ? <p role="alert" className="text-xs text-destructive">Couldn't add the relation. {addRelation.error.message}</p> : null}
-            {removeRelation.isError ? <p role="alert" className="text-xs text-destructive">Couldn't remove the relation. {removeRelation.error.message}</p> : null}
+            {githubLinks.data?.some((link) => link.source) ? <p className="mt-2 text-xs text-muted-foreground">{t('This task\'s title and description are read-only while it is linked to GitHub.')}</p> : null}
+            {githubSyncPaused ? <p className="mt-2 text-xs text-muted-foreground">{t('Add the project label to the GitHub issue or pull request again to resume updates.')}</p> : null}
+            {updateTask.isError ? <p role="alert" className="text-xs text-destructive">{t('Task update failed.')} <Button variant="ghost" onClick={() => updateTask.variables && updateTask.mutate(updateTask.variables)}>{t('Retry')}</Button></p> : null}
+            {deleteAttachment.isError ? <p role="alert" className="text-xs text-destructive">{t('Attachment removal failed.')} <Button variant="ghost" onClick={() => deleteAttachment.variables && deleteAttachment.mutate(deleteAttachment.variables)}>{t('Retry')}</Button></p> : null}
+            {deleteTask.isError ? <p role="alert" className="text-xs text-destructive">{t('Task deletion failed.')} <Button variant="ghost" onClick={() => deleteTask.variables && void deleteAndClose(deleteTask.variables)}>{t('Retry')}</Button></p> : null}
+            {addRelation.isError ? <p role="alert" className="text-xs text-destructive">{t('Couldn\'t add the relation.')} {addRelation.error.message}</p> : null}
+            {removeRelation.isError ? <p role="alert" className="text-xs text-destructive">{t('Couldn\'t remove the relation.')} {removeRelation.error.message}</p> : null}
 
-            {githubPullRequests.length > 0 ? <section aria-label="GitHub links" className="mt-6 border-t pt-4">
-              <h3 className="mb-2 text-xs font-semibold text-muted-foreground">GitHub</h3>
+            {githubPullRequests.length > 0 ? <section aria-label={t('GitHub links')} className="mt-6 border-t pt-4">
+              <h3 className="mb-2 text-xs font-semibold text-muted-foreground">{t('GitHub')}</h3>
               <TaskPullRequests links={githubPullRequests} />
             </section> : null}
             <SubIssuesSection
@@ -275,7 +276,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
           </div>
 
           <aside className="min-[900px]:col-start-2 min-[900px]:[grid-row:1/span_2] min-[900px]:border-l min-[900px]:px-5 min-[900px]:pt-8 min-[900px]:pb-6 max-[899px]:grid max-[899px]:w-full max-[899px]:grid-cols-2 max-[899px]:gap-x-3 max-[899px]:gap-y-3.5 max-[899px]:border-y max-[899px]:py-3.5">
-            <PropertyGroup title="Properties" className="max-[899px]:col-span-full max-[899px]:flex-row max-[899px]:flex-wrap max-[899px]:items-center max-[899px]:gap-1 max-[899px]:*:data-[slot=property-heading]:w-full">
+            <PropertyGroup title={t('Properties')} className="max-[899px]:col-span-full max-[899px]:flex-row max-[899px]:flex-wrap max-[899px]:items-center max-[899px]:gap-1 max-[899px]:*:data-[slot=property-heading]:w-full">
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -306,7 +307,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                   render={
                     <PropertyButton>
                       <PriorityIcon priority={task.priority} />
-                      {task.priority === 'none' ? 'Set priority' : PRIORITY_LABEL[task.priority]}
+                      {task.priority === 'none' ? t('Set priority') : PRIORITY_LABEL[task.priority]}
                     </PropertyButton>
                   }
                 />
@@ -328,8 +329,8 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
               <SearchPicker
                 multiple
                 closeOnSelect
-                label="Assignees"
-                placeholder="Assign to…"
+                label={t('Assignees')}
+                placeholder={t('Assign to…')}
                 emptyText="No people match"
                 options={audience.map(personOption)}
                 selected={task.assigneeIds}
@@ -344,7 +345,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                     ) : (
                       <>
                         <UserIcon aria-hidden="true" className="text-muted-foreground" />
-                        Assign
+                        {t('Assign')}
                       </>
                     )}
                   </PropertyButton>
@@ -355,7 +356,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                 value={task.milestoneId ?? null}
                 onChange={(milestoneId) => updateTask.mutate({ taskId: task.id, body: { expected_version: task.version, milestone_id: milestoneId } })}
                 trigger={
-                  <PropertyButton className={cn('max-w-full', !milestone && 'text-muted-foreground')} aria-label={`Milestone: ${milestone?.name ?? 'none'}`}>
+                  <PropertyButton className={cn('max-w-full', !milestone && 'text-muted-foreground')} aria-label={t('Milestone: {n1}', { n1: milestone?.name ?? 'none' })}>
                     <Diamonds className="size-3.5" aria-hidden="true" />
                     <span className="truncate">{milestone?.name ?? 'Set milestone'}</span>
                   </PropertyButton>
@@ -366,9 +367,9 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                 value={task.cycleId ?? null}
                 onChange={(cycleId) => updateTask.mutate({ taskId: task.id, body: { expected_version: task.version, cycle_id: cycleId } })}
                 trigger={
-                  <PropertyButton className={cn('max-w-full', !cycle && 'text-muted-foreground')} aria-label={`Cycle: ${cycle ? cycleName(cycle) : 'none'}`}>
+                  <PropertyButton className={cn('max-w-full', !cycle && 'text-muted-foreground')} aria-label={t('Cycle: {n1}', { n1: cycle ? cycleName(cycle) : t('none') })}>
                     <RefreshCircle className="size-3.5" aria-hidden="true" />
-                    <span className="truncate">{cycle ? cycleName(cycle) : 'Set cycle'}</span>
+                    <span className="truncate">{cycle ? cycleName(cycle) : t('Set cycle')}</span>
                   </PropertyButton>
                 }
               /> : null}
@@ -376,36 +377,36 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                 value={task.estimate ?? null}
                 onChange={(estimate) => updateTask.mutate({ taskId: task.id, body: { expected_version: task.version, estimate } })}
                 trigger={
-                  <PropertyButton className={cn(task.estimate == null && 'text-muted-foreground')} aria-label={`Estimate: ${task.estimate == null ? 'none' : estimateLabel(task.estimate)}`}>
+                  <PropertyButton className={cn(task.estimate == null && 'text-muted-foreground')} aria-label={t('Estimate: {n1}', { n1: task.estimate == null ? t('none') : estimateLabel(task.estimate) })}>
                     <Triangle className="size-3.5" aria-hidden="true" />
-                    {task.estimate == null ? 'Set estimate' : estimateLabel(task.estimate)}
+                    {task.estimate == null ? t('Set estimate') : estimateLabel(task.estimate)}
                   </PropertyButton>
                 }
               /> : null}
               {task.parent ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger render={
-                    <PropertyButton className="max-w-full" aria-label={`Parent: ${refIdentifier(task.parent)} ${task.parent.title}`}>
+                    <PropertyButton className="max-w-full" aria-label={t('Parent: {n1} {n2}', { n1: refIdentifier(task.parent), n2: task.parent.title })}>
                       <Hierarchy2 className="size-3.5" aria-hidden="true" />
                       <span className="shrink-0 text-muted-foreground tabular-nums">{refIdentifier(task.parent)}</span>
                       <span className="truncate">{task.parent.title || 'Untitled'}</span>
                     </PropertyButton>
                   } />
                   <DropdownMenuContent className="w-auto min-w-45">
-                    <DropdownMenuItem onClick={() => openTask(task.parent!.id)}>Open parent</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setParentPicker('set')}>Change parent…</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => void parentActions.setParent([task], null)}>Remove parent</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => openTask(task.parent!.id)}>{t('Open parent')}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setParentPicker('set')}>{t('Change parent…')}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void parentActions.setParent([task], null)}>{t('Remove parent')}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
                 <PropertyButton className="text-muted-foreground" onClick={() => setParentPicker('set')}>
                   <Hierarchy2 className="size-3.5" aria-hidden="true" />
-                  Set parent
+                  {t('Set parent')}
                 </PropertyButton>
               )}
             </PropertyGroup>
 
-            <PropertyGroup title="Labels">
+            <PropertyGroup title={t('Labels')}>
               <LabelPicker
                 workspaceId={workspace.id}
                 projectId={task.projectId}
@@ -414,13 +415,13 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                 editLink
                 onChange={(labelIds) => updateTask.mutate({ taskId: task.id, body: { expected_version: task.version, label_ids: labelIds } })}
                 trigger={taskLabels.length === 0 ? (
-                  <PropertyButton className="text-muted-foreground" aria-label="Add label">
+                  <PropertyButton className="text-muted-foreground" aria-label={t('Add label')}>
                     <Tag className="size-3.5" aria-hidden="true" />
-                    Add label
+                    {t('Add label')}
                   </PropertyButton>
                 ) : (
                   // one control: the pills open the picker, where labels are also removed
-                  <button type="button" aria-label={`Labels: ${taskLabels.map((label) => label.name).join(', ')}`} className="-mx-1 flex max-w-full flex-wrap gap-1 rounded-md p-1 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted/50">
+                  <button type="button" aria-label={t('Labels: {n1}', { n1: taskLabels.map((label) => label.name).join(', ') })} className="-mx-1 flex max-w-full flex-wrap gap-1 rounded-md p-1 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted/50">
                     {taskLabels.map((label) => <LabelPill key={label.id} label={label} />)}
                     <span aria-hidden="true" className="flex h-5 items-center px-0.5 text-muted-foreground"><Plus className="size-3.5" /></span>
                   </button>
@@ -430,17 +431,17 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
 
             <TaskFieldProperties workspaceId={workspace.id} taskId={task.id} projectId={task.projectId} readOnly={workspaceReadOnly} onLogTime={() => setLoggingTime(true)} />
 
-            <PropertyGroup title="Project">
+            <PropertyGroup title={t('Project')}>
               {githubIssueLinked ? (
                 // GitHub sync finds the task through its project's repository, so it cannot move
                 <>
                   {project ? <LabelPill label={project} /> : <span className="text-xs text-muted-foreground/70">—</span>}
-                  <p className="mt-1 text-xs text-muted-foreground">Synced with GitHub, so it stays in this project.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{t('Synced with GitHub, so it stays in this project.')}</p>
                 </>
               ) : (
                 <SearchPicker
-                  label="Move to project"
-                  placeholder="Move to project…"
+                  label={t('Move to project')}
+                  placeholder={t('Move to project…')}
                   emptyText="No projects match"
                   options={projects.map(projectOption)}
                   selected={[task.projectId]}
@@ -450,7 +451,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                   }}
                   trigger={
                     // the pill is the trigger, like "Add label": a ghost button around a badge reads as two controls
-                    <Button variant="outline" size="xs" className="h-5 max-w-full rounded-full font-medium" aria-label={`Project: ${project?.name ?? 'none'}`}>
+                    <Button variant="outline" size="xs" className="h-5 max-w-full rounded-full font-medium" aria-label={t('Project: {n1}', { n1: project?.name ?? 'none' })}>
                       {project ? <ProjectMark project={project} iconClassName="size-3.5" /> : null}
                       <span className="truncate">{project?.name ?? 'Set project'}</span>
                     </Button>
@@ -459,7 +460,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
               )}
             </PropertyGroup>
 
-            <PropertyGroup title="Source">
+            <PropertyGroup title={t('Source')}>
               {task.sourceUrl ? (
                 <a
                   href={task.sourceUrl}
@@ -472,26 +473,26 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                 </a>
               ) : null}
               <Popover open={sourceOpen} onOpenChange={setSourceOpen}>
-                <PopoverTrigger render={<PropertyButton type="button" className="h-7 text-muted-foreground">{task.sourceUrl ? 'Edit source' : 'Add source'}</PropertyButton>} />
+                <PopoverTrigger render={<PropertyButton type="button" className="h-7 text-muted-foreground">{task.sourceUrl ? t('Edit source') : t('Add source')}</PropertyButton>} />
                 <PopoverContent align="start" className="w-72 gap-2 p-3">
                   <form onSubmit={(event) => {
                     event.preventDefault()
                     updateTask.mutate({ taskId: task.id, body: { expected_version: task.version, source_url: new FormData(event.currentTarget).get('source_url')?.toString().trim() || null } })
                     setSourceOpen(false)
                   }} className="flex flex-col gap-2">
-                    <label htmlFor="task-source-url" className="text-xs font-medium">Source URL</label>
+                    <label htmlFor="task-source-url" className="text-xs font-medium">{t('Source URL')}</label>
                     <Input id="task-source-url" name="source_url" type="url" placeholder="https://..." defaultValue={task.sourceUrl ?? ''} />
-                    <Button type="submit" size="sm">Save</Button>
+                    <Button type="submit" size="sm">{t('Save')}</Button>
                   </form>
                 </PopoverContent>
               </Popover>
             </PropertyGroup>
 
-            <PropertyGroup title="Due date">
+            <PropertyGroup title={t('Due date')}>
               <Popover open={dueDateOpen} onOpenChange={setDueDateOpen}>
                 <PopoverTrigger
                   render={
-                    <PropertyButton type="button" aria-label="Due date">
+                    <PropertyButton type="button" aria-label={t('Due date')}>
                       <Calendar className="size-3.5" aria-hidden="true" />
                       <span>{dueDateLabel(task.dueAt, task.dueStartAt)}</span>
                     </PropertyButton>
@@ -512,11 +513,11 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
               </Popover>
             </PropertyGroup>
 
-            <PropertyGroup title="Repeat">
+            <PropertyGroup title={t('Repeat')}>
               <Popover open={repeatOpen} onOpenChange={setRepeatOpen}>
                 <PopoverTrigger
                   render={
-                    <PropertyButton type="button" aria-label="Repeat" className={task.recurrence ? undefined : 'text-muted-foreground'}>
+                    <PropertyButton type="button" aria-label={t('Repeat')} className={task.recurrence ? undefined : 'text-muted-foreground'}>
                       <Repeat className="size-3.5" aria-hidden="true" />
                       <span className="truncate">{recurrenceLabel(task.recurrence)}</span>
                     </PropertyButton>
@@ -545,7 +546,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
 
             {/* the rich text comment field: blocks, @mentions, inline files (paste / drop / pick) */}
             <div className="mt-4 max-[899px]:mt-3">
-              <TaskCommentComposer workspaceId={workspace.id} taskId={task.id} pending={createComment.isPending} error={createComment.isError ? 'Comment failed.' : undefined} members={audience} onSend={(bodyJson) => createComment.mutateAsync({ bodyJson })} />
+              <TaskCommentComposer workspaceId={workspace.id} taskId={task.id} pending={createComment.isPending} error={createComment.isError ? t('Comment failed.') : undefined} members={audience} onSend={(bodyJson) => createComment.mutateAsync({ bodyJson })} />
             </div>
           </div>
           {picker ? (
@@ -564,7 +565,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
             <TaskPickerDialog
               open
               onOpenChange={(open) => { if (!open) setParentPicker(null) }}
-              title={parentPicker === 'set' ? parentPickerTitle(task.identifier) : `Add a sub-issue to ${task.identifier}…`}
+              title={parentPicker === 'set' ? parentPickerTitle(task.identifier) : t('Add a sub-issue to {n1}…', { n1: task.identifier })}
               statuses={state.statuses}
               // set: never itself or anything below it that is loaded (deeper ones: the server's parent_cycle toast);
               // add: never itself, an ancestor, or a sub-issue it already has

@@ -34,6 +34,7 @@ import {
   useStartOrbitImport,
 } from '@/features/settings/api/orbitImports'
 import { writeClipboard } from '@/lib/clipboard'
+import { t } from '@/features/circleai/i18n'
 
 const ROOT = '/settings/import/orbit'
 const TITLE = 'Import from CircleAI'
@@ -44,7 +45,7 @@ function RunningLink({ error, running }: { error: unknown; running: OrbitImport 
   if (!isOrbitImportInProgress(error) || !running) return null
   return (
     <Link className={linkClass} to={`${ROOT}/${running.id}`}>
-      Open the running import
+      {t('Open the running import')}
     </Link>
   )
 }
@@ -109,17 +110,14 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 
   return (
     <>
-      <SettingsCard title={TITLE} description="Copy projects, pages and chats from another CircleAI instance into this workspace. Nobody is notified.">
+      <SettingsCard title={TITLE} description={t('Copy projects, pages and chats from another CircleAI instance into this workspace. Nobody is notified.')}>
         <div className="flex flex-col gap-4 text-sm">
           <p className="text-muted-foreground">
-            On the other instance, open <span className="font-medium text-foreground">Settings → API & MCP</span> and create a token
-            with <span className="font-medium text-foreground">Workspace export</span> (owners and administrators: the whole
-            workspace) or <span className="font-medium text-foreground">Personal export</span> (any member: your private pages,
-            channels and direct messages). CircleAI keeps the token encrypted only until the export is downloaded.
+            {t('On the other instance, open')} <span className="font-medium text-foreground">{t('Settings → API & MCP')}</span> {t('and create a token with')} <span className="font-medium text-foreground">{t('Workspace export')}</span> {t('(owners and administrators: the whole workspace) or')} <span className="font-medium text-foreground">{t('Personal export')}</span> {t('(any member: your private pages, channels and direct messages). CircleAI keeps the token encrypted only until the export is downloaded.')}
           </p>
           <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)} autoComplete="off">
             <div className="grid gap-1.5">
-              <Label htmlFor="orbit-url">Instance address</Label>
+              <Label htmlFor="orbit-url">{t('Instance address')}</Label>
               <Input
                 id="orbit-url"
                 type="url"
@@ -132,7 +130,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="orbit-token">API token</Label>
+              <Label htmlFor="orbit-token">{t('API token')}</Label>
               <PasswordInput
                 id="orbit-token"
                 name="orbit-token"
@@ -152,25 +150,25 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
             <div>
               <Button type="submit" disabled={!url.trim() || !token.trim() || pending}>
                 {pending ? <Spinner className="size-4" /> : null}
-                Connect
+                {t('Connect')}
               </Button>
             </div>
           </form>
         </div>
       </SettingsCard>
-      <SettingsCard title="Or upload an export" description="Download an export ZIP on the other instance in Settings → Export and upload it here.">
+      <SettingsCard title={t('Or upload an export')} description={t('Download an export ZIP on the other instance in Settings → Export and upload it here.')}>
         <div className="flex flex-col gap-3 text-sm">
           {upload ? (
             <div className="flex flex-col gap-2" role="status" aria-live="polite">
               <div className="flex items-center gap-2">
                 <Spinner className="size-4 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate text-foreground">Uploading {upload.name}…</span>
+                <span className="min-w-0 flex-1 truncate text-foreground">{t('Uploading')} {upload.name}…</span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">{Math.round(upload.fraction * 100)}%</span>
               </div>
               <ImportProgressBar done={Math.round(upload.fraction * 100)} total={100} />
               <div>
                 <Button type="button" variant="outline" size="sm" onClick={() => upload.controller.abort()}>
-                  Cancel upload
+                  {t('Cancel upload')}
                 </Button>
               </div>
             </div>
@@ -181,12 +179,12 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
                 type="file"
                 accept=".zip,application/zip"
                 className="hidden"
-                aria-label="Export .zip file"
+                aria-label={t('Export .zip file')}
                 onChange={(event) => void send(event.target.files?.[0])}
               />
               <Button type="button" variant="outline" onClick={() => input.current?.click()}>
                 <DocumentUpload className="size-4" />
-                Choose file
+                {t('Choose file')}
               </Button>
             </div>
           )}
@@ -205,7 +203,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 function RecentImports({ imports }: { imports: OrbitImport[] | undefined }) {
   if (!imports?.length) return null
   return (
-    <SettingsCard title="Recent imports" flush>
+    <SettingsCard title={t('Recent imports')} flush>
       <div className="flex flex-col divide-y">
         {imports.map((item) => (
           <Link
@@ -214,7 +212,7 @@ function RecentImports({ imports }: { imports: OrbitImport[] | undefined }) {
             className="flex min-h-10 min-w-0 items-center gap-3 px-4 py-1.5 text-[0.8125rem] transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
           >
             <span className="min-w-0 flex-1 truncate text-foreground">{orbitImportName(item)}</span>
-            {item.mode ? <span className="shrink-0 text-xs text-muted-foreground">{item.mode === 'full' ? 'Workspace' : 'Private data'}</span> : null}
+            {item.mode ? <span className="shrink-0 text-xs text-muted-foreground">{item.mode === 'full' ? t('Workspace') : t('Private data')}</span> : null}
             <Badge variant={importStatusVariant(item.status)}>{IMPORT_STATUS_LABELS[item.status]}</Badge>
             <span className="w-12 shrink-0 text-right text-xs text-muted-foreground" title={new Date(item.created_at).toLocaleString()}>
               {relativeTime(item.created_at)}
@@ -234,8 +232,8 @@ function useCancel(workspaceId: string, item: OrbitImport) {
       description: started
         ? 'What was already imported stays. The import stops before the next item.'
         : 'CircleAI deletes the token and the export. You can start a new import at any time.',
-      confirmLabel: 'Cancel import',
-      cancelLabel: 'Keep going',
+      confirmLabel: t('Cancel import'),
+      cancelLabel: t('Keep going'),
       danger: true,
     })
     if (!confirmed) return
@@ -255,7 +253,7 @@ function WaitingStep({ workspaceId, item }: { workspaceId: string; item: OrbitIm
         <p className="text-sm font-medium text-foreground">{headline}</p>
         <p className="max-w-sm text-sm text-muted-foreground">{text}</p>
         <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-          Cancel
+          {t('Cancel')}
         </Button>
       </div>
     </SettingsCard>
@@ -285,7 +283,7 @@ function ChoiceGroup({ title, choices, selected, onChange }: { title: string; ch
     <section className="flex flex-col gap-1" aria-label={title}>
       <div className="flex h-8 items-center gap-2 px-2">
         <Checkbox
-          aria-label={`Select all ${title.toLowerCase()}`}
+          aria-label={t('Select all {n1}', { n1: title.toLowerCase() })}
           checked={all}
           indeterminate={chosen > 0 && !all}
           onCheckedChange={() => toggle(choices.map((choice) => choice.id), !all)}
@@ -297,7 +295,7 @@ function ChoiceGroup({ title, choices, selected, onChange }: { title: string; ch
           key={choice.id}
           className="flex h-8 items-center gap-2 rounded-md px-2 pl-8 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
         >
-          <Checkbox aria-label={`Select ${choice.name}`} checked={selected.has(choice.id)} onCheckedChange={(checked) => toggle([choice.id], checked)} />
+          <Checkbox aria-label={t('Select {n1}', { n1: choice.name })} checked={selected.has(choice.id)} onCheckedChange={(checked) => toggle([choice.id], checked)} />
           {/* Clicking the name toggles the row, like the checkbox (the checkbox is the keyboard control). */}
           <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left" onClick={() => toggle([choice.id], !selected.has(choice.id))}>
             {choice.label ?? choice.name}
@@ -332,11 +330,11 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
   return (
     <div className="flex flex-col">
       <div className="flex flex-col gap-3 p-2">
-        {nothing ? <p className="p-2 text-sm text-muted-foreground">This export has nothing to import.</p> : null}
+        {nothing ? <p className="p-2 text-sm text-muted-foreground">{t('This export has nothing to import.')}</p> : null}
         {full ? (
           <>
             <ChoiceGroup
-              title="Projects"
+              title={t('Projects')}
               selected={projects}
               onChange={setProjects}
               choices={tree.projects.map((project) => ({
@@ -352,7 +350,7 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
               }))}
             />
             <ChoiceGroup
-              title="Teamspaces"
+              title={t('Teamspaces')}
               selected={teamspaces}
               onChange={setTeamspaces}
               choices={tree.teamspaces.map((teamspace) => ({ id: teamspace.id, name: teamspace.name, count: plural(teamspace.page_count, 'page', 'pages') }))}
@@ -361,18 +359,18 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
         ) : null}
         {tree.private_page_count > 0 ? (
           <div className="flex h-8 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50">
-            <Checkbox aria-label="Import my private pages" checked={privatePages} onCheckedChange={setPrivatePages} />
+            <Checkbox aria-label={t('Import my private pages')} checked={privatePages} onCheckedChange={setPrivatePages} />
             <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left text-xs font-semibold" onClick={() => setPrivatePages(!privatePages)}>
-              My private pages
+              {t('My private pages')}
             </button>
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{plural(tree.private_page_count, 'page', 'pages')}</span>
           </div>
         ) : null}
         {full && tree.custom_page_count > 0 ? (
           <div className="flex h-8 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50">
-            <Checkbox aria-label="Import the custom pages" checked={customPages} onCheckedChange={setCustomPages} />
+            <Checkbox aria-label={t('Import the custom pages')} checked={customPages} onCheckedChange={setCustomPages} />
             <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left text-xs font-semibold" onClick={() => setCustomPages(!customPages)}>
-              Custom pages
+              {t('Custom pages')}
             </button>
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{plural(tree.custom_page_count, 'page', 'pages')}</span>
           </div>
@@ -396,8 +394,8 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
           {full
-            ? 'Projects keep their tasks, comments and files; teamspaces keep their pages. Items imported before are skipped. Nobody is notified.'
-            : 'Your private pages stay private, and channels keep their messages and files. Items imported before are skipped. Nobody is notified.'}
+            ? t('Projects keep their tasks, comments and files; teamspaces keep their pages. Items imported before are skipped. Nobody is notified.')
+            : t('Your private pages stay private, and channels keep their messages and files. Items imported before are skipped. Nobody is notified.')}
         </p>
         <div className="flex flex-col items-end gap-1.5">
           {start.isError ? (
@@ -406,7 +404,7 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
             </p>
           ) : null}
           <Button type="button" disabled={empty || start.isPending} onClick={() => start.mutate({ importId: item.id, selection })}>
-            Import
+            {t('Import')}
           </Button>
         </div>
       </div>
@@ -419,11 +417,11 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: OrbitImp
   const scan = useOrbitImportTree(workspaceId, item.id)
   return (
     <SettingsCard
-      title={`Choose what to import from ${orbitImportName(item)}`}
+      title={t('Choose what to import from {n1}', { n1: orbitImportName(item) })}
       flush
       actions={
         <Button type="button" variant="ghost" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-          Cancel
+          {t('Cancel')}
         </Button>
       }
     >
@@ -431,9 +429,9 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: OrbitImp
         <Chooser workspaceId={workspaceId} item={item} tree={scan.data} />
       ) : scan.isError || scan.isSuccess ? (
         <div className="flex flex-col items-center gap-3 p-6 text-center" role="alert">
-          <p className="text-sm text-muted-foreground">{scan.isError ? orbitImportErrorMessage(scan.error) : 'The export contents are not available.'}</p>
+          <p className="text-sm text-muted-foreground">{scan.isError ? orbitImportErrorMessage(scan.error) : t('The export contents are not available.')}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => void scan.refetch()}>
-            Retry
+            {t('Retry')}
           </Button>
         </div>
       ) : (
@@ -454,20 +452,20 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Orbit
       <section className="flex flex-col gap-4" role="status" aria-live="polite">
         <div className="flex items-center gap-2">
           <Spinner className="size-4 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">{item.status === 'queued' ? 'Waiting for the import to start…' : 'Importing…'}</p>
+          <p className="text-sm font-medium text-foreground">{item.status === 'queued' ? t('Waiting for the import to start…') : t('Importing…')}</p>
         </div>
         <ImportProgressBar done={done + failed} total={total} />
         <div className="flex items-center gap-4 text-sm text-muted-foreground">
           <span>
-            {done} of {total} items imported
+            {done} of {total} {t('items imported')}
           </span>
           {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
           <span className="flex-1" />
           <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
-            Cancel import
+            {t('Cancel import')}
           </Button>
         </div>
-        <p className="text-sm text-muted-foreground">You can leave this page; the import continues on the server.</p>
+        <p className="text-sm text-muted-foreground">{t('You can leave this page; the import continues on the server.')}</p>
       </section>
     </SettingsCard>
   )
@@ -476,7 +474,7 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Orbit
 function copyImportLink() {
   void writeClipboard(`${window.location.origin}${ROOT}`).then(
     () => toast('Link copied'),
-    () => toast.error('Could not copy the link.'),
+    () => toast.error(t('Could not copy the link.')),
   )
 }
 
@@ -501,24 +499,24 @@ function ResultStep({ item }: { item: OrbitImport }) {
         </section>
         {report ? (
           <div className="grid grid-cols-3 gap-2 max-[599px]:grid-cols-2">
-            <ImportStat label="Projects" value={report.created.projects ?? 0} />
-            <ImportStat label="Tasks" value={report.created.tasks ?? 0} />
-            <ImportStat label="Pages" value={report.created.pages ?? 0} />
-            <ImportStat label="Channels" value={report.created.channels ?? 0} />
-            <ImportStat label="Messages" value={report.created.messages ?? 0} />
-            <ImportStat label="Files" value={report.created.files ?? 0} />
-            {report.created.custom_pages ? <ImportStat label="Custom pages" value={report.created.custom_pages} /> : null}
+            <ImportStat label={t('Projects')} value={report.created.projects ?? 0} />
+            <ImportStat label={t('Tasks')} value={report.created.tasks ?? 0} />
+            <ImportStat label={t('Pages')} value={report.created.pages ?? 0} />
+            <ImportStat label={t('Channels')} value={report.created.channels ?? 0} />
+            <ImportStat label={t('Messages')} value={report.created.messages ?? 0} />
+            <ImportStat label={t('Files')} value={report.created.files ?? 0} />
+            {report.created.custom_pages ? <ImportStat label={t('Custom pages')} value={report.created.custom_pages} /> : null}
           </div>
         ) : null}
         {report && report.skipped_existing > 0 ? (
           <p className="text-sm text-foreground">
-            {plural(report.skipped_existing, 'item was', 'items were')} imported before and skipped.
+            {plural(report.skipped_existing, 'item was', 'items were')} {t('imported before and skipped.')}
           </p>
         ) : null}
         {report && report.unmatched_users.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Unmatched people">
+          <section className="flex flex-col gap-2" aria-label={t('Unmatched people')}>
             <TitleTip
-              title="People with no member here"
+              title={t('People with no member here')}
               text="No member here has their email, so their tasks are unassigned."
               className="text-xs font-medium text-muted-foreground"
             />
@@ -533,13 +531,13 @@ function ResultStep({ item }: { item: OrbitImport }) {
           </section>
         ) : null}
         {report && report.failures.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Failed items">
-            <h3 className="text-xs font-medium text-muted-foreground">Not imported</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Failed items')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Not imported')}</h3>
             <ul className="flex flex-col border-t border-border">
               {report.failures.map((failure, index) => (
                 <li key={`${failure.kind}-${index}`} className="flex flex-col gap-0.5 border-b border-border px-1 py-2">
                   <span className="text-[0.8125rem] text-foreground">
-                    {failure.title.trim() ? failure.title : 'Untitled'}
+                    {failure.title.trim() ? failure.title : t('Untitled')}
                     <span className="text-muted-foreground"> ({failure.kind})</span>
                   </span>
                   <span className="text-xs text-muted-foreground">{failure.error}</span>
@@ -549,14 +547,14 @@ function ResultStep({ item }: { item: OrbitImport }) {
           </section>
         ) : null}
         {report?.members_must_import_private && item.status === 'completed' ? (
-          <section className="flex flex-col gap-2 rounded-lg border border-border p-3" aria-label="Private data">
+          <section className="flex flex-col gap-2 rounded-lg border border-border p-3" aria-label={t('Private data')}>
             <p className="text-sm text-foreground">
-              Other members’ private pages and chats are not included. Each member must import them with their own token.
+              {t('Other members’ private pages and chats are not included. Each member must import them with their own token.')}
             </p>
             <div>
               <Button type="button" variant="outline" size="sm" onClick={copyImportLink}>
                 <Copy className="size-4" />
-                Copy link for members
+                {t('Copy link for members')}
               </Button>
             </div>
           </section>
@@ -564,7 +562,7 @@ function ResultStep({ item }: { item: OrbitImport }) {
         <div>
           <Link className={buttonVariants({ variant: 'outline' })} to={ROOT}>
             <Import className="size-4" />
-            Import more
+            {t('Import more')}
           </Link>
         </div>
       </div>
@@ -591,17 +589,17 @@ export function OrbitImportPage() {
   if (query.isError) {
     const missing = query.error instanceof ApiProblem && query.error.status === 404
     return (
-      <SettingsCard title={missing ? 'Import not found' : 'Import unavailable'}>
+      <SettingsCard title={missing ? t('Import not found') : t('Import unavailable')}>
         <div className="flex flex-col gap-3 text-sm">
-          <p className="text-muted-foreground">{missing ? 'This import does not exist or belongs to someone else.' : 'The server could not load this import.'}</p>
+          <p className="text-muted-foreground">{missing ? t('This import does not exist or belongs to someone else.') : t('The server could not load this import.')}</p>
           <div className="flex gap-2">
             {missing ? null : (
               <Button type="button" variant="outline" onClick={() => void query.refetch()}>
-                Retry
+                {t('Retry')}
               </Button>
             )}
             <Link className={buttonVariants({ variant: 'outline' })} to={ROOT}>
-              New import
+              {t('New import')}
             </Link>
           </div>
         </div>

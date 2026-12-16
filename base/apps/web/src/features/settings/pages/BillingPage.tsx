@@ -8,6 +8,7 @@ import { useBillingCheckout, useBillingEnabled, useBillingPortal, useWorkspaceBi
 import { useAuthOptions } from '@/features/auth/api'
 import { fullDate } from '@/lib/format'
 import { loadFailed } from '@/lib/connection'
+import { t } from '@/features/circleai/i18n'
 
 const STATUS_LABELS: Record<SubscriptionStatus, string> = {
   active: 'Active',
@@ -58,7 +59,7 @@ function annualSaving(plans: PlanView[]) {
 }
 
 function planTitle(plan: PlanView) {
-  return plan.interval ? `${plan.name} · ${INTERVAL_LABELS[plan.interval]}` : plan.name
+  return plan.interval ? `${plan.name} · ${t(INTERVAL_LABELS[plan.interval])}` : plan.name
 }
 
 function subscribedPlan(billing: BillingView) {
@@ -72,23 +73,23 @@ function PlanCard({ plan, saving, onChoose, disabled }: { plan: PlanView; saving
     <div data-slot="plan-card" className="flex flex-col gap-3 rounded-lg border p-4">
       <h4 className="flex items-center gap-2 text-sm font-medium">
         {planTitle(plan)}
-        {saving ? <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">Save {saving}%</span> : null}
+        {saving ? <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">{t('Save ')}{saving}%</span> : null}
       </h4>
       {price ? (
         <div className="flex flex-col gap-1">
           <p className="flex items-baseline gap-1.5">
             <span className="text-2xl font-semibold tracking-tight">{money(price.amount, price.currency)}</span>
-            {plan.interval ? <span className="text-xs text-muted-foreground">per workspace / {plan.interval}</span> : null}
+            {plan.interval ? <span className="text-xs text-muted-foreground">{t('per workspace /')} {plan.interval}</span> : null}
           </p>
           {plan.interval === 'year' ? (
-            <p className="text-xs text-muted-foreground">{money(price.amount / 12, price.currency)} / month, billed yearly</p>
+            <p className="text-xs text-muted-foreground">{money(price.amount / 12, price.currency)} {t('/ month, billed yearly')}</p>
           ) : null}
-          <p className="text-xs text-muted-foreground">Unlimited tasks, pages and members</p>
+          <p className="text-xs text-muted-foreground">{t('Unlimited tasks, pages and members')}</p>
         </div>
       ) : null}
       {onChoose ? (
         <Button className="mt-auto w-full" disabled={disabled} onClick={onChoose}>
-          {plan.interval ? `Choose ${INTERVAL_LABELS[plan.interval].toLowerCase()}` : `Choose ${plan.name}`}
+          {plan.interval ? t('Choose {n1}', { n1: t(INTERVAL_LABELS[plan.interval]).toLowerCase() }) : t('Choose {n1}', { n1: plan.name })}
         </Button>
       ) : null}
     </div>
@@ -117,7 +118,7 @@ function PlanChooser({ plans, onChoose, disabled }: { plans: PlanView[]; onChoos
 function renewal(billing: BillingView) {
   if (!billing.current_period_end || billing.access !== 'full') return null
   const date = fullDate(billing.current_period_end)
-  return billing.cancel_at_period_end ? `Ends on ${date}` : `Renews on ${date}`
+  return billing.cancel_at_period_end ? t('Ends on {n1}', { n1: date }) : t('Renews on {n1}', { n1: date })
 }
 
 /** Orbit Cloud: the workspace's plan. The owner subscribes through Stripe Checkout and manages it in the Billing Portal. */
@@ -135,7 +136,7 @@ export function BillingPage() {
   useEffect(() => {
     if (!returned) return
     // The id keeps it to one toast when the effect runs again before the parameter is gone (StrictMode).
-    if (returned === 'success') toast.success('Thanks! Your subscription starts as soon as Stripe confirms the payment.', { id: 'billing-checkout' })
+    if (returned === 'success') toast.success(t('Thanks! Your subscription starts as soon as Stripe confirms the payment.'), { id: 'billing-checkout' })
     setParams({}, { replace: true })
   }, [returned, setParams])
 
@@ -153,8 +154,8 @@ export function BillingPage() {
   }, [waiting, refetch])
 
   if (options.data && !enabled) return <Navigate to="/settings" replace />
-  if (loadFailed(query)) return <SettingsCard title="Billing">Billing is not available right now.</SettingsCard>
-  if (query.data === undefined) return <SettingsCard title="Billing">Loading billing.</SettingsCard>
+  if (loadFailed(query)) return <SettingsCard title={t('Billing')}>{t('Billing is not available right now.')}</SettingsCard>
+  if (query.data === undefined) return <SettingsCard title={t('Billing')}>{t('Loading billing.')}</SettingsCard>
   const billing = query.data
   const trial = billing.trial
   const error = checkout.error ?? portal.error
@@ -163,34 +164,34 @@ export function BillingPage() {
   return (
     <>
       <SettingsCard
-        title="Billing"
+        title={t('Billing')}
         description={
           billing.exempt
-            ? 'This workspace is included with CircleAI and needs no plan.'
+            ? t('This workspace is included with CircleAI and needs no plan.')
             : billing.trial_days > 0
-              ? `Each workspace has its own plan. Your account has one ${billing.trial_days}-day trial: it starts with your first workspace, and every workspace you create shares its end. Without an active plan after it, a workspace is read-only: everything stays readable and exportable.`
-              : 'Each workspace has its own plan. Without an active plan, the workspace is read-only: everything stays readable and exportable.'
+              ? t('Each workspace has its own plan. Your account has one {n1}-day trial: it starts with your first workspace, and every workspace you create shares its end. Without an active plan after it, a workspace is read-only: everything stays readable and exportable.', { n1: billing.trial_days })
+              : t('Each workspace has its own plan. Without an active plan, the workspace is read-only: everything stays readable and exportable.')
         }
         actions={
           billing.can_manage && billing.has_customer ? (
             <Button variant="outline" disabled={busy} onClick={() => portal.mutate()}>
-              Manage billing
+              {t('Manage billing')}
             </Button>
           ) : null
         }
       >
         <dl className="grid gap-3 text-sm sm:grid-cols-[160px_minmax(0,1fr)]">
-          <dt className="text-muted-foreground">Plan</dt>
-          <dd>{billing.plan ? subscribedPlan(billing) : billing.status ? 'Other plan' : billing.exempt ? 'Included' : 'No plan'}</dd>
-          <dt className="text-muted-foreground">Status</dt>
-          <dd>{billing.status ? STATUS_LABELS[billing.status] : billing.exempt ? 'No subscription needed' : 'Not subscribed'}</dd>
-          <dt className="text-muted-foreground">Access</dt>
-          <dd data-access={billing.access}>{ACCESS_LABELS[billing.access]}</dd>
+          <dt className="text-muted-foreground">{t('Plan')}</dt>
+          <dd>{billing.plan ? subscribedPlan(billing) : billing.status ? t('Other plan') : billing.exempt ? t('Included') : t('No plan')}</dd>
+          <dt className="text-muted-foreground">{t('Status')}</dt>
+          <dd>{billing.status ? t(STATUS_LABELS[billing.status]) : billing.exempt ? t('No subscription needed') : t('Not subscribed')}</dd>
+          <dt className="text-muted-foreground">{t('Access')}</dt>
+          <dd data-access={billing.access}>{t(ACCESS_LABELS[billing.access])}</dd>
           {trial ? (
             <>
-              <dt className="text-muted-foreground">Trial ends</dt>
+              <dt className="text-muted-foreground">{t('Trial ends')}</dt>
               <dd>{fullDate(trial.ends_at)}</dd>
-              <dt className="text-muted-foreground">Trial usage</dt>
+              <dt className="text-muted-foreground">{t('Trial usage')}</dt>
               <dd>
                 <ul>
                   {(['tasks', 'pages', 'members'] as const).map((noun) => (
@@ -204,7 +205,7 @@ export function BillingPage() {
           ) : null}
           {renewal(billing) ? (
             <>
-              <dt className="text-muted-foreground">{billing.cancel_at_period_end ? 'Ends' : 'Renews'}</dt>
+              <dt className="text-muted-foreground">{billing.cancel_at_period_end ? t('Ends') : t('Renews')}</dt>
               <dd>{renewal(billing)}</dd>
             </>
           ) : null}
@@ -216,10 +217,10 @@ export function BillingPage() {
         ) : null}
       </SettingsCard>
       {billing.access !== 'full' ? (
-        <SettingsCard title="Choose a plan" description={billing.can_manage ? 'You pay through Stripe. You can change or cancel the plan at any time.' : undefined}>
+        <SettingsCard title={t('Choose a plan')} description={billing.can_manage ? t('You pay through Stripe. You can change or cancel the plan at any time.') : undefined}>
           <PlanChooser plans={billing.plans} disabled={busy || waiting} onChoose={billing.can_manage ? (plan) => checkout.mutate(plan) : undefined} />
-          {billing.can_manage ? null : <p className="mt-3 text-sm text-muted-foreground">Only the workspace owner can choose a plan.</p>}
-          {waiting ? <p className="mt-3 text-xs text-muted-foreground">Waiting for Stripe to confirm the payment.</p> : null}
+          {billing.can_manage ? null : <p className="mt-3 text-sm text-muted-foreground">{t('Only the workspace owner can choose a plan.')}</p>}
+          {waiting ? <p className="mt-3 text-xs text-muted-foreground">{t('Waiting for Stripe to confirm the payment.')}</p> : null}
         </SettingsCard>
       ) : null}
     </>

@@ -8,6 +8,7 @@ import { Tip } from '@/components/common/Tip'
 import { Button } from '@/components/ui/button'
 import { writeClipboard } from '@/lib/clipboard'
 import { relativeHost, type SetupStep, type StepState } from './domainSetup'
+import { t } from '@/features/circleai/i18n'
 
 /** How long a copy button shows its check. */
 const COPIED_MS = 1500
@@ -24,7 +25,7 @@ function useCopy() {
         clearTimeout(timer.current)
         timer.current = setTimeout(() => setCopied(false), COPIED_MS)
       },
-      () => toast.error('Could not copy. Select the text and copy it yourself.'),
+      () => toast.error(t('Could not copy. Select the text and copy it yourself.')),
     )
   }
   return { copied, copy }
@@ -33,9 +34,9 @@ function useCopy() {
 /** An icon button that copies `text`; its icon turns into a check for a moment. */
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const { copied, copy } = useCopy()
-  const name = `Copy ${label.toLowerCase()}`
+  const name = t('Copy {n1}', { n1: label.toLowerCase() })
   return (
-    <Tip label={copied ? 'Copied' : name}>
+    <Tip label={copied ? t('Copied') : name}>
       <Button type="button" variant="ghost" size="icon-xs" aria-label={name} onClick={() => copy(text)}>
         {copied ? <CopySuccess className="text-emerald-600 dark:text-emerald-400" /> : <Copy />}
       </Button>
@@ -52,7 +53,7 @@ function CopyField({ label, text, children, long = false }: { label: string; tex
     <div className="flex min-w-0 flex-col items-start gap-1">
       <button
         type="button"
-        aria-label={`Copy ${label.toLowerCase()}: ${text}`}
+        aria-label={t('Copy {n1}: {n2}', { n1: label.toLowerCase(), n2: text })}
         onClick={() => copy(text)}
         className={cn(
           'group/copy flex w-full min-w-0 items-start gap-2 rounded-md border bg-muted/30 px-2 py-1 text-left font-mono text-xs text-foreground transition-colors duration-100 hover:border-foreground/25 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-muted',
@@ -62,13 +63,13 @@ function CopyField({ label, text, children, long = false }: { label: string; tex
         <span className={cn('min-w-0 flex-1 py-px break-all', folded && 'line-clamp-2')}>{children ?? text}</span>
         <span aria-hidden className={cn('flex shrink-0 items-center gap-1 pt-px font-sans text-[0.6875rem] text-muted-foreground group-hover/copy:text-foreground', copied && 'text-emerald-600 group-hover/copy:text-emerald-600 dark:text-emerald-400')}>
           {copied ? <CopySuccess className="size-3.5" /> : <Copy className="size-3.5" />}
-          {copied ? 'Copied' : null}
+          {copied ? t('Copied') : null}
         </span>
       </button>
-      <span role="status" className="sr-only">{copied ? `${label} copied` : ''}</span>
+      <span role="status" className="sr-only">{copied ? t('{n1} copied', { n1: label }) : ''}</span>
       {long ? (
         <button type="button" className="text-[0.6875rem] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setExpanded((value) => !value)}>
-          {expanded ? 'Show less' : 'Show all'}
+          {expanded ? t('Show less') : t('Show all')}
         </button>
       ) : null}
     </div>
@@ -86,7 +87,7 @@ function recordResult(record: MailDnsRecord, checked: boolean): { text: string; 
     case 'missing':
       return { text: 'Not found yet', tone: 'todo' }
     case 'wrong':
-      return { text: `Found another value: ${record.status.found || '(empty)'}`, tone: 'problem' }
+      return { text: t('Found another value: {n1}', { n1: record.status.found || '(empty)' }), tone: 'problem' }
     case 'unknown':
       return { text: checked ? 'The DNS did not answer' : 'Not checked yet', tone: 'todo' }
   }
@@ -102,18 +103,18 @@ function RecordCard({ record, zone, checked, own }: { record: MailDnsRecord; zon
   const result = recordResult(record, checked)
   return (
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-lg border bg-background p-3 text-xs">
-      <span className="pt-1 text-muted-foreground">Type</span>
-      <span className="pt-1 font-mono font-medium">{record.type}{record.priority != null ? <span className="ml-3 font-sans font-normal text-muted-foreground">Priority <span className="font-mono text-foreground">{record.priority}</span></span> : null}</span>
+      <span className="pt-1 text-muted-foreground">{t('Type')}</span>
+      <span className="pt-1 font-mono font-medium">{record.type}{record.priority != null ? <span className="ml-3 font-sans font-normal text-muted-foreground">{t('Priority')} <span className="font-mono text-foreground">{record.priority}</span></span> : null}</span>
       <span className="flex items-center gap-1 pt-1 text-muted-foreground">
-        Host
-        <InfoTip size={12} text={`Most DNS panels add ${zone} themselves: enter only this part.${host === '@' ? ' @ means the domain itself; some panels want it empty.' : ''} If your panel wants the full name, enter ${record.name}.`} />
+        {t('Host')}
+        <InfoTip size={12} text={t('Most DNS panels add {n1} themselves: enter only this part.{n2} If your panel wants the full name, enter {n3}.', { n1: zone, n2: host === '@' ? t(' @ means the domain itself; some panels want it empty.') : '', n3: record.name })} />
       </span>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <div className="min-w-0 max-w-full"><CopyField label="Host" text={host} /></div>
+        <div className="min-w-0 max-w-full"><CopyField label={t('Host')} text={host} /></div>
         {suffix ? <span className="font-mono text-[0.6875rem] break-all text-muted-foreground/70" title={record.name}>{suffix}</span> : null}
       </div>
-      <span className="pt-1 text-muted-foreground">Value</span>
-      <CopyField label="Value" text={record.value} long={record.value.length > LONG_VALUE} />
+      <span className="pt-1 text-muted-foreground">{t('Value')}</span>
+      <CopyField label={t('Value')} text={record.value} long={record.value.length > LONG_VALUE} />
       {record.status.status === 'wrong' || own ? (
         <>
           <span aria-hidden />
@@ -171,7 +172,7 @@ export function SetupStepRow({
         <span className="text-[0.8125rem] font-medium text-foreground">{step.title}</span>
         {/* above the button, which covers the whole row */}
         <span className="relative z-10 flex"><InfoTip text={step.help} /></span>
-        {step.optional ? <span className="rounded-sm bg-muted px-1.5 py-px text-[0.625rem] font-medium text-muted-foreground">Recommended</span> : null}
+        {step.optional ? <span className="rounded-sm bg-muted px-1.5 py-px text-[0.625rem] font-medium text-muted-foreground">{t('Recommended')}</span> : null}
         <span className={cn('ml-auto text-xs', tone)}>{step.summary}</span>
         <button
           type="button"

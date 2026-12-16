@@ -13,6 +13,7 @@ import type { Task } from '@/features/tasks/api/models'
 import type { User } from '@/features/workspaces/models'
 import { toggleAssignee } from '@/features/tasks/pickerLib'
 import { useTaskPickerUpdate } from '@/features/tasks/useTaskPickerUpdate'
+import { t } from '@/features/circleai/i18n'
 
 /**
  * Avatar stack that opens a checkbox menu of the workspace members to change the assignees in place (list rows, board
@@ -39,7 +40,7 @@ export function AssigneePicker({ task, users, size = 18, max = 2, align = 'end',
               type="button"
               variant="ghost"
               className="h-auto rounded-full p-0"
-              aria-label={assignees.length > 0 ? `Assignees: ${assignees.map((user) => user.name).join(', ')}` : 'Assign task'}
+              aria-label={assignees.length > 0 ? t('Assignees: {n1}', { n1: assignees.map((user) => user.name).join(', ') }) : t('Assign task')}
             >
               <UserAvatarStack users={assignees} size={size} max={max} />
             </Button>
@@ -47,7 +48,7 @@ export function AssigneePicker({ task, users, size = 18, max = 2, align = 'end',
         />
         <DropdownMenuContent align={align} className="w-auto min-w-45">
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Assignees</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('Assignees')}</DropdownMenuLabel>
             {users.map((user) => (
               <DropdownMenuCheckboxItem
                 key={user.id}

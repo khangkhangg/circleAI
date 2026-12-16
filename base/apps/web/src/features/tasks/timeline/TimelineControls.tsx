@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ZOOM_PRESETS, presetOf, type ZoomPreset } from './timelineLib'
+import { t } from '@/features/circleai/i18n'
 
 const LABEL: Record<ZoomPreset, string> = { week: 'Week', month: 'Month', quarter: 'Quarter' }
 
@@ -10,7 +11,7 @@ export function TimelineControls({ pxPerDay, onZoomChange, onToday }: { pxPerDay
   return (
     <>
       <ToggleGroup
-        aria-label="Timeline zoom"
+        aria-label={t('Timeline zoom')}
         variant="outline"
         size="sm"
         spacing={0}
@@ -28,7 +29,7 @@ export function TimelineControls({ pxPerDay, onZoomChange, onToday }: { pxPerDay
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <Button variant="ghost" onClick={onToday}>Today</Button>
+      <Button variant="ghost" onClick={onToday}>{t('Today')}</Button>
     </>
   )
 }

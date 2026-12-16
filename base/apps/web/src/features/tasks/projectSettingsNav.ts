@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import type { OptionalTaskProperty, WorkspaceRecord } from '@orbit/api/generated/types.gen'
 import { showsTaskProperty } from '@orbit/api/taskProperties'
 import { Calendar, Category, Danger, DocumentText, Flag, Hierarchy, Link2, Lock, Setting2 as Settings, Tag, TaskSquare } from 'reicon-react'
+import { t } from '@/features/circleai/i18n'
 
 export type ProjectSettingsSection = 'general' | 'access' | 'statuses' | 'labels' | 'fields' | 'sub-issues' | 'milestones' | 'cycles' | 'docs' | 'github' | 'danger-zone'
 
@@ -14,38 +15,38 @@ export interface ProjectSettingsGroup {
 /** The project settings pages, grouped as the sidebar shows them. */
 const PROJECT_SETTINGS_GROUPS: ProjectSettingsGroup[] = [
   {
-    label: 'Project',
+    label: t('Project'),
     items: [
-      { section: 'general', label: 'General', icon: Settings },
-      { section: 'access', label: 'Access', icon: Lock },
+      { section: 'general', label: t('General'), icon: Settings },
+      { section: 'access', label: t('Access'), icon: Lock },
     ],
   },
   {
-    label: 'Workflow',
+    label: t('Workflow'),
     items: [
-      { section: 'statuses', label: 'Statuses', icon: Category },
-      { section: 'labels', label: 'Labels', icon: Tag },
-      { section: 'fields', label: 'Fields', icon: TaskSquare },
-      { section: 'sub-issues', label: 'Sub-issues', icon: Hierarchy },
+      { section: 'statuses', label: t('Statuses'), icon: Category },
+      { section: 'labels', label: t('Labels'), icon: Tag },
+      { section: 'fields', label: t('Fields'), icon: TaskSquare },
+      { section: 'sub-issues', label: t('Sub-issues'), icon: Hierarchy },
     ],
   },
   {
-    label: 'Planning',
+    label: t('Planning'),
     items: [
-      { section: 'milestones', label: 'Milestones', icon: Flag, property: 'milestone' },
-      { section: 'cycles', label: 'Cycles', icon: Calendar, property: 'cycle' },
+      { section: 'milestones', label: t('Milestones'), icon: Flag, property: 'milestone' },
+      { section: 'cycles', label: t('Cycles'), icon: Calendar, property: 'cycle' },
     ],
   },
   {
-    label: 'Integrations',
+    label: t('Integrations'),
     items: [
-      { section: 'docs', label: 'Docs', icon: DocumentText },
-      { section: 'github', label: 'GitHub', icon: Link2 },
+      { section: 'docs', label: t('Docs'), icon: DocumentText },
+      { section: 'github', label: t('GitHub'), icon: Link2 },
     ],
   },
   {
-    label: 'Advanced',
-    items: [{ section: 'danger-zone', label: 'Danger zone', icon: Danger }],
+    label: t('Advanced'),
+    items: [{ section: 'danger-zone', label: t('Danger zone'), icon: Danger }],
   },
 ]
 

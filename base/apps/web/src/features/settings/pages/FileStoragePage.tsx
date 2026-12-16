@@ -14,6 +14,7 @@ import { useDeleteStorageFile, useRemoveWorkspaceBucket, useSaveWorkspaceBucket,
 import { useCan } from '@/features/workspaces/permissions'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { formatBytes } from '@/lib/formatBytes'
+import { t } from '@/features/circleai/i18n'
 
 const TITLE = 'Own bucket'
 
@@ -39,8 +40,8 @@ function BucketSettings({ workspaceId }: { workspaceId: string }) {
   // The move that the admin started here, kept outside the form because a save remounts it. The form says when the
   // move is done, even if it was too quick to show any progress.
   const [started, setStarted] = useState<'save' | 'remove' | null>(null)
-  if (bucket.isPending) return <SettingsCard title={TITLE}><p><LoadingText>Loading settings…</LoadingText></p></SettingsCard>
-  if (bucket.isError) return <SettingsCard title={TITLE}><p role="alert">Settings could not be loaded. <Button variant="ghost" onClick={() => void bucket.refetch()}>Retry</Button></p></SettingsCard>
+  if (bucket.isPending) return <SettingsCard title={TITLE}><p><LoadingText>{t('Loading settings…')}</LoadingText></p></SettingsCard>
+  if (bucket.isError) return <SettingsCard title={TITLE}><p role="alert">{t('Settings could not be loaded.')} <Button variant="ghost" onClick={() => void bucket.refetch()}>{t('Retry')}</Button></p></SettingsCard>
   // Remount on save so the form shows what the server stored.
   return <BucketForm key={JSON.stringify(bucket.data.s3)} workspaceId={workspaceId} bucket={bucket.data} started={started} onStart={setStarted} />
 }
@@ -56,9 +57,9 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
 
   async function removeBucket() {
     const confirmed = await confirmAction({
-      title: 'Remove the bucket?',
-      description: "New files go to CircleAI's storage. Files in the bucket move back and are deleted from it.",
-      confirmLabel: 'Remove',
+      title: t('Remove the bucket?'),
+      description: t('New files go to CircleAI\'s storage. Files in the bucket move back and are deleted from it.'),
+      confirmLabel: t('Remove'),
       danger: true,
     })
     if (!confirmed) return
@@ -67,7 +68,7 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
         toast("Files move back to CircleAI's storage")
         onStart('remove')
       },
-      onError: (error) => toast.error(problemText(error, 'The bucket could not be removed.')),
+      onError: (error) => toast.error(problemText(error, t('The bucket could not be removed.'))),
     })
   }
 
@@ -75,7 +76,7 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
   const moving = bucket.checking
     ? 'Checking which files to move…'
     : bucket.files_to_move > 0
-      ? (bucket.removing ? `${count} left to move back to CircleAI's storage.` : `${count} left to move to your bucket.`)
+      ? (bucket.removing ? t('{n1} left to move back to CircleAI\'s storage.', { n1: count }) : t('{n1} left to move to your bucket.', { n1: count }))
       : null
   const moved = started && !moving && !bucket.removing && !bucket.move_error
     ? (started === 'remove' ? "Done. All files are back in CircleAI's storage." : 'Done. All files are in your bucket.')
@@ -84,7 +85,7 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
     <S3BucketForm
       s3={bucket.s3 ?? null}
       title={TITLE}
-      description="Keep this workspace's files in your own S3-compatible bucket (AWS S3, Cloudflare R2, …) instead of CircleAI's storage. After you save, new files go to the bucket and existing files move there in the background. CircleAI writes, reads and deletes a test file before it saves. The endpoint must be an https URL on the public internet."
+      description={t('Keep this workspace\'s files in your own S3-compatible bucket (AWS S3, Cloudflare R2, …) instead of CircleAI\'s storage. After you save, new files go to the bucket and existing files move there in the background. CircleAI writes, reads and deletes a test file before it saves. The endpoint must be an https URL on the public internet.')}
       endpointPlaceholder="https://s3.eu-central-1.amazonaws.com"
       saving={save.isPending}
       removing={remove.isPending}
@@ -93,12 +94,12 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
           toast('Bucket saved')
           onStart('save')
         },
-        onError: (error) => toast.error(problemText(error, 'The bucket could not be saved.')),
+        onError: (error) => toast.error(problemText(error, t('The bucket could not be saved.'))),
       })}
       onRemove={bucket.s3 && !bucket.removing ? () => void removeBucket() : undefined}
     >
       <div className="mt-4 flex flex-col gap-1 text-xs text-muted-foreground empty:hidden">
-        {bucket.removing ? <span>Removing: files move back to CircleAI's storage. Save the bucket again to keep using it.</span> : null}
+        {bucket.removing ? <span>{t('Removing: files move back to CircleAI\'s storage. Save the bucket again to keep using it.')}</span> : null}
         {moving ? (
           <span role="status" className="flex items-center gap-1.5">
             {/* The spinner stops when moving failed; Orbit only tries again later. */}
@@ -107,7 +108,7 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
           </span>
         ) : null}
         {moved ? <span role="status">{moved}</span> : null}
-        {bucket.move_error ? <span role="alert" className="text-destructive">Moving files stopped: {bucket.move_error} CircleAI tries again every ten minutes.</span> : null}
+        {bucket.move_error ? <span role="alert" className="text-destructive">{t('Moving files stopped:')} {bucket.move_error} {t('CircleAI tries again every ten minutes.')}</span> : null}
       </div>
     </S3BucketForm>
   )
@@ -129,31 +130,31 @@ function StorageCard({ workspaceId }: { workspaceId: string }) {
 
   async function remove(file: StorageFile) {
     const { name } = storageFileLabel(file)
-    if (!await confirmAction({ title: `Delete ${name}?`, description: 'It frees its storage at once. Tasks, pages and messages that use it show “Deleted file” instead. You cannot undo this.', confirmLabel: 'Delete', danger: true })) return
-    deleteFile.mutate(file.id, { onError: () => toast.error('The file could not be deleted.') })
+    if (!await confirmAction({ title: t('Delete {n1}?', { n1: name }), description: t('It frees its storage at once. Tasks, pages and messages that use it show “Deleted file” instead. You cannot undo this.'), confirmLabel: t('Delete'), danger: true })) return
+    deleteFile.mutate(file.id, { onError: () => toast.error(t('The file could not be deleted.')) })
   }
 
   return (
     <SettingsCard
-      title="Usage"
-      description="Files, emoji and stickers of this workspace. A file attached more than once counts once; a deleted file stops counting about a day after the trash is emptied."
+      title={t('Usage')}
+      description={t('Files, emoji and stickers of this workspace. A file attached more than once counts once; a deleted file stops counting about a day after the trash is emptied.')}
     >
-      {storage.isPending ? <p className="text-[0.8125rem] text-muted-foreground"><LoadingText>Loading storage…</LoadingText></p> : null}
-      {storage.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">Storage use could not be loaded.</p> : null}
+      {storage.isPending ? <p className="text-[0.8125rem] text-muted-foreground"><LoadingText>{t('Loading storage…')}</LoadingText></p> : null}
+      {storage.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">{t('Storage use could not be loaded.')}</p> : null}
       {storage.data ? (
         <Progress
           value={quota ? percent : null}
           className={cn('gap-2', !quota && '[&_[data-slot=progress-track]]:hidden', percent >= 90 && '[&_[data-slot=progress-indicator]]:bg-destructive')}
         >
-          <ProgressLabel className="text-[0.8125rem] text-foreground">Used</ProgressLabel>
+          <ProgressLabel className="text-[0.8125rem] text-foreground">{t('Used')}</ProgressLabel>
           <span className="ml-auto text-[0.8125rem] text-muted-foreground tabular-nums">
-            {quota ? `${formatBytes(used)} of ${formatBytes(quota)}` : `${formatBytes(used)} · no limit`}
+            {quota ? `${formatBytes(used)} of ${formatBytes(quota)}` : t('{n1} · no limit', { n1: formatBytes(used) })}
           </span>
         </Progress>
       ) : null}
       {storage.data?.largest_files.length ? (
         <div className="mt-5 flex flex-col gap-2">
-          <h3 className="text-[0.8125rem] font-medium text-foreground">Largest files</h3>
+          <h3 className="text-[0.8125rem] font-medium text-foreground">{t('Largest files')}</h3>
           <ul className="flex flex-col divide-y rounded-lg border">
             {storage.data.largest_files.map((file) => {
               const { name, where } = storageFileLabel(file)
@@ -165,7 +166,7 @@ function StorageCard({ workspaceId }: { workspaceId: string }) {
                   </div>
                   <span className="shrink-0 text-[0.8125rem] text-muted-foreground tabular-nums">{formatBytes(file.byte_size)}</span>
                   {canDeleteStorageFile(file) ? (
-                    <Button variant="ghost" size="sm" aria-label={`Delete ${name}`} disabled={deleteFile.isPending} onClick={() => void remove(file)}>Delete</Button>
+                    <Button variant="ghost" size="sm" aria-label={t('Delete {n1}', { n1: name })} disabled={deleteFile.isPending} onClick={() => void remove(file)}>{t('Delete')}</Button>
                   ) : null}
                 </li>
               )
@@ -174,8 +175,8 @@ function StorageCard({ workspaceId }: { workspaceId: string }) {
           {page.previous !== null || page.next !== null ? (
             <div className="flex items-center gap-2">
               <span className="mr-auto text-xs text-muted-foreground tabular-nums">{page.label}</span>
-              <Button variant="outline" size="sm" disabled={page.previous === null || storage.isFetching} onClick={() => page.previous !== null && setOffset(page.previous)}>Previous</Button>
-              <Button variant="outline" size="sm" disabled={page.next === null || storage.isFetching} onClick={() => page.next !== null && setOffset(page.next)}>Next</Button>
+              <Button variant="outline" size="sm" disabled={page.previous === null || storage.isFetching} onClick={() => page.previous !== null && setOffset(page.previous)}>{t('Previous')}</Button>
+              <Button variant="outline" size="sm" disabled={page.next === null || storage.isFetching} onClick={() => page.next !== null && setOffset(page.next)}>{t('Next')}</Button>
             </div>
           ) : null}
         </div>

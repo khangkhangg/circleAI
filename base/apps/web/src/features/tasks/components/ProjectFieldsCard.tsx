@@ -11,6 +11,7 @@ import { useCreateTaskField, useProjectTaskFields, useSetProjectTaskFields, useT
 import { TaskFieldDialog } from '@/features/tasks/components/TaskFieldForm'
 import { fieldKindLabel } from '@/features/tasks/fieldsLib'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { t } from '@/features/circleai/i18n'
 
 /** The gallery fields this project's tasks show, in order: add one (or a new one), reorder, remove. */
 export function ProjectFieldsCard({ projectId, readOnly }: { projectId: string; readOnly: boolean }) {
@@ -35,11 +36,11 @@ export function ProjectFieldsCard({ projectId, readOnly }: { projectId: string; 
   return (
     <>
       <SettingsCard
-        title="Fields"
-        description="Custom fields that this project's tasks show, in this order. The fields come from the workspace's field gallery, so other projects can use the same field. A task keeps its values when a field is removed here, and shows them again when the field comes back."
+        title={t('Fields')}
+        description={t('Custom fields that this project\'s tasks show, in this order. The fields come from the workspace\'s field gallery, so other projects can use the same field. A task keeps its values when a field is removed here, and shows them again when the field comes back.')}
         actions={!readOnly ? (
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" disabled={setFields.isPending}><Plus className="size-3.5" />Add field</Button>} />
+            <DropdownMenuTrigger render={<Button variant="outline" disabled={setFields.isPending}><Plus className="size-3.5" />{t('Add field')}</Button>} />
             <DropdownMenuContent align="end" className="w-auto min-w-52">
               {addable.map((field) => (
                 <DropdownMenuItem key={field.id} onClick={() => save([...ids, field.id])}>
@@ -50,7 +51,7 @@ export function ProjectFieldsCard({ projectId, readOnly }: { projectId: string; 
               {addable.length > 0 ? <DropdownMenuSeparator /> : null}
               <DropdownMenuItem onClick={() => { createField.reset(); setCreating(true) }}>
                 <Plus className="size-3.5" />
-                New field…
+                {t('New field…')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -58,11 +59,11 @@ export function ProjectFieldsCard({ projectId, readOnly }: { projectId: string; 
         flush
       >
         <div className="flex flex-col divide-y">
-          {shown.isPending ? <SettingsRow><LoadingText>Loading fields…</LoadingText></SettingsRow> : null}
-          {shown.isError ? <SettingsRow role="alert">Fields could not be loaded.</SettingsRow> : null}
+          {shown.isPending ? <SettingsRow><LoadingText>{t('Loading fields…')}</LoadingText></SettingsRow> : null}
+          {shown.isError ? <SettingsRow role="alert">{t('Fields could not be loaded.')}</SettingsRow> : null}
           {shown.isSuccess && list.length === 0 ? (
             <SettingsRow className="text-sm text-muted-foreground">
-              No fields yet. Add one from the workspace's <Link className="text-foreground underline" to="/settings/task-fields">field gallery</Link>.
+              {t('No fields yet. Add one from the workspace\'s')} <Link className="text-foreground underline" to="/settings/task-fields">{t('field gallery')}</Link>.
             </SettingsRow>
           ) : null}
           {list.map((field, index) => (
@@ -73,23 +74,23 @@ export function ProjectFieldsCard({ projectId, readOnly }: { projectId: string; 
               </span>
               {!readOnly ? (
                 <div className="flex shrink-0 gap-1">
-                  <Tip label="Move up"><Button variant="ghost" size="icon-sm" aria-label={`Move ${field.name} up`} disabled={index === 0 || setFields.isPending} onClick={() => move(index, -1)}><ArrowUp className="size-3.5" /></Button></Tip>
-                  <Tip label="Move down"><Button variant="ghost" size="icon-sm" aria-label={`Move ${field.name} down`} disabled={index === list.length - 1 || setFields.isPending} onClick={() => move(index, 1)}><ArrowDown className="size-3.5" /></Button></Tip>
-                  <Tip label="Remove from project"><Button variant="ghost" size="icon-sm" aria-label={`Remove ${field.name}`} disabled={setFields.isPending} onClick={() => save(ids.filter((id) => id !== field.id))}><X className="size-3.5" /></Button></Tip>
+                  <Tip label={t('Move up')}><Button variant="ghost" size="icon-sm" aria-label={t('Move {n1} up', { n1: field.name })} disabled={index === 0 || setFields.isPending} onClick={() => move(index, -1)}><ArrowUp className="size-3.5" /></Button></Tip>
+                  <Tip label={t('Move down')}><Button variant="ghost" size="icon-sm" aria-label={t('Move {n1} down', { n1: field.name })} disabled={index === list.length - 1 || setFields.isPending} onClick={() => move(index, 1)}><ArrowDown className="size-3.5" /></Button></Tip>
+                  <Tip label={t('Remove from project')}><Button variant="ghost" size="icon-sm" aria-label={t('Remove {n1}', { n1: field.name })} disabled={setFields.isPending} onClick={() => save(ids.filter((id) => id !== field.id))}><X className="size-3.5" /></Button></Tip>
                 </div>
               ) : null}
             </SettingsRow>
           ))}
-          {setFields.isError ? <SettingsRow className="text-xs text-destructive" role="alert">The project's fields could not be saved.</SettingsRow> : null}
+          {setFields.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{t('The project\'s fields could not be saved.')}</SettingsRow> : null}
         </div>
       </SettingsCard>
       {creating ? (
         <TaskFieldDialog
-          title="New field"
+          title={t('New field')}
           gallery={gallery.data}
           submitLabel="Create and add"
           pending={createField.isPending || setFields.isPending}
-          error={createField.isError ? 'The field could not be created. Its name may already be in use.' : undefined}
+          error={createField.isError ? t('The field could not be created. Its name may already be in use.') : undefined}
           onClose={() => setCreating(false)}
           onSubmit={async (body) => {
             const field = await createField.mutateAsync(body)

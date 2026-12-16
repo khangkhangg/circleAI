@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, render } from '@testing-library/react'
-import { ProjectTimelineRow } from './okr'
+import { KeyResultRow, ProjectRow, ProjectTimelineRow } from './okr'
 
 afterEach(cleanup)
 
@@ -82,4 +82,25 @@ test('the bar group is centred in the row, and date labels sit above and below t
   expect(box.querySelector('g[data-centre]')!.getAttribute('style')).toContain('calc(50% - 16px)')
   expect(box.textContent).toContain('Fri 18 Dec')
   expect(box.textContent).toContain('Proposed Tue 22 Dec')
+})
+
+test('a list row has a break that puts progress, state and due on a second line when narrow', () => {
+  const { container } = render(<ProjectRow project={{ rank: 1, name: 'Booking', serves: '', more: 0, done: 1, total: 2, badge: 'on-track', due: '12 Feb', lead: null, value: '', roi: '' } as never} />)
+  const line = container.querySelector('span[aria-hidden].basis-full')
+  expect(line?.className).toContain('@max-2xl:block')
+  expect(line?.nextElementSibling).toBeTruthy()
+})
+
+test('a typed key result with no value yet says so inside the box', () => {
+  const { getByRole } = render(<KeyResultRow name="People hired" actual="" target="10" percent={0} pace={0} owner="Maya Okafor" source="" note="" onEdit={() => {}} />)
+  expect(getByRole('button', { name: /People hired/ }).textContent).toBe('No value yet')
+})
+
+test('the value and target share one right-aligned tabular cell', () => {
+  const { getByRole } = render(<KeyResultRow name="Interviews held" actual="15" target="28" percent={50} pace={40} owner="Maya Okafor" source="" note="" onEdit={() => {}} />)
+  const cell = getByRole('button', { name: /Interviews held/ }).parentElement!
+  expect(cell.className).toContain('justify-end')
+  expect(cell.className).toContain('tabular-nums')
+  expect(cell.textContent).toContain('15')
+  expect(cell.textContent).toContain('28')
 })

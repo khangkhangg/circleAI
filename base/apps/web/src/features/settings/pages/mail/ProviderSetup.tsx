@@ -8,6 +8,7 @@ import { useSendRoutes, type ProviderScope } from '@/features/mail/api/queries'
 import { CopyButton } from './MailDomainRecords'
 import { RouteCreatedModal } from './MailSendingPage'
 import { ProviderSendRouteForm } from './SendRouteForm'
+import { t } from '@/features/circleai/i18n'
 
 const SECRET_LABELS: Record<string, string> = {
   signing_secret: 'Signing secret',
@@ -49,11 +50,11 @@ export function ProviderSetup({
       {secrets.length > 0 ? (
         <Alert>
           <Danger />
-          <AlertTitle>Copy these now. CircleAI does not show them again.</AlertTitle>
-          <AlertDescription>If you lose them, remove the provider and add it again.</AlertDescription>
+          <AlertTitle>{t('Copy these now. CircleAI does not show them again.')}</AlertTitle>
+          <AlertDescription>{t('If you lose them, remove the provider and add it again.')}</AlertDescription>
         </Alert>
       ) : null}
-      <CopyRow label="Webhook URL" value={setup.webhook_url} />
+      <CopyRow label={t('Webhook URL')} value={setup.webhook_url} />
       {secrets.map(([name, value]) => <CopyRow key={name} label={SECRET_LABELS[name] ?? name} value={value} />)}
       <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[0.8125rem]">
         {setup.steps.map((step) => <li key={step}>{step}</li>)}
@@ -61,8 +62,8 @@ export function ProviderSetup({
       {setup.worker_script ? (
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Email Worker script</span>
-            <CopyButton text={setup.worker_script} label="Script" />
+            <span className="text-xs font-medium text-muted-foreground">{t('Email Worker script')}</span>
+            <CopyButton text={setup.worker_script} label={t('Script')} />
           </div>
           <pre className="m-0 max-h-72 overflow-auto rounded-md border bg-muted/40 p-2 font-mono text-xs">{setup.worker_script}</pre>
         </div>
@@ -84,10 +85,10 @@ function ProviderSendRoute({ provider, scope }: { provider: MailProviderView; sc
   return (
     <div className="flex flex-wrap items-center gap-2 border-t pt-3">
       <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-medium text-foreground">
-        {route ? `Also sends mail through the route ${route.name}` : 'Send mail too'}
+        {route ? t('Also sends mail through the route {n1}', { n1: route.name }) : t('Send mail too')}
         <InfoTip text="A send route with the same account, so your domains can send through this provider. CircleAI asks only for what the provider does not have yet." />
       </span>
-      {route ? null : <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>Also send through this provider</Button>}
+      {route ? null : <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>{t('Also send through this provider')}</Button>}
       {adding ? <ProviderSendRouteForm scope={scope} provider={provider} onClose={() => setAdding(false)} onCreated={setCreated} /> : null}
       {created ? <RouteCreatedModal created={created} onClose={() => setCreated(null)} /> : null}
     </div>

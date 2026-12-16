@@ -15,10 +15,11 @@ export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selecte
   return (
     <div role="row" onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
       <div className="flex items-center gap-4 @max-2xl:flex-wrap @max-2xl:gap-2">
-        {rankMenu ?? (onRank ? <Button variant="outline" className="w-8 min-w-0" aria-label={t('Rank {rank}', { rank: project.rank })} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground">{project.rank}</span>)}
+        {rankMenu ?? (onRank ? <Button variant="outline" className="w-8 min-w-0 touch:w-11" aria-label={t('Rank {rank}', { rank: project.rank })} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground touch:w-11">{project.rank}</span>)}
         <button type="button" className={cn('w-44 wrap-break-word @max-5xl:flex-1 @max-2xl:basis-3/4 rounded-sm text-left font-medium', focusRing)}>{project.name}</button>
         <span className={cn('min-w-0 flex-1 truncate @max-5xl:hidden', compact && 'invisible')}>{project.serves}{project.more ? <span className="text-muted-foreground"> {t('and {more} more', { more: project.more })}</span> : null}</span>
-        <ProgressBar done={project.done} total={project.total} className="w-12" />
+        <span aria-hidden className="hidden h-0 basis-full @max-2xl:block" />
+          <ProgressBar done={project.done} total={project.total} className="w-12" />
         <span className="w-24"><StatusBadge kind={project.badge} /></span>
         <span className="w-24 tabular-nums">{project.due}</span>
         {compact ? null : <span className="flex w-16 text-sm text-muted-foreground @max-5xl:hidden">{project.lead ? <Avatar name={project.lead} /> : t('No lead')}</span>}
@@ -48,8 +49,8 @@ export function KeyResultRow({ name, actual, target, percent, pace, badge, badge
     <div onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
       <div className="flex flex-wrap items-center gap-4 @max-2xl:gap-2">
         {onOpen ? <button type="button" className={cn('w-48 @5xl:w-64 wrap-break-word @max-5xl:min-w-40 @max-5xl:flex-1 @max-2xl:min-w-0 @max-2xl:basis-full rounded-sm pl-6 text-left', focusRing)}>{name}</button> : <span className="w-48 @5xl:w-64 wrap-break-word pl-6 @max-5xl:min-w-40 @max-5xl:flex-1 @max-2xl:min-w-0 @max-2xl:basis-full">{name}</span>}
-        <span onClick={(event) => event.stopPropagation()} className="flex w-52 items-center gap-1 tabular-nums @max-5xl:w-44 @max-2xl:w-44">
-          {editing ? <Input aria-label={t('Actual value of {name}', { name })} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-2xl:w-20" /> : onEdit ? <Button variant="outline" aria-label={`Actual value of ${name}: ${actual || 'none'}`} onClick={onEdit}>{actual}</Button> : <span>{actual}</span>}
+        <span onClick={(event) => event.stopPropagation()} className="flex w-52 items-center justify-end gap-1 tabular-nums @max-5xl:w-44 @max-2xl:w-44">
+          {editing ? <Input aria-label={t('Actual value of {name}', { name })} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-2xl:w-20" /> : onEdit ? <Button variant="outline" aria-label={`Actual value of ${name}: ${actual || 'none'}`} onClick={onEdit}>{actual || t('No value yet')}</Button> : <span>{actual}</span>}
           {target ? <span className="whitespace-nowrap">{t('of {target}', { target })}</span> : null}
         </span>
         <span className="contents @max-2xl:hidden">{target === undefined && percent === undefined ? null : <PaceBar percent={percent ?? 0} pace={pace} />}</span>

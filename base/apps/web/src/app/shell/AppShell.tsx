@@ -10,7 +10,8 @@ import { ShortcutHelpDialog } from '@/shortcuts/ShortcutHelpDialog'
 import { NavigationCommands, useGlobalCommands } from './globalCommands'
 import { NewTaskProvider, useOpenNewTask } from '@/features/tasks/newTask'
 import { useCommand } from '@/shortcuts/useCommand'
-import { useContext, useEffect, useState } from 'react'
+import { Suspense, useContext, useEffect, useState } from 'react'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useWorkspaceEvents } from '@/features/realtime/useWorkspaceEvents'
 import { ChatProvider } from '@/features/chat/api/ChatProvider'
 import { emitMailEvent, resyncMail } from '@/features/mail/api/events'
@@ -182,9 +183,9 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           {area && !/\/settings\/(privacy|templates)$/.test(pathname) ? (
             <div className="flex min-h-0 flex-1">
               <nav aria-label="Settings" className="w-56 shrink-0 overflow-y-auto border-r border-border p-2 max-md:hidden"><SettingsAreaLinks area={area} /></nav>
-              <div className="flex min-w-0 flex-1 flex-col"><Outlet /></div>
+              <div className="flex min-w-0 flex-1 flex-col"><Suspense fallback={<Skeleton className="m-6 h-6 w-48" />}><Outlet /></Suspense></div>
             </div>
-          ) : <Outlet />}
+          ) : <Suspense fallback={<Skeleton className="m-6 h-6 w-48" />}><Outlet /></Suspense>}
         </ErrorBoundary>
       </ShellFrame>
     </>

@@ -212,7 +212,7 @@ def key_result(base, objective, kr, today, closed):
             why = f"{amount(actual, unit)} of {amount(target, unit)}. {amount(expected, unit)} was expected by today."
     history = rows(base.db, "SELECT id, value, note, by_name, at, by_id FROM check_ins WHERE key_result_id = ? ORDER BY id DESC", kr["id"])
     mine = kr["owner_id"] == base.reader.user_id
-    return {**{k: kr[k] for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start")}, "target": target,
+    return {**{k: kr[k] for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start", "due")}, "direction": "down" if target is not None and kr["start"] > target else "up", "target": target,
             "actual": actual, "percent": percent, "expected": expected, "state": state, "reason": why, "source": source,
             "owner": base.person(kr["owner_id"]), "can_type": mine and kr["how"] == "typed" and not closed, "history": history}
 
@@ -329,23 +329,30 @@ def fields(base, kr, body):
             raise Refused(400, "The target must differ from the start.")
     if merged["project_id"] and merged["project_id"] != kr["project_id"] and merged["project_id"] not in base.projects:
         raise Refused(404, "Not found")
+    if merged.get("due"):
+        try:
+            merged["due"] = date.fromisoformat(str(merged["due"])[:10]).isoformat()
+        except ValueError:
+            raise Refused(400, "Give the due date as a day") from None
+    else:
+        merged["due"] = None
     if "owner_id" in body and merged["owner_id"] not in base.members:
         raise Refused(400, "That cannot be saved")
     return merged
 
 
-COLUMNS = ("name", "unit", "how", "project_id", "milestone_id", "start", "target", "owner_id")
+COLUMNS = ("name", "unit", "how", "project_id", "milestone_id", "start", "target", "owner_id", "due")
 
 
 def add_key_result(base, objective_id, body):
     db, reader = base.db, base.reader
     editable(db, reader, objective_id)
     empty = {"name": None, "unit": "number", "how": "typed", "project_id": None, "milestone_id": None,
-             "start": 0.0, "target": None, "owner_id": reader.user_id}
+             "start": 0.0, "target": None, "owner_id": reader.user_id, "due": None}
     kr = fields(base, empty, body)
     made = str(uuid.uuid4())
     db.execute(f"INSERT INTO key_results (id, objective_id, position, {', '.join(COLUMNS)}) VALUES (?, ?, "
-               "(SELECT COALESCE(MAX(position), 0) + 1 FROM key_results), ?, ?, ?, ?, ?, ?, ?, ?)",
+               "(SELECT COALESCE(MAX(position), 0) + 1 FROM key_results), ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                (made, objective_id, *(kr[c] for c in COLUMNS)))
     audit(db, reader.workspace_id, reader.user_id, "key_result.add", made)
     return {"id": made}

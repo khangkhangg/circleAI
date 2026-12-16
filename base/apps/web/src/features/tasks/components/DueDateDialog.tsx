@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { DatePicker, type DueRange } from '@/components/common/DatePicker'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { Task } from '@/features/tasks/api/models'
+import { t } from '@/features/circleai/i18n'
 
 /** The date picker in a dialog, for the due date of one or more tasks. It starts from their shared due range, or
  *  empty when they disagree. There is no Done step: picks collect while the dialog is open (to extend a day to a range
@@ -19,8 +20,8 @@ export function DueDateDialog({ tasks, onPick, onClose }: { tasks: Task[]; onPic
     }}>
       <DialogContent mobileSheet={false} showCloseButton={false} className="top-1/3 w-auto translate-y-0 gap-0 overflow-hidden p-0 duration-150 data-open:zoom-in-97! data-closed:zoom-out-97! sm:max-w-none">
         <DialogHeader className="sr-only">
-          <DialogTitle>Set due date</DialogTitle>
-          <DialogDescription>{tasks.length === 1 ? first.identifier : `${tasks.length} tasks`}</DialogDescription>
+          <DialogTitle>{t('Set due date')}</DialogTitle>
+          <DialogDescription>{tasks.length === 1 ? first.identifier : t('{n1} tasks', { n1: tasks.length })}</DialogDescription>
         </DialogHeader>
         <DatePicker
           startValue={sameDue ? first.dueStartAt ?? null : null}

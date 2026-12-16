@@ -8,6 +8,7 @@ import { reconcileWorkspaceTask } from '@/features/tasks/api/optimistic'
 import { bulkSetTaskDuplicateOf, bulkTaskDuplicateUpdates, setTaskDuplicateOf, type VersionedTask } from '@/features/tasks/api/tasks'
 import { duplicateErrorMessage, duplicateToastMessage } from '@/features/tasks/relationsLib'
 import { UNDO_TOAST_DURATION, keepIdentifiersTogether } from '@/lib/toast'
+import { t } from '@/features/circleai/i18n'
 
 export interface DuplicateTarget {
   id: string
@@ -70,7 +71,7 @@ export function useDuplicateActions(workspaceId: string) {
       settle([record], record)
       toast.success(keepIdentifiersTogether(duplicateToastMessage(1, target.identifier)), {
         duration: UNDO_TOAST_DURATION,
-        action: { label: 'Undo', onClick: () => void restore([record], previousTargets([task])) },
+        action: { label: t('Undo'), onClick: () => void restore([record], previousTargets([task])) },
       })
       return record
     } catch (error) {
@@ -86,7 +87,7 @@ export function useDuplicateActions(workspaceId: string) {
       settle(page.items, page)
       toast.success(keepIdentifiersTogether(duplicateToastMessage(tasks.length, target.identifier)), {
         duration: UNDO_TOAST_DURATION,
-        action: { label: 'Undo', onClick: () => void restore(page.items, previousTargets(tasks)) },
+        action: { label: t('Undo'), onClick: () => void restore(page.items, previousTargets(tasks)) },
       })
     } catch (error) {
       settle([])

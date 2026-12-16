@@ -6,6 +6,7 @@ import type { CreateTrelloImportBody, TrelloImport, TrelloImportTree } from '@or
 import { ApiProblem } from '@orbit/api/problem'
 import { queryKeys } from '@/api/queryKeys'
 import { IMPORT_POLL_MS, isActiveImport, isFinalImport } from '@/features/tasks/api/importStatus'
+import { t } from '@/features/circleai/i18n'
 
 type ApiClient = ReturnType<typeof createApiClient>
 
@@ -29,19 +30,19 @@ export function trelloImportErrorMessage(error: unknown): string {
       case 'trello_token_invalid':
         return error.detail || 'Trello rejected this token. Generate a new token for this API key and paste it.'
       case 'app_key_missing':
-        return 'CircleAI is not ready to import from Trello yet. Ask the CircleAI administrator to set the app key.'
+        return t('CircleAI is not ready to import from Trello yet. Ask the CircleAI administrator to set the app key.')
       case 'import_in_progress':
-        return 'You already have an import running. Wait for it to finish or cancel it.'
+        return t('You already have an import running. Wait for it to finish or cancel it.')
       case 'trello_unavailable':
-        return 'Trello could not be reached. Try again in a moment.'
+        return t('Trello could not be reached. Try again in a moment.')
       case 'trello_import_state_conflict':
-        return 'This import changed in the meantime (it may have expired or been cancelled).'
+        return t('This import changed in the meantime (it may have expired or been cancelled).')
       case 'trello_import_not_found':
-        return 'This import no longer exists.'
+        return t('This import no longer exists.')
     }
-    if (error.status === 422) return 'The request was not valid. Check your input and try again.'
+    if (error.status === 422) return t('The request was not valid. Check your input and try again.')
   }
-  return 'Something went wrong. Try again.'
+  return t('Something went wrong. Try again.')
 }
 
 /**

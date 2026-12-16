@@ -1,5 +1,6 @@
 import { CalendarIcon, MoreIcon, PlusIcon, TargetIcon } from '../shell/icons'
 import { useState, type FormEvent } from 'react'
+import { DateField } from '../work/ItemPage'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -92,8 +93,14 @@ export function ObjectivesPage() {
           <section aria-label={t('Where the period stands')}>
             <h1 className="text-xl font-semibold">
               {said.line}
-              {said.risk.length ? <> {t('At risk:')} {said.risk.map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="text-primary underline" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}.</> : null}
-            </h1>
+          </h1>
+          {said.risk.length ? (
+            <p className="text-sm">
+              {t('At risk:')}{' '}
+              {said.risk.slice(0, 3).map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="inline text-left text-primary underline" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}
+              {said.risk.length > 3 ? <span className="text-muted-foreground"> {t('and {more} more', { more: said.risk.length - 3 })}</span> : null}
+            </p>
+          ) : null}
             {said.note ? <p className="text-sm text-muted-foreground">{said.note}</p> : null}
           </section>
           <div className="flex flex-wrap items-center gap-2">
@@ -228,7 +235,7 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string) => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
-  const [draft, setDraft] = useState({ name: result.name, unit: result.unit as string, how: result.how as string, project_id: result.project_id ?? '', milestone_id: result.milestone_id ?? '', start: String(result.start), target: String(result.target ?? ''), owner_id: result.owner.id })
+  const [draft, setDraft] = useState({ name: result.name, unit: result.unit as string, how: result.how as string, project_id: result.project_id ?? '', milestone_id: result.milestone_id ?? '', due: result.due ?? '', start: String(result.start), target: String(result.target ?? ''), owner_id: result.owner.id })
   const milestones = useProjectsMilestones(workspace.id, draft.how === 'milestone' && draft.project_id ? [draft.project_id] : [])
   const set = (key: keyof typeof draft) => (value: string) => setDraft((current) => ({ ...current, [key]: value }))
   const counted = ['project', 'milestone', 'on_time'].includes(draft.how)
@@ -254,12 +261,14 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
       {data.can_edit ? (
         <form className="flex flex-col gap-1" onSubmit={(event) => {
           event.preventDefault()
-          const body = { ...draft, project_id: draft.project_id || null, milestone_id: draft.milestone_id || null, target: draft.target || null }
+          const body = { ...draft, project_id: draft.project_id || null, due: draft.due || null, milestone_id: draft.milestone_id || null, target: draft.target || null }
           save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body })
         }}>
           <Row label={t('Name')}><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
           <Row label="Start"><Input aria-label={t('Start')} value={draft.start} onChange={(event) => set('start')(event.target.value)} inputMode="decimal" /></Row>
           {counted ? null : <Row label="Target"><Input aria-label={t('Target')} value={draft.target} onChange={(event) => set('target')(event.target.value)} inputMode="decimal" /></Row>}
+          <Row label={t('Due date')}><DateField label={t('Due date')} value={draft.due} onPick={set('due')} /></Row>
+          {Number(draft.start) > Number(draft.target) && draft.target !== '' ? <p className="text-sm text-muted-foreground">{t('Lower is better')}</p> : null}
           <Row label="Unit"><Choose label={t('Unit')} value={draft.unit} onChange={set('unit')} options={UNITS} /></Row>
           <Row label="How it is set"><Choose label={t('How it is set')} value={draft.how} onChange={set('how')} options={data.period.includes('-Q') ? HOWS.filter(([id]) => id !== 'sum') : HOWS} /></Row>
           {counted ? <Row label="Project"><Choose label={t('Project')} value={draft.project_id} onChange={set('project_id')} options={[['', 'Pick the project'], ...data.projects.map((project): [string, string] => [project.id, project.name])]} /></Row> : null}

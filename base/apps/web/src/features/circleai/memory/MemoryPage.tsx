@@ -27,7 +27,7 @@ const LEFT_OUT = [
   [t('Sound'), t('Memory reads the transcript. The proof clip plays from the source until the audio timer removes it.')],
   [t('Answers from Ask'), 'An answer is not a source. A doc saved from an answer joins memory only through the paragraphs a person edited.'],
 ]
-const GRID = 'grid w-full grid-cols-(--memory-columns) items-center gap-3 border-b border-border px-2 py-2 text-left'
+const GRID = 'memory-row grid w-full grid-cols-(--memory-columns) items-center gap-3 border-b border-border px-2 py-2 text-left'
 
 /** Memory-default and -ai-off boards: what this reader's memory of 1 project reads. With the AI off it also lists the saved answers (Ask-ai-off). */
 export function MemoryPage({ saved }: { saved?: Question[] }) {
@@ -52,7 +52,7 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">
-        <div className="flex max-w-180 flex-col gap-4">
+        <div className="memory-list flex max-w-180 flex-col gap-4">
           <div role="status">
             {state !== 'on'
               ? <MemoryLine className="flex-wrap" state="off" title={state === 'off' ? t('AI is off.') : t('No model is set.')} detail={t('Search finds words in everything below. Nothing is sent to a model. {change}', { change })} />

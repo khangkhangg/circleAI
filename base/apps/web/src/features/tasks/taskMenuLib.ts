@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 /** The tasks a row's context menu acts on: the selection when the row is part of it, else the row alone. */
 export function menuTargetIds(rowId: string, selectedIds: readonly string[]): string[] {
   return selectedIds.includes(rowId) ? [...selectedIds] : [rowId]
@@ -19,10 +20,10 @@ export function dueDatePresets(now: Date): DuePreset[] {
   }
   const toSunday = (7 - now.getDay()) % 7
   const presets = [
-    { label: 'Today', date: inDays(0) },
-    { label: 'Tomorrow', date: inDays(1) },
-    { label: 'End of this week', date: inDays(toSunday) },
-    { label: 'In one week', date: inDays(7) },
+    { label: t('Today'), date: inDays(0) },
+    { label: t('Tomorrow'), date: inDays(1) },
+    { label: t('End of this week'), date: inDays(toSunday) },
+    { label: t('In one week'), date: inDays(7) },
   ]
   return presets.filter((preset, index) => presets.findIndex((other) => other.date.getTime() === preset.date.getTime()) === index)
 }

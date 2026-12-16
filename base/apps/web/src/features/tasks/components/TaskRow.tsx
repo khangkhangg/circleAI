@@ -20,6 +20,7 @@ import { TreeGutter } from './TreeGutter'
 import { NestChip } from './NestChip'
 import { LabelPill } from './TaskLabels'
 import type { NestRowProps } from '@/features/views/useNestDrop'
+import { t } from '@/features/circleai/i18n'
 
 /** A row's place in the nested list's tree. */
 export interface TaskRowTree {
@@ -100,7 +101,7 @@ export function TaskRow({ task, statuses, labels, users, assignees, project, mil
         {/* the ::after overlay stretches the hit area over the whole 28px strip (the old label click target) */}
         <Checkbox
           checked={selected}
-          aria-label={`Select ${task.identifier}`}
+          aria-label={t('Select {n1}', { n1: task.identifier })}
           onCheckedChange={() => onToggleSelect(task.id)}
           className="absolute top-1/2 left-3 -translate-y-1/2 cursor-pointer opacity-0 transition-opacity group-hover/row:opacity-100 group-data-selected/row:opacity-100 after:-top-3 after:-bottom-3 after:-left-3 after:right-0 focus-visible:opacity-100"
         />
@@ -128,7 +129,7 @@ export function TaskRow({ task, statuses, labels, users, assignees, project, mil
       {!has('id') && task.blocked ? <BlockedIndicator /> : null}
       {showParent && task.parent ? (
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem]">
-          <Tip label={`Open ${refIdentifier(task.parent)}`}>
+          <Tip label={t('Open {n1}', { n1: refIdentifier(task.parent) })}>
             <Button
               type="button"
               variant="link"

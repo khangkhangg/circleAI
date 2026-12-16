@@ -27,6 +27,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { agoLabel } from '@/features/tasks/tasksLib'
 import { ProfileTrigger } from '@/components/common/ProfileTrigger'
 import { writeClipboard } from '@/lib/clipboard'
+import { t } from '@/features/circleai/i18n'
 
 interface CommentItemProps {
   state: TaskViewState
@@ -76,7 +77,7 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
       return
     }
     if (action === 'close' && changed && isEmptyRichText(content)) {
-      toast.info('The comment keeps its text. To remove it with its files, delete the comment.')
+      toast.info(t('The comment keeps its text. To remove it with its files, delete the comment.'))
     }
     if (action === 'save') {
       setSaved({ version: comment.version, content })
@@ -108,7 +109,7 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
               {comment.editedAt ? ' (edited)' : ''}
             </time>
             {spent ? (
-              <Tip label={`Logged ${formatDuration(spent.minutes)} for ${workedOnLabel(spent.worked_on)}${spent.can_edit && task ? '. Click to edit.' : ''}`}>
+              <Tip label={`${t('Logged {n1} for {n2}', { n1: formatDuration(spent.minutes), n2: workedOnLabel(spent.worked_on) })}${spent.can_edit && task ? t('. Click to edit.') : ''}`}>
                 <Badge
                   variant="secondary"
                   className="shrink-0 gap-1 tabular-nums"
@@ -122,18 +123,18 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
             ) : null}
             {!editing ? (
               <div className="ml-auto flex shrink-0 items-center gap-px opacity-0 transition-opacity group-hover/comment:opacity-100 group-focus-within/comment:opacity-100 max-[899px]:opacity-100">
-                <Tip label="Copy text">
-                  <Button variant="ghost" size="icon-sm" className="size-6 text-muted-foreground/70" aria-label="Copy text" onClick={() => void writeClipboard(comment.body).then(() => toast('Text copied'), () => toast.error('Could not copy to the clipboard.'))}>
+                <Tip label={t('Copy text')}>
+                  <Button variant="ghost" size="icon-sm" className="size-6 text-muted-foreground/70" aria-label={t('Copy text')} onClick={() => void writeClipboard(comment.body).then(() => toast('Text copied'), () => toast.error(t('Could not copy to the clipboard.')))}>
                     <Copy className="size-3.5" />
                   </Button>
                 </Tip>
                 {comment.canEdit ? (
-                  <Tip label="Edit comment">
+                  <Tip label={t('Edit comment')}>
                     <Button
                       variant="ghost"
                       size="icon-sm"
                       className="size-6 text-muted-foreground/70"
-                      aria-label="Edit comment"
+                      aria-label={t('Edit comment')}
                       onClick={startEdit}
                     >
                       <Pencil className="size-3.5" />
@@ -141,8 +142,8 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
                   </Tip>
                 ) : null}
                 {comment.canDelete ? (
-                  <Tip label="Delete comment">
-                    <Button variant="ghost" size="icon-sm" className="size-6 text-muted-foreground/70 hover:bg-destructive/10 hover:text-destructive" aria-label="Delete comment" onClick={() => setConfirmDelete(true)}>
+                  <Tip label={t('Delete comment')}>
+                    <Button variant="ghost" size="icon-sm" className="size-6 text-muted-foreground/70 hover:bg-destructive/10 hover:text-destructive" aria-label={t('Delete comment')} onClick={() => setConfirmDelete(true)}>
                       <Trash2 className="size-3.5" />
                     </Button>
                   </Tip>
@@ -171,7 +172,7 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
                   uploadFile={editing ? (file) => uploadInlineFile(workspace.id, taskId, file) : undefined}
                   mentions={mentions}
                   sideMenu={false}
-                  ariaLabel={editing ? 'Edit comment' : 'Comment'}
+                  ariaLabel={editing ? t('Edit comment') : t('Comment')}
                 />
               </Suspense>
               )}
@@ -179,9 +180,9 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
           ) : null}
           {editing ? (
             <div className="mt-1 flex items-center gap-2 text-[0.6875rem] text-muted-foreground">
-              <span><Kbd className="h-4 text-[0.6875rem]">escape</Kbd> to <b className="text-foreground">cancel</b> · <Kbd className="h-4 text-[0.6875rem]">⌘ enter</Kbd> to <b className="text-foreground">save</b></span>
-              <Button variant="ghost" size="xs" className="ml-auto" onClick={() => setEditing(false)}>Cancel</Button>
-              <Button size="xs" onClick={commitEdit}>Save</Button>
+              <span><Kbd className="h-4 text-[0.6875rem]">escape</Kbd> to <b className="text-foreground">cancel</b> · <Kbd className="h-4 text-[0.6875rem]">{t('⌘ enter')}</Kbd> to <b className="text-foreground">save</b></span>
+              <Button variant="ghost" size="xs" className="ml-auto" onClick={() => setEditing(false)}>{t('Cancel')}</Button>
+              <Button size="xs" onClick={commitEdit}>{t('Save')}</Button>
             </div>
           ) : null}
           {comment.attachments && comment.attachments.length > 0 ? (
@@ -193,8 +194,8 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
       {editingTime && spent && task ? <TimeEntryDialog task={task} users={state.users} currentUserId={state.currentUserId} entry={spent} onClose={() => setEditingTime(false)} /> : null}
       {confirmDelete ? (
         <ConfirmDeleteModal
-          title="Delete comment?"
-          description={reply ? 'This will remove the reply.' : 'This will remove the comment and its replies.'}
+          title={t('Delete comment?')}
+          description={reply ? t('This will remove the reply.') : t('This will remove the comment and its replies.')}
           onClose={() => setConfirmDelete(false)}
           onConfirm={() => {
             deleteComment.mutate({ commentId: comment.id, version: comment.version })
@@ -202,8 +203,8 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
           }}
         />
       ) : null}
-      {updateComment.isError ? <p role="alert" className="text-xs text-destructive">Comment update failed. <Button variant="ghost" onClick={() => updateComment.variables && updateComment.mutate(updateComment.variables)}>Retry</Button></p> : null}
-      {deleteComment.isError ? <p role="alert" className="text-xs text-destructive">Comment deletion failed. <Button variant="ghost" onClick={() => deleteComment.variables && deleteComment.mutate(deleteComment.variables)}>Retry</Button></p> : null}
+      {updateComment.isError ? <p role="alert" className="text-xs text-destructive">{t('Comment update failed.')} <Button variant="ghost" onClick={() => updateComment.variables && updateComment.mutate(updateComment.variables)}>{t('Retry')}</Button></p> : null}
+      {deleteComment.isError ? <p role="alert" className="text-xs text-destructive">{t('Comment deletion failed.')} <Button variant="ghost" onClick={() => deleteComment.variables && deleteComment.mutate(deleteComment.variables)}>{t('Retry')}</Button></p> : null}
     </>
   )
 }

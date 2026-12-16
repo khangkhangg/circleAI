@@ -14,6 +14,7 @@ import { useProjectTaskFields, useSetTaskFieldValue, useTaskFieldValues } from '
 import { useTaskTimeEntries } from '@/features/tasks/api/timeEntries'
 import { fieldValueText, parseFieldInput, selectedOptions } from '@/features/tasks/fieldsLib'
 import { PropertyButton, PropertyGroup } from './TaskPropertyParts'
+import { t } from '@/features/circleai/i18n'
 
 type Save = (value: unknown) => void
 
@@ -41,7 +42,7 @@ export function TaskFieldProperties({ workspaceId, taskId, projectId, readOnly, 
           </PropertyGroup>
         )
       })}
-      {setValue.isError ? <p className="-mt-4 mb-6 text-xs text-destructive" role="alert">The field could not be saved.</p> : null}
+      {setValue.isError ? <p className="-mt-4 mb-6 text-xs text-destructive" role="alert">{t('The field could not be saved.')}</p> : null}
     </>
   )
 }
@@ -52,7 +53,7 @@ function TimeProperty({ workspaceId, taskId, readOnly, onLogTime }: { workspaceI
   return (
     <>
       {time && (time.total_minutes > 0 || time.sub_issues_minutes > 0) ? (
-        <p className="flex items-center gap-1.5 text-[0.8125rem] tabular-nums" aria-label="Time logged">
+        <p className="flex items-center gap-1.5 text-[0.8125rem] tabular-nums" aria-label={t('Time logged')}>
           <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
           {formatDuration(time.total_minutes)}
           {time.sub_issues_minutes > 0 ? <span className="text-xs text-muted-foreground">+{formatDuration(time.sub_issues_minutes)} sub-issues</span> : null}
@@ -60,7 +61,7 @@ function TimeProperty({ workspaceId, taskId, readOnly, onLogTime }: { workspaceI
       ) : null}
       <PropertyButton type="button" className="text-muted-foreground" disabled={readOnly} onClick={onLogTime}>
         <Plus className="size-3.5" aria-hidden="true" />
-        Log time
+        {t('Log time')}
       </PropertyButton>
     </>
   )
@@ -75,7 +76,7 @@ function FieldEditor({ field, value, readOnly, onSave }: { field: TaskField; val
       return (
         <label className="flex h-8 items-center gap-2 text-[0.8125rem]">
           <Checkbox aria-label={field.name} checked={value === true} disabled={readOnly} onCheckedChange={(checked) => onSave(checked === true)} />
-          {value === true ? 'Yes' : <span className="text-muted-foreground">No</span>}
+          {value === true ? t('Yes') : <span className="text-muted-foreground">{t('No')}</span>}
         </label>
       )
     case 'select':
@@ -91,14 +92,14 @@ function FieldEditor({ field, value, readOnly, onSave }: { field: TaskField; val
         <DropdownMenu>
           <DropdownMenuTrigger disabled={readOnly} render={
             <PropertyButton className={cn('h-auto min-h-8 max-w-full flex-wrap py-1', empty && 'text-muted-foreground')} aria-label={label}>
-              {chosen.length === 0 ? `Set ${field.name}` : chosen.map((option) => (
+              {chosen.length === 0 ? t('Set {n1}', { n1: field.name }) : chosen.map((option) => (
                 <span key={option.id} className="inline-flex items-center gap-1"><ColorDot color={option.color} />{option.name}</span>
               ))}
             </PropertyButton>
           } />
           <DropdownMenuContent align="start" className="w-auto min-w-45">
             <DropdownMenuGroup>
-              {field.options.length === 0 ? <DropdownMenuItem disabled>No options yet</DropdownMenuItem> : null}
+              {field.options.length === 0 ? <DropdownMenuItem disabled>{t('No options yet')}</DropdownMenuItem> : null}
               {field.options.map((option) => (
                 <DropdownMenuCheckboxItem key={option.id} checked={chosen.some((item) => item.id === option.id)} closeOnClick={!multi} onCheckedChange={() => toggle(option.id)}>
                   <ColorDot color={option.color} />
@@ -109,7 +110,7 @@ function FieldEditor({ field, value, readOnly, onSave }: { field: TaskField; val
             {chosen.length > 0 ? (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => onSave(null)}>Clear</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onSave(null)}>{t('Clear')}</DropdownMenuItem>
               </>
             ) : null}
           </DropdownMenuContent>
@@ -145,7 +146,7 @@ function TextEditor({ field, value, text, label, readOnly, onSave }: { field: Ta
     }}>
       <PopoverTrigger disabled={readOnly} render={
         <PropertyButton className={cn('max-w-full', !text && 'text-muted-foreground')} aria-label={label}>
-          <span className="truncate">{text || `Set ${field.name}`}</span>
+          <span className="truncate">{text || t('Set {n1}', { n1: field.name })}</span>
         </PropertyButton>
       } />
       <PopoverContent align="start" className="w-72 p-2">
@@ -161,13 +162,13 @@ function TextEditor({ field, value, text, label, readOnly, onSave }: { field: Ta
             value={draft}
             onChange={(event) => { setDraft(event.target.value); setInvalid(false) }}
           />
-          {invalid ? <p className="m-0 text-xs text-destructive" role="alert">{field.kind === 'number' ? 'Enter a number.' : 'Enter an http or https link.'}</p> : null}
+          {invalid ? <p className="m-0 text-xs text-destructive" role="alert">{field.kind === 'number' ? t('Enter a number.') : t('Enter an http or https link.')}</p> : null}
           <div className="flex justify-end gap-2">
             {field.kind === 'url' && typeof value === 'string' ? (
-              <a className="mr-auto self-center text-xs text-muted-foreground underline" href={value} target="_blank" rel="noopener noreferrer">Open link</a>
+              <a className="mr-auto self-center text-xs text-muted-foreground underline" href={value} target="_blank" rel="noopener noreferrer">{t('Open link')}</a>
             ) : null}
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" size="sm">Save</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{t('Cancel')}</Button>
+            <Button type="submit" size="sm">{t('Save')}</Button>
           </div>
         </form>
       </PopoverContent>
@@ -190,7 +191,7 @@ function DateEditor({ field, value, text, label, readOnly, onSave }: { field: Ta
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger disabled={readOnly} render={
         <PropertyButton className={cn(!text && 'text-muted-foreground')} aria-label={label}>
-          {text || `Set ${field.name}`}
+          {text || t('Set {n1}', { n1: field.name })}
         </PropertyButton>
       } />
       <PopoverContent align="start" className="w-auto gap-0 p-0">
@@ -205,7 +206,7 @@ function DateEditor({ field, value, text, label, readOnly, onSave }: { field: Ta
         />
         {value ? (
           <div className="border-t p-2">
-            <Button variant="ghost" size="sm" className="w-full" onClick={() => { onSave(null); setOpen(false) }}>Clear</Button>
+            <Button variant="ghost" size="sm" className="w-full" onClick={() => { onSave(null); setOpen(false) }}>{t('Clear')}</Button>
           </div>
         ) : null}
       </PopoverContent>

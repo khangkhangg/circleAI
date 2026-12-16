@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { ArrowLeft } from 'reicon-react'
 import { Button } from '@/components/ui/button'
 import { PaneTitle } from '@/components/common/Pane'
+import { t } from '@/features/circleai/i18n'
 
 /** The 48px title row of a task import pane, with a back button on narrow screens. */
 export function ImportHeader({ title, detail, actions }: { title: string; detail?: string | null; actions?: ReactNode }) {
@@ -14,7 +15,7 @@ export function ImportHeader({ title, detail, actions }: { title: string; detail
         variant="ghost"
         size="icon-sm"
         className="hidden text-muted-foreground/70 max-[899px]:inline-flex"
-        aria-label="Back to tasks"
+        aria-label={t('Back to tasks')}
         onClick={() => navigate('/tasks')}
       >
         <ArrowLeft className="size-4" />
@@ -40,7 +41,7 @@ export function ImportProgressBar({ done, total }: { done: number; total: number
   return (
     <div
       role="progressbar"
-      aria-label="Import progress"
+      aria-label={t('Import progress')}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={done}

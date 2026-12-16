@@ -3,8 +3,9 @@ import { Link } from 'react-router'
 import { cn } from 'cn'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { focusRing } from '../shell/Sidebar'
-import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DocIcon, DoneIcon, PlusIcon, ProgressIcon, TodoIcon } from '../shell/icons'
+import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DocIcon, DoneIcon, MoreIcon, PlusIcon, ProgressIcon, TodoIcon } from '../shell/icons'
 import { AiBadge, Avatar, ProgressBar, StatusBadge, type BadgeKind } from './labels'
 import { t } from '@/features/circleai/i18n'
 
@@ -71,16 +72,16 @@ export interface TaskRowData {
 export const TASK_GRID = 'grid-cols-(--task-columns)'
 
 /** C7: a click anywhere opens the task. */
-export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid = TASK_GRID, className, indent, leading }: { task: TaskRowData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; ticked?: boolean; onTick?: (ticked: boolean) => void; grid?: string; className?: string; indent?: boolean; leading?: ReactNode }) {
+export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid = TASK_GRID, className, indent, leading, rowId, actions }: { task: TaskRowData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; ticked?: boolean; rowId?: string; actions?: [string, () => void][]; onTick?: (ticked: boolean) => void; grid?: string; className?: string; indent?: boolean; leading?: ReactNode }) {
   return (
-    <div role="row" aria-selected={selected || undefined} onClick={onOpen} className={cn(rowState(selected || ticked), grid, onOpen && 'cursor-pointer', className)}>
+    <div role="row" data-task-id={rowId} tabIndex={rowId ? -1 : undefined} aria-selected={selected || undefined} onClick={onOpen} className={cn(rowState(selected || ticked), 'group/row relative', grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex items-center justify-center">
         {ticked === undefined ? null : <Checkbox aria-label={t('Select {title}', { title: task.title })} checked={ticked} onCheckedChange={onTick} onClick={(event) => event.stopPropagation()} />}
         {leading ?? <StatusButton status={task.status} onClick={onStatus} />}
       </span>
       <span className={cn('flex min-w-0 flex-col gap-1 py-1', indent && 'pl-8')}>
-        <span className="flex min-w-0 items-center gap-2">
-          <button type="button" className={cn('min-w-0 truncate rounded-sm text-left max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <button type="button" className={cn('min-w-32 max-w-full truncate rounded-sm text-left max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
           {task.ai ? <AiBadge /> : null}
           {task.unread ? <StatusBadge kind="new" /> : null}
           {task.badge ? <StatusBadge kind={task.badge} /> : null}
@@ -97,6 +98,16 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
       </span>
       <span className="flex min-w-0 items-center gap-2 max-md:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate narrow-list:sr-only">{task.owner}</span></> : null}</span>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums">{task.due}{task.overdue ? <span className="narrow-list:hidden"><StatusBadge kind="overdue">{task.overdue}</StatusBadge></span> : null}</span>
+      {actions?.length ? (
+        <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100" onClick={(event) => event.stopPropagation()}>
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('Row actions')} className="touch:size-11" />}><MoreIcon /></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {actions.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -137,19 +148,19 @@ export function TimelineRow({ title, status, ai, overdue, at, today, selected, c
 }
 
 /** C31: one link at most, on the right. */
-export function SectionHeader({ title, meta, action }: { title: string; meta?: string; action?: ReactNode }) {
+export function SectionHeader({ title, meta, action }: { title: string; meta?: ReactNode; action?: ReactNode }) {
   return <div className="flex w-full items-baseline gap-3"><h3 className="text-xl font-semibold">{title}</h3>{meta ? <span className="text-sm text-muted-foreground">{meta}</span> : null}<span className="ml-auto">{action}</span></div>
 }
 
 /** C29: a mention is the name in weight 500 on the hover ground. */
 export function CommentLine({ author, at, children, onReply }: { author: string; at: string; children: ReactNode; onReply?: () => void }) {
   return (
-    <div className="flex gap-2">
+    <div className="group/comment flex gap-2">
       <Avatar name={author} />
       <div className="min-w-0">
         <div><span className="font-medium">{author}</span> <span className="text-sm text-muted-foreground">{at}</span></div>
         <div>{children}</div>
-        {onReply ? <Button variant="ghost" className="min-w-0 px-0" onClick={onReply}>{t('Reply')}</Button> : null}
+        {onReply ? <Button variant="ghost" className="min-w-0 px-0 opacity-0 focus-visible:opacity-100 group-hover/comment:opacity-100 group-focus-within/comment:opacity-100 touch:opacity-100" onClick={onReply}>{t('Reply')}</Button> : null}
       </div>
     </div>
   )

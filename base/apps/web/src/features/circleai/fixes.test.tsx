@@ -1,11 +1,13 @@
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test } from 'bun:test'
 import { useQuery } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { Providers } from '@/app/Providers'
 import { registerConfirmationHandler } from '@/components/common/confirmAction'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
+import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
 import { GroupHeader, TaskRow } from './components/lists'
 import { NotePage } from './notes/NotePage'
 import { ItemPage } from './work/ItemPage'
@@ -151,12 +153,16 @@ const openItem = (tasks: object[], more: [RegExp, unknown][] = [], calls: string
   renderWithWorkspace(<Routes><Route path="/work/:projectId/:taskId" element={<ItemPage />} /></Routes>, { path: '/work/p1/t' })
 }
 
-test('"Add link" opens again after Escape', async () => {
-  openItem([item()], [[/features$/, { features: [] }]])
-  const add = async () => fireEvent.click((await screen.findAllByText(/Add link/))[0]!)
+test('"Add relation" opens the task picker again after Escape', async () => {
+  const user = userEvent.setup()
+  openItem([item()], [[/\/features$/, { features: [] }]])
+  const add = async () => {
+    await user.click(await screen.findByRole('button', { name: 'Add relation' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Blocked by' }))
+  }
   const box = () => screen.queryByPlaceholderText(/Search tasks/)
   await add()
-  fireEvent.keyDown(await screen.findByPlaceholderText(/Search tasks/), { key: 'Escape' })
+  await user.keyboard('{Escape}')
   // compared as a yes or no: printing the element on every poll takes seconds
   await waitFor(() => expect(box() === null).toBe(true))
   await add()
@@ -349,7 +355,7 @@ test('the comment box on the task page fills its row and does not shrink', async
   openItem([item()], [[/features$/, { features: [] }]])
   const box = await screen.findByPlaceholderText('Write a comment')
   expect(box.tagName).toBe('TEXTAREA')
-  for (const name of ['w-full', 'min-w-0', 'flex-1', 'min-h-20']) expect(box.classList.contains(name)).toBe(true)
+  for (const name of ['w-full', 'min-w-0', 'flex-1', 'min-h-9']) expect(box.classList.contains(name)).toBe(true)
   expect(box.classList.contains('min-h-24')).toBe(false)
   expect(box.parentElement?.classList.contains('w-full')).toBe(true)
   const side = [...box.parentElement!.children].find((child) => child !== box)!
@@ -364,14 +370,131 @@ test('a selected task row is marked and highlighted', () => {
   expect(row.className).toContain('bg-selected')
 })
 
-test('the task panel pairs Status with Owner and shows the quote of an applied task', async () => {
+test('the task panel lists the properties one per row and shows the quote of an applied task', async () => {
   const proposal = { id: 'p1', kind: 'task', state: 'applied', title: 'Fix it', due: null, words: null, was: null, open_tasks: null, reason: null, decided_by: null, decided_at: null, created_at: '2026-12-14T09:00:00Z', owner: { name: null, person_id: null }, project_id: 'p1', sample: false, lead: false, mine: false, reads: true, can_decide: false, note: { id: 'n1', title: 'Weekly sync', date: '2026-12-14' }, quote: { text: 'I will fix it by Friday', speaker: 'Priya', person_id: null, at: 33 }, private: false, task_id: 't', can_undo: false, undo_ended: null, version: 1, guest_answer: null }
   answer([[/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/proof$/, { proposal }], [/\/features$/, { features: [] }], [/\/tasks\/t$/, item()], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
   renderWithWorkspace(<Routes><Route path="/work/:projectId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes>, { path: '/work/p1' })
   expect(await screen.findByText(/I will fix it by Friday/)).toBeTruthy()
   const grid = (await screen.findByText('Status')).closest('aside')!
-  expect(grid.classList.contains('grid-cols-2')).toBe(true)
+  expect(grid.classList.contains('flex-col')).toBe(true)
+  expect((await screen.findByText('Status')).className).toContain('text-muted-foreground')
   expect(await screen.findByText('Priority')).toBeTruthy()
   expect(screen.getByText('Labels')).toBeTruthy()
   expect(screen.getByRole('heading', { name: /Comments/ }).className).toContain('text-muted-foreground')
+})
+
+test('the keys S and P open the status and priority pickers of the open task', async () => {
+  const user = userEvent.setup()
+  answer([[/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/proof$/, { proposal: null }], [/\/features$/, { features: [] }], [/\/tasks\/t$/, item()], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
+  renderWithWorkspace(<ShortcutProvider><Routes><Route path="/work/:projectId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes></ShortcutProvider>, { path: '/work/p1' })
+  const status = await screen.findByRole('combobox', { name: 'Status' })
+  await user.keyboard('s')
+  expect(status.getAttribute('aria-expanded')).toBe('true')
+  await user.keyboard('{Escape}')
+  const priority = screen.getByRole('combobox', { name: 'Priority' })
+  await user.keyboard('p')
+  expect(priority.getAttribute('aria-expanded')).toBe('true')
+  await user.keyboard('{Escape}')
+  await user.keyboard('a')
+  expect(await screen.findByPlaceholderText('Find a person')).toBeTruthy()
+  await user.keyboard('{Escape}')
+  await user.keyboard('{Shift>}d{/Shift}')
+  expect(await screen.findByRole('button', { name: 'Tomorrow' })).toBeTruthy()
+  await user.type(screen.getByPlaceholderText('Type a date'), 'tomorrow{Enter}')
+  expect(screen.queryByPlaceholderText('Type a date')).toBeNull()
+})
+
+test('a task title keeps a minimum width and lets its pills wrap below it', () => {
+  const { container } = render(<TaskRow task={{ id: 'a', title: 'Fix it', status: 'todo', overdue: '2 days' } as never} onOpen={() => {}} />)
+  const title = screen.getByRole('button', { name: 'Fix it' })
+  expect(title.className).toContain('min-w-32')
+  expect(title.parentElement?.className).toContain('flex-wrap')
+  expect(container.querySelector('[role="row"]')).not.toBeNull()
+})
+
+test('the add row stays open and focused after Enter so the next task can be typed', async () => {
+  const added: string[] = []
+  answer([])
+  renderWithWorkspace(<AddRow label="New task" start onAdd={(title) => added.push(title)} />)
+  const input = (await screen.findByPlaceholderText('New task')) as HTMLInputElement
+  fireEvent.change(input, { target: { value: 'First' } })
+  fireEvent.submit(input.form!)
+  expect(added).toEqual(['First'])
+  expect(input.value).toBe('')
+  expect(document.activeElement).toBe(input)
+})
+
+test('the select bar offers Labels and Delete next to Status and Owner', async () => {
+  answer([[/\/statuses/, { items: [{ id: 'todo', name: 'Todo', category: 'unstarted' }] }], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes>, { path: '/projects/p1/work' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Select' }))
+  fireEvent.click(await screen.findByRole('checkbox', { name: /Select Fix it/ }))
+  const bar = await screen.findByRole('toolbar')
+  for (const name of ['Status', 'Owner', 'Due', 'Priority', 'Labels', 'Delete']) expect(within(bar).getByRole('button', { name: new RegExp(name) })).toBeTruthy()
+})
+
+test('the board fades at its right edge with a token gradient that ignores the pointer', async () => {
+  const source = await Bun.file(new URL('./work/BoardView.tsx', import.meta.url)).text()
+  expect(source).toContain('pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent')
+})
+
+test('the panel counts its place, J moves to the next task and Escape returns focus to the row', async () => {
+  const user = userEvent.setup()
+  answer([[/\/(relations|attachments)$/, []], [/\/proof$/, { proposal: null }], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/features$/, { features: [] }], [/\/statuses/, { items: [{ id: 'open', name: 'Todo', category: 'unstarted' }] }], [/\/tasks\?/, { items: [item(), item({ id: 'u', title: 'Other one' })], next_cursor: null }]])
+  renderWithWorkspace(<ShortcutProvider><Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes></ShortcutProvider>, { path: '/projects/p1/work?task=t' })
+  expect(await screen.findByText('1 of 2')).toBeTruthy()
+  await user.keyboard('j')
+  expect(await screen.findByText('2 of 2')).toBeTruthy()
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect((document.activeElement as HTMLElement).dataset.taskId).toBe('u'))
+})
+
+test('Enter in the comment box sends it and Shift+Enter keeps writing', async () => {
+  const user = userEvent.setup()
+  const calls: string[] = []
+  openItem([item()], [[/\/comments$/, { id: 'c1' }]], calls)
+  const box = (await screen.findByPlaceholderText('Write a comment')) as HTMLTextAreaElement
+  await user.type(box, 'one{Shift>}{Enter}{/Shift}two')
+  expect(box.value).toBe('one\ntwo')
+  await user.keyboard('{Enter}')
+  await waitFor(() => expect(calls.some((call) => /comments/.test(call))).toBe(true))
+})
+
+test('sub-tasks show a progress count and the add row hints at Enter', async () => {
+  openItem([item(), item({ id: 'c', title: 'Child', parent_task_id: 't' })], [])
+  expect(await screen.findByText('0 of 1')).toBeTruthy()
+  expect(screen.getByText('Enter to add')).toBeTruthy()
+})
+
+test('below 1100 px the task panel floats over the list instead of squeezing it', async () => {
+  const width = window.innerWidth
+  window.innerWidth = 900
+  try {
+    answer([[/\/(relations|attachments)$/, []], [/\/proof$/, { proposal: null }], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/features$/, { features: [] }], [/\/statuses/, { items: [{ id: 'open', name: 'Todo', category: 'unstarted' }] }], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
+    renderWithWorkspace(<ShortcutProvider><Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes></ShortcutProvider>, { path: '/projects/p1/work?task=t' })
+    const close = await screen.findByRole('button', { name: 'Close panel' })
+    expect(close.closest('.fixed')?.className).toContain('z-30')
+  } finally {
+    window.innerWidth = width
+  }
+})
+
+test('a row has a real actions button that shows on hover, on keyboard focus and on touch', async () => {
+  answer([[/\/statuses/, { items: [{ id: 'open', name: 'Todo', category: 'unstarted' }, { id: 'done', name: 'Done', category: 'completed' }] }], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
+  renderWithWorkspace(<ShortcutProvider><Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes></ShortcutProvider>, { path: '/projects/p1/work' })
+  const button = await screen.findByRole('button', { name: 'Row actions' })
+  const shell = button.parentElement!.className
+  for (const name of ['group-hover/row:opacity-100', 'group-focus-within/row:opacity-100', 'touch:opacity-100']) expect(shell).toContain(name)
+})
+
+test('typing @ offers workspace members and the emoji button adds a mark', async () => {
+  const user = userEvent.setup()
+  openItem([item()], [])
+  const box = (await screen.findByPlaceholderText('Write a comment')) as HTMLTextAreaElement
+  await user.type(box, 'hi @')
+  const list = await screen.findByRole('listbox', { name: 'Mention' })
+  expect(list).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Emoji' }))
+  await user.click(screen.getByRole('button', { name: '\u{1F44D}' }))
+  expect(box.value.endsWith('\u{1F44D}')).toBe(true)
 })

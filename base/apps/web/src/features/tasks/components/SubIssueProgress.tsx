@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { projectStatuses } from '@/features/tasks/taskMeta'
+import { t } from '@/features/circleai/i18n'
 
 const RADIUS = 5.25
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -17,7 +18,7 @@ export function SubIssueProgress({ closed, total, color, className }: { closed: 
   return (
     <span
       role="img"
-      aria-label={`${closed} of ${total} sub-issues closed`}
+      aria-label={t('{n1} of {n2} sub-issues closed', { n1: closed, n2: total })}
       className={cn('inline-flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-border px-1.5 text-xs leading-none font-medium text-muted-foreground tabular-nums', className)}
     >
       <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="none" className="-rotate-90">

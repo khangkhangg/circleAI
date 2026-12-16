@@ -1,115 +1,145 @@
 import { ConnectionScreen } from './ConnectionScreen'
-import { lazy, Suspense, useEffect } from 'react'
+
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
+
+import { LoadingScreen } from '@/components/common/LoadingScreen'
 import { ConfirmationModalHost } from '@/components/common/ConfirmationModal'
+
 import { Toaster } from '@/components/ui/sonner'
+
 import { NewVersionNotice } from '@/app/NewVersionNotice'
+
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
+
 import { setAppNavigate } from '@/lib/navigateBridge'
+
 import { AppShell } from '@/app/shell/AppShell'
+
 import { chatEnabled } from '@/app/shell/productNavigation'
-import { ChatPage } from '@/features/chat/pages/ChatPage'
-import { ProjectSettingsPage } from '@/features/tasks/pages/ProjectSettingsPage'
-import { PullListPage } from '@/features/pulls/pages/PullListPage'
-import { PullRedirect } from '@/features/pulls/PullOverlay'
+
 import { TasksPage } from '@/features/tasks/pages/TasksPage'
-import { NotePage } from '@/features/circleai/notes/NotePage'
-import { NotesPage } from '@/features/circleai/notes/NotesPage'
-import { UploadPage } from '@/features/circleai/notes/UploadPage'
-import { ItemPage } from '@/features/circleai/work/ItemPage'
-import { PrivacyPage } from '@/features/circleai/privacy/PrivacyPage'
-import { AiSettingsPage } from '@/features/circleai/settings/AiSettingsPage'
-import { EmailSettingsPage } from '@/features/circleai/settings/EmailSettingsPage'
-import { HomePage } from '@/features/circleai/home/HomePage'
-import { ScopePage } from '@/features/circleai/home/ScopePage'
-import { TaskRoute } from '@/features/circleai/work/TaskRoute'
-import { AnswerPage, AskPage } from '@/features/circleai/ask/AskPage'
-import { MemoryPage } from '@/features/circleai/memory/MemoryPage'
-import { ContextPage } from '@/features/circleai/context/ContextPage'
-import { DecisionsPage } from '@/features/circleai/decisions/DecisionsPage'
-import { GuestPage } from '@/features/circleai/guest/GuestPage'
-import { ActivityPage } from '@/features/circleai/activity/ActivityPage'
-import { NewProjectPage } from '@/features/circleai/templates/NewProjectPage'
-import { WorkPage } from '@/features/circleai/work/WorkPage'
-import { ObjectivesPage } from '@/features/circleai/planning/ObjectivesPage'
-import { RoadmapPage } from '@/features/circleai/roadmap/RoadmapPage'
-import { ProjectsPage } from '@/features/circleai/planning/ProjectsPage'
-import { InsightsPage } from '@/features/circleai/planning/InsightsPage'
-import { TemplatesPage } from '@/features/circleai/templates/TemplatesPage'
+
 import { NotFoundPage } from '@/features/not-found/NotFoundPage'
-import { TaskTrashPage } from '@/features/tasks/pages/TaskTrashPage'
-import { TrashedProjectPage, TrashedTaskPage } from '@/features/tasks/pages/TaskTrashPreviewPage'
-import { AsanaImportPage } from '@/features/tasks/pages/AsanaImportPage'
-import { LinearImportPage } from '@/features/tasks/pages/LinearImportPage'
-import { TrelloImportPage } from '@/features/tasks/pages/TrelloImportPage'
-import { DocsPage } from '@/features/docs/pages/DocsPage'
-import { AccountLayout, AdminLayout, SettingsLayout } from '@/features/settings/pages/SettingsLayout'
-import { AdminAlertsPage } from '@/features/admin/pages/AdminAlertsPage'
-import { AdminAuditPage } from '@/features/admin/pages/AdminAuditPage'
-import { AdminBackupsPage } from '@/features/admin/pages/AdminBackupsPage'
-import { AdminEmailPage } from '@/features/admin/pages/AdminEmailPage'
-import { AdminJobsPage } from '@/features/admin/pages/AdminJobsPage'
-import { AdminEmailLimitsPage, AdminLimitsPage } from '@/features/admin/pages/AdminLimitsPage'
-import { AdminStoragePage } from '@/features/admin/pages/AdminStoragePage'
-import { AdminSettingsPage } from '@/features/admin/pages/AdminSettingsPage'
-import { AdminSignInProvidersPage } from '@/features/admin/pages/AdminSignInProvidersPage'
-import { AdminUsersPage } from '@/features/admin/pages/AdminUsersPage'
-import { AdminMailPage, AdminMailProvidersPage } from '@/features/admin/pages/AdminMailPage'
-import { GeneralPage } from '@/features/settings/pages/GeneralPage'
-import { GithubPage } from '@/features/settings/pages/GithubPage'
-import { EmojiPage } from '@/features/settings/pages/EmojiPage'
-import { DangerZonePage } from '@/features/settings/pages/DangerZonePage'
-import { ExportPage } from '@/features/settings/pages/ExportPage'
-import { ImportPage } from '@/features/settings/pages/ImportPage'
-import { OrbitImportPage } from '@/features/settings/pages/OrbitImportPage'
-import { BillingPage } from '@/features/settings/pages/BillingPage'
-import { FeaturesPage } from '@/features/settings/pages/FeaturesPage'
-import { MembersPage } from '@/features/settings/pages/MembersPage'
-import { RolesPage } from '@/features/settings/pages/RolesPage'
-import { TaskFieldsPage } from '@/features/settings/pages/TaskFieldsPage'
-import { SecurityPage } from '@/features/settings/pages/SecurityPage'
-import { GithubAccountPage } from '@/features/settings/pages/GithubAccountPage'
-import { SessionsPage } from '@/features/settings/pages/SessionsPage'
-import { AgenticPage } from '@/features/settings/pages/AgenticPage'
-import { ShortcutsPage } from '@/features/settings/pages/ShortcutsPage'
-import { StickersPage } from '@/features/settings/pages/StickersPage'
-import { BlockedPeoplePage } from '@/features/settings/pages/BlockedPeoplePage'
-import { ReportsPage } from '@/features/settings/pages/ReportsPage'
-import { StoragePage } from '@/features/settings/pages/StoragePage'
-import { NotificationsPage } from '@/features/settings/pages/NotificationsPage'
-import { ApiMcpPage } from '@/features/settings/pages/ApiMcpPage'
-import { MailDomainsPage } from '@/features/settings/pages/mail/MailDomainsPage'
-import { MailProvidersPage } from '@/features/settings/pages/mail/MailProvidersPage'
-import { MailMailboxesPage } from '@/features/settings/pages/mail/MailMailboxesPage'
-import { MailLabelsPage } from '@/features/settings/pages/mail/MailLabelsPage'
-import { FailedMailPage } from '@/features/settings/pages/mail/FailedMailPage'
-import { MailSendingPage } from '@/features/settings/pages/mail/MailSendingPage'
-import { MailSuppressionsPage } from '@/features/settings/pages/mail/MailSuppressionsPage'
-import { MyMailPage } from '@/features/settings/pages/mail/MyMailPage'
-import { MailPage } from '@/features/mail/pages/MailPage'
-import { WebhooksPage } from '@/features/settings/pages/WebhooksPage'
-import { CustomPagesPage } from '@/features/settings/pages/CustomPagesPage'
-import { CustomPageView } from '@/features/pages/CustomPageView'
+
 import { MailGate } from '@/features/mail/MailGate'
-import { FileStoragePage } from '@/features/settings/pages/FileStoragePage'
-import { ProfilePage } from '@/features/profile/pages/ProfilePage'
-import { AppearancePage } from '@/features/profile/pages/AppearancePage'
-import { InboxPage } from '@/features/inbox/pages/InboxPage'
-import { InboxPage as CircleInboxPage } from '@/features/circleai/inbox/InboxPage'
-import { ProposalPage } from '@/features/circleai/inbox/ProposalPage'
+
 import { AuthGate, GuestGate } from '@/features/auth/AuthGate'
-import { AcceptInvitationPage } from '@/features/auth/pages/AcceptInvitationPage'
-import { OAuthConsentPage } from '@/features/auth/pages/OAuthConsentPage'
-import { AppSignInPage } from '@/features/auth/pages/AppSignInPage'
-import { ProviderCallbackPage } from '@/features/auth/pages/ProviderCallbackPage'
-import { LoginPage } from '@/features/auth/pages/LoginPage'
-import { RecoveryPage } from '@/features/auth/pages/RecoveryPage'
-import { ConfirmEmailPage } from '@/features/auth/pages/ConfirmEmailPage'
-import { RegisterPage } from '@/features/auth/pages/RegisterPage'
-import { SetupPage } from '@/features/auth/pages/SetupPage'
-import { OnboardingPage } from '@/features/onboarding/OnboardingPage'
+
 import { WorkspaceProvider } from '@/features/workspaces/WorkspaceProvider'
+
 import { GuestWorkspaceGate } from '@/features/workspaces/GuestWorkspaceGate'
-import { ViewsPage } from '@/features/views/ViewsPage'
+
+
+const ChatPage = lazyPage(() => import('@/features/chat/pages/ChatPage'), 'ChatPage')
+const ProjectSettingsPage = lazyPage(() => import('@/features/tasks/pages/ProjectSettingsPage'), 'ProjectSettingsPage')
+const PullListPage = lazyPage(() => import('@/features/pulls/pages/PullListPage'), 'PullListPage')
+const PullRedirect = lazyPage(() => import('@/features/pulls/PullOverlay'), 'PullRedirect')
+const NotePage = lazyPage(() => import('@/features/circleai/notes/NotePage'), 'NotePage')
+const NotesPage = lazyPage(() => import('@/features/circleai/notes/NotesPage'), 'NotesPage')
+const UploadPage = lazyPage(() => import('@/features/circleai/notes/UploadPage'), 'UploadPage')
+const ItemPage = lazyPage(() => import('@/features/circleai/work/ItemPage'), 'ItemPage')
+const PrivacyPage = lazyPage(() => import('@/features/circleai/privacy/PrivacyPage'), 'PrivacyPage')
+const AiSettingsPage = lazyPage(() => import('@/features/circleai/settings/AiSettingsPage'), 'AiSettingsPage')
+const EmailSettingsPage = lazyPage(() => import('@/features/circleai/settings/EmailSettingsPage'), 'EmailSettingsPage')
+const HomePage = lazyPage(() => import('@/features/circleai/home/HomePage'), 'HomePage')
+const ScopePage = lazyPage(() => import('@/features/circleai/home/ScopePage'), 'ScopePage')
+const TaskRoute = lazyPage(() => import('@/features/circleai/work/TaskRoute'), 'TaskRoute')
+const AnswerPage = lazyPage(() => import('@/features/circleai/ask/AskPage'), 'AnswerPage')
+const AskPage = lazyPage(() => import('@/features/circleai/ask/AskPage'), 'AskPage')
+const MemoryPage = lazyPage(() => import('@/features/circleai/memory/MemoryPage'), 'MemoryPage')
+const ContextPage = lazyPage(() => import('@/features/circleai/context/ContextPage'), 'ContextPage')
+const DecisionsPage = lazyPage(() => import('@/features/circleai/decisions/DecisionsPage'), 'DecisionsPage')
+const GuestPage = lazyPage(() => import('@/features/circleai/guest/GuestPage'), 'GuestPage')
+const ActivityPage = lazyPage(() => import('@/features/circleai/activity/ActivityPage'), 'ActivityPage')
+const NewProjectPage = lazyPage(() => import('@/features/circleai/templates/NewProjectPage'), 'NewProjectPage')
+const WorkPage = lazyPage(() => import('@/features/circleai/work/WorkPage'), 'WorkPage')
+const ObjectivesPage = lazyPage(() => import('@/features/circleai/planning/ObjectivesPage'), 'ObjectivesPage')
+const RoadmapPage = lazyPage(() => import('@/features/circleai/roadmap/RoadmapPage'), 'RoadmapPage')
+const ProjectsPage = lazyPage(() => import('@/features/circleai/planning/ProjectsPage'), 'ProjectsPage')
+const InsightsPage = lazyPage(() => import('@/features/circleai/planning/InsightsPage'), 'InsightsPage')
+const TemplatesPage = lazyPage(() => import('@/features/circleai/templates/TemplatesPage'), 'TemplatesPage')
+const TaskTrashPage = lazyPage(() => import('@/features/tasks/pages/TaskTrashPage'), 'TaskTrashPage')
+const TrashedProjectPage = lazyPage(() => import('@/features/tasks/pages/TaskTrashPreviewPage'), 'TrashedProjectPage')
+const TrashedTaskPage = lazyPage(() => import('@/features/tasks/pages/TaskTrashPreviewPage'), 'TrashedTaskPage')
+const AsanaImportPage = lazyPage(() => import('@/features/tasks/pages/AsanaImportPage'), 'AsanaImportPage')
+const LinearImportPage = lazyPage(() => import('@/features/tasks/pages/LinearImportPage'), 'LinearImportPage')
+const TrelloImportPage = lazyPage(() => import('@/features/tasks/pages/TrelloImportPage'), 'TrelloImportPage')
+const DocsPage = lazyPage(() => import('@/features/docs/pages/DocsPage'), 'DocsPage')
+const AccountLayout = lazyPage(() => import('@/features/settings/pages/SettingsLayout'), 'AccountLayout')
+const AdminLayout = lazyPage(() => import('@/features/settings/pages/SettingsLayout'), 'AdminLayout')
+const SettingsLayout = lazyPage(() => import('@/features/settings/pages/SettingsLayout'), 'SettingsLayout')
+const AdminAlertsPage = lazyPage(() => import('@/features/admin/pages/AdminAlertsPage'), 'AdminAlertsPage')
+const AdminAuditPage = lazyPage(() => import('@/features/admin/pages/AdminAuditPage'), 'AdminAuditPage')
+const AdminBackupsPage = lazyPage(() => import('@/features/admin/pages/AdminBackupsPage'), 'AdminBackupsPage')
+const AdminEmailPage = lazyPage(() => import('@/features/admin/pages/AdminEmailPage'), 'AdminEmailPage')
+const AdminJobsPage = lazyPage(() => import('@/features/admin/pages/AdminJobsPage'), 'AdminJobsPage')
+const AdminEmailLimitsPage = lazyPage(() => import('@/features/admin/pages/AdminLimitsPage'), 'AdminEmailLimitsPage')
+const AdminLimitsPage = lazyPage(() => import('@/features/admin/pages/AdminLimitsPage'), 'AdminLimitsPage')
+const AdminStoragePage = lazyPage(() => import('@/features/admin/pages/AdminStoragePage'), 'AdminStoragePage')
+const AdminSettingsPage = lazyPage(() => import('@/features/admin/pages/AdminSettingsPage'), 'AdminSettingsPage')
+const AdminSignInProvidersPage = lazyPage(() => import('@/features/admin/pages/AdminSignInProvidersPage'), 'AdminSignInProvidersPage')
+const AdminUsersPage = lazyPage(() => import('@/features/admin/pages/AdminUsersPage'), 'AdminUsersPage')
+const AdminMailPage = lazyPage(() => import('@/features/admin/pages/AdminMailPage'), 'AdminMailPage')
+const AdminMailProvidersPage = lazyPage(() => import('@/features/admin/pages/AdminMailPage'), 'AdminMailProvidersPage')
+const GeneralPage = lazyPage(() => import('@/features/settings/pages/GeneralPage'), 'GeneralPage')
+const GithubPage = lazyPage(() => import('@/features/settings/pages/GithubPage'), 'GithubPage')
+const EmojiPage = lazyPage(() => import('@/features/settings/pages/EmojiPage'), 'EmojiPage')
+const DangerZonePage = lazyPage(() => import('@/features/settings/pages/DangerZonePage'), 'DangerZonePage')
+const ExportPage = lazyPage(() => import('@/features/settings/pages/ExportPage'), 'ExportPage')
+const ImportPage = lazyPage(() => import('@/features/settings/pages/ImportPage'), 'ImportPage')
+const OrbitImportPage = lazyPage(() => import('@/features/settings/pages/OrbitImportPage'), 'OrbitImportPage')
+const BillingPage = lazyPage(() => import('@/features/settings/pages/BillingPage'), 'BillingPage')
+const FeaturesPage = lazyPage(() => import('@/features/settings/pages/FeaturesPage'), 'FeaturesPage')
+const MembersPage = lazyPage(() => import('@/features/settings/pages/MembersPage'), 'MembersPage')
+const RolesPage = lazyPage(() => import('@/features/settings/pages/RolesPage'), 'RolesPage')
+const TaskFieldsPage = lazyPage(() => import('@/features/settings/pages/TaskFieldsPage'), 'TaskFieldsPage')
+const SecurityPage = lazyPage(() => import('@/features/settings/pages/SecurityPage'), 'SecurityPage')
+const GithubAccountPage = lazyPage(() => import('@/features/settings/pages/GithubAccountPage'), 'GithubAccountPage')
+const SessionsPage = lazyPage(() => import('@/features/settings/pages/SessionsPage'), 'SessionsPage')
+const AgenticPage = lazyPage(() => import('@/features/settings/pages/AgenticPage'), 'AgenticPage')
+const ShortcutsPage = lazyPage(() => import('@/features/settings/pages/ShortcutsPage'), 'ShortcutsPage')
+const StickersPage = lazyPage(() => import('@/features/settings/pages/StickersPage'), 'StickersPage')
+const BlockedPeoplePage = lazyPage(() => import('@/features/settings/pages/BlockedPeoplePage'), 'BlockedPeoplePage')
+const ReportsPage = lazyPage(() => import('@/features/settings/pages/ReportsPage'), 'ReportsPage')
+const StoragePage = lazyPage(() => import('@/features/settings/pages/StoragePage'), 'StoragePage')
+const NotificationsPage = lazyPage(() => import('@/features/settings/pages/NotificationsPage'), 'NotificationsPage')
+const ApiMcpPage = lazyPage(() => import('@/features/settings/pages/ApiMcpPage'), 'ApiMcpPage')
+const MailDomainsPage = lazyPage(() => import('@/features/settings/pages/mail/MailDomainsPage'), 'MailDomainsPage')
+const MailProvidersPage = lazyPage(() => import('@/features/settings/pages/mail/MailProvidersPage'), 'MailProvidersPage')
+const MailMailboxesPage = lazyPage(() => import('@/features/settings/pages/mail/MailMailboxesPage'), 'MailMailboxesPage')
+const MailLabelsPage = lazyPage(() => import('@/features/settings/pages/mail/MailLabelsPage'), 'MailLabelsPage')
+const FailedMailPage = lazyPage(() => import('@/features/settings/pages/mail/FailedMailPage'), 'FailedMailPage')
+const MailSendingPage = lazyPage(() => import('@/features/settings/pages/mail/MailSendingPage'), 'MailSendingPage')
+const MailSuppressionsPage = lazyPage(() => import('@/features/settings/pages/mail/MailSuppressionsPage'), 'MailSuppressionsPage')
+const MyMailPage = lazyPage(() => import('@/features/settings/pages/mail/MyMailPage'), 'MyMailPage')
+const MailPage = lazyPage(() => import('@/features/mail/pages/MailPage'), 'MailPage')
+const WebhooksPage = lazyPage(() => import('@/features/settings/pages/WebhooksPage'), 'WebhooksPage')
+const CustomPagesPage = lazyPage(() => import('@/features/settings/pages/CustomPagesPage'), 'CustomPagesPage')
+const CustomPageView = lazyPage(() => import('@/features/pages/CustomPageView'), 'CustomPageView')
+const FileStoragePage = lazyPage(() => import('@/features/settings/pages/FileStoragePage'), 'FileStoragePage')
+const ProfilePage = lazyPage(() => import('@/features/profile/pages/ProfilePage'), 'ProfilePage')
+const AppearancePage = lazyPage(() => import('@/features/profile/pages/AppearancePage'), 'AppearancePage')
+const InboxPage = lazyPage(() => import('@/features/inbox/pages/InboxPage'), 'InboxPage')
+const CircleInboxPage = lazyPage(() => import('@/features/circleai/inbox/InboxPage'), 'InboxPage')
+const ProposalPage = lazyPage(() => import('@/features/circleai/inbox/ProposalPage'), 'ProposalPage')
+const AcceptInvitationPage = lazyPage(() => import('@/features/auth/pages/AcceptInvitationPage'), 'AcceptInvitationPage')
+const OAuthConsentPage = lazyPage(() => import('@/features/auth/pages/OAuthConsentPage'), 'OAuthConsentPage')
+const AppSignInPage = lazyPage(() => import('@/features/auth/pages/AppSignInPage'), 'AppSignInPage')
+const ProviderCallbackPage = lazyPage(() => import('@/features/auth/pages/ProviderCallbackPage'), 'ProviderCallbackPage')
+const LoginPage = lazyPage(() => import('@/features/auth/pages/LoginPage'), 'LoginPage')
+const RecoveryPage = lazyPage(() => import('@/features/auth/pages/RecoveryPage'), 'RecoveryPage')
+const ConfirmEmailPage = lazyPage(() => import('@/features/auth/pages/ConfirmEmailPage'), 'ConfirmEmailPage')
+const RegisterPage = lazyPage(() => import('@/features/auth/pages/RegisterPage'), 'RegisterPage')
+const SetupPage = lazyPage(() => import('@/features/auth/pages/SetupPage'), 'SetupPage')
+const OnboardingPage = lazyPage(() => import('@/features/onboarding/OnboardingPage'), 'OnboardingPage')
+const ViewsPage = lazyPage(() => import('@/features/views/ViewsPage'), 'ViewsPage')
+
+/** A route page loaded when its address is first opened, so the first screen does not carry every page. */
+// shortcut: any props, the routes pass their own props at the element, replace with a typed map if pages grow shared props
+// oxlint-disable-next-line typescript/no-explicit-any
+function lazyPage<K extends string, C extends ComponentType<any>>(load: () => Promise<Record<K, C>>, name: K) {
+  return lazy<C>(() => load().then((module) => ({ default: module[name] })))
+}
 
 const Preview = import.meta.env?.DEV ? lazy(() => import('@/features/circleai/preview/Preview')) : null
 
@@ -136,7 +166,8 @@ export default function App() {
       <Toaster />
       <NewVersionNotice />
       <ConnectionScreen />
-      <Routes>
+      <Suspense fallback={<LoadingScreen />}>
+        <Routes>
         {/* sample data screens for checking the boards, never built into the app */}
         {Preview ? <Route path="preview/*" element={<Suspense><Preview /></Suspense>} /> : null}
         {/* a guest link needs no sign-in, and works for a signed-in person too */}
@@ -307,6 +338,7 @@ export default function App() {
           </Route>
         </Route>
       </Routes>
+      </Suspense>
     </>
   )
 }

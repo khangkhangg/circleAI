@@ -6,6 +6,7 @@ import { useProjects } from '@/features/tasks/api/projects'
 import { useTaskCandidates } from '@/features/tasks/useTaskCandidates'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { TaskStatusIcon } from './TaskStatusIcon'
+import { t } from '@/features/circleai/i18n'
 
 export interface TaskPickerDialogProps {
   open: boolean
@@ -43,12 +44,12 @@ export function TaskPickerDialog({ open, onOpenChange, title, statuses, excludeI
         className="top-[12vh] max-h-[min(60vh,28rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[576px]"
       >
         <DialogTitle className="px-3.5 pt-3 pb-1.5 text-[0.8125rem] font-medium text-muted-foreground">{title}</DialogTitle>
-        <DialogDescription className="sr-only">Search tasks by title or identifier.</DialogDescription>
+        <DialogDescription className="sr-only">{t('Search tasks by title or identifier.')}</DialogDescription>
         {/* the list is filtered here (server search + client identifier match); cmdk owns highlight and keys */}
         <Command shouldFilter={false} className="min-h-0 bg-transparent p-0">
-          <CommandInput autoFocus placeholder="Search tasks…" value={query} onValueChange={setQuery} />
+          <CommandInput autoFocus placeholder={t('Search tasks…')} value={query} onValueChange={setQuery} />
           <CommandList className="mx-1.5 mt-1 mb-1.5 max-h-none min-h-0 flex-1 rounded-lg bg-background p-1 ring-1 ring-border">
-            <CommandEmpty className="p-6 text-[0.8125rem] text-muted-foreground">{loading ? 'Searching…' : 'No matching tasks'}</CommandEmpty>
+            <CommandEmpty className="p-6 text-[0.8125rem] text-muted-foreground">{loading ? t('Searching…') : t('No matching tasks')}</CommandEmpty>
             <CommandGroup className="p-0">
               {candidates.map((task) => (
                 <CommandItem

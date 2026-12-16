@@ -18,10 +18,11 @@ import { useCan } from '@/features/workspaces/permissions'
 import { MailManagersOnly } from './MailDomainsPage'
 import { count, dateTime, defaultMaxBytes, isSendRouteKind, limitRows, mailProblem, megabytes, percent, routeLabel, since, spfHint, TIER_LABELS } from './mailSettingsLib'
 import { RouteSetup, SendRouteForm } from './SendRouteForm'
+import { t } from '@/features/circleai/i18n'
 
 /** Settings → Mail → Sending: the workspace's tier and limits, and a paused banner. Its routes are in Providers. */
 export function MailSendingPage() {
-  if (!useCan('mail.manage')) return <MailManagersOnly title="Sending" />
+  if (!useCan('mail.manage')) return <MailManagersOnly title={t('Sending')} />
   return (
     <>
       <PausedAlert />
@@ -36,10 +37,10 @@ function PausedAlert() {
   return (
     <Alert variant="destructive">
       <PauseCircle />
-      <AlertTitle>Sending is paused for this workspace</AlertTitle>
+      <AlertTitle>{t('Sending is paused for this workspace')}</AlertTitle>
       <AlertDescription>
         {policy.data.pause_reason ? `${policy.data.pause_reason} ` : null}
-        Paused {since(policy.data.paused_at)}. New messages wait in the Outbox until the server admin resumes sending.
+        {t('Paused')} {since(policy.data.paused_at)}{t('. New messages wait in the Outbox until the server admin resumes sending.')}
       </AlertDescription>
     </Alert>
   )
@@ -50,18 +51,18 @@ function SendLimitsCard() {
   const cloud = useBillingEnabled()
   return (
     <SettingsCard
-      title="Limits"
+      title={t('Limits')}
       description={
         cloud
-          ? 'Limits apply only to mail sent through a shared route: the server’s default route or Direct. Your own relay or email API has no CircleAI limits. Recipients are counted, not messages.'
-          : 'Limits apply only to mail sent through a shared route: the server’s default route or Direct. Your own relay or email API has no CircleAI limits. A workspace has no limits until your server admin sets them.'
+          ? t('Limits apply only to mail sent through a shared route: the server’s default route or Direct. Your own relay or email API has no CircleAI limits. Recipients are counted, not messages.')
+          : t('Limits apply only to mail sent through a shared route: the server’s default route or Direct. Your own relay or email API has no CircleAI limits. A workspace has no limits until your server admin sets them.')
       }
       flush
     >
-      {policy.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">Loading limits…</p> : null}
-      {policy.isError ? <p role="alert" className="m-0 p-4 text-sm text-destructive">{mailProblem(policy.error, 'The limits could not be loaded.')}</p> : null}
+      {policy.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">{t('Loading limits…')}</p> : null}
+      {policy.isError ? <p role="alert" className="m-0 p-4 text-sm text-destructive">{mailProblem(policy.error, t('The limits could not be loaded.'))}</p> : null}
       {policy.data && policy.data.shared_domains === 0 ? (
-        <p className="m-0 p-4 text-sm text-muted-foreground">No limits: all your domains send through your own relay or email API.</p>
+        <p className="m-0 p-4 text-sm text-muted-foreground">{t('No limits: all your domains send through your own relay or email API.')}</p>
       ) : null}
       {policy.data && policy.data.shared_domains > 0 ? <PolicyRows policy={policy.data} /> : null}
     </SettingsCard>
@@ -73,7 +74,7 @@ export function PolicyRows({ policy }: { policy: MailSendPolicy }) {
   return (
     <div className="flex flex-col divide-y">
       <SettingsRow className="flex-nowrap">
-        <span className="min-w-0 flex-1 text-[0.8125rem] font-medium text-foreground">Tier</span>
+        <span className="min-w-0 flex-1 text-[0.8125rem] font-medium text-foreground">{t('Tier')}</span>
         <Badge variant="outline">{TIER_LABELS[policy.tier]}</Badge>
       </SettingsRow>
       {limitRows(policy.limits).map((row) => (
@@ -83,18 +84,18 @@ export function PolicyRows({ policy }: { policy: MailSendPolicy }) {
         </SettingsRow>
       ))}
       <SettingsRow className="flex-nowrap">
-        <span className="min-w-0 flex-1 text-[0.8125rem] font-medium text-foreground">Sent</span>
+        <span className="min-w-0 flex-1 text-[0.8125rem] font-medium text-foreground">{t('Sent')}</span>
         <span className="text-[0.8125rem] text-muted-foreground">
-          {policy.use_hour.toLocaleString('en-US')} in the last hour, {policy.use_day.toLocaleString('en-US')} today
+          {policy.use_hour.toLocaleString('en-US')} {t('in the last hour,')} {policy.use_day.toLocaleString('en-US')} today
         </span>
       </SettingsRow>
       <SettingsRow className="flex-nowrap">
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-medium text-foreground">
-          Last 7 days
+          {t('Last 7 days')}
           <InfoTip text="Sending through a shared route pauses when, over at least 100 of its recipients in 7 days, more than 5 % bounce hard or more than 0.3 % complain." />
         </span>
         <span className="text-[0.8125rem] text-muted-foreground">
-          {count(policy.recipients_7d, 'recipient', 'recipients')} · {percent(policy.hard_bounce_rate_7d)} bounced · {percent(policy.complaint_rate_7d)} complained
+          {count(policy.recipients_7d, 'recipient', 'recipients')} · {percent(policy.hard_bounce_rate_7d)} {t('bounced ·')} {percent(policy.complaint_rate_7d)} complained
         </span>
       </SettingsRow>
     </div>
@@ -114,16 +115,16 @@ export function OutgoingRoutes({ scope, hostname, adding, onAddClose }: { scope:
 
   return (
     <>
-      {routes.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">Loading routes…</p> : null}
+      {routes.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">{t('Loading routes…')}</p> : null}
       {routes.isError ? (
         <p role="alert" className="m-0 p-4 text-sm text-destructive">
-          {mailProblem(routes.error, 'The routes could not be loaded.')}{' '}
-          <Button variant="ghost" onClick={() => void routes.refetch()}>Retry</Button>
+          {mailProblem(routes.error, t('The routes could not be loaded.'))}{' '}
+          <Button variant="ghost" onClick={() => void routes.refetch()}>{t('Retry')}</Button>
         </p>
       ) : null}
       {routes.data?.routes.length === 0 ? (
         <p className="m-0 px-4 py-3 text-sm text-muted-foreground">
-          {scope === 'instance' ? 'No outgoing providers. Without one, no workspace can send mail.' : 'No outgoing providers. Your server admin has not set one up either, so your domains cannot send yet.'}
+          {scope === 'instance' ? t('No outgoing providers. Without one, no workspace can send mail.') : t('No outgoing providers. Your server admin has not set one up either, so your domains cannot send yet.')}
         </p>
       ) : null}
       {routes.data?.routes.map((route) => (
@@ -139,7 +140,7 @@ export function OutgoingRoutes({ scope, hostname, adding, onAddClose }: { scope:
 /** After a route is added: what to set up at the provider, with the secrets the server made (shown once). */
 export function RouteCreatedModal({ created, onClose }: { created: MailSendRouteView; onClose: () => void }) {
   return (
-    <Modal title={`Set up ${created.name}`} description={`Do these steps for ${routeLabel(created.kind)}.`} onClose={onClose}>
+    <Modal title={t('Set up {n1}', { n1: created.name })} description={t('Do these steps for {n1}.', { n1: routeLabel(created.kind) })} onClose={onClose}>
       <RouteSetup route={created} />
     </Modal>
   )
@@ -158,15 +159,15 @@ function SendRouteRow({ scope, route, hostname, onEdit }: { scope: ProviderScope
 
   async function removeRoute() {
     const confirmed = await confirmAction({
-      title: `Remove ${route.name}?`,
-      description: 'CircleAI stops sending through it. A route that a domain uses, or the default route, cannot be removed.',
-      confirmLabel: 'Remove',
+      title: t('Remove {n1}?', { n1: route.name }),
+      description: t('CircleAI stops sending through it. A route that a domain uses, or the default route, cannot be removed.'),
+      confirmLabel: t('Remove'),
       danger: true,
     })
     if (!confirmed) return
     remove.mutate(route.id, {
-      onSuccess: () => toast(`${route.name} removed`),
-      onError: (error) => toast.error(mailProblem(error, 'The route could not be removed.')),
+      onSuccess: () => toast(t('{n1} removed', { n1: route.name })),
+      onError: (error) => toast.error(mailProblem(error, t('The route could not be removed.'))),
     })
   }
 
@@ -174,8 +175,8 @@ function SendRouteRow({ scope, route, hostname, onEdit }: { scope: ProviderScope
   const canSetDefault = own && scope === 'instance' && route.scope === 'instance'
   function saveDefault(routeId: string | null) {
     setDefault.mutate(routeId, {
-      onSuccess: () => toast(routeId ? `${route.name} is the default route` : 'No default route'),
-      onError: (error) => toast.error(mailProblem(error, 'The default route could not be saved.')),
+      onSuccess: () => toast(routeId ? t('{n1} is the default route', { n1: route.name }) : 'No default route'),
+      onError: (error) => toast.error(mailProblem(error, t('The default route could not be saved.'))),
     })
   }
 
@@ -186,31 +187,31 @@ function SendRouteRow({ scope, route, hostname, onEdit }: { scope: ProviderScope
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[0.8125rem] font-medium text-foreground">{route.name}</span>
             <Badge variant="outline">{routeLabel(route.kind)}</Badge>
-            {scope === 'workspace' && route.scope === 'instance' ? <Badge variant="secondary">Shared by server</Badge> : null}
-            {route.is_default ? <Badge variant="secondary">Default</Badge> : null}
+            {scope === 'workspace' && route.scope === 'instance' ? <Badge variant="secondary">{t('Shared by server')}</Badge> : null}
+            {route.is_default ? <Badge variant="secondary">{t('Default')}</Badge> : null}
           </div>
           {own ? (
             <span className="text-xs text-muted-foreground">
               {count(route.domain_count, 'domain', 'domains')}
               {maxBytes > 0 ? ` · Up to ${megabytes(maxBytes)}` : null}
-              {route.last_sent_at ? ` · Last sent ${since(route.last_sent_at)}` : ' · Nothing sent yet'}
+              {route.last_sent_at ? t(' · Last sent {n1}', { n1: since(route.last_sent_at) }) : ' · Nothing sent yet'}
             </span>
           ) : null}
-          {own && spf ? <span className="text-xs text-muted-foreground">SPF: <code className="font-mono">{spf}</code></span> : null}
-          {own && kind && !spf ? <span className="text-xs text-muted-foreground">SPF: set the relay’s SPF entry on the route.</span> : null}
-          {route.last_error ? <span role="status" className="text-xs text-destructive">Last error: {route.last_error}</span> : null}
+          {own && spf ? <span className="text-xs text-muted-foreground">{t('SPF:')} <code className="font-mono">{spf}</code></span> : null}
+          {own && kind && !spf ? <span className="text-xs text-muted-foreground">{t('SPF: set the relay’s SPF entry on the route.')}</span> : null}
+          {route.last_error ? <span role="status" className="text-xs text-destructive">{t('Last error:')} {route.last_error}</span> : null}
         </div>
         {own ? (
           <div className="flex flex-wrap items-center gap-1">
-            <Button type="button" variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setTestOpen(true)}>Send test</Button>
-            <Button type="button" variant="ghost" size="sm" aria-expanded={setupOpen} onClick={() => setSetupOpen((value) => !value)}>{setupOpen ? 'Hide setup' : 'Setup'}</Button>
+            <Button type="button" variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setTestOpen(true)}>{t('Send test')}</Button>
+            <Button type="button" variant="ghost" size="sm" aria-expanded={setupOpen} onClick={() => setSetupOpen((value) => !value)}>{setupOpen ? t('Hide setup') : t('Setup')}</Button>
             {canSetDefault ? (
               <Button type="button" variant="ghost" size="sm" disabled={setDefault.isPending} onClick={() => saveDefault(route.is_default ? null : route.id)}>
-                {route.is_default ? 'Unset default' : 'Set as default'}
+                {route.is_default ? t('Unset default') : t('Set as default')}
               </Button>
             ) : null}
-            <Button type="button" variant="ghost" size="sm" onClick={onEdit}>Change</Button>
-            <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={remove.isPending} onClick={() => void removeRoute()}>Remove</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={onEdit}>{t('Change')}</Button>
+            <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={remove.isPending} onClick={() => void removeRoute()}>{t('Remove')}</Button>
           </div>
         ) : null}
       </div>
@@ -237,19 +238,19 @@ function SendTestModal({ scope, route, onClose }: { scope: ProviderScope; route:
     setResult(null)
     test.mutate({ routeId: route.id, to: address }, {
       onSuccess: setResult,
-      onError: (error) => toast.error(mailProblem(error, 'The test could not run.')),
+      onError: (error) => toast.error(mailProblem(error, t('The test could not run.'))),
     })
   }
 
   return (
-    <Modal className="sm:max-w-lg" title={`Send a test through ${route.name}`} description="CircleAI sends a short message and shows the result of each step." onClose={onClose}>
+    <Modal className="sm:max-w-lg" title={t('Send a test through {n1}', { n1: route.name })} description={t('CircleAI sends a short message and shows the result of each step.')} onClose={onClose}>
       <form className="flex flex-wrap items-center gap-2" onSubmit={submit}>
-        <label htmlFor={`${id}-to`} className="sr-only">Send a test message to</label>
+        <label htmlFor={`${id}-to`} className="sr-only">{t('Send a test message to')}</label>
         <Input id={`${id}-to`} type="email" className="min-w-0 flex-[1_1_12rem]" placeholder="you@example.com" autoComplete="email" autoFocus value={to} onChange={(event) => setTo(event.target.value)} />
-        <Button type="submit" variant="outline" disabled={!to.trim() || test.isPending}>{test.isPending ? 'Sending…' : 'Send test'}</Button>
+        <Button type="submit" variant="outline" disabled={!to.trim() || test.isPending}>{test.isPending ? t('Sending…') : t('Send test')}</Button>
       </form>
       {result ? (
-        <ul aria-label={`Test of ${route.name}`} className="m-0 flex list-none flex-col gap-1.5 p-0">
+        <ul aria-label={t('Test of {n1}', { n1: route.name })} className="m-0 flex list-none flex-col gap-1.5 p-0">
           {result.steps.map((step) => {
             const Icon = STEP_ICONS[step.status]
             return (
@@ -270,7 +271,7 @@ function SendTestModal({ scope, route, onClose }: { scope: ProviderScope; route:
           })}
         </ul>
       ) : null}
-      {route.last_sent_at ? <span className="text-xs text-muted-foreground">Last message sent {dateTime(route.last_sent_at)}.</span> : null}
+      {route.last_sent_at ? <span className="text-xs text-muted-foreground">{t('Last message sent')} {dateTime(route.last_sent_at)}.</span> : null}
     </Modal>
   )
 }

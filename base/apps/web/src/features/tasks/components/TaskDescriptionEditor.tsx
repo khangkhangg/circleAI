@@ -22,6 +22,7 @@ import { uploadInlineFile } from '@/features/tasks/api/inlineFiles'
 import { EditorFallback, PageEditor } from './lazyEditor'
 // Type-only imports: erased at build time, so the BlockNote chunk stays lazy.
 import type { PageEditorHandle } from '@/features/docs/editor/PageEditor'
+import { t } from '@/features/circleai/i18n'
 
 export interface TaskDescriptionHandle {
   focus: () => void
@@ -101,7 +102,7 @@ export function TaskDescriptionEditor({
         void refresh().then(() => setGeneration((current) => current + 1))
         break
       case 'rate-limited':
-        toast.warning('Too many changes at once. Syncing again in a few seconds.', { id: `collab-rate-${task.id}` })
+        toast.warning(t('Too many changes at once. Syncing again in a few seconds.'), { id: `collab-rate-${task.id}` })
         break
       case 'notice':
         setNotice(problem === 'too-large' ? 'too-large' : 'protocol')
@@ -137,7 +138,7 @@ export function TaskDescriptionEditor({
       try {
         return await uploadInlineFile(workspaceId, task.id, file)
       } catch (error) {
-        toast.error(storageQuotaDetail(error) ?? `Could not upload “${file.name}”.`)
+        toast.error(storageQuotaDetail(error) ?? t('Could not upload “{n1}”.', { n1: file.name }))
         throw error
       }
     },
@@ -206,8 +207,8 @@ export function TaskDescriptionEditor({
       ) : null}
       {notice ? (
         <p role="alert" className="mt-2 text-xs text-destructive">
-          {notice === 'too-large' ? 'Description is too long.' : 'The description could not sync.'}{' '}
-          <Button variant="ghost" size="sm" onClick={() => onProblem('reset')}>Reload</Button>
+          {notice === 'too-large' ? t('Description is too long.') : t('The description could not sync.')}{' '}
+          <Button variant="ghost" size="sm" onClick={() => onProblem('reset')}>{t('Reload')}</Button>
         </p>
       ) : null}
     </div>

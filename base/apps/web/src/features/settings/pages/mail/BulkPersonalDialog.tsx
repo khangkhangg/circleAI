@@ -12,11 +12,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useBulkPersonal } from '@/features/mail/api/mutations'
 import { useBulkPersonalPreview } from '@/features/mail/api/queries'
 import { count, mailProblem } from './mailSettingsLib'
+import { t } from '@/features/circleai/i18n'
 
 const PATTERN_OPTIONS: { value: MailNamePattern; label: string }[] = [
-  { value: 'first', label: 'first@ (ann@)' },
-  { value: 'first_dot_last', label: 'first.last@ (ann.lee@)' },
-  { value: 'flast', label: 'flast@ (alee@)' },
+  { value: 'first', label: t('first@ (ann@)') },
+  { value: 'first_dot_last', label: t('first.last@ (ann.lee@)') },
+  { value: 'flast', label: t('flast@ (alee@)') },
 ]
 
 /** What the server keeps of a local part: lower-case letters, digits, dots and hyphens, no dot at an end or twice. */
@@ -76,7 +77,7 @@ export function BulkPersonalDialog({ domains, onClose }: { domains: MailDomain[]
     const overrides = marked.filter((row) => row.edited).map((row) => ({ membership_id: row.membership_id, local_part: row.localPart }))
     create.mutate({ domain_id: domainId, pattern, overrides }, {
       onSuccess: (result) => {
-        toast(`${count(result.created.length, 'mailbox', 'mailboxes')} created`)
+        toast(t('{n1} created', { n1: count(result.created.length, 'mailbox', 'mailboxes') }))
         if (result.conflicts.length === 0) {
           onClose()
           return
@@ -89,8 +90,8 @@ export function BulkPersonalDialog({ domains, onClose }: { domains: MailDomain[]
 
   return (
     <Modal
-      title="Create a mailbox for each member"
-      description="Each member without a personal mailbox gets one, named after them. Edit any address before you confirm; members marked with a conflict are skipped."
+      title={t('Create a mailbox for each member')}
+      description={t('Each member without a personal mailbox gets one, named after them. Edit any address before you confirm; members marked with a conflict are skipped.')}
       onClose={onClose}
       className="sm:max-w-3xl"
       dismissible={!create.isPending}
@@ -98,7 +99,7 @@ export function BulkPersonalDialog({ domains, onClose }: { domains: MailDomain[]
       <div className="grid gap-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor={`${ids}-domain`}>Domain</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-domain`}>{t('Domain')}</FieldLabel>
             <Select items={domainOptions} value={domainId} onValueChange={(value) => reset(() => setDomainId(value as string))}>
               <SelectTrigger id={`${ids}-domain`}><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -107,7 +108,7 @@ export function BulkPersonalDialog({ domains, onClose }: { domains: MailDomain[]
             </Select>
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${ids}-pattern`}>Pattern</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-pattern`}>{t('Pattern')}</FieldLabel>
             <Select items={PATTERN_OPTIONS} value={pattern} onValueChange={(value) => reset(() => setPattern(value as MailNamePattern))}>
               <SelectTrigger id={`${ids}-pattern`}><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -118,16 +119,16 @@ export function BulkPersonalDialog({ domains, onClose }: { domains: MailDomain[]
         </div>
 
         <div className="max-h-[50vh] overflow-y-auto rounded-lg border">
-          {preview.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">Making addresses…</p> : null}
-          {preview.isError ? <p role="alert" className="m-0 p-4 text-sm text-destructive">{mailProblem(preview.error, 'The addresses could not be made.')}</p> : null}
-          {preview.isSuccess && marked.length === 0 ? <p className="m-0 p-4 text-sm text-muted-foreground">Every member has a personal mailbox.</p> : null}
+          {preview.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">{t('Making addresses…')}</p> : null}
+          {preview.isError ? <p role="alert" className="m-0 p-4 text-sm text-destructive">{mailProblem(preview.error, t('The addresses could not be made.'))}</p> : null}
+          {preview.isSuccess && marked.length === 0 ? <p className="m-0 p-4 text-sm text-muted-foreground">{t('Every member has a personal mailbox.')}</p> : null}
           {marked.length > 0 ? (
-            <Table aria-label="Proposed addresses">
+            <Table aria-label={t('Proposed addresses')}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Member</TableHead>
-                  <TableHead>Address</TableHead>
-                  <TableHead><span className="sr-only">Conflict</span></TableHead>
+                  <TableHead>{t('Member')}</TableHead>
+                  <TableHead>{t('Address')}</TableHead>
+                  <TableHead><span className="sr-only">{t('Conflict')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -137,7 +138,7 @@ export function BulkPersonalDialog({ domains, onClose }: { domains: MailDomain[]
                     <TableCell>
                       <div className="flex items-center gap-1.5">
                         <Input
-                          aria-label={`Address of ${row.name}`}
+                          aria-label={t('Address of {n1}', { n1: row.name })}
                           aria-invalid={row.problem !== null || undefined}
                           className="h-7 w-48"
                           autoComplete="off"
@@ -155,13 +156,13 @@ export function BulkPersonalDialog({ domains, onClose }: { domains: MailDomain[]
           ) : null}
         </div>
 
-        {create.isError ? <p role="alert" className="text-sm text-destructive">{mailProblem(create.error, 'The mailboxes were not created.')}</p> : null}
+        {create.isError ? <p role="alert" className="text-sm text-destructive">{mailProblem(create.error, t('The mailboxes were not created.'))}</p> : null}
         <DialogFooter>
           <span className="mr-auto self-center text-xs text-muted-foreground">
-            {marked.length > 0 ? `${count(ready, 'mailbox', 'mailboxes')} to create${conflicts > 0 ? `, ${count(conflicts, 'conflict', 'conflicts')} skipped` : ''}` : null}
+            {marked.length > 0 ? `${t('{n1} to create', { n1: count(ready, 'mailbox', 'mailboxes') })}${conflicts > 0 ? t(', {n1} skipped', { n1: count(conflicts, 'conflict', 'conflicts') }) : ''}` : null}
           </span>
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-          <Button type="button" disabled={ready === 0 || create.isPending} onClick={confirm}>{create.isPending ? 'Creating…' : `Create ${count(ready, 'mailbox', 'mailboxes')}`}</Button>
+          <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
+          <Button type="button" disabled={ready === 0 || create.isPending} onClick={confirm}>{create.isPending ? t('Creating…') : t('Create {n1}', { n1: count(ready, 'mailbox', 'mailboxes') })}</Button>
         </DialogFooter>
       </div>
     </Modal>

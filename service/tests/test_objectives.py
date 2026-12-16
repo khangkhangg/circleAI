@@ -44,6 +44,15 @@ class Objectives(unittest.TestCase):
     def view(self, reader=HANA, today=DEC3):
         return objectives.view(self.base(reader), "2026-Q4", today)
 
+    def test_a_key_result_keeps_a_due_date_and_says_which_way_is_better(self):
+        _, kr = self.make(name="Budget overrun", unit="percent", start=20, target=5, due="2026-12-20")
+        found = self.view()["objectives"][0]["key_results"][0]
+        self.assertEqual((found["due"], found["direction"]), ("2026-12-20", "down"))
+        objectives.check_in(self.db, HANA, kr, {"value": 12.5}, "Hana Kimura")
+        self.assertEqual(self.view()["objectives"][0]["key_results"][0]["percent"], 50)
+        with self.assertRaises(Refused):
+            objectives.change_key_result(self.base(), kr, {"due": "soon"})
+
     def test_a_typed_value_under_the_expected_one_is_at_risk_and_can_be_undone(self):
         _, kr = self.make()
         self.assertEqual(self.view()["objectives"][0]["key_results"][0]["state"], "no_value")

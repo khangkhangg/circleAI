@@ -15,12 +15,13 @@ import { useCan } from '@/features/workspaces/permissions'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { MailManagersOnly } from './MailDomainsPage'
 import { mailProblem, since } from './mailSettingsLib'
+import { t } from '@/features/circleai/i18n'
 
 const REASON_LABELS: Record<string, string> = { hard_bounce: 'Bounced', complaint: 'Complained', manual: 'Added by hand' }
 
 /** Settings → Mail → Suppressions: addresses Orbit no longer sends to, with search, **Add** and **Remove**. */
 export function MailSuppressionsPage() {
-  if (!useCan('mail.manage')) return <MailManagersOnly title="Suppressions" />
+  if (!useCan('mail.manage')) return <MailManagersOnly title={t('Suppressions')} />
   return <Suppressions />
 }
 
@@ -32,14 +33,14 @@ function Suppressions() {
 
   return (
     <SettingsCard
-      title="Suppressions"
-      description="Addresses that bounced hard, marked your mail as spam or that you added. CircleAI does not send to them, so your domains keep a good reputation. Remove an address only when you know it works again."
+      title={t('Suppressions')}
+      description={t('Addresses that bounced hard, marked your mail as spam or that you added. CircleAI does not send to them, so your domains keep a good reputation. Remove an address only when you know it works again.')}
       actions={
         <Input
           type="search"
-          aria-label="Search suppressed addresses"
+          aria-label={t('Search suppressed addresses')}
           className="w-64 max-w-[50vw]"
-          placeholder="Search addresses"
+          placeholder={t('Search addresses')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -47,18 +48,18 @@ function Suppressions() {
       flush
     >
       <AddSuppressionForm />
-      {list.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">Loading addresses…</p> : null}
+      {list.isPending ? <p role="status" className="m-0 p-4 text-sm text-muted-foreground">{t('Loading addresses…')}</p> : null}
       {list.isError ? (
         <p role="alert" className="m-0 p-4 text-sm text-destructive">
-          {mailProblem(list.error, 'The addresses could not be loaded.')}{' '}
-          <Button variant="ghost" onClick={() => void list.refetch()}>Retry</Button>
+          {mailProblem(list.error, t('The addresses could not be loaded.'))}{' '}
+          <Button variant="ghost" onClick={() => void list.refetch()}>{t('Retry')}</Button>
         </p>
       ) : null}
       {list.isSuccess && rows.length === 0 ? (
         <EmptyState
           icon={ShieldCross}
-          title={search.trim() ? 'No address matches' : 'No suppressed addresses'}
-          description={search.trim() ? undefined : 'An address shows here when it bounces hard, when its owner marks your mail as spam, or when you add it.'}
+          title={search.trim() ? t('No address matches') : t('No suppressed addresses')}
+          description={search.trim() ? undefined : t('An address shows here when it bounces hard, when its owner marks your mail as spam, or when you add it.')}
         />
       ) : null}
       <ul className="m-0 flex list-none flex-col divide-y p-0">
@@ -67,7 +68,7 @@ function Suppressions() {
       {list.hasNextPage ? (
         <div className="border-t p-2 text-center">
           <Button type="button" variant="ghost" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-            {list.isFetchingNextPage ? 'Loading…' : 'Show more'}
+            {list.isFetchingNextPage ? t('Loading…') : t('Show more')}
           </Button>
         </div>
       ) : null}
@@ -88,7 +89,7 @@ function AddSuppressionForm() {
       onSuccess: (entry) => {
         setAddress('')
         setNote('')
-        toast(`${entry.address} added`)
+        toast(t('{n1} added', { n1: entry.address }))
       },
     })
   }
@@ -99,25 +100,25 @@ function AddSuppressionForm() {
         <form className="flex w-full flex-wrap items-center gap-2" onSubmit={submit}>
           <Input
             type="email"
-            aria-label="Address to suppress"
+            aria-label={t('Address to suppress')}
             className="w-64 max-w-full"
             placeholder="name@example.com"
             value={address}
             onChange={(event) => setAddress(event.target.value)}
           />
           <Input
-            aria-label="Note"
+            aria-label={t('Note')}
             className="min-w-40 flex-1"
-            placeholder="Note (optional)"
+            placeholder={t('Note (optional)')}
             maxLength={500}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
-          <Button type="submit" disabled={!address.trim() || add.isPending}>Add address</Button>
+          <Button type="submit" disabled={!address.trim() || add.isPending}>{t('Add address')}</Button>
         </form>
       </SettingsRow>
       {add.isError ? (
-        <p role="alert" className="m-0 px-4 pb-3 text-xs text-destructive">{mailProblem(add.error, 'The address could not be added.')}</p>
+        <p role="alert" className="m-0 px-4 pb-3 text-xs text-destructive">{mailProblem(add.error, t('The address could not be added.'))}</p>
       ) : null}
     </div>
   )
@@ -128,14 +129,14 @@ function SuppressionRow({ row }: { row: MailSuppression }) {
 
   async function removeRow() {
     const confirmed = await confirmAction({
-      title: `Send to ${row.address} again?`,
-      description: 'CircleAI sends to it again. If it bounces or complains again, it comes back on the list.',
-      confirmLabel: 'Remove',
+      title: t('Send to {n1} again?', { n1: row.address }),
+      description: t('CircleAI sends to it again. If it bounces or complains again, it comes back on the list.'),
+      confirmLabel: t('Remove'),
     })
     if (!confirmed) return
     remove.mutate(row.address, {
-      onSuccess: () => toast(`${row.address} removed`),
-      onError: (error) => toast.error(mailProblem(error, 'The address could not be removed.')),
+      onSuccess: () => toast(t('{n1} removed', { n1: row.address })),
+      onError: (error) => toast.error(mailProblem(error, t('The address could not be removed.'))),
     })
   }
 
@@ -146,10 +147,10 @@ function SuppressionRow({ row }: { row: MailSuppression }) {
           <span className="min-w-0 font-mono text-xs break-all">{row.address}</span>
           <Badge variant={row.reason === 'complaint' ? 'destructive' : 'outline'}>{REASON_LABELS[row.reason] ?? row.reason}</Badge>
         </div>
-        <span className="text-xs text-muted-foreground">Added {since(row.created_at)}</span>
+        <span className="text-xs text-muted-foreground">{t('Added')} {since(row.created_at)}</span>
         {row.detail ? <span className="text-xs break-words text-muted-foreground">{row.detail}</span> : null}
       </div>
-      <Button type="button" variant="ghost" size="sm" disabled={remove.isPending} onClick={() => void removeRow()}>Remove</Button>
+      <Button type="button" variant="ghost" size="sm" disabled={remove.isPending} onClick={() => void removeRow()}>{t('Remove')}</Button>
     </li>
   )
 }

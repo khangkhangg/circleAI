@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import { confirmAction } from '@/components/common/confirmAction'
+import { useLabels } from '@/features/tasks/api/labels'
+import type { TaskPriority } from '@/features/tasks/api/models'
+import { PRIORITY_ORDER } from '@/features/tasks/taskMeta'
 import { usePanelMode } from '../planning/panelMode'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
@@ -46,7 +50,7 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
   const choices = useTemplateChoices(label === 'New feature' ? 'feature' : 'task', useParams().projectId ?? '')
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{t(label)}</Button>
   return (
-    <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); setOpen(false); onClose?.() }}>
+    <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); event.currentTarget.reset(); field.focus() }}>
       <Input name="title" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
       {label === 'Add line' ? null : <Choose label={t('Template')} value={template} onChange={setTemplate} options={[['', t('Template')], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />}
       <Button type="submit" variant="outline">{t('Add')}</Button>
@@ -79,6 +83,18 @@ export function WorkPage() {
   const open = (id: string, byDefault: boolean) => byDefault !== toggled.has(id)
   const toggle = (id: string) => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })
   const picked = params.get('task')
+  const allLabels = useLabels(work.workspace.id).data ?? []
+  const addLabel = (labelId: string) => {
+    for (const task of work.all.filter((item) => ticked.has(item.id))) void work.patch(task, { label_ids: [...new Set([...(task.label_ids ?? []), labelId])] })
+    setTicked(new Set())
+  }
+  const deleteTicked = async () => {
+    const chosen = work.all.filter((item) => ticked.has(item.id))
+    if (!(await confirmAction({ title: t('Delete {n1} tasks?', { n1: chosen.length }), description: t('They move to the trash.'), confirmLabel: t('Delete'), danger: true }))) return
+    await Promise.all(chosen.map((task) => work.remove(task)))
+    setTicked(new Set())
+  }
+  const priorityNames: Record<TaskPriority, string> = { none: t('No priority'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
   const overlay = usePanelMode() === 'overlay'
   useRailWhile(Boolean(picked))
   const openTask = (task: TaskRecord) => setParams((old) => { old.set('task', task.id); return old })
@@ -107,7 +123,7 @@ export function WorkPage() {
     const late = overdueDays(task, work.statuses, today)
     const status = statusOf(task, work.statuses)
     return (
-      <TaskRow key={task.id} selected={picked === task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
+      <TaskRow key={task.id} rowId={task.id} actions={guest ? undefined : [[t('Open'), () => openTask(task)], [t('Mark done'), () => { const done = work.statuses.find((status) => status.category === 'completed'); if (done) void work.patch(task, { status_id: done.id }) }]]} selected={picked === task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
         ticked={selecting ? ticked.has(task.id) : undefined} onTick={() => tick(task.id)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
         task={{ ...linkChips(links, task.id), title: task.title, note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, due: shows(t('Due')) ? shortDate(task.due_at) : '', overdue: late ? t('Overdue {late}', { late: tn(late, '{count} day', '{count} days') }) : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows(t('Sub-tasks')) && task.sub_issue_count ? `${task.sub_issue_closed_count} of ${task.sub_issue_count}` : undefined }} />
@@ -119,7 +135,7 @@ export function WorkPage() {
   const leaves = every.filter(listed)
   const features = groups.flatMap((group) => group.features.map((feature): [string, string] => [feature.task.id, feature.task.title]))
   const counted = (view: View) => every.filter((task) => shownRow(task, completed, work.statuses, today) && inView(task, view, me, work.statuses, today)).length
-  const change = (body: { status_id?: string; assignee_ids?: string[]; due_at?: string | null; parent_task_id?: string | null }) => bulk.mutate(
+  const change = (body: { status_id?: string; assignee_ids?: string[]; due_at?: string | null; parent_task_id?: string | null; priority?: TaskPriority }) => bulk.mutate(
     work.all.filter((task) => ticked.has(task.id)).map((task) => ({ id: task.id, expected_version: task.version, ...body })),
     { onSuccess: () => setTicked(new Set()), onError: (error) => toast.error(t('Not saved. {n1}', { n1: reason(error) })) })
   const inDays = (days: number) => dateFromInput(new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10))
@@ -254,12 +270,13 @@ export function WorkPage() {
         {selecting && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} actions={[
           ['Status', work.statuses.map((status): [string, () => void] => [status.name, () => change({ status_id: status.id })])],
           [t('Owner'), [[t('No owner'), () => change({ assignee_ids: [] })], ...work.members.map((member): [string, () => void] => [member.name, () => change({ assignee_ids: [member.id] })])]],
-          [t('Due'), [[t('Today'), () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], [t('No date'), () => change({ due_at: null })]]],
+          [t('Labels'), allLabels.map((label): [string, () => void] => [label.name, () => addLabel(label.id)])], [t('Priority'), PRIORITY_ORDER.map((level): [string, () => void] => [priorityNames[level], () => change({ priority: level })])], [t('Due'), [[t('Today'), () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], [t('No date'), () => change({ due_at: null })]]],
           [t('Feature'), [[t('No feature'), () => change({ parent_task_id: null })], ...features.map(([id, title]): [string, () => void] => [title, () => change({ parent_task_id: id })])]],
+          [t('Delete'), () => void deleteTicked()],
         ]} /></div> : null}
       {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => setFilter({})}>{t('Clear filters')}</Button>} /> : null}
     </div>
-    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel border-l border-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
+    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel border-l border-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
     </div>
   )
 }

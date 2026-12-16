@@ -19,6 +19,7 @@ import { useCreateTimeEntry, useUpdateTimeEntry } from '@/features/tasks/api/tim
 import { formatDuration, parseDuration } from '@orbit/api/duration'
 import { todayLocalDate } from '@/features/tasks/timeLib'
 import { personOption } from './pickerOptions'
+import { t } from '@/features/circleai/i18n'
 
 interface TimeEntryDialogProps {
   task: Pick<Task, 'id' | 'projectId'>
@@ -66,11 +67,11 @@ export function TimeEntryDialog({ task, users, currentUserId, entry, onClose }: 
   }
 
   return (
-    <Modal title={entry ? 'Edit time' : 'Log time'} onClose={onClose} className="sm:max-w-md" dismissible={!pending}>
+    <Modal title={entry ? t('Edit time') : t('Log time')} onClose={onClose} className="sm:max-w-md" dismissible={!pending}>
       <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
         <div className="grid grid-cols-2 items-start gap-3">
           <Field data-invalid={durationError ? true : undefined}>
-            <FieldLabel htmlFor={ids.duration} className="items-center gap-1.5">Duration <InfoTip text="Hours and minutes, such as 1h 30m, 90m or 1.5h. A bare number is minutes." /></FieldLabel>
+            <FieldLabel htmlFor={ids.duration} className="items-center gap-1.5">{t('Duration')} <InfoTip text="Hours and minutes, such as 1h 30m, 90m or 1.5h. A bare number is minutes." /></FieldLabel>
             <Input
               id={ids.duration}
               autoFocus
@@ -83,22 +84,22 @@ export function TimeEntryDialog({ task, users, currentUserId, entry, onClose }: 
             {durationError ? <FieldError>{durationError}</FieldError> : null}
           </Field>
           <Field>
-            <FieldLabel htmlFor={ids.date}>Date</FieldLabel>
+            <FieldLabel htmlFor={ids.date}>{t('Date')}</FieldLabel>
             <Input id={ids.date} type="date" required value={workedOn} onChange={(event) => setWorkedOn(event.target.value)} />
           </Field>
         </div>
         {canManage ? (
           <Field>
-            <FieldLabel>Person</FieldLabel>
+            <FieldLabel>{t('Person')}</FieldLabel>
             <SearchPicker
-              label="Person"
-              placeholder="Log time for…"
+              label={t('Person')}
+              placeholder={t('Log time for…')}
               emptyText="No people match"
               options={members.map(personOption)}
               selected={[userId]}
               onSelect={setUserId}
               trigger={
-                <Button type="button" variant="outline" className="justify-start" aria-label={`Person: ${person?.name ?? 'Me'}`}>
+                <Button type="button" variant="outline" className="justify-start" aria-label={t('Person: {n1}', { n1: person?.name ?? 'Me' })}>
                   <UserAvatar user={person} size={16} />
                   <span className="truncate">{person?.name ?? 'Me'}</span>
                 </Button>
@@ -107,17 +108,17 @@ export function TimeEntryDialog({ task, users, currentUserId, entry, onClose }: 
           </Field>
         ) : null}
         <Field>
-          <FieldLabel htmlFor={ids.note} className="items-center gap-1.5">Note <InfoTip text="What you worked on. Markdown works." /></FieldLabel>
+          <FieldLabel htmlFor={ids.note} className="items-center gap-1.5">{t('Note')} <InfoTip text="What you worked on. Markdown works." /></FieldLabel>
           <Textarea id={ids.note} rows={3} maxLength={10000} value={note} onChange={(event) => setNote(event.target.value)} />
         </Field>
         <label htmlFor={ids.billable} className="flex items-center gap-2 text-sm">
           <Switch id={ids.billable} checked={billable} onCheckedChange={(checked: boolean) => setBillable(checked)} />
-          Billable
+          {t('Billable')}
         </label>
-        {failure ? <FieldError>{failure instanceof ApiProblem ? failure.detail : 'The time could not be saved. Try again.'}</FieldError> : null}
+        {failure ? <FieldError>{failure instanceof ApiProblem ? failure.detail : t('The time could not be saved. Try again.')}</FieldError> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" disabled={pending} />}>Cancel</DialogClose>
-          <Button type="submit" disabled={pending}>{entry ? 'Save' : 'Log time'}</Button>
+          <DialogClose render={<Button type="button" variant="outline" disabled={pending} />}>{t('Cancel')}</DialogClose>
+          <Button type="submit" disabled={pending}>{entry ? t('Save') : t('Log time')}</Button>
         </DialogFooter>
       </form>
     </Modal>

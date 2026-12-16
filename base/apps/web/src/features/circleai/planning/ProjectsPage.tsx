@@ -13,7 +13,9 @@ import { ObjectiveChips } from './ObjectiveChips'
 import { PeopleFilter } from './PeopleFilter'
 import { matches, peopleOn } from './filters'
 import { SearchPicker } from '@/components/common/SearchPicker'
+import { rememberProject } from '../palette/lastProject'
 import { usePanelMode } from './panelMode'
+import { FinalFinding } from './FinalFinding'
 import { ProjectName } from './ProjectName'
 import { ObjectivePicker, objectiveOptions } from './ObjectivePicker'
 import { attribution, flagDetail, keyResultBadge, moveLine } from './panelText'
@@ -62,6 +64,7 @@ export function ProjectsPage() {
   const overlay = usePanelMode() === 'overlay'
   useRailWhile(Boolean(picked) && !overlay)
   const order = useRef<string[]>([])
+  useEffect(() => { if (picked) rememberProject(picked) }, [picked])
   useEffect(() => {
     if (!picked) return
     const close = (event: KeyboardEvent) => {
@@ -147,18 +150,24 @@ export function ProjectsPage() {
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected) && !overlay} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
               <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                {header('rank', 'Rank', 'w-8 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
+                {header('rank', 'Rank', 'w-8 touch:w-11 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
                 {money && !selected ? <><span className="w-20 text-right @max-5xl:hidden">{t('Value')}</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
               </div>
               {grouped ? (
                 <>
-                  {data.objectives.map((objective) => (
+                  {data.objectives.filter((objective) => open.some((row) => objective.project_ids.includes(row.id))).map((objective) => (
                     <section key={objective.id} aria-label={objective.name}>
                       <GroupHeader name={objective.name} open meta={<span className="text-sm text-muted-foreground">{count(open.filter((row) => objective.project_ids.includes(row.id)).length, 'project')}, {objective.on_track} {t('of')} {count(objective.results, 'key result')} {t('on track')}</span>} />
                       {open.filter((row) => objective.project_ids.includes(row.id)).map(line)}
                     </section>
                   ))}
-                  {([[t('No objective'), false], ['Not shown to you', true]] as const).map(([name, secret]) => {
+                  {data.objectives.some((objective) => !open.some((row) => objective.project_ids.includes(row.id))) ? (
+            <details className="text-sm text-muted-foreground">
+              <summary className="min-h-control cursor-pointer py-2">{t('{n} objectives with no projects', { n: data.objectives.filter((objective) => !open.some((row) => objective.project_ids.includes(row.id))).length })}</summary>
+              <ul className="pl-4">{data.objectives.filter((objective) => !open.some((row) => objective.project_ids.includes(row.id))).map((objective) => <li key={objective.id} className="min-h-8">{objective.name}</li>)}</ul>
+            </details>
+          ) : null}
+          {([[t('No objective'), false], ['Not shown to you', true]] as const).map(([name, secret]) => {
                     const loose = open.filter((row) => !row.serves.length && row.hidden_objective === secret)
                     return loose.length ? <section key={name} aria-label={name}><GroupHeader name={name} open meta={<span className="text-sm text-muted-foreground">{count(loose.length, 'project')}</span>} />{loose.map(line)}</section> : null
                   })}
@@ -265,6 +274,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
       ))}
       {row.flags_total > (row.flags?.length ?? 0) ? <p className="text-sm text-muted-foreground">{t('and {more} more', { more: row.flags_total - row.flags.length })}</p> : null}
               
+      <FinalFinding finding={row.finding} projectId={row.id} period={period} />
       <h3 className="text-sm font-medium text-muted-foreground">{t('Milestones')}</h3>
       {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}{milestone.proposed ? ` ${t('Proposed {n1}.', { n1: day(milestone.proposed) })}` : ''}</Row>)}
       {row.people?.length ? <h3 className="text-sm font-medium text-muted-foreground">{t('People')}</h3> : null}

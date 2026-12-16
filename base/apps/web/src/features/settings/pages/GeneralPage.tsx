@@ -12,6 +12,7 @@ import { SettingsCard } from '@/components/common/SettingsCard'
 import { FieldGrid } from '@/features/settings/components/SettingsParts'
 import { WorkspaceLeave } from '@/features/settings/components/WorkspaceLeave'
 import { useSlowPending } from '@/lib/useDebouncedValue'
+import { t } from '@/features/circleai/i18n'
 
 export function GeneralPage() {
   const { workspace } = useWorkspace()
@@ -34,14 +35,14 @@ export function GeneralPage() {
 
   return (
     <>
-      {canRename ? <SettingsCard title="Workspace">
+      {canRename ? <SettingsCard title={t('Workspace')}>
         <form ref={formRef} onSubmit={(event) => { event.preventDefault(); saveWorkspace() }}>
           <FieldGrid>
-            <Field><FieldLabel htmlFor="workspace-name">Name</FieldLabel><Input id="workspace-name" required disabled={renameSlow} value={name} onChange={(event) => setNameDraft({ workspaceId: workspace.id, value: event.target.value })} /></Field>
+            <Field><FieldLabel htmlFor="workspace-name">{t('Name')}</FieldLabel><Input id="workspace-name" required disabled={renameSlow} value={name} onChange={(event) => setNameDraft({ workspaceId: workspace.id, value: event.target.value })} /></Field>
           </FieldGrid>
         </form>
-        {renameWorkspace.isError ? <p role="alert" className="text-destructive">Workspace rename failed. <Button variant="ghost" onClick={saveWorkspace}>Retry</Button></p> : null}
-        {renameSlow ? <p role="status">Saving workspace…</p> : null}
+        {renameWorkspace.isError ? <p role="alert" className="text-destructive">{t('Workspace rename failed.')} <Button variant="ghost" onClick={saveWorkspace}>{t('Retry')}</Button></p> : null}
+        {renameSlow ? <p role="status">{t('Saving workspace…')}</p> : null}
       </SettingsCard> : null}
 
       <WorkspaceCard />

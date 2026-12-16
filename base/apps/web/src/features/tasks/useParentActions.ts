@@ -12,6 +12,7 @@ import { parentErrorMessage, parentToastMessage } from '@/features/tasks/subIssu
 import { UNDO_TOAST_DURATION, keepIdentifiersTogether } from '@/lib/toast'
 import { placementUpdates } from '@/features/views/layoutGroups'
 import type { NestPlacement } from '@/features/views/nestDrop'
+import { t } from '@/features/circleai/i18n'
 
 export type ParentTarget = { id: string; identifier: string }
 /** A task the write auto-closed (`status_id`, its new status) and the status it had before (`previous`). */
@@ -82,7 +83,7 @@ export function useParentActions(workspaceId: string) {
     })
     toast.success(keepIdentifiersTogether(parentToastMessage(changed.map((task) => task.identifier), parent?.identifier ?? null)), {
       duration: UNDO_TOAST_DURATION,
-      action: { label: 'Undo', onClick: () => void restore(records.filter((record) => previous.has(record.id)), previous, closed) },
+      action: { label: t('Undo'), onClick: () => void restore(records.filter((record) => previous.has(record.id)), previous, closed) },
     })
   }
   /**

@@ -15,6 +15,7 @@ import { useMembers } from '@/features/workspaces/api'
 import { useCan } from '@/features/workspaces/permissions'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { relativeTime } from '@/lib/format'
+import { t } from '@/features/circleai/i18n'
 
 /** The chat messages that members reported, newest first, for the members who manage chat (`chat.manage`). */
 export function ReportsPage() {
@@ -27,32 +28,32 @@ export function ReportsPage() {
 
   if (!canManage) {
     return (
-      <SettingsCard title="Reports">
-        <p className="m-0 text-muted-foreground">Only workspace owners and admins can see the reports.</p>
+      <SettingsCard title={t('Reports')}>
+        <p className="m-0 text-muted-foreground">{t('Only workspace owners and admins can see the reports.')}</p>
       </SettingsCard>
     )
   }
 
   async function remove(report: ChatReportRecord) {
     const confirmed = await confirmAction({
-      title: 'Delete message?',
-      description: `This deletes the message of ${report.author_name} for everyone. You cannot undo this.`,
-      confirmLabel: 'Delete',
+      title: t('Delete message?'),
+      description: t('This deletes the message of {n1} for everyone. You cannot undo this.', { n1: report.author_name }),
+      confirmLabel: t('Delete'),
       danger: true,
     })
     if (!confirmed) return
     deleteMessage.mutate(report.id, {
-      onSuccess: () => toast.success('Message deleted'),
-      onError: () => toast.error('Could not delete the message. Try again.'),
+      onSuccess: () => toast.success(t('Message deleted')),
+      onError: () => toast.error(t('Could not delete the message. Try again.')),
     })
   }
 
   return (
-    <SettingsCard title="Reports" description="Chat messages that members reported. Deleting a message removes it for everyone, also in direct messages." flush>
+    <SettingsCard title={t('Reports')} description={t('Chat messages that members reported. Deleting a message removes it for everyone, also in direct messages.')} flush>
       <div className="flex flex-col divide-y">
-        {reports.isPending ? <SettingsRow><LoadingText>Loading reports…</LoadingText></SettingsRow> : null}
-        {reports.isError ? <SettingsRow role="alert">Reports could not be loaded. <Button variant="ghost" onClick={() => void reports.refetch()}>Retry</Button></SettingsRow> : null}
-        {reports.data?.length === 0 ? <EmptyState size="sm" icon={Flag} title="No reports" description="When a member reports a chat message, it shows here." /> : null}
+        {reports.isPending ? <SettingsRow><LoadingText>{t('Loading reports…')}</LoadingText></SettingsRow> : null}
+        {reports.isError ? <SettingsRow role="alert">{t('Reports could not be loaded.')} <Button variant="ghost" onClick={() => void reports.refetch()}>{t('Retry')}</Button></SettingsRow> : null}
+        {reports.data?.length === 0 ? <EmptyState size="sm" icon={Flag} title={t('No reports')} description={t('When a member reports a chat message, it shows here.')} /> : null}
         {reports.data?.map((report) => (
           <SettingsRow key={report.id} data-slot="chat-report" className="flex-nowrap items-start">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -60,19 +61,19 @@ export function ReportsPage() {
                 <span className="font-medium text-foreground">{report.author_name}</span>
                 <Badge variant="secondary">{REPORT_REASONS[report.reason]}</Badge>
                 <span className="text-xs text-muted-foreground/70" title={new Date(report.created_at).toLocaleString()}>
-                  Reported by {report.reporter_name} · {relativeTime(report.created_at)}
+                  {t('Reported by')} {report.reporter_name} · {relativeTime(report.created_at)}
                 </span>
               </span>
               <p className="m-0 max-h-40 overflow-y-auto rounded-md bg-muted/50 px-3 py-2 text-[0.8125rem] wrap-anywhere whitespace-pre-wrap text-foreground">
                 {decodeMentions(report.body, members, conversations) || 'No text'}
               </p>
-              {report.note ? <p className="m-0 text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground">Note: {report.note}</p> : null}
+              {report.note ? <p className="m-0 text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground">{t('Note:')} {report.note}</p> : null}
             </div>
             {report.message_deleted || !report.message_id ? (
-              <Badge variant="outline" className="shrink-0">Message deleted</Badge>
+              <Badge variant="outline" className="shrink-0">{t('Message deleted')}</Badge>
             ) : (
               <Button type="button" variant="ghost" className="shrink-0" disabled={deleteMessage.isPending} onClick={() => void remove(report)}>
-                Delete message
+                {t('Delete message')}
               </Button>
             )}
           </SettingsRow>

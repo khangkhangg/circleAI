@@ -10,6 +10,7 @@ import { ConnectGithubPrompt } from '@/features/github/components/ConnectGithubP
 import { RowIcon, SettingsRow } from '@/features/settings/components/SettingsParts'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { loadFailed } from '@/lib/connection'
+import { t } from '@/features/circleai/i18n'
 
 const RESULTS: Record<FinishResult, { ok: boolean; text: string }> = {
   connected: { ok: true, text: 'GitHub connected' },
@@ -49,35 +50,35 @@ export function GithubAccountPage() {
     setParams({}, { replace: true })
   }, [result, token, setParams, finishOnce])
 
-  const description = `Review, comment on and merge pull requests in ${workspace.name} as yourself. GitHub shows your name, and your own GitHub permissions apply.`
-  if (loadFailed(query)) return <SettingsCard title="GitHub" description={description}>Your GitHub connection could not be loaded.</SettingsCard>
-  if (query.data === undefined) return <SettingsCard title="GitHub" description={description}>Loading your GitHub connection.</SettingsCard>
+  const description = t('Review, comment on and merge pull requests in {n1} as yourself. GitHub shows your name, and your own GitHub permissions apply.', { n1: workspace.name })
+  if (loadFailed(query)) return <SettingsCard title={t('GitHub')} description={description}>{t('Your GitHub connection could not be loaded.')}</SettingsCard>
+  if (query.data === undefined) return <SettingsCard title={t('GitHub')} description={description}>{t('Loading your GitHub connection.')}</SettingsCard>
   const { status, login } = query.data
   if (status === 'unavailable' || status === 'needs_recreate') {
-    return <SettingsCard title="GitHub" description={description}><ConnectGithubPrompt workspaceId={workspace.id} /></SettingsCard>
+    return <SettingsCard title={t('GitHub')} description={description}><ConnectGithubPrompt workspaceId={workspace.id} /></SettingsCard>
   }
 
   async function confirmDisconnect() {
     const confirmed = await confirmAction({
-      title: 'Disconnect GitHub?',
-      description: 'You can no longer review pull requests in CircleAI until you connect again.',
-      confirmLabel: 'Disconnect',
+      title: t('Disconnect GitHub?'),
+      description: t('You can no longer review pull requests in CircleAI until you connect again.'),
+      confirmLabel: t('Disconnect'),
       danger: true,
     })
     if (confirmed) disconnect.mutate(undefined, { onSuccess: () => toast('GitHub is disconnected') })
   }
 
-  return <SettingsCard title="GitHub" description={description} flush>
+  return <SettingsCard title={t('GitHub')} description={description} flush>
     <SettingsRow className="flex-nowrap">
       <RowIcon className="text-foreground"><ProviderMark provider="github" /></RowIcon>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[13px] font-medium text-foreground">{login ?? 'GitHub'}</span>
-        <span className="text-xs text-muted-foreground/70">{status === 'connected' ? 'Connected' : status === 'broken' ? 'GitHub no longer accepts this connection' : 'Not connected'}</span>
+        <span className="text-xs text-muted-foreground/70">{status === 'connected' ? t('Connected') : status === 'broken' ? t('GitHub no longer accepts this connection') : t('Not connected')}</span>
       </div>
       {status === 'connected'
-        ? <Button variant="ghost" aria-label="Disconnect GitHub" disabled={disconnect.isPending} onClick={() => void confirmDisconnect()}>Disconnect</Button>
-        : <Button variant="outline" disabled={connect.isPending} onClick={() => connect.mutate()}>{status === 'broken' ? 'Reconnect GitHub' : 'Connect GitHub'}</Button>}
+        ? <Button variant="ghost" aria-label={t('Disconnect GitHub')} disabled={disconnect.isPending} onClick={() => void confirmDisconnect()}>{t('Disconnect')}</Button>
+        : <Button variant="outline" disabled={connect.isPending} onClick={() => connect.mutate()}>{status === 'broken' ? t('Reconnect GitHub') : t('Connect GitHub')}</Button>}
     </SettingsRow>
-    {connect.isError || disconnect.isError ? <SettingsRow role="alert" className="text-[13px] text-destructive">{connect.isError ? 'The connection could not start. Try again.' : 'GitHub could not be disconnected.'}</SettingsRow> : null}
+    {connect.isError || disconnect.isError ? <SettingsRow role="alert" className="text-[13px] text-destructive">{connect.isError ? t('The connection could not start. Try again.') : t('GitHub could not be disconnected.')}</SettingsRow> : null}
   </SettingsCard>
 }

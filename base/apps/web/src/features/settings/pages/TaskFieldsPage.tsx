@@ -19,9 +19,10 @@ import { fieldKindLabel } from '@/features/tasks/fieldsLib'
 import { useSetHiddenTaskProperties } from '@/features/workspaces/api'
 import { useCan } from '@/features/workspaces/permissions'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { t } from '@/features/circleai/i18n'
 
 function projectsText(count: number): string {
-  return count === 0 ? 'Not in a project' : count === 1 ? 'In 1 project' : `In ${count} projects`
+  return count === 0 ? 'Not in a project' : count === 1 ? 'In 1 project' : t('In {n1} projects', { n1: count })
 }
 
 /** Milestone, cycle and estimate: owners and admins turn them off for the whole workspace. */
@@ -30,7 +31,7 @@ function BuiltInPropertiesCard() {
   const canChange = useCan('workspace.update')
   const save = useSetHiddenTaskProperties(workspace.id)
   return (
-    <SettingsCard title="Built-in properties" description="Turn off a property the workspace does not use: tasks, filters and display options stop showing it. Tasks keep their values, and they show again when you turn it back on. Owners and admins change this.">
+    <SettingsCard title={t('Built-in properties')} description={t('Turn off a property the workspace does not use: tasks, filters and display options stop showing it. Tasks keep their values, and they show again when you turn it back on. Owners and admins change this.')}>
       <div className="flex flex-col divide-y divide-border">
         {OPTIONAL_TASK_PROPERTIES.map(({ property, label, help }) => (
           <div key={property} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
@@ -40,7 +41,7 @@ function BuiltInPropertiesCard() {
               checked={showsTaskProperty(workspace, property)}
               disabled={!canChange || save.isPending}
               onCheckedChange={(shown: boolean) =>
-                save.mutate(withTaskProperty(workspace, property, shown), { onError: () => toast.error('Could not save your choice. Try again.') })
+                save.mutate(withTaskProperty(workspace, property, shown), { onError: () => toast.error(t('Could not save your choice. Try again.')) })
               }
             />
           </div>
@@ -63,7 +64,7 @@ export function TaskFieldsPage() {
   const editing = list.find((field) => field.id === editingId)
 
   const remove = async (field: TaskField) => {
-    if (!await confirmAction({ title: `Delete ${field.name}?`, description: `${projectsText(field.project_count)}. Every task loses its value of this field. You cannot undo this.`, confirmLabel: 'Delete', danger: true })) return
+    if (!await confirmAction({ title: t('Delete {n1}?', { n1: field.name }), description: `${projectsText(field.project_count)}. Every task loses its value of this field. You cannot undo this.`, confirmLabel: t('Delete'), danger: true })) return
     deleteField.mutate(field)
   }
 
@@ -71,15 +72,15 @@ export function TaskFieldsPage() {
     <>
       <BuiltInPropertiesCard />
       <SettingsCard
-        title="Task fields"
-        description="Custom fields that any project of the workspace can add to its tasks, for example a customer, a customer group or a budget. Add a field to a project in its settings, under Fields."
-        actions={<Button type="button" onClick={() => { createField.reset(); setCreating(true) }}><Plus className="size-3.5" />New field</Button>}
+        title={t('Task fields')}
+        description={t('Custom fields that any project of the workspace can add to its tasks, for example a customer, a customer group or a budget. Add a field to a project in its settings, under Fields.')}
+        actions={<Button type="button" onClick={() => { createField.reset(); setCreating(true) }}><Plus className="size-3.5" />{t('New field')}</Button>}
         flush
       >
         <div className="flex flex-col divide-y">
-          {fields.isPending ? <SettingsRow><LoadingText>Loading fields…</LoadingText></SettingsRow> : null}
-          {fields.isError ? <SettingsRow role="alert">Fields could not be loaded.</SettingsRow> : null}
-          {fields.isSuccess && list.length === 0 ? <SettingsRow>No fields yet.</SettingsRow> : null}
+          {fields.isPending ? <SettingsRow><LoadingText>{t('Loading fields…')}</LoadingText></SettingsRow> : null}
+          {fields.isError ? <SettingsRow role="alert">{t('Fields could not be loaded.')}</SettingsRow> : null}
+          {fields.isSuccess && list.length === 0 ? <SettingsRow>{t('No fields yet.')}</SettingsRow> : null}
           {list.map((field) => (
               <SettingsRow key={field.id} className="group/row flex-nowrap">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -96,10 +97,10 @@ export function TaskFieldsPage() {
                 <span className="shrink-0 text-xs text-muted-foreground">{projectsText(field.project_count)}</span>
                 {field.can_manage ? (
                   <DropdownMenu>
-                    <Tip label="Actions">
+                    <Tip label={t('Actions')}>
                       <DropdownMenuTrigger
                         render={
-                          <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={`${field.name} actions`}>
+                          <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={t('{n1} actions', { n1: field.name })}>
                             <MoreHorizontal className="size-4" />
                           </Button>
                         }
@@ -108,28 +109,28 @@ export function TaskFieldsPage() {
                     <DropdownMenuContent align="end" className="w-auto min-w-45">
                       <DropdownMenuItem onClick={() => { updateField.reset(); setEditingId(field.id) }}>
                         <Pencil className="size-3.5" />
-                        Edit
+                        {t('Edit')}
                       </DropdownMenuItem>
                       {/* data-danger (not variant="destructive"): the menu popup forces destructive items to the accent colour */}
                       <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive *:[svg]:text-destructive" data-danger="true" disabled={deleteField.isPending} onClick={() => void remove(field)}>
                         <Trash2 className="size-3.5" />
-                        Delete
+                        {t('Delete')}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : null}
               </SettingsRow>
           ))}
-          {deleteField.isError ? <SettingsRow className="text-xs text-destructive" role="alert">The field could not be deleted.</SettingsRow> : null}
+          {deleteField.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{t('The field could not be deleted.')}</SettingsRow> : null}
         </div>
       </SettingsCard>
       {creating ? (
         <TaskFieldDialog
-          title="New field"
+          title={t('New field')}
           gallery={list}
           submitLabel="Create field"
           pending={createField.isPending}
-          error={createField.isError ? 'The field could not be created. Its name may already be in use.' : undefined}
+          error={createField.isError ? t('The field could not be created. Its name may already be in use.') : undefined}
           onClose={() => setCreating(false)}
           onSubmit={async (body) => {
             await createField.mutateAsync(body)
@@ -139,11 +140,11 @@ export function TaskFieldsPage() {
       ) : null}
       {editing ? (
         <TaskFieldDialog
-          title={`Edit ${editing.name}`}
+          title={t('Edit {n1}', { n1: editing.name })}
           initial={editing}
           submitLabel="Save"
           pending={updateField.isPending}
-          error={updateField.isError ? 'The field could not be saved. Its name may be in use, or someone else changed it; try again.' : undefined}
+          error={updateField.isError ? t('The field could not be saved. Its name may be in use, or someone else changed it; try again.') : undefined}
           onClose={() => setEditingId(undefined)}
           onSubmit={async ({ name, options }) => {
             await updateField.mutateAsync({ fieldId: editing.id, body: { name, options, expected_version: editing.version } })

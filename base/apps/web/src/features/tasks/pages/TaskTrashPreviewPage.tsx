@@ -21,6 +21,7 @@ import { PRIORITY_LABEL, dueDateLabel } from '@/features/tasks/taskMeta'
 import { taskPath } from '@/lib/taskLinks'
 import { loadFailed } from '@/lib/connection'
 import { trashIdentifier, trashedNotice } from '@orbit/api/trash'
+import { t } from '@/features/circleai/i18n'
 
 const TRASH = '/tasks-trash'
 
@@ -48,38 +49,38 @@ export function TrashedTaskPage() {
   const canPurge = canPurgeTask(workspace, record.project_id)
   const requestPurge = async () => {
     const confirmed = await confirmAction({
-      title: `Delete “${record.title || 'Untitled task'}” forever?`,
-      description: 'The task and the sub-issues trashed with it are deleted permanently. They can’t be restored.',
-      confirmLabel: 'Delete forever',
+      title: t('Delete “{n1}” forever?', { n1: record.title || 'Untitled task' }),
+      description: t('The task and the sub-issues trashed with it are deleted permanently. They can’t be restored.'),
+      confirmLabel: t('Delete forever'),
       danger: true,
     })
     if (confirmed) purge.mutate(record.id, { onSuccess: () => navigate(TRASH) })
   }
   const banner = trashedProject ? (
-    <TrashBanner text={`This task’s project “${trashedProject.name}” is in the Trash. Restore the project to get the task back.`}>
-      <Button variant="outline" size="sm" onClick={() => navigate(`${TRASH}/project/${trashedProject.id}`)}>Open project</Button>
+    <TrashBanner text={t('This task’s project “{n1}” is in the Trash. Restore the project to get the task back.', { n1: trashedProject.name })}>
+      <Button variant="outline" size="sm" onClick={() => navigate(`${TRASH}/project/${trashedProject.id}`)}>{t('Open project')}</Button>
     </TrashBanner>
   ) : (
     <TrashBanner text={trashedNotice('task', nameOf(record.deleted_by), record.deleted_at ?? record.updated_at)}>
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => restore.mutate({ taskId: record.id, version: record.version }, { onSuccess: (restored) => navigate(taskPath({ id: restored.id, number: restored.number, projectKey: project?.key })) })}><RotateCcw className="size-3.5" />Restore task</Button>
-      {canPurge ? <Button variant="outline" size="sm" disabled={busy} onClick={() => void requestPurge()}><Trash2 className="size-3.5" />Delete forever</Button> : null}
+      <Button variant="outline" size="sm" disabled={busy} onClick={() => restore.mutate({ taskId: record.id, version: record.version }, { onSuccess: (restored) => navigate(taskPath({ id: restored.id, number: restored.number, projectKey: project?.key })) })}><RotateCcw className="size-3.5" />{t('Restore task')}</Button>
+      {canPurge ? <Button variant="outline" size="sm" disabled={busy} onClick={() => void requestPurge()}><Trash2 className="size-3.5" />{t('Delete forever')}</Button> : null}
     </TrashBanner>
   )
   const assignees = record.assignee_ids.map((id) => members.data?.find((member) => member.id === id)).filter((member) => member !== undefined)
   return (
-    <PreviewPane title={identifier ?? 'Task'} banner={banner} error={restore.isError ? 'Restoring the task failed.' : purge.isError ? 'Deleting the task failed.' : null}>
+    <PreviewPane title={identifier ?? 'Task'} banner={banner} error={restore.isError ? t('Restoring the task failed.') : purge.isError ? t('Deleting the task failed.') : null}>
       <h1 className="text-2xl font-semibold break-words">{record.title || 'Untitled task'}</h1>
       <dl className="mt-4 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
         <Property name="Project">{project?.name ?? 'Unknown project'}</Property>
         <Property name="Status"><span className="flex items-center gap-1.5"><TaskStatusIcon status={status} />{status.name}</span></Property>
         <Property name="Priority"><span className="flex items-center gap-1.5"><PriorityIcon priority={record.priority as TaskPriority} />{PRIORITY_LABEL[record.priority as TaskPriority] ?? record.priority}</span></Property>
         <Property name="Assignees">
-          {assignees.length > 0 ? <span className="flex flex-wrap items-center gap-3">{assignees.map((member) => <span key={member.id} className="flex items-center gap-1.5"><UserAvatar user={member} size={18} />{member.name}</span>)}</span> : <span className="text-muted-foreground">No assignee</span>}
+          {assignees.length > 0 ? <span className="flex flex-wrap items-center gap-3">{assignees.map((member) => <span key={member.id} className="flex items-center gap-1.5"><UserAvatar user={member} size={18} />{member.name}</span>)}</span> : <span className="text-muted-foreground">{t('No assignee')}</span>}
         </Property>
         <Property name="Labels">
-          {record.labels.length > 0 ? <span className="flex flex-wrap gap-1.5">{record.labels.map((label) => <LabelPill key={label.id} label={label} />)}</span> : <span className="text-muted-foreground">No labels</span>}
+          {record.labels.length > 0 ? <span className="flex flex-wrap gap-1.5">{record.labels.map((label) => <LabelPill key={label.id} label={label} />)}</span> : <span className="text-muted-foreground">{t('No labels')}</span>}
         </Property>
-        <Property name="Due">{record.due_at ? dueDateLabel(record.due_at, record.due_start_at) : <span className="text-muted-foreground">No due date</span>}</Property>
+        <Property name="Due">{record.due_at ? dueDateLabel(record.due_at, record.due_start_at) : <span className="text-muted-foreground">{t('No due date')}</span>}</Property>
       </dl>
       <div className="mt-6">
         <Suspense fallback={<EditorFallback />}>
@@ -117,9 +118,9 @@ export function TrashedProjectPage() {
   const canPurge = canPurgeTask(workspace, record.id)
   const requestPurge = async () => {
     const confirmed = await confirmAction({
-      title: `Delete “${record.name}” forever?`,
-      description: 'The project and all its tasks are deleted permanently. They can’t be restored.',
-      confirmLabel: 'Delete forever',
+      title: t('Delete “{n1}” forever?', { n1: record.name }),
+      description: t('The project and all its tasks are deleted permanently. They can’t be restored.'),
+      confirmLabel: t('Delete forever'),
       danger: true,
     })
     if (confirmed) purge.mutate(record.id, { onSuccess: () => navigate(TRASH) })
@@ -130,15 +131,15 @@ export function TrashedProjectPage() {
       title={record.name}
       banner={
         <TrashBanner text={trashedNotice('project', deletedBy, record.deleted_at ?? record.updated_at)}>
-          {canIn(workspace, 'projects.manage', record.id) ? <Button variant="outline" size="sm" disabled={busy} onClick={() => restore.mutate({ projectId: record.id, version: record.version }, { onSuccess: () => navigate(`/tasks?project=${record.id}`) })}><RotateCcw className="size-3.5" />Restore project</Button> : null}
-          {canPurge ? <Button variant="outline" size="sm" disabled={busy} onClick={() => void requestPurge()}><Trash2 className="size-3.5" />Delete forever</Button> : null}
+          {canIn(workspace, 'projects.manage', record.id) ? <Button variant="outline" size="sm" disabled={busy} onClick={() => restore.mutate({ projectId: record.id, version: record.version }, { onSuccess: () => navigate(`/tasks?project=${record.id}`) })}><RotateCcw className="size-3.5" />{t('Restore project')}</Button> : null}
+          {canPurge ? <Button variant="outline" size="sm" disabled={busy} onClick={() => void requestPurge()}><Trash2 className="size-3.5" />{t('Delete forever')}</Button> : null}
         </TrashBanner>
       }
-      error={restore.isError ? 'Restoring the project failed.' : purge.isError ? 'Deleting the project failed.' : null}
+      error={restore.isError ? t('Restoring the project failed.') : purge.isError ? t('Deleting the project failed.') : null}
     >
       <h1 className="text-2xl font-semibold break-words">{record.name}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{record.key} · {tasks.data.length === 1 ? '1 task' : `${tasks.data.length} tasks`}</p>
-      {tasks.data.length === 0 ? <p className="mt-6 text-sm text-muted-foreground">This project has no tasks.</p> : (
+      <p className="mt-1 text-sm text-muted-foreground">{record.key} · {tasks.data.length === 1 ? '1 task' : t('{n1} tasks', { n1: tasks.data.length })}</p>
+      {tasks.data.length === 0 ? <p className="mt-6 text-sm text-muted-foreground">{t('This project has no tasks.')}</p> : (
         <ul className="mt-4 border-t">
           {tasks.data.map((task) => {
             const status = statuses.get(task.status_id)
@@ -165,8 +166,8 @@ function PreviewPane({ title, banner, error, children }: { title: string; banner
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background">
       <Pane>
         <PaneHeader>
-          <Button variant="ghost" size="icon-sm" aria-label="Back to trash" onClick={() => navigate(TRASH)}><ArrowLeft className="size-4" /></Button>
-          <PaneTitle className="min-w-0 flex-1">{title ? <>Trash <span className="text-muted-foreground">/</span> {title}</> : 'Trash'}</PaneTitle>
+          <Button variant="ghost" size="icon-sm" aria-label={t('Back to trash')} onClick={() => navigate(TRASH)}><ArrowLeft className="size-4" /></Button>
+          <PaneTitle className="min-w-0 flex-1">{title ? <>{t('Trash')} <span className="text-muted-foreground">/</span> {title}</> : t('Trash')}</PaneTitle>
         </PaneHeader>
         {banner}
         {error ? <p role="alert" className="px-4 pt-2 text-sm text-destructive">{error}</p> : null}
@@ -200,7 +201,7 @@ function Gone({ kind }: { kind: 'task' | 'project' }) {
   const navigate = useNavigate()
   return (
     <PreviewPane title="">
-      <EmptyState icon={Trash2} title={`This ${kind} is not in the trash`} description="It was restored or deleted forever." action={<Button variant="outline" onClick={() => navigate(TRASH)}>Back to trash</Button>} />
+      <EmptyState icon={Trash2} title={t('This {n1} is not in the trash', { n1: kind })} description={t('It was restored or deleted forever.')} action={<Button variant="outline" onClick={() => navigate(TRASH)}>{t('Back to trash')}</Button>} />
     </PreviewPane>
   )
 }

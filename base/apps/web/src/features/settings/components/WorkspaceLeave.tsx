@@ -6,6 +6,7 @@ import { useCurrentUser } from '@/features/auth/api'
 import { useLeaveWorkspace, useMembers } from '@/features/workspaces/api'
 import { useBillingEnabled } from '@/features/workspaces/billing'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { t } from '@/features/circleai/i18n'
 
 /** Any member may leave a workspace; its owner must transfer ownership first (`can_remove` on the caller's own row). */
 export function WorkspaceLeave() {
@@ -20,14 +21,14 @@ export function WorkspaceLeave() {
 
   // The server allows everyone but the owner to leave.
   if (membership && !membership.can.remove) return (
-    <SettingsCard title="Leave workspace">
+    <SettingsCard title={t('Leave workspace')}>
       {billing ? (
         <p className="text-[0.8125rem] text-muted-foreground">
-          The owner cannot leave. Ownership transfer is not available on CircleAI Cloud yet. To remove the workspace, delete it in <Link to="/settings/danger-zone" className="text-foreground underline underline-offset-4">Danger zone</Link>.
+          {t('The owner cannot leave. Ownership transfer is not available on CircleAI Cloud yet. To remove the workspace, delete it in')} <Link to="/settings/danger-zone" className="text-foreground underline underline-offset-4">{t('Danger zone')}</Link>.
         </p>
       ) : (
         <p className="text-[0.8125rem] text-muted-foreground">
-          To leave, first transfer ownership to another member in <Link to="/settings/members" className="text-foreground underline underline-offset-4">Members</Link>, or delete the workspace in <Link to="/settings/danger-zone" className="text-foreground underline underline-offset-4">Danger zone</Link>.
+          {t('To leave, first transfer ownership to another member in')} <Link to="/settings/members" className="text-foreground underline underline-offset-4">{t('Members')}</Link>{t(', or delete the workspace in')} <Link to="/settings/danger-zone" className="text-foreground underline underline-offset-4">{t('Danger zone')}</Link>.
         </p>
       )}
     </SettingsCard>
@@ -36,9 +37,9 @@ export function WorkspaceLeave() {
   async function leaveConfirmed() {
     if (!membership || leave.isPending) return
     const confirmed = await confirmAction({
-      title: `Leave ${workspace.name}?`,
-      description: 'You lose access to its projects, tasks, docs and chat. To come back, someone must invite you again.',
-      confirmLabel: 'Leave workspace',
+      title: t('Leave {n1}?', { n1: workspace.name }),
+      description: t('You lose access to its projects, tasks, docs and chat. To come back, someone must invite you again.'),
+      confirmLabel: t('Leave workspace'),
       danger: true,
     })
     if (!confirmed) return
@@ -53,12 +54,12 @@ export function WorkspaceLeave() {
   }
 
   return (
-    <SettingsCard title="Leave workspace">
+    <SettingsCard title={t('Leave workspace')}>
       <div className="flex flex-col items-start gap-2">
         <Button type="button" variant="destructive" disabled={!membership || leave.isPending} onClick={() => void leaveConfirmed()}>
-          {leave.isPending ? 'Leaving…' : 'Leave workspace'}
+          {leave.isPending ? t('Leaving…') : t('Leave workspace')}
         </Button>
-        {leave.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">You could not leave the workspace. Refresh the page and try again.</p> : null}
+        {leave.isError ? <p role="alert" className="text-[0.8125rem] text-destructive">{t('You could not leave the workspace. Refresh the page and try again.')}</p> : null}
       </div>
     </SettingsCard>
   )

@@ -18,10 +18,11 @@ import { MailboxDetails } from './MailboxDetails'
 import { MailboxForm } from './MailboxForm'
 import { MailManagersOnly } from './MailDomainsPage'
 import { count, mailProblem } from './mailSettingsLib'
+import { t } from '@/features/circleai/i18n'
 
 /** The workspace's mailboxes: personal and shared, their addresses and members; one for each member at once. */
 export function MailMailboxesPage() {
-  if (!useCan('mail.manage')) return <MailManagersOnly title="Mailboxes" />
+  if (!useCan('mail.manage')) return <MailManagersOnly title={t('Mailboxes')} />
   return <MailMailboxes />
 }
 
@@ -36,13 +37,13 @@ function MailMailboxes() {
   const [openId, setOpenId] = useState<string | null>(() => params.get('mailbox'))
   const linkedId = params.get('mailbox')
 
-  if (mailboxes.isPending || domains.isPending) return <SettingsCard title="Mailboxes"><p role="status">Loading mailboxes…</p></SettingsCard>
+  if (mailboxes.isPending || domains.isPending) return <SettingsCard title={t('Mailboxes')}><p role="status">{t('Loading mailboxes…')}</p></SettingsCard>
   if (mailboxes.isError || domains.isError) {
     return (
-      <SettingsCard title="Mailboxes">
+      <SettingsCard title={t('Mailboxes')}>
         <p role="alert">
-          {mailProblem(mailboxes.error ?? domains.error, 'Mailboxes could not be loaded.')}{' '}
-          <Button variant="ghost" onClick={() => { void mailboxes.refetch(); void domains.refetch() }}>Retry</Button>
+          {mailProblem(mailboxes.error ?? domains.error, t('Mailboxes could not be loaded.'))}{' '}
+          <Button variant="ghost" onClick={() => { void mailboxes.refetch(); void domains.refetch() }}>{t('Retry')}</Button>
         </p>
       </SettingsCard>
     )
@@ -51,9 +52,9 @@ function MailMailboxes() {
     return (
       <EmptyState
         icon={DirectInbox}
-        title="Add a domain first"
-        description="A mailbox has an address on one of the workspace's mail domains."
-        action={<Link className={buttonVariants()} to="/settings/mail/domains">Go to domains</Link>}
+        title={t('Add a domain first')}
+        description={t('A mailbox has an address on one of the workspace\'s mail domains.')}
+        action={<Link className={buttonVariants()} to="/settings/mail/domains">{t('Go to domains')}</Link>}
       />
     )
   }
@@ -67,18 +68,18 @@ function MailMailboxes() {
   return (
     <>
       <SettingsCard
-        title="Mailboxes"
-        description="A personal mailbox belongs to one member. The members of a shared mailbox read it together."
+        title={t('Mailboxes')}
+        description={t('A personal mailbox belongs to one member. The members of a shared mailbox read it together.')}
         actions={(
           <>
-            <Button type="button" variant="outline" disabled={owners.length === 0} onClick={() => setDialog('bulk')}>Create a mailbox for each member</Button>
-            <Button type="button" onClick={() => setDialog('create')}>New mailbox</Button>
+            <Button type="button" variant="outline" disabled={owners.length === 0} onClick={() => setDialog('bulk')}>{t('Create a mailbox for each member')}</Button>
+            <Button type="button" onClick={() => setDialog('create')}>{t('New mailbox')}</Button>
           </>
         )}
         flush
       >
         <div className="flex flex-col divide-y">
-          {sorted.length === 0 ? <SettingsRow className="text-muted-foreground">No mailboxes yet.</SettingsRow> : null}
+          {sorted.length === 0 ? <SettingsRow className="text-muted-foreground">{t('No mailboxes yet.')}</SettingsRow> : null}
           {sorted.map((mailbox) => (
             <MailboxRow
               key={mailbox.id}
@@ -93,7 +94,7 @@ function MailMailboxes() {
         </div>
       </SettingsCard>
       {dialog === 'create' ? (
-        <Modal title="New mailbox" onClose={() => setDialog(null)} className="sm:max-w-lg">
+        <Modal title={t('New mailbox')} onClose={() => setDialog(null)} className="sm:max-w-lg">
           <MailboxForm domains={domains.data} members={people} owners={owners} onDone={() => setDialog(null)} />
         </Modal>
       ) : null}
@@ -121,16 +122,16 @@ function MailboxRow({ mailbox, domains, members, open, linked, onToggle }: { mai
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-2">
             <span className="truncate text-[0.8125rem] font-medium text-foreground">{mailbox.name}</span>
-            <Badge variant="outline">{mailbox.kind === 'personal' ? 'Personal' : 'Shared'}</Badge>
-            {mailbox.status === 'suspended' ? <Badge variant="destructive">Suspended</Badge> : null}
+            <Badge variant="outline">{mailbox.kind === 'personal' ? t('Personal') : t('Shared')}</Badge>
+            {mailbox.status === 'suspended' ? <Badge variant="destructive">{t('Suspended')}</Badge> : null}
             {domains.filter((domain) => domain.catch_all_mailbox_id === mailbox.id).map((domain) => (
               <Badge
                 key={domain.id}
                 variant="secondary"
-                title={`Gets mail for addresses of ${domain.name} that no mailbox has. Change it in Domains.`}
+                title={t('Gets mail for addresses of {n1} that no mailbox has. Change it in Domains.', { n1: domain.name })}
                 render={<Link to="/settings/mail/domains" />}
               >
-                Catch-all · {domain.name}
+                {t('Catch-all ·')} {domain.name}
               </Badge>
             ))}
           </span>
@@ -138,8 +139,8 @@ function MailboxRow({ mailbox, domains, members, open, linked, onToggle }: { mai
             {primary?.address ?? 'No address'} · {who}{aliases > 0 ? ` · ${count(aliases, 'alias', 'aliases')}` : ''}
           </span>
         </div>
-        <Button type="button" variant="ghost" aria-expanded={open} aria-label={`Manage ${mailbox.name}`} onClick={onToggle}>
-          {open ? 'Close' : 'Manage'}
+        <Button type="button" variant="ghost" aria-expanded={open} aria-label={t('Manage {n1}', { n1: mailbox.name })} onClick={onToggle}>
+          {open ? t('Close') : t('Manage')}
         </Button>
       </SettingsRow>
       {open ? <MailboxDetails mailbox={mailbox} domains={domains} members={members} /> : null}

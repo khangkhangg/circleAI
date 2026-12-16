@@ -10,6 +10,7 @@ import { useWorkspaceBilling } from '@/features/workspaces/billing'
 import { useCan } from '@/features/workspaces/permissions'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { SettingsCard } from '@/components/common/SettingsCard'
+import { t } from '@/features/circleai/i18n'
 
 export function WorkspaceDangerZone() {
   const { workspace, workspaces } = useWorkspace()
@@ -43,23 +44,23 @@ export function WorkspaceDangerZone() {
   }
 
   return <>
-    <SettingsCard className="shadow-[0_0_0_1px_var(--destructive)] hover:shadow-[0_0_0_1px_var(--destructive)] [&_h3]:text-destructive [&>div]:bg-transparent [&>div]:shadow-none" title="Danger zone" description="Delete this workspace and remove access for all members.">
-      <Button type="button" variant="destructive" onClick={() => { setConfirmation(''); deletion.reset(); setOpen(true) }}>Delete workspace</Button>
+    <SettingsCard className="shadow-[0_0_0_1px_var(--destructive)] hover:shadow-[0_0_0_1px_var(--destructive)] [&_h3]:text-destructive [&>div]:bg-transparent [&>div]:shadow-none" title={t('Danger zone')} description={t('Delete this workspace and remove access for all members.')}>
+      <Button type="button" variant="destructive" onClick={() => { setConfirmation(''); deletion.reset(); setOpen(true) }}>{t('Delete workspace')}</Button>
     </SettingsCard>
     {open ? (
-      <Modal title="Delete workspace?" description={`Deleting "${workspace.name}" removes access to its projects and tasks for everyone.`} onClose={() => setOpen(false)} dismissible={!deletion.isPending} className="sm:max-w-120">
+      <Modal title={t('Delete workspace?')} description={t('Deleting "{n1}" removes access to its projects and tasks for everyone.', { n1: workspace.name })} onClose={() => setOpen(false)} dismissible={!deletion.isPending} className="sm:max-w-120">
         <form onSubmit={(event) => { event.preventDefault(); void deleteConfirmed() }}>
-          {workspaces.length === 1 ? <p className="my-3 text-[0.8125rem] text-destructive">This is your last workspace. After deletion, you will have no workspace access.</p> : null}
-          {subscribed ? <p className="my-3 text-[0.8125rem] text-destructive">Deleting cancels the subscription at once, with no refund for the rest of the billing period. The workspace stays in the trash for 30 days; restoring it does not restore the subscription.</p> : null}
+          {workspaces.length === 1 ? <p className="my-3 text-[0.8125rem] text-destructive">{t('This is your last workspace. After deletion, you will have no workspace access.')}</p> : null}
+          {subscribed ? <p className="my-3 text-[0.8125rem] text-destructive">{t('Deleting cancels the subscription at once, with no refund for the rest of the billing period. The workspace stays in the trash for 30 days; restoring it does not restore the subscription.')}</p> : null}
           <Field>
-            <FieldLabel htmlFor={inputId}>Confirm workspace name</FieldLabel>
-            <FieldDescription>Type <strong>{workspace.name}</strong> to confirm deletion.</FieldDescription>
+            <FieldLabel htmlFor={inputId}>{t('Confirm workspace name')}</FieldLabel>
+            <FieldDescription>{t('Type ')}<strong>{workspace.name}</strong> {t('to confirm deletion.')}</FieldDescription>
             <Input id={inputId} autoComplete="off" required value={confirmation} readOnly={deletion.isPending} onChange={(event) => setConfirmation(event.target.value)} />
           </Field>
-          {deletion.isError ? <p role="alert" className="my-3 text-[0.8125rem] text-destructive">Workspace deletion failed. Try again, or refresh the page if the workspace has changed.</p> : null}
+          {deletion.isError ? <p role="alert" className="my-3 text-[0.8125rem] text-destructive">{t('Workspace deletion failed. Try again, or refresh the page if the workspace has changed.')}</p> : null}
           <DialogFooter className="mt-4">
-            <DialogClose render={<Button type="button" variant="ghost" disabled={deletion.isPending} />}>Cancel</DialogClose>
-            <Button type="submit" variant="destructive" className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50" disabled={confirmation !== workspace.name} aria-disabled={deletion.isPending || undefined}>{deletion.isPending ? 'Deleting…' : 'Delete workspace'}</Button>
+            <DialogClose render={<Button type="button" variant="ghost" disabled={deletion.isPending} />}>{t('Cancel')}</DialogClose>
+            <Button type="submit" variant="destructive" className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50" disabled={confirmation !== workspace.name} aria-disabled={deletion.isPending || undefined}>{deletion.isPending ? t('Deleting…') : t('Delete workspace')}</Button>
           </DialogFooter>
         </form>
       </Modal>

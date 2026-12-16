@@ -39,11 +39,12 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
 }
 
 /** C47: a box, the title and a More menu. Another owner shows as an avatar. */
-export function SubtaskRow({ title, done, owner: who, onToggle, actions, className, moreClass }: { title: string; done: boolean; owner?: string; onToggle?: (done: boolean) => void; actions?: [string, () => void][]; className?: string; moreClass?: string }) {
+export function SubtaskRow({ title, done, owner: who, due, onToggle, actions, className, moreClass }: { title: string; done: boolean; owner?: string; due?: string; onToggle?: (done: boolean) => void; actions?: [string, () => void][]; className?: string; moreClass?: string }) {
   return (
     <div className={cn('flex min-h-row items-center gap-3 border-b border-border px-3', className)}>
       <Checkbox aria-label={title} checked={done} onCheckedChange={onToggle} disabled={!onToggle} />
       <span className={cn('min-w-0 flex-1 truncate', done && 'text-muted-foreground')}>{title}</span>
+      {due ? <span className="shrink-0 rounded-md bg-hover px-2 text-xs tabular-nums text-muted-foreground">{due}</span> : null}
       {who ? <Avatar name={who} /> : null}
       {actions ? (
         <DropdownMenu>
@@ -57,8 +58,9 @@ export function SubtaskRow({ title, done, owner: who, onToggle, actions, classNa
 
 export function AddSubtask({ onAdd }: { onAdd?: (title: string) => void }) {
   return (
-    <form className="flex items-center gap-3 border-b border-border px-3 py-1" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd?.(field.value.trim()); field.value = '' }}>
+    <form className="group flex items-center gap-3 border-b border-border px-3 py-1" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd?.(field.value.trim()); field.value = '' }}>
       <PlusIcon /><Input className="border-0 bg-transparent" name="title" aria-label={t('Add sub-task')} placeholder={t('Add sub-task')} />
+      <span className="hidden shrink-0 text-xs text-muted-foreground group-focus-within:inline">{t('Enter to add')}</span>
     </form>
   )
 }
@@ -70,6 +72,16 @@ export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy:
   return (
     <section className="flex flex-col gap-2">
       <h3 className="text-xl font-semibold">{t('Linked tasks')}</h3>
+      {onAdd && !blockedBy.length && !blocks.length ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" className="self-start" />}><PlusIcon />{t('Add relation')}</DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onClick={() => onAdd('blocked_by')}>{t('Blocked by')}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onAdd('blocks')}>{t('Blocks')}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <>
       {([['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks]] as const).map(([label, side, tasks]) => (
         <div key={side}>
           <h4 className="text-sm text-muted-foreground">{t(label)}</h4>
@@ -85,6 +97,8 @@ export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy:
           {onAdd ? <Button variant="ghost" onClick={() => onAdd(side)}><PlusIcon />{t('Add link')}</Button> : null}
         </div>
       ))}
+        </>
+      )}
     </section>
   )
 }

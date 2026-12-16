@@ -3,10 +3,11 @@ import type { Limits, MailDnsRecordKind, MailDomain, MailProviderKind, MailProvi
 import { ApiProblem } from '@orbit/api/problem'
 import { fullDate, relativeTime, timeOfDay } from '@/lib/format'
 import { writeClipboard } from '@/lib/clipboard'
+import { t } from '@/features/circleai/i18n'
 
 /** The server's words for a refused mail request (its `detail` names the reason), else `fallback`. */
 export function mailProblem(error: unknown, fallback: string): string {
-  return error instanceof ApiProblem ? error.detail : `${fallback} CircleAI did not answer. Check your connection and try again.`
+  return error instanceof ApiProblem ? error.detail : t('{n1} CircleAI did not answer. Check your connection and try again.', { n1: fallback })
 }
 
 /** Mail is off for this server (Admin → Mail). */
@@ -15,7 +16,7 @@ export const isMailDisabled = (error: unknown) => error instanceof ApiProblem &&
 /** Copies `text` and says so; `what` names it in the toast ("Name copied"). */
 export function copyText(text: string, what: string) {
   void writeClipboard(text).then(
-    () => toast(`${what} copied`),
+    () => toast(t('{n1} copied', { n1: what })),
     () => toast.error('Could not copy to the clipboard.'),
   )
 }
@@ -27,11 +28,11 @@ export const dateTime = (iso: string) => `${fullDate(iso)}, ${timeOfDay(iso)}`
 export function since(iso: string): string {
   const ago = relativeTime(iso)
   if (ago === 'now') return 'just now'
-  return /^\d+[mhd]$/.test(ago) ? `${ago} ago` : `on ${ago}`
+  return /^\d+[mhd]$/.test(ago) ? t('{n1} ago', { n1: ago }) : `on ${ago}`
 }
 
 /** `1 address`, `2 addresses`. */
-export const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`
+export const count = (amount: number, one: string, many: string) => `${amount} ${t(amount === 1 ? one : many)}`
 
 /** In the order the form offers them: the recommended one first. */
 export const PROVIDER_LABELS: Record<MailProviderKind, string> = {
@@ -108,13 +109,13 @@ export function domainHealth(domain: Pick<MailDomain, 'status' | 'records'> & { 
       const required = names((kind) => REQUIRED.has(kind))
       const sending = names((kind) => SEND_REQUIRED.has(kind))
       const recommended = names((kind) => !REQUIRED.has(kind) && !SEND_REQUIRED.has(kind))
-      if (required.length > 0) return { label: 'Action needed', variant: 'destructive', hint: `Missing or wrong: ${required.join(', ')}. Mail cannot arrive without it.` }
+      if (required.length > 0) return { label: 'Action needed', variant: 'destructive', hint: t('Missing or wrong: {n1}. Mail cannot arrive without it.', { n1: required.join(', ') }) }
       if (sending.length > 0 || recommended.length > 0) {
         const parts = [
-          sending.length > 0 ? `Mail cannot be sent until ${sending.join(', ')} is in place.` : null,
-          recommended.length > 0 ? `Recommended records missing or wrong: ${recommended.join(', ')}.` : null,
+          sending.length > 0 ? t('Mail cannot be sent until {n1} is in place.', { n1: sending.join(', ') }) : null,
+          recommended.length > 0 ? t('Recommended records missing or wrong: {n1}.', { n1: recommended.join(', ') }) : null,
         ].filter(Boolean)
-        return { label: 'Incomplete', variant: 'outline', hint: `Verified. ${parts.join(' ')}` }
+        return { label: 'Incomplete', variant: 'outline', hint: t('Verified. {n1}', { n1: parts.join(' ') }) }
       }
       return { label: 'Healthy', variant: 'secondary', hint: 'Verified, and all DNS records are in place.' }
     }
@@ -204,7 +205,7 @@ export function routeFields(kind: SendRouteKind): FieldSpec[] {
         { ...SMTP_PORT, defaultValue: '587', help: 'PostShiba takes STARTTLS on port 587 only.' },
         secret('smtp_username', 'SMTP user name'),
         secret('smtp_password', 'SMTP password'),
-        secret('webhook_secret', 'Events webhook secret', `${LATER_SECRET} The signing secret of the events webhook you add for CircleAI (not the inbox one).`, false),
+        secret('webhook_secret', 'Events webhook secret', t('{n1} The signing secret of the events webhook you add for CircleAI (not the inbox one).', { n1: LATER_SECRET }), false),
         SPF_FIELD,
       ]
     case 'postmark':
@@ -215,7 +216,7 @@ export function routeFields(kind: SendRouteKind): FieldSpec[] {
     case 'resend':
       return [
         secret('api_key', 'API key', 'Resend → API keys → Create. Sending access is enough; Full access also works.'),
-        secret('webhook_secret', 'Webhook signing secret', `${LATER_SECRET} Resend → Webhooks → add a webhook for email.delivered, email.bounced, email.complained and email.delivery_delayed with that URL. Its signing secret starts with whsec_.`, false),
+        secret('webhook_secret', 'Webhook signing secret', t('{n1} Resend → Webhooks → add a webhook for email.delivered, email.bounced, email.complained and email.delivery_delayed with that URL. Its signing secret starts with whsec_.', { n1: LATER_SECRET }), false),
       ]
     case 'mailgun':
       return [
@@ -502,17 +503,17 @@ export function routeRecordsNote(kind: SendRouteKind, domain: string): string | 
     case 'smtp':
       return 'Also publish the records your relay asks for, if any.'
     case 'postshiba':
-      return `Also publish the return path CNAME (rp.${domain}) and the DKIM record PostShiba shows for ${domain}.`
+      return t('Also publish the return path CNAME (rp.{n1}) and the DKIM record PostShiba shows for {n2}.', { n1: domain, n2: domain })
     case 'postmark':
-      return `Also publish the DKIM record and the Return-Path CNAME (pm-bounces.${domain}) Postmark shows for ${domain}.`
+      return t('Also publish the DKIM record and the Return-Path CNAME (pm-bounces.{n1}) Postmark shows for {n2}.', { n1: domain, n2: domain })
     case 'resend':
-      return `Also publish the DKIM record and the send.${domain} records Resend shows.`
+      return t('Also publish the DKIM record and the send.{n1} records Resend shows.', { n1: domain })
     case 'mailgun':
-      return `Also publish the DKIM records Mailgun shows for ${domain}.`
+      return t('Also publish the DKIM records Mailgun shows for {n1}.', { n1: domain })
     case 'ses':
-      return `Also publish the Easy DKIM records SES shows for ${domain}, and its MAIL FROM records if you set a custom MAIL FROM domain.`
+      return t('Also publish the Easy DKIM records SES shows for {n1}, and its MAIL FROM records if you set a custom MAIL FROM domain.', { n1: domain })
     case 'cloudflare':
-      return `Also publish the cf-bounce.${domain} records and the DKIM record Cloudflare shows.`
+      return t('Also publish the cf-bounce.{n1} records and the DKIM record Cloudflare shows.', { n1: domain })
   }
 }
 

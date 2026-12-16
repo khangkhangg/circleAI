@@ -16,6 +16,7 @@ import { CommentItem } from './CommentItem'
 import { TimeEntryItem } from './TimeEntryItem'
 import { TaskCommentComposer } from './TaskCommentComposer'
 import { ProfileTrigger } from '@/components/common/ProfileTrigger'
+import { t } from '@/features/circleai/i18n'
 
 interface ActivityFeedProps {
   task: Task
@@ -103,7 +104,7 @@ export function ActivityFeed({ task, state, onOpenTask }: ActivityFeedProps) {
               <TimelineRow>
                 <Button variant="ghost" size="xs" className="-ml-1 gap-2 px-1 text-muted-foreground" aria-expanded={expanded} onClick={() => setUnfolded((current) => expanded ? current.filter((id) => id !== runId) : [...current, runId])}>
                   <ChevronDown className={cn('size-3.5 transition-transform', expanded && 'rotate-180')} />
-                  {expanded ? 'Show less' : `Show ${hiddenCount} more`}
+                  {expanded ? t('Show less') : t('Show {n1} more', { n1: hiddenCount })}
                 </Button>
               </TimelineRow>
             ) : null}
@@ -122,7 +123,7 @@ export function ActivityFeed({ task, state, onOpenTask }: ActivityFeedProps) {
         <CommentItem key={reply.id} state={state} taskId={task.id} task={task} comment={reply} spent={spentBy.get(reply.id)} reply />
       ))}
       <div className="border-t py-1.5 pr-2 pl-3.5">
-        <TaskCommentComposer compact workspaceId={workspace.id} taskId={task.id} pending={createComment.isPending} error={createComment.isError ? 'Reply failed.' : undefined} members={state.users} onSend={(bodyJson) => createComment.mutateAsync({ bodyJson, parentId: thread.root.id })} />
+        <TaskCommentComposer compact workspaceId={workspace.id} taskId={task.id} pending={createComment.isPending} error={createComment.isError ? t('Reply failed.') : undefined} members={state.users} onSend={(bodyJson) => createComment.mutateAsync({ bodyJson, parentId: thread.root.id })} />
       </div>
     </div>
   )
@@ -130,7 +131,7 @@ export function ActivityFeed({ task, state, onOpenTask }: ActivityFeedProps) {
   return (
     <div>
       <div className="mt-5 mb-2 flex items-center gap-1 border-t pt-3.5 max-[899px]:mt-0 max-[899px]:border-t-0 max-[899px]:pt-0">
-        <h3 className="m-0 text-sm font-semibold text-foreground">Activity</h3>
+        <h3 className="m-0 text-sm font-semibold text-foreground">{t('Activity')}</h3>
       </div>
       {feed.map((entry) =>
         entry.kind === 'activity' ? renderTimeline(entry.items)

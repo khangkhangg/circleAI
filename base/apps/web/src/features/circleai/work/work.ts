@@ -39,11 +39,15 @@ function featureOf(task: TaskRecord, all: readonly TaskRecord[], statuses: Statu
 /** Milestone groups. Counts hold tasks only: no features and no sub-tasks (D102). */
 export function buildWork(tasks: readonly TaskRecord[], featureIds: ReadonlySet<string>, milestones: readonly TaskMilestone[], statuses: Statuses, today: string): Group[] {
   const roots = tasks.filter((task) => !task.parent_task_id && !dropped(task, statuses))
+  // a child counts in its own milestone, else in its feature's; the sim and real imports set it on the child only
+  const known = (id: string | null | undefined) => (milestones.some((m) => m.id === id) ? id! : null)
+  const made = roots.filter((task) => featureIds.has(task.id)).map((root) => ({ root, feature: featureOf(root, tasks, statuses, today) }))
+  const homeOf = (x: (typeof made)[number]) => known(x.root.milestone_id) ?? known(x.feature.children.find((child) => known(child.milestone_id))?.milestone_id)
   const groups = [...milestones, null].map((milestone) => {
-    const inGroup = roots.filter((task) => (milestones.some((m) => m.id === task.milestone_id) ? task.milestone_id : null) === (milestone?.id ?? null))
-    const features = inGroup.filter((task) => featureIds.has(task.id)).map((task) => featureOf(task, tasks, statuses, today))
-    const alone = inGroup.filter((task) => !featureIds.has(task.id))
-    const counted = [...features.flatMap((feature) => feature.children), ...alone]
+    const key = milestone?.id ?? null
+    const features = made.filter((x) => homeOf(x) === key).map((x) => x.feature)
+    const alone = roots.filter((task) => !featureIds.has(task.id) && known(task.milestone_id) === key)
+    const counted = [...made.flatMap((x) => x.feature.children.filter((child) => (known(child.milestone_id) ?? known(x.root.milestone_id)) === key)), ...alone]
     return { milestone, features, tasks: alone, total: counted.length, done: counted.filter((task) => statusOf(task, statuses) === 'done').length, blocked: counted.filter((task) => statusOf(task, statuses) === 'blocked').length }
   })
   return groups.filter((group) => group.milestone || group.features.length || group.tasks.length)

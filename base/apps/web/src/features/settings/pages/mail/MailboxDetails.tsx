@@ -24,6 +24,7 @@ import type { User } from '@/features/workspaces/models'
 import { AddressFields } from './MailboxForm'
 import { mailProblem } from './mailSettingsLib'
 import { VacationForm } from './VacationForm'
+import { t } from '@/features/circleai/i18n'
 
 const failed = (fallback: string) => (error: unknown) => toast.error(mailProblem(error, fallback))
 
@@ -51,9 +52,9 @@ export function MailboxDetails({ mailbox, domains, members }: { mailbox: MailMai
 
   async function removeAlias(address: MailboxAddress) {
     const confirmed = await confirmAction({
-      title: `Remove ${address.address}?`,
-      description: 'Mail to this address no longer arrives in this mailbox. Mail it already received stays.',
-      confirmLabel: 'Remove',
+      title: t('Remove {n1}?', { n1: address.address }),
+      description: t('Mail to this address no longer arrives in this mailbox. Mail it already received stays.'),
+      confirmLabel: t('Remove'),
       danger: true,
     })
     if (confirmed) removeAddress.mutate({ mailboxId: mailbox.id, addressId: address.id }, { onError: failed('The alias could not be removed.') })
@@ -72,27 +73,27 @@ export function MailboxDetails({ mailbox, domains, members }: { mailbox: MailMai
 
   async function deleteMailbox() {
     const confirmed = await confirmAction({
-      title: `Delete ${mailbox.name}?`,
-      description: 'Its addresses stop receiving mail and its threads are deleted for every member. You cannot undo this.',
-      confirmLabel: 'Delete',
+      title: t('Delete {n1}?', { n1: mailbox.name }),
+      description: t('Its addresses stop receiving mail and its threads are deleted for every member. You cannot undo this.'),
+      confirmLabel: t('Delete'),
       danger: true,
     })
-    if (confirmed) remove.mutate(mailbox.id, { onSuccess: () => toast(`${mailbox.name} deleted`), onError: failed('The mailbox could not be deleted.') })
+    if (confirmed) remove.mutate(mailbox.id, { onSuccess: () => toast(t('{n1} deleted', { n1: mailbox.name })), onError: failed('The mailbox could not be deleted.') })
   }
 
   return (
     <div className="flex flex-col gap-5 border-t bg-muted/30 px-4 py-4">
       <form className="flex flex-wrap items-end gap-2" onSubmit={saveName}>
         <Field className="w-64">
-          <FieldLabel htmlFor={`${ids}-name`}>Sender name <InfoTip text="The name recipients see next to the address on mail from this mailbox, when the address has no sender name of its own." /></FieldLabel>
+          <FieldLabel htmlFor={`${ids}-name`}>{t('Sender name')} <InfoTip text="The name recipients see next to the address on mail from this mailbox, when the address has no sender name of its own." /></FieldLabel>
           <Input id={`${ids}-name`} maxLength={80} value={name} onChange={(event) => setName(event.target.value)} />
         </Field>
-        <Button type="submit" variant="outline" disabled={!name.trim() || name.trim() === mailbox.name || rename.isPending}>Save</Button>
+        <Button type="submit" variant="outline" disabled={!name.trim() || name.trim() === mailbox.name || rename.isPending}>{t('Save')}</Button>
       </form>
 
-      <section aria-label="Addresses" className="flex flex-col gap-2">
+      <section aria-label={t('Addresses')} className="flex flex-col gap-2">
         <h4 className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-          Addresses <InfoTip text="An address can have its own sender name. Leave it empty to use the mailbox's sender name." />
+          {t('Addresses')} <InfoTip text="An address can have its own sender name. Leave it empty to use the mailbox's sender name." />
         </h4>
         {/* one grid for all rows, so the sender name fields and the buttons line up */}
         <ul className="grid grid-cols-[max-content_minmax(0,16rem)_max-content] items-center gap-x-3 gap-y-2">
@@ -109,26 +110,26 @@ export function MailboxDetails({ mailbox, domains, members }: { mailbox: MailMai
           ))}
         </ul>
         <div>
-          <Button type="button" variant="outline" size="sm" onClick={() => setAddingAlias(true)}>Add alias</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setAddingAlias(true)}>{t('Add alias')}</Button>
         </div>
       </section>
       {addingAlias ? <AliasDialog mailbox={mailbox} domains={domains} onClose={() => setAddingAlias(false)} /> : null}
 
-      <section aria-label="Members" className="flex flex-col gap-2">
-        <h4 className="text-xs font-medium text-muted-foreground">{mailbox.kind === 'personal' ? 'Owner' : 'Members'}</h4>
+      <section aria-label={t('Members')} className="flex flex-col gap-2">
+        <h4 className="text-xs font-medium text-muted-foreground">{mailbox.kind === 'personal' ? t('Owner') : t('Members')}</h4>
         {mailbox.kind === 'shared' ? (
           <div className="max-w-md">
-            <MemberPicker label={`Members of ${mailbox.name}`} people={members} selectedIds={readerIds} onChange={changeReaders} />
+            <MemberPicker label={t('Members of {n1}', { n1: mailbox.name })} people={members} selectedIds={readerIds} onChange={changeReaders} />
           </div>
         ) : (
           <p className="m-0 text-[0.8125rem]">
-            {ownerLeft ? 'The owner left the workspace. The mailbox refuses mail and nobody reads it; delete it when it is no longer needed.' : (owner ? `${owner.name} (${owner.email}). Only the owner reads a personal mailbox.` : 'A former member.')}
+            {ownerLeft ? t('The owner left the workspace. The mailbox refuses mail and nobody reads it; delete it when it is no longer needed.') : (owner ? t('{n1} ({n2}). Only the owner reads a personal mailbox.', { n1: owner.name, n2: owner.email }) : t('A former member.'))}
           </p>
         )}
       </section>
 
       {mailbox.kind === 'shared' ? (
-        <section aria-label="Vacation reply" className="flex max-w-2xl flex-col gap-2">
+        <section aria-label={t('Vacation reply')} className="flex max-w-2xl flex-col gap-2">
           <VacationForm mailboxId={mailbox.id} mailboxName={mailbox.name} />
         </section>
       ) : null}
@@ -144,13 +145,13 @@ export function MailboxDetails({ mailbox, domains, members }: { mailbox: MailMai
               onError: failed('The mailbox could not be changed.'),
             })}
           >
-            {mailbox.status === 'active' ? 'Suspend' : 'Resume'}
+            {mailbox.status === 'active' ? t('Suspend') : t('Resume')}
           </Button>
         )}
         <span className="flex-1 text-xs text-muted-foreground">
-          {mailbox.status === 'active' ? 'A suspended mailbox refuses new mail; its threads stay readable.' : 'Suspended: new mail is refused.'}
+          {mailbox.status === 'active' ? t('A suspended mailbox refuses new mail; its threads stay readable.') : t('Suspended: new mail is refused.')}
         </span>
-        <Button type="button" variant="ghost" className="text-destructive" disabled={remove.isPending} onClick={() => void deleteMailbox()}>Delete mailbox</Button>
+        <Button type="button" variant="ghost" className="text-destructive" disabled={remove.isPending} onClick={() => void deleteMailbox()}>{t('Delete mailbox')}</Button>
       </div>
     </div>
   )
@@ -182,29 +183,29 @@ function AddressRow({ mailboxId, mailboxName, address, removing, onRemove }: {
       <form className="contents" onSubmit={save}>
         <span className="flex min-w-0 items-center gap-2">
           <span className="min-w-0 truncate font-mono text-xs">{address.address}</span>
-          <Badge variant={address.kind === 'primary' ? 'secondary' : 'outline'}>{address.kind === 'primary' ? 'Primary' : 'Alias'}</Badge>
+          <Badge variant={address.kind === 'primary' ? 'secondary' : 'outline'}>{address.kind === 'primary' ? t('Primary') : t('Alias')}</Badge>
         </span>
         <Input
           className="h-7 text-xs"
           maxLength={80}
-          aria-label={`Sender name for ${address.address}`}
+          aria-label={t('Sender name for {n1}', { n1: address.address })}
           placeholder={mailboxName}
           value={senderName}
           onChange={(event) => setSenderName(event.target.value)}
         />
         <span className="flex items-center gap-1">
-          {changed ? <Button type="submit" variant="outline" size="sm" disabled={update.isPending}>Save</Button> : null}
+          {changed ? <Button type="submit" variant="outline" size="sm" disabled={update.isPending}>{t('Save')}</Button> : null}
           {address.kind === 'alias' ? (
             <Button
               type="button"
               variant="ghost"
               size="sm"
               className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              aria-label={`Remove ${address.address}`}
+              aria-label={t('Remove {n1}', { n1: address.address })}
               disabled={removing}
               onClick={onRemove}
             >
-              Remove
+              {t('Remove')}
             </Button>
           ) : null}
         </span>
@@ -231,20 +232,20 @@ function AliasDialog({ mailbox, domains, onClose }: { mailbox: MailMailbox; doma
   }
 
   return (
-    <Modal title={`Add an alias to ${mailbox.name}`} onClose={onClose} className="sm:max-w-lg" dismissible={!addAlias.isPending}>
+    <Modal title={t('Add an alias to {n1}', { n1: mailbox.name })} onClose={onClose} className="sm:max-w-lg" dismissible={!addAlias.isPending}>
       <form className="grid gap-4" onSubmit={submit}>
         <Field>
-          <FieldLabel htmlFor={`${ids}-local`}>Address <InfoTip text={`Mail to ${localPart || 'name'}+anything@ arrives here too.`} /></FieldLabel>
+          <FieldLabel htmlFor={`${ids}-local`}>{t('Address')} <InfoTip text={t('Mail to {n1}+anything@ arrives here too.', { n1: localPart || 'name' })} /></FieldLabel>
           <AddressFields id={`${ids}-local`} localPart={localPart} domainId={domainId} domains={domains} onLocalPart={setLocalPart} onDomain={setDomainId} />
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${ids}-sender`}>Sender name <InfoTip text="The name recipients see on mail from this alias. Leave it empty to use the mailbox's sender name." /></FieldLabel>
+          <FieldLabel htmlFor={`${ids}-sender`}>{t('Sender name')} <InfoTip text="The name recipients see on mail from this alias. Leave it empty to use the mailbox's sender name." /></FieldLabel>
           <Input id={`${ids}-sender`} maxLength={80} placeholder={mailbox.name} value={senderName} onChange={(event) => setSenderName(event.target.value)} />
         </Field>
-        {addAlias.isError ? <p role="alert" className="text-sm text-destructive">{mailProblem(addAlias.error, 'The alias was not added.')}</p> : null}
+        {addAlias.isError ? <p role="alert" className="text-sm text-destructive">{mailProblem(addAlias.error, t('The alias was not added.'))}</p> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={!localPart || !domainId || addAlias.isPending}>{addAlias.isPending ? 'Adding…' : 'Add alias'}</Button>
+          <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
+          <Button type="submit" disabled={!localPart || !domainId || addAlias.isPending}>{addAlias.isPending ? t('Adding…') : t('Add alias')}</Button>
         </DialogFooter>
       </form>
     </Modal>

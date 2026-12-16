@@ -15,6 +15,7 @@ import type { Cycle } from '@/features/tasks/api/models'
 import { useCreateCycle, useCycles, useDeleteCycle, useMoveUnfinishedCycleTasks, useUpdateCycle } from '@/features/tasks/api/cycles'
 import { changedCycleSpan, cycleDates, cycleDayRange, cycleName, cycleTiming, nextCycleSpan, planningProgress } from '@/features/tasks/planningLib'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { t, tn } from '@/features/circleai/i18n'
 
 /** Only the dates the user picked anew: a day left as shown keeps its stored instant. */
 type CycleValues = { name: string | null; starts_at?: string; ends_at?: string }
@@ -42,13 +43,13 @@ function CycleForm({ initial, span, submitLabel, pending, onSubmit, onCancel }: 
   }
   return (
     <form className="flex w-full flex-wrap items-center gap-3" onSubmit={(event) => void submit(event)} onKeyDown={(event) => { if (event.key === 'Escape') onCancel?.() }}>
-      <Input className="w-full max-w-[200px]" aria-label="Cycle name" placeholder={initial ? `Cycle ${initial.number}` : 'Name (optional)'} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} autoFocus={Boolean(initial)} />
-      <Input className="w-auto" type="date" aria-label="First day" value={start} onChange={(event) => setStart(event.target.value)} />
+      <Input className="w-full max-w-[200px]" aria-label={t('Cycle name')} placeholder={initial ? t('Cycle {n1}', { n1: initial.number }) : t('Name (optional)')} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} autoFocus={Boolean(initial)} />
+      <Input className="w-auto" type="date" aria-label={t('First day')} value={start} onChange={(event) => setStart(event.target.value)} />
       <span aria-hidden className="text-muted-foreground">–</span>
-      <Input className="w-auto" type="date" aria-label="Last day" min={start} value={end} onChange={(event) => setEnd(event.target.value)} />
+      <Input className="w-auto" type="date" aria-label={t('Last day')} min={start} value={end} onChange={(event) => setEnd(event.target.value)} />
       <div className="flex gap-2">
         <Button type="submit" disabled={!valid || pending}>{submitLabel}</Button>
-        {onCancel ? <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button> : null}
+        {onCancel ? <Button type="button" variant="ghost" onClick={onCancel}>{t('Cancel')}</Button> : null}
       </div>
     </form>
   )
@@ -71,28 +72,28 @@ export function ProjectCyclesCard({ projectId }: { projectId: string }) {
   const lastCycle = list.at(-1)
 
   const remove = async (cycle: Cycle) => {
-    if (!await confirmAction({ title: `Delete ${cycleName(cycle)}?`, description: 'Its tasks stay and lose the cycle. You cannot undo this.', confirmLabel: 'Delete', danger: true })) return
+    if (!await confirmAction({ title: t('Delete {n1}?', { n1: cycleName(cycle) }), description: t('Its tasks stay and lose the cycle. You cannot undo this.'), confirmLabel: t('Delete'), danger: true })) return
     deleteCycle.mutate(cycle)
   }
   const moveTasks = (cycle: Cycle) => moveUnfinished.mutate(cycle.id, {
-    onSuccess: ({ moved, to_cycle }) => toast(moved === 0 ? 'No unfinished tasks to move.' : `Moved ${moved} ${moved === 1 ? 'task' : 'tasks'} to ${cycleName(to_cycle)}.`),
+    onSuccess: ({ moved, to_cycle }) => toast(moved === 0 ? t('No unfinished tasks to move.') : tn(moved, 'Moved {n1} task to {n2}.', 'Moved {n1} tasks to {n2}.', { n1: moved, n2: cycleName(to_cycle) })),
   })
   const movedFrom = list.find((cycle) => cycle.id === moveUnfinished.variables)
   const moveError = moveUnfinished.error instanceof ApiProblem && moveUnfinished.error.code === 'no_next_cycle'
-    ? `${movedFrom ? cycleName(movedFrom) : 'This cycle'} has no next cycle. Create the next cycle first, then move the tasks.`
-    : 'The tasks could not be moved.'
+    ? t('{n1} has no next cycle. Create the next cycle first, then move the tasks.', { n1: movedFrom ? cycleName(movedFrom) : t('This cycle') })
+    : t('The tasks could not be moved.')
 
   return (
-    <SettingsCard title="Cycles" description="Time boxes for the project's work. A task can be in one cycle." flush>
+    <SettingsCard title={t('Cycles')} description={t('Time boxes for the project\'s work. A task can be in one cycle.')} flush>
       <div className="flex flex-col divide-y">
         <SettingsRow>
           {/* keyed by the last cycle, so the form suggests the following dates once one is created */}
           <CycleForm key={`${lastCycle?.id ?? 'none'}:${lastCycle?.ends_at ?? ''}`} span={next} submitLabel="Create cycle" pending={createCycle.isPending} onSubmit={async (values) => { await createCycle.mutateAsync({ ...next, ...values }) }} />
         </SettingsRow>
         {createCycle.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{cycleError(createCycle.error, 'The cycle could not be created.')}</SettingsRow> : null}
-        {cycles.isPending ? <SettingsRow><LoadingText>Loading cycles…</LoadingText></SettingsRow> : null}
-        {cycles.isError ? <SettingsRow role="alert">Cycles could not be loaded.</SettingsRow> : null}
-        {cycles.isSuccess && list.length === 0 ? <SettingsRow>No cycles yet.</SettingsRow> : null}
+        {cycles.isPending ? <SettingsRow><LoadingText>{t('Loading cycles…')}</LoadingText></SettingsRow> : null}
+        {cycles.isError ? <SettingsRow role="alert">{t('Cycles could not be loaded.')}</SettingsRow> : null}
+        {cycles.isSuccess && list.length === 0 ? <SettingsRow>{t('No cycles yet.')}</SettingsRow> : null}
         {list.map((cycle) => {
           const timing = cycleTiming(cycle)
           const unfinished = cycle.task_count - cycle.completed_count
@@ -114,16 +115,16 @@ export function ProjectCyclesCard({ projectId }: { projectId: string }) {
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground in-data-[timing=past]:text-muted-foreground">
                     <span className="truncate">{cycleName(cycle)}</span>
-                    {timing === 'current' ? <Badge>Current</Badge> : null}
+                    {timing === 'current' ? <Badge>{t('Current')}</Badge> : null}
                   </span>
                   <span className="text-xs text-muted-foreground/70 tabular-nums">{cycleDates(cycle)}</span>
                 </div>
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{planningProgress(cycle)}</span>
                 <DropdownMenu>
-                  <Tip label="Actions">
+                  <Tip label={t('Actions')}>
                     <DropdownMenuTrigger
                       render={
-                        <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={`${cycleName(cycle)} actions`}>
+                        <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={t('{n1} actions', { n1: cycleName(cycle) })}>
                           <MoreHorizontal className="size-4" />
                         </Button>
                       }
@@ -132,16 +133,16 @@ export function ProjectCyclesCard({ projectId }: { projectId: string }) {
                   <DropdownMenuContent align="end" className="w-auto min-w-45">
                     <DropdownMenuItem onClick={() => { updateCycle.reset(); setEditingId(cycle.id) }}>
                       <Pencil className="size-3.5" />
-                      Edit
+                      {t('Edit')}
                     </DropdownMenuItem>
                     <DropdownMenuItem disabled={unfinished === 0 || moveUnfinished.isPending} onClick={() => moveTasks(cycle)}>
                       <ArrowRight className="size-3.5" />
-                      Move unfinished tasks to next cycle
+                      {t('Move unfinished tasks to next cycle')}
                     </DropdownMenuItem>
                     {/* data-danger (not variant="destructive"): the menu popup forces destructive items to the accent colour */}
                     <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive *:[svg]:text-destructive" data-danger="true" disabled={deleteCycle.isPending} onClick={() => void remove(cycle)}>
                       <Trash2 className="size-3.5" />
-                      Delete
+                      {t('Delete')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -149,7 +150,7 @@ export function ProjectCyclesCard({ projectId }: { projectId: string }) {
         })}
         {updateCycle.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{cycleError(updateCycle.error, 'The cycle could not be saved. Someone else may have changed it; try again.')}</SettingsRow> : null}
         {moveUnfinished.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{moveError}</SettingsRow> : null}
-        {deleteCycle.isError ? <SettingsRow className="text-xs text-destructive" role="alert">The cycle could not be deleted.</SettingsRow> : null}
+        {deleteCycle.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{t('The cycle could not be deleted.')}</SettingsRow> : null}
       </div>
     </SettingsCard>
   )

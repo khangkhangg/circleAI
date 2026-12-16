@@ -12,34 +12,35 @@ import { useCreateProvider, useUpdateProvider } from '@/features/mail/api/mutati
 import type { ProviderScope } from '@/features/mail/api/queries'
 import { defaultMxHosts, mailProblem, PROVIDER_LABELS } from './mailSettingsLib'
 import { ProviderLinks } from './ProviderLinks'
+import { t } from '@/features/circleai/i18n'
 
 const RECOMMENDED: MailProviderKind = 'postshiba'
 const KIND_OPTIONS = (Object.keys(PROVIDER_LABELS) as MailProviderKind[]).map((kind) => ({
   value: kind,
-  label: kind === RECOMMENDED ? `${PROVIDER_LABELS[kind]} (recommended)` : PROVIDER_LABELS[kind],
+  label: kind === RECOMMENDED ? t('{n1} (recommended)', { n1: PROVIDER_LABELS[kind] }) : PROVIDER_LABELS[kind],
 }))
 
 const MAILGUN_REGIONS = [
-  { value: 'us', label: 'US' },
-  { value: 'eu', label: 'EU' },
+  { value: 'us', label: t('US') },
+  { value: 'eu', label: t('EU') },
 ]
 
 /** The secrets each kind needs from its provider; Orbit makes Cloudflare's and Postmark's. */
 const SECRET_FIELDS: Record<MailProviderKind, { name: keyof MailProviderSecretsBody; label: string; hint?: string }[]> = {
   postshiba: [
-    { name: 'api_key', label: 'API key', hint: 'Create it in PostShiba while signed in as a team admin: a key of another role cannot read received messages. CircleAI only uses it to read the raw message of each received email.' },
-    { name: 'webhook_secret', label: 'Inbox signing secret', hint: 'In PostShiba, open the inbox of the domain, then its Webhook dialog (webhook URL: the one CircleAI shows after you add the provider; format: PostShiba JSON). Copy the signing secret from there.' },
+    { name: 'api_key', label: t('API key'), hint: t('Create it in PostShiba while signed in as a team admin: a key of another role cannot read received messages. CircleAI only uses it to read the raw message of each received email.') },
+    { name: 'webhook_secret', label: t('Inbox signing secret'), hint: t('In PostShiba, open the inbox of the domain, then its Webhook dialog (webhook URL: the one CircleAI shows after you add the provider; format: PostShiba JSON). Copy the signing secret from there.') },
   ],
   cloudflare: [],
   postmark: [],
-  mailgun: [{ name: 'signing_key', label: 'HTTP webhook signing key', hint: 'Mailgun → Settings → API Security → HTTP webhook signing key. One key for the whole account; it is not the API key.' }],
+  mailgun: [{ name: 'signing_key', label: t('HTTP webhook signing key'), hint: t('Mailgun → Settings → API Security → HTTP webhook signing key. One key for the whole account; it is not the API key.') }],
   resend: [
-    { name: 'api_key', label: 'API key', hint: 'Resend → API keys → Create, with permission Full access. A Sending access key cannot read received emails.' },
-    { name: 'webhook_secret', label: 'Webhook signing secret', hint: 'Resend → Webhooks → add a webhook for the email.received event with the URL that CircleAI shows after you add the provider. Its signing secret starts with whsec_.' },
+    { name: 'api_key', label: t('API key'), hint: t('Resend → API keys → Create, with permission Full access. A Sending access key cannot read received emails.') },
+    { name: 'webhook_secret', label: t('Webhook signing secret'), hint: t('Resend → Webhooks → add a webhook for the email.received event with the URL that CircleAI shows after you add the provider. Its signing secret starts with whsec_.') },
   ],
   ses: [
-    { name: 'access_key_id', label: 'Access key ID', hint: 'An access key of an IAM user whose policy allows s3:GetObject and s3:DeleteObject on the bucket (arn:aws:s3:::<bucket>/*). It needs no other permission.' },
-    { name: 'secret_access_key', label: 'Secret access key' },
+    { name: 'access_key_id', label: t('Access key ID'), hint: t('An access key of an IAM user whose policy allows s3:GetObject and s3:DeleteObject on the bucket (arn:aws:s3:::<bucket>/*). It needs no other permission.') },
+    { name: 'secret_access_key', label: t('Secret access key') },
   ],
 }
 
@@ -91,15 +92,15 @@ export function ProviderForm({
   const ready = provider ? !secretsTouched || secretsGiven : secretsGiven
   return (
     <Modal
-      title={provider ? `Change ${provider.name}` : 'Add an incoming provider'}
-      description="Incoming mail: the provider receives the domain's mail and sends each message to CircleAI over HTTPS: this server needs no open port 25."
+      title={provider ? t('Change {n1}', { n1: provider.name }) : t('Add an incoming provider')}
+      description={t('Incoming mail: the provider receives the domain\'s mail and sends each message to CircleAI over HTTPS: this server needs no open port 25.')}
       onClose={onClose}
       dismissible={!saving}
     >
       <form className="grid gap-4" onSubmit={submit}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor={`${ids}-kind`}>Provider</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-kind`}>{t('Provider')}</FieldLabel>
             <Select items={KIND_OPTIONS} value={kind} disabled={Boolean(provider)} onValueChange={(value) => { setKind(value as MailProviderKind); setSecrets({}) }}>
               <SelectTrigger id={`${ids}-kind`}><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -108,13 +109,13 @@ export function ProviderForm({
             </Select>
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${ids}-name`}>Name</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-name`}>{t('Name')}</FieldLabel>
             <Input id={`${ids}-name`} autoComplete="off" placeholder={PROVIDER_LABELS[kind]} value={name} onChange={(event) => setName(event.target.value)} />
           </Field>
         </div>
         <ProviderLinks kind={kind} purpose="receive" />
         {fields.length === 0 && !provider ? (
-          <p className="m-0 text-[0.8125rem] text-muted-foreground">CircleAI makes the secret for this provider and shows it once, after you add it.</p>
+          <p className="m-0 text-[0.8125rem] text-muted-foreground">{t('CircleAI makes the secret for this provider and shows it once, after you add it.')}</p>
         ) : null}
         {fields.map((field) => (
           <Field key={field.name}>
@@ -126,7 +127,7 @@ export function ProviderForm({
               id={`${ids}-${field.name}`}
               type="password"
               autoComplete="off"
-              placeholder={provider?.secrets_set.includes(field.name) ? 'Set. Leave empty to keep it.' : undefined}
+              placeholder={provider?.secrets_set.includes(field.name) ? t('Set. Leave empty to keep it.') : undefined}
               value={secrets[field.name] ?? ''}
               onChange={(event) => setSecrets((current) => ({ ...current, [field.name]: event.target.value }))}
             />
@@ -135,7 +136,7 @@ export function ProviderForm({
         ))}
         {kind === 'mailgun' ? (
           <Field>
-            <FieldLabel htmlFor={`${ids}-region`}>Region</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-region`}>{t('Region')}</FieldLabel>
             <Select items={MAILGUN_REGIONS} value={settings.region === 'eu' ? 'eu' : 'us'} onValueChange={(value) => setting('region', value === 'eu' ? 'eu' : '')}>
               <SelectTrigger id={`${ids}-region`} className="w-40"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -147,34 +148,34 @@ export function ProviderForm({
         {kind === 'ses' ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor={`${ids}-ses-region`}>AWS region</FieldLabel>
+              <FieldLabel htmlFor={`${ids}-ses-region`}>{t('AWS region')}</FieldLabel>
               <Input id={`${ids}-ses-region`} autoComplete="off" placeholder="us-east-1" value={settings.region ?? ''} onChange={(event) => setting('region', event.target.value)} />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${ids}-bucket`}>S3 bucket</FieldLabel>
+              <FieldLabel htmlFor={`${ids}-bucket`}>{t('S3 bucket')}</FieldLabel>
               <Input id={`${ids}-bucket`} autoComplete="off" value={settings.bucket ?? ''} onChange={(event) => setting('bucket', event.target.value)} />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${ids}-prefix`}>Key prefix</FieldLabel>
-              <Input id={`${ids}-prefix`} autoComplete="off" placeholder="Optional" value={settings.prefix ?? ''} onChange={(event) => setting('prefix', event.target.value)} />
+              <FieldLabel htmlFor={`${ids}-prefix`}>{t('Key prefix')}</FieldLabel>
+              <Input id={`${ids}-prefix`} autoComplete="off" placeholder={t('Optional')} value={settings.prefix ?? ''} onChange={(event) => setting('prefix', event.target.value)} />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${ids}-topic`}>SNS topic ARN</FieldLabel>
-              <Input id={`${ids}-topic`} autoComplete="off" placeholder="arn:aws:sns:…" value={settings.topic_arn ?? ''} onChange={(event) => setting('topic_arn', event.target.value)} />
+              <FieldLabel htmlFor={`${ids}-topic`}>{t('SNS topic ARN')}</FieldLabel>
+              <Input id={`${ids}-topic`} autoComplete="off" placeholder={t('arn:aws:sns:…')} value={settings.topic_arn ?? ''} onChange={(event) => setting('topic_arn', event.target.value)} />
             </Field>
           </div>
         ) : null}
         <Field>
           <FieldLabel htmlFor={`${ids}-mx`}>
-            MX hosts
+            {t('MX hosts')}
             <InfoTip text="The provider’s mail server hostnames, not your domains. Domains routed to this provider must point their MX record to these hosts. Leave empty to use the provider’s usual hosts. Press Enter after each host." />
           </FieldLabel>
-          <TagInput id={`${ids}-mx`} placeholder={kind === 'resend' ? 'The MX host that Resend shows' : `Empty: ${defaultMxHosts(kind, settings.region).join(', ')}`} values={mx} onChange={setMx} />
+          <TagInput id={`${ids}-mx`} placeholder={kind === 'resend' ? t('The MX host that Resend shows') : t('Empty: {n1}', { n1: defaultMxHosts(kind, settings.region).join(', ') })} values={mx} onChange={setMx} />
         </Field>
-        {error ? <p role="alert" className="text-sm text-destructive">{mailProblem(error, 'The provider was not saved.')}</p> : null}
+        {error ? <p role="alert" className="text-sm text-destructive">{mailProblem(error, t('The provider was not saved.'))}</p> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={saving || !ready}>{saving ? 'Saving…' : provider ? 'Save' : 'Add provider'}</Button>
+          <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
+          <Button type="submit" disabled={saving || !ready}>{saving ? t('Saving…') : provider ? t('Save') : t('Add provider')}</Button>
         </DialogFooter>
       </form>
     </Modal>

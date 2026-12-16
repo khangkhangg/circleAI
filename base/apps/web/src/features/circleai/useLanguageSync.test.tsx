@@ -1,10 +1,13 @@
-import { afterEach, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, expect, mock, test } from 'bun:test'
 import { cleanup, renderHook } from '@testing-library/react'
 import { setLanguage } from './i18n'
 
+const real = { ...(await import('./switches')) }
 mock.module('./switches', () => ({ useSwitches: () => ({ off: ['english'], known: true }) }))
 const { useLanguageSync } = await import('./useLanguageSync')
 
+// the mock must not leak into other test files
+afterAll(() => { mock.module('./switches', () => real) })
 afterEach(() => { cleanup(); setLanguage('en') })
 
 test('switching the language reloads once, and the next mount does not reload again', async () => {

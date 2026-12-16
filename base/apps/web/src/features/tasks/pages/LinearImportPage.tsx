@@ -35,6 +35,7 @@ import {
   useLinearImports,
   useStartLinearImport,
 } from '@/features/tasks/api/linearImports'
+import { t } from '@/features/circleai/i18n'
 
 const KEY_URL = 'https://linear.app/settings/account/security'
 const ROOT = '/tasks-import/linear'
@@ -75,25 +76,25 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
       <ImportBody>
         <section className="flex flex-col gap-4 rounded-lg border border-border p-5">
           <div className="flex flex-col gap-1">
-            <h2 className="text-sm font-semibold text-foreground">Connect Linear</h2>
+            <h2 className="text-sm font-semibold text-foreground">{t('Connect Linear')}</h2>
             <p className="text-sm text-muted-foreground">
-              Create a personal API key at{' '}
+              {t('Create a personal API key at')}{' '}
               <a className="text-primary underline underline-offset-2" href={KEY_URL} target="_blank" rel="noreferrer noopener">
                 {KEY_URL}
               </a>{' '}
-              (with read access it can read everything you can see in Linear). CircleAI keeps it encrypted only until the import finishes.
+              {t('(with read access it can read everything you can see in Linear). CircleAI keeps it encrypted only until the import finishes.')}
             </p>
           </div>
           <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)} autoComplete="off">
             <div className="grid gap-1.5">
-              <Label htmlFor="linear-key">Linear personal API key</Label>
+              <Label htmlFor="linear-key">{t('Linear personal API key')}</Label>
               <PasswordInput
                 id="linear-key"
                 name="linear-key"
                 autoComplete="off"
                 spellCheck={false}
                 autoCapitalize="off"
-                placeholder="lin_api_…"
+                placeholder={t('lin_api_…')}
                 value={key}
                 aria-invalid={error ? true : undefined}
                 onChange={(event) => setKey(event.target.value)}
@@ -104,7 +105,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
                 {linearImportErrorMessage(error)}{' '}
                 {isLinearImportInProgress(error) && running ? (
                   <Link className="text-primary underline underline-offset-2" to={`${ROOT}/${running.id}`}>
-                    Open the running import
+                    {t('Open the running import')}
                   </Link>
                 ) : null}
               </p>
@@ -112,7 +113,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
             <div>
               <Button type="submit" disabled={!key.trim() || pending}>
                 {pending ? <Spinner className="size-4" /> : null}
-                Find teams
+                {t('Find teams')}
               </Button>
             </div>
           </form>
@@ -126,8 +127,8 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 function RecentImports({ imports }: { imports: LinearImport[] | undefined }) {
   if (!imports?.length) return null
   return (
-    <section className="flex flex-col gap-2" aria-label="Recent imports">
-      <h2 className="text-xs font-medium text-muted-foreground">Recent imports</h2>
+    <section className="flex flex-col gap-2" aria-label={t('Recent imports')}>
+      <h2 className="text-xs font-medium text-muted-foreground">{t('Recent imports')}</h2>
       <div className="flex flex-col border-t border-border">
         {imports.map((item) => (
           <Link
@@ -160,8 +161,8 @@ function useCancel(workspaceId: string, item: LinearImport) {
       description: started
         ? 'Projects and issues already imported stay. The import stops before the next issue.'
         : 'CircleAI deletes the Linear API key. You can start a new import at any time.',
-      confirmLabel: 'Cancel import',
-      cancelLabel: 'Keep going',
+      confirmLabel: t('Cancel import'),
+      cancelLabel: t('Keep going'),
       danger: true,
     })
     if (!confirmed) return
@@ -179,10 +180,10 @@ function ScanningStep({ workspaceId, item }: { workspaceId: string; item: Linear
       <ImportBody>
         <div className="flex flex-col items-center gap-3 py-16 text-center" role="status">
           <Spinner className="size-6 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">Finding your Linear teams…</p>
-          <p className="max-w-sm text-sm text-muted-foreground">Listing every team the key can see.</p>
+          <p className="text-sm font-medium text-foreground">{t('Finding your Linear teams…')}</p>
+          <p className="max-w-sm text-sm text-muted-foreground">{t('Listing every team the key can see.')}</p>
           <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </div>
       </ImportBody>
@@ -221,7 +222,7 @@ function TeamChooser({ workspaceId, item, tree }: { workspaceId: string; item: L
       {tree.truncated ? (
         <p role="status" className="flex items-start gap-2 border-b border-border bg-amber-500/5 px-4 py-2 text-xs text-foreground">
           <Warning className="mt-px size-3.5 shrink-0 text-amber-600" />
-          This key can see more than 1,000 teams. Only the first 1,000 are listed.
+          {t('This key can see more than 1,000 teams. Only the first 1,000 are listed.')}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-3 py-2">
@@ -232,28 +233,28 @@ function TeamChooser({ workspaceId, item, tree }: { workspaceId: string; item: L
           <InputGroupInput
             type="search"
             className="text-xs"
-            placeholder="Filter teams"
-            aria-label="Filter teams"
+            placeholder={t('Filter teams')}
+            aria-label={t('Filter teams')}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </InputGroup>
         <div className="flex items-center gap-2 text-[0.8125rem] text-foreground">
           <Checkbox
-            aria-label="Select all teams"
+            aria-label={t('Select all teams')}
             checked={allChecked}
             indeterminate={someChecked}
             disabled={visible.length === 0}
             onCheckedChange={() => toggle(visible, !allChecked)}
           />
           <button type="button" tabIndex={-1} disabled={visible.length === 0} onClick={() => toggle(visible, !allChecked)}>
-            Select all
+            {t('Select all')}
           </button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {teams.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">{needle ? 'No team matches the filter.' : 'This key cannot see any team.'}</p>
+          <p className="p-4 text-sm text-muted-foreground">{needle ? t('No team matches the filter.') : t('This key cannot see any team.')}</p>
         ) : (
           <section className="flex flex-col gap-1" aria-label={tree.organization}>
             <h2 className="px-2 pt-2 pb-1 text-xs font-semibold text-foreground">{tree.organization}</h2>
@@ -262,13 +263,13 @@ function TeamChooser({ workspaceId, item, tree }: { workspaceId: string; item: L
                 key={team.id}
                 className="flex h-8 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
               >
-                <Checkbox aria-label={`Select ${team.name}`} checked={selected.has(team.id)} onCheckedChange={(checked) => toggle([team.id], checked)} />
+                <Checkbox aria-label={t('Select {n1}', { n1: team.name })} checked={selected.has(team.id)} onCheckedChange={(checked) => toggle([team.id], checked)} />
                 {/* Clicking the name toggles the row, like the checkbox (the checkbox is the keyboard control). */}
                 <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left" onClick={() => toggle([team.id], !selected.has(team.id))}>
                   {team.name}
                   {team.key ? <span className="text-muted-foreground"> · {team.key}</span> : null}
                 </button>
-                {team.archived ? <Badge variant="outline">Archived</Badge> : null}
+                {team.archived ? <Badge variant="outline">{t('Archived')}</Badge> : null}
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                   {team.issue_count} {team.issue_count === 1 ? 'issue' : 'issues'}
                 </span>
@@ -279,8 +280,7 @@ function TeamChooser({ workspaceId, item, tree }: { workspaceId: string; item: L
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-3 py-3">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          Each team becomes a new CircleAI project with its workflow states, issues, sub-issues, labels, comments, files and relations. Nobody is
-          notified.
+          {t('Each team becomes a new CircleAI project with its workflow states, issues, sub-issues, labels, comments, files and relations. Nobody is notified.')}
         </p>
         <div className="flex flex-col items-end gap-1.5">
           {start.isError ? (
@@ -292,10 +292,10 @@ function TeamChooser({ workspaceId, item, tree }: { workspaceId: string; item: L
             type="button"
             className="tabular-nums"
             disabled={count === 0 || start.isPending}
-            title={count > 0 ? `About ${issues} issues` : undefined}
+            title={count > 0 ? t('About {n1} issues', { n1: issues }) : undefined}
             onClick={() => start.mutate({ importId: item.id, teamIds: [...selected] })}
           >
-            Import {count} {count === 1 ? 'team' : 'teams'}
+            {t('Import')} {count} {count === 1 ? 'team' : 'teams'}
           </Button>
         </div>
       </div>
@@ -309,11 +309,11 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: LinearIm
   return (
     <>
       <ImportHeader
-        title="Choose teams"
+        title={t('Choose teams')}
         detail={item.linear_user_name}
         actions={
           <Button type="button" variant="ghost" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
         }
       />
@@ -321,9 +321,9 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: LinearIm
         <TeamChooser workspaceId={workspaceId} item={item} tree={scan.data} />
       ) : scan.isError || (scan.isSuccess && !scan.data) ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center" role="alert">
-          <p className="text-sm text-muted-foreground">{scan.isError ? linearImportErrorMessage(scan.error) : 'The team list is not available.'}</p>
+          <p className="text-sm text-muted-foreground">{scan.isError ? linearImportErrorMessage(scan.error) : t('The team list is not available.')}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => void scan.refetch()}>
-            Retry
+            {t('Retry')}
           </Button>
         </div>
       ) : (
@@ -357,7 +357,7 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Linea
           <div className="flex items-center gap-2">
             <Spinner className="size-4 text-muted-foreground" />
             <p className="text-sm font-medium text-foreground">{progress.label}</p>
-            {progress.step ? <span className="ml-auto text-xs text-muted-foreground tabular-nums">Step {progress.step} of 4</span> : null}
+            {progress.step ? <span className="ml-auto text-xs text-muted-foreground tabular-nums">{t('Step')} {progress.step} {t('of 4')}</span> : null}
           </div>
           <ImportProgressBar done={progress.done} total={progress.total} />
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
@@ -365,7 +365,7 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Linea
             {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
             <span className="flex-1" />
             <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
-              Cancel import
+              {t('Cancel import')}
             </Button>
           </div>
           {notice ? (
@@ -375,8 +375,7 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Linea
             </p>
           ) : null}
           <p className="text-sm text-muted-foreground">
-            You can leave this page; the import continues on the server. Linear allows a limited number of requests per hour, so large teams
-            take a while.
+            {t('You can leave this page; the import continues on the server. Linear allows a limited number of requests per hour, so large teams take a while.')}
           </p>
         </section>
       </ImportBody>
@@ -399,15 +398,15 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: LinearIm
           : 'Import expired'
   const notes: string[] = []
   if (report) {
-    if (report.relations_linked > 0) notes.push(`${report.relations_linked} blocking, related and duplicate relations were linked.`)
+    if (report.relations_linked > 0) notes.push(t('{n1} blocking, related and duplicate relations were linked.', { n1: report.relations_linked }))
     if (report.relations_skipped > 0)
-      notes.push(`${report.relations_skipped} relations were skipped: CircleAI keeps one relation per pair of tasks and one duplicate per task.`)
-    if (report.links_added > 0) notes.push(`${report.links_added} linked attachments (pull requests, threads and links) were added to descriptions.`)
+      notes.push(t('{n1} relations were skipped: CircleAI keeps one relation per pair of tasks and one duplicate per task.', { n1: report.relations_skipped }))
+    if (report.links_added > 0) notes.push(t('{n1} linked attachments (pull requests, threads and links) were added to descriptions.', { n1: report.links_added }))
     if (report.unmatched_assignees > 0)
-      notes.push(`${report.unmatched_assignees} issues had an assignee with no CircleAI member of the same email; they are unassigned and name the assignee. Assign them to a member in Settings → Import.`)
-    if (report.missing_files > 0) notes.push(`${report.missing_files} Linear files could not be downloaded.`)
+      notes.push(t('{n1} issues had an assignee with no CircleAI member of the same email; they are unassigned and name the assignee. Assign them to a member in Settings → Import.', { n1: report.unmatched_assignees }))
+    if (report.missing_files > 0) notes.push(t('{n1} Linear files could not be downloaded.', { n1: report.missing_files }))
     if (report.detached_sub_issues > 0)
-      notes.push(`${report.detached_sub_issues} sub-issues are at the top level (parent in another team, or more than five levels deep); their description names the parent.`)
+      notes.push(t('{n1} sub-issues are at the top level (parent in another team, or more than five levels deep); their description names the parent.', { n1: report.detached_sub_issues }))
   }
   return (
     <>
@@ -426,15 +425,15 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: LinearIm
         </section>
         {report ? (
           <div className="grid grid-cols-4 gap-2 max-[599px]:grid-cols-2">
-            <ImportStat label="Issues imported" value={item.progress.done} />
-            <ImportStat label="Comments" value={report.comments_imported} />
-            <ImportStat label="Files" value={report.files_imported} />
-            <ImportStat label="Failed" value={item.progress.failed} />
+            <ImportStat label={t('Issues imported')} value={item.progress.done} />
+            <ImportStat label={t('Comments')} value={report.comments_imported} />
+            <ImportStat label={t('Files')} value={report.files_imported} />
+            <ImportStat label={t('Failed')} value={item.progress.failed} />
           </div>
         ) : null}
         {item.project_ids.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Imported projects">
-            <h3 className="text-xs font-medium text-muted-foreground">Imported projects</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Imported projects')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Imported projects')}</h3>
             <ul className="flex flex-col border-t border-border">
               {item.project_ids.map((id) => {
                 const project = names.get(id)
@@ -454,8 +453,8 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: LinearIm
           </section>
         ) : null}
         {notes.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Import notes">
-            <h3 className="text-xs font-medium text-muted-foreground">Notes</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Import notes')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Notes')}</h3>
             {notes.map((note) => (
               <p key={note} className="text-sm text-foreground">
                 {note}
@@ -464,13 +463,13 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: LinearIm
           </section>
         ) : null}
         {report && report.failures.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Failed items">
-            <h3 className="text-xs font-medium text-muted-foreground">Not imported</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Failed items')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Not imported')}</h3>
             <ul className="flex flex-col border-t border-border">
               {report.failures.map((failure) => (
                 <li key={`${failure.kind}-${failure.linear_id}`} className="flex flex-col gap-0.5 border-b border-border px-1 py-2">
                   <span className="text-[0.8125rem] text-foreground">
-                    {failure.title.trim() ? failure.title : 'Untitled'}
+                    {failure.title.trim() ? failure.title : t('Untitled')}
                     {failure.kind === 'issue' ? null : <span className="text-muted-foreground"> ({failure.kind})</span>}
                   </span>
                   <span className="text-xs text-muted-foreground">{failure.error}</span>
@@ -482,7 +481,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: LinearIm
         <div>
           <Link className={buttonVariants({ variant: 'outline' })} to={ROOT}>
             <Import className="size-4" />
-            Import more
+            {t('Import more')}
           </Link>
         </div>
       </ImportBody>
@@ -515,17 +514,17 @@ export function LinearImportPage() {
         <div className="flex flex-1 flex-col p-6">
           <EmptyState
             icon={Import}
-            title={missing ? 'Import not found' : 'Import unavailable'}
-            description={missing ? 'This import does not exist or belongs to someone else.' : 'The server could not load this import.'}
+            title={missing ? t('Import not found') : t('Import unavailable')}
+            description={missing ? t('This import does not exist or belongs to someone else.') : t('The server could not load this import.')}
             action={
               <div className="flex gap-2">
                 {missing ? null : (
                   <Button type="button" variant="outline" onClick={() => void query.refetch()}>
-                    Retry
+                    {t('Retry')}
                   </Button>
                 )}
                 <Link className={buttonVariants({ variant: 'outline' })} to={ROOT}>
-                  New import
+                  {t('New import')}
                 </Link>
               </div>
             }

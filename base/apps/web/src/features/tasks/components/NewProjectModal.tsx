@@ -8,6 +8,7 @@ import { Modal } from '@/components/common/Modal'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import type { Project } from '@/features/tasks/api/models'
 import { useCreateProject } from '@/features/tasks/api/projects'
+import { t } from '@/features/circleai/i18n'
 
 export function NewProjectModal({ onClose, onCreated }: { onClose: () => void; onCreated: (project: Project) => void }) {
   const { workspace } = useWorkspace()
@@ -28,21 +29,21 @@ export function NewProjectModal({ onClose, onCreated }: { onClose: () => void; o
   }
 
   return (
-    <Modal title="New project" onClose={onClose} className="sm:max-w-md">
+    <Modal title={t('New project')} onClose={onClose} className="sm:max-w-md">
       <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
         <Field>
-          <FieldLabel htmlFor={inputId}>Project name <span className="font-semibold text-primary">*</span></FieldLabel>
+          <FieldLabel htmlFor={inputId}>{t('Project name')} <span className="font-semibold text-primary">*</span></FieldLabel>
           <Input id={inputId} autoFocus required value={name} disabled={createProject.isPending} onChange={(event) => setName(event.target.value)} />
         </Field>
         <FieldSet className="gap-0">
-          <FieldLegend variant="label">Access</FieldLegend>
+          <FieldLegend variant="label">{t('Access')}</FieldLegend>
           <ProjectVisibilityChoice isPrivate={isPrivate} disabled={createProject.isPending} onChange={setIsPrivate} />
         </FieldSet>
-        {createProject.isError ? <p role="alert" className="text-xs text-destructive">Project creation failed. Try again.</p> : null}
+        {createProject.isError ? <p role="alert" className="text-xs text-destructive">{t('Project creation failed. Try again.')}</p> : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" disabled={createProject.isPending} />}>Cancel</DialogClose>
+          <DialogClose render={<Button type="button" variant="outline" disabled={createProject.isPending} />}>{t('Cancel')}</DialogClose>
           <Button type="submit" disabled={!name.trim() || createProject.isPending}>
-            {createProject.isPending ? 'Creating…' : 'Create project'}
+            {createProject.isPending ? t('Creating…') : t('Create project')}
           </Button>
         </DialogFooter>
       </form>

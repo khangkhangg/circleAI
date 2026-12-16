@@ -1,4 +1,5 @@
 import type { MailDnsRecord, MailDomain } from '@orbit/api/generated/types.gen'
+import { t } from '@/features/circleai/i18n'
 
 // The setup of a mail domain as steps in task order: verify, receive, send, reach the inbox.
 
@@ -36,16 +37,16 @@ function stepState(records: MailDnsRecord[]): StepState {
 function summaryOf(state: StepState, records: MailDnsRecord[], checked: boolean): string {
   switch (state) {
     case 'done':
-      return records.length > 1 ? 'All found' : 'Found'
+      return records.length > 1 ? t('All found') : t('Found')
     case 'problem':
-      return 'Wrong value'
+      return t('Wrong value')
     case 'unknown':
-      return checked ? 'The DNS did not answer' : 'Not checked yet'
+      return checked ? t('The DNS did not answer') : t('Not checked yet')
     case 'blocked':
       return 'Nothing to publish yet'
     case 'todo': {
       const found = records.filter((record) => record.status.status === 'ok').length
-      return found > 0 ? `${found} of ${records.length} found` : 'Not found yet'
+      return found > 0 ? t('{n1} of {n2} found', { n1: found, n2: records.length }) : t('Not found yet')
     }
   }
 }
@@ -60,14 +61,14 @@ export function setupSteps(domain: DomainForSetup): SetupStep[] {
   }
   const mx = of('mx')
   const dkim = of('dkim')
-  const send = step('send', 'Send mail', 'Needed to send mail that you write in CircleAI. CircleAI signs each message with this DKIM key, whichever send route delivers it: CircleAI itself, an SMTP relay or a provider. Without the record, CircleAI does not send mail from this domain. Skip this step if you write mail only in another mail service, or if the domain only receives mail.', dkim, false, dkim.length === 0 ? 'No DKIM key yet' : null)
+  const send = step('send', t('Send mail'), t('Needed to send mail that you write in CircleAI. CircleAI signs each message with this DKIM key, whichever send route delivers it: CircleAI itself, an SMTP relay or a provider. Without the record, CircleAI does not send mail from this domain. Skip this step if you write mail only in another mail service, or if the domain only receives mail.'), dkim, false, dkim.length === 0 ? 'No DKIM key yet' : null)
   return [
-    step('verify', 'Verify the domain', `Proves that ${domain.name} is yours. CircleAI receives mail for it once this record is found.`, of('verify')),
+    step('verify', 'Verify the domain', t('Proves that {n1} is yours. CircleAI receives mail for it once this record is found.', { n1: domain.name }), of('verify')),
     // without a provider, the MX record names this server, which is known only with a mail hostname
-    step('receive', 'Receive mail', `Sends mail for ${domain.name} to ${domain.provider ? domain.provider.name : 'this CircleAI server'}.`, mx, false, mx.length === 0 ? 'Mail host name not set' : null),
+    step('receive', 'Receive mail', t('Sends mail for {n1} to {n2}.', { n1: domain.name, n2: domain.provider ? domain.provider.name : t('this CircleAI server') }), mx, false, mx.length === 0 ? t('Mail host name not set') : null),
     // during a rotation the old key still signs: the new record is something to do, not a problem
-    domain.dkim_rotating && send.state !== 'done' ? { ...send, state: 'todo', summary: 'Publish the new key' } : send,
-    step('inbox', 'Reach the inbox', 'Recommended. SPF and DMARC tell other mail servers to trust mail from this domain, so it does not go to spam.', of('spf', 'dmarc'), true),
+    domain.dkim_rotating && send.state !== 'done' ? { ...send, state: 'todo', summary: t('Publish the new key') } : send,
+    step('inbox', t('Reach the inbox'), t('Recommended. SPF and DMARC tell other mail servers to trust mail from this domain, so it does not go to spam.'), of('spf', 'dmarc'), true),
   ]
 }
 

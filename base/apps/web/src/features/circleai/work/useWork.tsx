@@ -76,6 +76,7 @@ export function useWork(projectId: string) {
   }
 
   return {
+    remove: (record: TaskRecord) => remove.mutateAsync({ taskId: record.id, version: record.version }),
     workspace,
     all,
     statuses: statusList,

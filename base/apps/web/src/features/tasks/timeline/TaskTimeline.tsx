@@ -24,6 +24,7 @@ import {
   milestoneMarks, monthMarks, planningDates, rowDates, showsDailyTicks, showsWeeklyLines, spanLabel, taskSpan, xOf, zoomFromWheel, type DateEdit,
   type TimelinePlanning,
 } from './timelineLib'
+import { t } from '@/features/circleai/i18n'
 
 export const LEFT_PANE = 280
 export const ROW_HEIGHT = 32
@@ -127,7 +128,7 @@ export function TaskTimeline({ tasks, projects, statuses, users, groupBy, proper
     updateTask
       .mutateAsync({ taskId: task.id, body: { due_start_at: edit.dueStartAt, due_at: edit.dueAt, expected_version: task.version } })
       // useUpdateTask already rolls back and handles 409 with "Refresh task?"
-      .catch((error: unknown) => { if (!isTaskVersionConflict(error)) toast.error('Could not save the new dates.') })
+      .catch((error: unknown) => { if (!isTaskVersionConflict(error)) toast.error(t('Could not save the new dates.')) })
       .finally(() => {
         pendingSaves.current.delete(task.id)
         setCommitted((current) => (current?.taskId === task.id ? null : current))
@@ -232,7 +233,7 @@ export function TaskTimeline({ tasks, projects, statuses, users, groupBy, proper
   useCommand('timeline.today', scrollToToday)
 
   if (empty) {
-    return <EmptyState icon={SquareCheck} title="No tasks match these filters" description="Change the filters or add a task." />
+    return <EmptyState icon={SquareCheck} title={t('No tasks match these filters')} description={t('Change the filters or add a task.')} />
   }
 
   // Monday lines and weekend shading are repeating gradients: no DOM per day

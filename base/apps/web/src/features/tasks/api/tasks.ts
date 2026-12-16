@@ -52,6 +52,7 @@ import { toast } from 'sonner'
 import { isEmptyRichText } from '@/features/tasks/lib/richText'
 import { takeSpend, todayLocalDate } from '@/features/tasks/timeLib'
 import { invalidateTimeEntries, postTimeEntry } from './timeEntries'
+import { t } from '@/features/circleai/i18n'
 
 type ApiClient = ReturnType<typeof createApiClient>
 export type TaskFilters = NonNullable<ListTasksData['query']>
@@ -348,7 +349,7 @@ export function usePurgeTask(workspaceId: string) {
 }
 
 async function promptForConflict(error: Error, refresh: () => void) {
-  if (isTaskVersionConflict(error) && await confirmAction({ title: 'Refresh task?', description: 'This task changed on the server. Refresh it now?', confirmLabel: 'Refresh' })) refresh()
+  if (isTaskVersionConflict(error) && await confirmAction({ title: t('Refresh task?'), description: t('This task changed on the server. Refresh it now?'), confirmLabel: t('Refresh') })) refresh()
 }
 
 /** Cache patch for an optimistic update. `duplicate_of_id` is not a task field; the server response reconciles it. */

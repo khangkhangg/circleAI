@@ -39,6 +39,7 @@ import type { StatusCategory, TaskStatusDef } from './models'
 import { isTaskVersionConflict } from './conflicts'
 import { projectDraft } from './projectDraft'
 import { loadFailed } from '@/lib/connection'
+import { t } from '@/features/circleai/i18n'
 
 function required<T>(data: T | undefined, message: string): T {
   if (data === undefined) throw new Error(message)
@@ -305,7 +306,7 @@ export function useRestoreProject(workspaceId: string) {
       return required(data, 'Restore project response was empty.')
     },
     onError: async (error) => {
-      if (isTaskVersionConflict(error) && await confirmAction({ title: 'Refresh trash?', description: 'This project now conflicts with an active project key. Refresh trash?', confirmLabel: 'Refresh trash' })) {
+      if (isTaskVersionConflict(error) && await confirmAction({ title: t('Refresh trash?'), description: t('This project now conflicts with an active project key. Refresh trash?'), confirmLabel: t('Refresh trash') })) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.projectTrash(workspaceId) })
       }
     },

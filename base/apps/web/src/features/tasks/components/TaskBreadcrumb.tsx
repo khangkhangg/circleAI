@@ -6,6 +6,7 @@ import { ProjectMark } from '@/components/common/ProjectMark'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { refIdentifier, type Project, type TaskKeyRef } from '@/features/tasks/api/models'
 import { breadcrumbParts } from '@/features/tasks/subIssuesLib'
+import { t } from '@/features/circleai/i18n'
 
 interface TaskBreadcrumbProps {
   /** The task's project: the first crumb, which opens the project's task list. */
@@ -38,7 +39,7 @@ export function TaskBreadcrumb({ project, ancestors, identifier, onOpen, onOpenP
         {project ? (
           <>
             <BreadcrumbItem className="min-w-0">
-              <Tip label={`Open ${project.name}`} side="bottom">
+              <Tip label={t('Open {n1}', { n1: project.name })} side="bottom">
                 <BreadcrumbLink
                   render={<Button type="button" variant="link" onClick={() => onOpenProject?.(project.id)} />}
                   className="h-auto min-w-0 gap-1.5 p-0 text-xs font-medium text-foreground"
@@ -56,9 +57,9 @@ export function TaskBreadcrumb({ project, ancestors, identifier, onOpen, onOpenP
           <>
             <BreadcrumbItem>
               <DropdownMenu modal={false}>
-                <Tip label={`Show ${hidden.length} more parents`} side="bottom">
+                <Tip label={t('Show {n1} more parents', { n1: hidden.length })} side="bottom">
                   <DropdownMenuTrigger render={
-                    <Button variant="ghost" size="icon-xs" className="size-5 text-muted-foreground" aria-label={`Show ${hidden.length} more parents`}>
+                    <Button variant="ghost" size="icon-xs" className="size-5 text-muted-foreground" aria-label={t('Show {n1} more parents', { n1: hidden.length })}>
                       <MoreH />
                     </Button>
                   } />

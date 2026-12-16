@@ -9,6 +9,7 @@ import type { User } from '@/features/workspaces/models'
 import { TaskStatusIcon } from '../components/TaskStatusIcon'
 import { BlockedIndicator } from '../components/BlockedIndicator'
 import { dayIndex, spanLabel, xOf, type DragMode, type TaskSpan, type TimeRange } from './timelineLib'
+import { t, tn } from '@/features/circleai/i18n'
 
 /** Below this width the label moves outside, to the right of the bar. */
 const LABEL_MIN_WIDTH = 120
@@ -71,7 +72,7 @@ export function TimelineBar({ task, span, range, pxPerDay, color, status, assign
     'data-dragging': dragging || undefined,
     role: 'button',
     tabIndex: 0,
-    'aria-label': `${task.identifier} ${task.title || 'Untitled'}, ${spanLabel(span)}${lateDays > 0 ? `, ${lateDays} ${lateDays === 1 ? 'day' : 'days'} after its milestone` : ''}`,
+    'aria-label': `${task.identifier} ${task.title || t('Untitled')}, ${spanLabel(span)}${lateDays > 0 ? `, ${tn(lateDays, '{n1} day after its milestone', '{n1} days after its milestone', { n1: lateDays })}` : ''}`,
     onClick,
     onKeyDown,
   }

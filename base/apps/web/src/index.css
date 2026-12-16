@@ -905,6 +905,14 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 170px
   }
 }
 
+/* Memory rows: below 40rem the kind takes a full line, then the count and the last change share the next. */
+.memory-list { container-type: inline-size; }
+@container (width < 40rem) {
+  .memory-row { grid-template-columns: auto minmax(0, 1fr); row-gap: 0; }
+  .memory-row > :nth-child(1) { grid-column: 1 / -1; }
+  p.memory-row { display: none; }
+}
+
 /* Notes list: the note keeps its room. Below 56rem the When and People columns go, below 32rem the Type goes too. */
 .note-list {
   container-type: inline-size;

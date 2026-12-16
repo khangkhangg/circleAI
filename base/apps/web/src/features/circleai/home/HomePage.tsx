@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { HeaderActions } from '../shell/HeaderActions'
 import { Avatar } from '../components/labels'
 import { StatusButton } from '../components/lists'
-import { ChevronDownIcon, ChevronRightIcon, LayersIcon, QuoteIcon } from '../shell/icons'
+import { MoreIcon, ChevronDownIcon, ChevronRightIcon, LayersIcon, QuoteIcon } from '../shell/icons'
 import { useWidthBelow } from '../shell/ShellFrame'
 import { focusRing } from '../shell/Sidebar'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { useCreateMilestone } from '@/features/tasks/api/milestones'
 import { cn } from '@/lib/utils'
@@ -23,6 +24,10 @@ import { useSwitches } from '../switches'
 import { ai } from '../work/api'
 import { shortDay } from '../inbox/words'
 import { useNotes } from '../notes/api'
+import { rememberProject } from '../palette/lastProject'
+import { FinalFinding } from '../planning/FinalFinding'
+import { usePlanning, type Portfolio } from '../planning/api'
+import { currentPeriod } from '../planning/words'
 import { ShareDialog } from '../guest/ShareDialog'
 import { InviteDialog } from '../setup/InviteDialog'
 import { useServes, ValuePanel, ValueSection } from '../planning/ValueSection'
@@ -58,13 +63,27 @@ export function HomePage() {
   const [showValue, setShowValue] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [inviting, setInviting] = useState(false)
+  const period = currentPeriod(new Date())
+  const facts = usePlanning<Portfolio>(work.workspace.id, `portfolio?period=${period}`).data?.projects.find((item) => item.id === projectId)
+  useEffect(() => { if (projectId) rememberProject(projectId) }, [projectId])
   useRailWhile(Boolean(picked.milestone || picked.line || showValue))
   // Home-error board
   if (work.failed) return <div className="p-6"><Banner tone="error" action={<Button variant="outline" onClick={work.failed}>{t('Try again')}</Button>}>{t('Project home could not load. Your changes are safe.')}</Banner></div>
   if (work.loading) return <Skeleton />
 
   const link = 'text-primary underline touch:inline-flex touch:min-h-control touch:items-center'
-  const share = <Button variant="outline" onClick={() => setSharing(true)}>{t('Share')}</Button>
+  const share = (
+    <>
+      <Button variant="outline" onClick={() => setSharing(true)}>{t('Share')}</Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('More')} className="size-8 min-w-0 p-0 touch:size-11" />}><MoreIcon /></DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem render={<Link to={`/projects/${projectId}/roadmap`} />}>{t('Open roadmap')}</DropdownMenuItem>
+          <DropdownMenuItem render={<Link to={`/projects/${projectId}/scope`} />}>{t('Scope')}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  )
   const today = new Date().toLocaleDateString('en-CA')
   const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
   const tasks = groups.flatMap(tasksOf)
@@ -172,8 +191,11 @@ export function HomePage() {
             <p className="flex flex-wrap gap-x-6">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
               {serves ? <Link to="/objectives" className={link}>{t('Serves: {name}', { name: serves.name })}</Link> : null}
+          {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : null}
             </p>
           </section>
+      <FinalFinding finding={facts?.finding} projectId={projectId} period={period} />
+
 
           {first ? (
             <section aria-label={t('Needs a decision')} className="flex flex-col">

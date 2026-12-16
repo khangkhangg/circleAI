@@ -6,6 +6,7 @@ import type { AsanaImport, AsanaImportTree } from '@orbit/api/generated/types.ge
 import { ApiProblem } from '@orbit/api/problem'
 import { queryKeys } from '@/api/queryKeys'
 import { IMPORT_POLL_MS, isActiveImport, isFinalImport } from '@/features/tasks/api/importStatus'
+import { t } from '@/features/circleai/i18n'
 
 type ApiClient = ReturnType<typeof createApiClient>
 
@@ -14,21 +15,21 @@ export function asanaImportErrorMessage(error: unknown): string {
   if (error instanceof ApiProblem) {
     switch (error.code) {
       case 'asana_token_invalid':
-        return 'Asana rejected this token. Check that you copied the whole token and that it was not revoked.'
+        return t('Asana rejected this token. Check that you copied the whole token and that it was not revoked.')
       case 'app_key_missing':
-        return 'CircleAI is not ready to import from Asana yet. Ask the CircleAI administrator to set the app key.'
+        return t('CircleAI is not ready to import from Asana yet. Ask the CircleAI administrator to set the app key.')
       case 'import_in_progress':
-        return 'You already have an import running. Wait for it to finish or cancel it.'
+        return t('You already have an import running. Wait for it to finish or cancel it.')
       case 'asana_unavailable':
-        return 'Asana could not be reached. Try again in a moment.'
+        return t('Asana could not be reached. Try again in a moment.')
       case 'asana_import_state_conflict':
-        return 'This import changed in the meantime (it may have expired or been cancelled).'
+        return t('This import changed in the meantime (it may have expired or been cancelled).')
       case 'asana_import_not_found':
-        return 'This import no longer exists.'
+        return t('This import no longer exists.')
     }
-    if (error.status === 422) return 'The request was not valid. Check your input and try again.'
+    if (error.status === 422) return t('The request was not valid. Check your input and try again.')
   }
-  return 'Something went wrong. Try again.'
+  return t('Something went wrong. Try again.')
 }
 
 /**

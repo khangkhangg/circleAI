@@ -12,31 +12,32 @@ import { useCan } from '@/features/workspaces/permissions'
 import { formatSize } from '@/lib/attachmentLib'
 import { MailManagersOnly } from './MailDomainsPage'
 import { count, dateTime, mailProblem } from './mailSettingsLib'
+import { t } from '@/features/circleai/i18n'
 
 /**
  * Messages Orbit accepted but could not file into their mailboxes (`failed`), or that have waited for over an hour
  * without a job (`stuck`). The raw message is kept; **Retry** files it again.
  */
 export function FailedMailPage() {
-  if (!useCan('mail.manage')) return <MailManagersOnly title="Failed messages" />
+  if (!useCan('mail.manage')) return <MailManagersOnly title={t('Failed messages')} />
   return <FailedMail />
 }
 
 function FailedMail() {
   const receipts = useFailedReceipts()
-  if (receipts.isPending) return <SettingsCard title="Failed messages"><p role="status">Loading messages…</p></SettingsCard>
+  if (receipts.isPending) return <SettingsCard title={t('Failed messages')}><p role="status">{t('Loading messages…')}</p></SettingsCard>
   if (receipts.isError) {
     return (
-      <SettingsCard title="Failed messages">
-        <p role="alert">{mailProblem(receipts.error, 'Failed messages could not be loaded.')} <Button variant="ghost" onClick={() => void receipts.refetch()}>Retry</Button></p>
+      <SettingsCard title={t('Failed messages')}>
+        <p role="alert">{mailProblem(receipts.error, t('Failed messages could not be loaded.'))} <Button variant="ghost" onClick={() => void receipts.refetch()}>{t('Retry')}</Button></p>
       </SettingsCard>
     )
   }
   const { count: total, receipts: rows, rejected } = receipts.data
   if (total === 0 && rejected.length === 0) {
-    return <EmptyState icon={SmsTracking} title="No failed messages" description="Every message CircleAI accepted reached its mailboxes." />
+    return <EmptyState icon={SmsTracking} title={t('No failed messages')} description={t('Every message CircleAI accepted reached its mailboxes.')} />
   }
-  const shown = rows.length < total ? ` The newest ${rows.length} are shown.` : ''
+  const shown = rows.length < total ? t(' The newest {n1} are shown.', { n1: rows.length }) : ''
   return (
     <>
       {total > 0 ? <FailedReceipts total={total} rows={rows} shown={shown} /> : null}
@@ -59,18 +60,18 @@ const REASON_TEXTS: Record<MailRejectReason, string> = {
 function NotDelivered({ rejected }: { rejected: MailRejectedDelivery[] }) {
   return (
     <SettingsCard
-      title="Not delivered"
-      description="A provider accepted these messages, but no mailbox could take them, so the sender was not told. CircleAI kept no copy. They stay listed for 30 days."
+      title={t('Not delivered')}
+      description={t('A provider accepted these messages, but no mailbox could take them, so the sender was not told. CircleAI kept no copy. They stay listed for 30 days.')}
       flush
     >
       <div className="px-2 py-1">
-        <Table aria-label="Messages not delivered">
+        <Table aria-label={t('Messages not delivered')}>
           <TableHeader>
             <TableRow>
-              <TableHead>Received</TableHead>
-              <TableHead>Sender</TableHead>
-              <TableHead>Recipient</TableHead>
-              <TableHead>Reason</TableHead>
+              <TableHead>{t('Received')}</TableHead>
+              <TableHead>{t('Sender')}</TableHead>
+              <TableHead>{t('Recipient')}</TableHead>
+              <TableHead>{t('Reason')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -94,20 +95,20 @@ function NotDelivered({ rejected }: { rejected: MailRejectedDelivery[] }) {
 function FailedReceipts({ total, rows, shown }: { total: number; rows: MailFailedReceipt[]; shown: string }) {
   return (
     <SettingsCard
-      title="Failed messages"
-      description={`${count(total, 'message', 'messages')} did not reach their mailboxes. CircleAI keeps each one; fix the cause, then retry.${shown}`}
+      title={t('Failed messages')}
+      description={t('{n1} did not reach their mailboxes. CircleAI keeps each one; fix the cause, then retry.{n2}', { n1: count(total, 'message', 'messages'), n2: shown })}
       flush
     >
       <div className="px-2 py-1">
-        <Table aria-label="Failed messages">
+        <Table aria-label={t('Failed messages')}>
           <TableHeader>
             <TableRow>
-              <TableHead>Received</TableHead>
-              <TableHead>Sender</TableHead>
-              <TableHead>Size</TableHead>
-              <TableHead>Error</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead><span className="sr-only">Actions</span></TableHead>
+              <TableHead>{t('Received')}</TableHead>
+              <TableHead>{t('Sender')}</TableHead>
+              <TableHead>{t('Size')}</TableHead>
+              <TableHead>{t('Error')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead><span className="sr-only">{t('Actions')}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -134,7 +135,7 @@ function ReceiptRow({ receipt }: { receipt: MailFailedReceipt }) {
       </TableCell>
       <TableCell className="align-top">
         <div className="flex flex-col items-start gap-0.5">
-          <Badge variant={receipt.status === 'failed' ? 'destructive' : 'outline'}>{receipt.status === 'failed' ? 'Failed' : 'Stuck'}</Badge>
+          <Badge variant={receipt.status === 'failed' ? 'destructive' : 'outline'}>{receipt.status === 'failed' ? t('Failed') : t('Stuck')}</Badge>
           <span className="text-xs text-muted-foreground">{count(receipt.attempts, 'attempt', 'attempts')}</span>
         </div>
       </TableCell>
@@ -143,14 +144,14 @@ function ReceiptRow({ receipt }: { receipt: MailFailedReceipt }) {
           type="button"
           variant="outline"
           size="sm"
-          aria-label={`Retry the message from ${sender}`}
+          aria-label={t('Retry the message from {n1}', { n1: sender })}
           disabled={retry.isPending}
           onClick={() => retry.mutate(receipt.id, {
             onSuccess: () => toast('CircleAI files the message again'),
-            onError: (error) => toast.error(mailProblem(error, 'The message could not be retried.')),
+            onError: (error) => toast.error(mailProblem(error, t('The message could not be retried.'))),
           })}
         >
-          {retry.isPending ? 'Retrying…' : 'Retry'}
+          {retry.isPending ? t('Retrying…') : t('Retry')}
         </Button>
       </TableCell>
     </TableRow>

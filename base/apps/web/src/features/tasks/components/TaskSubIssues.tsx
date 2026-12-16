@@ -20,6 +20,7 @@ import { StatusPicker } from './StatusPicker'
 import { SubIssueProgress, completedStatusColor } from './SubIssueProgress'
 import { TaskStatusIcon } from './TaskStatusIcon'
 import { TreeGutter } from './TreeGutter'
+import { t } from '@/features/circleai/i18n'
 
 /** Rows bleed 8px past the text edge (like Relations) so the hover fill frames them; the gutter starts after it. */
 const ROW_INSET = 8
@@ -66,19 +67,19 @@ export function SubIssuesSection({ parent, composing, onComposingChange, onAddEx
   const closed = children.filter((task) => CLOSED.has(statusOf(task)?.category ?? '')).length
   const context: Context = { ...rest, collapsed, toggle, newIds: new Set(newIds) }
   return (
-    <section aria-label="Sub-issues" className="mt-6 border-t pt-4">
+    <section aria-label={t('Sub-issues')} className="mt-6 border-t pt-4">
       <div className="mb-2 flex min-h-6 items-center gap-2">
-        <h3 className="text-xs font-semibold text-muted-foreground">Sub-issues</h3>
+        <h3 className="text-xs font-semibold text-muted-foreground">{t('Sub-issues')}</h3>
         {children.length > 0 ? <SubIssueProgress closed={closed} total={children.length} color={completedStatusColor(rest.statuses, parent.projectId)} /> : null}
         <div className="flex-1" />
-        <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={onAddExisting}>Add existing</Button>
-        <Tip label="Add sub-issue">
+        <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={onAddExisting}>{t('Add existing')}</Button>
+        <Tip label={t('Add sub-issue')}>
           <Button
             ref={addButtonRef}
             variant="ghost"
             size="icon-xs"
             className="text-muted-foreground"
-            aria-label="Add sub-issue"
+            aria-label={t('Add sub-issue')}
             aria-pressed={composing}
             // already composing: take the user back to the field instead of doing nothing
             onClick={() => (composing ? composerInputRef.current?.focus() : onComposingChange(true))}
@@ -89,7 +90,7 @@ export function SubIssuesSection({ parent, composing, onComposingChange, onAddEx
       </div>
       <div className="-mx-2">
         {children.length > 0 ? (
-          <ul aria-label="Sub-issues" className="m-0 flex list-none flex-col gap-px p-0">
+          <ul aria-label={t('Sub-issues')} className="m-0 flex list-none flex-col gap-px p-0">
             {children.map((task) => <SubIssueNode key={task.id} task={task} depth={0} context={context} />)}
           </ul>
         ) : null}
@@ -124,7 +125,7 @@ function SubIssueChildren({ parentId, depth, context }: { parentId: string; dept
   const children = useChildren(parentId, context.projects)
   if (children.length === 0) return null
   return (
-    <ul aria-label="Sub-issues" className="m-0 mt-px flex animate-relation-enter list-none flex-col gap-px p-0 motion-reduce:animate-none">
+    <ul aria-label={t('Sub-issues')} className="m-0 mt-px flex animate-relation-enter list-none flex-col gap-px p-0 motion-reduce:animate-none">
       {children.map((task) => <SubIssueNode key={task.id} task={task} depth={depth} context={context} />)}
     </ul>
   )
@@ -170,11 +171,11 @@ function SubIssueRow({ task, depth, context }: { task: Task; depth: number; cont
         max={3}
         className={cn(task.assigneeIds.length === 0 && 'hover-fine:opacity-0 hover-fine:group-hover/sub:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100')}
       />
-      <Tip label="Remove from parent">
+      <Tip label={t('Remove from parent')}>
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label={`Remove ${task.identifier} from parent`}
+          aria-label={t('Remove {n1} from parent', { n1: task.identifier })}
           className="shrink-0 text-muted-foreground hover-fine:opacity-0 hover-fine:group-hover/sub:opacity-100 focus-visible:opacity-100"
           onClick={() => void parentActions.setParent([task], null)}
         >
@@ -247,8 +248,8 @@ function SubIssueComposer({ inputRef, parent, siblings, statuses, currentUserId,
       <Input
         ref={inputRef}
         autoFocus
-        aria-label="Sub-issue title"
-        placeholder="Sub-issue title"
+        aria-label={t('Sub-issue title')}
+        placeholder={t('Sub-issue title')}
         value={title}
         onChange={(event) => changeTitle(event.target.value)}
         onKeyDown={(event) => {
@@ -261,7 +262,7 @@ function SubIssueComposer({ inputRef, parent, siblings, statuses, currentUserId,
         // borderless: the form row carries the fill and the focus ring
         className="h-8 min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-[0.8125rem] focus-visible:ring-0 md:text-[0.8125rem] dark:bg-transparent"
       />
-      {createTask.isError ? <span role="alert" className="shrink-0 text-xs text-destructive">Couldn’t create the sub-issue.</span> : null}
+      {createTask.isError ? <span role="alert" className="shrink-0 text-xs text-destructive">{t('Couldn’t create the sub-issue.')}</span> : null}
     </form>
   )
 }

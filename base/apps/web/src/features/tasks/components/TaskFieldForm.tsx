@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LabelColorPicker } from '@/features/tasks/components/TaskLabels'
 import { FIELD_KINDS, hasOptions, newFieldKinds, nextOptionColor } from '@/features/tasks/fieldsLib'
+import { t } from '@/features/circleai/i18n'
 
 /**
  * Name, kind and (for select kinds) options of a gallery field. An existing field keeps its kind: the stored values
@@ -36,9 +37,9 @@ function TaskFieldForm({ initial, gallery = [], submitLabel, pending, onSubmit }
   return (
     <form className="flex w-full flex-col gap-3" onSubmit={(event) => void submit(event)}>
       <div className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-3">
-        <Input className="w-full" aria-label="Field name" placeholder="Field name, e.g. Customer" maxLength={100} value={name} onChange={(event) => setName(event.target.value)} autoFocus />
+        <Input className="w-full" aria-label={t('Field name')} placeholder={t('Field name, e.g. Customer')} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} autoFocus />
         <Select items={kinds.map((item) => ({ value: item.kind, label: item.label }))} value={kind} disabled={Boolean(initial)} onValueChange={(value) => value && setKind(value as TaskFieldKind)}>
-          <SelectTrigger aria-label="Field type" className="w-full">
+          <SelectTrigger aria-label={t('Field type')} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -51,9 +52,9 @@ function TaskFieldForm({ initial, gallery = [], submitLabel, pending, onSubmit }
           {options.map((option, index) => (
             <div key={option.id ?? `new-${index}`} className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
-                <button type="button" aria-label={`Color of ${option.name || 'option'}`} aria-expanded={colorOf === index} className="size-4 shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" style={{ backgroundColor: option.color }} onClick={() => setColorOf(colorOf === index ? null : index)} />
-                <Input className="h-8 min-w-0 flex-1" aria-label={`Option ${index + 1}`} placeholder="Option name" maxLength={100} value={option.name} onChange={(event) => change(index, { name: event.target.value })} />
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${option.name || 'option'}`} onClick={() => setOptions(options.filter((_, at) => at !== index))}>
+                <button type="button" aria-label={t('Color of {n1}', { n1: option.name || 'option' })} aria-expanded={colorOf === index} className="size-4 shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" style={{ backgroundColor: option.color }} onClick={() => setColorOf(colorOf === index ? null : index)} />
+                <Input className="h-8 min-w-0 flex-1" aria-label={t('Option {n1}', { n1: index + 1 })} placeholder={t('Option name')} maxLength={100} value={option.name} onChange={(event) => change(index, { name: event.target.value })} />
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={t('Remove {n1}', { n1: option.name || 'option' })} onClick={() => setOptions(options.filter((_, at) => at !== index))}>
                   <X className="size-3.5" />
                 </Button>
               </div>
@@ -62,9 +63,9 @@ function TaskFieldForm({ initial, gallery = [], submitLabel, pending, onSubmit }
           ))}
           <Button type="button" variant="ghost" className="-ml-2 self-start text-muted-foreground" disabled={options.length >= 100} onClick={() => setOptions([...options, { name: '', color: nextOptionColor(options) }])}>
             <Plus className="size-3.5" />
-            Add option
+            {t('Add option')}
           </Button>
-          {!optionsValid ? <p className="m-0 text-xs text-destructive" role="alert">Each option needs a name, and no two options can have the same name.</p> : null}
+          {!optionsValid ? <p className="m-0 text-xs text-destructive" role="alert">{t('Each option needs a name, and no two options can have the same name.')}</p> : null}
         </div>
       ) : null}
       <div className="flex justify-end">

@@ -30,6 +30,7 @@ import { DomainRouteRow, DomainSendRouteRow, RouteSelect } from './DomainRoute'
 import { dnsHost, firstOpenStep, setupSteps, zoneFile, zoneOf, type SetupStep, type StepKey } from './domainSetup'
 import { SetupStepRow, StepNote } from './MailDomainRecords'
 import { count, dateTime, DIRECT, domainHealth, isMailDisabled, isSendRouteKind, mailProblem, routeLabel, routeRecordsNote, since, spfHint } from './mailSettingsLib'
+import { t } from '@/features/circleai/i18n'
 
 /** **Check now** reads the domain this often until the check job has run, for at most `CHECK_WAIT_MS`. */
 const CHECK_POLL_MS = 2000
@@ -40,12 +41,12 @@ const NO_CATCH_ALL = 'none'
 
 /** Shown to members without `mail.manage`; the server refuses them too. */
 export function MailManagersOnly({ title }: { title: string }) {
-  return <SettingsCard title={title}><p className="m-0 text-muted-foreground">Only workspace owners and administrators can manage mail.</p></SettingsCard>
+  return <SettingsCard title={title}><p className="m-0 text-muted-foreground">{t('Only workspace owners and administrators can manage mail.')}</p></SettingsCard>
 }
 
 /** The workspace's mail domains: add one, publish its records, check them, catch-all, turn mail off, remove. */
 export function MailDomainsPage() {
-  if (!useCan('mail.manage')) return <MailManagersOnly title="Mail domains" />
+  if (!useCan('mail.manage')) return <MailManagersOnly title={t('Mail domains')} />
   return <MailDomains />
 }
 
@@ -68,7 +69,7 @@ function MailDomains() {
     const trimmed = name.trim()
     if (!trimmed || create.isPending) return
     create.mutate({ name: trimmed, providerId: route === DIRECT ? null : route }, {
-      onSuccess: (domain) => { setName(''); setAdded(domain.id); toast(`${domain.name} added. Publish its records below.`) },
+      onSuccess: (domain) => { setName(''); setAdded(domain.id); toast(t('{n1} added. Publish its records below.', { n1: domain.name })) },
       onError: (error) => { if (isMailDisabled(error)) setDisabled(true) },
     })
   }
@@ -78,15 +79,15 @@ function MailDomains() {
       {disabled ? (
         <Alert>
           <Danger />
-          <AlertTitle>Mail is off on this CircleAI server</AlertTitle>
-          <AlertDescription>An instance administrator can turn it on in Admin → Mail.</AlertDescription>
+          <AlertTitle>{t('Mail is off on this CircleAI server')}</AlertTitle>
+          <AlertDescription>{t('An instance administrator can turn it on in Admin → Mail.')}</AlertDescription>
         </Alert>
       ) : null}
-      <SettingsCard title="Add a domain" description="CircleAI receives mail for the domain once its verification record is in the DNS.">
+      <SettingsCard title={t('Add a domain')} description={t('CircleAI receives mail for the domain once its verification record is in the DNS.')}>
         <form className="flex flex-col gap-3" onSubmit={submit}>
           <Field>
             <FieldLabel htmlFor="mail-domain-name">
-              Domain
+              {t('Domain')}
               <InfoTip text="A domain belongs to one workspace. A subdomain of a domain of another workspace is refused." />
             </FieldLabel>
             <div className="flex flex-wrap items-center gap-2">
@@ -99,29 +100,29 @@ function MailDomains() {
                 disabled={disabled}
                 onChange={(event) => { setName(event.target.value); if (create.isError) create.reset() }}
               />
-              <Button type="submit" disabled={!name.trim() || create.isPending || disabled}>{create.isPending ? 'Adding…' : 'Add domain'}</Button>
+              <Button type="submit" disabled={!name.trim() || create.isPending || disabled}>{create.isPending ? t('Adding…') : t('Add domain')}</Button>
             </div>
           </Field>
           {providers.length > 0 ? (
             <Field>
               <FieldLabel htmlFor="mail-domain-route">
-                Receive mail
+                {t('Receive mail')}
                 <InfoTip text="Through a provider, this server needs no open port 25. You can change it later." />
               </FieldLabel>
-              <RouteSelect id="mail-domain-route" label="Where the domain's mail arrives" value={route} providers={providers} disabled={disabled} onChange={setRoute} />
+              <RouteSelect id="mail-domain-route" label={t('Where the domain\'s mail arrives')} value={route} providers={providers} disabled={disabled} onChange={setRoute} />
             </Field>
           ) : null}
-          {create.isError && !disabled ? <p role="alert" className="text-xs text-destructive">{mailProblem(create.error, 'The domain could not be added.')}</p> : null}
+          {create.isError && !disabled ? <p role="alert" className="text-xs text-destructive">{mailProblem(create.error, t('The domain could not be added.'))}</p> : null}
         </form>
       </SettingsCard>
-      {domains.isPending ? <SettingsCard title="Domains"><p role="status">Loading domains…</p></SettingsCard> : null}
+      {domains.isPending ? <SettingsCard title={t('Domains')}><p role="status">{t('Loading domains…')}</p></SettingsCard> : null}
       {domains.isError ? (
-        <SettingsCard title="Domains">
-          <p role="alert">Domains could not be loaded. <Button variant="ghost" onClick={() => void domains.refetch()}>Retry</Button></p>
+        <SettingsCard title={t('Domains')}>
+          <p role="alert">{t('Domains could not be loaded.')} <Button variant="ghost" onClick={() => void domains.refetch()}>{t('Retry')}</Button></p>
         </SettingsCard>
       ) : null}
       {domains.data?.length === 0 ? (
-        <EmptyState icon={Global} title="No mail domains yet" description="Add a domain above, then publish its DNS records." />
+        <EmptyState icon={Global} title={t('No mail domains yet')} description={t('Add a domain above, then publish its DNS records.')} />
       ) : null}
       {domains.data?.map((domain) => (
         <DomainCard
@@ -211,7 +212,7 @@ function DomainCard({
   function checkNow(quiet = false) {
     check.mutate(domain.id, {
       onSuccess: () => setChecking({ startedAt: Date.now(), checkedAt: domain.checked_at ?? null, until: Date.now() + CHECK_WAIT_MS, quiet }),
-      onError: (error) => { if (!quiet) toast.error(mailProblem(error, 'The check could not start.')) },
+      onError: (error) => { if (!quiet) toast.error(mailProblem(error, t('The check could not start.'))) },
     })
   }
 
@@ -236,31 +237,31 @@ function DomainCard({
   async function removeDomain() {
     if (domain.address_count > 0) {
       const go = await confirmAction({
-        title: `${domain.name} has addresses`,
-        description: `${count(domain.address_count, 'address uses', 'addresses use')} this domain. Remove those mailboxes and aliases first; then the domain can be removed.`,
-        confirmLabel: 'Go to mailboxes',
+        title: t('{n1} has addresses', { n1: domain.name }),
+        description: t('{n1} this domain. Remove those mailboxes and aliases first; then the domain can be removed.', { n1: count(domain.address_count, 'address uses', 'addresses use') }),
+        confirmLabel: t('Go to mailboxes'),
       })
       if (go) void navigate('/settings/mail/mailboxes')
       return
     }
     const confirmed = await confirmAction({
-      title: `Remove ${domain.name}?`,
-      description: 'No address uses it. CircleAI stops receiving mail for it, and you can delete its DNS records afterwards.',
-      confirmLabel: 'Remove',
+      title: t('Remove {n1}?', { n1: domain.name }),
+      description: t('No address uses it. CircleAI stops receiving mail for it, and you can delete its DNS records afterwards.'),
+      confirmLabel: t('Remove'),
       danger: true,
     })
     if (!confirmed) return
     remove.mutate(domain.id, {
-      onSuccess: () => toast(`${domain.name} removed`),
-      onError: (error) => toast.error(mailProblem(error, 'The domain could not be removed.')),
+      onSuccess: () => toast(t('{n1} removed', { n1: domain.name })),
+      onError: (error) => toast.error(mailProblem(error, t('The domain could not be removed.'))),
     })
   }
 
   async function rotateKey() {
     const confirmed = await confirmAction({
-      title: `Make a new DKIM key for ${domain.name}?`,
-      description: 'CircleAI keeps signing with the current key until the new record is published and found by the DNS check. Then it switches, and you can delete the old record a few days later.',
-      confirmLabel: 'Make new key',
+      title: t('Make a new DKIM key for {n1}?', { n1: domain.name }),
+      description: t('CircleAI keeps signing with the current key until the new record is published and found by the DNS check. Then it switches, and you can delete the old record a few days later.'),
+      confirmLabel: t('Make new key'),
     })
     if (!confirmed) return
     rotate.mutate(domain.id, {
@@ -268,14 +269,14 @@ function DomainCard({
         setToggled((value) => ({ ...value, send: true }))
         toast('New DKIM key made. Publish its record under Send mail.')
       },
-      onError: (error) => toast.error(mailProblem(error, 'The new key could not be made.')),
+      onError: (error) => toast.error(mailProblem(error, t('The new key could not be made.'))),
     })
   }
 
   function copyZoneFile() {
     writeClipboard(zoneFile(domain)).then(
       () => toast('Zone file copied. Paste it into the import of your DNS panel.'),
-      () => toast.error('Could not copy the zone file.'),
+      () => toast.error(t('Could not copy the zone file.')),
     )
   }
 
@@ -292,7 +293,7 @@ function DomainCard({
   const routeNote = sendKind ? routeRecordsNote(sendKind, domain.name) : null
   const spf = sendKind && sendKind !== 'direct' ? spfHint(sendKind, null) : null
   const catchAllOptions = [
-    { value: NO_CATCH_ALL, label: 'None: refuse unknown addresses' },
+    { value: NO_CATCH_ALL, label: t('None: refuse unknown addresses') },
     ...mailboxes.map((mailbox) => ({ value: mailbox.id, label: `${mailbox.name} (${mailbox.addresses[0]?.address ?? 'no address'})` })),
   ]
   const catchAll = domain.catch_all_mailbox_id ?? NO_CATCH_ALL
@@ -302,17 +303,17 @@ function DomainCard({
     receive: providers.length > 0 || domain.provider ? <DomainRouteRow domain={domain} providers={providers} /> : null,
     send: domain.send_route
       ? routeNote ? <StepNote>{routeNote}</StepNote> : null
-      : <StepNote>No send route: this domain cannot send. Pick one in Send through below, or ask your server admin for a default route.</StepNote>,
-    inbox: spf ? <StepNote>The SPF record includes <code className="font-mono">{spf}</code> for {routeLabel(domain.send_route?.kind ?? '')}.</StepNote> : null,
+      : <StepNote>{t('No send route: this domain cannot send. Pick one in Send through below, or ask your server admin for a default route.')}</StepNote>,
+    inbox: spf ? <StepNote>{t('The SPF record includes')} <code className="font-mono">{spf}</code> for {routeLabel(domain.send_route?.kind ?? '')}.</StepNote> : null,
   }
   const blocked: Partial<Record<StepKey, ReactNode>> = {
     receive: (
       <StepNote>
-        This CircleAI server has no mail host name, so CircleAI cannot say which MX record to publish. An instance administrator sets it in Admin → Mail
+        {t('This CircleAI server has no mail host name, so CircleAI cannot say which MX record to publish. An instance administrator sets it in Admin → Mail')}
         {providers.length > 0 ? ', or you can receive through a provider above.' : '.'}
       </StepNote>
     ),
-    send: <StepNote>This domain has no DKIM key yet. Click Check DNS; CircleAI makes the key with the next check.</StepNote>,
+    send: <StepNote>{t('This domain has no DKIM key yet. Click Check DNS; CircleAI makes the key with the next check.')}</StepNote>,
   }
 
   return (
@@ -331,12 +332,12 @@ function DomainCard({
           <Badge variant={health.variant} title={health.hint}>{health.label}</Badge>
         </button>
         <Switch
-          aria-label={`Receive mail for ${domain.name}`}
-          title={domain.status === 'disabled' ? 'Mail off: CircleAI refuses all mail for this domain' : 'Mail on'}
+          aria-label={t('Receive mail for {n1}', { n1: domain.name })}
+          title={domain.status === 'disabled' ? t('Mail off: CircleAI refuses all mail for this domain') : t('Mail on')}
           checked={domain.status !== 'disabled'}
           disabled={setEnabled.isPending}
           onCheckedChange={(enabled: boolean) => setEnabled.mutate({ domainId: domain.id, enabled }, {
-            onError: (error) => toast.error(mailProblem(error, 'The domain could not be changed.')),
+            onError: (error) => toast.error(mailProblem(error, t('The domain could not be changed.'))),
           })}
         />
       </div>
@@ -347,35 +348,35 @@ function DomainCard({
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                 {host ? (
                   <>
-                    <span>DNS at <span className="font-medium text-foreground">{host.name}</span></span>
+                    <span>{t('DNS at')} <span className="font-medium text-foreground">{host.name}</span></span>
                     {host.url ? (
                       <a href={host.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary underline-offset-2 hover:underline">
-                        Open DNS settings
+                        {t('Open DNS settings')}
                         <ArrowRight aria-hidden className="size-3 -rotate-45" />
                       </a>
                     ) : null}
                   </>
                 ) : (
-                  <span>Add these records where the DNS of {zone} is hosted.</span>
+                  <span>{t('Add these records where the DNS of')} {zone} {t('is hosted.')}</span>
                 )}
               </span>
               <div className="flex shrink-0 items-center gap-1.5">
                 <Button type="button" variant={actionable ? 'default' : 'outline'} disabled={check.isPending || waiting} onClick={() => checkNow()}>
                   <Refresh className={cn(waiting && 'animate-spin')} />
-                  {waiting ? 'Checking…' : 'Check DNS'}
+                  {waiting ? t('Checking…') : t('Check DNS')}
                 </Button>
                 <DropdownMenu>
-                  <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" aria-label={`More for ${domain.name}`} />}>
+                  <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" aria-label={t('More for {n1}', { n1: domain.name })} />}>
                     <More />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-auto min-w-56">
-                    <DropdownMenuItem onClick={copyZoneFile}><Copy /> Copy records as zone file</DropdownMenuItem>
-                    <DropdownMenuItem onClick={downloadZoneFile}><DocumentDownload /> Download zone file</DropdownMenuItem>
+                    <DropdownMenuItem onClick={copyZoneFile}><Copy /> {t('Copy records as zone file')}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={downloadZoneFile}><DocumentDownload /> {t('Download zone file')}</DropdownMenuItem>
                     <DropdownMenuItem disabled={!domain.records.some((record) => record.kind === 'dkim') || domain.dkim_rotating || rotate.isPending} onClick={() => void rotateKey()}>
-                      <Refresh2 /> {domain.dkim_rotating ? 'New DKIM key waits for its record' : 'Make a new DKIM key'}
+                      <Refresh2 /> {domain.dkim_rotating ? t('New DKIM key waits for its record') : t('Make a new DKIM key')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive" disabled={remove.isPending} onClick={() => void removeDomain()}><Trash /> Remove domain</DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" disabled={remove.isPending} onClick={() => void removeDomain()}><Trash /> {t('Remove domain')}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -384,16 +385,16 @@ function DomainCard({
               <div className="p-3">
                 <Alert variant="destructive">
                   <Danger />
-                  <AlertTitle>The verification record is gone</AlertTitle>
+                  <AlertTitle>{t('The verification record is gone')}</AlertTitle>
                   <AlertDescription>
-                    {verify?.status.status === 'wrong' ? `The TXT record at ${verify.name} has another value. ` : `The TXT record at ${verify?.name ?? `_orbit-verify.${domain.name}`} was not found. `}
-                    {domain.grace_ends_at ? `CircleAI receives mail for ${domain.name} until ${dateTime(domain.grace_ends_at)}, then refuses it. ` : null}
-                    Publish the record again under Verify the domain, then click Check DNS.
+                    {verify?.status.status === 'wrong' ? t('The TXT record at {n1} has another value. ', { n1: verify.name }) : t('The TXT record at {n1} was not found. ', { n1: verify?.name ?? `_orbit-verify.${domain.name}` })}
+                    {domain.grace_ends_at ? t('CircleAI receives mail for {n1} until {n2}, then refuses it. ', { n1: domain.name, n2: dateTime(domain.grace_ends_at) }) : null}
+                    {t('Publish the record again under Verify the domain, then click Check DNS.')}
                   </AlertDescription>
                 </Alert>
               </div>
             ) : null}
-            <ol aria-label={`Setup of ${domain.name}`} className="m-0 flex list-none flex-col divide-y p-0">
+            <ol aria-label={t('Setup of {n1}', { n1: domain.name })} className="m-0 flex list-none flex-col divide-y p-0">
               {steps.map((step, index) => (
                 <SetupStepRow
                   key={step.key}
@@ -415,14 +416,14 @@ function DomainCard({
               </span>
               <Button type="button" variant="ghost" size="sm" className="shrink-0 text-muted-foreground" onClick={downloadZoneFile}>
                 <DocumentDownload />
-                Download zone file
+                {t('Download zone file')}
               </Button>
             </SettingsRow>
             {sendRoutes && sendRoutes.routes.length > 0 ? <DomainSendRouteRow domain={domain} routes={sendRoutes} /> : null}
             <SettingsRow className="flex-nowrap">
               <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-medium text-foreground">
-                Catch-all
-                <InfoTip text={`The mailbox that gets mail for addresses of ${domain.name} that no mailbox has.`} />
+                {t('Catch-all')}
+                <InfoTip text={t('The mailbox that gets mail for addresses of {n1} that no mailbox has.', { n1: domain.name })} />
               </span>
               <Select
                 items={catchAllOptions}
@@ -430,10 +431,10 @@ function DomainCard({
                 disabled={setCatchAll.isPending}
                 onValueChange={(value) => setCatchAll.mutate({ domainId: domain.id, mailboxId: value === NO_CATCH_ALL ? null : (value as string) }, {
                   onSuccess: () => toast('Catch-all saved'),
-                  onError: (error) => toast.error(mailProblem(error, 'The catch-all could not be saved.')),
+                  onError: (error) => toast.error(mailProblem(error, t('The catch-all could not be saved.'))),
                 })}
               >
-                <SelectTrigger aria-label={`Catch-all for ${domain.name}`} className="w-80 max-w-[55vw]"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t('Catch-all for {n1}', { n1: domain.name })} className="w-80 max-w-[55vw]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {catchAllOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
                 </SelectContent>
@@ -468,14 +469,14 @@ function StepDots({ steps }: { steps: SetupStep[] }) {
 }
 
 function statusText(domain: MailDomain): string {
-  const checked = domain.checked_at ? `Checked ${since(domain.checked_at)}.` : 'Not checked yet.'
+  const checked = domain.checked_at ? t('Checked {n1}.', { n1: since(domain.checked_at) }) : 'Not checked yet.'
   switch (domain.status) {
     case 'pending':
       return checked
     case 'verified':
-      return `Receives mail${domain.verified_at ? ` since ${shortDate(domain.verified_at)}` : ''}. ${count(domain.address_count, 'address', 'addresses')}. ${checked}`
+      return `${t('Receives mail')}${domain.verified_at ? t(' since {n1}', { n1: shortDate(domain.verified_at) }) : ''}. ${count(domain.address_count, 'address', 'addresses')}. ${checked}`
     case 'suspended':
-      return `Still receives mail during the grace period. ${checked}`
+      return t('Still receives mail during the grace period. {n1}', { n1: checked })
     case 'disabled':
       return 'Mail for this domain is refused.'
   }

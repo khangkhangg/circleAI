@@ -612,6 +612,7 @@ No box is ticked. Restart the service to run `20261228000000_job_times.sql`.
 - Round two, words to check: Pushes "Đẩy lùi", Goal "Mục tiêu", Brief "Tóm tắt", Guardrails "Giới hạn", Glossary "Bảng thuật ngữ", Feeds "Nguồn cấp", Layout "Bố cục", Proof clips "Đoạn minh chứng", Speech model "Mô hình giọng nói", Webhooks "Webhook", AI clients "Ứng dụng khách AI", Short My tasks "Việc của tôi rút gọn", Blank "Trống", Undone "Đã hoàn tác", Missed "Không đạt", Past week "Tuần trước" (it may mean the last 7 days).
 - Round two, long lines to read once: the Privacy table rows ("Backups", "Unsent audio on a member's device"), the mail and Resend notes on Settings, the recording-blocked messages on Record, the template permission lines on Templates, and the Context "Outside AI" rows.
 - Dates show in "vi-VN" format when Vietnamese is on. The timeline files keep "en-GB" for their month labels.
+- Settings pages (about 700 lines): wrapped by script, so long sentences were translated by a model, not a native speaker. Words to confirm: "Save " (billing, 'Tiết kiệm'), "Type " (delete box, 'Nhập'), "Rotate" ('Đổi khóa'), "Suspend" ('Tạm ngừng'), "Suppressed" ('chặn gửi'), "Passkey" (kept English). Sentences built from fragments keep English word order. Plan names from Stripe and role names from the server stay English.
 - Not translated on purpose: product names, "Ctrl K", "Enter", the example model address and the example sender.
 
 ## Builder notes, UI-TEST.md rows 56-59 and local search by meaning (not yet seen on the Pi)
@@ -1018,3 +1019,23 @@ Projects panel (row click on `/projects`, owners: builder D) needs 38, 39, 43, 4
 - All other unticked rows say what they need in their own line: an owner decision, a real model key, a second member, a microphone, an iPad, or a fresh or hosted server.
 - UX 2 optimistic create (built, not yet verified: `useCreateTask` shows the new task in its project list at once with a temporary id, swaps in the server task, and restores the lists on failure; the existing "was not added" toast in `useWork.add` reports the failure, so no second toast was added).
 - Finding 18 (keyboard on the "+N more" chip): checked with a rendered test, no change needed (Tab reaches it, Enter opens, Escape closes, focus returns, `aria-expanded` follows).
+
+#### Builder notes, modern feel slice 1 (built, not yet verified)
+- Decisions: findings 38 (one column wins over the board grid) and 31 (Orbit Chat and Docs sidebars are not forked; left as is). Findings 33 and 34: not found in `base/apps/web/src` (the Docs "+" button and the Chat composer ring); closed as not found.
+- 35: Priority and Labels rows added to the task panel and page (Orbit `PriorityIcon` and `LabelPicker`); they were never rendered, they are not feature switches.
+- 36: S, A, P, L and Shift+D open the matching picker of the open task (`useCommand` in `work/ItemPage.tsx`, rendered key test). The keys are the registry keys in `src/shortcuts/commands.ts`; due date is Shift+D there.
+- 37: Owner is now a `SearchPicker` with a search box and avatars; Status and Priority show icons. Not done: recent first.
+- 38: one column, label left (96 px, muted) and value right, 32 px rows with a hover fill; headings are 13 px medium muted (39).
+- 173: the list row title keeps `min-w-32` and its pills wrap below it; the task panel floats as an overlay below 1100 px (`usePanelMode`). Not done: an overlay test.
+- 174: the panel close button is 44 px below 900 px. Not done: the stray blue line (not found in code) and the touch hover fill.
+- 175: the board snaps by column (`snap-x snap-mandatory`). Not done: the edge fade.
+- 40: the add row stays open and focused after Enter (rendered test). Not done: a "create more" toggle in the New task dialog.
+- 41: the select bar has a Priority menu. Not done: Labels, Delete.
+- 42: the date picker has Today, Tomorrow and In 1 week buttons (key test). Not done: typed date input.
+- Slice 3, built, not yet verified: 37 Recent first in the Owner, Status, Priority and Labels pickers (`work/recent.ts`; Owner has a "Recent" group, the others reorder). 40 already existed. 41 select bar Labels and Delete (confirm dialog, no Undo). 42 typed date input (`work/dateWords.ts`). 175 board edge fade. 173 overlay test added. 174 `outline-none` on the panel (stray line cause not found in code; touch hover already gated by Tailwind v4).
+- 43 to 50 built: 44 panel header "N of M", J and K move between tasks, Escape returns focus to the row. 45 comment box is one line that grows, Enter sends, Shift+Enter adds a line. 46 sub-task progress ring and "Enter to add" hint. 48 title hover fill and a "Saved" tick.
+- Slice 4, built, not yet verified: 43 row actions menu (shows on hover, keyboard focus-within and touch; Open and Mark done). 45 inline avatar, @mention list of members, emoji button, Reply shown on hover, focus and touch. 46 sub-task due chip (assignee avatar already existed). 47 one "Add relation" menu when a task has no links (the Add link test was rewritten). 49 and 50 palette group "This task" with Assign to me, Set due tomorrow and Set due next week for the open task (task search, Create task and status icons already existed).
+- Still not done: 43 and 46 drag grip (no drag reorder exists in the list, so a grip would do nothing), 47 empty Breakdown and empty project illustration, 49 and 50 have no rendered test (Palette needs many providers).
+
+### D102 revised (child milestones)
+A task under a feature counts in its own milestone when it has one, and in the feature's milestone only when it has none. Features and other sub-tasks are still not counted. Reason: the hotel simulation (`e2e/playwright/sim-hotel.spec.js`) creates 15 features with no milestone and 150 child tasks that each carry a milestone, so the old rule put every child in "no milestone" and Home showed empty milestone groups. Code: `buildWork` in `work/work.ts` and `under_features` in `service/circleai/work.py`. Tests: `work.test.ts` and `tests/test_work.py`.

@@ -1,16 +1,17 @@
 import type { TaskRelationRecord } from '@orbit/api/generated/types.gen'
 import type { Task, TaskStatusDef } from '@/features/tasks/api/models'
+import { t } from '@/features/circleai/i18n'
 
 /** What the picker chooses a task for. `blocked_by` is stored server-side as "the other task blocks this one". */
 export type RelationKind = 'duplicate' | 'blocks' | 'blocked_by' | 'related'
 export type RelationGroupKey = 'duplicate_of' | 'blocked_by' | 'blocks' | 'related' | 'duplicated_by'
 
 export const RELATION_GROUP_LABEL: Record<RelationGroupKey, string> = {
-  duplicate_of: 'Duplicate of',
-  blocked_by: 'Blocked by',
-  blocks: 'Blocks',
-  related: 'Related',
-  duplicated_by: 'Duplicated by',
+  duplicate_of: t('Duplicate of'),
+  blocked_by: t('Blocked by'),
+  blocks: t('Blocks'),
+  related: t('Related'),
+  duplicated_by: t('Duplicated by'),
 }
 
 const GROUP_ORDER: RelationGroupKey[] = ['duplicate_of', 'blocked_by', 'blocks', 'related', 'duplicated_by']
@@ -59,10 +60,10 @@ export function pickerTitle(kind: RelationKind, subject: string | number): strin
 }
 
 export const ADD_RELATION_OPTIONS: Array<{ kind: RelationKind; label: string }> = [
-  { kind: 'blocks', label: 'Blocks…' },
-  { kind: 'blocked_by', label: 'Blocked by…' },
-  { kind: 'related', label: 'Related to…' },
-  { kind: 'duplicate', label: 'Mark as duplicate of…' },
+  { kind: 'blocks', label: t('Blocks…') },
+  { kind: 'blocked_by', label: t('Blocked by…') },
+  { kind: 'related', label: t('Related to…') },
+  { kind: 'duplicate', label: t('Mark as duplicate of…') },
 ]
 
 /** Deduped picker rows: identifier, title or description contain the query; excluded ids and (optionally) duplicates dropped. */
@@ -93,11 +94,11 @@ export function pickerCandidates({ tasks, query, excludeIds, excludeDuplicates, 
 
 export function duplicateToastMessage(count: number, targetIdentifier: string): string {
   return count === 1
-    ? `Marked as duplicate of ${targetIdentifier}`
-    : `Marked ${count} tasks as duplicate of ${targetIdentifier}`
+    ? t('Marked as duplicate of {n1}', { n1: targetIdentifier })
+    : t('Marked {n1} tasks as duplicate of {n2}', { n1: count, n2: targetIdentifier })
 }
 
 export function duplicateErrorMessage(verb: 'mark' | 'unmark', error: unknown): string {
   const reason = error instanceof Error && error.message ? ` ${error.message}` : ''
-  return `Couldn't ${verb} as duplicate.${reason}`
+  return verb === 'mark' ? t("Couldn't mark as duplicate.{n1}", { n1: reason }) : t("Couldn't unmark as duplicate.{n1}", { n1: reason })
 }

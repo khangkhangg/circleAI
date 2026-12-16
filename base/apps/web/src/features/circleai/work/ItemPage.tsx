@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { recents, remember } from './recent'
+import { Input } from '@/components/ui/input'
+import { parseDay } from './dateWords'
+import { SearchPicker } from '@/components/common/SearchPicker'
+import { useCommand } from '@/shortcuts/useCommand'
 import type { TaskPriority } from '@/features/tasks/api/models'
 import { useLabels } from '@/features/tasks/api/labels'
 import { PriorityIcon } from '@/features/tasks/components/PriorityIcon'
@@ -50,9 +55,9 @@ function Field({ label, value, options, onPick, disabled, bare, inline }: { labe
   const items = options.map(([id, name]) => ({ value: id, label: name }))
   return (
     <div className={cn('flex min-w-0 gap-1', inline ? 'items-center gap-2' : 'flex-col')}>
-      <span className={cn(inline ? 'text-muted-foreground' : 'font-medium', bare && 'sr-only')}>{t(label)}</span>
+      <span className={cn(inline ? 'w-24 shrink-0 text-sm text-muted-foreground' : 'font-medium', bare && 'sr-only')}>{t(label)}</span>
       <Select items={items} value={value} disabled={disabled} onValueChange={(next) => onPick(String(next ?? ''))}>
-        <SelectTrigger aria-label={t(label)} className={cn('w-full', bare && 'border-transparent bg-sunken text-base')}><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={t(label)} className={cn('w-full', bare && 'border-transparent bg-sunken text-base', inline && !bare && 'h-8 border-transparent bg-transparent hover:bg-hover')}><SelectValue /></SelectTrigger>
         <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}>{t(item.label)}</SelectItem>)}</SelectContent>
       </Select>
     </div>
@@ -60,16 +65,32 @@ function Field({ label, value, options, onPick, disabled, bare, inline }: { labe
 }
 
 /** A date in words, with the calendar behind it. */
-export function DateField({ label, value, onPick, disabled, bare, icon }: { label: string; value: string | null | undefined; onPick: (day: string) => void; disabled?: boolean; bare?: boolean; icon?: boolean }) {
+export function DateField({ label, value, onPick, disabled, bare, icon, inline }: { label: string; value: string | null | undefined; onPick: (day: string) => void; disabled?: boolean; bare?: boolean; icon?: boolean; inline?: boolean }) {
   const [open, setOpen] = useState(false)
   const picked = value ? new Date(`${dateInInput(value)}T12:00:00`) : undefined
   const pick = (day: string) => { setOpen(false); onPick(day) }
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className={cn('font-medium', bare && 'sr-only')}>{t(label)}</span>
+    <div className={cn('flex min-w-0 gap-1', inline ? 'items-center gap-2' : 'flex-col')}>
+      <span className={cn(inline ? 'w-24 shrink-0 text-sm text-muted-foreground' : 'font-medium', bare && 'sr-only')}>{t(label)}</span>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger render={<Button variant="outline" aria-label={t(label)} disabled={disabled} className={cn('w-full justify-start font-normal', bare && 'border-transparent bg-sunken text-base')}>{bare ? <CalendarIcon /> : null}{shortDate(value) || t('No date')}{icon ? <CalendarIcon className="ml-auto" /> : null}</Button>} />
+        <PopoverTrigger render={<Button variant="outline" aria-label={t(label)} disabled={disabled} className={cn('w-full justify-start font-normal', bare && 'border-transparent bg-sunken text-base', inline && !bare && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{bare ? <CalendarIcon /> : null}{shortDate(value) || t('No date')}{icon ? <CalendarIcon className="ml-auto" /> : null}</Button>} />
         <PopoverContent align="start" className="w-auto p-0">
+          <Input
+            aria-label={t('Type a date')}
+            placeholder={t('Type a date')}
+            className="m-2 w-auto"
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault()
+              const day = parseDay(event.currentTarget.value)
+              if (day) pick(day)
+            }}
+          />
+          <div className="flex flex-wrap gap-1 border-b border-border p-2">
+            {([[t('Today'), 0], [t('Tomorrow'), 1], [t('In 1 week'), 7]] as const).map(([name, days]) => (
+              <Button key={name} variant="ghost" onClick={() => pick(new Date(Date.now() + days * 864e5).toLocaleDateString('en-CA'))}>{name}</Button>
+            ))}
+          </div>
           <Calendar mode="single" selected={picked} defaultMonth={picked} onSelect={(day) => day && pick(day.toLocaleDateString('en-CA'))} />
           {value ? <Button variant="ghost" className="m-2" onClick={() => pick('')}>{t('Clear date')}</Button> : null}
         </PopoverContent>
@@ -78,20 +99,31 @@ export function DateField({ label, value, onPick, disabled, bare, icon }: { labe
   )
 }
 
-const Section = ({ title, meta, action, children }: { title: string; meta?: string; action?: ReactNode; children: ReactNode }) => (
+const Section = ({ title, meta, action, children }: { title: string; meta?: ReactNode; action?: ReactNode; children: ReactNode }) => (
   <section className="flex flex-col gap-2">
     <h2 className="flex items-baseline gap-3 text-sm font-medium text-muted-foreground">{title} {meta ? <span className="text-sm font-normal text-muted-foreground">{meta}</span> : null}{action ? <span className="ml-auto text-base font-normal">{action}</span> : null}</h2>
     {children}
   </section>
 )
 
-export function Comments({ task, workspaceId, nameOf, events, attach }: { task: TaskRecord; workspaceId: string; nameOf: (userId: string) => string; events?: { id: string; at: string; text: string }[]; attach?: (send: ReactNode) => ReactNode }) {
+export function Comments({ task, workspaceId, nameOf, events, attach, members = [] }: { task: TaskRecord; members?: { id: string; name: string }[]; workspaceId: string; nameOf: (userId: string) => string; events?: { id: string; at: string; text: string }[]; attach?: (send: ReactNode) => ReactNode }) {
   const input = useRef<HTMLTextAreaElement>(null)
   const reply = (author: string) => { const box = input.current!; box.value = `@${author} `; setDraft(box.value); box.focus() }
   const comments = useTaskComments(workspaceId, task.id)
   const guests = useTaskProof(workspaceId, task.id).data?.guest ?? []
   const send = useCreateTaskComment(workspaceId, task.id, false)
+  const myId = useCurrentUser().data?.id
+  const myName = myId ? nameOf(myId) : undefined
+  const [emoji, setEmoji] = useState(false)
   const [draft, setDraft] = useState('')
+  const at = /(?:^|\s)@([^\s@]*)$/.exec(draft)
+  const mention = at ? members.filter((member) => member.name.toLowerCase().includes(at[1].toLowerCase())).slice(0, 5) : null
+  const put = (change: (text: string) => string) => {
+    const box = input.current!
+    box.value = change(box.value)
+    setDraft(box.value)
+    box.focus()
+  }
   const when = ago
   const lines = [
     ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <CommentLine key={comment.id} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)} onReply={() => reply(comment.author_service_account_name ?? nameOf(comment.author_id))}>{comment.body}</CommentLine> })),
@@ -107,30 +139,72 @@ export function Comments({ task, workspaceId, nameOf, events, attach }: { task: 
         const text = String(new FormData(form).get('comment') ?? '').trim()
         if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
-        <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label><div className="flex w-full items-start gap-2"><Textarea ref={input} rows={3} id="comment-box" placeholder={t('Write a comment')} className="field-sizing-content min-h-20 w-full min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} /><div className="shrink-0">{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant={draft.trim() ? 'default' : 'outline'} disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>)}</div></div></div>
+        <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label>{emoji ? <div className="flex gap-1">{['\u{1F44D}', '\u{1F389}', '\u2705', '\u{1F440}', '\u2764\uFE0F'].map((mark) => <Button key={mark} type="button" variant="ghost" onClick={() => put((text) => text + mark)}>{mark}</Button>)}</div> : null}
+          {mention ? <ul role="listbox" aria-label={t('Mention')} className="rounded-md border border-border bg-surface p-1 shadow-float">{mention.map((member) => <li key={member.id}><button type="button" role="option" className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm hover:bg-hover" onClick={() => put((text) => text.replace(/@[^\s@]*$/, `@${member.name} `))}><Avatar name={member.name} />{member.name}</button></li>)}</ul> : null}<div className="flex w-full items-start gap-2">{myName ? <Avatar name={myName} /> : null}<Textarea ref={input} rows={1} id="comment-box" onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                event.currentTarget.form?.requestSubmit()
+              }
+            }} placeholder={t('Write a comment')} className="field-sizing-content min-h-9 w-full min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} /><div className="flex shrink-0 gap-1"><Button type="button" variant="ghost" aria-label={t('Emoji')} aria-expanded={emoji} onClick={() => setEmoji(!emoji)}>:)</Button>{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant={draft.trim() ? 'default' : 'outline'} disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>)}</div></div></div>
         {send.error !== null ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive"><span>{t('Not saved.')} {plainFailure(send.error)}</span><Button type="button" variant="outline" onClick={(event) => event.currentTarget.form?.requestSubmit()}>{t('Retry')}</Button></div> : null}
       </form>
     </Section>
   )
 }
 
+function Progress({ done, total }: { done: number; total: number }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <svg viewBox="0 0 16 16" className="size-4 -rotate-90" aria-hidden>
+        <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="2" className="opacity-20" />
+        <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="2" pathLength="1" strokeDasharray={`${done / total} 1`} />
+      </svg>
+      {t('{n1} of {n2}', { n1: done, n2: total })}
+    </span>
+  )
+}
+
 /** TaskPage-default and Feature-default: 1 page for a task and for a feature. */
-export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => void } }) {
+export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => void; onMove?: (id: string) => void } }) {
   const params = useParams()
+  const [saved, setSaved] = useState(false)
   const projectId = params.projectId ?? ''
   const taskId = panel?.taskId ?? params.taskId ?? ''
   const navigate = useNavigate()
   const closePanel = panel?.onClose
   useEffect(() => {
     if (!closePanel) return
+    const rows = () => [...document.querySelectorAll<HTMLElement>('[role="row"][data-task-id]')].map((row) => row.dataset.taskId ?? '')
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !(event.target as HTMLElement | null)?.closest('input, textarea, [role="dialog"], [role="menu"]')) closePanel()
+      const typing = (event.target as HTMLElement | null)?.closest('input, textarea, select, [role="dialog"], [role="menu"], [contenteditable="true"]')
+      if (!typing && !event.metaKey && !event.ctrlKey && !event.altKey && (event.key === 'j' || event.key === 'k')) {
+        const ids = rows()
+        const next = ids[ids.indexOf(taskId) + (event.key === 'j' ? 1 : -1)]
+        if (next) panel?.onMove?.(next)
+        return
+      }
+      if (event.key === 'Escape' && !event.defaultPrevented && !typing) {
+        closePanel()
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[role="row"][data-task-id="${taskId}"]`)?.focus())
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [closePanel])
+  }, [closePanel, taskId, panel])
   const work = useWork(projectId)
   const allLabels = useLabels(work.workspace.id).data ?? []
+  // S, A, P, L and Shift+D open the matching picker of the task on screen
+  const openPicker = (name: string) => (work.workspace.role === 'guest' ? null : () => {
+          const trigger = document.querySelector<HTMLElement>(`[aria-label="${name}"]`)
+          trigger?.focus()
+          // select triggers open on the press, not on the click
+          for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) trigger?.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 }))
+        })
+  useCommand('task.setStatus', openPicker(t('Status')))
+  useCommand('task.setAssignee', openPicker(t('Owner')))
+  useCommand('task.setPriority', openPicker(t('Priority')))
+  useCommand('task.setLabels', openPicker(t('Labels')))
+  useCommand('task.setDueDate', openPicker(t('Due')))
   const remove = useDeleteTask(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
   const [editing, setEditing] = useState(false)
@@ -198,24 +272,59 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const icon = (name: string, mark: ReactNode) => <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className="flex">{mark}</span><span className="truncate">{name}</span></span>
   const owned: [string, ReactNode][] = [['', t('No owner')], ...work.members.map((member): [string, ReactNode] => [member.id, icon(member.name, <Avatar name={member.name} />)])]
   const inStrip = narrow && !panel
-  const statusField = <Field label={t('Status')} bare={inStrip} disabled={guest} value={task.status_id} options={work.statuses.map((status) => [status.id, icon(sentenceCase(status.name), status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category))])} onPick={(id) => set({ status_id: id })} />
-  const ownerField = <Field label={t('Owner')} bare={inStrip} disabled={guest} value={task.assignee_ids[0] ?? ''} options={owned} onPick={(id) => set({ assignee_ids: id ? [id] : [] })} />
-  const dueField = <DateField label={t('Due')} bare={inStrip} disabled={guest} value={task.due_at} onPick={(day) => set({ due_at: dateFromInput(day) })} />
-  const priorityNames: Record<TaskPriority, string> = { none: t('No priority'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
-  const priorityField = <Field label={t('Priority')} bare={inStrip} disabled={guest} value={task.priority ?? 'none'} options={PRIORITY_ORDER.map((level): [string, ReactNode] => [level, <span key={level} className="flex items-center gap-2"><PriorityIcon priority={level} />{priorityNames[level]}</span>])} onPick={(level) => set({ priority: level as TaskPriority })} />
-  const labelIds = task.label_ids ?? []
-  const labelsField = (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className="font-medium">{t('Labels')}</span>
-      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => set({ label_ids: ids })} trigger={<Button variant="outline" disabled={guest} className="w-full justify-start truncate">{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => label.name).join(', ') : t('No labels')}</Button>} />
+  const recentFirst = (field: string, options: [string, ReactNode][]) => {
+    const recent = recents(work.workspace.id, field)
+    return [...options.filter(([id]) => recent.includes(id)).sort((a, b) => recent.indexOf(a[0]) - recent.indexOf(b[0])), ...options.filter(([id]) => !recent.includes(id))]
+  }
+  const statusField = <Field label={t('Status')} bare={inStrip} inline={!inStrip} disabled={guest} value={task.status_id} options={recentFirst('status', work.statuses.map((status) => [status.id, icon(sentenceCase(status.name), status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category))]))} onPick={(id) => {
+      remember(work.workspace.id, 'status', id)
+      set({ status_id: id })
+    }} />
+  const ownerId = task.assignee_ids[0] ?? ''
+  const ownerName = work.members.find((member) => member.id === ownerId)?.name
+  const recentOwners = recents(work.workspace.id, 'owner')
+  const personOption = (member: { id: string; name: string }, group?: string) => ({ value: member.id, label: member.name, icon: <Avatar name={member.name} />, group })
+  const ownerOptions = [
+    ...recentOwners.flatMap((id) => work.members.filter((member) => member.id === id).map((member) => personOption(member, t('Recent')))),
+    { value: '', label: t('No owner') },
+    ...work.members.filter((member) => !recentOwners.includes(member.id)).map((member) => personOption(member)),
+  ]
+  const ownerField = (
+    <div className={cn('flex min-w-0 gap-1', inStrip ? 'flex-col' : 'items-center gap-2')}>
+      <span className={inStrip ? 'font-medium' : 'w-24 shrink-0 text-sm text-muted-foreground'}>{t('Owner')}</span>
+      <SearchPicker
+        trigger={<Button variant="outline" aria-label={t('Owner')} disabled={guest} className={cn('w-full justify-start gap-2 font-normal', !inStrip && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{ownerName ? <Avatar name={ownerName} /> : null}<span className="truncate">{ownerName ?? t('No owner')}</span></Button>}
+        label={t('Owner')}
+        placeholder={t('Find a person')}
+        emptyText={t('No one matches.')}
+        options={ownerOptions}
+        selected={[ownerId]}
+        onSelect={(id) => {
+          remember(work.workspace.id, 'owner', id)
+          set({ assignee_ids: id ? [id] : [] })
+        }}
+      />
     </div>
   )
-  const startField = <DateField label={t('Start')} disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
-  const featureField = parent && !inFeature ? null : <Field label={t('Feature')} disabled={guest} value={inFeature?.id ?? ''} options={[['', t('No feature')], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, ReactNode] => [item.id, icon(item.title, <LayersIcon />)])]} onPick={(id) => set({ parent_task_id: id || null })} />
-  const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
+  const dueField = <DateField label={t('Due')} bare={inStrip} inline={!inStrip} disabled={guest} value={task.due_at} onPick={(day) => set({ due_at: dateFromInput(day) })} />
+  const priorityNames: Record<TaskPriority, string> = { none: t('No priority'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
+  const priorityField = <Field label={t('Priority')} bare={inStrip} inline={!inStrip} disabled={guest} value={task.priority ?? 'none'} options={recentFirst('priority', PRIORITY_ORDER.map((level): [string, ReactNode] => [level, <span key={level} className="flex items-center gap-2"><PriorityIcon priority={level} />{priorityNames[level]}</span>]))} onPick={(level) => {
+      remember(work.workspace.id, 'priority', level)
+      set({ priority: level as TaskPriority })
+    }} />
+  const labelIds = task.label_ids ?? []
+  const labelsField = (
+    <div className={cn('flex min-w-0 gap-1', !inStrip ? 'items-center gap-2' : 'flex-col')}>
+      <span className={!inStrip ? 'w-24 shrink-0 text-sm text-muted-foreground' : 'font-medium'}>{t('Labels')}</span>
+      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => set({ label_ids: ids })} trigger={<Button variant="outline" aria-label={t('Labels')} disabled={guest} className={cn('w-full justify-start truncate', !inStrip && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => label.name).join(', ') : t('No labels')}</Button>} />
+    </div>
+  )
+  const startField = <DateField label={t('Start')} inline={!inStrip} disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
+  const featureField = parent && !inFeature ? null : <Field label={t('Feature')} inline={!inStrip} disabled={guest} value={inFeature?.id ?? ''} options={[['', t('No feature')], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, ReactNode] => [item.id, icon(item.title, <LayersIcon />)])]} onPick={(id) => set({ parent_task_id: id || null })} />
+  const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} inline={!inStrip} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
   const addedFact = fact('Added by', `${addedBy}, ${shortDay(task.created_at)}`)
   const properties = (
-    <aside className={cn('w-full shrink-0 gap-4', panel ? 'grid grid-cols-2' : 'flex w-72 flex-col border-l border-border pl-6')}>
+    <aside className={cn('flex w-full shrink-0 flex-col gap-1', !panel && 'w-72 border-l border-border pl-6')}>
       {statusField}{ownerField}{dueField}{startField}{priorityField}{labelsField}{featureField}{milestoneField}{addedFact}
     </aside>
   )
@@ -236,11 +345,16 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   )
   const title = (
     <h1 className="text-2xl font-semibold">
-      <textarea aria-label={t('Title')} key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none overflow-hidden field-sizing-content rounded-md bg-transparent outline-none focus-visible:shadow-focus" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) set({ title }) }} />
+      <textarea aria-label={t('Title')} key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none overflow-hidden field-sizing-content rounded-md bg-transparent outline-none hover:bg-hover focus-visible:shadow-focus" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) {
+            set({ title })
+            setSaved(true)
+            setTimeout(() => setSaved(false), 1500)
+          } }} />
+      {saved ? <span role="status" className="text-sm font-normal text-muted-foreground">{t('Saved')}</span> : null}
     </h1>
   )
   if (proof?.created_at) events.unshift({ id: 'ai-added', at: proof.created_at, text: `${proof.kind === 'task' ? 'AI added this task' : 'AI moved this date'}${proof.note ? t(' from {title}', { title: proof.note.title }) : ''}` })
-  const comments = <Comments task={task} workspaceId={work.workspace.id} nameOf={person} events={events} attach={feature ? undefined : (send) => <Files workspaceId={work.workspace.id} taskId={task.id} readOnly={guest}>{send}</Files>} />
+  const comments = <Comments task={task} members={work.members} workspaceId={work.workspace.id} nameOf={person} events={events} attach={feature ? undefined : (send) => <Files workspaceId={work.workspace.id} taskId={task.id} readOnly={guest}>{send}</Files>} />
   const linked = facts.data?.links ?? []
   const featureRow = (item: TaskRecord) => {
     const late = overdueDays(item, work.statuses, today)
@@ -312,10 +426,10 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
             onUndo={undoable ? () => decide.mutate({ id: proof.id, action: 'undo' }, { onSuccess: () => { if (proof.kind === 'task') navigate(workPage) }, onError: (error) => toast.error(error.message) }) : undefined} />
         </section>
       ) : null}
-      <Section title={t('Sub-tasks')} meta={children.length ? `${children.filter((item) => statusOf(item, work.statuses) === 'done').length} of ${children.length}` : undefined}>
+      <Section title={t('Sub-tasks')} meta={children.length ? <Progress done={children.filter((item) => statusOf(item, work.statuses) === 'done').length} total={children.length} /> : undefined}>
         <div>
           {children.map((item) => <SubtaskRow key={item.id} title={item.title} done={statusOf(item, work.statuses) === 'done'} owner={item.assignee_ids[0] === task.assignee_ids[0] ? undefined : work.nameOf(item)}
-            onToggle={guest ? undefined : (done) => { const id = statusBy(done ? 'completed' : 'unstarted'); if (id) void work.patch(item, { status_id: id }) }}
+            due={item.due_at ? shortDate(item.due_at) : undefined} onToggle={guest ? undefined : (done) => { const id = statusBy(done ? 'completed' : 'unstarted'); if (id) void work.patch(item, { status_id: id }) }}
             actions={guest ? undefined : [[t('Open'), () => navigate(`/work/${projectId}/${item.id}`)], ['Make it a task', () => void work.patch(item, { parent_task_id: null, milestone_id: milestone?.id ?? null })]]} />)}
           {guest ? null : <AddSubtask onAdd={(title) => void work.add(title, { parent_task_id: task.id })} />}
         </div>
@@ -329,11 +443,14 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   )
 
   if (panel) {
-    const actions = (
+    const ids = panel ? [...document.querySelectorAll<HTMLElement>('[role="row"][data-task-id]')].map((row) => row.dataset.taskId) : []
+  const place = ids.indexOf(taskId)
+  const actions = (
       <>
         <Button variant="ghost" className="ml-auto" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon />{t('Open full page')}</Button>
+        {panel && place >= 0 ? <span className="text-sm tabular-nums text-muted-foreground">{t('{n1} of {n2}', { n1: place + 1, n2: ids.length })}</span> : null}
         {menu}
-        <Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={panel.onClose}><CloseIcon /></Button>
+        <Button variant="ghost" size="icon" aria-label={t('Close panel')} className="max-panel:size-11" onClick={panel.onClose}><CloseIcon /></Button>
       </>
     )
     return <SidePanel label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={actions}>{main}{panel || feature ? null : properties}</SidePanel>

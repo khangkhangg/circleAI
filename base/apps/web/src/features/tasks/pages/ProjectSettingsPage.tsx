@@ -44,6 +44,7 @@ import { useSlowPending } from '@/lib/useDebouncedValue'
 import { loadFailed } from '@/lib/connection'
 import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { projectSettingsGroups, projectSettingsItem, projectSettingsPath, type ProjectSettingsSection } from '@/features/tasks/projectSettingsNav'
+import { t, tn } from '@/features/circleai/i18n'
 
 /** The sections the server changes only for holders of `projects.manage`; milestones, cycles, docs and GitHub stay open. */
 const MANAGED_SECTIONS: ReadonlySet<ProjectSettingsSection> = new Set(['general', 'access', 'statuses', 'labels', 'fields', 'sub-issues', 'danger-zone'])
@@ -96,10 +97,10 @@ export function ProjectSettingsPage() {
   if (projectId && (section ? !page : !phone)) return <Navigate to={phone ? `/tasks/projects/${projectId}/settings` : projectSettingsPath(projectId, 'general')} replace />
 
   if (projectsQuery.isPending || statusQuery.isPending || tasksQuery.isPending) {
-    return <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"><Pane><EmptyState icon={SquareCheck} title="Loading project" description="Loading persisted project settings." /></Pane></div>
+    return <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"><Pane><EmptyState icon={SquareCheck} title={t('Loading project')} description={t('Loading persisted project settings.')} /></Pane></div>
   }
   if (loadFailed(projectsQuery) || loadFailed(statusQuery) || loadFailed(tasksQuery)) {
-    return <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"><Pane><EmptyState icon={SquareCheck} title="Project unavailable" description="The server could not load this project." /></Pane></div>
+    return <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"><Pane><EmptyState icon={SquareCheck} title={t('Project unavailable')} description={t('The server could not load this project.')} /></Pane></div>
   }
 
   return (
@@ -107,18 +108,18 @@ export function ProjectSettingsPage() {
       <Pane className="relative">
         <PaneHeader className="gap-[7px] text-muted-foreground">
           {/* a phone's section goes back to the menu; elsewhere Back leaves the settings for the project's tasks */}
-          <Tip label={phone && page ? 'Back to project settings' : 'Back to tasks'} side="bottom">
+          <Tip label={phone && page ? t('Back to project settings') : t('Back to tasks')} side="bottom">
             <Button
               variant="ghost"
               size="icon-sm"
               className="text-muted-foreground/70"
               onClick={() => navigate(phone && page ? `/tasks/projects/${projectId}/settings` : project ? `/tasks?project=${project.id}` : '/tasks')}
-              aria-label={phone && page ? 'Back to project settings' : 'Back to tasks'}
+              aria-label={phone && page ? t('Back to project settings') : t('Back to tasks')}
             >
               <ArrowLeft className="size-4" />
             </Button>
           </Tip>
-          <span className="truncate text-[0.8125rem] font-semibold">{project ? `${project.name} settings` : 'Project settings'}</span>
+          <span className="truncate text-[0.8125rem] font-semibold">{project ? t('{n1} settings', { n1: project.name }) : t('Project settings')}</span>
           {page ? (
             <>
               <span aria-hidden>/</span>
@@ -128,16 +129,16 @@ export function ProjectSettingsPage() {
         </PaneHeader>
         {!project ? (
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <EmptyState icon={SquareCheck} title="Project not found" description="This project does not exist or was removed." />
+            <EmptyState icon={SquareCheck} title={t('Project not found')} description={t('This project does not exist or was removed.')} />
           </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto flex w-full max-w-[800px] flex-col gap-6 px-10 pt-7 pb-12 max-[899px]:px-5">
-              {page && MANAGED_SECTIONS.has(page.section) && !canManage ? <p className="text-sm text-muted-foreground">You can view these settings. Changing them needs permission to manage this project.</p> : null}
+              {page && MANAGED_SECTIONS.has(page.section) && !canManage ? <p className="text-sm text-muted-foreground">{t('You can view these settings. Changing them needs permission to manage this project.')}</p> : null}
               {section === 'general' ? <ProjectGeneralCard key={`${project.id}:${project.name}:${project.key}:${project.color}`} project={project} readOnly={!canManage} onPendingChange={setGeneralPending} /> : null}
 
               {section === 'statuses' ? (
-              <SettingsCard title="Statuses" flush>
+              <SettingsCard title={t('Statuses')} flush>
                 <div className="flex flex-col py-3 pr-3 pl-[18px]">
                   {CATEGORY_ORDER.map((category) => {
                     const own = statuses.filter((s) => s.category === category)
@@ -146,12 +147,12 @@ export function ProjectSettingsPage() {
                         <div className="flex items-center justify-between rounded-md bg-muted px-3 py-2 text-[0.8125rem] text-muted-foreground">
                           <span>{CATEGORY_LABEL[category]}</span>
                           {category === 'duplicate' || !canManage ? null : (
-                            <Tip label="Add status">
+                            <Tip label={t('Add status')}>
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
                                 className="size-6 text-muted-foreground/70"
-                                aria-label={`Add ${CATEGORY_LABEL[category].toLowerCase()} status`}
+                                aria-label={t('Add {n1} status', { n1: CATEGORY_LABEL[category].toLowerCase() })}
                                 onClick={() => setEditor({ mode: 'new', category })}
                               >
                                 <Plus className="size-3.5" />
@@ -223,13 +224,13 @@ export function ProjectSettingsPage() {
                               <span className="flex flex-col gap-0.5">
                                 <span className="text-sm font-medium text-foreground">
                                   {status.name}
-                                  {status.id === defaultStatus?.id ? <span className="font-normal text-muted-foreground"> · Default</span> : null}
+                                  {status.id === defaultStatus?.id ? <span className="font-normal text-muted-foreground"> {t('· Default')}</span> : null}
                                   {status.category === 'duplicate' ? (
                                     <Tooltip>
-                                      <TooltipTrigger render={<span role="img" aria-label="System status" tabIndex={0} className="ml-1.5 inline-flex align-[-1px] text-muted-foreground/70" />}>
+                                      <TooltipTrigger render={<span role="img" aria-label={t('System status')} tabIndex={0} className="ml-1.5 inline-flex align-[-1px] text-muted-foreground/70" />}>
                                         <Lock size={12} aria-hidden="true" />
                                       </TooltipTrigger>
-                                      <TooltipContent>System status</TooltipContent>
+                                      <TooltipContent>{t('System status')}</TooltipContent>
                                     </Tooltip>
                                   ) : null}
                                 </span>
@@ -243,10 +244,10 @@ export function ProjectSettingsPage() {
                               </span>
                               <div className="flex-1" />
                               {canManage ? <DropdownMenu>
-                                <Tip label="Actions">
+                                <Tip label={t('Actions')}>
                                   <DropdownMenuTrigger
                                     render={
-                                      <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={`${status.name} actions`}>
+                                      <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={t('{n1} actions', { n1: status.name })}>
                                         <MoreHorizontal className="size-4" />
                                       </Button>
                                     }
@@ -255,18 +256,18 @@ export function ProjectSettingsPage() {
                                 <DropdownMenuContent align="end" className="w-auto min-w-45">
                                   <DropdownMenuItem onClick={() => setEditor({ mode: 'edit', statusId: status.id })}>
                                     <Pencil className="size-3.5" />
-                                    Edit
+                                    {t('Edit')}
                                   </DropdownMenuItem>
                                   {/* data-danger (not variant="destructive"): the menu popup forces destructive items to the accent colour */}
                                   <DropdownMenuItem
                                     className="text-destructive focus:bg-destructive/10 focus:text-destructive *:[svg]:text-destructive"
                                     data-danger="true"
-                                    title={status.category === 'duplicate' ? 'System status' : undefined}
+                                    title={status.category === 'duplicate' ? t('System status') : undefined}
                                     disabled={status.category === 'duplicate' || regularCount === 1}
                                     onClick={() => setDeleteTarget(status)}
                                   >
                                     <Trash2 className="size-3.5" />
-                                    Delete
+                                    {t('Delete')}
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu> : null}
@@ -287,11 +288,11 @@ export function ProjectSettingsPage() {
                     )
                   })}
                 </div>
-                {createStatus.isError ? <p role="alert" className="text-destructive">Status creation failed. <Button variant="ghost" onClick={() => createStatus.variables && createStatus.mutate(createStatus.variables)}>Retry</Button></p> : null}
-                {updateStatus.isError ? <p role="alert" className="text-destructive">Status update failed. <Button variant="ghost" onClick={() => updateStatus.variables && updateStatus.mutate(updateStatus.variables)}>Retry</Button></p> : null}
-                {deleteStatus.isError ? <p role="alert" className="text-destructive">Status deletion failed. <Button variant="ghost" onClick={() => deleteStatus.variables && deleteStatus.mutate(deleteStatus.variables)}>Retry</Button></p> : null}
-                {reorderStatuses.isError ? <p role="alert" className="text-destructive">Status reorder failed. <Button variant="ghost" onClick={() => reorderStatuses.variables && reorderStatuses.mutate(reorderStatuses.variables)}>Retry</Button></p> : null}
-                {statusesSaving ? <p role="status">Saving statuses…</p> : null}
+                {createStatus.isError ? <p role="alert" className="text-destructive">{t('Status creation failed.')} <Button variant="ghost" onClick={() => createStatus.variables && createStatus.mutate(createStatus.variables)}>{t('Retry')}</Button></p> : null}
+                {updateStatus.isError ? <p role="alert" className="text-destructive">{t('Status update failed.')} <Button variant="ghost" onClick={() => updateStatus.variables && updateStatus.mutate(updateStatus.variables)}>{t('Retry')}</Button></p> : null}
+                {deleteStatus.isError ? <p role="alert" className="text-destructive">{t('Status deletion failed.')} <Button variant="ghost" onClick={() => deleteStatus.variables && deleteStatus.mutate(deleteStatus.variables)}>{t('Retry')}</Button></p> : null}
+                {reorderStatuses.isError ? <p role="alert" className="text-destructive">{t('Status reorder failed.')} <Button variant="ghost" onClick={() => reorderStatuses.variables && reorderStatuses.mutate(reorderStatuses.variables)}>{t('Retry')}</Button></p> : null}
+                {statusesSaving ? <p role="status">{t('Saving statuses…')}</p> : null}
               </SettingsCard>
               ) : null}
 
@@ -311,11 +312,11 @@ export function ProjectSettingsPage() {
               {section === 'sub-issues' ? <SubIssueSettingsCard project={project} readOnly={!canManage} /> : null}
 
               {section === 'danger-zone' ? (
-              <SettingsCard title="Danger zone" description="Deleting a project moves the project and all of its tasks to trash.">
+              <SettingsCard title={t('Danger zone')} description={t('Deleting a project moves the project and all of its tasks to trash.')}>
                 <Button variant="destructive" disabled={!canManage} onClick={() => setConfirmDelete(true)}>
-                  Delete project
+                  {t('Delete project')}
                 </Button>
-                {deleteProject.isError ? <p role="alert" className="text-destructive">Project deletion failed. <Button variant="ghost" onClick={() => deleteProject.variables && deleteProject.mutate(deleteProject.variables, { onSuccess: () => navigate('/tasks') })}>Retry</Button></p> : null}
+                {deleteProject.isError ? <p role="alert" className="text-destructive">{t('Project deletion failed.')} <Button variant="ghost" onClick={() => deleteProject.variables && deleteProject.mutate(deleteProject.variables, { onSuccess: () => navigate('/tasks') })}>{t('Retry')}</Button></p> : null}
               </SettingsCard>
               ) : null}
 
@@ -332,11 +333,11 @@ export function ProjectSettingsPage() {
 
       {deleteTarget && project ? (
         <ConfirmDeleteModal
-          title={`Delete "${deleteTarget.name}"?`}
+          title={t('Delete "{n1}"?', { n1: deleteTarget.name })}
           description={
             countFor(deleteTarget.id) > 0
-              ? `${countFor(deleteTarget.id)} ${countFor(deleteTarget.id) === 1 ? 'task uses' : 'tasks use'} this status. They will move to the next status of the project.`
-              : 'This status is not used by any task.'
+              ? tn(countFor(deleteTarget.id), '{n1} task uses this status. They will move to the next status of the project.', '{n1} tasks use this status. They will move to the next status of the project.', { n1: countFor(deleteTarget.id) })
+              : t('This status is not used by any task.')
           }
           onClose={() => setDeleteTarget(null)}
           onConfirm={() => {
@@ -348,8 +349,8 @@ export function ProjectSettingsPage() {
 
       {confirmDelete && project ? (
         <ConfirmDeleteModal
-          title="Delete project?"
-          description={`This will move "${project.name}" and its ${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} to trash.`}
+          title={t('Delete project?')}
+          description={tn(tasks.length, 'This will move "{n1}" and its {n2} task to trash.', 'This will move "{n1}" and its {n2} tasks to trash.', { n1: project.name, n2: tasks.length })}
           onClose={() => setConfirmDelete(false)}
           onConfirm={() => {
             deleteProject.mutate({ projectId: project.id, version: project.version }, { onSuccess: () => navigate('/tasks') })
@@ -405,37 +406,37 @@ function ProjectGeneralCard({ project, readOnly, onPendingChange }: { project: P
 
   return (
     <>
-      <SettingsCard title="General">
+      <SettingsCard title={t('General')}>
         <div className="grid grid-cols-2 gap-4 max-[899px]:grid-cols-1">
           <div className="w-full min-w-0">
             <Label className="mb-1.5 text-[0.8125rem] text-muted-foreground" htmlFor="project-name">
-              Name
+              {t('Name')}
             </Label>
             <Input id="project-name" disabled={readOnly} value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
           </div>
           <div className="w-full min-w-0">
             <Label className="mb-1.5 text-[0.8125rem] text-muted-foreground" htmlFor="project-key">
-              Tag
-              <InfoTip text={`Short prefix used in task ids, for example ${project.key}-101.`} />
+              {t('Tag')}
+              <InfoTip text={t('Short prefix used in task ids, for example {n1}-101.', { n1: project.key })} />
             </Label>
             <Input
               id="project-key"
               disabled={readOnly}
               value={draft.key}
               maxLength={5}
-              placeholder="INF"
+              placeholder={t('INF')}
               onChange={(e) => setDraft((d) => ({ ...d, key: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') }))}
             />
           </div>
           <div className="col-span-2 w-full min-w-0 max-[899px]:col-span-1">
-            <span className="mb-1.5 flex text-[0.8125rem] leading-none font-medium text-muted-foreground">Color</span>
-            <fieldset disabled={readOnly} aria-label="Color" className="flex flex-wrap items-center gap-2 pt-1.5 disabled:opacity-50">
+            <span className="mb-1.5 flex text-[0.8125rem] leading-none font-medium text-muted-foreground">{t('Color')}</span>
+            <fieldset disabled={readOnly} aria-label={t('Color')} className="flex flex-wrap items-center gap-2 pt-1.5 disabled:opacity-50">
               {PROJECT_COLORS.map((color) => (
                 <ColorSwatch
                   key={color}
                   color={color}
                   title={color}
-                  aria-label={`Color ${color}`}
+                  aria-label={t('Color {n1}', { n1: color })}
                   aria-pressed={draft.color.toLowerCase() === color}
                   onClick={() => setDraft((d) => ({ ...d, color }))}
                 >
@@ -448,14 +449,14 @@ function ProjectGeneralCard({ project, readOnly, onPendingChange }: { project: P
           </div>
           <div className="col-span-2 w-full min-w-0 max-[899px]:col-span-1">
             <span className="mb-1.5 flex items-center gap-1 text-[0.8125rem] leading-none font-medium text-muted-foreground">
-              Icon
+              {t('Icon')}
               <InfoTip text="Shown in place of the color in the sidebar and on tasks. Cropped to a square." />
             </span>
             <ProjectIconField project={project} readOnly={readOnly} />
           </div>
         </div>
       </SettingsCard>
-      {updateProject.isError ? <p role="alert" className="text-destructive">Project update failed. <Button variant="ghost" onClick={() => updateProject.variables && updateProject.mutate(updateProject.variables)}>Retry</Button></p> : null}
+      {updateProject.isError ? <p role="alert" className="text-destructive">{t('Project update failed.')} <Button variant="ghost" onClick={() => updateProject.variables && updateProject.mutate(updateProject.variables)}>{t('Retry')}</Button></p> : null}
     </>
   )
 }
@@ -489,11 +490,11 @@ function ProjectIconField({ project, readOnly }: { project: Project; readOnly: b
           <ProjectMark project={project} className="size-3 rounded-[3px]" iconClassName="size-full rounded-md" />
         </span>
         <Button type="button" variant="outline" disabled={readOnly || setIcon.isPending} onClick={() => inputRef.current?.click()}>
-          {setIcon.isPending ? 'Saving…' : project.icon_url ? 'Change icon' : 'Upload icon'}
+          {setIcon.isPending ? t('Saving…') : project.icon_url ? t('Change icon') : t('Upload icon')}
         </Button>
         {project.icon_url ? (
           <Button type="button" variant="ghost" disabled={readOnly || setIcon.isPending} onClick={() => setIcon.mutate(null)}>
-            Remove
+            {t('Remove')}
           </Button>
         ) : null}
       </div>
@@ -503,7 +504,7 @@ function ProjectIconField({ project, readOnly }: { project: Project; readOnly: b
         type="file"
         accept="image/png,image/jpeg,image/webp"
         className="hidden"
-        aria-label="Project icon"
+        aria-label={t('Project icon')}
         onChange={(event) => {
           void pick(event.target.files?.[0])
           event.target.value = ''
@@ -545,7 +546,7 @@ function ProjectAccessCard({ project, readOnly }: { project: Project; readOnly: 
 
   const remove = async (userId: string) => {
     const leaving = userId === currentUserId && !seesEveryProject
-    if (leaving && !(await confirmAction({ title: 'Leave this project?', description: `You will no longer see "${project.name}" or its tasks until someone adds you again.`, confirmLabel: 'Leave project', danger: true }))) return
+    if (leaving && !(await confirmAction({ title: t('Leave this project?'), description: t('You will no longer see "{n1}" or its tasks until someone adds you again.', { n1: project.name }), confirmLabel: t('Leave project'), danger: true }))) return
     removeMember.mutate(userId, { onSuccess: () => { if (leaving) navigate('/tasks') } })
   }
 
@@ -561,15 +562,15 @@ function ProjectAccessCard({ project, readOnly }: { project: Project; readOnly: 
 
   return (
     <SettingsCard
-      title="Access"
-      description="Who can see this project and its tasks."
+      title={t('Access')}
+      description={t('Who can see this project and its tasks.')}
       actions={isPrivate && project.private && !readOnly ? (
         <Popover open={adding} onOpenChange={(open) => { setAdding(open); if (!open) setSelectedIds([]) }}>
-          <PopoverTrigger render={<Button variant="outline" size="sm"><UserAdd className="size-3.5" />Add people</Button>} />
+          <PopoverTrigger render={<Button variant="outline" size="sm"><UserAdd className="size-3.5" />{t('Add people')}</Button>} />
           <PopoverContent align="end" className="w-80">
-            <MemberPicker autoFocus label={`Add people to ${project.name}`} people={pickablePeople(team, null, memberIds)} selectedIds={selectedIds} onChange={setSelectedIds} />
+            <MemberPicker autoFocus label={t('Add people to {n1}', { n1: project.name })} people={pickablePeople(team, null, memberIds)} selectedIds={selectedIds} onChange={setSelectedIds} />
             <Button disabled={selectedIds.length === 0 || addMembers.isPending} onClick={add}>
-              {selectedIds.length > 1 ? `Add ${selectedIds.length} people` : 'Add people'}
+              {selectedIds.length > 1 ? t('Add {n1} people', { n1: selectedIds.length }) : t('Add people')}
             </Button>
           </PopoverContent>
         </Popover>
@@ -577,34 +578,34 @@ function ProjectAccessCard({ project, readOnly }: { project: Project; readOnly: 
     >
       <div className="flex flex-col gap-4">
         <ProjectVisibilityChoice isPrivate={isPrivate} disabled={readOnly || updateProject.isPending} onChange={choose} />
-        {updateProject.isError ? <p role="alert" className="text-xs text-destructive">Couldn’t change who can see this project. Try again.</p> : null}
+        {updateProject.isError ? <p role="alert" className="text-xs text-destructive">{t('Couldn’t change who can see this project. Try again.')}</p> : null}
         {isPrivate && project.private ? (
           <div className="flex flex-col gap-2">
-            <span className="text-xs text-muted-foreground">Workspace owners and admins always have access, also when they are not listed.</span>
+            <span className="text-xs text-muted-foreground">{t('Workspace owners and admins always have access, also when they are not listed.')}</span>
             {membersQuery.isPending ? (
-              <p role="status" className="text-sm text-muted-foreground">Loading members…</p>
+              <p role="status" className="text-sm text-muted-foreground">{t('Loading members…')}</p>
             ) : membersQuery.isError ? (
-              <p role="alert" className="text-sm text-destructive">The members could not be loaded. <Button variant="ghost" size="xs" onClick={() => void membersQuery.refetch()}>Retry</Button></p>
+              <p role="alert" className="text-sm text-destructive">{t('The members could not be loaded.')} <Button variant="ghost" size="xs" onClick={() => void membersQuery.refetch()}>{t('Retry')}</Button></p>
             ) : listed.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{readOnly ? 'Nobody is listed yet.' : 'Nobody is listed yet. Add the people who should see this project.'}</p>
+              <p className="text-sm text-muted-foreground">{readOnly ? t('Nobody is listed yet.') : t('Nobody is listed yet. Add the people who should see this project.')}</p>
             ) : (
-              <ul aria-label="Project members" className="flex flex-col divide-y divide-border">
+              <ul aria-label={t('Project members')} className="flex flex-col divide-y divide-border">
                 {listed.map((person) => (
                   <li key={person.id} className="flex items-center gap-3 py-2">
                     <UserAvatar user={person} size={28} />
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-medium text-foreground">{person.id === currentUserId ? `${person.name} (you)` : person.name}</span>
+                      <span className="truncate text-sm font-medium text-foreground">{person.id === currentUserId ? t('{n1} (you)', { n1: person.name }) : person.name}</span>
                       <span className="truncate text-xs text-muted-foreground">@{person.handle}</span>
                     </span>
-                    {readOnly ? null : <Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={person.id === currentUserId ? 'Leave project' : `Remove ${person.name}`} disabled={removeMember.isPending} onClick={() => void remove(person.id)}>
-                      {person.id === currentUserId ? 'Leave' : 'Remove'}
+                    {readOnly ? null : <Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={person.id === currentUserId ? t('Leave project') : t('Remove {n1}', { n1: person.name })} disabled={removeMember.isPending} onClick={() => void remove(person.id)}>
+                      {person.id === currentUserId ? t('Leave') : t('Remove')}
                     </Button>}
                   </li>
                 ))}
               </ul>
             )}
-            {addMembers.isError ? <p role="alert" className="text-xs text-destructive">Couldn’t add these people. Guests and suspended members cannot join a project.</p> : null}
-            {removeMember.isError ? <p role="alert" className="text-xs text-destructive">Couldn’t remove this person. Try again.</p> : null}
+            {addMembers.isError ? <p role="alert" className="text-xs text-destructive">{t('Couldn’t add these people. Guests and suspended members cannot join a project.')}</p> : null}
+            {removeMember.isError ? <p role="alert" className="text-xs text-destructive">{t('Couldn’t remove this person. Try again.')}</p> : null}
           </div>
         ) : null}
       </div>
@@ -613,8 +614,8 @@ function ProjectAccessCard({ project, readOnly }: { project: Project; readOnly: 
 }
 
 const SUB_ISSUE_SETTINGS = [
-  { field: 'auto_close_parent', label: 'Close parent when all sub-issues are done', description: 'When every sub-issue is closed and at least one is done, the parent moves to its first done status.' },
-  { field: 'auto_close_sub_issues', label: 'Close open sub-issues when parent is closed', description: 'Open sub-issues at every level move to done, or to cancelled when the parent is cancelled.' },
+  { field: 'auto_close_parent', label: t('Close parent when all sub-issues are done'), description: t('When every sub-issue is closed and at least one is done, the parent moves to its first done status.') },
+  { field: 'auto_close_sub_issues', label: t('Close open sub-issues when parent is closed'), description: t('Open sub-issues at every level move to done, or to cancelled when the parent is cancelled.') },
 ] as const
 
 type SubIssueSettingField = (typeof SUB_ISSUE_SETTINGS)[number]['field']
@@ -673,7 +674,7 @@ function SubIssueSettingsCard({ project, readOnly }: { project: Project; readOnl
     if (failed) request({ auto_close_parent: failed.auto_close_parent ?? true, auto_close_sub_issues: failed.auto_close_sub_issues ?? true })
   }
   return (
-    <SettingsCard title="Sub-issues" description="Automations that run when a task or its sub-issues close.">
+    <SettingsCard title={t('Sub-issues')} description={t('Automations that run when a task or its sub-issues close.')}>
       <div className="flex flex-col divide-y divide-border">
         {SUB_ISSUE_SETTINGS.map((setting) => (
           <div key={setting.field} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
@@ -688,7 +689,7 @@ function SubIssueSettingsCard({ project, readOnly }: { project: Project; readOnl
       {updateProject.isError && !desired ? (
         <p role="alert" className="mt-2 text-xs text-destructive">
           {/* Retry goes through the queue, so it carries the current project version, not the failed attempt's (e.g. after a 409). */}
-          Couldn’t save the sub-issue settings. <Button variant="ghost" size="xs" onClick={retry}>Retry</Button>
+          {t('Couldn’t save the sub-issue settings.')} <Button variant="ghost" size="xs" onClick={retry}>{t('Retry')}</Button>
         </p>
       ) : null}
     </SettingsCard>
@@ -721,10 +722,10 @@ function StatusEditor({
       }}
     >
       <Popover>
-        <Tip label="Color">
+        <Tip label={t('Color')}>
           <PopoverTrigger
             render={
-              <Button type="button" variant="secondary" size="icon-lg" className="size-10" aria-label="Status color">
+              <Button type="button" variant="secondary" size="icon-lg" className="size-10" aria-label={t('Status color')}>
                 <TaskStatusIcon status={{ category, color }} size={16} />
               </Button>
             }
@@ -735,7 +736,7 @@ function StatusEditor({
             <ColorSwatch
               key={preset}
               color={preset}
-              aria-label={`Color ${preset}`}
+              aria-label={t('Color {n1}', { n1: preset })}
               aria-pressed={color === preset}
               onClick={() => setColor(preset)}
             >
@@ -748,8 +749,8 @@ function StatusEditor({
       </Popover>
       <Input
         className="h-9 w-[200px]"
-        placeholder="Status name"
-        aria-label="Status name"
+        placeholder={t('Status name')}
+        aria-label={t('Status name')}
         value={name}
         autoFocus
         onChange={(e) => setName(e.target.value)}
@@ -759,8 +760,8 @@ function StatusEditor({
       />
       <Input
         className="h-9 min-w-0 flex-1"
-        placeholder="Description…"
-        aria-label="Description"
+        placeholder={t('Description…')}
+        aria-label={t('Description')}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         onKeyDown={(e) => {
@@ -768,10 +769,10 @@ function StatusEditor({
         }}
       />
       <Button type="button" variant="ghost" onClick={onCancel}>
-        Cancel
+        {t('Cancel')}
       </Button>
       <Button type="submit" disabled={!canSave}>
-        Save
+        {t('Save')}
       </Button>
     </form>
   )

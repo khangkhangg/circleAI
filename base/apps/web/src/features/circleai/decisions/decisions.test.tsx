@@ -40,6 +40,21 @@ test('a quoted why with audio offers 10 seconds and the project filter counts pr
   expect(screen.getAllByRole('button', { name: 'Play 10 seconds' })).toHaveLength(1)
 })
 
+test('all projects renders its heading and list on a phone width', async () => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+  answer([[/\/decisions$/, { decisions: [decision], ai_off: false }]])
+  renderWithWorkspace(<Routes><Route path="/decisions" element={<DecisionsPage />} /></Routes>, { path: '/decisions' })
+  expect(await screen.findByRole('heading', { name: 'Decisions' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Upload moves to phase 2' })).toBeTruthy()
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
+})
+
+test('with Decisions turned off the page leaves for the project home instead of showing a skeleton', async () => {
+  answer([[/\/features$/, { off: ['decisions'] }], [/\/decisions$/, { decisions: [], ai_off: false }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /><Route path="/projects/:projectId/home" element={<p>Project home</p>} /></Routes>, { path: '/projects/p1/decisions' })
+  expect(await screen.findByText('Project home')).toBeTruthy()
+})
+
 test('context lists entries by section and members cannot edit', async () => {
   const rules = { access: 'workspace', guests: 1, ai: 'workspace', audio_delete_days: 30, remote: false, line: 'Local' }
   const entry = { id: 'e1', section: 'guardrails', versions: [{ text: 'No real patient data', by_name: 'Hana', at: '2026-10-19T10:00:00Z' }], used_by: [] }
