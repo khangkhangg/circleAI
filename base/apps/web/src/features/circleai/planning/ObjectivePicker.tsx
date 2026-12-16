@@ -11,12 +11,12 @@ export function ObjectivePicker({ options, selected, onChange, disabled }: { opt
   const rows: SearchPickerOption[] = options.map((item) => ({ value: item.id, label: item.name, group: item.group, hint: item.hint }))
   const chosen = options.filter((item) => selected.includes(item.id))
   return (
-    <div className="flex flex-wrap items-center gap-1 rounded-md border border-control-edge bg-surface p-1 transition-colors duration-150 hover:bg-hover">
+    <div className="flex min-w-64 flex-wrap items-center gap-1 rounded-md border border-control-edge bg-surface p-1 transition-colors duration-150 hover:bg-hover">
       {chosen.map((item) => (
         <span key={item.id} className="flex min-h-6 max-w-full items-center gap-1 rounded-md bg-sunken pl-2 text-sm">
-          <span className="truncate">{item.name}</span>
+          <span title={item.name} className="truncate">{item.name}</span>
           {disabled ? null : (
-            <button type="button" aria-label={t('Remove {name}', { name: item.name })} className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground" onClick={() => onChange(selected.filter((id) => id !== item.id))}>
+            <button type="button" aria-label={t('Remove {name}', { name: item.name })} className="flex size-control items-center justify-center rounded-md text-muted-foreground hover:text-foreground" onClick={() => onChange(selected.filter((id) => id !== item.id))}>
               <CloseIcon className="size-3" />
             </button>
           )}

@@ -133,7 +133,7 @@ function StepIcon({ state, index }: { state: StepState; index: number }) {
   if (state === 'problem') return <CloseCircle role="img" aria-label={STATE_LABEL[state]} weight="Filled" className="size-5 shrink-0 text-destructive" />
   if (state === 'blocked') return <Danger role="img" aria-label={STATE_LABEL[state]} className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
   return (
-    <span role="img" aria-label={STATE_LABEL[state]} className="flex size-5 shrink-0 items-center justify-center rounded-full border border-muted-foreground/50 text-[0.625rem] font-semibold text-muted-foreground tabular-nums">
+    <span role="img" aria-label={STATE_LABEL[state]} className="flex size-5 shrink-0 items-center justify-center rounded-full border border-muted-foreground/50 text-2xs font-semibold text-muted-foreground tabular-nums">
       {index + 1}
     </span>
   )
@@ -172,7 +172,7 @@ export function SetupStepRow({
         <span className="text-[0.8125rem] font-medium text-foreground">{step.title}</span>
         {/* above the button, which covers the whole row */}
         <span className="relative z-10 flex"><InfoTip text={step.help} /></span>
-        {step.optional ? <span className="rounded-sm bg-muted px-1.5 py-px text-[0.625rem] font-medium text-muted-foreground">{t('Recommended')}</span> : null}
+        {step.optional ? <span className="rounded-sm bg-muted px-1.5 py-px text-2xs font-medium text-muted-foreground">{t('Recommended')}</span> : null}
         <span className={cn('ml-auto text-xs', tone)}>{step.summary}</span>
         <button
           type="button"

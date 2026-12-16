@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -212,7 +213,7 @@ export function BillingPage() {
         </dl>
         {error ? (
           <p role="alert" className="mt-3 text-xs text-destructive">
-            {error.message}
+            {plainFailure(error)}
           </p>
         ) : null}
       </SettingsCard>

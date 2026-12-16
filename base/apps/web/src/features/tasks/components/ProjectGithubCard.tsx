@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Input } from '@/components/ui/input'
@@ -108,7 +109,7 @@ function GithubCardContent({ settings, workspaceId, save, remove, onPendingChang
               </Label>
               <Input id="github-label" maxLength={50} value={label} onChange={(event) => setLabel(event.target.value)} />
             </div>
-            {save.isError || remove.isError ? <p role="alert" className="text-xs text-destructive">{save.error instanceof Error ? save.error.message : remove.error instanceof Error ? remove.error.message : t('The GitHub connection could not be saved.')}</p> : null}
+            {save.isError || remove.isError ? <p role="alert" className="text-xs text-destructive">{save.error instanceof Error ? plainFailure(save.error) : remove.error instanceof Error ? plainFailure(remove.error) : t('The GitHub connection could not be saved.')}</p> : null}
           </> : null}
           {!settings.can_manage && settings.repository ? <p className="text-sm text-muted-foreground">{t('Connected to')} {settings.repository} {t('with the')} {settings.label} {t('label.')}</p> : null}
         </>

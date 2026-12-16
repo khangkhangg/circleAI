@@ -8,6 +8,7 @@ import { useTeamMembers } from '@/features/workspaces/api'
 import { useProjects } from '@/features/tasks/api/projects'
 import { useDecide, type Edit, type Item } from './api'
 import { t } from '@/features/circleai/i18n'
+import { plainFailure } from '../components/failure'
 
 /** Accept, edit or decline 1 proposal (D65, D202). The buttons name the thing. */
 export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccepted?: (edit: Edit) => void; primaryId?: string }) {
@@ -19,7 +20,7 @@ export function Decision({ item, onAccepted, primaryId }: { item: Item; onAccept
   const [reason, setReason] = useState('')
   const projects = (useProjects(workspace.id).data ?? []).map((project) => ({ value: project.id, label: project.name }))
   const homeless = item.kind === 'task' && !item.project_id
-  const failed = (error: Error) => toast.error(error.message)
+  const failed = (error: Error) => toast.error(plainFailure(error))
   const owners = [{ value: '', label: t('No owner') }, ...members.map((member) => ({ value: member.id, label: member.name }))]
   // a promise still settles when the panel moves on, which drops the callbacks of `mutate`
   const accept = () => void decide.mutateAsync({ id: item.id, action: 'accept', body: edit }).then(() => onAccepted?.(edit), failed)

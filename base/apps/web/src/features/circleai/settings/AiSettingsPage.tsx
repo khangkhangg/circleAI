@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useState } from 'react'
 import { confirmAction } from '@/components/common/confirmAction'
 import { SettingsCard } from '@/components/common/SettingsCard'
@@ -67,7 +68,7 @@ export function ProviderCard({ part, saved }: { part: 'language' | 'speech'; sav
 
 export function AiSettingsPage() {
   const query = useSettings<{ language: Provider; speech: Provider }>('ai')
-  if (query.error) return <p role="alert">{query.error.message}</p>
+  if (query.error) return <p role="alert">{plainFailure(query.error)}</p>
   if (!query.data) return null
   return (
     <>

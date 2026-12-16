@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Switch } from '@/components/ui/switch'
 import { useCommand } from '@/shortcuts/useCommand'
 import { toast } from 'sonner'
+import { writeClipboard } from '@/lib/clipboard'
 import { useParams, useSearchParams } from 'react-router'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
@@ -16,10 +17,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, D
 import { Input } from '@/components/ui/input'
 import { Avatar, ViewSwitch } from '../components/labels'
 import { ConditionChip, DisplayPanel, FeatureRow } from '../components/work'
-import { GroupHeader, TableHeader, TaskRow } from '../components/lists'
+import { GroupHeader, TableHeader, TaskRow, type RowAction } from '../components/lists'
 import { PageTitle } from '../components/PageTitle'
 import { LoadingText } from '@/components/ui/spinner'
-import { Banner, EmptyState, ListSkeleton } from '../components/states'
+import { Banner, EmptyState, ListSkeleton, LoadFailure } from '../components/states'
 import { CheckIcon, ChevronDownIcon, CloseIcon, FilterIcon, PlusIcon, SettingsIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { Choose } from '../planning/common'
@@ -36,12 +37,17 @@ import { currentPeriod } from '../planning/words'
 import { usePlanning, type Objectives } from '../planning/api'
 import { StatusMenu, useWork } from './useWork'
 import { useUndoRemove } from './removeUndo'
+import { countLine } from './counts'
+import { DateWords } from '../home/MilestoneEdit'
+import { useSavedViews, viewQuery } from './savedViews'
+import { undoToast } from '../home/undoToast'
 import { DUE, inView, matchesFilter, PRIORITY, SOURCE, VIEWS, type View } from './views'
 import { useBulkTasks } from '@/features/tasks/api/tasks'
 import { useCurrentUser } from '@/features/auth/api'
 import { SelectionBar } from '../components/work'
 import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, waitingFor, type Completed } from './work'
 import { t, tn, lazy } from '@/features/circleai/i18n'
+import type { CommandId } from '@/shortcuts/commands'
 
 const WORK_GRID = 'grid-cols-(--work-columns)'
 const COMPLETED: [Completed, string][] = lazy(() => ([['all', 'All'], ['week', t('Past week')], ['month', 'Past month'], ['none', t('None')]]))
@@ -65,6 +71,8 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
 }
 
 /** Work-list-1440: milestones, their features and the tasks that stand alone. */
+const VERB_KEYS: Record<string, CommandId> = lazy(() => ({ [t('Status')]: 'task.setStatus', [t('Owner')]: 'task.setAssignee', [t('Priority')]: 'task.setPriority', [t('Labels')]: 'task.setLabels', [t('Due')]: 'task.setDueDate' } as Record<string, CommandId>))
+
 export function WorkPage() {
   const { projectId = '' } = useParams()
   const work = useWork(projectId)
@@ -76,9 +84,18 @@ export function WorkPage() {
   // tasks carry no key result link, so the chip only says where the person came from
   const resultId = params.get('result')
   const resultName = usePlanning<Objectives>(work.workspace.id, `objectives?period=${currentPeriod(new Date())}`, !!resultId).data?.objectives.flatMap((item) => item.key_results).find((item) => item.id === resultId)?.name
-  const [filter, setFilter] = useState<Partial<Record<Field, string>>>({})
+  // C52: the filters and the completed window live in the URL, so a reload or a shared link shows the same list
+  const filter: Partial<Record<Field, string>> = Object.fromEntries(Object.keys(FIELDS).flatMap((key) => (params.get(key) ? [[key, params.get(key)!]] : [])))
+  const setFilter = (next: Partial<Record<Field, string>> | ((old: Partial<Record<Field, string>>) => Partial<Record<Field, string>>)) => setParams((old) => {
+    const value = typeof next === 'function' ? next(filter) : next
+    for (const key of Object.keys(FIELDS)) { if (value[key as Field]) old.set(key, value[key as Field]!); else old.delete(key) }
+    return old
+  }, { replace: true })
   const [display, setDisplay] = useState(false)
-  const [completed, setCompleted] = useState<Completed>('week')
+  const saved = useSavedViews(projectId)
+  const [saving, setSaving] = useState<{ id?: string; name: string }>()
+  const completed = (COMPLETED.some(([id]) => id === params.get('done')) ? params.get('done') : 'week') as Completed
+  const setCompleted = (value: Completed) => setParams((old) => { if (value === 'week') old.delete('done'); else old.set('done', value); return old }, { replace: true })
   const [emptyGroups, setEmptyGroups] = useState(true)
   const links = useLinks(work.workspace.id, work.all, work.statuses)
   const [hidden, setHidden] = useState<string[]>([])
@@ -97,24 +114,48 @@ export function WorkPage() {
   const picked = params.get('task')
   const allLabels = useLabels(work.workspace.id).data ?? []
   const addLabel = (labelId: string) => {
-    for (const task of work.all.filter((item) => ticked.has(item.id))) void work.patch(task, { label_ids: [...new Set([...(task.label_ids ?? []), labelId])] })
+    const chosen = work.all.filter((item) => ticked.has(item.id))
+    for (const task of chosen) void work.patch(task, { label_ids: [...new Set([...(task.label_ids ?? []), labelId])] })
+    undoToast(tn(chosen.length, 'Updated {count} task', 'Updated {count} tasks'), () => chosen.forEach((task) => void work.patch(task, { label_ids: task.label_ids ?? [] })))
     setTicked(new Set())
   }
-  const deleteTicked = async () => {
-    const chosen = work.all.filter((item) => ticked.has(item.id))
+  const deleteTasks = async (chosen: TaskRecord[]) => {
+    const chosenIds = new Set(chosen.map((task) => task.id))
     // C43: at once with an Undo; ask only above 5 tasks or when some have sub-tasks
-    const kids = work.all.filter((item) => chosen.some((task) => task.id === item.parent_task_id) && !ticked.has(item.id)).length
+    const kids = work.all.filter((item) => chosenIds.has(item.parent_task_id ?? '') && !chosenIds.has(item.id)).length
     if (chosen.length > 5 || kids > 0) {
       const description = kids > 0 ? t('{n1} tasks and their {n2} sub-tasks are deleted.', { n1: chosen.length, n2: kids }) : t('They move to the trash.')
       if (!(await confirmAction({ title: t('Delete {n1} tasks?', { n1: chosen.length }), description, confirmLabel: t('Delete'), danger: true }))) return
     }
     await Promise.all(chosen.map((task) => work.remove(task)))
     undoRemove(chosen.map((task) => task.id), chosen[0]!.title)
+  }
+  const deleteTicked = async () => {
+    await deleteTasks(work.all.filter((item) => ticked.has(item.id)))
     setTicked(new Set())
   }
   const priorityNames: Record<TaskPriority, string> = { none: t('No priority'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
   const overlay = usePanelMode() === 'overlay'
   useRailWhile(Boolean(picked))
+  // the keyboard cursor: J/K and the arrows move it over the rows on screen, X ticks it, Enter or O opens it
+  const [cursor, setCursor] = useState<string>()
+  const moveCursor = (step: 1 | -1) => {
+    const rows = [...document.querySelectorAll<HTMLElement>('[role="table"] [role="row"][data-task-id]')]
+    if (rows.length === 0) return
+    const at = rows.findIndex((row) => row.dataset.taskId === cursor)
+    const next = rows[at === -1 ? (step === 1 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, at + step))]!
+    setCursor(next.dataset.taskId)
+    next.scrollIntoView?.({ block: 'nearest' })
+  }
+  const onCursor = !picked
+  useCommand('list.down', onCursor ? () => moveCursor(1) : null)
+  useCommand('list.downArrow', onCursor ? () => moveCursor(1) : null)
+  useCommand('list.up', onCursor ? () => moveCursor(-1) : null)
+  useCommand('list.upArrow', onCursor ? () => moveCursor(-1) : null)
+  useCommand('list.select', onCursor && cursor ? () => { setSelecting(true); tick(cursor) } : null)
+  const openCursor = onCursor && cursor ? () => { const task = work.all.find((item) => item.id === cursor); if (task) openTask(task) } : null
+  useCommand('list.open', openCursor)
+  useCommand('list.openEnter', openCursor)
   const openTask = (task: TaskRecord) => setParams((old) => { old.set('task', task.id); return old })
   const choices: Record<Field, [string, string][]> = {
     status: work.statuses.map((status) => [status.id, status.name]),
@@ -132,6 +173,8 @@ export function WorkPage() {
   const bulk = useBulkTasks(work.workspace.id)
   const filtered = Object.keys(filter).length > 0 || preset !== 'all'
   const matches = (task: TaskRecord) => matchesFilter(task, filter, work.aiIds, work.statuses, today) && inView(task, preset, me, work.statuses, today)
+  const hiddenCount = work.all.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length
+  const hiddenLine = countLine(work.all.filter((task) => matches(task) && shownRow(task, completed, work.statuses, today)).length, hiddenCount)
   const listed = (task: TaskRecord) => shownRow(task, completed, work.statuses, today) && matches(task)
   const shows = (name: string) => !hidden.includes(name)
   const guest = work.workspace.role === 'guest'
@@ -141,7 +184,10 @@ export function WorkPage() {
     const late = overdueDays(task, work.statuses, today)
     const status = statusOf(task, work.statuses)
     return (
-      <TaskRow key={task.id} rowId={task.id} depth={depth} fold={foldable ? { open: !folded.has(task.id), onToggle: () => fold(task.id) } : undefined} actions={guest ? undefined : [[t('Open'), () => openTask(task)], [t('Mark done'), () => { const done = work.statuses.find((status) => status.category === 'completed'); if (done) void work.patch(task, { status_id: done.id }) }]]} selected={picked === task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
+      <TaskRow key={task.id} rowId={task.id} cursor={cursor === task.id} depth={depth} fold={foldable ? { open: !folded.has(task.id), onToggle: () => fold(task.id) } : undefined} actions={guest ? undefined : [[t('Open'), () => openTask(task), 'list.open'], [t('Mark done'), () => { const done = work.statuses.find((status) => status.category === 'completed'); if (done) void work.patch(task, { status_id: done.id }) }],
+          ...verbs((body) => void work.patch(task, body), (id) => void work.patch(task, { label_ids: [...new Set([...(task.label_ids ?? []), id])] })).map(([label, items]): RowAction => [label, items, VERB_KEYS[label]]),
+          [t('Copy link'), () => void writeClipboard(`${window.location.origin}/projects/${projectId}/work?task=${task.id}`).then(() => toast.success(t('Link copied')))],
+          [t('Delete'), () => void deleteTasks([task])]]} selected={picked === task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
         ticked={selecting ? ticked.has(task.id) : undefined} onTick={() => tick(task.id)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
         task={{ ...linkChips(links, task.id), title: task.title, note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, due: shows(t('Due')) ? shortDate(task.due_at) : '', overdue: late ? t('Overdue {late}', { late: tn(late, '{count} day', '{count} days') }) : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined, parent: parent ? `${taskIdentifier(parent.id, work.project, parent.number)} ${parent.title}` : undefined }} />
@@ -150,6 +196,14 @@ export function WorkPage() {
 
   const view = params.get('view') ?? 'list'
   const byOwner = params.get('group') === 'owner'
+  // C56: a dot on Display when a setting is not the default, and one button to put them all back
+  const displayChanged = completed !== 'week' || byOwner || !emptyGroups || showLinks || hidden.length > 0
+  const resetDisplay = () => {
+    setParams((old) => { old.delete('group'); old.delete('done'); return old }, { replace: true })
+    setEmptyGroups(true)
+    setHidden([])
+    setShowLinks(false)
+  }
   const every = groups.flatMap((group) => [...group.features.flatMap((feature) => feature.children), ...group.tasks])
   const leaves = every.filter(listed)
   // Group by Owner: one block per person, the workload on the header line
@@ -159,10 +213,25 @@ export function WorkPage() {
   const openFor = (id: string) => work.all.filter((task) => !work.featureIds.has(task.id) && task.assignee_ids[0] === id && statusOf(task, work.statuses) !== 'done').length
   const features = groups.flatMap((group) => group.features.map((feature): [string, string] => [feature.task.id, feature.task.title]))
   const counted = (view: View) => every.filter((task) => shownRow(task, completed, work.statuses, today) && inView(task, view, me, work.statuses, today)).length
-  const change = (body: { status_id?: string; assignee_ids?: string[]; due_at?: string | null; parent_task_id?: string | null; priority?: TaskPriority }) => bulk.mutate(
-    work.all.filter((task) => ticked.has(task.id)).map((task) => ({ id: task.id, expected_version: task.version, ...body })),
-    { onSuccess: () => setTicked(new Set()), onError: (error) => toast.error(t('Not saved. {n1}', { n1: reason(error) })) })
+  const change = (body: { status_id?: string; assignee_ids?: string[]; due_at?: string | null; parent_task_id?: string | null; milestone_id?: string | null; priority?: TaskPriority }) => {
+    const chosen = work.all.filter((task) => ticked.has(task.id))
+    // C54: a bulk change says what it did and keeps the old values for Undo
+    const before = chosen.map((task) => [task, Object.fromEntries(Object.keys(body).map((key) => [key, (task as unknown as Record<string, unknown>)[key]]))] as const)
+    bulk.mutate(chosen.map((task) => ({ id: task.id, expected_version: task.version, ...body })), {
+      onSuccess: () => {
+        setTicked(new Set())
+        undoToast(tn(chosen.length, 'Updated {count} task', 'Updated {count} tasks'), () => before.forEach(([task, old]) => void work.patch(task, old as Parameters<typeof work.patch>[1])))
+      },
+      onError: (error) => toast.error(t('Not saved. {n1}', { n1: reason(error) })),
+    })
+  }
   const inDays = (days: number) => dateFromInput(new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10))
+  // the same five verbs for a selection (select bar) and for one row (its menu)
+  const verbs = (change: (body: { status_id?: string; assignee_ids?: string[]; due_at?: string | null; parent_task_id?: string | null; milestone_id?: string | null; priority?: TaskPriority }) => void, addLabel: (id: string) => void): [string, [string, () => void][]][] => [
+    ['Status', work.statuses.map((status): [string, () => void] => [status.name, () => change({ status_id: status.id })])],
+          [t('Owner'), [[t('No owner'), () => change({ assignee_ids: [] })], ...work.members.map((member): [string, () => void] => [member.name, () => change({ assignee_ids: [member.id] })])]],
+          [t('Labels'), allLabels.map((label): [string, () => void] => [label.name, () => addLabel(label.id)])], [t('Priority'), PRIORITY_ORDER.map((level): [string, () => void] => [priorityNames[level], () => change({ priority: level })])], [t('Due'), [[t('Today'), () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], [t('No date'), () => change({ due_at: null })]]]
+  ]
   // every level below counts, so a parent reads the same whether or not its children are on screen
   const counts = descendantCounts(work.all, (item) => statusOf(item, work.statuses) === 'done')
   const subtaskText = (task: TaskRecord) => {
@@ -180,8 +249,8 @@ export function WorkPage() {
   const headerRow = <AddRow start label="New task" onClose={() => setParams((old) => { old.delete('new'); return old })} onAdd={(title, template) => void work.add(title, { milestone_id: current?.milestone?.id }, false, template)} />
 
   const body = () => {
-    if (work.failed) return <Banner tone="error" action={<Button variant="outline" onClick={work.failed}>{t('Try again')}</Button>}>{t('Tasks could not load. Your changes are safe.')}</Banner>
-    if (work.loading) return <div className="flex min-h-0 min-w-0 flex-1"><div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8"><div className="pt-6"><PageTitle>{t('Work')}</PageTitle></div><ListSkeleton bar="py-2" /></div></div>
+    if (work.failed) return <LoadFailure error={work.error ?? new Error()} onRetry={work.failed} lead={t('Your changes are safe.')} />
+    if (work.loading) return <ListSkeleton bar="py-2" />
     if (!work.all.length && fromHeader) return null // the header row is the add row
     if (!work.all.length && adding !== 'empty') {
       return <EmptyState art hint={guest ? undefined : t('Press C to create a task.')} title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
@@ -275,17 +344,43 @@ export function WorkPage() {
     <div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8">
       <div className="pt-6"><PageTitle>{t('Work')}</PageTitle></div>
         {milestoneId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('Milestone: {name}', { name: milestoneName ?? '...' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear milestone')} onClick={() => setParams((old) => { old.delete('milestone'); return old })}><CloseIcon /></Button></div> : null}
-          {resultId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('For key result: {name}', { name: resultName ?? '…' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear key result')} onClick={() => setParams((old) => { old.delete('result'); return old })}><CloseIcon /></Button></div> : null}
+          {hiddenLine ? <p className="flex items-center gap-1 text-sm text-muted-foreground"><span>{hiddenLine}</span><Button variant="ghost" size="sm" onClick={() => setCompleted('all')}>{t('Show all')}</Button></p> : null}
+        {resultId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('For key result: {name}', { name: resultName ?? '…' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear key result')} onClick={() => setParams((old) => { old.delete('result'); return old })}><CloseIcon /></Button></div> : null}
       <div className="flex flex-wrap items-center gap-2 py-2">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />
             <DropdownMenuContent>
               {(Object.keys(VIEWS) as View[]).map((id) => <DropdownMenuItem key={id} onClick={() => setParams((old) => { if (id === 'all') old.delete('show'); else old.set('show', id); return old })}>{t(VIEWS[id])}{id === 'all' ? '' : ` ${counted(id)}`}</DropdownMenuItem>)}
-            </DropdownMenuContent>
+            {saved.views.map((view) => (
+              <DropdownMenuSub key={view.id}>
+                <DropdownMenuSubTrigger>{view.name}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuItem onClick={() => setParams(new URLSearchParams(view.query))}>{t('Open')}</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSaving({ id: view.id, name: view.name })}>{t('Rename')}</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => saved.remove(view.id)}>{t('Delete')}</DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            ))}
+          </DropdownMenuContent>
           </DropdownMenu>
+        <Popover open={!!saving} onOpenChange={(open) => setSaving(open ? { name: '' } : undefined)}>
+          <PopoverTrigger render={<Button variant="ghost">{t('Save view')}</Button>} />
+          <PopoverContent align="start" className="w-64">
+            <form className="flex gap-2" onSubmit={(event) => {
+              event.preventDefault()
+              const name = saving?.name.trim()
+              if (!name) return
+              if (saving?.id) saved.rename(saving.id, name); else saved.save(name, viewQuery(params))
+              setSaving(undefined)
+            }}>
+              <Input autoFocus aria-label={t('View name')} placeholder={t('View name')} value={saving?.name ?? ''} onChange={(event) => setSaving((old) => ({ ...old, name: event.target.value }))} />
+              <Button type="submit" variant="outline">{t('Save')}</Button>
+            </form>
+          </PopoverContent>
+        </Popover>
           <ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
-        <DropdownMenu>
+        <div className="ml-auto flex items-center gap-2"><DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline"><FilterIcon />{t('Filter')}</Button>} />
           <DropdownMenuContent>
             {(Object.keys(FIELDS) as Field[]).filter((field) => field !== 'source' || work.aiIds.size > 0).map((field) => (
@@ -297,7 +392,7 @@ export function WorkPage() {
           </DropdownMenuContent>
         </DropdownMenu>
         <Popover open={display} onOpenChange={setDisplay}>
-            <PopoverTrigger render={<Button variant="outline"><SettingsIcon />{t('Display')}</Button>} />
+            <PopoverTrigger render={<Button variant="outline"><SettingsIcon />{t('Display')}{displayChanged ? <span role="img" aria-label={t('Changed from the default')} className="size-1.5 rounded-full bg-primary" /> : null}</Button>} />
             <PopoverContent align="start" className="w-auto p-0">
               <DisplayPanel rows={[{ label: t('Completed tasks'), value: COMPLETED.find(([id]) => id === completed)![1] }, { label: t('Group by'), value: byOwner ? t('Owner') : t('Milestone') }]}
               // shortcut: a press moves to the next value, use a menu when a second setting has values
@@ -306,10 +401,11 @@ export function WorkPage() {
               properties={[t('Owner'), t('Due'), t('Sub-tasks')].map((name): [string, boolean] => [name, shows(name)])}
               onProperty={(name) => setHidden((old) => (old.includes(name) ? old.filter((item) => item !== name) : [...old, name]))} />
               {view === 'timeline' ? <label className="flex min-h-control items-center justify-between border-t border-border px-3 text-sm">{t('Show links')}<Switch checked={showLinks} onCheckedChange={setShowLinks} /></label> : null}
-    </PopoverContent>
+    {displayChanged ? <div className="border-t border-border p-1"><Button variant="ghost" size="sm" onClick={resetDisplay}>{t('Reset to defaults')}</Button></div> : null}
+          </PopoverContent>
           </Popover>
-        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn(guest && 'hidden')}><CheckIcon />{t('Select')}</Button>
-          {view === 'timeline' ? <ZoomBar className="ml-auto" zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Week', month: 'Month', quarter: 'Quarter' }} /> : null}
+        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn(guest && 'hidden')}><CheckIcon />{t('Select')}</Button></div>
+          {view === 'timeline' ? <ZoomBar zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Week', month: 'Month', quarter: 'Quarter' }} /> : null}
       </div>
       {filtered ? (
         <div className="flex flex-wrap gap-2 pb-2">
@@ -321,11 +417,10 @@ export function WorkPage() {
       {work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
       {body()}
-        {selecting && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} actions={[
-          ['Status', work.statuses.map((status): [string, () => void] => [status.name, () => change({ status_id: status.id })])],
-          [t('Owner'), [[t('No owner'), () => change({ assignee_ids: [] })], ...work.members.map((member): [string, () => void] => [member.name, () => change({ assignee_ids: [member.id] })])]],
-          [t('Labels'), allLabels.map((label): [string, () => void] => [label.name, () => addLabel(label.id)])], [t('Priority'), PRIORITY_ORDER.map((level): [string, () => void] => [priorityNames[level], () => change({ priority: level })])], [t('Due'), [[t('Today'), () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], [t('No date'), () => change({ due_at: null })]]],
-          [t('Feature'), [[t('No feature'), () => change({ parent_task_id: null })], ...features.map(([id, title]): [string, () => void] => [title, () => change({ parent_task_id: id })])]],
+        {selecting && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} extras={{ [t('Due')]: <div className="p-2" onKeyDown={(event) => event.stopPropagation()}><DateWords value={null} action={t('Set due date')} today={new Date(today)} onSave={(day) => change({ due_at: day })} /></div> }} actions={[
+          ...verbs(change, addLabel),
+          [t('Milestone'), [[t('No milestone'), () => change({ milestone_id: null })], ...work.milestones.map((milestone): [string, () => void] => [milestone.name, () => change({ milestone_id: milestone.id })])]],
+    [t('Feature'), [[t('No feature'), () => change({ parent_task_id: null })], ...features.map(([id, title]): [string, () => void] => [title, () => change({ parent_task_id: id })])]],
           [t('Delete'), () => void deleteTicked()],
         ]} /></div> : null}
       {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => setFilter({})}>{t('Clear filters')}</Button>} /> : null}

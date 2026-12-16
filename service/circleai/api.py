@@ -212,6 +212,10 @@ class Handler(BaseHTTPRequestHandler):
                 return decisions.listing(db, reader, project_id, is_open, self.orbit, base)
             case ("POST", "decisions", str(), []):
                 return decisions.add(db, reader, project_id, body, name, is_open)
+            case ("PUT", "decisions", None, [found]):
+                return decisions.change(db, reader, found, body, is_open)
+            case ("DELETE", "decisions", None, [found]):
+                return decisions.remove(db, reader, found, is_open)
             case ("POST", "decisions", None, [found, "tasks"]):
                 return decisions.add_task(db, reader, found, body, self.orbit, base, is_open)
             case ("GET", "context", str(), []):

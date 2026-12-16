@@ -11,7 +11,7 @@ from .context import ai_off
 from .notes import Refused, fold, may_read, rows
 from .work import features
 
-KINDS = ("Meeting notes", "Interviews", "1:1 notes", "Voice memos", "Docs", "Features", "Tasks", "Decisions", "Scope",
+KINDS = ("Meeting notes", "Interviews", "1:1 notes", "Voice memos", "Docs", "Features", "Tasks", "Decisions", "Context", "Scope",
          "Milestones", "Open proposals")
 NOTE_KINDS = {"meeting": "Meeting notes", "one_to_one": "1:1 notes", "voice_memo": "Voice memos"}
 PRIVATE = {"one_to_one": "a private 1:1", "voice_memo": "a private voice memo"}
@@ -144,6 +144,11 @@ def collect(db, reader, project_id, orbit, base, project_open):
         for row in decisions.visible(db, reader, project_id, project_open):
             add(row["id"], "Decisions", row["title"], f"/projects/{project_id}/decisions", row["at"],
                 [f"Decision: {row['title']}. {row['why'] or ''}".strip()], private=private.get(row["note_id"]))
+    if "context" not in switches.off(db, reader.workspace_id):
+        for entry in rows(db, "SELECT e.id, e.section, v.text, v.at FROM context_entries e JOIN context_versions v ON v.entry_id = e.id "
+                              "WHERE e.workspace_id = ? AND e.project_id = ? AND e.removed = 0 "
+                              "AND v.id = (SELECT MAX(id) FROM context_versions WHERE entry_id = e.id)", reader.workspace_id, project_id):
+            add(entry["id"], "Context", f"{entry['section'].title()}: {entry['text'][:60]}", f"/projects/{project_id}/context", entry["at"], [entry["text"]])
     for line in rows(db, "SELECT s.*, (SELECT COUNT(*) FROM scope_history h WHERE h.line_id = s.id AND h.what != 'Added') AS changes, "
                          "(SELECT MAX(at) FROM scope_history h WHERE h.line_id = s.id) AS changed "
                          "FROM scope_lines s WHERE s.workspace_id = ? AND s.project_id = ?", *where):
@@ -212,7 +217,7 @@ def search(db, reader, project_id, query, sources):
     hits = []
     for source in sources:
         for passage in source["passages"]:
-            found = set(re.findall(r"\w+", fold(f"{source['title']} {passage['text']}")))
+            found = set(re.findall(r"\w+", fold(f"{source['kind']} {source['title']} {passage['text']}")))
             share = sum(any(word == other or len(word) > 2 and other.startswith(word) for other in found)
                         for word in asked) / (len(asked) or 1)
             close = near.get((source["id"], passage["seq"]), 0)
@@ -244,6 +249,8 @@ def view(db, reader, project_id, orbit, base, project_open):
             detail = f"{sum(source['body'] for source in of)} have text"
         elif kind == "Tasks":
             detail = "With sub-tasks"
+        elif kind == "Context" and count:
+            detail = "Rules, guardrails and words"
         elif kind == "Scope" and count:
             changes = sum(source["changes"] for source in of)
             count_word = f"{count} {'line' if count == 1 else 'lines'}"

@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useState } from 'react'
 import { confirmAction } from '@/components/common/confirmAction'
 import { SettingsCard } from '@/components/common/SettingsCard'
@@ -45,7 +46,7 @@ function EmailForm({ saved, onBase }: { saved: Mail; onBase: (base: Mail['base']
 export function EmailSettingsPage() {
   const query = useSettings<Mail>('email')
   const [base, setBase] = useState<Mail['base']>()
-  if (query.error) return <p role="alert">{query.error.message}</p>
+  if (query.error) return <p role="alert">{plainFailure(query.error)}</p>
   if (!query.data) return null
   return (
     <SettingsCard title={t('Email')}>

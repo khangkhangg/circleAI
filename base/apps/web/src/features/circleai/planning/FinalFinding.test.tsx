@@ -71,3 +71,19 @@ test('11 key results show 5, then expand in place and fold back', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }))
   expect(screen.getAllByText(/^Result \d+$/)).toHaveLength(5)
 })
+
+test('an open finding says Result once every due date has passed, and So far before', () => {
+  const past = { ...finding(false).results[0], due: '2020-01-01' }
+  show({ final: false, results: [past] })
+  expect(screen.getByText('Result')).toBeTruthy()
+  cleanup()
+  show({ final: false, results: [{ ...past, due: '2999-01-01' }] })
+  expect(screen.getByText('So far')).toBeTruthy()
+})
+
+test('each key result row has a menu with Open and Copy link', async () => {
+  show(finding(true))
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Hire 10' }))
+  expect(await screen.findByRole('menuitem', { name: 'Open' })).toBeTruthy()
+  expect(screen.getByRole('menuitem', { name: 'Copy link' })).toBeTruthy()
+})

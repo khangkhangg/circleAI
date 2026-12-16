@@ -19,7 +19,7 @@ WORDS = {
     "proposal.restore": "Restored a proposal from {}", "proposal.undo": "Undid a change from {}",
     "feature.mark": "Marked a task as a feature", "feature.unmark": "Removed a feature mark",
     "scope.add": "Added a scope line", "scope.move": "Moved a scope line", "scope.rename": "Renamed a scope line", "scope.delete": "Deleted a scope line", "milestone.date": "Changed a milestone date", "data.export": "Exported all data", "project.create": "Made a project",
-    "decision.add": "Added a decision", "share.add": "Shared a page with a guest",
+    "decision.add": "Added a decision", "decision.change": "Changed a decision", "decision.remove": "Removed a decision", "share.add": "Shared a page with a guest",
     "share.revoke": "Turned off a guest link", "share.email": "Emailed a guest link", "context.add": "Added a context entry",
     "context.change": "Changed a context entry", "context.remove": "Removed a context entry",
     "proposal.date": "Set the date of a proposal from {}", "insight.hide": "Hid an insight",

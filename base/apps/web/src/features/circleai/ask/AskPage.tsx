@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
@@ -8,7 +9,7 @@ import { useProjects } from '@/features/tasks/api/projects'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { Answer, AskInput, HowMade } from '../components/more'
 import { ProofBlock } from '../components/proof'
-import { Banner, EmptyState, Skeleton } from '../components/states'
+import { Banner, EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { dayTime, shortDay } from '../inbox/words'
 import { MemoryPage, Questions, when, type Question } from '../memory/MemoryPage'
@@ -42,12 +43,13 @@ export function AskPage() {
   const sent = useRef(false)
   // no model: the same box searches the project's memory
   const [typed, setTyped] = useState('')
+  const kinds = useQuery({ queryKey: ['circleai', 'memory', workspace.id, projectId], queryFn: () => ai<{ rows: { kind: string; count: number }[] }>(`${workspace.id}/projects/${projectId}/memory`), retry: false })
   const hits = useQuery({ queryKey: ['circleai', 'ask-search', workspace.id, projectId, typed], queryFn: () => ai<{ hits: Hit[] }>(`/workspaces/${workspace.id}/projects/${projectId}/search?q=${encodeURIComponent(typed)}`), enabled: typed.length > 0, retry: false })
   useEffect(() => {
     if (handed && found.data?.ai === 'on' && !sent.current) { sent.current = true; send.mutate({ question: handed }) }
   }, [handed, found.data?.ai, send])
-  if (found.isError) return <EmptyState locked title={t('You cannot see this project\'s memory.')} />
-  if (!found.data) return <Skeleton />
+  if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
+  if (!found.data) return <PageLoading title={t('Ask')} />
   if (found.data.ai !== 'on') {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
@@ -55,10 +57,13 @@ export function AskPage() {
           <div className="flex max-w-240 flex-col gap-4 px-6 pt-6">
             <PageTitle>{t('Ask')}</PageTitle>
             <Banner tone="note" action={<Link className="text-primary underline" to="/settings/ai">{t('Open AI models')}</Link>}>{t('No AI model set up: searching what the team already recorded. Add a model in Settings, AI models for answers.')}</Banner>
-            <SuggestedQuestions onAsk={setTyped} />
+            <SuggestedQuestions onAsk={setTyped} words={(kinds.data?.rows ?? []).filter((row) => row.count > 0).map((row) => row.kind).slice(0, 3)} />
             <SearchHits query={typed} hits={hits.data?.hits} loading={hits.isFetching} />
           </div>
-          <MemoryPage saved={found.data.questions} />
+          <details className="shrink-0 border-t border-border px-6">
+            <summary className="flex min-h-control cursor-pointer items-center text-sm font-medium text-muted-foreground">{t('What search covers')}</summary>
+            <MemoryPage bare saved={found.data.questions} />
+          </details>
         </div>
         <div className="shrink-0 border-t border-border bg-background px-6 py-3">
           <AskInput placeholder={t('Search what the team recorded')} scope={project} onAsk={(question) => { if (question.trim()) setTyped(question.trim()) }} />
@@ -80,7 +85,7 @@ export function AskPage() {
         </div>
       </div>
       <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-background px-6 py-3">
-        {send.error ? <p role="alert" className="text-sm text-destructive">{send.error.message}</p> : null}
+        {send.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(send.error)}</p> : null}
         <AskInput placeholder={t('Ask about this project')} scope={project} disabled={send.isPending} onAsk={(question) => { if (question.trim()) send.mutate({ question }) }} />
       </div>
     </div>
@@ -118,8 +123,8 @@ export function AnswerPage() {
     mutationFn: (rewrite: boolean) => ai<{ check?: string; doc_id?: string }>(`${path}/doc`, 'POST', { rewrite }),
     onSuccess: (made) => { if (made.doc_id) navigate(`/docs/${made.doc_id}`); else setCheck(made.check) },
   })
-  if (found.isError) return <EmptyState locked title={t('You cannot see this question.')} />
-  if (!found.data) return <Skeleton />
+  if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
+  if (!found.data) return <PageLoading title={t('Ask')} />
   const answer = found.data
   const shown = open ?? answer.sources[0]?.n
   const place = answer.remote ? t('Written by the remote model. {read} passages left this server.', { read: answer.read }) : t('Written on this server.')
@@ -184,18 +189,18 @@ export function AnswerPage() {
           <HowMade summary={`${answer.state === 'weak' ? t('{read} sources found, none used', { read: answer.read }) : t('{read} pieces of text read, {used} used', { read: answer.read, used: answer.used })}${answer.seconds === null ? '' : t(', {n1} seconds', { n1: Math.round(answer.seconds) })}, ${answer.remote ? 'by the remote model' : 'on this server'}`} rows={[]} />
         ) : null}
         {answer.state === 'done' && answer.kind === 'answer' && answer.ai === 'on' ? <Button variant="outline" className="self-start" disabled={deeper.isPending} onClick={() => deeper.mutate()}>{t('Go deeper')}</Button> : null}
-        {deeper.error ? <p role="alert" className="text-sm text-destructive">{deeper.error.message}</p> : null}
+        {deeper.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(deeper.error)}</p> : null}
         {answer.state === 'done' && answer.kind === 'draft' && answer.target ? <PutInDoc answer={answer} path={path} asker={user?.display_name ?? 'you'} /> : null}
         {answer.state === 'done' && answer.sentences.length ? <Button variant="ghost" className="self-start" disabled={save.isPending} onClick={() => save.mutate(false)}>{t('Save as doc')}</Button> : null}
-        {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
+        {save.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(save.error)}</p> : null}
         {answer.ai === 'on' ? <AskInput placeholder={t('Ask a follow-up')} scope={project} disabled={follow.isPending} onAsk={(question) => { if (question.trim()) follow.mutate(question) }} /> : null}
-        {follow.error ? <p role="alert" className="text-sm text-destructive">{follow.error.message}</p> : null}
+        {follow.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(follow.error)}</p> : null}
       </div>
       {answer.sources.length ? (
         <aside className="shrink-0 px-6 pb-6 xl:w-panel xl:overflow-y-auto xl:border-l xl:border-border xl:px-4">
           {sources}
         <Button variant="outline" disabled={sourceList.isPending} onClick={() => sourceList.mutate()}>{t('Download the source list')}</Button>
-        {sourceList.error ? <p role="alert" className="text-sm text-destructive">{sourceList.error.message}</p> : null}
+        {sourceList.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(sourceList.error)}</p> : null}
           <p className="py-2 text-sm text-muted-foreground">{t('Memory was checked at')} {when(new Date(found.dataUpdatedAt).toISOString())}.</p>
         </aside>
       ) : null}
@@ -208,7 +213,7 @@ export function AnswerPage() {
               <Button variant="outline" onClick={() => setCheck(undefined)}>{t('Cancel')}</Button>
               <Button autoFocus disabled={save.isPending} onClick={() => save.mutate(true)}>{t('Write it again without it')}</Button>
             </div>
-            {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
+            {save.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(save.error)}</p> : null}
           </DialogContent>
         </Dialog>
       ) : null}

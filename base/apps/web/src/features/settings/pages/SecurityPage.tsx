@@ -294,7 +294,7 @@ function PasskeysCard() {
   const add = useAddPasskey()
   const [adding, setAdding] = useState(false)
   // Closing the browser prompt is a choice, not a failure.
-  const addError = !adding && add.isError && !isPasskeyCancel(add.error) ? problemDetail(add.error, add.error instanceof Error ? add.error.message : 'The passkey could not be added.') : null
+  const addError = !adding && add.isError && !isPasskeyCancel(add.error) ? problemDetail(add.error, 'The passkey could not be added.') : null
 
   function addPasskey(name: string, password: string | null) {
     add.mutate({

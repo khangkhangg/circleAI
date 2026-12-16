@@ -24,3 +24,9 @@ test('words that mean no date say so and do not save', () => {
   fireEvent.keyDown(words, { key: 'Enter' })
   expect(onSave).not.toHaveBeenCalled()
 })
+
+test('a date that moved to next year shows the year and says next year', () => {
+  render(<DateWords value={null} today={new Date('2026-12-16T12:00:00')} onSave={mock()} />)
+  fireEvent.change(screen.getByRole('textbox', { name: 'New date' }), { target: { value: 'dec 1' } })
+  expect(screen.getByRole('status').textContent).toContain('2027 (next year)')
+})

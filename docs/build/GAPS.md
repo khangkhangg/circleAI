@@ -1,3 +1,18 @@
+## Waiting on the owner
+
+- Shell-default: should Chat, Docs, Views and the bell switch off on Settings. Default: all stay on.
+- Gap-3 link blockers in the portfolio. Default: no separate late-link mark.
+- Gap-4 late task in a later milestone. Default: shown as a note only.
+- Gap-9 objectives at risk on the timeline row. Default: panel and Insights only.
+- Gap-10 proposals other than date changes on Projects. Default: not flagged (3 flagged tasks listed).
+- Task-to-key-result link (125). Default: not built.
+- Project rename, archive and delete (111, 220) and the description field (123). Default: not built.
+- Interviews note type (SPEC version 2). Default: not built.
+- BRD headings for the New feature template. Default: no template headings.
+- Timed deletion of audio. Default: setting exists, no saved period deleted.
+- Approve deleting a test feature or test recording. Default: not deleted.
+- Needs an iPad, a hosted server, a fresh server, a second member or microphone, a real model key, and nginx compression. Default: not tested.
+
 # Gap list from the live app on the Pi
 
 Checked on 14 Dec 2026 in Neo at `http://localhost:5275`, signed in as Maya Okafor (workspace owner, project lead). Commit on the Pi: a173d01. This pass rechecked the 7 bugs from 5d3ffc4, the upload time and saving. Other sections date from 5d3ffc4 or earlier. No second account and no guest account. The Pi load average was 12 to 25 during this pass.
@@ -1322,7 +1337,7 @@ Neo only, 1528 wide, 2026-12-16. Build read on `/settings` after a hard reload: 
 | 115 | Fixed | Home shows a "Serves" chip with a remove X and an "Add objective" picker. Lead is still not on Home. |
 | 116 | Fixed | The loading skeleton has a title, headline, bar and three blocks, like the page. |
 | 117 | Fixed | Pasting 2 lines into Add line made 2 lines and the toast said "Added 2 lines Undo". |
-| 118 | Partly | h1 20 px and h2 13 px. "Final finding" is still an h3 at 13 px, and "In scope 4" an h3 at 14 px. |
+| 118 | Done (built, awaiting deploy check): sectionTitle.test.tsx 'the section heading is one 14 px muted style' | h1 20 px and h2 13 px. "Final finding" is still an h3 at 13 px, and "In scope 4" an h3 at 14 px. |
 
 Delete with Undo, checked on my own items. Task: delete is immediate, toast `Deleted "Neo del one" Undo`, Undo restored it. Context entry: Remove is immediate, toast "Entry removed Undo", Undo restored it. Docs: "Move to trash" has no confirm now, toast "Moved to trash Undo". The Undo toast disappears within a few seconds (I missed it twice when my next step took longer, see 128). The earlier finding 121 is fixed for these three.
 
@@ -1334,6 +1349,66 @@ Delete with Undo, checked on my own items. Task: delete is immediate, toast `Del
 | 128 | C43 | none | low | The Undo toast leaves after a few seconds and I could not tell if it pauses on hover. Neo cannot hover. | Keep it 8 s or longer and pause it while the pointer or focus is on it. | Linear keeps the Undo toast until you move on. |
 
 New checks C41 to C51 on Home at 03f5125: pass 6 (C42 add, C43 delete with Undo, C46 one fact, C48 caps, C50 page name, C51 skeleton), fail 5 (C41 not every value edits in place, C44 only scope rows have a menu, C45 counts "16 of 36" not links, C47 "Add a task" list not filtered, C49 empty "Tasks done" column). At a6067d3 it was 1 pass, 10 fail. Original 40 checks on this screen: C03 still pass (durations 120 and 200 ms), C05 now pass (C key), C08 now pass (focus returns), 37 not tested.
+
+### Home leftovers recheck at aad3362
+
+Build read on `/settings` after a hard reload: "CircleAI v0.6.0 · aad3362". Neo only. Check-in link: the New value field gets focus. Due link: the "Due date" field gets focus. Milestone panel: the title is a button that turns into an input when clicked, and typed dates work with a live line under the field ("fri" gives "Friday 18 Dec", "next week" gives "Wednesday 23 Dec", "in 2 weeks" gives "Wednesday 30 Dec", "dec 20" gives "Sunday 20 Dec"). The count "16 of 36" is a link to `work?milestone=<id>` with the chip "Milestone: PW sim Discovery" and a "Clear milestone" button. All section titles are h2 at 13 px and the "Tasks done" header is gone. Undo toast lives about 10.1 s. It did not pause when the Undo button had focus (it left at 10.2 s), and hover could not be tested. Verdicts: 126 fixed, 127 fixed, 107 fixed, 113 fixed, 118 fixed, 128 partly (10 s, no pause on focus). Not changed: 125 (not rechecked), 110 rename was only opened and not saved. My test scope lines are deleted.
+
+C41 to C51 on Home now: pass 8 (C41, C42, C43, C46, C47, C48, C50, C51), fail 2 (C44 only scope rows have a menu, C45 the "5 of 12" sub-counts in milestone rows are not links), not tested 1 (C49 header alignment looked right but I did not measure it).
+
+### Work page review at aad3362
+
+Neo only, 1528 wide, 2026-12-16, build aad3362. Captures (saving to disk fails): list top `bbbr2u`, Display popover `90atfi`, group by Owner `dr03f5`, my rows `yjp5rb`, panel `s7ggec`, select bar `2wyln1`, blocked empty state `tc08c3`, filter chip `p65uox`. Not tested: hover, drag, touch, 1024 and 390 widths, error and retry, loading skeleton, timeline. My tasks "Neo work one", "Neo work two" and sub-tasks "Neo work sub a" and "Neo work sub b" are all deleted.
+
+What works well. Inline add: C opens a row with a Template menu and an Add button, a task showed 1 ms after Enter, focus stayed in the box, 2 tasks took 2 Enters. Sub-task add in the panel: type, Enter, focus stays, the sub-task nests in the list. Panel title edits in place and saves as you type (the list row changed at once). Due accepts typed "fri" (Fri 18 Dec) and has Today, Tomorrow, In 1 week. Keys S, A, P, L and Shift+D open their pickers. Comment: Ctrl+Enter posts. Delete task shows `Deleted "..." Undo` and Undo restores it. Select mode: bulk Status, Owner, Labels, Priority, Due, Feature, Delete. Bulk Delete shows "Deleted 2 tasks Undo". "Blocked" shows "No work matches these filters" with a "Clear filters" button. View, group, milestone and view mode live in the URL (`?view=board`, `?show=overdue`, `?milestone=`). Board has 4 columns and 288 draggable cards.
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 129 | C44 | yjp5rb | high | The row "Row actions" menu has only "Open" and "Mark done". No Delete, Owner, Priority, Copy link or Add sub-task. Right-click on a row opens nothing. | Same items as the panel "..." menu plus their keys. Add a context menu. | Linear: right-click gives status, assignee, priority, labels, copy link, delete. |
+| 130 | C08 | 2wyln1 | medium | J, K, arrow keys and X give no visible change in the list (no row highlight, no selection) when I sent them. | Draw a 2 px ring on the keyboard row and make X select it. | Linear: J and K move a visible cursor, X selects. |
+| 131 | C07 | s7ggec | medium | The panel property rows and menu items show no key hints, though S, A, P, L and Shift+D work. No tooltip on any button I checked. | Show the key in each row (right side) and in each tooltip. | Linear: tooltips and menus list the key. |
+| 132 | C41 | s7ggec | low | In the panel title, Esc does not cancel an edit: " edited" stayed, and typing already saved it to the list. | Autosave with a "Saved" mark, or make Esc revert. | Linear: title saves as you type, Esc leaves the field. |
+| 133 | C52 | p65uox | medium | A filter (Priority is Urgent) shows as a chip with an x, but the URL stays empty, so reload and share lose it. Milestone and "show" are in the URL. | Put every filter and the group in the URL. | Linear: filters are in the link. |
+| 134 | C56 | bbbr2u | medium | The view menu has only 3 fixed views (All work, Mine 221, Overdue 65, Blocked 0). No way to save the current filter and group. | Add "Save view" with a name. | Linear: custom views. Notion: saved database views. |
+| 135 | C53 | dr03f5 | medium | Group by Owner shows "61 of 282" while Home says "61 of 288 tasks done". Display says "Completed tasks: Past week", so older done tasks are hidden but no text says so. Grouping by Owner also drops the nesting under features. | Say "6 hidden (done before last week)" and keep nesting. | Linear: hidden count shown next to the filter. |
+| 136 | C54 | 2wyln1 | medium | Bulk Status gave no toast and no Undo, and cleared the selection. Bulk Delete has Undo. | One toast "Moved 2 tasks to Todo. Undo" for every bulk change. | Linear: toast with Undo on bulk edits. |
+| 137 | C44 | s7ggec | low | The select bar has no Milestone or Move, though the grouping is by milestone. | Add Milestone to the bar. | Linear: bulk milestone and project. |
+| 138 | C41 | s7ggec | low | The Due popover has no live line under the field (Home milestone has "Friday 18 Dec"). | Show the parsed date as you type. | Linear shows the date you typed. |
+| 139 | C56 | bbbr2u | low | Display settings (Past week, Group by, properties) hide in a popover with no reset and no mark when changed. | Mark the Display button when settings differ and add Reset. | Linear: the display button shows a dot. |
+
+Counts of the 51 checks on Work at aad3362 (only checks I could drive): pass 4 (C05 C creates in this project, C09 quick create, C42 add flow, C43 delete with Undo), fail 5 (C07, C08, C41, C44, C46), not tested 42. The new checks proposed below, C52 to C56, are all fail on this page.
+
+### Project pages review at aad3362
+
+Neo only, 1528 wide, 2026-12-16, build aad3362 (read on `/settings`). Pages: Roadmap, Decisions, Context, Ask of PW sim Hotel PMS. Captures (saving to disk fails): roadmap `lbju4f`, decisions `ubzs6k`, decision panel `4kw0k4`, add-task dialog `dv4xyv`, context `x6fpt2`, ask `lth0x8`, ask no result `k241xn`. Not tested: hover, drag of bars, touch, 1024 and 390 widths, loading and error states. Work was ignored and the Context editor look is in flux, as asked.
+
+Roadmap. Zoom Weeks, Months and Quarter switch and mark the pressed one. "Today" shows a "16 Dec" marker. "Only linked and blocked" is a switch. "Show tasks" opens and "Hide tasks" closes a feature's tasks. Feature names open the feature page. The headline says "PW sim Hotel PMS is due Tue 25 May, in 160 days" and "Launch 25 May, off chart" has a label. Milestone names do nothing on click (cursor stays an arrow). There is no add or edit control for milestones or dates on this page.
+
+Decisions. "Add decision" opens a dialog (title, Why editor, 3 selects: milestone, Replaces, Based on) with an "Add decision" button. Ctrl+Enter does not add. My "Neo dec one" showed at once at the top. A click on a decision opens a panel that shows title, Why, State and Project as plain text. Day groups collapse. Each decision has "Add task".
+
+Context. Sections Brief, Rules, Guardrails, Policies, Glossary, each with a row per entry. Add goes through a dialog with a section picker, an Add button, and Close. Edit now saves as you type ("Saved" and a "Done" button). Remove is immediate with the toast "Entry removed Undo" and Undo restores it.
+
+Ask. The h1 "Ask" is back, with the no-model banner, three chips, a "Search covers" table and a "Left out" block. The box says "Enter to send, Shift+Enter for a new line".
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 140 | C57 | k241xn | high | Ask finds nothing for "gateway" or "idempotency" ("Nothing recorded matches"), though the decisions, scope lines, tasks and Context rules hold these words. The "Search covers" table lists Decisions 6, Tasks 288 and Scope 6 but has no row for Context entries. | Index every kind the table lists, and add the missing Context row. | Notion search finds a word in any page at once. Linear search matches issue text. |
+| 141 | C58 | k241xn | medium | The chips "What changed this week?", "Which tasks are late?" and "What did we decide this week?" run the question as search words and give "Nothing recorded matches ..." (and the box still shows my old text). | With no model, turn each chip into a real filter (late tasks, this week's decisions) or hide them. | Linear: suggestions run a saved filter. |
+| 142 | C59 | 4kw0k4 | high | A decision cannot be edited or deleted: the panel is read-only text (title, Why, State, Project) with no menu. My test decision "Neo dec one" is still on the Pi for that reason. | Make title and Why editable in place, add "..." with Delete and an Undo toast. | Notion: any row edits in place and has a menu. Linear: every item has a menu. |
+| 143 | C42 | dv4xyv | medium | Add decision needs a dialog with 3 selects and an Add click. Ctrl+Enter does nothing. | Inline row with title, Enter to add, details after. | Linear: one title field, Enter adds. |
+| 144 | C60 | dv4xyv | medium | "Add task" on a decision opens the full New task dialog late: the first 8 typed characters ("Neo dec ") went nowhere and the title became "task". | Open with focus in the title field before any key is read. | Linear: C opens the composer with the cursor ready. |
+| 145 | C45 | lbju4f | medium | Roadmap milestone names and "16 of 36" counts are plain text. A click does nothing, and there is no way to add a milestone or change a date on this page. | Name opens the milestone panel, "+ Milestone" row, date click to pick. | Linear: project timeline items open and move. |
+| 146 | C52 | lbju4f | medium | The zoom (Weeks, Months, Quarter), the "Only linked and blocked" switch and the open tasks are not in the URL, so a reload or a shared link loses them. | Put zoom and the switch in the URL. | Linear keeps view options in the link. |
+| 147 | C46 | x6fpt2 | medium | Context holds near-duplicate rows: "every write to the channel manager carries an idempotency key" and "every write to a channel carries an idempotency key. No release on a Friday." The same for the card-number guardrail. "Not used yet" on every row has no explanation. | Merge the duplicates in the data, and give "Not used yet" a hint. | Notion: one page per rule. |
+| 148 | C41 | x6fpt2 | low | Context entries edit in a dialog, not where they sit, and Add is a dialog with a section picker that takes focus first. | Click the row text to edit in place and add per section with "+". | Notion: a block edits in place. |
+| 149 | C43 | 4kw0k4 | low | Adding a context entry or a decision shows no toast, so there is no Undo for an add (Home scope has "Added 1 line Undo"). | One toast with Undo for each add. | Linear shows an Undo toast on create. |
+| 150 | C48 | k241xn | low | The result area in Ask is mostly the "Search covers" table (9 rows) and a "Left out" block, so the answer and the way to act on it sit below a long table. | Show results first, and fold the table behind "What search covers". | Linear: results on top. |
+
+Counts of the 56 checks per page (only those I could drive):
+- Roadmap: pass 1 (C50), fail 5 (C41, C42, C44, C45, C52), not tested 50.
+- Decisions: pass 1 (C50), fail 4 (C41, C42, C43, C44), not tested 51.
+- Context: pass 2 (C43 remove with Undo, C50), fail 3 (C41, C42, C46), not tested 51.
+- Ask: pass 1 (C50), fail 2 (C45, C46), not tested 53. New checks C57 to C60 below are fail on Ask (C57, C58), Decisions (C59, C60).
 
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
@@ -1381,3 +1456,67 @@ Sub-tasks are real work and count everywhere (Work, Home, Roadmap, Scope, key re
 - Slice 11, built, not yet verified (nesting display on D's counting rule): the Work list nests sub-tasks at any depth under their parent, 16 px per level and three levels at most (`work/nest.ts`, `components/lists.tsx`). A parent has a chevron, kept per project in localStorage, and reads "n of m sub-tasks" over every level below. A sub-task listed in another milestone group is not nested and shows a muted "KEY title" parent chip. Feature rows list their children nested, with no chip for the feature itself. Right and Left open and close the focused row. Tests are in `work/nesting.test.tsx`.
 - Slice 12, built, not yet verified (findings 88 to 93 at a6067d3): the panel breadcrumb is one flex row. The project name truncates first, parents before the last collapse into a "..." menu with the full chain as its tooltip, and Copy link, Open full page and Close stay visible (`work/PanelCrumb.tsx`). Activity text now gets the label names, and two or more deleted labels read "2 deleted labels". Ask always has the h1 "Ask" and the box at the bottom. With no model the box and the chips search the project memory, with the line "No AI model set up: searching what the team already recorded..." and the Search covers block below. Type sizes: base h2 18 to 16 px and h3 15 to 14 px in `index.css`, Avatar initials 11 to 12 px. Not changed: h1 24 px, 13 px written as 0.8125rem and 10 and 11 px badges in `components/common`, and 15 px in the pulls feature, which are outside the project pages.
 - Slice 13, built, not yet verified (rich text editing, findings 94 to 101): Description on the task page, side panel and sub-task page is now the shared BlockNote editor (`TaskDescriptionEditor`, collab), always editable for people who can edit, with a quiet "Saved" next to the title (`work/DescriptionField.tsx`). The feature PRD block and its Edit toggle are gone. An empty description offers "Start with a template" with 4 chips and a searchable "More templates" picker over `features/docs/templates/templates.ts`. Escape leaves the field. Comments show alone, with a "Show activity (n)" toggle remembered in `circleai.work.activity`. Not done: the rich comment composer, the slash-menu "Template..." item, and the "PRD" label for templated features.
+
+## Canvas check at aad3362
+
+Neo, 1528 px, Maya, Meridian project, 16 Dec 2026. The Pi was slow (first paint 5 to 15 s), so each screen waited for its data. The version line was not found on /settings, so aad3362 comes from the coordinator. I read each Neo picture beside its board picture. Nothing was created or saved.
+
+| Row | Screen | Board | Result | How it differs |
+| --- | --- | --- | --- | --- |
+| 195 | Home, scope table and row menu | Home-default-1440 | Differs, low | Row menu (...) is there. The table has no Tasks done column (board: bar and 9 of 13), and the title row shows the project name and a Launch link on top, which the board does not |
+| 196 | Home, Serves line | Home-default-1440 | Differs, medium | Serves shows plain text (PW test objective ..., 0 of 2 key results on track +1 more). Board has a link, an At risk chip and the count |
+| 197 | Home, project panel and key results | Home-value-panel-1440 | Differs, medium | Live panel is titled Project with Open project, Serves tags with X, key results as plain lines with Not started, and a Milestones list. Board panel is Objectives and value with Change, Value and Cost fields, Why it matters, and key results with bars. The nudge links (Add a check-in, Move the target date, Add a task that moves it) have no board. Show more was not seen (5 key results only) |
+| 198 | Home, final finding | none | Not checked | The project is not finished, so the block is not shown. No board |
+| 199 | Home, milestone panel with typed date | none | Not checked | Not opened (would risk a save). Needs a seed milestone named CV |
+| 200 | Work list, nesting and parent chip | Work-list-1440 | Match, low | Nesting, chevrons, Waits on and Blocks pills match. Progress reads 2 of 2 sub-tasks where the board reads 3 of 4. The parent chip was not visible on the list rows |
+| 201 | Task panel | Tasks-table-panel-1440 | Differs, no board | Panel shows a key (/ ME), Copy link, 8 of 31, then label-left rows (Status, Owner, Due, Start, Priority, Labels, Milestone). Board has a 2-column grid and a Task label. Priority and Labels have no board |
+| 202 | Description editor | none | No board | Block editor, placeholder Enter text or type / for commands, no frame |
+| 203 | Template chips on an empty description | none | No board | PRD, Bug report, User story, Meeting notes, More templates under Start with a template |
+| 204 | Show activity toggle | none | No board | Hide activity (1) button next to Comments and activity |
+| 205 | Ask without a model | Ask-ai-off-1440 | Differs, medium | Live page title is Ask with a banner, three question chips and a Search what the team recorded box. Board is What search covers with AI is off, Saved answers and Left out. The Hide my private items switch is not on the board |
+| 206 | Docs, New from template and Saved | none | No board | Saved tick shows top right. The template menu rows show only the description line, the template names are not visible. Medium |
+| 207 | Context page | Context-default-1440 | Differs, low | Button reads Add context (board Add entry), subtitle wording differs, Data rules lack the help lines and Audio reads Kept (board Deleted after 30 days) |
+| 208 | Context entry editor | Context-entry-panel-1440 | Differs, medium | Live is a small centered dialog (Add entry). Board is a side panel. The Entry box has no frame and its placeholder is indented and wraps at about 170 px |
+| 209 | Decisions, Add decision dialog | none | No board | The Why box reuses the placeholder Write what the team should know and has no frame (same editor as row 208). Meeting, Replaces and Based on are plain selects |
+| 210 | Roadmap, milestone window | Roadmap-default-1440 | Match, low | Gantt, legend, Only linked and blocked, Blocking and Pushes match. Live opens on Quarter (board Months). The proposed-date diamond needs a proposal. A Milestones list with Show tasks sits between the legend and Blocking and is not on the board |
+
+Counts: match 2 (rows 200, 210), differs 7 (195, 196, 197, 201, 205, 207, 208), no board 5 (202, 203, 204, 206, 209), not checked 2 (198, 199).
+
+
+### Gaps batch (built, awaiting deploy check)
+- Roadmap reads `?milestone=<id>`: scrolls to and highlights that milestone (MilestoneList focusId).
+- Rows 118 (Open tasks and History use SectionTitle), 208 and 209 (RichField `framed`, default on; off for the page-body Note summary), 196 (Home Serves chips link to `objectives?objective=<id>` with an at-risk or on-track chip), 205 (Ask without a model heading reads "What search covers"): fixed.
+- Row 195: the Tasks done column stays hidden unless a scope line matches a feature; the data has no per-line progress.
+
+## Canvas check 2 at aad3362
+
+Neo, 1528 px, Maya, 16 Dec 2026. Items I made: project CV project, milestone CV milestone, objective CV objective with one key result. The objective and key result are deleted. The project and milestone could not be deleted (row 220).
+
+| Row | Screen | Board | Result | Detail |
+| --- | --- | --- | --- | --- |
+| 211 | Settings, version line | none | Present | The line CircleAI v0.6.0 · aad3362 sits at the bottom of Settings, General, centered under the Leave workspace card, small grey text. It is only on that first page (not checked on the others) |
+| 212 | Work board (PW sim Hotel PMS) | Work-board-1440 | Differs, medium | Columns: live Backlog, Todo, In Progress, Done (no Blocked); board To do, In progress, Blocked, Done. Backlog shows 222 cards in a column that scrolls inside itself, board caps Done at 4 cards plus a 37 older link. Live Done cards are greyed. Live cards show the feature, a due chip with an overdue chip and 0 of 3 sub-tasks, and an MO avatar top right; board cards show the feature, a calendar due date, AI chip and n of m. Filter, Display and Select sit left on live and right on the board. No drag handle, no WIP count on either. In Progress with 0 cards is an empty box with no text |
+| 213 | Work timeline (PW sim Hotel PMS) | Work-timeline-1440 | Differs, low | Group rows, dates from tasks text, overdue hatch, red chips and the Week, Month, Quarter switch with Today match. Live opens on Quarter (board Month). Live task bars are small boxes with the label to the right; board bars carry the status icon and name inside. No milestone marker row (board shows M2 at the top) and no proposed-date diamond (needs a proposal). No No dates group |
+| 214 | iPad layouts | iPad boards | Not testable in Neo | Neo cannot size its window and the page does not respond to a narrow window |
+| 215 | Milestone panel, typed date | Flow-12 text only | No board picture | Panel has Open on roadmap, the date, a typed box (placeholder fri, in 2 weeks, dec 20), a native date box and Change date. Typing fri shows Friday 18 Dec under the button, which is right for Wed 16 Dec. The hint sits under Change date, far from the box, in small grey text |
+| 216 | Typed date, past day | none | Fault, medium | In the key result Due date box, typing dec 1 on 16 Dec 2026 gave Wed 1 Dec, which is 2027, with no sign that it moved to next year. 2026-12-01 gave Tue 1 Dec |
+| 217 | Final finding | none | No board | Block shows Final finding, So far, then New key result, Partly met chip, 5 / 10 Due Tue 1 Dec, 0 of 0 tasks done, and the links Add a check-in, Move the target date, Add a task that moves it. Faults: the label says So far although the due date is 15 days past, and 0 of 0 tasks done repeats the project line |
+| 218 | Key result panel | Components-okr | No board picture | Fields: New value, Note optional, Save value, Name, Start, Target, Due date (opens a picker with a typed box, Today, Tomorrow, In 1 week and a calendar), Unit, How it is set, Owner, Save changes, Delete key result, History. Two Save buttons in one panel. After a value it reads At risk, 5 of 10, 8 was expected by today, Pace today 84%. I did not find a Lower is better field |
+| 219 | Serves picker on project Home | none | Fault, high | Each objective name is cut to one letter and an ellipsis (V..., P...), only the count is readable. Search works (typing CV obj finds it) |
+| 220 | Delete a project | none | Fault, medium | No Delete or Archive in Project settings (General only: Name, Tag, Color, Icon), in the project More menu (Open roadmap, Open work, Scope, Project settings, Copy link) or in the Projects list. CV project and CV milestone remain, id 01a27f58-9069-7f32-9343-76d4e784f28b. Please delete them by hand or by the API |
+| 221 | Task panel properties | Tasks-table-panel-1440, TaskPage-default-1440 | Differs | Board fields: Status, Owner, Due with a by Friday hint, Start, Feature, then Sub-tasks, Linked tasks, Description, Comments. Live has all of those plus Priority, Labels, Milestone and Added by. Missing on live: the by Friday hint under Due (needs a task made from speech), the Applied by AI line with the quote and Play 10 seconds (AI tasks only, not seen on the two tasks I opened), and the AI link suggestion. Live puts properties in label-left rows, board in a 2-column grid |
+| 222 | Project panel properties | Home-value-panel-1440 | Differs | Board panel Objectives and value: Serves with a Change button and objective links with state chips and a Q4 2026 line, Value and Cost input boxes, Return and Rank lines with who typed them, Why it matters box, Key results this project feeds with bars and percent, the note Only you, owners and admins see..., and Save and Cancel. Live panel (Project): Open project, title, state line, progress, Lead, Dates, Last meeting, Serves tags with X, key results as plain lines with a status chip, Late and blocked, Milestones, People, Open roadmap, Details, Comment. Missing on live: Value box, Cost box, Return and Rank lines, Why it matters box, key result bars and percents, the privacy note and Save and Cancel. A ValueSection.tsx exists in planning/, but no value fields show for Maya |
+| 223 | First milestone form | none | Fault, low | The first-run form (Add the milestones of this project) uses a browser date box (mm/dd/yyyy), while the milestone panel uses a typed date. Two ways to enter one date |
+
+Counts: present 1 (211), differs 4 (212, 213, 221, 222), faults 4 (216, 219, 220, 223) plus one inside 217, no board 3 (215, 217, 218), not testable 1 (214).
+
+### Gaps batch 2 (built, awaiting deploy check)
+- Rows 219 (ObjectivePicker min 16rem, popover w-64, full name in title), 216 (typed dates show the year when it is not this year, plus "(next year)"; `yearNote` in work/dateWords.ts; the Work page DateField in ItemPage.tsx is Builder C's file and still needs it), 215 (hint sits under the typed box), 223 (first milestone form uses DateWords), 217 (Result before So far; the tasks line shows only when the project has tasks), 218 (one primary Save in the key result panel; it also files a typed check-in value), 222 (cause: value fields sat behind a collapsed "Details" toggle, and Value and Cost also hide when amounts are hidden; they now open by default for people who can set value): fixed.
+- Rows 140 to 143: search now reads Context entries and matches the kind word, results group by kind with counts; chips without a model are kinds the project has and vanish when it has none; decisions get PUT and DELETE endpoints (decisions.change and decisions.remove, audit words in privacy.py) and an inline editor with a "..." menu, Delete with Undo, Copy link; Add decision hides the pickers under More and Cmd/Ctrl+Enter adds. Not done: focus return to the opener after the dialog closes (143).
+- D237 ("decisions are never edited") is reversed by owner ruling through Neo finding 142; the old test that asserted no `change` function was replaced.
+
+### Gaps batch 3 (built, awaiting deploy check)
+- Row 143: focus returns to the Add decision button after the dialog closes; the old test that clicked Add decision now opens More first.
+- Row 149: adding a decision shows "Decision added" with Undo (Context already had it).
+- Row 147: "Not used yet" on a Context rule has a title that says what it means.
+- `?objective=<id>` opens that objective panel on Objectives (tested). Rows 144, 145, 146 were already done by earlier work. Rows 148, 150 (Context and Ask layout) and 212, 213, 221 (Work) belong to others; 211 and 220 need an owner.

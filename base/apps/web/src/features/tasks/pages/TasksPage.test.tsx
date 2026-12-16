@@ -29,7 +29,7 @@ const problem = (status: number, code: string) => Response.json({
 
 const task = (id: string, title: string, projectId = 'project-1') => ({
   id, workspace_id: 'workspace-1', project_id: projectId, status_id: projectId === 'project-1' ? 'todo' : 'todo-2',
-  title, description: '', priority: 'none', position: 1, assignee_ids: [], label_ids: [], creator_id: 'user-1', version: 1,
+  title, description: '', priority: 'none', position: 1, assignee_ids: ['user-1'], label_ids: [], creator_id: 'user-1', version: 1,
   identifier: id.toUpperCase(), created_at: '2026-09-01T12:00:00Z', updated_at: '2026-09-01T12:00:00Z',
 })
 
@@ -39,14 +39,17 @@ const TASKS = [task('task-1', 'Ship release'), task('task-2', 'Write launch note
 function serve(override: (request: Recorded) => Response | Promise<Response> | undefined = () => undefined) {
   const requests: Recorded[] = []
   globalThis.fetch = (async (input: RequestInfo | URL) => {
-    const request = input as Request
+    // the CircleAI service client passes a plain URL string
+    const request = typeof input === 'string' ? new Request(new URL(input, 'http://localhost')) : (input as Request)
     const text = await request.text()
     const entry = { method: request.method, path: decodeURIComponent(new URL(request.url).pathname), body: text ? JSON.parse(text) : undefined }
     requests.push(entry)
     const answer = await override(entry)
     if (answer) return answer
     const { path } = entry
-    if (path === '/api/v1/workspaces') return Response.json([{ id: 'workspace-1', name: 'Alpha', role: 'owner', permissions: [], version: 1 }])
+    if (path === '/api/v1/workspaces') return Response.json([{ id: 'workspace-1', name: 'Alpha', role: 'owner', permissions: [], project_permissions: [], version: 1 }])
+    // My tasks reads the meetings inbox beside the tasks
+    if (path.endsWith('/inbox')) return Response.json({ waiting: [], applied: [], declined: [], unnamed: [] })
     if (path.endsWith('/auth/me')) return Response.json({ id: 'user-1', display_name: 'Ann', email: 'ann@example.com' })
     if (path.endsWith('/projects')) return Response.json({ items: [
       { id: 'project-1', name: 'Launch', key: 'LCH', color: '#e0457b', version: 1 },
@@ -80,7 +83,7 @@ function GoTo({ to }: { to: string }) {
 function renderAt(url: string, goTo?: string | string[]) {
   // retries stay on (the hooks set them), but run at once
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 }, mutations: { retry: false } } })
-  client.setQueryData(queryKeys.workspaces, [{ id: 'workspace-1', name: 'Alpha', role: 'owner', permissions: [], version: 1 }])
+  client.setQueryData(queryKeys.workspaces, [{ id: 'workspace-1', name: 'Alpha', role: 'owner', permissions: [], project_permissions: [], version: 1 }])
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[url]}>
@@ -225,7 +228,7 @@ test('closing a task returns to the page it was opened from', async () => {
 
 test('closing a task gives its row the keyboard focus back on the list', async () => {
   serve()
-  const page = renderAt('/tasks?workspace=workspace-1&view=mine')
+  const page = renderAt('/tasks?workspace=workspace-1')
   fireEvent.click(await page.findByText('Write launch notes'))
   await page.findByRole('button', { name: 'Close task' })
   fireEvent.keyDown(document, { key: 'Escape' })

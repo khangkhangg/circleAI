@@ -3,13 +3,15 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { LockIcon, PauseIcon, ServerIcon, StopIcon, WarnIcon } from '../shell/icons'
 import { focusRing, PRIVACY } from '../shell/Sidebar'
+import { PageTitle } from './PageTitle'
+import { plainFailure } from './failure'
 import { ProgressBar } from './labels'
 import { t } from '@/features/circleai/i18n'
 
 /** A list that is still loading keeps the places of its filter bar and table header, so the rows do not jump when it arrives. */
 export function ListSkeleton({ rows = 8, className, bar }: { rows?: number; className?: string; bar?: string }) {
   return (
-    <div className={cn('flex flex-col', className)}>
+    <div role="status" aria-busy="true" aria-label={t('Loading')} className={cn('flex flex-col', className)}>
       <div aria-hidden className={bar}><div className="h-control" /></div>
       <div>
         <div aria-hidden className="h-row border-b border-border" />
@@ -116,4 +118,21 @@ export function PrivacyLine({ text = PRIVACY, warning, className }: { text?: str
       {warning ? <WarnIcon /> : <ServerIcon />}<span>{t(text)}</span>
     </p>
   )
+}
+
+/** C51: while a page loads, its title is already there and the skeleton has rows like the page. */
+export function PageLoading({ title, rows = 6, children }: { title: string; rows?: number; children?: ReactNode }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 p-6">
+      <PageTitle>{title}</PageTitle>
+      {children ?? <Skeleton rows={rows} />}
+    </div>
+  )
+}
+
+/** A page that did not load: one plain sentence, and Try again unless the server refused (403), where a retry cannot help. */
+export function LoadFailure({ error, onRetry, lead }: { error: Error; onRetry: () => void; lead?: string }) {
+  const refused = (error as { status?: number }).status === 403
+  const sentence = refused ? t('You do not have permission to see this.') : Number((error as { status?: number }).status) >= 500 ? t('The server could not load this page. Try again.') : plainFailure(error)
+  return <Banner tone="error" action={refused ? undefined : <Button variant="outline" onClick={onRetry}>{t('Try again')}</Button>}>{lead ? `${lead} ` : ''}{sentence}</Banner>
 }

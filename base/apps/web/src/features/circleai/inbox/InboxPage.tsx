@@ -31,6 +31,7 @@ import { Talk } from './Talk'
 import { acceptedText, dayTime, daysBetween, firstName, inPlace, restoreNote, saidAbout, sentence, shortDay } from './words'
 import { t, tn } from '@/features/circleai/i18n'
 import { undoEnded } from './undoEnded'
+import { plainFailure } from '../components/failure'
 
 const TABS = ['decide', 'mentions', 'applied'] as const
 const PRIMARY = 'inbox-accept'
@@ -140,7 +141,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const { rows, kept } = still
   const open = rows.filter((item) => !kept[item.id])
   const selected = picked === null ? undefined : open.find((item) => item.id === picked) ?? open[0]
-  const failed = (error: Error) => toast.error(error.message)
+  const failed = (error: Error) => toast.error(plainFailure(error))
   const nameOf = (id: string | null) => members.find((member) => member.id === id)?.name ?? 'someone'
 
   function onAccepted(item: Item, edit: Edit) {
@@ -241,7 +242,7 @@ function Applied({ bar }: { bar: ReactNode }) {
   if (!inbox.data && inbox.isError) return <LoadError retry={() => void inbox.refetch()} />
   if (!inbox.data) return <Skeleton rows={3} />
   const items = still.rows
-  const failed = (error: Error) => toast.error(error.message)
+  const failed = (error: Error) => toast.error(plainFailure(error))
   const undo = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'undo' }).then(() => still.keep({ ...item, state: 'undone' }), failed)
   const restore = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'restore' }).then(() => still.drop(item.id), failed)
   return (

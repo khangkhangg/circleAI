@@ -135,7 +135,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   // the launch label wins over a month name it would print on
   const narrow = view < 700
   const launchText = launchOff ? left + view - (narrow ? 120 : 150) : (launchAt ?? Infinity) - 45
-  const done = roadmap ? [] : groups.filter((group) => group.total > 0 && group.done === group.total && group.milestone?.target_at)
+  const marks = groups.filter((group) => group.milestone?.target_at && x(group.milestone.target_at) >= left - 8 && x(group.milestone.target_at) <= left + view)
 
   const Grid = () => (
     <>
@@ -304,7 +304,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   })
 
   const chevron = (id: string, open: boolean, title: string) => (
-    <button type="button" aria-label={`${open ? t('Close') : t('Open')} ${title}`} aria-expanded={open} onClick={() => setToggled((old) => ({ ...old, [id]: !open }))} className={cn('w-5 shrink-0 rounded-md', focusRing)}>
+    <button type="button" aria-label={`${open ? t('Close') : t('Open')} ${title}`} aria-expanded={open} onClick={() => setToggled((old) => ({ ...old, [id]: !open }))} className={cn('h-control w-5 shrink-0 rounded-md', focusRing)}>
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
     </button>
   )
@@ -348,16 +348,19 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
       <div ref={box} onScroll={(event) => setLeft(event.currentTarget.scrollLeft)} className="overflow-x-auto">
         {/* the chart is at least as wide as its dates, and narrow windows scroll it */}
         <div className="relative w-max">
-          <div className="flex h-13 bg-sunken text-xs">
-            <div ref={names} className={cn(NAME, 'h-13 max-xl:h-13 items-end bg-sunken px-2 pb-2 text-muted-foreground')}>{roadmap ? t('Milestone, feature, task') : t('Task')}</div>
-            <svg width={width} height={52} aria-hidden="true" className="shrink-0">
+          <div className="flex h-18 bg-sunken text-xs">
+            <div ref={names} className={cn(NAME, 'h-18 max-xl:h-18 items-end bg-sunken px-2 pb-2 text-muted-foreground')}>{roadmap ? t('Milestone, feature, task') : t('Task')}</div>
+            <svg width={width} height={72} aria-hidden="true" className="shrink-0">
+            {/* the milestone row: a diamond at each milestone date with its name */}
+            {marks.map((group) => <g key={group.milestone!.id}><Diamond x={x(group.milestone!.target_at!)} mid={10} /><text x={x(group.milestone!.target_at!) + 12} y={14} className="fill-foreground text-xs font-medium">{group.milestone!.name}</text></g>)}
+            <g transform="translate(0 20)">
               {shownTop.map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}
               {firsts.filter((day) => !crossed(day)).map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={28} className="stroke-border" />)}
               {ticks.map((tick) => <text key={tick.day} x={at(tick.day) + 6} y={43} className="fill-muted-foreground">{tick.text}</text>)}
-              {done.filter((group) => x(group.milestone!.target_at!) > left + 110).map((group) => <text key={group.milestone!.id} x={x(group.milestone!.target_at!) - 6} y={18} className="fill-foreground font-medium">&#9670; {group.milestone!.name.split(' ')[0]}</text>)}
               {launch ? <text x={launchOff ? left + view - 8 : launchAt!} y={18} textAnchor={launchOff ? 'end' : 'middle'} className="fill-foreground font-semibold">{`Launch ${dayMonth(launch)}${launchOff ? (narrow ? ', later' : ', off chart') : ''}`}</text> : null}
               <rect x={now - 24} y={30} width={48} height={18} rx={9} className="fill-primary" />
               <text x={now} y={43} textAnchor="middle" className="fill-primary-foreground font-semibold">{dayMonth(today)}</text>
+            </g>
             </svg>
           </div>
           <div className="relative">

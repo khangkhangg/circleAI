@@ -55,3 +55,10 @@ test('a guest sees why the project is at risk, accepts what waits on them and co
   fireEvent.click(screen.getByRole('link', { name: /Slot picker/ }))
   expect(await screen.findByText('4 of 6 tasks done. You see 0 of the 6 tasks.')).toBeTruthy()
 })
+
+test('a failed share list says it in plain words, not the raw message', async () => {
+  globalThis.fetch = (async () => Response.json({ error: 'boom: SQLSTATE 42' }, { status: 403 })) as unknown as typeof fetch
+  renderWithWorkspace(<ShareDialog projectId="p1" tasks={[]} onClose={() => {}} />)
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe('You do not have permission to do that.')
+})

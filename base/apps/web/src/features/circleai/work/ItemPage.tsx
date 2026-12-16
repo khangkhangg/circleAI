@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { recents, remember } from './recent'
 import { Input } from '@/components/ui/input'
-import { parseDay } from './dateWords'
+import { parseDay, yearNote } from './dateWords'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { useCommand, useRunCommand } from '@/shortcuts/useCommand'
 import type { TaskPriority } from '@/features/tasks/api/models'
@@ -32,7 +32,7 @@ import { CommentLine, StatusButton } from '../components/lists'
 import { AddSubtask, SubtaskRow } from '../components/work'
 import { PanelCrumb, type Link } from './PanelCrumb'
 import { DescriptionField } from './DescriptionField'
-import { EmptyState, Skeleton } from '../components/states'
+import { EmptyState, LoadFailure, PageLoading, Skeleton } from '../components/states'
 import { SidePanel } from '../components/overlays'
 import { BlockedIcon, CalendarIcon, ChevronRightIcon, CloseIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon } from '../shell/icons'
 import { StatusMenu, useWork } from './useWork'
@@ -73,8 +73,9 @@ function Field({ label, value, options, onPick, disabled, bare, inline }: { labe
 /** A date in words, with the calendar behind it. */
 export function DateField({ label, value, onPick, disabled, bare, icon, inline , hint}: { hint?: string; label: string; value: string | null | undefined; onPick: (day: string) => void; disabled?: boolean; bare?: boolean; icon?: boolean; inline?: boolean }) {
   const [open, setOpen] = useState(false)
+  const [words, setWords] = useState('')
   const picked = value ? new Date(`${dateInInput(value)}T12:00:00`) : undefined
-  const pick = (day: string) => { setOpen(false); onPick(day) }
+  const pick = (day: string) => { setOpen(false); setWords(''); onPick(day) }
   return (
     <div className={cn('flex min-w-0 gap-1', inline ? 'items-center gap-2' : 'flex-col')}>
       <span className={cn(inline ? 'w-24 shrink-0 text-sm text-muted-foreground' : 'font-medium', bare && 'sr-only')}>{t(label)}</span>
@@ -82,6 +83,8 @@ export function DateField({ label, value, onPick, disabled, bare, icon, inline ,
         <PopoverTrigger render={<Button variant="outline" aria-label={t(label)} title={hint} disabled={disabled} className={cn('w-full justify-start font-normal', bare && 'border-transparent bg-sunken text-base', inline && !bare && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{bare ? <CalendarIcon /> : null}{shortDate(value) || t('No date')}{icon ? <CalendarIcon className="ml-auto" /> : null}</Button>} />
         <PopoverContent align="start" className="w-auto p-0">
           <Input
+            value={words}
+            onChange={(event) => setWords(event.target.value)}
             aria-label={t('Type a date')}
             placeholder={t('Type a date')}
             className="m-2 w-auto"
@@ -92,6 +95,7 @@ export function DateField({ label, value, onPick, disabled, bare, icon, inline ,
               if (day) pick(day)
             }}
           />
+          {words.trim() ? <p role="status" className="px-2 text-xs text-muted-foreground">{parseDay(words) ? t('Sets {day}', { day: `${shortDate(parseDay(words))}${yearNote(parseDay(words)!)}` }) : t('Not a date yet')}</p> : null}
           <div className="flex flex-wrap gap-1 border-b border-border p-2">
             {([[t('Today'), 0], [t('Tomorrow'), 1], [t('In 1 week'), 7]] as const).map(([name, days]) => (
               <Button key={name} variant="ghost" onClick={() => pick(new Date(Date.now() + days * 864e5).toLocaleDateString('en-CA'))}>{name}</Button>
@@ -236,7 +240,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const [adding, setAdding] = useState(false)
   // a right column needs 1280 px, below that the fields sit in the page
   const narrow = useWidthBelow(1280)
-  if (work.loading) return <Skeleton />
+  if (work.loading) return panel ? <SidePanel label={t('Task')} onClose={panel.onClose}><Skeleton /></SidePanel> : <PageLoading title={t('Task')} />
+  if (work.failed) return <LoadFailure error={work.error ?? new Error()} onRetry={work.failed} />
   if (!task) return <EmptyState locked title={t('You cannot see this task.')} />
 
   const guest = work.workspace.role === 'guest'
@@ -247,7 +252,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const milestone = work.milestones.find((item) => item.id === (inFeature ?? task).milestone_id)
   const milestones: [string, string][] = [['', t('No milestone')], ...work.milestones.map((item): [string, string] => [item.id, item.name])]
   // `work.patch` already shows the shared failure toast with Retry; only a version conflict needs its own words
-  const quiet = (error: Error) => { if (isTaskVersionConflict(error)) toast.error(error.message) }
+  const quiet = (error: Error) => { if (isTaskVersionConflict(error)) toast.error(plainFailure(error)) }
   const set = (body: Parameters<typeof work.patch>[1]) => void work.patch(task, body).catch(quiet)
   const children = work.all.filter((item) => item.parent_task_id === task.id)
   const openKids = children.filter((item) => statusOf(item, work.statuses) !== 'done')
@@ -290,15 +295,17 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const icon = (name: string, mark: ReactNode) => <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className="flex">{mark}</span><span className="truncate">{name}</span></span>
   const owned: [string, ReactNode][] = [['', t('No owner')], ...work.members.map((member): [string, ReactNode] => [member.id, icon(member.name, <Avatar name={member.name} />)])]
   const inStrip = narrow && !panel
+  // in the panel and the strip the label sits above its field (board: Tasks-table-panel-1440)
+  const stacked = inStrip || Boolean(panel)
   const picker = (field: string, name: string, options: { value: string; label: string; icon: ReactNode }[], current: string, onPick: (value: string) => void, key: string) => {
     const recent = recents(work.workspace.id, field)
     const items = [...recent.flatMap((id) => options.filter((option) => option.value === id).map((option) => ({ ...option, group: t('Recent') }))), ...options.filter((option) => !recent.includes(option.value))]
     const shown = options.find((option) => option.value === current)
     return (
-      <div className={cn('flex min-w-0 gap-1', inStrip ? 'flex-col' : 'items-center gap-2')}>
-        <span className={inStrip ? 'font-medium' : 'w-24 shrink-0 truncate text-sm text-muted-foreground'}>{name}</span>
+      <div className={cn('flex min-w-0 gap-1', stacked ? 'flex-col' : 'items-center gap-2')}>
+        <span className={stacked ? 'font-medium' : 'w-24 shrink-0 truncate text-sm text-muted-foreground'}>{name}</span>
         <SearchPicker
-          trigger={<Button variant="outline" aria-label={name} title={t('Shortcut: {key}', { key })} disabled={guest} className={cn('w-full justify-start gap-2 font-normal', !inStrip && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{shown?.icon}<span className="truncate">{shown?.label}</span></Button>}
+          trigger={<Button variant="outline" aria-label={name} title={t('Shortcut: {key}', { key })} disabled={guest} className={cn('w-full justify-start gap-2 font-normal', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{shown?.icon}<span className="truncate">{shown?.label}</span></Button>}
           label={name}
           placeholder={t('Search')}
           emptyText={t('No matches.')}
@@ -323,10 +330,10 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     ...work.members.filter((member) => !recentOwners.includes(member.id)).map((member) => personOption(member)),
   ]
   const ownerField = (
-    <div className={cn('flex min-w-0 gap-1', inStrip ? 'flex-col' : 'items-center gap-2')}>
-      <span className={inStrip ? 'font-medium' : 'w-24 shrink-0 text-sm text-muted-foreground'}>{t('Owner')}</span>
+    <div className={cn('flex min-w-0 gap-1', stacked ? 'flex-col' : 'items-center gap-2')}>
+      <span className={stacked ? 'font-medium' : 'w-24 shrink-0 text-sm text-muted-foreground'}>{t('Owner')}</span>
       <SearchPicker
-        trigger={<Button variant="outline" aria-label={t('Owner')} title={t('Shortcut: {key}', { key: 'A' })} disabled={guest} className={cn('w-full justify-start gap-2 font-normal', !inStrip && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{ownerName ? <Avatar name={ownerName} /> : null}<span className="truncate">{ownerName ?? t('No owner')}</span></Button>}
+        trigger={<Button variant="outline" aria-label={t('Owner')} title={t('Shortcut: {key}', { key: 'A' })} disabled={guest} className={cn('w-full justify-start gap-2 font-normal', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{ownerName ? <Avatar name={ownerName} /> : null}<span className="truncate">{ownerName ?? t('No owner')}</span></Button>}
         label={t('Owner')}
         placeholder={t('Find a person')}
         emptyText={t('No one matches.')}
@@ -339,23 +346,26 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       />
     </div>
   )
-  const dueField = <DateField hint={t('Shortcut: Shift+D')} label={t('Due')} bare={inStrip} inline={!inStrip} disabled={guest} value={task.due_at} onPick={(day) => set({ due_at: dateFromInput(day) })} />
+  // the board's "by Friday: Fri 4 Dec" under the Due box: the weekday it falls on, then the day
+  const dueDay = task.due_at ? new Date(`${task.due_at.slice(0, 10)}T00:00:00`) : null
+  const dueHint = dueDay ? t('by {weekday}: {day}', { weekday: dueDay.toLocaleDateString(document.documentElement.lang || 'en', { weekday: 'long' }), day: shortDay(task.due_at!) }) : null
+  const dueField = <div className="flex min-w-0 flex-col gap-1"><DateField hint={t('Shortcut: Shift+D')} label={t('Due')} bare={stacked} inline={!stacked} disabled={guest} value={task.due_at} onPick={(day) => set({ due_at: dateFromInput(day) })} />{dueHint ? <p className={cn('text-sm text-muted-foreground', !stacked && 'pl-24')}>{dueHint}</p> : null}</div>
   const priorityNames: Record<TaskPriority, string> = { none: t('No priority'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
   const priorityField = picker('priority', t('Priority'), PRIORITY_ORDER.map((level) => ({ value: level, label: priorityNames[level], icon: <PriorityIcon priority={level} /> })), task.priority ?? 'none', (level) => set({ priority: level as TaskPriority }), 'P')
   const labelIds = task.label_ids ?? []
   const labelsField = (
-    <div className={cn('flex min-w-0 gap-1', !inStrip ? 'items-center gap-2' : 'flex-col')}>
-      <span className={!inStrip ? 'w-24 shrink-0 text-sm text-muted-foreground' : 'font-medium'}>{t('Labels')}</span>
-      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => set({ label_ids: ids })} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !inStrip && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => label.name).join(', ') : t('No labels')}</Button>} />
+    <div className={cn('flex min-w-0 gap-1', !stacked ? 'items-center gap-2' : 'flex-col')}>
+      <span className={!stacked ? 'w-24 shrink-0 text-sm text-muted-foreground' : 'font-medium'}>{t('Labels')}</span>
+      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => set({ label_ids: ids })} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => label.name).join(', ') : t('No labels')}</Button>} />
     </div>
   )
-  const startField = <DateField label={t('Start')} inline={!inStrip} disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
-  const featureField = parent && !inFeature ? null : <Field label={t('Feature')} inline={!inStrip} disabled={guest} value={inFeature?.id ?? ''} options={[['', t('No feature')], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, ReactNode] => [item.id, icon(item.title, <LayersIcon />)])]} onPick={(id) => set({ parent_task_id: id || null })} />
-  const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} inline={!inStrip} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
+  const startField = <DateField label={t('Start')} inline={!stacked} disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
+  const featureField = parent && !inFeature ? null : <Field label={t('Feature')} inline={!stacked} disabled={guest} value={inFeature?.id ?? ''} options={[['', t('No feature')], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, ReactNode] => [item.id, icon(item.title, <LayersIcon />)])]} onPick={(id) => set({ parent_task_id: id || null })} />
+  const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} inline={!stacked} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
   const addedFact = fact('Added by', `${addedBy}, ${shortDay(task.created_at)}`)
   const properties = (
-    <aside className={cn('flex w-full shrink-0 flex-col gap-1', !panel && 'w-72 border-l border-border pl-6')}>
-      {statusField}{ownerField}{dueField}{startField}{priorityField}{labelsField}{featureField}{milestoneField}{addedFact}
+    <aside className={cn('w-full shrink-0', panel ? 'grid grid-cols-2 gap-x-4 gap-y-3' : 'flex flex-col gap-1 w-72 border-l border-border pl-6')}>
+      {statusField}{ownerField}{dueField}{startField}{panel ? <div className="col-span-2">{featureField}</div> : null}{priorityField}{labelsField}{panel ? null : featureField}{milestoneField}{addedFact}
     </aside>
   )
 
@@ -367,16 +377,20 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           <DropdownMenuItem onClick={() => navigate(`/tasks/${task.id}?all=1`)}>{t('All fields and attachments')}</DropdownMenuItem>
         <DropdownMenuItem onClick={() => run('help.open')}>{t('Keyboard shortcuts')}</DropdownMenuItem>
           {guest || !ownFeature ? null : requirementLines(ownFeature.description).map((line) => <DropdownMenuItem key={line.at} onClick={() => void facts.link(task.id, line.text).catch(() => {})}>{t('Link to requirement: {text}', { text: line.text })}</DropdownMenuItem>)}
-        {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(error.message) })}>{isFeature ? t('Make it a task') : t('Make it a feature')}</DropdownMenuItem>}
+        {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(plainFailure(error)) })}>{isFeature ? t('Make it a task') : t('Make it a feature')}</DropdownMenuItem>}
           {guest ? null : <DropdownMenuItem onClick={() => setTemplate(draftFromTask(task, isFeature, children))}>{t('Save as template')}</DropdownMenuItem>}
-          {guest ? null : <DropdownMenuItem onClick={() => void deleteIt().catch((error: Error) => toast.error(error.message))}>{isFeature ? t('Delete feature, keep its tasks') : t('Delete task')}</DropdownMenuItem>}
+          {guest ? null : <DropdownMenuItem onClick={() => void deleteIt().catch((error: Error) => toast.error(plainFailure(error)))}>{isFeature ? t('Delete feature, keep its tasks') : t('Delete task')}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>{template ? <TemplateForm draft={template} onClose={() => setTemplate(undefined)} /> : null}
     </>
   )
   const title = (
     <h1 className="text-2xl font-semibold">
-      <textarea aria-label={t('Title')} key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none overflow-hidden field-sizing-content rounded-md bg-transparent outline-none hover:bg-hover focus-visible:shadow-focus" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) {
+      <textarea aria-label={t('Title')} key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none overflow-hidden field-sizing-content rounded-md bg-transparent outline-none hover:bg-hover focus-visible:shadow-focus" onKeyDown={(event) => {
+            if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() }
+            // Esc puts the old title back and leaves the field; the blur then sees no change and saves nothing
+            if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); event.currentTarget.value = task.title; event.currentTarget.blur() }
+          }} onBlur={(event) => { const title = event.target.value.trim(); if (title && title !== task.title) {
             set({ title })
             setSaved(true)
             setTimeout(() => setSaved(false), 1500)
@@ -462,7 +476,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
             {saidAbout(proof, me)}
           </p>
           <Proof item={proof} note={undoable ? (proof.kind === 'task' ? t('Undo removes this task.') : 'Undo puts the old date back.') : proof.undo_ended ?? undefined}
-            onUndo={undoable ? () => decide.mutate({ id: proof.id, action: 'undo' }, { onSuccess: () => { if (proof.kind === 'task') navigate(workPage) }, onError: (error) => toast.error(error.message) }) : undefined} />
+            onUndo={undoable ? () => decide.mutate({ id: proof.id, action: 'undo' }, { onSuccess: () => { if (proof.kind === 'task') navigate(workPage) }, onError: (error) => toast.error(plainFailure(error)) }) : undefined} />
         </section>
       ) : null}
       <Section title={t('Sub-tasks')} meta={children.length ? <Progress done={children.filter((item) => statusOf(item, work.statuses) === 'done').length} total={children.length} /> : undefined}>
@@ -502,7 +516,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     }
     const crumb = panel ? <PanelCrumb project={project?.name} chain={chain} identifier={identifier} onOpen={(id) => (panel.onMove ? panel.onMove(id) : navigate(`/work/${projectId}/${id}`))} /> : undefined
     const copy = <Button variant="ghost" size="sm" className="shrink-0" onClick={() => void navigator.clipboard.writeText(taskIdUrl(identifier, window.location.origin)).then(() => toast.success(t('Link copied.')), () => toast.error(t('Could not copy to the clipboard.')))}>{t('Copy link')}</Button>
-    return <SidePanel label={isFeature ? t('Feature') : t('Task')} crumb={crumb} className="w-full min-w-0 flex-1" actions={<>{copy}{actions}</>}>{main}{panel || feature ? null : properties}</SidePanel>
+    return <SidePanel label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={<>{copy}{actions}</>}>{crumb}{main}{panel || feature ? null : properties}</SidePanel>
   }
 
   return (

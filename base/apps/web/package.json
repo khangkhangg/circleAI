@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint --ignore-pattern dist",
-    "test": "bun test src --pass-with-no-tests",
+    "test": "bun test src --pass-with-no-tests --timeout 30000",
     "preview": "vite preview",
     "api:generate": "bun run scripts/generate-api.ts"
   },

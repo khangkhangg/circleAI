@@ -1,14 +1,15 @@
 const { test, expect, go, shared, share } = require('./helpers')
 
 test('home and scope', async ({ page }) => {
+  const line = `PW test scope line ${Date.now()}` // a repeated title answers 409, the page says 'This line is already in the scope list'
   await go(page, `/projects/${shared().project}/home`)
   await expect(page.getByRole('region', { name: 'Status' })).toContainText(/tasks done/)
   await expect(page.getByRole('region', { name: 'Milestones' })).toBeVisible()
   const scope = page.getByRole('region', { name: 'Scope' })
   await scope.getByRole('button', { name: 'Add line' }).first().click()
-  await scope.getByRole('textbox', { name: 'Add line' }).fill('PW test scope line')
+  await scope.getByRole('textbox', { name: 'Add line' }).fill(line)
   await scope.getByRole('textbox', { name: 'Add line' }).press('Enter')
-  await scope.getByRole('button', { name: /PW test scope line/ }).click()
+  await scope.getByRole('button', { name: line }).first().click()
   await page.getByRole('button', { name: 'Move out of scope' }).click()
   await page.getByLabel('Why is it moving?').fill('PW test move')
   await page.getByRole('button', { name: 'Move out of scope' }).click()

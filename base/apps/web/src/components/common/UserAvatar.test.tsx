@@ -19,3 +19,12 @@ test('the badge shows only with a status, and each status has a text label', () 
   expect(presenceOf(<UserAvatar user={person} status="offline" />)).toEqual(['Offline'])
   expect(presenceOf(<UserAvatar user={person} status="invisible" />)).toEqual(['Invisible'])
 })
+
+test('initials sit on the type scale at every avatar size', () => {
+  for (const size of [16, 20, 24, 28, 32, 40, 48, 64]) {
+    const view = render(<UserAvatar user={person} size={size} />)
+    const sizes = [...view.container.querySelectorAll<HTMLElement>('[style*="font-size"]')].map((node) => Number.parseFloat(node.style.fontSize))
+    for (const px of sizes) expect([11, 12, 13, 14, 16, 20, 28]).toContain(px)
+    view.unmount()
+  }
+})

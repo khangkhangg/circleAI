@@ -2,15 +2,15 @@ import { SectionTitle } from '../components/SectionTitle'
 import { useEffect, useState } from 'react'
 import { PageTitle } from '../components/PageTitle'
 import { MilestoneList } from './MilestoneList'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Switch } from '@/components/ui/switch'
 import { useOff } from '../switches'
 import { useLinks, useProposed } from '../work/useLinks'
-import { EmptyState, Skeleton } from '../components/states'
+import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { BlockedIcon } from '../shell/icons'
-import { chains, useZoom } from '../work/timeline'
+import { chains, SCALES, useZoom, type Zoom } from '../work/timeline'
 import { TimelineView, ZoomBar } from '../work/TimelineView'
 import { useWork } from '../work/useWork'
 import { buildWork, overdueDays, statusOf, waitingFor } from '../work/work'
@@ -26,13 +26,21 @@ const Arrow = ({ className }: { className?: string }) => (
 /** Roadmap-default-1440: the milestones, features and tasks of 1 project on a Gantt chart, then what blocks what. */
 export function RoadmapPage() {
   const { projectId = '' } = useParams()
+  const [search, setSearch] = useSearchParams()
+  const focusId = search.get('milestone') ?? undefined
   const navigate = useNavigate()
   const work = useWork(projectId)
   const links = useLinks(work.workspace.id, work.all, work.statuses)
   const proposed = useProposed(work.workspace.id, projectId)
   const linksOff = useOff(work.workspace.id).includes('task_links')
-  const [only, setOnly] = useState(false)
-  const [zoom, setZoom] = useZoom()
+  const [only, setOnlyState] = useState(search.get('linked') === '1')
+  const [zoom, setZoomState] = useZoom()
+  // C52: the view choices live in the address, so a shared link opens the same chart
+  const remember = (name: string, value: string | null) => setSearch((old) => { const next = new URLSearchParams(old); if (value) next.set(name, value); else next.delete(name); return next }, { replace: true })
+  const setOnly = (next: boolean) => { setOnlyState(next); remember('linked', next ? '1' : null) }
+  const setZoom = (next: Zoom) => { setZoomState(next); remember('zoom', next) }
+  const urlZoom = search.get('zoom')
+  useEffect(() => { if (urlZoom && urlZoom in SCALES && urlZoom !== zoom) setZoomState(urlZoom as Zoom) }, [urlZoom])
   const [jump, setJump] = useState(0)
   const [selected, setSelected] = useState<string>()
   useEffect(() => {
@@ -41,10 +49,11 @@ export function RoadmapPage() {
     return () => window.removeEventListener('keydown', clear)
   }, [])
 
-  if (work.loading) return <Skeleton />
+  if (work.failed) return <LoadFailure error={work.error ?? new Error()} onRetry={work.failed} />
+  if (work.loading) return <PageLoading title={t('Roadmap')} />
   const today = new Date().toLocaleDateString('en-CA')
   const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
-  if (!work.milestones.length) return <EmptyState title={t('No milestones yet')} sentence={t('Add milestones on the project Home, and they show here on weeks.')} />
+  if (!work.milestones.length) return <div className="flex flex-1 flex-col gap-4 p-6"><PageTitle>{t('Roadmap')}</PageTitle><EmptyState title={t('No milestones yet')} sentence={t('Add milestones on the project Home, and they show here on weeks.')} /></div>
 
   const byId = new Map(work.all.map((task) => [task.id, task]))
   const stuck = work.all.filter((task) => statusOf(task, work.statuses) === 'blocked' && waitingFor(task.description))
@@ -87,7 +96,7 @@ export function RoadmapPage() {
       <ul aria-label={t('Legend')} className="flex flex-wrap gap-x-6 gap-y-1 py-2 text-xs text-muted-foreground">
         {legend.map((item, index) => <li key={index} className="flex items-center gap-2">{item}</li>)}
       </ul>
-      <MilestoneList info={(task) => ({ status: statusOf(task, work.statuses), owner: work.nameOf(task) })} groups={groups} workspaceId={work.workspace.id} projectId={projectId} canEdit={work.workspace.role !== 'guest'} onAdd={(title, milestoneId) => void work.add(title, { milestone_id: milestoneId })} />
+      <MilestoneList focusId={focusId} info={(task) => ({ status: statusOf(task, work.statuses), owner: work.nameOf(task) })} groups={groups} workspaceId={work.workspace.id} projectId={projectId} canEdit={work.workspace.role !== 'guest'} onAdd={(title, milestoneId) => void work.add(title, { milestone_id: milestoneId })} />
       {linksOff ? null : (
         <section aria-label={t('Blocking')} className="flex flex-col pt-3">
           <SectionTitle>{t('Blocking')}</SectionTitle>
@@ -105,7 +114,7 @@ export function RoadmapPage() {
                       const task = byId.get(row.id)!
                       return (
                         <tr key={row.id} onClick={() => pick(task)} className={cn('h-12 cursor-pointer border-b border-border', selected === row.id ? 'bg-selected shadow-bar' : picked.includes(row.id) ? 'bg-sunken' : 'hover:bg-hover')}>
-                          <td className={cn('px-2 font-medium', ['pl-2', 'pl-6', 'pl-10'][Math.min(row.depth, 2)])}><button type="button" className="text-left">{task.title}</button></td>
+                          <td className={cn('px-2 font-medium', ['pl-2', 'pl-6', 'pl-10'][Math.min(row.depth, 2)])}><button type="button" className="inline-flex min-h-control items-center text-left">{task.title}</button></td>
                           <td className="px-2">{row.on ? byId.get(row.on)?.title : waitingFor(task.description)}</td>
                           <td className="px-2">{work.nameOf(task)}</td>
                           <td className="px-2">{longDay(task.due_at)}</td>

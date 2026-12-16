@@ -34,3 +34,19 @@ test('a link with focus=value lands in the check-in value field', async () => {
   renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4&result=kr0&focus=value' })
   await waitFor(() => expect((document.activeElement as HTMLInputElement | null)?.name).toBe('value'))
 })
+
+test('the key result panel has one Save button', async () => {
+  const result = (id: string, name: string, how: string, actual: number) => ({ id, name, how, unit: 'number', start: 0, target: 6, actual, state: 'on_track', percent: 50, expected: null, due: null, direction: 'up', project_id: null, milestone_id: null, reason: null, history: [], owner: { id: 'u', name: 'Hana' }, source: null, can_type: true })
+  answer([[/insights/, { problems: [], improvements: [] }], [/objectives\?/, { period: '2026-Q4', ended: false, end: '2026-12-31', closed: null, can_edit: true, starts_in: 0, days_left: 0, gone: 100, projects: [], members: [],
+    objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner: { id: 'u', name: 'Hana' }, key_results: Array.from({ length: 7 }, (_, i) => result(`kr${i}`, `Result ${i}`, 'typed', i)) }] }]])
+  renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4&result=kr0' })
+  expect((await screen.findAllByRole('button', { name: /^Save/ }))).toHaveLength(1)
+})
+
+test('an objective link opens that objective panel', async () => {
+  const result = (id: string, name: string, how: string, actual: number) => ({ id, name, how, unit: 'number', start: 0, target: 6, actual, state: 'on_track', percent: 50, expected: null, due: null, direction: 'up', project_id: null, milestone_id: null, reason: null, history: [], owner: { id: 'u', name: 'Hana' }, source: null, can_type: true })
+  answer([[/comments/, { comments: [] }], [/insights/, { problems: [], improvements: [] }], [/objectives\?/, { period: '2026-Q4', ended: false, end: '2026-12-31', closed: null, can_edit: true, starts_in: 0, days_left: 0, gone: 100, projects: [], members: [],
+    objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner: { id: 'u', name: 'Hana' }, key_results: Array.from({ length: 7 }, (_, i) => result(`kr${i}`, `Result ${i}`, 'typed', i)) }] }]])
+  renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4&objective=o' })
+  expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
+})

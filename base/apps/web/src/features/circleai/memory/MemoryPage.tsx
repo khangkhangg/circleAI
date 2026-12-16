@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { SectionTitle } from '../components/SectionTitle'
 import { useState } from 'react'
@@ -31,7 +32,7 @@ const LEFT_OUT = lazy(() => ([
 const GRID = 'memory-row grid w-full grid-cols-(--memory-columns) items-center gap-3 border-b border-border px-2 py-2 text-left'
 
 /** Memory-default and -ai-off boards: what this reader's memory of 1 project reads. With the AI off it also lists the saved answers (Ask-ai-off). */
-export function MemoryPage({ saved }: { saved?: Question[] }) {
+export function MemoryPage({ saved, bare }: { saved?: Question[]; bare?: boolean }) {
   const { projectId = '' } = useParams()
   const { workspace } = useWorkspace()
   const found = useQuery({ queryKey: ['circleai', 'memory', workspace.id, projectId], queryFn: () => ai<Memory>(`${workspace.id}/projects/${projectId}/memory`), retry: false })
@@ -64,7 +65,7 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
             {waiting.length && state === 'on' ? <Button variant="outline" nativeButton={false} render={<Link to={`/notes/${waiting[0]}`} />}>{t('Name the voices')}</Button> : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <SectionTitle>{state === 'on' ? t('In memory for you') : t('Search covers')}</SectionTitle>
+            {bare && state !== 'on' ? null : <SectionTitle>{state === 'on' ? t('In memory for you') : t('Search covers')}</SectionTitle>}
             <span className="ml-auto flex min-h-control items-center gap-2 text-sm"><Switch aria-label={t('Hide my private items')} checked={hidden} onCheckedChange={setHidden} />{t('Hide my private items')}</span>
           </div>
           <div>
@@ -114,7 +115,7 @@ function AskForAccess({ path }: { path: string }) {
   return (
     <>
       <Button variant="outline" disabled={send.isPending} onClick={() => send.mutate()}>{t('Ask for access')}</Button>
-      {send.error ? <p role="alert" className="text-sm text-destructive">{send.error.message}</p> : null}
+      {send.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(send.error)}</p> : null}
     </>
   )
 }

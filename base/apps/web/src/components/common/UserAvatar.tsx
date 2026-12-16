@@ -21,6 +21,9 @@ interface UserAvatarProps {
   className?: string
 }
 
+// the initials stay on the type scale (C27), whatever the avatar size
+const initialsSize = (size: number) => [28, 20, 16, 14, 13, 12].find((step) => step <= size * 0.38) ?? 11
+
 function initialsOf(label: string) {
   return label
     .split(' ')
@@ -55,7 +58,7 @@ export function UserAvatar({ user, size = 24, status, name, className }: UserAva
       {user?.avatarUrl ? <AvatarImage src={user.avatarUrl} alt="" /> : null}
       <AvatarFallback
         className="font-semibold"
-        style={{ fontSize: Math.max(9, Math.round(size * 0.38)), ...fallbackStyle }}
+        style={{ fontSize: initialsSize(size), ...fallbackStyle }}
       >
         {initialsOf(label)}
       </AvatarFallback>
@@ -75,7 +78,7 @@ export function UserAvatarStack({ users, size = 18, max = 3 }: { users: Array<Av
         <UserAvatar key={u.id} user={u} size={size} />
       ))}
       {rest > 0 ? (
-        <AvatarGroupCount className="ring-1 ring-card" style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.38)) }}>
+        <AvatarGroupCount className="ring-1 ring-card" style={{ width: size, height: size, fontSize: initialsSize(size) }}>
           +{rest}
         </AvatarGroupCount>
       ) : null}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { ItemMenu, copyLink } from '../components/ItemMenu'
 import { Button } from '@/components/ui/button'
 import { t } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
@@ -20,10 +21,11 @@ export function FinalFinding({ finding, projectId, period }: { finding: Finding 
   const results = uniqueResults(finding.results)
   const shown = all ? results : results.slice(0, SHOWN)
   const today = todayIso()
+  const navigate = useNavigate()
   const link = 'text-sm text-primary underline touch:inline-flex touch:min-h-11 touch:items-center'
   return (
     <section aria-label={t('Final finding')} className="flex flex-col gap-2">
-      <SectionTitle>{t('Final finding')}{finding.final ? '' : <span className="ml-2 font-normal">{t('So far')}</span>}</SectionTitle>
+      <SectionTitle>{t('Final finding')}{finding.final ? '' : <span className="ml-2 font-normal">{results.length > 0 && results.every((row) => row.due && row.due.slice(0, 10) < today) ? t('Result') : t('So far')}</span>}</SectionTitle>
       {shown.map((result) => {
           // no value yet: not started until the due date passes, then missed (never a verdict before that)
           const early = result.actual === null ? keyResultStatus(result, today) : null
@@ -36,6 +38,7 @@ export function FinalFinding({ finding, projectId, period }: { finding: Finding 
           <p className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{result.name}</span>
             <StatusBadge kind={early === 'missed' ? 'overdue' : early ? 'not-started' : KIND[result.verdict]}>{early === 'missed' ? t('Missed') : early ? t('Not started') : t(WORDS[result.verdict])}</StatusBadge>
+          <ItemMenu name={result.name} items={[{ label: t('Open'), onSelect: () => navigate(open('value')) }, { label: t('Copy link'), onSelect: copyLink(open('value')) }]} />
           </p>
           <p className="text-muted-foreground">
             {result.actual === null ? t('No value yet') : amount(result.actual, result.unit)}{result.target === null ? '' : ` / ${amount(result.target, result.unit)}`}

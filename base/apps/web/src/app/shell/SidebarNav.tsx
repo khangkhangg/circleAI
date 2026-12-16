@@ -182,7 +182,7 @@ function SidebarNavItem({
           <span
             data-slot="sidebar-nav-badge"
             aria-hidden="true"
-            className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] leading-none font-semibold text-primary-foreground tabular-nums group-data-[collapsed=true]/sidebar-nav:absolute group-data-[collapsed=true]/sidebar-nav:top-0.5 group-data-[collapsed=true]/sidebar-nav:right-0.5"
+            className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-2xs leading-none font-semibold text-primary-foreground tabular-nums group-data-[collapsed=true]/sidebar-nav:absolute group-data-[collapsed=true]/sidebar-nav:top-0.5 group-data-[collapsed=true]/sidebar-nav:right-0.5"
           >
             {badge > 99 ? '99+' : badge}
           </span>
@@ -211,7 +211,7 @@ function SidebarNavComingSoon({ icon: Icon, label }: { icon: SidebarNavIcon; lab
       >
         <SidebarNavTile icon={Icon} />
         <SidebarNavLabel>{t(label)}</SidebarNavLabel>
-        <span className="ml-auto text-[0.625rem] text-muted-foreground/70 group-data-[collapsed=true]/sidebar-nav:hidden">Coming soon</span>
+        <span className="ml-auto text-2xs text-muted-foreground/70 group-data-[collapsed=true]/sidebar-nav:hidden">Coming soon</span>
       </Button>
     </Tip>
   )
@@ -221,7 +221,7 @@ function SidebarSection({ label, collapsed }: { label: string; collapsed: boolea
   if (collapsed) return <Separator className="mx-2.5 my-2 bg-black/8 data-horizontal:w-auto dark:bg-sidebar-tint/10" aria-hidden="true" />
   return (
     // Coolify's section header: Title Case in light, small mono capitals in dark.
-    <div className="mt-3 px-2.5 py-1 text-[0.6875rem] leading-4 font-medium text-sidebar-nav-muted select-none dark:font-mono dark:text-[0.65625rem] dark:tracking-[0.08em] dark:uppercase">
+    <div className="mt-3 px-2.5 py-1 text-[0.6875rem] leading-4 font-medium text-sidebar-nav-muted select-none dark:font-mono dark:text-2xs dark:tracking-[0.08em] dark:uppercase">
       {t(label)}
     </div>
   )
@@ -390,6 +390,10 @@ function ProjectLinks({ workspaceId, projects, selected, pathOf, onNavigate }: {
   const withPulls = new Set(useGithubWorkspaceSettings(workspaceId, workspaceId !== '' && projects.length > 0).data?.connected_projects ?? [])
   const [dragId, setDragId] = useState<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
+  // roving tabindex: one project link is a Tab stop, the arrow keys move between the rest
+  const [roving, setRoving] = useState<string | null>(null)
+  const has = (id: string | null) => projects.some((item) => item.id === id)
+  const tabbable = has(roving) ? roving : has(selected) ? selected : projects[0]?.id
   const ids = projects.map((item) => item.id)
   const move = (id: string, to: number) => {
     const next = moveProject(ids, id, to)
@@ -400,7 +404,7 @@ function ProjectLinks({ workspaceId, projects, selected, pathOf, onNavigate }: {
     setOverId(null)
   }
 
-  return projects.map((item, index) => {
+  return <div data-project-list="" className="contents">{projects.map((item, index) => {
     const target = overId === item.id && dragId !== null && dragId !== item.id
     return (
       <div
@@ -442,7 +446,18 @@ function ProjectLinks({ workspaceId, projects, selected, pathOf, onNavigate }: {
           draggable={false}
           aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
           onClick={onNavigate}
+          tabIndex={item.id === tabbable ? 0 : -1}
+          data-project-link=""
+          onFocus={() => setRoving(item.id)}
           onKeyDown={(event) => {
+            if (!event.altKey && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+              const links = [...(event.currentTarget.closest('[data-project-list]') ?? document).querySelectorAll<HTMLElement>('[data-project-link]')]
+              const at = links.indexOf(event.currentTarget)
+              const to = event.key === 'Home' ? 0 : event.key === 'End' ? links.length - 1 : at + (event.key === 'ArrowUp' ? -1 : 1)
+              event.preventDefault()
+              links[Math.max(0, Math.min(links.length - 1, to))]?.focus()
+              return
+            }
             if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
             event.preventDefault()
             move(item.id, event.key === 'ArrowUp' ? index - 1 : index + 1)
@@ -455,7 +470,7 @@ function ProjectLinks({ workspaceId, projects, selected, pathOf, onNavigate }: {
           <Tip label="Pull requests" side="right">
             <Link
               to={`/tasks/projects/${item.id}/pulls`}
-              aria-label={`${item.name} pull requests`}
+              aria-label={`${item.name} pull requests`} tabIndex={item.id === tabbable ? 0 : -1}
               draggable={false}
               className="absolute top-1/2 right-7 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-sidebar-nav opacity-0 transition-opacity outline-none group-hover/project:opacity-100 hover:bg-black/5 hover:text-sidebar-nav-active focus-visible:opacity-100 pointer-coarse:opacity-100 dark:hover:bg-white/8"
               onClick={onNavigate}
@@ -468,7 +483,7 @@ function ProjectLinks({ workspaceId, projects, selected, pathOf, onNavigate }: {
           <Tip label="Project settings" side="right">
             <Link
               to={`/tasks/projects/${item.id}/settings`}
-              aria-label={`${item.name} settings`}
+              aria-label={`${item.name} settings`} tabIndex={item.id === tabbable ? 0 : -1}
               draggable={false}
               className="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-sidebar-nav opacity-0 transition-opacity outline-none group-hover/project:opacity-100 hover:bg-black/5 hover:text-sidebar-nav-active focus-visible:opacity-100 pointer-coarse:opacity-100 dark:hover:bg-white/8"
               onClick={onNavigate}
@@ -479,7 +494,7 @@ function ProjectLinks({ workspaceId, projects, selected, pathOf, onNavigate }: {
         )}
       </div>
     )
-  })
+  })}</div>
 }
 
 /**

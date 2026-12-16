@@ -89,7 +89,7 @@ function ThreadRow({ thread, waiting, onJump }: { thread: GithubReviewThread; wa
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <span className="truncate font-mono" title={thread.path}>{name}{thread.line ? `:${thread.line}` : ''}</span>
           {thread.comments.length > 1 ? <span className="shrink-0 tabular-nums">{thread.comments.length} comments</span> : null}
-          {waiting ? <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-[10px] font-medium text-primary-foreground">For you</span> : null}
+          {waiting ? <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-2xs font-medium text-primary-foreground">For you</span> : null}
         </span>
         <span className="line-clamp-2 text-xs text-foreground">{first ? firstLine(first.body) : ''}</span>
       </span>

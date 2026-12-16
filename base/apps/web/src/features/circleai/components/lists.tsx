@@ -1,13 +1,16 @@
-import type { ReactNode } from 'react'
+import { Shortcut } from '@/shortcuts/Shortcut'
+import type { CommandId } from '@/shortcuts/commands'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { cn } from 'cn'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { focusRing } from '../shell/Sidebar'
 import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DocIcon, DoneIcon, MoreIcon, PlusIcon, ProgressIcon, TodoIcon } from '../shell/icons'
 import { AiBadge, Avatar, ProgressBar, StatusBadge, type BadgeKind } from './labels'
 import { t } from '@/features/circleai/i18n'
+import { SECTION_TITLE } from './SectionTitle'
 
 export type TaskStatus = 'todo' | 'in-progress' | 'blocked' | 'done'
 const statusWords = () => ({ todo: [t('To do'), TodoIcon], 'in-progress': [t('In progress'), ProgressIcon], blocked: [t('Blocked'), BlockedIcon], done: [t('Done'), DoneIcon] }) as const
@@ -32,12 +35,14 @@ const rowBase = 'grid min-h-row items-center border-b border-border'
 export const rowState = (selected?: boolean) => cn(rowBase, selected ? 'bg-selected shadow-bar' : 'hover:bg-hover')
 
 /** C9: a closed group shows a right chevron. With `grid` it has the milestone's date, progress and add. */
-export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total, onAdd, grid, wrap }: { name: string; icon?: ReactNode; meta?: ReactNode; open: boolean; onToggle?: () => void; due?: string; done?: number; total?: number; onAdd?: () => void; grid?: string; wrap?: boolean }) {
-  const title = (
+export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total, onAdd, grid, wrap, heading = true }: { heading?: boolean; name: string; icon?: ReactNode; meta?: ReactNode; open: boolean; onToggle?: () => void; due?: string; done?: number; total?: number; onAdd?: () => void; grid?: string; wrap?: boolean }) {
+  const toggle = (
     <button type="button" aria-expanded={open} onClick={onToggle} className={cn('flex min-w-0 gap-3 rounded-md px-2 text-left', wrap ? 'items-start py-1' : 'items-center', focusRing)}>
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}{icon}{wrap ? <span className="min-w-0"><span className="font-semibold">{name}</span>{meta ? <span className="text-muted-foreground"> {meta}</span> : null}</span> : <><span className={cn('font-semibold', !wrap && 'truncate')}>{name}</span>{meta ? <span className={cn('text-muted-foreground', !wrap && 'truncate')}>{meta}</span> : null}</>}
 </button>
   )
+  // the group name is a heading that holds the toggle; callers that already sit in a heading pass heading={false}
+  const title = heading ? <h3 className="contents">{toggle}</h3> : toggle
   if (!grid) return (
     <div className={cn(rowBase, 'flex px-1 hover:bg-hover')}>
       {title}
@@ -76,16 +81,34 @@ export const TASK_GRID = 'grid-cols-(--task-columns)'
 /** C7: a click anywhere opens the task. */
 const PAD = ['', 'pl-4', 'pl-8', 'pl-12', 'pl-16']
 
-export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid = TASK_GRID, className, indent, depth = 0, fold, leading, rowId, actions }: { task: TaskRowData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; ticked?: boolean; rowId?: string; actions?: [string, () => void][]; onTick?: (ticked: boolean) => void; grid?: string; className?: string; indent?: boolean; depth?: number; fold?: { open: boolean; onToggle: () => void }; leading?: ReactNode }) {
+/** A row action runs at once, or opens a submenu of choices (Owner, Status, Priority...). */
+export type RowAction = [string, (() => void) | [string, () => void][], CommandId?]
+
+function RowMenuItems({ actions }: { actions: RowAction[] }) {
   return (
-    <div role="row" data-task-id={rowId} tabIndex={rowId ? -1 : undefined} aria-selected={selected || undefined} onClick={onOpen} className={cn(rowState(selected || ticked), 'group/row relative', grid, onOpen && 'cursor-pointer', className)}>
+    <>
+      {actions.map(([label, run, hint]) => Array.isArray(run) ? (
+        <DropdownMenuSub key={label}>
+          <DropdownMenuSubTrigger>{label}{hint ? <Shortcut id={hint} className="ml-auto" /> : null}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>{run.map(([name, pick]) => <DropdownMenuItem key={name} onClick={pick}>{name}</DropdownMenuItem>)}</DropdownMenuSubContent>
+        </DropdownMenuSub>
+      ) : <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}
+    </>
+  )
+}
+
+export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTick, grid = TASK_GRID, className, indent, depth = 0, fold, leading, rowId, actions }: { cursor?: boolean; task: TaskRowData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; ticked?: boolean; rowId?: string; actions?: RowAction[]; onTick?: (ticked: boolean) => void; grid?: string; className?: string; indent?: boolean; depth?: number; fold?: { open: boolean; onToggle: () => void }; leading?: ReactNode }) {
+  const [at, setAt] = useState<{ x: number; y: number }>()
+  const rightClick = actions?.length ? (event: MouseEvent) => { event.preventDefault(); setAt({ x: event.clientX, y: event.clientY }) } : undefined
+  return (
+    <div role="row" onContextMenu={rightClick} data-task-id={rowId} title={t('Move with J and K, open with O')} data-cursor={cursor ? '' : undefined} tabIndex={rowId ? -1 : undefined} aria-selected={selected || undefined} onClick={onOpen} className={cn(rowState(selected || ticked), cursor && 'bg-selected shadow-focus', 'group/row relative outline-none focus-visible:shadow-focus', grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex items-center justify-center">
-        {ticked === undefined ? null : <Checkbox aria-label={t('Select {title}', { title: task.title })} checked={ticked} onCheckedChange={onTick} onClick={(event) => event.stopPropagation()} />}
+        {ticked === undefined ? null : <Checkbox title={t('Shortcut: {key}', { key: 'X' })} aria-label={t('Select {title}', { title: task.title })} checked={ticked} onCheckedChange={onTick} onClick={(event) => event.stopPropagation()} />}
         {leading ?? <StatusButton status={task.status} onClick={onStatus} />}
       </span>
       <span className={cn('flex min-w-0 flex-col gap-1 py-1', PAD[(indent ? 2 : 0) + depth])}>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-          {fold ? <button type="button" data-fold aria-expanded={fold.open} aria-label={`${fold.open ? t('Collapse') : t('Expand')} ${task.title}`} onClick={(event) => { event.stopPropagation(); fold.onToggle() }} className={cn('inline-flex size-5 shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing)}>{fold.open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}
+          {fold ? <button type="button" data-fold aria-expanded={fold.open} aria-label={`${fold.open ? t('Collapse') : t('Expand')} ${task.title}`} onClick={(event) => { event.stopPropagation(); fold.onToggle() }} className={cn('inline-flex h-control w-5 shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing)}>{fold.open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}
           <button type="button" className={cn('min-w-32 max-w-full truncate rounded-sm text-left max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
           {task.ai ? <AiBadge /> : null}
           {task.unread ? <StatusBadge kind="new" /> : null}
@@ -109,8 +132,16 @@ export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('Row actions')} className="touch:size-11" />}><MoreIcon /></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {actions.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}
+              <RowMenuItems actions={actions} />
             </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ) : null}
+      {at && actions ? (
+        <div onClick={(event) => event.stopPropagation()}>
+          <DropdownMenu open onOpenChange={(open) => { if (!open) setAt(undefined) }}>
+            <DropdownMenuTrigger render={<span className="fixed size-0" style={{ left: at.x, top: at.y }} />} />
+            <DropdownMenuContent align="start"><RowMenuItems actions={actions} /></DropdownMenuContent>
           </DropdownMenu>
         </div>
       ) : null}
@@ -160,7 +191,7 @@ export function TimelineRow({ title, status, ai, overdue, at, today, selected, c
 
 /** C31: one link at most, on the right. */
 export function SectionHeader({ title, meta, action }: { title: string; meta?: ReactNode; action?: ReactNode }) {
-  return <div className="flex w-full items-baseline gap-3"><h3 className="text-xl font-semibold">{title}</h3>{meta ? <span className="text-sm text-muted-foreground">{meta}</span> : null}<span className="ml-auto">{action}</span></div>
+  return <div className="flex w-full items-baseline gap-3"><h2 className={SECTION_TITLE}>{title}</h2>{meta ? <span className="text-sm text-muted-foreground">{meta}</span> : null}<span className="ml-auto">{action}</span></div>
 }
 
 /** C29: a mention is the name in weight 500 on the hover ground. */

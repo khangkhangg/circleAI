@@ -1,3 +1,4 @@
+import { plainFailure } from '../components/failure'
 import { SectionTitle } from '../components/SectionTitle'
 import { DateWords, MilestoneName } from './MilestoneEdit'
 import { useQuery } from '@tanstack/react-query'
@@ -20,7 +21,7 @@ import { MilestoneRow } from '../components/lists'
 import { SidePanel } from '../components/overlays'
 import { Skeleton as Bar } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/features/auth/api'
-import { Banner, EmptyState } from '../components/states'
+import { EmptyState, LoadFailure } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { useDecide, useInbox } from '../inbox/api'
 import { firstName, sentence } from '../inbox/words'
@@ -33,6 +34,9 @@ import { useNotes } from '../notes/api'
 import { rememberProject } from '../palette/lastProject'
 import { FinalFinding } from '../planning/FinalFinding'
 import { usePlanning, useSave, type Portfolio } from '../planning/api'
+import { undoToast } from './undoToast'
+import { ItemMenu, copyLink } from '../components/ItemMenu'
+import { ServeChips } from './ServeChips'
 import { ObjectivePicker, objectiveOptions } from '../planning/ObjectivePicker'
 import { currentPeriod } from '../planning/words'
 import { ShareDialog } from '../guest/ShareDialog'
@@ -67,6 +71,7 @@ export function HomePage() {
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
   const shown = useWidthBelow(1280) ? 3 : 5
   const [adding, setAdding] = useState(false)
+  const [milestoneName, setMilestoneName] = useState('')
   const [showValue, setShowValue] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [inviting, setInviting] = useState(false)
@@ -81,7 +86,7 @@ export function HomePage() {
   useEffect(() => { if (projectId) rememberProject(projectId) }, [projectId])
   useRailWhile(Boolean(picked.milestone || picked.line || showValue))
   // Home-error board
-  if (work.failed) return <div className="p-6"><Banner tone="error" action={<Button variant="outline" onClick={work.failed}>{t('Try again')}</Button>}>{t('Project home could not load. Your changes are safe.')}</Banner></div>
+  if (work.failed) return <div className="p-6"><LoadFailure lead={t('Project home could not load. Your changes are safe.')} error={work.error ?? new Error()} onRetry={work.failed} /></div>
   if (work.loading) return <HomeSkeleton />
 
   const closeShare = () => {
@@ -149,17 +154,15 @@ export function HomePage() {
         <EmptyState title={t('Add the milestones of this project')} sentence={t('Type a name and a date for each stage. Features and tasks go under them, and progress shows here.')}
           action={guest || adding ? undefined : <Button onClick={() => setAdding(true)}>{t('Add milestone')}</Button>} />
         {adding ? (
-          <form className="mx-auto flex flex-wrap items-end gap-2" onSubmit={(event) => {
-            event.preventDefault()
-            const form = new FormData(event.currentTarget)
-            create.mutate({ name: String(form.get('name')).trim(), target_at: dateFromInput(String(form.get('date'))) }, { onSuccess: () => setAdding(false) })
-          }}>
-            <label className="flex flex-col gap-1">{t('Name')}<Input name="name" required autoFocus /></label>
-            <label className="flex flex-col gap-1">{t('Date')}<Input name="date" type="date" /></label>
-            <Button type="submit" disabled={create.isPending}>{t('Add milestone')}</Button>
-          </form>
+          <div className="mx-auto flex flex-wrap items-start gap-2">
+            <label className="flex flex-col gap-1">{t('Name')}<Input name="name" value={milestoneName} onChange={(event) => setMilestoneName(event.target.value)} autoFocus /></label>
+            <div className="flex flex-col gap-1">{t('Date')}
+              <DateWords value={null} pending={create.isPending} action={t('Add milestone')}
+                onSave={(day) => { if (milestoneName.trim()) create.mutate({ name: milestoneName.trim(), target_at: dateFromInput(day) }, { onSuccess: () => { setAdding(false); setMilestoneName('') } }) }} />
+            </div>
+          </div>
         ) : null}
-        {create.error ? <p role="alert" className="text-center text-destructive">{create.error.message}</p> : null}
+        {create.error ? <p role="alert" className="text-center text-destructive">{plainFailure(create.error)}</p> : null}
         {sinceList}
         {work.workspace.permissions.includes('members.manage') ? <Button variant="ghost" className="self-center" onClick={() => setInviting(true)}>{t('Invite people')}</Button> : null}
         {inviting ? <InviteDialog onClose={() => setInviting(false)} /> : null}
@@ -181,7 +184,13 @@ export function HomePage() {
             <MilestoneRow className="border-0" countHref={`/projects/${projectId}/work?milestone=${group.milestone!.id}`} name={group.milestone!.name} due={shortDate(group.milestone!.target_at) || t('No date')} done={group.done} total={group.total}
               badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id}>{moved?.due ? <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{t('Proposed')} {shortDate(moved.due)}{moved.quote ? <span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{firstName(moved.quote.speaker)}, {clock(moved.quote.at)}</span> : null}</span> : null}</MilestoneRow>
           </button>
-        </div>
+        <ItemMenu name={group.milestone!.name} items={[
+              { label: t('Open'), onSelect: () => setPicked({ milestone: id }) },
+              { label: t('Rename'), onSelect: () => setPicked({ milestone: id }) },
+              { label: t('Open on roadmap'), onSelect: () => navigate(`/projects/${projectId}/roadmap?milestone=${id}`) },
+              { label: t('Copy link'), onSelect: copyLink(`/projects/${projectId}/roadmap?milestone=${id}`) },
+            ]} />
+          </div>
         {isOpen ? group.features.map((feature) => (
           <button key={feature.task.id} type="button" onClick={() => open(feature.task.id)} className="flex min-h-row w-full flex-wrap items-center gap-x-3 border-b border-border py-1 pr-2 pl-10 text-left hover:bg-hover">
             <LayersIcon />
@@ -204,7 +213,7 @@ export function HomePage() {
             {home.data?.can_edit ? <HeaderActions>{share}</HeaderActions> : null}
             {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={closeShare} /> : null}
             <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-              <div className="flex min-w-0 flex-col gap-1"><PageTitle>{work.project?.name ?? t('Project home')}</PageTitle><p className="text-lg font-medium"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p></div>
+              <div className="flex min-w-0 flex-col gap-1"><PageTitle>{work.project?.name ?? t('Project home')}</PageTitle>{tasks.length ? <p className="text-lg font-medium"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}</div>
               {end ? <p className="text-sm text-muted-foreground"><Link to={`/projects/${projectId}/roadmap`} className="underline hover:text-foreground">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
             </div>
             {tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} className="w-full" /> : null}
@@ -213,7 +222,13 @@ export function HomePage() {
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
               {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : null}
             </p>
-            {facts?.can_value && planning.data ? <div className="flex flex-wrap items-center gap-2"><span className="text-sm text-muted-foreground">{t('Serves')}</span><ObjectivePicker selected={facts.serves.map((item) => item.id)} options={objectiveOptions(planning.data, facts, me, period)} onChange={(ids) => save.mutate({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })} /></div> : null}
+            {facts?.serves.length ? <ServeChips serves={facts.serves} period={period} onRemove={facts.can_value ? (id) => {
+              const ids = facts.serves.map((item) => item.id)
+              const put = (next: string[]) => save.mutate({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: next } })
+              put(ids.filter((x) => x !== id))
+              undoToast(t('Removed from Serves'), () => put(ids))
+            } : undefined} /> : null}
+        {facts?.can_value && planning.data ? <div className="flex flex-wrap items-center gap-2"><span className="text-sm text-muted-foreground">{t('Serves')}</span><ObjectivePicker selected={facts.serves.map((item) => item.id)} options={objectiveOptions(planning.data, facts, me, period)} onChange={(ids) => save.mutate({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })} /></div> : null}
           </section>
       <FinalFinding finding={facts?.finding} projectId={projectId} period={period} />
 
@@ -235,7 +250,7 @@ export function HomePage() {
                   <Button variant="outline" render={<Link to={`/inbox/${first.id}`} />} nativeButton={false}>{t('Edit')}</Button>
                   <Button variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: first.id, action: 'decline' })}>{t('Decline')}</Button>
                 </div>
-                {decide.error ? <p role="alert" className="w-full text-destructive">{decide.error.message}</p> : null}
+                {decide.error ? <p role="alert" className="w-full text-destructive">{plainFailure(decide.error)}</p> : null}
               </div>
             </section>
           ) : null}
@@ -269,7 +284,7 @@ export function HomePage() {
             </section>
           ) : null}
 
-          <ScopeSection home={home} action={action} features={groups.flatMap((group) => group.features)} onPick={(line) => setPicked({ line })} />
+          <ScopeSection projectId={projectId} home={home} action={action} features={groups.flatMap((group) => group.features)} onPick={(line) => setPicked({ line })} />
 
           {sinceList}
 
@@ -289,11 +304,11 @@ export function HomePage() {
               {home.data?.can_edit ? (
                 <DateWords value={panelGroup.milestone!.target_at ?? null} pending={action.isPending} onSave={(date) => action.mutate({ path: `milestones/${panelGroup.milestone!.id}/date`, method: 'PUT', body: { date } })} />
               ) : null}
-              {action.error ? <p role="alert" className="text-destructive">{action.error.message}</p> : null}
+              {action.error ? <p role="alert" className="text-destructive">{plainFailure(action.error)}</p> : null}
               {home.data?.dates.filter((change) => change.milestone_id === picked.milestone).map((change, index) => (
                 <p key={index} className="text-sm">{t('Moved')}{change.old_date ? t(' from {n1}', { n1: shortDate(change.old_date) }) : ''} {t('to')} {shortDate(change.new_date)} {t('by')} {change.by_name}, {shortDate(change.at)}</p>
               ))}
-              <h3 className="text-lg font-semibold">{t('Open tasks')}</h3>
+              <SectionTitle>{t('Open tasks')}</SectionTitle>
               {tasksOf(panelGroup).filter((task) => statusOf(task, work.statuses) !== 'done').map((task) => (
                 <button key={task.id} type="button" onClick={() => open(task.id)} className="min-h-row border-b border-border text-left hover:bg-hover">{task.title}</button>
               ))}
@@ -311,7 +326,7 @@ function HomeSkeleton() {
     <div className="flex min-h-0 flex-1" aria-busy="true">
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-6">
         <div className="work-list mx-auto flex max-w-240 flex-col gap-8">
-          <div className="flex flex-col gap-2"><Bar className="h-8 w-64" /><Bar className="h-6 w-48" /><Bar className="h-2 w-full" /></div>
+          <div className="flex flex-col gap-2"><PageTitle>{t('Project home')}</PageTitle><Bar className="h-6 w-48" /><Bar className="h-2 w-full" /></div>
           {[0, 1, 2].map((block) => (
             <div key={block} className="flex flex-col gap-2"><Bar className="h-5 w-32" /><Bar className="h-10 w-full" /><Bar className="h-10 w-full" /></div>
           ))}

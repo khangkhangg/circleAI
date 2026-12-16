@@ -10,6 +10,8 @@ export function plainFailure(error: Error & { problem?: unknown }): string {
   if (status === 403) return t('You do not have permission to do that.')
   if (status === 409) return t('Changed by someone else. Reload the page.')
   if (typeof status === 'number' && status >= 500) return t('Could not save. The server answered {status}.', { status })
+  // the service words a refusal itself, such as "This link does not work."
+  if (typeof status === 'number' && status >= 400 && error.message) return error.message
   return error.problem && error.message ? error.message : t('Could not save. Try again.')
 }
 

@@ -46,7 +46,7 @@ const FONT_OPTIONS: { value: Appearance['font']; label: string }[] = [
 
 const TEXT_SIZE_OPTIONS: { value: Appearance['textSize']; label: string; sample: string }[] = [
   { value: 'small', label: 'Small', sample: 'text-sm' },
-  { value: 'compact', label: 'Compact', sample: 'text-[0.9375rem]' },
+  { value: 'compact', label: 'Compact', sample: 'text-base' },
   { value: 'default', label: 'Default', sample: 'text-base' },
   { value: 'large', label: 'Large', sample: 'text-lg' },
   { value: 'extra-large', label: 'Extra large', sample: 'text-xl' },

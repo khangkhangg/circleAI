@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { fireEvent, render } from '@testing-library/react'
+import { act, fireEvent, render } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, MemoryRouter, useLocation } from 'react-router'
@@ -277,4 +277,31 @@ test('the task trash sits in the Tasks area, which stays open while the trash is
   expect(view.getByTestId('location').textContent).toBe('/tasks-trash')
   expect(view.getByRole('link', { name: 'Back to the main menu' }).textContent).toBe('Tasks')
   expect(view.getByRole('link', { name: 'Task trash' }).dataset.active).toBe('true')
+})
+
+test('the project list is one Tab stop and the arrow keys move between projects', async () => {
+  const original = globalThis.fetch
+  const project = (id: string, name: string) => ({ id, workspace_id: 'workspace-1', name, key: name.slice(0, 3).toUpperCase(), color: '#0457b', created_at: '', updated_at: '', version: 1, auto_close_pa: 0 })
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const path = new URL(url, 'http://x').pathname
+    if (path.endsWith('/projects')) return Response.json({ items: [project('p1', 'Alpha'), project('p2', 'Beta'), project('p3', 'Gamma')], next_cursor: null })
+    return Response.json(path.endsWith('/project-order') ? { project_ids: [] } : path.endsWith('/views') ? [] : { items: [], next_cursor: null })
+  }) as unknown as typeof fetch
+  try {
+    const { renderWithWorkspace } = await import('@/test/renderWithWorkspace')
+    const { findByRole, getByRole } = renderWithWorkspace(<SidebarNav />, { path: '/tasks' })
+    const alpha = await findByRole('link', { name: 'Alpha' })
+    expect([alpha, getByRole('link', { name: 'Beta' }), getByRole('link', { name: 'Gamma' })].map((link) => link.tabIndex)).toEqual([0, -1, -1])
+    act(() => alpha.focus())
+    fireEvent.keyDown(alpha, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(getByRole('link', { name: 'Beta' }))
+    expect(getByRole('link', { name: 'Beta' }).tabIndex).toBe(0)
+    fireEvent.keyDown(document.activeElement!, { key: 'End' })
+    expect(document.activeElement).toBe(getByRole('link', { name: 'Gamma' }))
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(getByRole('link', { name: 'Beta' }))
+  } finally {
+    globalThis.fetch = original
+  }
 })

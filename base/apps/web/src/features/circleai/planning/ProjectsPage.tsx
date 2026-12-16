@@ -24,7 +24,7 @@ import { Avatar, ProgressBar, StatusBadge } from '../components/labels'
 import { GroupHeader } from '../components/lists'
 import { ProjectRow } from '../components/okr'
 import { SidePanel } from '../components/overlays'
-import { Banner, EmptyState, Skeleton } from '../components/states'
+import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { ChevronDownIcon, CloseIcon, PlusIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
@@ -81,9 +81,9 @@ export function ProjectsPage() {
     document.addEventListener('keydown', close)
     return () => document.removeEventListener('keydown', close)
   }, [picked])
-  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{found.error.message}</Banner>
+  if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   const data = found.data
-  if (!data) return <Skeleton />
+  if (!data) return <PageLoading title={t('Projects')} />
 
   const rows = sortProjects(data.projects.filter((row) => (view === 'all' || (view === 'risk' ? row.state === 'at_risk' : !row.serves.length)) && matches(row, { objectives, people })), sort)
   order.current = rows.map((item) => item.id)
@@ -207,7 +207,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
   const queryClient = useQueryClient()
   const renameProject = useUpdateProject(workspace.id, row.id)
   const record = useProjects(workspace.id).data?.find((project) => project.id === row.id)
-  const [details, setDetails] = useState(false)
+  const [details, setDetails] = useState(row.can_value)
   const typed = (key: 'why' | 'value' | 'cost', label: string) => (
     <Row label={t(label)}>
       {row.can_value ? <Input aria-label={t(label)} defaultValue={row[key] ?? ''} maxLength={key === 'why' ? 120 : undefined} inputMode={key === 'why' ? 'text' : 'decimal'}

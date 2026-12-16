@@ -22,6 +22,7 @@ import {
   type IconComponent,
 } from 'reicon-react'
 import { cn } from 'cn'
+import { t } from '@/features/circleai/i18n'
 
 /** Stored in `saved_views.icon` by key; unknown or null keys render the Layer glyph. */
 export const VIEW_ICONS: Record<string, { icon: IconComponent; label: string }> = {
@@ -50,14 +51,14 @@ export const VIEW_ICON_NAMES = Object.keys(VIEW_ICONS)
 
 /** Pink (the app's primary) first; the rest match the status palette's calmer hues. */
 export const VIEW_COLORS: Array<{ value: string; name: string }> = [
-  { value: '#e0457b', name: 'Pink' },
-  { value: '#eb5757', name: 'Red' },
-  { value: '#f2994a', name: 'Orange' },
-  { value: '#f2c94c', name: 'Yellow' },
-  { value: '#4cb782', name: 'Green' },
-  { value: '#26b5ce', name: 'Teal' },
-  { value: '#5e6ad2', name: 'Blue' },
-  { value: '#8b8f98', name: 'Gray' },
+  { value: '#e0457b', name: t('Pink') },
+  { value: '#eb5757', name: t('Red') },
+  { value: '#f2994a', name: t('Orange') },
+  { value: '#f2c94c', name: t('Yellow') },
+  { value: '#4cb782', name: t('Green') },
+  { value: '#26b5ce', name: t('Teal') },
+  { value: '#5e6ad2', name: t('Blue') },
+  { value: '#8b8f98', name: t('Gray') },
 ]
 
 export function ViewIcon({ icon, color, className }: { icon: string | null | undefined; color: string | null | undefined; className?: string }) {

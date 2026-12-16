@@ -124,6 +124,7 @@ test('meetings with the same name are told apart by day and time', async () => {
   answer([[/\/notes\?/, { notes: [note('n1', '2026-12-14T09:05:00'), note('n2', '2026-12-14T10:30:00')] }], [/\/decisions$/, { decisions: [], ai_off: false }], [/\/context$/, { entries: [] }]])
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions' })
   fireEvent.click((await screen.findAllByRole('button', { name: 'Add decision' }))[0]!)
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }))
   expect(await screen.findByRole('option', { name: 'Verify test, Mon 14 Dec 09:05' })).toBeTruthy()
   expect(screen.getByRole('option', { name: 'Verify test, Mon 14 Dec 10:30' })).toBeTruthy()
 })
@@ -308,14 +309,14 @@ test('a selected task row is marked and highlighted', () => {
   expect(row.className).toContain('bg-selected')
 })
 
-test('the task panel lists the properties one per row and shows the quote of an applied task', async () => {
+test('the task panel lists the properties in two columns (label above, as the board) and shows the quote of an applied task', async () => {
   const proposal = { id: 'p1', kind: 'task', state: 'applied', title: 'Fix it', due: null, words: null, was: null, open_tasks: null, reason: null, decided_by: null, decided_at: null, created_at: '2026-12-14T09:00:00Z', owner: { name: null, person_id: null }, project_id: 'p1', sample: false, lead: false, mine: false, reads: true, can_decide: false, note: { id: 'n1', title: 'Weekly sync', date: '2026-12-14' }, quote: { text: 'I will fix it by Friday', speaker: 'Priya', person_id: null, at: 33 }, private: false, task_id: 't', can_undo: false, undo_ended: null, version: 1, guest_answer: null }
   answer([[/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/proof$/, { proposal }], [/\/features$/, { features: [] }], [/\/tasks\/t$/, item()], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
   renderWithWorkspace(<Routes><Route path="/work/:projectId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes>, { path: '/work/p1' })
   expect(await screen.findByText(/I will fix it by Friday/)).toBeTruthy()
   const grid = (await screen.findByText('Status')).closest('aside')!
-  expect(grid.classList.contains('flex-col')).toBe(true)
-  expect((await screen.findByText('Status')).className).toContain('text-muted-foreground')
+  expect(grid.classList.contains('grid-cols-2')).toBe(true)
+  expect((await screen.findByText('Status')).className).toContain('font-medium')
   expect(await screen.findByText('Priority')).toBeTruthy()
   expect(screen.getByText('Labels')).toBeTruthy()
   expect(screen.getByRole('heading', { name: /Comments/ }).className).toContain('text-muted-foreground')
@@ -368,7 +369,7 @@ test('the select bar offers Labels and Delete next to Status and Owner', async (
   fireEvent.click(await screen.findByRole('button', { name: 'Select' }))
   fireEvent.click(await screen.findByRole('checkbox', { name: /Select Fix it/ }))
   const bar = await screen.findByRole('toolbar')
-  for (const name of ['Status', 'Owner', 'Due', 'Priority', 'Labels', 'Delete']) expect(within(bar).getByRole('button', { name: new RegExp(name) })).toBeTruthy()
+  for (const name of ['Status', 'Owner', 'Due', 'Priority', 'Labels', 'Milestone', 'Delete']) expect(within(bar).getByRole('button', { name: new RegExp(name) })).toBeTruthy()
 })
 
 test('the board fades at its right edge with a token gradient that ignores the pointer', async () => {
@@ -410,8 +411,8 @@ test('below 1100 px the task panel floats over the list instead of squeezing it'
   try {
     answer([[/\/(relations|attachments)$/, []], [/\/proof$/, { proposal: null }], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/features$/, { features: [] }], [/\/statuses/, { items: [{ id: 'open', name: 'Todo', category: 'unstarted' }] }], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
     renderWithWorkspace(<ShortcutProvider><Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes></ShortcutProvider>, { path: '/projects/p1/work?task=t' })
-    const close = await screen.findByRole('button', { name: 'Close panel' })
-    expect(close.closest('.fixed')?.className).toContain('z-30')
+    await screen.findByRole('button', { name: 'Close panel' })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close panel' }).closest('.fixed')?.className).toContain('z-30'))
   } finally {
     window.innerWidth = width
   }
@@ -546,4 +547,13 @@ test('index.html carries a static shell that paints before the bundle, with inli
   // the theme and sidebar width are set before first paint, so dark mode and the rail do not flash
   expect(html.slice(0, html.indexOf('<body>'))).toContain('prefers-color-scheme: dark')
   expect(html.slice(0, html.indexOf('<body>'))).toContain("'--sk-side-w'")
+})
+
+test('the built html keeps the stylesheet link after the static shell, so the shell paints first', async () => {
+  const file = Bun.file(new URL('../../../dist/index.html', import.meta.url))
+  if (!(await file.exists())) return // only after a build
+  const html = await file.text()
+  const link = html.search(/<link[^>]+rel="stylesheet"/)
+  expect(link).toBeGreaterThan(html.indexOf('role="status"'))
+  expect(link).toBeGreaterThan(html.indexOf('<div id="root">'))
 })

@@ -28,11 +28,11 @@ const memory = { ai: 'off', waiting: [], unreadable: [], newest: null, recording
 test('with the AI off, Ask shows what search covers and the saved answers, and private titles can be hidden', async () => {
   answer([[/\/asks$/, { ai: 'off', questions: [{ id: 'q1', question: 'Why move M3?', at: '2026-12-01T10:00:00Z', state: 'done', sources: 4 }] }], [/\/memory$/, memory]])
   show('/projects/p1/ask')
-  expect(await screen.findByText('Search covers')).toBeTruthy()
+  ;(await screen.findByText('What search covers')).closest('details')!.open = true // it is a closed disclosure under the results
   expect(screen.getAllByRole('heading', { level: 1, name: 'Ask' }).length).toBe(1)
   expect(screen.getByText('Saved answers 1')).toBeTruthy()
   expect(screen.getByRole('textbox', { name: 'Search what the team recorded' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: /1:1 notes/ }))
+  fireEvent.click(screen.getAllByRole('button', { name: /1:1 notes/ }).at(-1)!)
   expect(screen.getByText('Priya check-in')).toBeTruthy()
   fireEvent.click(screen.getByRole('switch'))
   expect(screen.getByText('Private to you')).toBeTruthy()

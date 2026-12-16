@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -13,6 +14,7 @@ import { useWork } from '../work/useWork'
 import { ai } from '../work/api'
 import type { Answered } from './AskPage'
 import { t } from '@/features/circleai/i18n'
+import { SECTION_TITLE } from '../components/SectionTitle'
 
 const STATUS = ['Progress', 'Waiting on you', 'Next', 'Decided this week', 'Proposed change'] // D227
 const PRD = DOC_TEMPLATES.find((item) => item.name.startsWith('Product requirements'))?.headings ?? []
@@ -58,7 +60,7 @@ export function Written({ answer, path, shown, onSource, onChange }: { answer: A
     <>
       {answer.sentences.filter((sentence) => !sentence.gap).map((sentence, place, all) => (
         <div key={place} className="flex flex-col gap-1">
-          {sentence.heading && sentence.heading !== all[place - 1]?.heading ? <h2 className="pt-2 text-lg font-semibold">{sentence.heading}</h2> : null}
+          {sentence.heading && sentence.heading !== all[place - 1]?.heading ? <h2 className={`pt-2 ${SECTION_TITLE}`}>{sentence.heading}</h2> : null}
           {sentence.title ? <p className="text-lg font-medium">{sentence.title}</p> : null}
           <p className="text-lg">{sentence.text}{chips(sentence.sources)}</p>
           {!sentence.title ? null : sentence.task_id ? <Link className="flex min-h-control items-center text-sm text-primary underline" to={`/work/${answer.project_id}/${sentence.task_id}`}>{t('Open the task')}</Link>
@@ -69,8 +71,8 @@ export function Written({ answer, path, shown, onSource, onChange }: { answer: A
                 </div>}
         </div>
       ))}
-      {gaps.length ? <section><h2 className="pt-2 text-lg font-semibold">{t('What the material does not say')}</h2>{gaps.map((gap) => <p key={gap.text} className="text-base">{gap.text}</p>)}</section> : null}
-      {decide.error ? <p role="alert" className="text-sm text-destructive">{decide.error.message}</p> : null}
+      {gaps.length ? <section><h2 className={`pt-2 ${SECTION_TITLE}`}>{t('What the material does not say')}</h2>{gaps.map((gap) => <p key={gap.text} className="text-base">{gap.text}</p>)}</section> : null}
+      {decide.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(decide.error)}</p> : null}
     </>
   )
 }
@@ -89,7 +91,7 @@ export function PutInDoc({ answer, path, asker }: { answer: Answered; path: stri
   return (
     <>
       <Button variant="outline" className="self-start" disabled={put.isPending} onClick={() => put.mutate({})}>{t('Put in the doc of {title}', { title: feature.title })}</Button>
-      {put.error && !seen ? <p role="alert" className="text-sm text-destructive">{put.error.message}</p> : null}
+      {put.error && !seen ? <p role="alert" className="text-sm text-destructive">{plainFailure(put.error)}</p> : null}
       {seen ? (
         <Dialog open onOpenChange={(still) => { if (!still) setSeen(undefined) }}>
           <DialogContent>
@@ -100,7 +102,7 @@ export function PutInDoc({ answer, path, asker }: { answer: Answered; path: stri
               {seen.check ? <Button autoFocus disabled={put.isPending} onClick={() => put.mutate({ rewrite: true })}>{t('Write it again without it')}</Button>
                 : <Button disabled={put.isPending} onClick={() => put.mutate({ keep: true, rewrite: seen.rewrite })}>{t('Keep')}</Button>}
             </div>
-            {put.error ? <p role="alert" className="text-sm text-destructive">{put.error.message}</p> : null}
+            {put.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(put.error)}</p> : null}
           </DialogContent>
         </Dialog>
       ) : null}
@@ -137,7 +139,7 @@ export function AnswerMore({ path, onDelete }: { path: string; onDelete: () => v
                 <Button type="submit" className="self-end" disabled={send.isPending}>{send.data?.check ? t('Write it again without it') : t('Send')}</Button>
               </form>
             )}
-            {send.error ? <p role="alert" className="text-sm text-destructive">{send.error.message}</p> : null}
+            {send.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(send.error)}</p> : null}
           </DialogContent>
         </Dialog>
       ) : null}
@@ -146,8 +148,10 @@ export function AnswerMore({ path, onDelete }: { path: string; onDelete: () => v
 }
 
 /** Questions a team asks most, one click each. */
-export function SuggestedQuestions({ onAsk, disabled }: { onAsk: (question: string) => void; disabled?: boolean }) {
-  const questions = [t('What changed this week?'), t('Which tasks are late?'), t('What did we decide this week?')]
+/** `words` replaces the questions when no model is set: each word names a kind of record the project has. */
+export function SuggestedQuestions({ onAsk, disabled, words }: { onAsk: (question: string) => void; disabled?: boolean; words?: string[] }) {
+  const questions = words ?? [t('What changed this week?'), t('Which tasks are late?'), t('What did we decide this week?')]
+  if (!questions.length) return null
   return (
     <div role="group" aria-label={t('Suggested questions')} className="flex flex-wrap gap-2">
       {questions.map((question) => (

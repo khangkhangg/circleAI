@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
 import { NewTaskDialog } from './NewTaskDialog'
+import { startTypeAhead } from '../typeAhead'
 import { testWorkspace } from '@/test/workspace'
 
 const originalFetch = globalThis.fetch
@@ -220,4 +221,14 @@ test('a new task starts in the project of the open page, else the last one opene
   expect(await send('/projects/project-2/work')).toBe('project-2')
   window.localStorage.setItem('circleai.lastProject', 'project-3')
   expect(await send('/inbox')).toBe('project-3')
+})
+
+test('keys typed right after the click, before the dialog is drawn, end up in the focused title', async () => {
+  api([])
+  startTypeAhead()
+  for (const key of 'Fix login') window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  const view = render(<NewTaskDialog onClose={() => {}} onOpenTask={() => {}} />, { wrapper: Wrapper })
+  const title = (await view.findByLabelText('Task title')) as HTMLInputElement
+  await waitFor(() => expect(title.value).toBe('Fix login'))
+  expect(document.activeElement).toBe(title)
 })

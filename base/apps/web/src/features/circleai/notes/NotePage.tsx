@@ -3,6 +3,7 @@ import { RichField } from '../components/RichField'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
+import { plainFailure } from '../components/failure'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -116,7 +117,7 @@ export function NotePage() {
   useEffect(() => {
     if (project && search.get('project') !== project) setSearch({ project }, { replace: true })
   }, [project, search, setSearch])
-  const run = { ...action, mutate: (input: Parameters<typeof action.mutate>[0]) => action.mutate(input, { onError: (error) => toast.error(error.message) }) } as typeof action
+  const run = { ...action, mutate: (input: Parameters<typeof action.mutate>[0]) => action.mutate(input, { onError: (error) => toast.error(plainFailure(error)) }) } as typeof action
   // only a refusal means no access, and anything else is a load that failed
   if (query.isError && !query.data && (query.error as Error & { status?: number }).status !== 404) {
     return <Banner tone="error" action={<Button variant="outline" onClick={() => void query.refetch()}>{t('Try again')}</Button>}>{t('The note could not load. Your changes are safe.')}</Banner>
@@ -167,7 +168,7 @@ export function NotePage() {
         {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? t('task or change') : t('tasks and changes')}: {applied.length} {t('applied,')} {waiting.length} {waiting.length === 1 ? t('waits') : t('wait')} {t('for a decision')}</p> : null}
         {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} /> : null}
         {applied.length ? <details className="group max-w-3xl"><summary className="flex min-h-row cursor-pointer list-none items-center gap-2 py-2"><ChevronRightIcon className="group-open:rotate-90" />{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} /></details> : null}
-        {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">{t('Summary')}</h2><RichField id={`note-summary-${note.id}`} value={note.summary} label={t('Summary')} readOnly /></section> : null}
+        {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">{t('Summary')}</h2><RichField framed={false} id={`note-summary-${note.id}`} value={note.summary} label={t('Summary')} readOnly /></section> : null}
       {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">

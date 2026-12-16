@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/PageTitle'
 import { ChevronDownIcon, ChevronUpIcon, DocIcon, MicIcon, UsersIcon } from '../shell/icons'
 import { HeaderActions } from '../shell/HeaderActions'
 import { useState } from 'react'
@@ -9,11 +10,12 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { toast } from 'sonner'
+import { plainFailure } from '../components/failure'
 import { useRecord } from '../record/context'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { FilterChips, StatusBadge } from '../components/labels'
 import { rowState, TableHeader } from '../components/lists'
-import { Banner, EmptyState, ListSkeleton } from '../components/states'
+import { EmptyState, ListSkeleton, LoadFailure, PageLoading } from '../components/states'
 import { sayNoDocSpace, TYPE_LABEL, useNotes, type NoteSummary, type NoteType } from './api'
 import { locale, t } from '@/features/circleai/i18n'
 
@@ -43,7 +45,7 @@ export function NotesPage() {
   const docs = projectId && space ? tree.filter((page) => page.teamspace_id === space.id) : []
   const record = useRecord()
   const createPage = useCreatePage(workspace.id)
-  const writeDoc = () => projectId && !space ? sayNoDocSpace(projectId, navigate) : createPage.mutate({ teamspace_id: space?.id }, { onSuccess: (page) => navigate(`/docs/${page.id}`), onError: (error) => toast.error(error.message) })
+  const writeDoc = () => projectId && !space ? sayNoDocSpace(projectId, navigate) : createPage.mutate({ teamspace_id: space?.id }, { onSuccess: (page) => navigate(`/docs/${page.id}`), onError: (error) => toast.error(plainFailure(error)) })
   const add = workspace.role === 'guest' ? undefined : (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button>{t('New note')}<ChevronDownIcon /></Button>} />
@@ -54,12 +56,13 @@ export function NotesPage() {
       </DropdownMenuContent>
     </DropdownMenu>
   )
-  if (notes.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void notes.refetch()}>{t('Try again')}</Button>}>{t('Notes could not load.')}</Banner>
-  if (!notes.data) return <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6"><ListSkeleton className="gap-4" /></div>
+  if (notes.isError) return <LoadFailure error={notes.error as Error} onRetry={() => void notes.refetch()} />
+  if (!notes.data) return <PageLoading title={t('Notes')}><ListSkeleton className="gap-4" /></PageLoading>
   const all = notes.data.notes
-  if (!all.length && !docs.length) return <EmptyState title={t('No notes yet')} sentence={t('Upload a recording and read what was said.')} action={add} />
+  if (!all.length && !docs.length) return <div className="flex flex-1 flex-col gap-4 p-6"><PageTitle>{t('Notes')}</PageTitle><EmptyState title={t('No notes yet')} sentence={t('Upload a recording and read what was said.')} action={add} /></div>
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
+      <PageTitle>{t('Notes')}</PageTitle>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: chip.label, count: chip.id === 'all' ? all.length + docs.length : all.filter((note) => note.type === chip.id).length })).filter((chip) => chip.count > 0 || chip.id === 'all' || chip.id === type).map((chip) => ({ id: chip.id, label: `${t(chip.label)} ${chip.count}` })), ...(projectId ? [{ id: 'doc', label: t('Docs {length}', { length: docs.length }) }] : [])]} />
         {add ? <HeaderActions>{add}</HeaderActions> : null}

@@ -54,7 +54,7 @@ function RailRow({
       <SidebarNavTile icon={Icon}>{children}</SidebarNavTile>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {unread > 0 ? (
-        <Badge aria-hidden="true" className="h-4 min-w-4 px-1 text-[0.625rem] tabular-nums">
+        <Badge aria-hidden="true" className="h-4 min-w-4 px-1 text-2xs tabular-nums">
           {unread > 999 ? '999+' : unread}
         </Badge>
       ) : null}

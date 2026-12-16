@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useState } from 'react'
 import { SettingsCard } from '@/components/common/SettingsCard'
 import { Button } from '@/components/ui/button'
@@ -32,7 +33,7 @@ function Form({ saved }: { saved: Workspace }) {
       <Field><FieldLabel htmlFor="workspace-limit">{t('Largest recording upload, in MB')}</FieldLabel><Input id="workspace-limit" type="number" required min={1} max={4096} value={limit} onChange={(event) => setLimit(event.target.value)} /></Field>
       <Button type="submit" className="self-start" disabled={save.isPending}>{t('Save')}</Button>
       {save.isSuccess ? <p role="status" className="text-sm">{t('Saved.')}</p> : null}
-      {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
+      {save.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(save.error)}</p> : null}
     </form>
   )
 }

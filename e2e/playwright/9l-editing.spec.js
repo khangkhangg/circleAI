@@ -159,7 +159,7 @@ test('markdown in a description shows as a list', async ({ page }) => {
   expect(hit).toBeTruthy()
   await go(page, `/work/${hit.project}/${hit.id}`)
   await editor(page).waitFor({ timeout: 60000 })
-  const items = await page.getByRole('listitem').filter({ hasText: /requirement line/ }).count()
+  const items = await page.locator('ul li, [role=listitem], .bn-block-content[data-content-type=bulletListItem]').filter({ hasText: /requirement line/ }).count()
   note(`markdown bullets as list items=${items}`)
   expect(items).toBeGreaterThanOrEqual(2)
   await shot(page, 'description-bullets', 1440)

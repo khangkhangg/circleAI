@@ -113,6 +113,37 @@ def _insert(db, reader, project_id, title, why, by_name, note_id=None, replaces=
     return made
 
 
+def _own(db, reader, decision_id, project_open):
+    staff(reader)
+    found = rows(db, "SELECT * FROM decisions WHERE id = ? AND workspace_id = ?", str(decision_id), reader.workspace_id)
+    row = found[0] if found else None
+    if not row or (row["project_id"] and not project_open(row["project_id"])):
+        raise Refused(404, "Not found")
+    return row
+
+
+def change(db, reader, decision_id, body, project_open):
+    """Edit what was decided and why. The record keeps its date and author."""
+    row = _own(db, reader, decision_id, project_open)
+    title = str(body.get("title", row["title"]) or "").strip()[:500]
+    if not title:
+        raise Refused(400, "Write what was decided")
+    why = (str(body.get("why", row["why"]) or "").strip()[:1000]) or None
+    db.execute("UPDATE decisions SET title = ?, why = ? WHERE id = ?", (title, why, row["id"]))
+    audit(db, reader.workspace_id, reader.user_id, "decision.change", row["id"])
+    return {"ok": True}
+
+
+def remove(db, reader, decision_id, project_open):
+    """Delete a decision. Decisions that replaced it and tasks it made keep standing."""
+    row = _own(db, reader, decision_id, project_open)
+    db.execute("UPDATE decisions SET replaces = NULL WHERE replaces = ?", (row["id"],))
+    db.execute("DELETE FROM decision_tasks WHERE decision_id = ?", (row["id"],))
+    db.execute("DELETE FROM decisions WHERE id = ?", (row["id"],))
+    audit(db, reader.workspace_id, reader.user_id, "decision.remove", row["id"])
+    return {"ok": True}
+
+
 def record_scope(db, reader, project_id, line, into, moved_to, note, by_name):
     """D246: moving a scope line records a decision."""
     where = "into scope" if into else f"to {moved_to}" if moved_to else "out of scope"

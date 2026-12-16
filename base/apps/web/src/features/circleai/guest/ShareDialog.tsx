@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { plainFailure } from '../components/failure'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -69,7 +70,7 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
             {pick('Features', features)}
             {pick(t('Tasks'), tasks)}
             {pick(t('Decisions'), decisions)}
-            {create.error ? <p role="alert" className="text-sm text-destructive">{create.error.message}</p> : null}
+            {create.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(create.error)}</p> : null}
             <Button type="submit" disabled={create.isPending}>{t('Create link')}</Button>
           </form>
         )}
@@ -80,7 +81,7 @@ export function ShareDialog({ projectId, tasks, features = [], onClose }: { proj
           </div>
         ))}
         {revoke.isSuccess ? <p role="status" className="text-sm">{t('The link is off.')}</p> : null}
-        {shares.error ? <p role="alert" className="text-sm text-destructive">{shares.error.message}</p> : null}
+        {shares.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(shares.error)}</p> : null}
       </DialogContent>
     </Dialog>
   )

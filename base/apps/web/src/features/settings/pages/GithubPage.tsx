@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,7 +41,7 @@ export function GithubPage() {
   if (query.data === undefined) return <SettingsCard title={t('GitHub')}>{t('Loading GitHub settings.')}</SettingsCard>
   const settings = query.data
 
-  return <SettingsCard title={t('GitHub')} description={`Manage the GitHub App for this workspace. Connect repositories to projects in each project's settings. ${settings.app_slug ? "After installation, open a project's settings to select a repository and issue label." : 'Register a GitHub App from CircleAI. GitHub will return you to this workspace.'}`}>
+  return <SettingsCard title={t('GitHub')} description={`${t("Manage the GitHub App for this workspace. Connect repositories to projects in each project's settings.")} ${settings.app_slug ? t("After installation, open a project's settings to select a repository and issue label.") : t('Register a GitHub App from CircleAI. GitHub will return you to this workspace.')}`}>
     {!settings.app_slug ? (
       <div className="flex flex-col items-start gap-2">
         {settings.can_manage ? <>
@@ -50,7 +51,7 @@ export function GithubPage() {
           </div>
           {!settings.key_configured ? <p role="alert" className="text-xs text-destructive">{t('CircleAI is not ready to register a GitHub App yet. Ask the CircleAI administrator to set the app key.')}</p> : null}
           <Button disabled={!settings.key_configured || register.isPending} onClick={() => void beginRegistration()}>{t('Register GitHub App')}</Button>
-          {register.isError ? <p role="alert" className="text-xs text-destructive">{register.error instanceof Error ? register.error.message : t('App registration could not start.')}</p> : null}
+          {register.isError ? <p role="alert" className="text-xs text-destructive">{register.error instanceof Error ? plainFailure(register.error) : t('App registration could not start.')}</p> : null}
         </> : <p className="text-sm text-muted-foreground">{t('Ask a workspace owner or admin to register the App.')}</p>}
       </div>
     ) : <div className="flex flex-col items-start gap-3">
@@ -60,7 +61,7 @@ export function GithubPage() {
           <UpgradeGithubApp workspaceId={workspace.id} keyConfigured={settings.key_configured} />
           <p className="text-xs text-muted-foreground">{t('You can also re-create the App. You must then install it again and connect each project to its repository again.')}</p>
           <Button variant="outline" disabled={!settings.key_configured || register.isPending} onClick={() => void beginRegistration()}>{t('Re-create GitHub App')}</Button>
-          {register.isError ? <p className="text-xs text-destructive">{register.error instanceof Error ? register.error.message : t('App registration could not start.')}</p> : null}
+          {register.isError ? <p className="text-xs text-destructive">{register.error instanceof Error ? plainFailure(register.error) : t('App registration could not start.')}</p> : null}
         </> : <p className="text-xs text-muted-foreground">{t('Ask a workspace owner or admin to upgrade it.')}</p>}
       </div> : null}
       <p className="text-sm text-foreground">{t('App:')} {settings.app_slug}</p>
@@ -104,6 +105,6 @@ function UpgradeGithubApp({ workspaceId, keyConfigured }: { workspaceId: string;
       <Input id="github-client-secret" type="password" value={clientSecret} onChange={(event) => setClientSecret(event.target.value)} autoComplete="off" />
     </div>
     <div><Button type="submit" disabled={!keyConfigured || save.isPending || !clientId.trim() || !clientSecret.trim()}>{t('Upgrade GitHub App')}</Button></div>
-    {save.isError ? <p className="text-xs text-destructive">{save.error instanceof Error ? save.error.message : t('The App could not be upgraded.')}</p> : null}
+    {save.isError ? <p className="text-xs text-destructive">{save.error instanceof Error ? plainFailure(save.error) : t('The App could not be upgraded.')}</p> : null}
   </form>
 }

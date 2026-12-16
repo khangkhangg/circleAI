@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useCommand } from '@/shortcuts/useCommand'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
@@ -241,8 +242,8 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
             {updateTask.isError ? <p role="alert" className="text-xs text-destructive">{t('Task update failed.')} <Button variant="ghost" onClick={() => updateTask.variables && updateTask.mutate(updateTask.variables)}>{t('Retry')}</Button></p> : null}
             {deleteAttachment.isError ? <p role="alert" className="text-xs text-destructive">{t('Attachment removal failed.')} <Button variant="ghost" onClick={() => deleteAttachment.variables && deleteAttachment.mutate(deleteAttachment.variables)}>{t('Retry')}</Button></p> : null}
             {deleteTask.isError ? <p role="alert" className="text-xs text-destructive">{t('Task deletion failed.')} <Button variant="ghost" onClick={() => deleteTask.variables && void deleteAndClose(deleteTask.variables)}>{t('Retry')}</Button></p> : null}
-            {addRelation.isError ? <p role="alert" className="text-xs text-destructive">{t('Couldn\'t add the relation.')} {addRelation.error.message}</p> : null}
-            {removeRelation.isError ? <p role="alert" className="text-xs text-destructive">{t('Couldn\'t remove the relation.')} {removeRelation.error.message}</p> : null}
+            {addRelation.isError ? <p role="alert" className="text-xs text-destructive">{t('Couldn\'t add the relation.')} {plainFailure(addRelation.error)}</p> : null}
+            {removeRelation.isError ? <p role="alert" className="text-xs text-destructive">{t('Couldn\'t remove the relation.')} {plainFailure(removeRelation.error)}</p> : null}
 
             {githubPullRequests.length > 0 ? <section aria-label={t('GitHub links')} className="mt-6 border-t pt-4">
               <h3 className="mb-2 text-xs font-semibold text-muted-foreground">{t('GitHub')}</h3>

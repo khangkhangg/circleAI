@@ -1,5 +1,16 @@
 # End-to-end tests with Playwright
 
+## Diagnostics at `aad3362` (bundle index-XMqqxRT2.js; Neo, verifier and builders were active)
+
+Network throttled as in 9g (800 ms latency, 200 KB/s), Pi at 1440 x 900.
+
+| Item | Data |
+| --- | --- |
+| (a) Layout shift, Work and Notes | One shift of 0.826 (Work 0.831 in 9g), at 42.9 s (Work) and 42.4 s (Notes). The stylesheet index-BoZWm07x.css starts at 1.5 s and ends at 40.9 s. Shifted element `div.flex.min-h-0.flex-1` moves from y=0, h=900 to y=56, h=844 (header appears), and `div.flex.flex-col` at y=436, 259 x 32 vanishes. Other entries have value 0 (Activity button moves 5 px). Cause: the app draws before the stylesheet arrives, then the 56 px header and the real layout apply. The font (inter woff2) ends at 42.3 s. |
+| (b) DOM at 3 s on projects, inbox, my-tasks | The static shell from index.html exists: `div[role=status][aria-label=Loading]` with inline-style bars, visible in the screenshots (`docs/build/shots-pi/canvas/live8/diag-*-3s.png`). It has no class names and no text, so the 9g selector (`nav[aria-label=Main]`, `[class*=skeleton]`, `[aria-busy]`, `[role=progressbar]`) missed it: test fault, fixed (now also counts `[role=status][aria-label=Loading]`, and the 9g shell check passes). HTML first byte 18, 214 and 39 ms, HTML end 1.47 to 1.52 s, stylesheet request starts at 1.48 to 1.52 s. |
+| (c) Status change failing with 500 and 502 | Toast shows: "Could not save. The server answered 500." (and 502) with Retry. Network: one PATCH to the task, console: "Failed to load resource ... 500". Status text stays "In progress". The old 9f regex (reach or save) was the test fault. 9f passes 5 of 5. |
+| (d) Key L in the task panel | With focus on the page body in the panel, `l` opens a dialog and a listbox (role=dialog 1, role=listbox 1), focus moves to an INPUT. Capture keydown target BODY, bubble `defaultPrevented` true. With focus on the row, same result (target DIV, defaultPrevented true). So key L works. 9i's check (last of dialog, listbox, menu, popover-content visible within 4 s) still reports false for L, so 9i is a test fault. |
+
 ## Run on `732c51c` (Neo active in parallel; the 8233554 chain ran on the old build and was discarded)
 
 Pi shows CircleAI v0.6.0, 732c51c, bundle index-DW7BjfUw.js.

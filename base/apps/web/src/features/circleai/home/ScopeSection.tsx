@@ -1,3 +1,4 @@
+import { plainFailure } from '../components/failure'
 import { SectionTitle } from '../components/SectionTitle'
 import { useState, type ClipboardEvent } from 'react'
 import { Link } from 'react-router'
@@ -23,7 +24,7 @@ export function scopeCounts(lines: readonly ScopeLine[]) {
 }
 
 /** One list in 2 groups, each line once, with its change beside it. */
-export function ScopeSection({ home, action, features, onPick }: { home: ReturnType<typeof useHome>; action: ReturnType<typeof useHomeAction>; features: readonly Feature[]; onPick: (id: string) => void }) {
+export function ScopeSection({ projectId, home, action, features, onPick }: { projectId?: string; home: ReturnType<typeof useHome>; action: ReturnType<typeof useHomeAction>; features: readonly Feature[]; onPick: (id: string) => void }) {
   const [editing, setEditing] = useState<string | null>(null)
   if (home.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void home.refetch()}>{t('Try again')}</Button>}>{t('Scope did not load.')}</Banner>
   if (!home.data) return <Skeleton rows={3} />
@@ -61,10 +62,11 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
       {scope.length ? null : <p className="text-muted-foreground">{t('No scope lines yet')}</p>}
       {[1, 0].map((into) => {
         const lines = scope.filter((line) => line.in_scope === into)
+      const cols = lines.some((line) => features.some((item) => item.task.title.toLowerCase() === line.title.toLowerCase())) ? 'grid-cols-(--scope-columns)' : 'grid-cols-(--scope-columns-bare)'
         return (
           <div key={into} className="flex flex-col">
 <div className="flex items-end gap-2 border-b border-border">
-  <div className="grid min-w-0 flex-1 grid-cols-(--scope-columns) items-end gap-x-3 px-2 py-1">
+  <div className={`grid min-w-0 flex-1 ${cols} items-end gap-x-3 px-2 py-1`}>
     <SectionTitle>{into ? t('In scope') : t('Out of scope')} {lines.length}</SectionTitle>
     {into ? <><span className="text-xs text-muted-foreground">{lines.some((line) => features.some((item) => item.task.title.toLowerCase() === line.title.toLowerCase())) ? t('Tasks done') : null}</span><span className="text-xs text-muted-foreground max-md:hidden">{t('Change')}</span></> : null}
   </div>
@@ -81,9 +83,9 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
             </form>
           ) : (
           <div key={line.id} className="flex items-center border-b border-border">
-          <button type="button" onClick={() => onPick(line.id)} className="grid min-h-row min-w-0 flex-1 grid-cols-(--scope-columns) items-center gap-x-3 px-2 text-left hover:bg-hover">
+          <button type="button" onClick={() => onPick(line.id)} className={`grid min-h-row min-w-0 flex-1 ${cols} items-center gap-x-3 px-2 text-left hover:bg-hover`}>
                   <span className={line.in_scope ? 'min-w-0' : 'min-w-0 text-muted-foreground'}>{line.title}</span>
-                  <span className="flex items-center gap-2">{into && feature ? <ProgressBar done={feature.done} total={feature.total} className="w-14" /> : null}{into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
+                  {cols.includes('bare') ? null : <span className="flex items-center gap-2">{into && feature ? (projectId ? <Link to={`/projects/${projectId}/work/${feature.task.id}`} onClick={(event) => event.stopPropagation()} className="text-primary underline"><ProgressBar done={feature.done} total={feature.total} className="w-14" /></Link> : <ProgressBar done={feature.done} total={feature.total} className="w-14" />) : null}{into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>}
                   <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground max-md:col-span-full">{change ? <>{`${line.moved_to ? t('Moved to {moved_to},', { moved_to: line.moved_to }) : change.what} ${shortDay(change.at)}`}<span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{change.by_name}</span></> : null}</span>
                 </button>
                 {canEdit ? <RowMenu line={line} onRename={() => setEditing(line.id)} onMove={() => onPick(line.id)} onDelete={() => remove(line)} /> : null}
@@ -95,7 +97,7 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
           </div>
         )
       })}
-      {action.error ? <p role="alert" className="text-destructive">{action.error.message}</p> : null}
+      {action.error ? <p role="alert" className="text-destructive">{plainFailure(action.error)}</p> : null}
     </section>
   )
 }
@@ -109,7 +111,7 @@ export function ScopePanel({ line, canEdit, action, onClose }: { line: ScopeLine
     <SidePanel label={t('Scope line')} className="w-full" onClose={onClose} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
       <h2 className="text-2xl font-semibold">{line.title}</h2>
       <p>{line.in_scope ? t('In scope') : `Out of scope${line.moved_to ? t(', moved to {moved_to}', { moved_to: line.moved_to }) : ''}`}</p>
-      <h3 className="text-lg font-semibold">{t('History')}</h3>
+      <SectionTitle>{t('History')}</SectionTitle>
       {line.history.map((change, index) => (
         <div key={index} className="text-sm">
           <p>{change.what}{change.note ? `. “${change.note}”` : ''}</p>

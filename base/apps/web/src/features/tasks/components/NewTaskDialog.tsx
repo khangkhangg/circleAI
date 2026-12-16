@@ -28,6 +28,7 @@ import { UserAvatarStack } from '@/components/common/UserAvatar'
 import { uploadInlineFile } from '@/features/tasks/api/inlineFiles'
 import { fileBlock, fileUrls, isEmptyRichText, mapFileUrls } from '@/features/tasks/lib/richText'
 // Type-only import: erased at build time, so the BlockNote chunk stays lazy.
+import { takeTypeAhead } from '../typeAhead'
 import type { PageEditorHandle } from '@/features/docs/editor/PageEditor'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -116,6 +117,12 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
   const fileInputRef = useRef<HTMLInputElement>(null)
   const titleRef = useRef<HTMLInputElement>(null)
   const descriptionRef = useRef<PageEditorHandle>(null)
+  // C60: focus the title in the first frame and keep what was typed while the dialog was drawing
+  useEffect(() => {
+    const typed = takeTypeAhead()
+    if (typed) setTitle((current) => current + typed)
+    titleRef.current?.focus()
+  }, [])
   // images and files picked in the description (/image, /file) stay in the browser, by `blob:` URL, until the task exists
   const held = useRef(new Map<string, File>())
   const holdFile = useCallback(async (file: File) => {

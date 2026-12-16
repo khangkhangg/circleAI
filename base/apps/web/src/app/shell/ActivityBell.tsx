@@ -116,7 +116,7 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
     <>
       <div className="flex h-11 shrink-0 items-center gap-2 pr-2 pl-3">
         <PopoverTitle className="text-sm">Activity</PopoverTitle>
-        {unreadCount > 0 ? <Badge className="h-4 min-w-4 px-1 text-[0.625rem] tabular-nums">{countLabel}</Badge> : null}
+        {unreadCount > 0 ? <Badge className="h-4 min-w-4 px-1 text-2xs tabular-nums">{countLabel}</Badge> : null}
         <span className="flex-1" />
         <Button variant="ghost" size="xs" type="button" disabled={unreadCount === 0 || markAll.isPending} onClick={() => markAll.mutate()}>
           {marking ? t('Marking…') : t('Mark all read')}

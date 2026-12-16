@@ -56,7 +56,7 @@ export function CountBadge({ count, className }: { count: number; className?: st
     <span
       data-slot="count-badge"
       aria-hidden="true"
-      className={cn('inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] leading-none font-semibold text-primary-foreground tabular-nums', className)}
+      className={cn('inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-2xs leading-none font-semibold text-primary-foreground tabular-nums', className)}
     >
       {count > 99 ? '99+' : count}
     </span>

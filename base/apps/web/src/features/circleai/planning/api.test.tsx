@@ -17,6 +17,6 @@ test('a failed save shows an error that stays until closed', async () => {
   const error = spyOn(toast, 'error')
   renderWithWorkspace(<Save />)
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(error).toHaveBeenCalledWith('Not saved. Busy.', { duration: Infinity, closeButton: true }))
+  await waitFor(() => expect(error).toHaveBeenCalledWith('Could not save. The server answered 500.', { duration: Infinity, closeButton: true }))
   error.mockRestore()
 })

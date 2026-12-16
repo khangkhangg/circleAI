@@ -44,7 +44,7 @@ export function InboxPage() {
       <Pane>
         <PaneHeader>
           <PaneTitle>Activity</PaneTitle>
-          {unreadCount > 0 ? <Badge className="h-4 min-w-4 px-1 text-[0.625rem] tabular-nums">{unreadCount}</Badge> : null}
+          {unreadCount > 0 ? <Badge className="h-4 min-w-4 px-1 text-2xs tabular-nums">{unreadCount}</Badge> : null}
           <span className="flex-1" />
           <Button
             variant="ghost"

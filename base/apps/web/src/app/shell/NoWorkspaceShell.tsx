@@ -53,7 +53,7 @@ export function NoWorkspaceShell() {
         <MenuSurfaceContext value={menuSurface}>
           {/* the workspace switcher's look, with Orbit in place of a workspace name */}
           <div className="mb-2 flex h-12 shrink-0 items-center px-1.5">
-            <Link to={home} className="truncate text-[1.0625rem] font-bold tracking-[-0.02em] text-foreground">CircleAI</Link>
+            <Link to={home} className="truncate text-lg font-bold tracking-[-0.02em] text-foreground">CircleAI</Link>
           </div>
           {createWorkspace}
           {links}

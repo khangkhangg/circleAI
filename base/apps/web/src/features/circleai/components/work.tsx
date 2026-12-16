@@ -197,7 +197,7 @@ export function TimelineBar({ from, width, late, done, grips }: { from: number; 
 }
 
 /** C54: pinned to the bottom centre of the list while rows are selected. */
-export function SelectionBar({ count, actions, onClear, ordering, focus }: { count: number; actions: [string, ((() => void) | [string, () => void][])?][]; onClear?: () => void; ordering?: boolean; focus?: string }) {
+export function SelectionBar({ count, actions, onClear, ordering, focus, extras }: { count: number; actions: [string, ((() => void) | [string, () => void][])?][]; onClear?: () => void; ordering?: boolean; focus?: string; extras?: Record<string, ReactNode> }) {
   return (
     <div role="toolbar" aria-label={t('Selection')} className="flex w-fit items-center gap-1 rounded-lg border border-border bg-surface p-1 pl-3 shadow-float">
       <span className="mr-2 font-medium">{t('{count} selected', { count })}</span>
@@ -205,7 +205,7 @@ export function SelectionBar({ count, actions, onClear, ordering, focus }: { cou
       {actions.map(([label, run]) => {
         const button = <Button key={label} variant="ghost" onClick={Array.isArray(run) ? undefined : run} className={label === focus ? 'shadow-focus' : undefined}>{t(label)}<ChevronDownIcon /></Button>
         if (!Array.isArray(run)) return button
-        return <DropdownMenu key={label}><DropdownMenuTrigger render={button} /><DropdownMenuContent>{run.map(([name, pick]) => <DropdownMenuItem key={name} onClick={pick}>{name}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+        return <DropdownMenu key={label}><DropdownMenuTrigger render={button} /><DropdownMenuContent>{extras?.[label]}{run.map(([name, pick]) => <DropdownMenuItem key={name} onClick={pick}>{name}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
       })}
       <Button variant="ghost" onClick={onClear}>{t('Clear')}</Button>
     </div>

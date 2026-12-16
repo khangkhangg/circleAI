@@ -252,7 +252,7 @@ export function ThreadView({ detail, status, onRetry, labels, labelsById, canMan
           <ArrowLeft className="size-4" />
         </Button>
         {/* on phones the subject and folder sit in the header row, so the messages start one row higher */}
-        <h1 className="m-0 hidden min-w-0 truncate text-[0.9375rem] font-semibold text-foreground max-[899px]:block">{subject}</h1>
+        <h1 className="m-0 hidden min-w-0 truncate text-base font-semibold text-foreground max-[899px]:block">{subject}</h1>
         <Badge variant="secondary" className="hidden shrink-0 max-[899px]:inline-flex">
           {folderLabel(thread.folder)}
         </Badge>

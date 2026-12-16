@@ -99,7 +99,7 @@ export function ThreadRow({ thread, labels, active, focused, selected, selecting
         </div>
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="min-w-0 truncate text-[0.8125rem] text-foreground group-data-unread/row:font-semibold">{thread.subject || '(no subject)'}</span>
-          {mailboxName ? <span className="shrink-0 rounded-sm bg-muted px-1.5 py-px text-[0.625rem] font-medium text-muted-foreground">{mailboxName}</span> : null}
+          {mailboxName ? <span className="shrink-0 rounded-sm bg-muted px-1.5 py-px text-2xs font-medium text-muted-foreground">{mailboxName}</span> : null}
         </div>
         <div className="truncate text-xs text-muted-foreground/70">{thread.snippet}</div>
         {chips.length > 0 ? (

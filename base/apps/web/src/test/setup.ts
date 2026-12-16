@@ -1,7 +1,14 @@
 import { afterEach } from 'bun:test'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 
-afterEach(() => cleanup())
+// pages that post a form or copy text leave nodes in the body (a readonly textarea, forms); drop them so the next test starts clean
+afterEach(() => {
+  cleanup()
+  document.body.replaceChildren()
+})
+
+// findBy and waitFor give up after 1 s by default, which a late test in a full run can exceed
+configure({ asyncUtilTimeout: 4000 })
 
 /**
  * No test talks to a server socket. happy-dom's WebSocket fails to connect with an unhandled error event, so

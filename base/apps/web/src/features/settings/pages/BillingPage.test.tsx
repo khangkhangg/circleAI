@@ -54,6 +54,9 @@ function serve(billing: BillingView, requests: Request[] = []) {
   }) as unknown as typeof fetch
 }
 
+/** The card titles are hover tips and are buttons too, so only the page's own actions count. */
+const actions = (view: ReturnType<typeof render>) => view.queryAllByRole('button').filter((button) => !['Billing', 'Choose a plan'].includes(button.textContent ?? ''))
+
 function renderPage(role: 'owner' | 'member') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const workspace = testWorkspace(role)
@@ -119,7 +122,7 @@ test('the owner of a trial workspace sees when it ends and its usage, and can ch
   expect(view.getByText(/Your account has one 14-day trial: it starts with your first workspace/)).toBeTruthy()
   expect(view.getByText('Sun, Mar 17, 2030')).toBeTruthy()
   expect(view.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['12 of 50 tasks', '3 of 20 pages', '1 of 3 members'])
-  expect(view.getAllByRole('button').map((button) => button.textContent)).toEqual(['Choose monthly', 'Choose annual', 'Choose monthly', 'Choose annual'])
+  expect(actions(view).map((button) => button.textContent)).toEqual(['Choose monthly', 'Choose annual', 'Choose monthly', 'Choose annual'])
 })
 
 test('a subscribed owner sees the renewal date and opens the billing portal', async () => {
@@ -145,7 +148,7 @@ test('the exempt workspace needs no subscription and offers no plans', async () 
   expect(view.getByText('Included')).toBeTruthy()
   expect(view.getByText('No subscription needed')).toBeTruthy()
   expect(view.queryByText('Choose a plan')).toBeNull()
-  expect(view.queryAllByRole('button')).toHaveLength(0)
+  expect(actions(view)).toHaveLength(0)
 })
 
 test('members see the prices but cannot choose a plan', async () => {
@@ -154,7 +157,7 @@ test('members see the prices but cannot choose a plan', async () => {
 
   await waitFor(() => expect(view.getByText('Only the workspace owner can choose a plan.')).toBeTruthy())
   expect(view.getByText('$10')).toBeTruthy()
-  expect(view.queryAllByRole('button')).toHaveLength(0)
+  expect(actions(view)).toHaveLength(0)
 })
 
 test('without prices from Stripe each plan offers its name and a button', async () => {
@@ -163,6 +166,6 @@ test('without prices from Stripe each plan offers its name and a button', async 
   const view = renderPage('owner')
 
   await waitFor(() => expect(view.getByText('Read-only')).toBeTruthy())
-  expect(view.getAllByRole('button').map((button) => button.textContent)).toEqual(['Choose Team', 'Choose Business'])
+  expect(actions(view).map((button) => button.textContent)).toEqual(['Choose Team', 'Choose Business'])
   expect(view.queryAllByText('Unlimited tasks, pages and members')).toHaveLength(0)
 })

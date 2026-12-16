@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { HeaderActions } from '../shell/HeaderActions'
 import { SectionTitle } from '../components/SectionTitle'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -7,13 +8,14 @@ import { undoToast } from '../home/undoToast'
 import { MarkdownText } from '../components/MarkdownText'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { SimilarHint } from './similar'
 import { RichField } from '../components/RichField'
 import { useProjects } from '@/features/tasks/api/projects'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { GroupHeader } from '../components/lists'
 import { PlusIcon } from '../shell/icons'
 import { SidePanel } from '../components/overlays'
-import { Banner, EmptyState, Skeleton } from '../components/states'
+import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { shortDay } from '../inbox/words'
 import { useRailWhile } from '../shell/panelRail'
@@ -55,13 +57,17 @@ export function ContextPage() {
     void queryClient.invalidateQueries({ queryKey: ['circleai', 'context'] })
   }
   const act = useMutation({
-    mutationFn: ({ id, method, body }: { id?: string; method: string; body?: object }) =>
-      ai(id ? `${workspace.id}/context/${id}` : `${workspace.id}/projects/${projectId}/context`, method, body),
-    onSuccess: () => { setEditing(undefined); void queryClient.invalidateQueries({ queryKey: ['circleai', 'context'] }) },
+    mutationFn: ({ id, method, body }: { id?: string; method: string; body?: object; announce?: boolean }) =>
+      ai<{ id?: string }>(id ? `${workspace.id}/context/${id}` : `${workspace.id}/projects/${projectId}/context`, method, body),
+    onSuccess: (data, vars) => {
+      setEditing(undefined)
+      void queryClient.invalidateQueries({ queryKey: ['circleai', 'context'] })
+      if (vars.announce && data?.id) undoToast(t('Entry added'), () => act.mutate({ id: data.id, method: 'DELETE' }))
+    },
   })
   if (off.includes('context')) return <Navigate to={`/projects/${projectId}/home`} replace />
-  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{found.error.message}</Banner>
-  if (!found.data) return <Skeleton />
+  if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
+  if (!found.data) return <PageLoading title={t('Context')} />
   const { entries, rules, can_edit: canEdit } = found.data
   const open = entries.find((item) => item.id === picked)
   const data = [
@@ -96,7 +102,7 @@ export function ContextPage() {
           <div className="flex flex-col">
             {SECTIONS.map(([id, name, about]) => (
               <section key={id} aria-label={name}>
-                <h2 className="text-base"><GroupHeader wrap name={name} meta={about} open={!closed.includes(id)} onToggle={() => setClosed((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))} /></h2>
+                <h2 className="text-base"><GroupHeader heading={false} wrap name={name} meta={about} open={!closed.includes(id)} onToggle={() => setClosed((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))} /></h2>
                 {(closed.includes(id) ? [] : entries.filter((item) => item.section === id)).map((item) => {
                   const text = item.versions[0]!.text
                   const term = id === 'glossary' ? text.indexOf(':') + 1 : 0
@@ -108,7 +114,7 @@ export function ContextPage() {
                       </button>
                       {item.used_by.length
                         ? <Link to={`/projects/${projectId}/decisions`} className="w-36 text-sm text-primary underline">{used(item.used_by.length)}</Link>
-                        : <span className="w-36 text-sm text-muted-foreground">{used(0)}</span>}
+                        : <span title={t('No decision has cited this rule yet.')} className="w-36 text-sm text-muted-foreground">{used(0)}</span>}
                     </div>
                   )
                 })}
@@ -158,15 +164,15 @@ export function ContextPage() {
             <DialogHeader><DialogTitle>{editing.id ? t('Edit entry') : t('Add entry')}</DialogTitle></DialogHeader>
             <form className="flex flex-col gap-3" onSubmit={(event) => {
               event.preventDefault()
-              act.mutate({ id: editing.id, method: editing.id ? 'PATCH' : 'POST', body: Object.fromEntries(new FormData(event.currentTarget)) })
+              act.mutate({ id: editing.id, method: editing.id ? 'PATCH' : 'POST', body: Object.fromEntries(new FormData(event.currentTarget)), announce: !editing.id })
             }}>
               {editing.id ? null : (
                 <label className="flex flex-col gap-1 text-sm">{t('Section')}
                   <select name="section" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm" onChange={editing.id ? (event) => void saveNow(editing.id!, { section: event.target.value }) : undefined}>{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
                 </label>
               )}
-              <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key={editing.id ?? 'new'} id={editing.id} text={editing.text} save={editing.id ? (body) => saveNow(editing.id!, body) : undefined} /></div>
-              {act.error ? <p role="alert" className="text-sm text-destructive">{act.error.message}</p> : null}
+              <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key={editing.id ?? 'new'} id={editing.id} text={editing.text} save={editing.id ? (body) => saveNow(editing.id!, body) : undefined} entries={entries} onOpenSimilar={(found) => { setEditing(undefined); setPicked(found) }} /></div>
+              {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
               {editing.id ? <Button type="button" onClick={() => setEditing(undefined)}>{t('Done')}</Button> : <Button type="submit" disabled={act.isPending}>{t('Add')}</Button>}
             </form>
           </DialogContent>
@@ -177,13 +183,14 @@ export function ContextPage() {
 }
 
 /** The entry text: autosaves for an existing entry, else it goes with the form as `text`. */
-function EntryText({ id, text, save }: { id?: string; text: string; save?: (body: object) => Promise<unknown> }) {
+function EntryText({ id, text, save, entries, onOpenSimilar }: { entries?: Entry[]; onOpenSimilar?: (id: string) => void; id?: string; text: string; save?: (body: object) => Promise<unknown> }) {
   const [draft, setDraft] = useState(text)
   const field = useRef<HTMLInputElement>(null)
   return (
     <>
       <input ref={field} type="hidden" name="text" value={draft} />
       <RichField id={`context-${id ?? 'new'}`} value={text} label={t('Entry')} placeholder="entry" wide onChange={setDraft} onSubmit={id ? undefined : () => field.current?.form?.requestSubmit()} onSave={save ? (markdown) => save({ text: markdown }) : undefined} />
+      {!id && entries && onOpenSimilar ? <SimilarHint entries={entries} text={draft} onOpen={onOpenSimilar} /> : null}
     </>
   )
 }

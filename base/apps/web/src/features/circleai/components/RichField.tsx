@@ -9,12 +9,14 @@ import { useAutosave } from './useAutosave'
  * as markdown. `onSave` runs a pause after the last edit and on blur, Esc or leaving. Pass `onChange` instead to
  * collect the text into a form. The editor is keyed by `id`, so a different record starts a fresh editor.
  */
-export function RichField({ id, value, onSave, onChange, readOnly = false, placeholder = 'description', label, wide = false, onEscape, onSubmit, delay }: {
+export function RichField({ id, value, onSave, onChange, readOnly = false, framed = true, placeholder = 'description', label, wide = false, onEscape, onSubmit, delay }: {
   id: string
   value: string
   onSave?: (markdown: string) => Promise<unknown> | void
   onChange?: (markdown: string) => void
   readOnly?: boolean
+  /** Border, padding and a focus ring for dialogs and forms; off where the field is a page body. */
+  framed?: boolean
   placeholder?: 'description' | 'comment' | 'reply' | 'entry' | 'note'
   label: string
   /** Room for the block side menu (dialogs and pages), off for narrow inline fields. */
@@ -28,6 +30,7 @@ export function RichField({ id, value, onSave, onChange, readOnly = false, place
   const flush = save.flush
   return (
     <div onBlur={flush} className="flex flex-col gap-1">
+      <div data-framed={framed ? 'true' : undefined} className={framed ? 'min-h-24 rounded-md border border-border px-3 py-2 focus-within:ring-2 focus-within:ring-ring' : undefined}>
       <Suspense fallback={<EditorFallback />}>
         <PageEditor
           key={id}
@@ -48,6 +51,7 @@ export function RichField({ id, value, onSave, onChange, readOnly = false, place
           }}
         />
       </Suspense>
+      </div>
       {onSave && !readOnly ? (
         <span role="status" className="min-h-4 text-xs text-muted-foreground">
           {save.state === 'saving' ? t('Saving...') : save.state === 'saved' ? t('Saved') : save.state === 'failed' ? t('Not saved. Try again.') : t('Saves as you type')}

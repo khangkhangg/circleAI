@@ -66,7 +66,7 @@ export function NewProjectPage() {
       duration: 600_000, closeButton: true,
       action: { label: t('Undo'), onClick: () => void ai<{ tasks: number; workstreams: number; milestones: number; kept: number }>(`${workspace.id}/projects/${id}/preset`, 'DELETE')
         .then((gone) => toast(`${counted(gone.tasks, 'task')}, ${counted(gone.workstreams, 'workstream')} and ${counted(gone.milestones, 'milestone')} removed.${gone.kept ? t(' {n1} you changed {word}.', { n1: counted(gone.kept, 'task'), word: (gone.kept === 1 ? t('stays') : t('stay')) }) : ''}`))
-        .catch((error: Error) => toast.error(t('Not undone. {message}', { message: error.message })))
+        .catch((error: Error) => toast.error(t('Not undone. {n1}', { n1: plainFailure(error) })))
         .finally(() => void queryClient.invalidateQueries()) },
     })
   }

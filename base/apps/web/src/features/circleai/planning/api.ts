@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ai } from '../work/api'
-import { t } from '@/features/circleai/i18n'
+import { plainFailure } from '../components/failure'
 
 export interface Named { id: string; name: string | null }
 export interface CheckIn { id: number; value: number; note: string | null; by_name: string; at: string }
@@ -46,6 +46,6 @@ export function useSave(workspaceId: string) {
     mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body?: object }) => ai<{ id?: string | number; ok?: boolean }>(`${workspaceId}/${path}`, method, method === 'DELETE' ? undefined : (body ?? {})),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['circleai', 'planning', workspaceId] }),
     // stays on screen: a save can fail half a minute after the person looked away
-    onError: (error) => toast.error(t('Not saved. {message}', { message: error.message }), { duration: Infinity, closeButton: true }),
+    onError: (error) => toast.error(plainFailure(error), { duration: Infinity, closeButton: true }),
   })
 }

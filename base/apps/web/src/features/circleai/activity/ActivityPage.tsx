@@ -1,11 +1,11 @@
+import { PageTitle } from '../components/PageTitle'
 import { Fragment, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { Button } from '@/components/ui/button'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { AiBadge, Avatar, FilterChips } from '../components/labels'
-import { Banner, EmptyState, Skeleton } from '../components/states'
+import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { GroupHeader } from '../components/lists'
 import { useNotes } from '../notes/api'
 import { dayTime, shortDay } from '../inbox/words'
@@ -36,8 +36,8 @@ export function ActivityPage() {
   const [opened, setOpened] = useState<string[]>([])
   const meeting = useNotes(workspace.id, projectId).data?.notes?.find((note) => note.type === 'meeting' && note.state === 'done')
   const feed = useQuery({ queryKey: ['circleai', 'activity', workspace.id, projectId], queryFn: () => ai<{ events: Activity[] }>(`${workspace.id}/projects/${projectId}/activity`), retry: false })
-  if (feed.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void feed.refetch()}>{t('Try again')}</Button>}>{t('Activity could not load.')}</Banner>
-  if (!feed.data) return <Skeleton />
+  if (feed.isError) return <LoadFailure error={feed.error as Error} onRetry={() => void feed.refetch()} />
+  if (!feed.data) return <PageLoading title={t('Activity')} />
   const events = feed.data.events.filter((event) => show === 'all' || (show === 'ai' ? event.ai : show === 'decisions' ? event.decision : event.text.startsWith('commented')))
   const days = Map.groupBy(events, (event) => event.private ?? shortDay(event.at!))
   const ended = meeting ? new Date(Date.parse(meeting.created_at) + (meeting.seconds ?? 0) * 1000).toISOString() : ''
@@ -45,11 +45,12 @@ export function ActivityPage() {
   const since = ended ? events.find((event) => !event.private && event.at! < ended) : undefined
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
+      <PageTitle>{t('Activity')}</PageTitle>
       <FilterChips value={show} onChange={setShow} chips={CHIPS.filter((chip) => !off.includes(chip.id))} />
       {!events.length ? <EmptyState title={t('No activity yet')} sentence={t('Recordings, AI changes, comments and scope changes show here.')} /> : null}
       {[...days].map(([day, rows]) => (
         <section key={day} aria-label={day} className="flex flex-col">
-          <h2 className="text-base"><GroupHeader name={day} open={!closed.includes(day)} onToggle={() => setClosed((days) => (days.includes(day) ? days.filter((other) => other !== day) : [...days, day]))} /></h2>
+          <h2 className="text-base"><GroupHeader heading={false} name={day} open={!closed.includes(day)} onToggle={() => setClosed((days) => (days.includes(day) ? days.filter((other) => other !== day) : [...days, day]))} /></h2>
           {(closed.includes(day) ? [] : rows).map((event, index) => {
             const who = event.by ?? members.find((member) => member.id === event.actor_id)?.name ?? 'Someone'
             const name = event.guest ? t('{name} (guest)', { name: who }) : who

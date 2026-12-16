@@ -101,7 +101,7 @@ export function DeliveryStatus({ outboundId, recipients }: { outboundId: string;
                 <StateIcon state={recipientNow} />
                 <span className="min-w-0 truncate text-foreground/90">{recipient.address}</span>
                 {recipientTag(recipient.kind) ? (
-                  <span className="rounded border px-1 text-[0.625rem] leading-4 text-muted-foreground">{recipientTag(recipient.kind)}</span>
+                  <span className="rounded border px-1 text-2xs leading-4 text-muted-foreground">{recipientTag(recipient.kind)}</span>
                 ) : null}
                 <span className={TONE[recipientNow]}>{RECIPIENT_LABEL[recipientNow]}</span>
                 <RecipientProblem outboundId={outboundId} recipient={recipient} />

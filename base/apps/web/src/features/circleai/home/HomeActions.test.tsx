@@ -30,7 +30,7 @@ function open() {
 
 test('the page names the project and the headline, launch date and overdue count are links', async () => {
   open()
-  expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Atlas')
+  await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Atlas'))
   expect(screen.getByText(/of 8 tasks done/).closest('a')!.getAttribute('href')).toBe('/projects/p1/work')
   expect(screen.getByText(/overdue/, { selector: 'a' }).getAttribute('href')).toBe('/projects/p1/work?show=overdue')
   expect(screen.getByText(/^Launch .*2030/).closest('a')!.getAttribute('href')).toBe('/projects/p1/roadmap')
@@ -44,8 +44,9 @@ test('the More menu lists work, settings and copy link, and focus returns to it 
   expect(screen.getByText('Project settings').closest('a')!.getAttribute('href')).toBe('/tasks/projects/p1/settings')
   expect(screen.getByText('Copy link')).toBeTruthy()
   fireEvent.keyDown(document.querySelector('[role="menu"]')!, { key: 'Escape' })
-  await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull())
-  await waitFor(() => expect(document.activeElement).toBe(more))
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  expect(document.querySelector('[role="menu"]')).toBeNull()
+  expect(document.activeElement).toBe(more)
 }, 90_000)
 
 test('Slipping shows a few rows and the rest open in place', async () => {
@@ -70,4 +71,10 @@ test('the loading state keeps the Home layout', () => {
   globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
   expect(document.querySelector('[aria-busy="true"] .work-list')).toBeTruthy()
+})
+
+test('a milestone row has a menu with Open, Rename, Open on roadmap and Copy link', async () => {
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Launch' }))
+  for (const name of ['Open', 'Rename', 'Open on roadmap', 'Copy link']) expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
 })

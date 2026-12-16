@@ -136,8 +136,9 @@ test('remove the PW a60 tasks with the select bar', async ({ page }) => {
   await toWork(page);
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   for (const r of await page.locator('[role=row][data-task-id]', { hasText: /^PW a60 / }).all()) await r.getByRole('checkbox').first().check();
-  await page.getByRole('button', { name: 'Delete' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete' }).click()
+    const confirm = page.getByRole('dialog').getByRole('button', { name: 'Delete' })
+    if (await confirm.isVisible({ timeout: 3000 }).catch(() => false)) await confirm.click()
   await page.waitForTimeout(3000);
   const rows = await tasksOf(page, shared().project);
   expect(rows.filter((t) => /^PW a60 /.test(t.title)).length).toBe(0);

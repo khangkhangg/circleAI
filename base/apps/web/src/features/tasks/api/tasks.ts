@@ -53,6 +53,7 @@ import { isEmptyRichText } from '@/features/tasks/lib/richText'
 import { takeSpend, todayLocalDate } from '@/features/tasks/timeLib'
 import { invalidateTimeEntries, postTimeEntry } from './timeEntries'
 import { t } from '@/features/circleai/i18n'
+import { plainFailure } from '@/features/circleai/components/failure'
 
 type ApiClient = ReturnType<typeof createApiClient>
 export type TaskFilters = NonNullable<ListTasksData['query']>
@@ -599,7 +600,7 @@ export function useCreateTaskComment(workspaceId: string, taskId: string, timeTr
       try {
         taken = timeTracking ? takeSpend(bodyJson) : { blocks: bodyJson, spend: null }
       } catch (failure) {
-        toast.error((failure as Error).message)
+        toast.error(plainFailure(failure as Error))
         throw failure
       }
       const { blocks, spend } = taken

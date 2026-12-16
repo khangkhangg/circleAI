@@ -100,3 +100,13 @@ test('a bar wholly left of the window says Earlier with its date range', () => {
   const texts = [...box.querySelectorAll('text')].map((text) => text.textContent ?? '')
   expect(texts.some((text) => /Earlier: .+ to .+/.test(text))).toBe(true)
 })
+
+test('a milestone row at the top shows a diamond and the full name for each dated milestone', () => {
+  const milestone = (id: string, name: string, day: string) => ({ milestone: { id, name, target_at: `${day}T12:00:00Z` }, features: [], tasks: [task('a', '2026-12-20')], done: 0, total: 1, blocked: 0 }) as unknown as Group
+  const box = render(<TimelineView groups={[milestone('m1', 'Alpha beta', '2026-12-20'), milestone('m2', 'Gamma', '2026-12-17')]} today="2026-12-14" kind="work" zoom="week" info={() => ({ status: 'todo' })} onOpen={() => {}} />).container
+  const header = box.querySelector('svg')!
+  const names = [...header.querySelectorAll('text')].map((text) => text.textContent)
+  expect(names).toContain('Alpha beta')
+  expect(names).toContain('Gamma')
+  expect(header.querySelectorAll('path').length).toBeGreaterThanOrEqual(2)
+})

@@ -1,3 +1,5 @@
+import { t } from '@/features/circleai/i18n'
+
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
@@ -29,4 +31,11 @@ export function parseDay(text: string, today = new Date()): string | null {
   const named = /^([a-z]{3})[a-z]* (\d{1,2})$/.exec(word)
   const month = named ? MONTHS.indexOf(named[1]) : -1
   return named && month >= 0 ? monthDay(month, Number(named[2]), today) : null
+}
+
+/** The year to show beside a typed date when it is not this year: "2027 (next year)", or "" for this year. */
+export function yearNote(day: string, today = new Date()): string {
+  const year = Number(day.slice(0, 4))
+  if (year === today.getFullYear()) return ''
+  return year === today.getFullYear() + 1 ? `${year} (${t('next year')})` : String(year)
 }

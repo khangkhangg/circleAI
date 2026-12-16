@@ -66,3 +66,9 @@ test('arrow Down and Enter pick a row', () => {
   fireEvent.keyDown(input, { key: 'Enter' })
   expect(onChange).toHaveBeenCalledTimes(1)
 })
+
+test('a chosen objective keeps its full name in a title and the picker has a readable width', () => {
+  setup(['o1'])
+  expect(screen.getByText('Grow revenue').getAttribute('title')).toBe('Grow revenue')
+  expect(document.querySelector('.min-w-64')).not.toBeNull()
+})

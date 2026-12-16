@@ -84,6 +84,7 @@ import { neverSaved, rebaseViewSessionEdit, useViewState, type ViewSource } from
 import { validateFilterOnServer } from '@/features/views/validateFilter'
 import { countConditions, emptyFilter, isTaskPreset, normalizeViewState, pageDisplay, pageKeyFor, pageViewState, shownFilter, type TaskPreset } from '@/features/views/viewState'
 import { t } from '@/features/circleai/i18n'
+import { plainFailure } from '@/features/circleai/components/failure'
 
 const EMPTY_PROJECTS: NonNullable<ReturnType<typeof useProjects>['data']> = []
 const EMPTY_LABELS: NonNullable<ReturnType<typeof useLabels>['data']> = []
@@ -417,7 +418,7 @@ function WorkspaceTasksPage() {
       <TaskCommands tasks={taskId ? (activeTask ? [activeTask] : []) : visibleTasks} users={users} labels={labels} statuses={statusesQuery.data} groupContext={groupContext} currentUserId={currentUser.data?.id ?? ''} />
       {!taskId && !viewId && !projectFilter && preset === 'mine' && switches.known && !switches.off.includes('my_tasks') ? (
         <MyTasks records={records} statuses={statusesQuery.data} projects={projects} milestones={milestones} onOpen={openTask} onNew={() => openNewTask()}
-          onStatus={(record, statusId) => updateTask.mutate({ taskId: record.id, body: { status_id: statusId, expected_version: record.version } }, { onError: (error) => toast.error(error.message) })} />
+          onStatus={(record, statusId) => updateTask.mutate({ taskId: record.id, body: { status_id: statusId, expected_version: record.version } }, { onError: (error) => toast.error(plainFailure(error)) })} />
       ) : taskId ? (
         <TaskDetail key={taskId} task={activeTask} project={projects.find((project) => project.id === activeTask?.projectId)} state={state} onClose={closeTask} onOpenTask={openTask} onOpenProject={(projectId) => navigate(`/tasks?project=${projectId}`)} />
       ) : (

@@ -14,6 +14,7 @@ import { requirementLines } from './doclines'
 import type { useWork } from './useWork'
 import { reason, shortDate, statusOf } from './work'
 import { t, tn } from '@/features/circleai/i18n'
+import { SECTION_TITLE } from '../components/SectionTitle'
 
 export interface FeatureFacts {
   links: { task_id: string; line: string }[]
@@ -110,7 +111,7 @@ export function Meetings({ facts }: { facts?: FeatureFacts }) {
   if (!facts?.meetings.length) return null
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-xl font-semibold">{t('From meetings')} <span className="text-sm font-normal text-muted-foreground">{facts.meetings.length}</span></h2>
+      <h2 className={SECTION_TITLE}>{t('From meetings')} <span className="text-sm font-normal text-muted-foreground">{facts.meetings.length}</span></h2>
       {facts.meetings.map(({ note, quotes }) => (
         <div key={note.id} className="flex flex-col gap-1 border-b border-border px-2 py-3">
             <Link className="flex items-center gap-3 rounded-sm font-medium hover:underline" to={`/notes/${note.id}`}><UsersIcon className="text-muted-foreground" />{note.title}, {shortDate(note.date)}</Link>

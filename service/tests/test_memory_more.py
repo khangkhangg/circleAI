@@ -1,7 +1,7 @@
 import unittest
 from unittest import mock
 
-from circleai import ask, mail, memory, privacy
+from circleai import ask, context, decisions, mail, memory, privacy
 from circleai.notes import Refused
 
 from .test_memory import DANIEL, LUKAS, MAYA, OPEN, Case, Model, Orbit, note
@@ -32,6 +32,15 @@ class More(Case):
         orbit.tasks = {"p1": [{"id": "t1", "title": "Booking", "status_id": "s1", "updated_at": "2026-12-01"}]}
         hits = memory.find(self.db, MAYA, "p1", "vendor", orbit, "/base", OPEN)["hits"]
         self.assertIn("The vendor is Acme", [hit["text"] for hit in hits])
+
+    def test_search_without_a_model_reads_decisions_tasks_and_context_rules(self):
+        decisions.add(self.db, MAYA, "p1", {"title": "Pay by card", "why": "Idempotency keys stop double charges"}, "Maya", OPEN)
+        context.add(self.db, MAYA, "p1", {"text": "Every call goes through the Gateway", "section": "rules"}, "Maya", OPEN)
+        orbit = Orbit()
+        orbit.tasks = {"p1": [{"id": "t1", "title": "Booking", "description": "Needs a webhook endpoint", "status_id": "s1", "updated_at": "2026-12-01"}]}
+        for words, kind in (("idempotency", "Decisions"), ("GATEWAY", "Context"), ("webhook", "Tasks"), ("decisions", "Decisions")):
+            hits = memory.find(self.db, MAYA, "p1", words, orbit, "/base", OPEN)["hits"]
+            self.assertIn(kind, [hit["kind"] for hit in hits], words)
 
     def test_questions_are_counted_by_kind_for_admins(self):
         note(self.db, "n1", ["The budget is five"])

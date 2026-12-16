@@ -47,10 +47,12 @@ export function useWork(projectId: string) {
     const save = before.then((version) => update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: Math.max(task.version, version) } }))
     saving.current.set(task.id, save.then((record) => record.version))
     saving.current.get(task.id)!.catch(() => {})
-    return save.catch((error) => {
+    const result = save.catch((error) => {
       if (!isTaskVersionConflict(error)) failToast(error, () => void patch(task, body).catch(() => {}))
       throw error
     })
+    result.catch(() => {}) // fire-and-forget callers cannot leave an unhandled rejection; awaiting callers still get it
+    return result
   }
 
   async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false, template?: Template) {
@@ -107,7 +109,8 @@ export function useWork(projectId: string) {
     private: features.data?.private ?? {},
     aiOff: features.data?.ai_off ?? false,
     loading: tasks.isPending || statuses.isPending || milestones.isPending,
-    failed: tasks.isError ? () => void tasks.refetch() : undefined,
+    failed: tasks.isError || statuses.isError || milestones.isError ? () => void Promise.all([tasks.refetch(), statuses.refetch(), milestones.refetch()]) : undefined,
+    error: (tasks.error ?? statuses.error ?? milestones.error) as Error | null,
     featureError: features.error?.message,
     nameOf,
     patch,

@@ -4,20 +4,24 @@ import { Input } from '@/components/ui/input'
 import { useUpdateMilestone } from '@/features/tasks/api/milestones'
 import type { TaskMilestone } from '@orbit/api/generated/types.gen'
 import { locale, t } from '@/features/circleai/i18n'
-import { parseDay } from '../work/dateWords'
+import { parseDay, yearNote } from '../work/dateWords'
 
-const spell = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' })
+const spell = (day: string, today: Date) => {
+  const year = yearNote(day, today)
+  return new Date(`${day}T12:00:00`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' }) + (year ? `, ${year}` : '')
+}
 
 /** A date typed as words ("fri", "in 2 weeks", "dec 20", 2027-01-15) with the parsed day shown before Enter, and the date picker beside it. */
-export function DateWords({ value, onSave, pending = false, today = new Date() }: { value: string | null; onSave: (day: string) => void; pending?: boolean; today?: Date }) {
+export function DateWords({ value, onSave, pending = false, today = new Date(), action = t('Change date') }: { value: string | null; onSave: (day: string) => void; pending?: boolean; today?: Date; action?: string }) {
   const [words, setWords] = useState('')
   const [picked, setPicked] = useState(value?.slice(0, 10) ?? '')
   const typed = words.trim() ? parseDay(words, today) : null
   const day = typed ?? (words.trim() ? null : picked || null)
   const save = () => { if (day) onSave(day) }
+  const hint = words.trim() ? (typed ? spell(typed, today) : t('Not a date yet')) : picked ? spell(picked, today) : ''
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-end gap-2">
+    <div className="flex flex-wrap items-start gap-2">
+      <div className="flex flex-col gap-1">
         <Input
           aria-label={t('New date')}
           placeholder={t('fri, in 2 weeks, dec 20')}
@@ -26,10 +30,10 @@ export function DateWords({ value, onSave, pending = false, today = new Date() }
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); save() } }}
           className="w-44"
         />
-        <Input type="date" aria-label={t('Pick a date')} value={picked} onChange={(event) => { setPicked(event.target.value); setWords('') }} className="w-auto" />
-        <Button type="button" variant="outline" disabled={!day || pending} onClick={save}>{t('Change date')}</Button>
+        <p role="status" className="min-h-5 text-sm text-muted-foreground">{hint}</p>
       </div>
-      <p role="status" className="min-h-5 text-sm text-muted-foreground">{words.trim() ? (typed ? spell(typed) : t('Not a date yet')) : picked ? spell(picked) : ''}</p>
+      <Input type="date" aria-label={t('Pick a date')} value={picked} onChange={(event) => { setPicked(event.target.value); setWords('') }} className="w-auto" />
+      <Button type="button" variant="outline" disabled={!day || pending} onClick={save}>{action}</Button>
     </div>
   )
 }

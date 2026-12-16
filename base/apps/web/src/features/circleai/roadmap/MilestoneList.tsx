@@ -1,18 +1,24 @@
 import { SectionTitle } from '../components/SectionTitle'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Avatar, StatusBadge, type BadgeKind } from '../components/labels'
 import { milestoneRows, SHOWN } from './milestoneRows'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useUpdateMilestone } from '@/features/tasks/api/milestones'
+import { useCreateMilestone, useUpdateMilestone } from '@/features/tasks/api/milestones'
+import { DateWords, MilestoneName } from '../home/MilestoneEdit'
+import { AddRow } from '../work/WorkPage'
 import { t } from '@/features/circleai/i18n'
 import { PlusIcon } from '../shell/icons'
 import { dateFromInput, shortDate, type Group } from '../work/work'
 
 /** Every milestone with its date (or a way to set one), how much is done, and a way to start an empty one. */
-export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, info }: { groups: Group[]; workspaceId: string; projectId: string; canEdit: boolean; onAdd: (title: string, milestoneId: string) => void; info?: (task: TaskRecord) => { status: BadgeKind; owner?: string } }) {
+export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, info, focusId }: { groups: Group[]; workspaceId: string; projectId: string; canEdit: boolean; onAdd: (title: string, milestoneId: string) => void; focusId?: string; info?: (task: TaskRecord) => { status: BadgeKind; owner?: string } }) {
   const update = useUpdateMilestone(workspaceId, projectId)
+  const create = useCreateMilestone(workspaceId, projectId)
+  const [editing, setEditing] = useState<string>()
+  const focused = useRef<HTMLLIElement>(null)
+  useEffect(() => { focused.current?.scrollIntoView?.({ block: 'center' }) }, [focusId])
   const [adding, setAdding] = useState<string>()
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [more, setMore] = useState<ReadonlySet<string>>(new Set())
@@ -26,8 +32,8 @@ export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, 
         {rows.map((group) => {
           const milestone = group.milestone!
           return (
-            <li key={milestone.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 text-sm">
-              <span className="min-w-40 flex-1 font-medium">{milestone.name}</span>
+            <li key={milestone.id} ref={milestone.id === focusId ? focused : undefined} data-focused={milestone.id === focusId ? 'true' : undefined} className={`flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 text-sm ${milestone.id === focusId ? 'rounded-md bg-muted px-2 ring-2 ring-ring' : ''}`}>
+              {canEdit ? <button type="button" aria-label={t('Edit {name}', { name: milestone.name })} aria-expanded={editing === milestone.id} onClick={() => setEditing(editing === milestone.id ? undefined : milestone.id)} className="min-h-control min-w-40 flex-1 text-left font-medium hover:underline">{milestone.name}</button> : <span className="min-w-40 flex-1 font-medium">{milestone.name}</span>}
               {milestone.target_at ? (
                 <span className="tabular-nums">{shortDate(milestone.target_at)}</span>
               ) : (
@@ -42,6 +48,12 @@ export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, 
                   {t('No tasks in this milestone')}
                   {canEdit && adding !== milestone.id ? <Button variant="ghost" onClick={() => setAdding(milestone.id)}><PlusIcon />{t('Add task')}</Button> : null}
                 </span>
+              ) : null}
+              {editing === milestone.id ? (
+                <div className="flex basis-full flex-col gap-3 pb-3">
+                  <MilestoneName workspaceId={workspaceId} projectId={projectId} milestone={milestone} canEdit />
+                  <DateWords value={milestone.target_at} pending={update.isPending} action={t('Change date')} onSave={(day) => update.mutate({ milestoneId: milestone.id, body: { target_at: dateFromInput(day), expected_version: milestone.version } })} />
+                </div>
               ) : null}
               {adding === milestone.id ? (
                 <form
@@ -86,6 +98,7 @@ export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, 
           )
         })}
       </ul>
+      {canEdit ? <AddRow label="Add milestone" onAdd={(name) => create.mutate({ name, target_at: dateFromInput('') }, { onSuccess: (made) => setEditing(made.id) })} /> : null}
     </section>
   )
 }

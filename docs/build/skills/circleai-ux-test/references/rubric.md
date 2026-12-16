@@ -114,3 +114,22 @@ Try every control on the screen with the mouse and the keyboard. Use only your o
 | C49 | No empty columns | Look at each table | No column is empty. The name column is 240 px or wider and wraps to 2 lines at most | medium |
 | C50 | The page names itself | Look at the first 200 px | The project or page name shows in a title or crumb, and the h1 is 20 px. The main action is visible in 5 seconds | medium |
 | C51 | Skeleton has the page shape | Load the screen with the network slowed, screenshot at 1 s | The skeleton has the same blocks as the page (header, bar, sections). No list skeleton for a dashboard | low |
+
+### View state, counts and bulk actions (C52 and up)
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C52 | View state is in the link | Set a filter, a group, a view mode and a milestone chip on a list, then reload and open the link in a new tab | Every one of them comes back. Nothing a user set is lost on reload | medium |
+| C53 | Same count, same words | Read the done and total counts of one project on Home, Work and Ask | The numbers match, or the screen says what it leaves out (for example "6 done before last week are hidden") | medium |
+| C54 | Bulk change has Undo | Select 2 rows, change Status, then Owner, then Delete | Each action gives one toast with Undo for 10 s and the selection stays or clears the same way every time | medium |
+| C55 | Keyboard cursor is visible | In a list press `J`, `K`, arrows and `X` | A row shows a ring or background of 2 px or more after each key, and `X` ticks that row | medium |
+| C56 | Views can be saved | Set a filter and a group, then look for a way to keep them | A "Save view" action names the view and it shows in the view menu. The Display button is marked when settings differ from the default | medium |
+
+### Search truth, suggestions and records (C57 and up)
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C57 | Search finds what it says it covers | Pick 3 words you can read on the project's own screens (a decision, a task, a context line) and search each. Read the "covers" list | Each word returns its item. Every kind on the "covers" list returns hits for its own words, and every searchable kind is on the list | high |
+| C58 | Suggestion chips lead somewhere | Click each chip with and without an AI model | Each chip returns a result, or it is hidden or disabled with a reason. No chip ends in "Nothing matches" for its own text | medium |
+| C59 | Every kind can be edited and deleted | For each thing a user can create (task, decision, scope line, milestone, context entry, doc) look for an edit and a delete path in the UI | Each kind has both, or the page says why not. No tester item is left that only a database edit can remove | high |
+| C60 | Opens ready to type | Press a button that opens a dialog or field, type 10 characters at once | Focus is in the first field before the first key is read and no character is lost | medium |

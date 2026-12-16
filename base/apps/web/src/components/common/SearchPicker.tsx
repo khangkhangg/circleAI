@@ -72,7 +72,7 @@ export function SearchPicker({
   return (
     <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery('') }}>
       {tip ? <Tip label={tip}><PopoverTrigger render={trigger} /></Tip> : <PopoverTrigger render={trigger} />}
-      <PopoverContent align="start" className={cn('w-60 gap-0 p-0', className)}>
+      <PopoverContent align="start" className={cn('w-64 gap-0 p-0', className)}>
         <Command label={label} shouldFilter={false}>
           <CommandInput autoFocus aria-label={label} placeholder={placeholder} value={query} onValueChange={setQuery} />
           <CommandList>

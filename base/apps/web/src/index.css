@@ -720,7 +720,7 @@ html .bn-mobile-formatting-toolbar {
   --note-columns: 140px minmax(0,1fr) 200px 100px 180px;
   --group-columns: minmax(0, 1fr) 228px 140px 40px;
   --milestone-columns: minmax(0, 1fr) 90px 170px 100px;
-  --timeline-columns: minmax(0, 480px) minmax(384px, 1fr); --scope-columns: minmax(15rem, 20rem) 11rem minmax(0, 1fr);
+  --timeline-columns: minmax(0, 480px) minmax(384px, 1fr); --scope-columns: minmax(15rem, 20rem) 11rem minmax(0, 1fr); --scope-columns-bare: minmax(15rem, 20rem) minmax(0, 1fr);
 }
 /* Templates-1440 and -1024: a narrow list keeps the name and what it fills in */
 .template-list > * { --template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 180px 140px; }

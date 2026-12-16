@@ -59,7 +59,22 @@ class Decisions(unittest.TestCase):
         self.assertEqual((new["replaces"]["id"], first["replaced_by"]["id"]), (old, new["id"]))
         with self.assertRaises(Refused):
             self.add(replaces=old)
-        self.assertFalse(hasattr(decisions, "change"))
+
+    def test_a_decision_can_be_edited_and_removed_by_staff_only(self):
+        made = self.add()["id"]
+        decisions.change(self.db, MAYA, made, {"title": "Upload stays", "why": "Cheaper"}, OPEN)
+        row = self.listed()[0]
+        self.assertEqual((row["title"], row["why"]), ("Upload stays", "Cheaper"))
+        with self.assertRaises(Refused):
+            decisions.change(self.db, MAYA, made, {"title": " "}, OPEN)
+        with self.assertRaises(Refused):
+            decisions.remove(self.db, LUKAS, made, OPEN)
+        self.add(title="Newer", replaces=made)
+        decisions.remove(self.db, MAYA, made, OPEN)
+        self.assertEqual([r["title"] for r in self.listed()], ["Newer"])
+        self.assertIsNone(self.listed()[0]["replaces"])
+        with self.assertRaises(Refused):
+            decisions.remove(self.db, MAYA, made, OPEN)
 
     def test_a_quoted_why_says_where_the_clip_starts(self):
         note(self.db, "n1", "meeting")

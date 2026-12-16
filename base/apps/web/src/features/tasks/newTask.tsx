@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import type { CreateTaskBody, TaskRecord } from '@orbit/api/generated/types.gen'
+import { startTypeAhead } from './typeAhead'
 import { NewTaskDialog } from '@/features/tasks/components/NewTaskDialog'
 import type { GroupValues } from '@/features/views/layoutGroups'
 import { useCommand } from '@/shortcuts/useCommand'
@@ -30,6 +31,7 @@ export function NewTaskProvider({ children }: { children: ReactNode }) {
 
   const open = useCallback((request: NewTaskRequest = {}) => {
     const page = source.current
+    startTypeAhead()
     setDialog((current) => current ?? {
       defaults: page?.defaults(request.values ?? []) ?? {},
       // the task page replaces the id with the identifier once the task loads

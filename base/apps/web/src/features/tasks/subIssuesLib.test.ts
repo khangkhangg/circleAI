@@ -13,9 +13,9 @@ test('parent toasts name the task and the new parent, or say it is no longer a s
 })
 
 test('server refusals explain themselves', () => {
-  expect(parentErrorMessage(problem('parent_cycle'))).toBe('A task can’t be a sub-issue of itself or of its own sub-issues.')
-  expect(parentErrorMessage(problem('parent_invalid'))).toBe('That parent task isn’t available anymore.')
-  expect(parentErrorMessage(new Error('boom'))).toBe('Couldn’t change the parent.')
+  expect(parentErrorMessage(problem('parent_cycle'))).toBe("A task can't be a sub-issue of itself or of its own sub-issues.")
+  expect(parentErrorMessage(problem('parent_invalid'))).toBe("That parent task isn't available anymore.")
+  expect(parentErrorMessage(new Error('boom'))).toBe("Couldn't change the parent.")
 })
 
 test('the parent picker title names the task or the count', () => {

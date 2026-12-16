@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { useState } from 'react'
 import { confirmAction } from '@/components/common/confirmAction'
 import { Button } from '@/components/ui/button'
@@ -39,7 +40,7 @@ function Form({ saved, owner }: { saved: Workspace; owner: boolean }) {
       </div>
       <Button type="submit" className="self-start" disabled={save.isPending}>{t('Save')}</Button>
       {save.isSuccess ? <p role="status" className="text-sm">{t('Saved.')}</p> : null}
-      {save.error ? <p role="alert" className="text-sm text-destructive">{save.error.message}</p> : null}
+      {save.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(save.error)}</p> : null}
     </form>
   )
 }

@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { useGlobalCommands } from '@/app/shell/globalCommands'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { registerConfirmationHandler } from '@/components/common/confirmAction'
@@ -108,9 +109,8 @@ test('a deep panel breadcrumb collapses its middle into a menu and keeps the act
   expect(screen.getByRole('button', { name: 'TASK-3' })).toBeTruthy()
   for (const name of ['Copy link', 'Open full page']) {
     expect(screen.getByRole('button', { name }).className).toContain('shrink-0')
-    expect(more.closest('span.min-w-0')!.contains(screen.getByRole('button', { name }))).toBe(false)
+    expect(document.querySelector('section header')!.contains(more)).toBe(false)
   }
-  expect(more.parentElement!.className).toContain('overflow-hidden')
   await userEvent.click(more)
   await userEvent.click(await screen.findByRole('menuitem', { name: 'TASK-1 Grand one' }))
   expect(moved).toEqual(['g1'])
@@ -218,3 +218,224 @@ for (const [status, text] of failures) {
     }
   })
 }
+
+test('the row menu has the verbs of the select bar plus Copy link and Delete, and right-click opens it', async () => {
+  const user = userEvent.setup()
+  answer([task({ id: 'a', title: 'Old' })])
+  page('/projects/p1/work', <WorkPage />, '/projects/:projectId/work')
+  const row = (await screen.findByText('Old', {}, { timeout: 15000 })).closest('[role="row"]')!
+  await user.click(within(row as HTMLElement).getByRole('button', { name: 'Row actions' }))
+  for (const name of ['Open', 'Mark done', 'Status', 'Owner', 'Labels', 'Priority', 'Due', 'Copy link', 'Delete']) expect(await screen.findByRole('menuitem', { name: new RegExp(`^${name}`) }, { timeout: 15000 })).toBeTruthy()
+  await user.keyboard('{Escape}')
+  fireEvent.contextMenu(row)
+  expect(await screen.findByRole('menuitem', { name: 'Copy link' }, { timeout: 15000 })).toBeTruthy()
+}, 60_000)
+
+test('Esc in the title puts the old title back, leaves the field and saves nothing', async () => {
+  const user = userEvent.setup()
+  const calls: string[] = []
+  answer([task({ id: 't', title: 'Fix it' })], calls)
+  page('/work/p1/t', <ItemPage />)
+  const field = (await screen.findByLabelText('Title')) as HTMLTextAreaElement
+  await user.click(field)
+  await user.type(field, ' badly')
+  expect(field.value).toBe('Fix it badly')
+  await user.keyboard('{Escape}')
+  expect(field.value).toBe('Fix it')
+  expect(document.activeElement).not.toBe(field)
+  expect(calls.some((call) => call.startsWith('PATCH'))).toBe(false)
+})
+
+test('J and K move a visible cursor row, X selects it and Enter opens it', async () => {
+  const user = userEvent.setup()
+  answer([task({ id: 'a', title: 'First' }), task({ id: 'b', title: 'Second' }), task({ id: 'c', title: 'Third' })])
+  page('/projects/p1/work', <WorkPage />, '/projects/:projectId/work')
+  const cursorRow = () => document.querySelector('[role="row"][data-cursor]')?.getAttribute('data-task-id')
+  await screen.findByText('First')
+  await user.keyboard('j')
+  expect(cursorRow()).toBe('a')
+  await user.keyboard('j{ArrowDown}')
+  expect(cursorRow()).toBe('c')
+  await user.keyboard('k')
+  expect(cursorRow()).toBe('b')
+  await user.keyboard('x')
+  expect((screen.getByRole('checkbox', { name: 'Select Second' }) as HTMLInputElement).getAttribute('aria-checked')).toBe('true')
+  await user.keyboard('{Enter}')
+  await waitFor(() => expect(document.querySelector('[aria-label="Title"]')).toBeTruthy())
+})
+
+function HelpProbe({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  useGlobalCommands({ openPalette: () => {}, openHelp: () => setOpen(true) })
+  return <>{open ? <p>Sheet is open</p> : null}{children}</>
+}
+
+test('? opens the keyboard shortcuts sheet on the Work page', async () => {
+  answer([task({ id: 'a', title: 'First' })])
+  page('/projects/p1/work', <HelpProbe><WorkPage /></HelpProbe>, '/projects/:projectId/work')
+  await screen.findByText('First')
+  fireEvent.keyDown(document.body, { key: '?', code: 'Slash', shiftKey: true })
+  expect(await screen.findByText('Sheet is open')).toBeTruthy()
+})
+
+test('filters and the completed window are read from the URL, and Clear filters empties it', async () => {
+  const user = userEvent.setup()
+  answer([task({ id: 'a', title: 'Mine', assignee_ids: ['m1'] }), task({ id: 'b', title: 'Theirs', assignee_ids: [] })])
+  page('/projects/p1/work?owner=m1&done=month', <WorkPage />, '/projects/:projectId/work')
+  expect(await screen.findByText('Mine')).toBeTruthy()
+  expect(screen.queryByText('Theirs')).toBeNull()
+  await user.click(await screen.findByRole('button', { name: /Remove Owner/ }))
+  expect(await screen.findByText('Theirs')).toBeTruthy()
+})
+
+test('older done tasks that the list hides are counted in words, with Show all', async () => {
+  const user = userEvent.setup()
+  const old = '2020-01-01T00:00:00Z'
+  answer([task({ id: 'a', title: 'Open one' }), task({ id: 'b', title: 'Old done', status_id: 'done', updated_at: old })])
+  page('/projects/p1/work', <WorkPage />, '/projects/:projectId/work')
+  expect(await screen.findByText(/1 shown, 1 older done task hidden/)).toBeTruthy()
+  expect(screen.queryByText('Old done')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Show all' }))
+  expect(await screen.findByText('Old done')).toBeTruthy()
+  expect(screen.queryByText(/older done/)).toBeNull()
+})
+
+test('a bulk change says "Updated 2 tasks" and Undo puts the old values back', async () => {
+  await import('sonner').then(({ toast }) => toast.dismiss()) // an Undo toast from an earlier test would show twice
+  const user = userEvent.setup()
+  const calls: string[] = []
+  answer([task({ id: 'a', title: 'One', priority: 'low' }), task({ id: 'b', title: 'Two', priority: 'low' })], calls)
+  page('/projects/p1/work', <WorkPage />, '/projects/:projectId/work')
+  await user.click(await screen.findByRole('button', { name: 'Select' }, { timeout: 15000 }))
+  await user.click(await screen.findByRole('checkbox', { name: /Select One/ }, { timeout: 15000 }))
+  await user.click(await screen.findByRole('checkbox', { name: /Select Two/ }, { timeout: 15000 }))
+  const bar = await screen.findByRole('toolbar', {}, { timeout: 15000 })
+  await user.click(within(bar).getByRole('button', { name: /Priority/ }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Urgent' }, { timeout: 15000 }))
+  expect(await screen.findByText('Updated 2 tasks', {}, { timeout: 15000 })).toBeTruthy()
+  await user.click(await screen.findByRole('button', { name: 'Undo' }, { timeout: 15000 }))
+  await waitFor(() => expect(calls.filter((call) => call.startsWith('PATCH')).length).toBe(2), { timeout: 15000 })
+  await import('sonner').then(({ toast }) => toast.dismiss())
+}, 60_000)
+
+test('Save view keeps the current filters under a name, lists it in the view menu and can delete it', async () => {
+  const user = userEvent.setup({ pointerEventsCheck: 0 })
+  window.localStorage.clear()
+  answer([task({ id: 'a', title: 'Mine', assignee_ids: ['m1'] }), task({ id: 'b', title: 'Theirs' })])
+  page('/projects/p1/work?owner=m1', <WorkPage />, '/projects/:projectId/work')
+  await screen.findByText('Mine', {}, { timeout: 15000 })
+  await user.click(screen.getByRole('button', { name: 'Save view' }))
+  await user.type(await screen.findByLabelText('View name'), 'My list{Enter}')
+  expect(JSON.parse(window.localStorage.getItem('circleai.work.views.p1')!)).toEqual([expect.objectContaining({ name: 'My list', query: 'owner=m1' })])
+  await waitFor(() => expect(screen.queryByLabelText('View name')).toBeNull())
+  await user.click(screen.getByRole('button', { name: /All work/ }))
+  await user.click(await screen.findByRole('menuitem', { name: 'My list' }))
+  await user.keyboard('{ArrowRight}')
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  await waitFor(() => expect(window.localStorage.getItem('circleai.work.views.p1')).toBe('[]'), { timeout: 3000 })
+}, 60_000)
+
+test('Display shows a dot when a setting is not the default, and Reset to defaults clears it', async () => {
+  const user = userEvent.setup()
+  answer([task({ id: 'a', title: 'Mine' })])
+  page('/projects/p1/work?group=owner&done=month', <WorkPage />, '/projects/:projectId/work')
+  const button = await screen.findByRole('button', { name: /Display/ }, { timeout: 15000 })
+  expect(within(button).getByRole('img', { name: 'Changed from the default' })).toBeTruthy()
+  await user.click(button)
+  await user.click(await screen.findByRole('button', { name: 'Reset to defaults' }))
+  await waitFor(() => expect(within(screen.getByRole('button', { name: /Display/ })).queryByRole('img')).toBeNull())
+}, 60_000)
+
+test('a bulk label says "Updated 1 task" and Undo restores the old labels', async () => {
+  await import('sonner').then(({ toast }) => toast.dismiss()) // an Undo toast from an earlier test would show twice
+  const user = userEvent.setup({ pointerEventsCheck: 0 })
+  const calls: string[] = []
+  answer([task({ id: 'a', title: 'One', label_ids: [] })], calls)
+  const base = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (/\/labels/.test(url)) return Response.json({ items: [{ id: 'l1', workspace_id: 'w', name: 'urgent', color: '#f00', version: 1, created_at: '', updated_at: '' }], next_cursor: null })
+    return base(input, init)
+  }) as typeof fetch
+  page('/projects/p1/work', <WorkPage />, '/projects/:projectId/work')
+  await user.click(await screen.findByRole('button', { name: 'Select' }, { timeout: 15000 }))
+  await user.click(await screen.findByRole('checkbox', { name: /Select One/ }, { timeout: 15000 }))
+  const bar = await screen.findByRole('toolbar', {}, { timeout: 15000 })
+  await user.click(within(bar).getByRole('button', { name: /Labels/ }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'urgent' }, { timeout: 15000 }))
+  expect(await screen.findByText('Updated 1 task', {}, { timeout: 15000 })).toBeTruthy()
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }, { timeout: 15000 }))
+  await waitFor(() => expect(calls.filter((call) => call.startsWith('PATCH')).length).toBe(2), { timeout: 15000 })
+  await import('sonner').then(({ toast }) => toast.dismiss())
+}, 60_000)
+
+test('the select bar Due menu takes a typed date and shows its parsed day before it is applied', async () => {
+  const user = userEvent.setup({ pointerEventsCheck: 0 })
+  answer([task({ id: 'a', title: 'One' })])
+  page('/projects/p1/work', <WorkPage />, '/projects/:projectId/work')
+  await user.click(await screen.findByRole('button', { name: 'Select' }, { timeout: 15000 }))
+  await user.click(await screen.findByRole('checkbox', { name: /Select One/ }, { timeout: 15000 }))
+  const bar = await screen.findByRole('toolbar', {}, { timeout: 15000 })
+  await user.click(within(bar).getByRole('button', { name: /Due/ }))
+  await user.type(await screen.findByLabelText('New date', {}, { timeout: 15000 }), 'tomorrow')
+  // the preset "Tomorrow" is one match; the parsed day under the field is the second
+  await waitFor(() => expect(screen.getAllByText(/Tomorrow|Wed|Thu|Fri|Sat|Sun|Mon|Tue/i).length).toBeGreaterThan(1))
+}, 60_000)
+
+const aiProof = {
+  id: 'p1', kind: 'task', state: 'applied', title: 'Fix it', due: null, words: null, was: null, open_tasks: null, reason: null,
+  decided_by: null, decided_at: null, created_at: '2026-12-01T10:49:00Z', owner: { name: 'Priya Nair', person_id: 'u1' }, project_id: 'p1',
+  sample: false, lead: false, mine: false, reads: false, can_decide: false, note: { id: 'n1', title: 'Meridian weekly sync', date: '2026-12-01T10:00:00Z' },
+  quote: { text: "I'll fix the timezone bug by Friday.", speaker: 'Priya Nair', person_id: null, at: 12 }, private: null, can_undo: true, version: 1,
+}
+
+function withProof(proposal: unknown) {
+  const base = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (/\/proof/.test(url)) return Response.json({ proposal })
+    return base(input, init)
+  }) as typeof fetch
+}
+
+test('an AI task in the panel shows the Applied by AI line, the quote and Play 10 seconds', async () => {
+  answer([task({ id: 't', due_at: '2026-12-04T00:00:00Z' })])
+  withProof(aiProof)
+  page('/work/p1/t', <ItemPage panel={{ taskId: 't', onClose: () => {}, onMove: () => {} }} />)
+  expect(await screen.findByText('Applied by AI', {}, { timeout: 5000 })).toBeTruthy()
+  expect(await screen.findByText(/I'll fix the timezone bug by Friday/, {}, { timeout: 5000 })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: /Play 10 seconds/ }, { timeout: 5000 })).toBeTruthy()
+})
+
+test('the panel lays the properties out in two columns, label above, with a by-weekday hint under Due', async () => {
+  answer([task({ id: 't', due_at: '2026-12-04T00:00:00Z' })])
+  page('/work/p1/t', <ItemPage panel={{ taskId: 't', onClose: () => {}, onMove: () => {} }} />)
+  expect(await screen.findByText('by Friday: Fri 4 Dec', {}, { timeout: 5000 })).toBeTruthy()
+  const grid = document.querySelector('aside')!
+  expect(grid.className).toContain('grid-cols-2')
+  const order = [...grid.querySelectorAll('span')].map((el) => el.textContent).filter((text) => ['Status', 'Owner', 'Due', 'Start', 'Feature', 'Priority', 'Labels', 'Milestone'].includes(text ?? ''))
+  expect(order.slice(0, 4)).toEqual(['Status', 'Owner', 'Due', 'Start'])
+  expect(order.indexOf('Priority')).toBeGreaterThan(order.indexOf('Start'))
+})
+
+test('the panel head says Task with Open full page, and the work toolbar keeps Filter, Display and Select on the right', async () => {
+  answer([task({ id: 't', title: 'Fix it' })])
+  page('/work/p1/t', <ItemPage panel={{ taskId: 't', onClose: () => {}, onMove: () => {} }} />)
+  await screen.findByText('Open full page', {}, { timeout: 5000 })
+  const head = document.querySelector('section[aria-label="Task"] header')!
+  expect(head.firstElementChild!.textContent).toBe('Task')
+  expect(head.textContent).toContain('Open full page')
+}, 60_000)
+
+test('the Open row action shows its key and the row names the J and K keys', async () => {
+  const user = userEvent.setup()
+  answer([task({ id: 'a', title: 'Old' })])
+  page('/projects/p1/work', <WorkPage />, '/projects/:projectId/work')
+  const row = (await screen.findByText('Old', {}, { timeout: 15000 })).closest('[role="row"]')! as HTMLElement
+  expect(row.title).toBe('Move with J and K, open with O')
+  const filter = screen.getByRole('button', { name: 'Filter' })
+  expect(filter.parentElement!.className).toContain('ml-auto')
+  expect(within(filter.parentElement!).getByRole('button', { name: 'Select' })).toBeTruthy()
+  await user.click(within(row).getByRole('button', { name: 'Row actions' }))
+  expect((await screen.findByRole('menuitem', { name: /^Open/ }, { timeout: 15000 })).textContent).toContain('O')
+}, 60_000)

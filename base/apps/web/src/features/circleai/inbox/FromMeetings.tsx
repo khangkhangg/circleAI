@@ -9,6 +9,7 @@ import { useCurrentUser } from '@/features/auth/api'
 import { QuoteIcon, UndoIcon } from '../shell/icons'
 import { t } from '@/features/circleai/i18n'
 import { undoEnded } from './undoEnded'
+import { plainFailure } from '../components/failure'
 
 /** The first group of Tasks-mytasks-default-1440. */
 export function FromMeetings() {
@@ -29,7 +30,7 @@ export function FromMeetings() {
             {item.quote && item.note ? <Link to={`/notes/${item.note.id}`} className="inline-flex items-center gap-1 rounded-md bg-hover px-2 text-xs text-muted-foreground hover:underline"><QuoteIcon className="size-3" />{item.quote.person_id && item.quote.person_id === me ? t('You') : firstName(item.quote.speaker)}, {shortDay(item.note.date)}</Link> : null}
             <span className="tabular-nums">{item.due ? shortDay(item.due) : t('No date')}</span>
             {item.undo_ended ? <span className="text-sm text-muted-foreground">{undoEnded(item.undo_ended)}</span>
-              : <Button variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: item.id, action: 'undo' }, { onError: (error) => toast.error(error.message) })}><UndoIcon />{t('Undo')}</Button>}
+              : <Button variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: item.id, action: 'undo' }, { onError: (error) => toast.error(plainFailure(error)) })}><UndoIcon />{t('Undo')}</Button>}
           </div>
         </div>
       ))}

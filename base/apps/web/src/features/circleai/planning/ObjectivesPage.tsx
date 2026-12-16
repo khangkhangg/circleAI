@@ -17,7 +17,7 @@ import { Avatar, StatusBadge, type BadgeKind } from '../components/labels'
 import { GroupHeader } from '../components/lists'
 import { KeyResultRow, PaceBar } from '../components/okr'
 import { SidePanel } from '../components/overlays'
-import { Banner, EmptyState, Skeleton } from '../components/states'
+import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives } from './api'
@@ -62,16 +62,16 @@ export function ObjectivesPage() {
   const [mine, setMine] = useState(false)
   const [closedRows, setClosedRows] = useState<string[]>([])
   const [expanded, setExpanded] = useState<string[]>([])
-  const [picked, setPicked] = useState<{ result?: string; objective?: string }>({ result: params.get('result') ?? undefined })
+  const [picked, setPicked] = useState<{ result?: string; objective?: string }>({ result: params.get('result') ?? undefined, objective: params.get('objective') ?? undefined })
   const [typing, setTyping] = useState<string>()
   const [adding, setAdding] = useState(false)
   const [closing, setClosing] = useState(false)
   const [removing, setRemoving] = useState<{ path: string; name: string }>()
   useRailWhile(Boolean(picked.result || picked.objective))
-  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{found.error.message}</Banner>
+  if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   // the data can hold the same key result twice: show it once
   const data = found.data && { ...found.data, objectives: found.data.objectives.map((objective) => ({ ...objective, key_results: uniqueResults(objective.key_results) })) }
-  if (!data) return <Skeleton />
+  if (!data) return <PageLoading title={t('Objectives')} />
 
   const results = data.objectives.flatMap((objective) => objective.key_results)
   const shown = (result: KeyResult) => (view === 'all' || result.state === 'at_risk') && (!mine || result.owner.id === me)
@@ -134,14 +134,14 @@ export function ObjectivesPage() {
               {objectives.map((item) => (
                 <section key={item.id} aria-label={item.name}>
                   <div className="flex items-center gap-2 border-b border-border">
-                  <div className="min-w-0 flex-1 *:border-b-0"><GroupHeader name={item.name} open={!closedRows.includes(item.id)} wrap
+                  <div className="min-w-0 flex-1 *:border-b-0"><h2 className="contents"><GroupHeader heading={false} name={item.name} open={!closedRows.includes(item.id)} wrap
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
                     icon={<TargetIcon />}
                     meta={<span className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted-foreground">
                       {item.visible === 'admins' ? <StatusBadge kind="private">{t('Owners and admins')}</StatusBadge> : null}
                       <span>{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : t('No key results yet')}</span>
                       <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
-                    </span>} /></div>
+                    </span>} /></h2></div>
                   <Avatar name={item.owner.name ?? 'Former member'} />
                   {data.can_edit ? <Button variant="ghost" size="icon" aria-label={t('Add to {name}', { name: item.name })} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => setPicked({ result: String(made.id) }) })}><PlusIcon /></Button> : <span className="w-control" />}
                   <More name={item.name} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit ? [
@@ -281,7 +281,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
       {result.expected === null ? null : <p className="text-sm text-muted-foreground">{t('Pace today:')} {data.gone}{t('%. Expected by today:')} {amount(result.expected, result.unit)}.</p>}
       {result.how === 'typed' ? null : <p className="text-sm">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
       {result.can_type ? (
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(event: FormEvent<HTMLFormElement>) => {
+        <form id="check-in-form" className="flex flex-wrap items-end gap-2" onSubmit={(event: FormEvent<HTMLFormElement>) => {
           event.preventDefault()
           const form = new FormData(event.currentTarget)
           onCheckIn(result, String(form.get('value')), String(form.get('note')))
@@ -290,14 +290,16 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
         }}>
           <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input name="value" required inputMode="decimal" className="w-28" /></label>
           <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">{t('Note, optional')}<NoteField key={round} /></div>
-          <Button type="submit">{t('Save value')}</Button>
+          {data.can_edit ? null : <Button type="submit">{t('Save')}</Button>}
         </form>
       ) : null}
       {data.can_edit ? (
         <form className="flex flex-col gap-1" onSubmit={(event) => {
           event.preventDefault()
           const body = { ...draft, project_id: draft.project_id || null, due: draft.due || null, milestone_id: draft.milestone_id || null, target: draft.target || null }
-          save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body })
+          const checkin = document.getElementById('check-in-form') as HTMLFormElement | null
+    if (checkin && String(new FormData(checkin).get('value')).trim()) checkin.requestSubmit()
+    if (dirty) save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body })
         }}>
           <Row label={t('Name')}><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
           <Row label="Start"><Input aria-label={t('Start')} value={draft.start} onChange={(event) => set('start')(event.target.value)} inputMode="decimal" /></Row>
@@ -310,7 +312,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
           {draft.how === 'milestone' && draft.project_id ? <Row label={t('Milestone')}><Choose label={t('Milestone')} value={draft.milestone_id} onChange={set('milestone_id')} options={[['', 'Pick the milestone'], ...milestones.map((milestone): [string, string] => [milestone.id, milestone.name])]} /></Row> : null}
           <Row label={t('Owner')}><Choose label={t('Owner')} value={draft.owner_id} onChange={set('owner_id')} options={data.members.map((member) => [member.id, member.name ?? ''])} /></Row>
           <div className="flex gap-2">
-            {dirty ? <Button type="submit" variant="outline" disabled={save.isPending}>{t('Save changes')}</Button> : null}
+            <Button type="submit" disabled={save.isPending}>{t('Save')}</Button>
             <Button type="button" variant="ghost" onClick={onDelete}>{t('Delete key result')}</Button>
           </div>
         </form>

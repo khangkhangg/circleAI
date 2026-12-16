@@ -1,3 +1,4 @@
+import { plainFailure } from '@/features/circleai/components/failure'
 import { MoreIcon } from '../shell/icons'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -25,7 +26,7 @@ export function InsightsPage() {
   const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`).data
   const goals = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`).data
   const save = useSave(workspace.id)
-  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{found.error.message}</Banner>
+  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner>
   const data = found.data
   if (!data) return <Skeleton />
 

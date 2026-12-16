@@ -13,20 +13,20 @@ import { CheckMark } from '@/components/common/CheckMark'
 import { ColorDot } from '@/components/common/ColorDot'
 import { Tip } from '@/components/common/Tip'
 import { projectSettingsPath } from '@/features/tasks/projectSettingsNav'
-import { t } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 
 /** The label palette: soft tones (the status colours' family) that read on light and dark, each with a name to say. */
-const LABEL_PALETTE = [
-  { name: 'Indigo', color: '#5e6ad2' },
-  { name: 'Teal', color: '#26b5ce' },
-  { name: 'Green', color: '#4cb782' },
-  { name: 'Yellow', color: '#f2c94c' },
-  { name: 'Orange', color: '#f2994a' },
-  { name: 'Red', color: '#eb5757' },
-  { name: 'Pink', color: '#e17bbd' },
-  { name: 'Violet', color: '#a78bfa' },
-  { name: 'Grey', color: '#8b8f98' },
-]
+const LABEL_PALETTE = lazy(() => [
+  { name: t('Indigo'), color: '#5e6ad2' },
+  { name: t('Teal'), color: '#26b5ce' },
+  { name: t('Green'), color: '#4cb782' },
+  { name: t('Yellow'), color: '#f2c94c' },
+  { name: t('Orange'), color: '#f2994a' },
+  { name: t('Red'), color: '#eb5757' },
+  { name: t('Pink'), color: '#e17bbd' },
+  { name: t('Violet'), color: '#a78bfa' },
+  { name: t('Grey'), color: '#8b8f98' },
+])
 
 export const LABEL_COLORS = LABEL_PALETTE.map((swatch) => swatch.color)
 

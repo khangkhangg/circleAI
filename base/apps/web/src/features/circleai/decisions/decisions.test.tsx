@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
+import { toast } from 'sonner'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ContextPage } from '../context/ContextPage'
 import { projectLinks } from '../shell/model'
@@ -45,7 +46,7 @@ test('all projects renders its heading and list on a phone width', async () => {
   answer([[/\/decisions$/, { decisions: [decision], ai_off: false }]])
   renderWithWorkspace(<Routes><Route path="/decisions" element={<DecisionsPage />} /></Routes>, { path: '/decisions' })
   expect(await screen.findByRole('heading', { name: 'Decisions' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Upload moves to phase 2' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Upload moves to phase 2' })).toBeTruthy()
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
 })
 
@@ -68,4 +69,51 @@ test('context lists entries by section and members cannot edit', async () => {
 
 test('a switched off feature leaves the project links', () => {
   expect(projectLinks('member', 'p1', ['decisions', 'context']).map((link) => link.label)).toEqual(['Home', 'Work', 'Roadmap', 'Notes', 'Activity', 'Ask'])
+})
+
+test('the open decision edits its text and deletes with Undo', async () => {
+  const calls: string[] = []
+  answer([[/\/decisions$/, { decisions: [decision], ai_off: false }]])
+  const keep = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (method !== 'GET') { calls.push(`${method} ${url.pathname}`); return Response.json({ ok: true }) }
+    return keep(input, init)
+  }) as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Upload moves to phase 2' }))
+  const title = await screen.findByRole('textbox', { name: 'Decision' })
+  fireEvent.change(title, { target: { value: 'Upload stays' } })
+  fireEvent.blur(title)
+  await waitFor(() => expect(calls.some((call) => call.startsWith('PUT') && call.endsWith('/decisions/d1'))).toBe(true))
+  fireEvent.click(screen.getByRole('button', { name: 'Decision actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  await waitFor(() => expect(calls.some((call) => call.startsWith('DELETE'))).toBe(true))
+  expect(await screen.findByText('Undo')).toBeTruthy()
+  toast.dismiss()
+})
+
+test('focus returns to the Add decision button when its dialog closes', async () => {
+  answer([[/\/decisions$/, { decisions: [], ai_off: false }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions' })
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Add decision' }))[0]!)
+  fireEvent.keyDown(await screen.findByRole('textbox', { name: 'Decision' }), { key: 'Escape' })
+  await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-add-decision]')))
+}, 20_000)
+
+test('adding a decision shows an Undo toast', async () => {
+  answer([[/\/decisions$/, { decisions: [], ai_off: false }], [/\/projects$/, { items: [{ id: 'p1', workspace_id: 'workspace-1', name: 'Atlas', key: 'ATL' }], next_cursor: null }]])
+  const keep = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
+    if (method === 'POST') return Response.json({ id: 'new1' })
+    return keep(input, init)
+  }) as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions' })
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Add decision' }))[0]!)
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Decision' }), { target: { value: 'Ship on Friday' } })
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add decision' }).at(-1)!)
+  expect(await screen.findByText('Undo')).toBeTruthy()
+  toast.dismiss()
 })
