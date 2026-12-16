@@ -8,7 +8,7 @@ import { t, lazy } from '@/features/circleai/i18n'
 
 export function Avatar({ name, size = 24, guest }: { name: string; size?: 24 | 32; guest?: boolean }) {
   const initials = name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
-  return <span role="img" aria-label={name} className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-hover text-2xs font-medium text-foreground', size === 32 ? 'size-8' : 'size-6', guest && 'shadow-guest')}>{initials}</span>
+  return <span role="img" aria-label={name} className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-hover text-xs font-medium text-foreground', size === 32 ? 'size-8' : 'size-6', guest && 'shadow-guest')}>{initials}</span>
 }
 
 const plain = 'bg-hover text-muted-foreground'

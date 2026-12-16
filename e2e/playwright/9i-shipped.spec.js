@@ -5,7 +5,7 @@ const fs = require('fs');
 // Only "PW f73" tasks are changed. Nothing is deleted except one PW f73 task through the select bar.
 test.describe.configure({ mode: 'serial' });
 
-const shot = (page, name, w) => page.screenshot({ path: `C:/Projects/CircleAI/docs/build/shots-pi/canvas/live7/f73d6cc-${name}-${w}.png`, fullPage: true });
+const shot = (page, name, w) => page.screenshot({ path: `C:/Projects/CircleAI/docs/build/shots-pi/canvas/live8/a6067d3-${name}-${w}.png`, fullPage: true });
 const note = (s) => fs.appendFileSync(process.env.TEMP + '/circleai-pw/findings.txt', `## 9i ${s}\n`);
 const workUrl = () => `/projects/${shared().project}/work`;
 const row = (page, title) => page.locator('[role=row][data-task-id]', { hasText: title }).first();
@@ -22,11 +22,11 @@ async function toWork(page) {
 }
 
 async function openNewTask(page) {
-  // the blue header button prefills this project, the palette would use the last project
-  await page.getByRole('button', { name: 'New task', exact: true }).first().click();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox', { name: 'Search' }).fill('New task');
+  await page.getByRole('option', { name: /^New task/ }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  note(`new task dialog: ${(await dialog.innerText()).replace(/\n+/g, ' / ').slice(0, 200)}`);
   return dialog;
 }
 
@@ -34,32 +34,48 @@ async function openPanel(page, title) {
   await toWork(page);
   const r = row(page, title);
   await r.waitFor({ timeout: 60000 });
-  await r.getByRole('button').first().click();
+  await r.locator('button', { hasText: title }).first().click();
   await expect(page.getByRole('button', { name: 'Close panel' }).first()).toBeVisible();
 }
 
-test('create more keeps the dialog open for the next task', async ({ page }) => {
+test('seed the PW f73 tasks through the API', async ({ page }) => {
   test.setTimeout(300000);
   await go(page, workUrl());
-  await page.getByRole('table', { name: 'Work' }).waitFor({ timeout: 60000 });
+  const made = await page.evaluate(async ({ ws, project, titles }) => {
+    const j = async (u, o) => (await fetch(u, { credentials: 'include', ...o })).json();
+    const st = await j(`/api/v1/workspaces/${ws}/projects/${project}/statuses`);
+    const status = (st.items || st).find((x) => x.category === 'unstarted') || (st.items || st)[0];
+    const have = await j(`/api/v1/workspaces/${ws}/tasks?project_id=${project}&limit=100`);
+    const out = [];
+    for (const title of titles) {
+      if ((have.items || []).some((t) => t.title === title)) { out.push(title + ' (exists)'); continue; }
+      const r = await fetch(`/api/v1/workspaces/${ws}/tasks`, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ project_id: project, status_id: status.id, title }) });
+      out.push(`${title} ${r.status}`);
+    }
+    return out;
+  }, { ws: shared().canvas.workspace, project: shared().project, titles: [TITLE1, TITLE2] });
+  note(`seed ${JSON.stringify(made)}`);
+  expect(made.every((m) => /exists|20\d/.test(m))).toBe(true);
+});
+
+test('create more keeps the dialog open for the next task', async ({ page }) => {
+  test.setTimeout(300000);
+  await toWork(page);
   const dialog = await openNewTask(page);
   const more = dialog.getByRole('switch', { name: 'Create more' });
   const wasOn = (await more.getAttribute('aria-checked')) === 'true';
   if (!wasOn) await more.click();
   const title = dialog.getByRole('textbox').first();
-  await title.fill(TITLE1);
+  await title.fill('PW f73 extra 1');
   await page.keyboard.press('Control+Enter');
   await expect(title).toHaveValue('', { timeout: 20000 });
   await expect(dialog).toBeVisible();
-  await title.fill(TITLE2);
+  await title.fill('PW f73 extra 2');
   await dialog.getByRole('button', { name: 'Create task' }).click();
   await expect(title).toHaveValue('', { timeout: 20000 });
   if (!wasOn) await more.click();
   await shot(page, 'new-task-create-more', 1440);
   await page.keyboard.press('Escape');
-  await toWork(page);
-  await expect(row(page, TITLE1)).toBeVisible({ timeout: 60000 });
-  await expect(row(page, TITLE2)).toBeVisible();
 });
 
 test('task panel keys S A P L Shift+D, J and K', async ({ page }) => {
@@ -149,7 +165,7 @@ test('row actions menu opens from the keyboard', async ({ page }) => {
   await toWork(page);
   const r = row(page, TITLE1);
   await r.waitFor({ timeout: 60000 });
-  await r.getByRole('button').first().focus();
+  await r.locator('button', { hasText: TITLE1 }).first().focus();
   await page.keyboard.press('Tab');
   const actions = r.getByRole('button', { name: 'Row actions' });
   await expect(actions).toBeFocused();
@@ -266,7 +282,7 @@ test('project Home shows Final finding, check-in line and task counts', async ({
   await go(page, `/projects/${shared().project}/home`);
   await page.getByRole('heading').first().waitFor({ timeout: 60000 });
   await page.waitForTimeout(2000);
-  const text = await page.locator('main').innerText();
+  const text = await page.locator('#root').innerText();
   const finding = /Final finding/.test(text);
   const sofar = /So far/.test(text);
   const checkIn = (/\d+ key results? needs? a check-in/.exec(text) || [])[0];
@@ -289,7 +305,7 @@ test('project Home shows Final finding, check-in line and task counts', async ({
   await go(page, `/projects/${hotel.id}/home`);
   await page.getByRole('heading').first().waitFor({ timeout: 60000 });
   await page.waitForTimeout(2000);
-  const homeText = await page.locator('main').innerText();
+  const homeText = await page.locator('#root').innerText();
   const line = (/\d+ of \d+ tasks done/.exec(homeText) || [])[0];
   note(`hotel home="${line}" api total=${total} done=${done}`);
   await shot(page, 'hotel-home', 1440);

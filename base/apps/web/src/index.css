@@ -198,10 +198,10 @@
     @apply text-[1.5rem] leading-7 tracking-[-0.025em];
   }
   h2 {
-    @apply text-[1.125rem];
+    @apply text-lg;
   }
   h3 {
-    @apply text-[0.9375rem];
+    @apply text-base;
   }
 
   /* bare <button>s (shadcn Button sets its own): keep the old reset */

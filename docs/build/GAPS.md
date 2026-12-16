@@ -1143,6 +1143,42 @@ Evidence: mcp-browseros-neo-blob-1797417921282-o68roa.jpg in the tool-results fo
 
 New finding 87. Medium, app fault. The Home and Roadmap headline "60 of 169 tasks done (36%)" disagrees with the API (66 of 303) and with Ask (288). The milestone rows add up to 154 tasks (60 done) and 169 is those 154 plus the 15 plain tasks with no milestone. About 119 sub-issues without a milestone are left out, and 6 Done tasks are missed. Count all tasks, or say "in milestones".
 
+### Team simulation review at a6067d3
+
+Header
+- Build commit a6067d3 (read from the `/settings` version line). Neo UX tester, 16 Dec 2026, 1528x921 only, owner Maya Okafor. Ran next to the Playwright agent in my own tab. I created and changed no data, so no "Neo" tasks were made.
+- Pictures: Neo shows them inline but cannot write files. The save to docs/build/shots-pi/canvas/live8/ failed (tool error "Tool output root must be an absolute, non-root directory"), so no neo-<screen>.png files exist. Evidence names below are Neo captures in `C:\Users\khang\.claude\projects\C--Projects-CircleAI\418769dc-be8e-4458-a02c-8dd5e0b9e065\tool-results\`.
+- Not possible in Neo: other widths, hover, drag, touch. The Pi has 1 member.
+
+Owner complaints now
+- Sub-tasks visible: fixed. Rows read "5 of 12 sub-tasks", "0 of 3 sub-tasks", nested 3 levels with chevrons (`Collapse PW sim Booking search`, `Expand PW sim Rate plans`). Evidence: mcp-browseros-neo-blob-1797420218115-ncu6vu.jpg
+- Milestones list their tasks: fixed in Work (Discovery "2 features, 6 tasks" "16 of 36"). Roadmap "Show tasks" worked on the last build, I did not reopen it here.
+- Descriptions and PRD: fixed (e.g. "Sub-task of PW sim Booking search. Acceptance: done when the parent line is true.").
+- Deadlines: fixed (due chips on every row, "Overdue 51 days" with an icon).
+- Roles and members: partly. 1 member only. Display menu has `Group by` (Milestone shown) and `Properties` (Owner, Due, Sub-tasks), but I could not read its options in Neo, so Group by Owner is not tested.
+- Adding tasks: not tested on this build.
+- Ask: not fixed. Counts are right (Features 15, Tasks 288), but there is no h1 "Ask", the first heading is "Search covers" at 13 px, and there is no question box (no input on the page, only the banner "Ask needs an AI model" and a table). Evidence: mcp-browseros-neo-blob-1797420296800-ylfbgq.jpg
+- Header sizes: partly. h1 is 20 px on Home, Work and Roadmap. Ask has no h1. Section h2 are now 13 px on Home, Roadmap and Ask (Home "Objectives and value" at 20 px is gone).
+- Home headline: reads "61 of 288 tasks done (21%)" and Roadmap "61 of 288 tasks are done". Expected 66 of 288 was from the older count. The API now has 67 Done, 6 of them features, so 61 is right when features are left out. Fixed, the same number on both screens.
+
+Findings
+
+| ID | Screen | Rubric | Evidence picture | Sev | Fix | Reference |
+| --- | --- | --- | --- | --- | --- | --- |
+| 88 | Task panel header | C12 | mcp-browseros-neo-blob-1797420325909-5uhl36.jpg | high | At depth 2 (PWSIM-12 / PWSIM-42) and 3 (PWSIM-42 / PWSIM-187) the breadcrumb runs under the "Copy link" and "Open full page" buttons (measured: Copy link 1532 to 1612 px, Open full page 1490 to 1637 px overlap) and the project name is cut off. Move the buttons to an icon row, or put the breadcrumb on its own line. | Linear keeps the breadcrumb and actions on separate sides without overlap |
+| 89 | Task panel activity | C29 | mcp-browseros-neo-blob-1797420325909-5uhl36.jpg (PWSIM-187 panel text read in the page) | medium | Activity says "added labels a deleted label, a deleted label" while the Labels row shows "PW sim QA, PW sim role Engineer 1". The activity text cannot find the label names. | Linear shows the label names in activity |
+| 90 | Task panel | C07 | mcp-browseros-neo-blob-1797420325909-5uhl36.jpg | medium | No key hints on property rows or tooltips (tooltips show the value, such as "Low"). Add S, A, P, L, Shift+D hints. | Linear shows the key in tooltips |
+| 91 | Work list | C17 | mcp-browseros-neo-blob-1797420218115-ncu6vu.jpg | low | A Done sub-task with open sub-tasks shows a done circle and "0 of 3 sub-tasks" (Booking search). The panel handles it with "3 sub-tasks still open" and "Mark all done", good. The row could show a half-filled circle. | Linear shows sub-issue progress in the status icon |
+| 92 | Ask | C26 | mcp-browseros-neo-blob-1797420296800-ylfbgq.jpg | medium | No h1 "Ask", no question box. First heading is the h2 "Search covers". With no model, show a search box and recent searches anyway. | Notion AI shows the prompt box first |
+| 93 | Home, Context | C27 | none (measured) | low | 9 px (avatar initials) on every page, 15 px (2) on Home. | |
+
+Verified good on a6067d3: nesting with chevrons at 3 levels, "n of m sub-tasks" on rows, a Feature chip and parent in the breadcrumb (PWSIM-42 shows "Feature PW sim Reservations"), assignee avatars on sub-task rows, the "3 sub-tasks still open" chip with `Mark all done` on Done parent PWSIM-42, the counter "1 of 32", no sideways scroll (panel 439 = 439), one count (61 of 288) on Home and Roadmap, Ask counts 288 and 15.
+
+Rubric result at a6067d3 (40 checks)
+- Pass 7: C13, C16, C17, C18, C19, C20, C24.
+- Fail 5: C07, C12, C21 (no typed date), C26 (Ask has no h1), C27.
+- Not tested 28: C01 to C06, C08 to C11, C14, C15, C22, C23, C25, C28 to C40. They need other widths, hover, drag, touch, slow networks, other roles or new tasks, or I did not repeat them on this build.
+
 ### Motion and interaction guidelines (proposal)
 
 - Durations: 120 ms for hover, press, focus, tooltip and menu close. 200 ms for popovers, menus, dialogs and side panels opening. 320 ms for the largest moves (full-height panel, view change). Nothing above 400 ms except a loading bar.
@@ -1210,3 +1246,4 @@ A task under a feature counts in its own milestone when it has one, and in the f
 
 Sub-tasks are real work and count everywhere (Work, Home, Roadmap, Scope, key results, share page, Ask), at any depth. Only marked feature containers are left out. A task counts in its own milestone, else the nearest ancestor's, else in "No milestone". A cycle or a parent outside the project is treated as top-level. Web: `buildWork` in `work/work.ts`. Service: `under_features` in `service/circleai/work.py`. Fixtures: Pi shape in `work.test.ts` and `test_work.py` (288 tasks, 66 done). Feature rows count all descendants. The Work list still shows a feature's descendants flat, so indenting each level with "n of m sub-tasks" is open for the row builder.
 - Slice 11, built, not yet verified (nesting display on D's counting rule): the Work list nests sub-tasks at any depth under their parent, 16 px per level and three levels at most (`work/nest.ts`, `components/lists.tsx`). A parent has a chevron, kept per project in localStorage, and reads "n of m sub-tasks" over every level below. A sub-task listed in another milestone group is not nested and shows a muted "KEY title" parent chip. Feature rows list their children nested, with no chip for the feature itself. Right and Left open and close the focused row. Tests are in `work/nesting.test.tsx`.
+- Slice 12, built, not yet verified (findings 88 to 93 at a6067d3): the panel breadcrumb is one flex row. The project name truncates first, parents before the last collapse into a "..." menu with the full chain as its tooltip, and Copy link, Open full page and Close stay visible (`work/PanelCrumb.tsx`). Activity text now gets the label names, and two or more deleted labels read "2 deleted labels". Ask always has the h1 "Ask" and the box at the bottom. With no model the box and the chips search the project memory, with the line "No AI model set up: searching what the team already recorded..." and the Search covers block below. Type sizes: base h2 18 to 16 px and h3 15 to 14 px in `index.css`, Avatar initials 11 to 12 px. Not changed: h1 24 px, 13 px written as 0.8125rem and 10 and 11 px badges in `components/common`, and 15 px in the pulls feature, which are outside the project pages.

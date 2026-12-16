@@ -105,6 +105,12 @@ export function activityChangeText(
 ): string {
   const names = (ids: string[], all: Array<{ id: string; name: string }>, unknown: string) =>
     ids.map((id) => all.find((item) => item.id === id)?.name ?? unknown).join(', ')
+  // deleted labels left no name: two or more read as a count, not as the same words twice
+  const labelNames = (ids: string[], all: Array<{ id: string; name: string }>) => {
+    const known = ids.map((id) => all.find((item) => item.id === id)?.name).filter((name): name is string => Boolean(name))
+    const lost = ids.length - known.length
+    return [...known, ...(lost > 1 ? [`${lost} deleted labels`] : lost ? ['a deleted label'] : [])].join(', ')
+  }
   // "assigned Ada and unassigned Bo"
   const both = (added: string, removed: string) => [added, removed].filter(Boolean).join(' and ')
   switch (change.field) {
@@ -122,8 +128,8 @@ export function activityChangeText(
       )
     case 'labels':
       return both(
-        change.added.length > 0 ? `added label${change.added.length > 1 ? 's' : ''} ${names(change.added, state.labels, 'a deleted label')}` : '',
-        change.removed.length > 0 ? `removed label${change.removed.length > 1 ? 's' : ''} ${names(change.removed, state.labels, 'a deleted label')}` : '',
+        change.added.length > 0 ? `added label${change.added.length > 1 ? 's' : ''} ${labelNames(change.added, state.labels)}` : '',
+        change.removed.length > 0 ? `removed label${change.removed.length > 1 ? 's' : ''} ${labelNames(change.removed, state.labels)}` : '',
       )
     case 'due':
       if (!change.end) return 'removed due date'

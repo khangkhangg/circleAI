@@ -30,6 +30,7 @@ import { AiBadge, Avatar, Breadcrumb, ProgressBar, StatusBadge } from '../compon
 import { plainFailure } from '../components/failure'
 import { CommentLine, StatusButton } from '../components/lists'
 import { AddSubtask, SubtaskRow } from '../components/work'
+import { PanelCrumb, type Link } from './PanelCrumb'
 import { EmptyState, Skeleton } from '../components/states'
 import { SidePanel } from '../components/overlays'
 import { BlockedIcon, CalendarIcon, ChevronRightIcon, CloseIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon } from '../shell/icons'
@@ -276,7 +277,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const undoable = Boolean(proof?.can_undo) && (proof?.version === undefined || proof.version === task.version)
   const person = (id: string) => work.members.find((member) => member.id === id)?.name ?? 'Someone'
   const addedBy = proof ? 'AI' : task.creator_service_account_name ?? person(task.creator_id ?? '')
-  const changes = { users: work.members, statuses: work.statuses, labels: [] } as unknown as Parameters<typeof activityChangeText>[1]
+  const changes = { users: work.members, statuses: work.statuses, labels: allLabels } as unknown as Parameters<typeof activityChangeText>[1]
   const events = taskFromRecord(task, work.project, [], [], activity ?? [], projects, new Map([...work.all.map((row) => [row.id, row.number] as const), ...(relations ?? []).map((row) => [row.task.id, row.task.number] as const)])).activity.map((entry) => ({ id: entry.id, at: entry.createdAt, text: `${entry.actorName ?? person(entry.actorId)} ${entry.change ? activityChangeText(entry.change, changes, { milestones: work.milestones, cycles: [] }) : entry.text}` }))
   const lastDue = feature?.children.flatMap((item) => (item.due_at && statusOf(item, work.statuses) !== 'done' ? [item.due_at] : [])).sort().at(-1)
   const fact = (label: string, value: string) => <div className="flex items-center gap-2"><span className="w-24 shrink-0 truncate text-sm text-muted-foreground">{t(label)}</span><span className="min-w-0 truncate">{value}</span></div>
@@ -474,24 +475,22 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const place = ids.indexOf(taskId)
   const actions = (
       <>
-        <Button variant="ghost" className="ml-auto" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon />{t('Open full page')}</Button>
+        <Button variant="ghost" className="shrink-0" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon />{t('Open full page')}</Button>
         {panel && place >= 0 ? <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground">{t('{n1} of {n2}', { n1: place + 1, n2: ids.length })}</span> : null}
         {menu}
-        <Button variant="ghost" size="icon" aria-label={t('Close panel')} className="max-panel:size-11" onClick={panel.onClose}><CloseIcon /></Button>
+        <Button variant="ghost" size="icon" aria-label={t('Close panel')} className="shrink-0 max-panel:size-11" onClick={panel.onClose}><CloseIcon /></Button>
       </>
     )
     const project = projects?.find((item) => item.id === task.project_id)
   const identifier = taskIdentifier(task.id, project, task.number)
-  const crumb = panel ? (
-    <>
-      <span className="min-w-0 truncate">{project?.name}</span>
-      <span aria-hidden className="shrink-0">/</span>
-          {parent ? <><button type="button" className="shrink-0 whitespace-nowrap rounded-sm tabular-nums hover:bg-hover" onClick={() => (panel?.onMove ? panel.onMove(parent.id) : navigate(`/work/${projectId}/${parent.id}`))}>{taskIdentifier(parent.id, project, parent.number)}</button><span aria-hidden className="shrink-0">/</span></> : null}
-          <span className="shrink-0 whitespace-nowrap tabular-nums">{identifier}</span>
-      <Button variant="ghost" size="sm" onClick={() => void navigator.clipboard.writeText(taskIdUrl(identifier, window.location.origin)).then(() => toast.success(t('Link copied.')), () => toast.error(t('Could not copy to the clipboard.')))}>{t('Copy link')}</Button>
-    </>
-  ) : undefined
-  return <SidePanel label={isFeature ? t('Feature') : t('Task')} crumb={crumb} className="w-full min-w-0 flex-1" actions={actions}>{main}{panel || feature ? null : properties}</SidePanel>
+  const chain: Link[] = []
+    for (let at = parent, step = 0; at && step < 8; step += 1) {
+      chain.unshift({ id: at.id, key: taskIdentifier(at.id, project, at.number), title: at.title })
+      at = work.all.find((item) => item.id === at!.parent_task_id)
+    }
+    const crumb = panel ? <PanelCrumb project={project?.name} chain={chain} identifier={identifier} onOpen={(id) => (panel.onMove ? panel.onMove(id) : navigate(`/work/${projectId}/${id}`))} /> : undefined
+    const copy = <Button variant="ghost" size="sm" className="shrink-0" onClick={() => void navigator.clipboard.writeText(taskIdUrl(identifier, window.location.origin)).then(() => toast.success(t('Link copied.')), () => toast.error(t('Could not copy to the clipboard.')))}>{t('Copy link')}</Button>
+    return <SidePanel label={isFeature ? t('Feature') : t('Task')} crumb={crumb} className="w-full min-w-0 flex-1" actions={<>{copy}{actions}</>}>{main}{panel || feature ? null : properties}</SidePanel>
   }
 
   return (

@@ -35,11 +35,23 @@ test('Ask with a model shows suggested questions, the box at the bottom with a k
   expect(screen.getByText('Ask your first question')).toBeTruthy()
 })
 
-test('Ask without a model says so and links to the AI settings', async () => {
-  answer([[/\/asks$/, { ai: 'off', questions: [] }], [/\/memory$/, { ai: 'off', waiting: [], unreadable: [], newest: null, recordings: '', rows: [] }]])
+test('Ask without a model keeps its title and box, says so, and searches what the team recorded', async () => {
+  const urls: string[] = []
+  answer([[/\/asks$/, { ai: 'off', questions: [] }], [/\/memory$/, { ai: 'off', state: 'off', waiting: [], unreadable: [], newest: null, recordings: '', rows: [{ kind: 'note', detail: '', count: 3 }] }], [/\/search\?q=/, { hits: [{ text: 'We chose Hetzner.', kind: 'decision', title: 'Hosting', link: '/projects/p1/decisions' }] }]])
+  const plain = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => { urls.push(String(input instanceof Request ? input.url : input)); return plain(input, init) }) as typeof fetch
   show('/projects/p1/ask', <AskPage />, '/projects/:projectId/ask')
-  expect(await screen.findByText('Ask needs an AI model. Add one in Settings, AI models.')).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Ask' })).toBeTruthy()
+  expect(screen.getByText('No AI model set up: searching what the team already recorded. Add a model in Settings, AI models for answers.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Open AI models' }).getAttribute('href')).toBe('/settings/ai')
+  expect(screen.getByText('Search covers')).toBeTruthy()
+  const box = screen.getByRole('textbox', { name: 'Search what the team recorded' }) as HTMLTextAreaElement
+  expect(box.disabled).toBe(false)
+  fireEvent.change(box, { target: { value: 'hosting' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+  expect(await screen.findByRole('link', { name: 'Hosting' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'What changed this week?' }))
+  await waitFor(() => expect(urls.some((url) => url.includes('search?q=What%20changed%20this%20week%3F'))).toBe(true))
 })
 
 test('empty Decisions and Context explain themselves, offer the next step and share the title size', async () => {

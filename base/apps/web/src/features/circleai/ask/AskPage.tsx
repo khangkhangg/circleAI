@@ -15,6 +15,7 @@ import { MemoryPage, Questions, when, type Question } from '../memory/MemoryPage
 import { useClip } from '../notes/useClip'
 import { clock } from '../notes/upload'
 import { AnswerMore, PutInDoc, StartRows, SuggestedQuestions, Written } from './AskExtras'
+import { SearchHits, type Hit } from './AskSearch'
 import { download } from '../components/download'
 import { ai } from '../work/api'
 import { t, tn } from '@/features/circleai/i18n'
@@ -39,6 +40,9 @@ export function AskPage() {
   // the palette hands its words over in the history state, so a question never shows in an address
   const handed = (useLocation().state as { q?: string } | null)?.q
   const sent = useRef(false)
+  // no model: the same box searches the project's memory
+  const [typed, setTyped] = useState('')
+  const hits = useQuery({ queryKey: ['circleai', 'ask-search', workspace.id, projectId, typed], queryFn: () => ai<{ hits: Hit[] }>(`/workspaces/${workspace.id}/projects/${projectId}/search?q=${encodeURIComponent(typed)}`), enabled: typed.length > 0, retry: false })
   useEffect(() => {
     if (handed && found.data?.ai === 'on' && !sent.current) { sent.current = true; send.mutate({ question: handed }) }
   }, [handed, found.data?.ai, send])
@@ -46,18 +50,30 @@ export function AskPage() {
   if (!found.data) return <Skeleton />
   if (found.data.ai !== 'on') {
     return (
-      <>
-        <Banner tone="note" action={<Link className="text-primary underline" to="/settings/ai">{t('Open AI models')}</Link>}>{t('Ask needs an AI model. Add one in Settings, AI models.')}</Banner>
-        <MemoryPage saved={found.data.questions} />
-      </>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+          <div className="flex max-w-240 flex-col gap-4 px-6 pt-6">
+            <PageTitle>{t('Ask')}</PageTitle>
+            <Banner tone="note" action={<Link className="text-primary underline" to="/settings/ai">{t('Open AI models')}</Link>}>{t('No AI model set up: searching what the team already recorded. Add a model in Settings, AI models for answers.')}</Banner>
+            <SuggestedQuestions onAsk={setTyped} />
+            <SearchHits query={typed} hits={hits.data?.hits} loading={hits.isFetching} />
+          </div>
+          <MemoryPage saved={found.data.questions} />
+        </div>
+        <div className="shrink-0 border-t border-border bg-background px-6 py-3">
+          <AskInput placeholder={t('Search what the team recorded')} scope={project} onAsk={(question) => { if (question.trim()) setTyped(question.trim()) }} />
+        </div>
+      </div>
     )
   }
+
   const count = found.data.questions.length
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto p-6">
         <div className="flex max-w-240 flex-col gap-4">
-          <PageTitle>{count ? t('Your questions {length}', { length: count }) : t('Ask')}</PageTitle>
+          <PageTitle>{t('Ask')}</PageTitle>
+            {count ? <h2 className="text-sm font-medium text-muted-foreground">{t('Your questions {length}', { length: count })}</h2> : null}
           <SuggestedQuestions onAsk={(question) => send.mutate({ question })} disabled={send.isPending} />
           <StartRows projectId={projectId} onStart={send.mutate} />
           {count ? <Questions projectId={projectId} questions={found.data.questions} /> : <EmptyState art title={t('Ask your first question')} sentence={t('CircleAI answers from this project\'s notes, docs, tasks and decisions, and shows where each sentence comes from.')} />}

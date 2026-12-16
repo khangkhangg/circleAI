@@ -34,6 +34,7 @@ test('activity sentences name the changed values', () => {
   expect(activityChangeText({ field: 'priority', from: 'high', to: 'none' }, state)).toBe('removed priority')
   expect(activityChangeText({ field: 'assignees', added: ['u1'], removed: ['u2'] }, state)).toBe('assigned Ada and unassigned Bo')
   expect(activityChangeText({ field: 'labels', added: [], removed: ['l1', 'gone'] }, state)).toBe('removed labels bug, a deleted label')
+    expect(activityChangeText({ field: 'labels', added: ['gone', 'gone2'], removed: [] }, state)).toBe('added labels 2 deleted labels')
   expect(activityChangeText({ field: 'due', start: null, end: null }, state)).toBe('removed due date')
   expect(activityChangeText({ field: 'title', from: 'A', to: 'B' }, state)).toBe('changed title from "A" to "B"')
 })

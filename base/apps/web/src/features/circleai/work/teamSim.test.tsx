@@ -97,3 +97,21 @@ test('the Display panel offers Group by', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Display' }))
   expect(await screen.findByText('Group by')).toBeTruthy()
 })
+
+test('a deep panel breadcrumb collapses its middle into a menu and keeps the actions visible', async () => {
+  const moved: string[] = []
+  answer([task({ id: 'g1', title: 'Grand one', number: 1 }), task({ id: 'g2', title: 'Grand two', number: 2, parent_task_id: 'g1' }), task({ id: 'g3', title: 'Parent three', number: 3, parent_task_id: 'g2' }), task({ parent_task_id: 'g3' })])
+  page('/work/p1/t', <ItemPage panel={{ taskId: 't', onClose: () => {}, onMove: (id) => moved.push(id) }} />)
+  const more = await screen.findByRole('button', { name: 'Parents' })
+  expect(more.getAttribute('title')).toBe('TASK-1 Grand one / TASK-2 Grand two / TASK-3 Parent three')
+  expect(screen.queryByRole('button', { name: 'TASK-1' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'TASK-3' })).toBeTruthy()
+  for (const name of ['Copy link', 'Open full page']) {
+    expect(screen.getByRole('button', { name }).className).toContain('shrink-0')
+    expect(more.closest('span.min-w-0')!.contains(screen.getByRole('button', { name }))).toBe(false)
+  }
+  expect(more.parentElement!.className).toContain('overflow-hidden')
+  await userEvent.click(more)
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'TASK-1 Grand one' }))
+  expect(moved).toEqual(['g1'])
+})
