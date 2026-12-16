@@ -1,0 +1,64 @@
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { useUpdateMilestone } from '@/features/tasks/api/milestones'
+import type { TaskMilestone } from '@orbit/api/generated/types.gen'
+import { locale, t } from '@/features/circleai/i18n'
+import { parseDay } from '../work/dateWords'
+
+const spell = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' })
+
+/** A date typed as words ("fri", "in 2 weeks", "dec 20", 2027-01-15) with the parsed day shown before Enter, and the date picker beside it. */
+export function DateWords({ value, onSave, pending = false, today = new Date() }: { value: string | null; onSave: (day: string) => void; pending?: boolean; today?: Date }) {
+  const [words, setWords] = useState('')
+  const [picked, setPicked] = useState(value?.slice(0, 10) ?? '')
+  const typed = words.trim() ? parseDay(words, today) : null
+  const day = typed ?? (words.trim() ? null : picked || null)
+  const save = () => { if (day) onSave(day) }
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-end gap-2">
+        <Input
+          aria-label={t('New date')}
+          placeholder={t('fri, in 2 weeks, dec 20')}
+          value={words}
+          onChange={(event) => setWords(event.target.value)}
+          onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); save() } }}
+          className="w-44"
+        />
+        <Input type="date" aria-label={t('Pick a date')} value={picked} onChange={(event) => { setPicked(event.target.value); setWords('') }} className="w-auto" />
+        <Button type="button" variant="outline" disabled={!day || pending} onClick={save}>{t('Change date')}</Button>
+      </div>
+      <p role="status" className="min-h-5 text-sm text-muted-foreground">{words.trim() ? (typed ? spell(typed) : t('Not a date yet')) : picked ? spell(picked) : ''}</p>
+    </div>
+  )
+}
+
+/** The milestone name: click to rename, Enter saves, Esc cancels. */
+export function MilestoneName({ workspaceId, projectId, milestone, canEdit }: { workspaceId: string; projectId: string; milestone: TaskMilestone; canEdit: boolean }) {
+  const update = useUpdateMilestone(workspaceId, projectId)
+  const [editing, setEditing] = useState(false)
+  if (!editing || !canEdit) {
+    return canEdit
+      ? <button type="button" className="text-left text-2xl font-semibold hover:bg-hover" aria-label={t('Rename {name}', { name: milestone.name })} onClick={() => setEditing(true)}>{milestone.name}</button>
+      : <h2 className="text-2xl font-semibold">{milestone.name}</h2>
+  }
+  const save = (name: string) => {
+    setEditing(false)
+    if (name.trim() && name.trim() !== milestone.name) update.mutate({ milestoneId: milestone.id, body: { name: name.trim(), expected_version: milestone.version } })
+  }
+  return (
+    <Input
+      autoFocus
+      aria-label={t('Rename {name}', { name: milestone.name })}
+      defaultValue={milestone.name}
+      maxLength={500}
+      onBlur={(event) => save(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') save(event.currentTarget.value)
+        if (event.key === 'Escape') { event.stopPropagation(); setEditing(false) }
+      }}
+    />
+  )
+}
+

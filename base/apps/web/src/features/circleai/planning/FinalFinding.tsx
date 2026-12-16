@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { t } from '@/features/circleai/i18n'
+import { SectionTitle } from '../components/SectionTitle'
 import { StatusBadge } from '../components/labels'
 import type { Finding } from './api'
 import { amount, day } from './words'
@@ -22,11 +23,11 @@ export function FinalFinding({ finding, projectId, period }: { finding: Finding 
   const link = 'text-sm text-primary underline touch:inline-flex touch:min-h-11 touch:items-center'
   return (
     <section aria-label={t('Final finding')} className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium text-muted-foreground">{t('Final finding')}{finding.final ? '' : <span className="ml-2 font-normal">{t('So far')}</span>}</h3>
+      <SectionTitle>{t('Final finding')}{finding.final ? '' : <span className="ml-2 font-normal">{t('So far')}</span>}</SectionTitle>
       {shown.map((result) => {
           // no value yet: not started until the due date passes, then missed (never a verdict before that)
           const early = result.actual === null ? keyResultStatus(result, today) : null
-          const open = `/objectives?period=${period}&result=${result.id}`
+          const open = (focus: 'value' | 'due') => `/objectives?period=${period}&result=${result.id}&focus=${focus}`
           const checkIn = t('Add a check-in for {name}', { name: result.name })
           const move = t('Move the target date for {name}', { name: result.name })
           const task = t('Add a task that moves {name}', { name: result.name })
@@ -43,8 +44,8 @@ export function FinalFinding({ finding, projectId, period }: { finding: Finding 
           <p className="text-muted-foreground">{result.why}</p>
           {result.verdict === 'met' ? null : (
             <p className="flex flex-wrap gap-x-4">
-              <Link className={link} to={open} aria-label={checkIn} title={checkIn}>{t('Add a check-in')}</Link>
-              <Link className={link} to={open} aria-label={move} title={move}>{t('Move the target date')}</Link>
+              <Link className={link} to={open('value')} aria-label={checkIn} title={checkIn}>{t('Add a check-in')}</Link>
+              <Link className={link} to={open('due')} aria-label={move} title={move}>{t('Move the target date')}</Link>
               <Link className={link} to={`/projects/${projectId}/work?result=${result.id}`} aria-label={task} title={task}>{t('Add a task that moves it')}</Link>
             </p>
           )}

@@ -18,6 +18,8 @@ export function parseDay(text: string, today = new Date()): string | null {
   const from = (days: number) => iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() + days))
   if (word === 'today') return from(0)
   if (word === 'tomorrow') return from(1)
+  const ahead = /^in (\d+) (day|week)s?$/.exec(word)
+  if (ahead) return from(Number(ahead[1]) * (ahead[2] === 'week' ? 7 : 1))
   if (word === 'next week') return from(7)
   const weekday = /^(?:next )?([a-z]{3})[a-z]*$/.exec(word)
   const at = weekday ? DAYS.indexOf(weekday[1]) : -1

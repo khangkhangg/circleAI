@@ -1,4 +1,5 @@
 import { SectionTitle } from '../components/SectionTitle'
+import { DateWords, MilestoneName } from './MilestoneEdit'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useEffect, useRef, useState } from 'react'
@@ -177,7 +178,7 @@ export function HomePage() {
         <div className="flex items-center border-b border-border hover:bg-hover">
           <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? t('Close') : t('Open')} ${group.milestone!.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPicked({ milestone: id })}>
-            <MilestoneRow className="border-0" name={group.milestone!.name} due={shortDate(group.milestone!.target_at) || t('No date')} done={group.done} total={group.total}
+            <MilestoneRow className="border-0" countHref={`/projects/${projectId}/work?milestone=${group.milestone!.id}`} name={group.milestone!.name} due={shortDate(group.milestone!.target_at) || t('No date')} done={group.done} total={group.total}
               badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id}>{moved?.due ? <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{t('Proposed')} {shortDate(moved.due)}{moved.quote ? <span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{firstName(moved.quote.speaker)}, {clock(moved.quote.at)}</span> : null}</span> : null}</MilestoneRow>
           </button>
         </div>
@@ -282,17 +283,11 @@ export function HomePage() {
           {panelLine ? <ScopePanel key={panelLine.id} line={panelLine} canEdit={Boolean(home.data?.can_edit)} action={action} onClose={() => setPicked({})} /> : null}
           {panelGroup ? (
             <SidePanel key={panelGroup.milestone!.id} label={t('Milestone')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked({})}>{t('Close panel')}</Button>}>
-              <h2 className="text-2xl font-semibold">{panelGroup.milestone!.name}</h2>
+              <MilestoneName workspaceId={work.workspace.id} projectId={projectId} milestone={panelGroup.milestone!} canEdit={Boolean(home.data?.can_edit)} />
           <Link to={`/projects/${projectId}/roadmap?milestone=${panelGroup.milestone!.id}`} className={link}>{t('Open on roadmap')}</Link>
               <p>{panelGroup.milestone!.target_at ? longDate(panelGroup.milestone!.target_at.slice(0, 10)) : t('No date')}</p>
               {home.data?.can_edit ? (
-                <form className="flex items-end gap-2" onSubmit={(event) => {
-                  event.preventDefault()
-                  action.mutate({ path: `milestones/${panelGroup.milestone!.id}/date`, method: 'PUT', body: { date: new FormData(event.currentTarget).get('date') } })
-                }}>
-                  <label className="flex flex-col gap-1">{t('New date')}<Input name="date" type="date" required /></label>
-                  <Button type="submit" variant="outline" disabled={action.isPending}>{t('Change date')}</Button>
-                </form>
+                <DateWords value={panelGroup.milestone!.target_at ?? null} pending={action.isPending} onSave={(date) => action.mutate({ path: `milestones/${panelGroup.milestone!.id}/date`, method: 'PUT', body: { date } })} />
               ) : null}
               {action.error ? <p role="alert" className="text-destructive">{action.error.message}</p> : null}
               {home.data?.dates.filter((change) => change.milestone_id === picked.milestone).map((change, index) => (

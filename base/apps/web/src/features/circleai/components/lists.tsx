@@ -129,12 +129,17 @@ export function TreeRow({ to, title, level, open, onToggle, current, className }
 }
 
 /** C30 */
-export function MilestoneRow({ name, due, done, total, badge, selected, className, children }: { name: string; due: string; done: number; total: number; badge?: BadgeKind; selected?: boolean; className?: string; children?: ReactNode }) {
+export function MilestoneRow({ name, due, done, total, badge, selected, className, children, countHref }: { /** Makes the count a link (to the Work list of this milestone). */ countHref?: string; name: string; due: string; done: number; total: number; badge?: BadgeKind; selected?: boolean; className?: string; children?: ReactNode }) {
   return (
     <div className={cn(rowState(selected), 'grid-cols-(--milestone-columns) gap-2 px-2', className)}>
       <span className="min-w-0 max-md:col-span-full"><span className="block truncate font-medium narrow-list:whitespace-normal">{name}</span>{children}</span>
       <span className="whitespace-nowrap tabular-nums">{due}</span>
-      <ProgressBar done={done} total={total} plain className="w-20" />
+      {countHref ? (
+        <span className="inline-flex items-center gap-3">
+          <ProgressBar done={done} total={total} plain count={false} className="w-20" />
+          <Link to={countHref} onClick={(event) => event.stopPropagation()} className="tabular-nums whitespace-nowrap text-primary underline touch:inline-flex touch:min-h-11 touch:items-center">{t('{done} of {total}', { done, total })}</Link>
+        </span>
+      ) : <ProgressBar done={done} total={total} plain className="w-20" />}
       <span>{badge ? <StatusBadge kind={badge} /> : null}</span>
     </div>
   )

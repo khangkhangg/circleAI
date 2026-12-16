@@ -26,7 +26,7 @@ for (const reduced of [false, true]) {
       for (const at of [150, 400, 1000, 3000]) {
         await page.waitForTimeout(Math.max(0, at - (Date.now() - started)));
         await page.screenshot({ path: `${out}${name}${reduced ? '-reduced' : ''}-${at}ms.png` }).catch(() => {});
-        if (at === 3000) report.push({ name, nav: await page.locator('nav[aria-label=Main]').count(), skeleton: await page.locator('[class*=skeleton], [aria-busy=true], [role=progressbar]').count() });
+        if (at === 3000) report.push({ name, nav: await page.locator('nav[aria-label=Main]').count(), skeleton: await page.locator('[class*=skeleton], [aria-busy=true], [role=progressbar], [role=status][aria-label=Loading]').count() });
       }
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
       await page.waitForTimeout(2500);

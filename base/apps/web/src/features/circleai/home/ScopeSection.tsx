@@ -63,10 +63,13 @@ export function ScopeSection({ home, action, features, onPick }: { home: ReturnT
         const lines = scope.filter((line) => line.in_scope === into)
         return (
           <div key={into} className="flex flex-col">
-            <div className="grid grid-cols-(--scope-columns) items-end gap-x-3 border-b border-border px-2 py-1">
-              <h3 className="font-medium whitespace-nowrap">{into ? t('In scope') : t('Out of scope')} {lines.length}</h3>
-              {into ? <><span className="text-xs text-muted-foreground">{t('Tasks done')}</span><span className="text-xs text-muted-foreground max-md:hidden">{t('Change')}</span></> : null}
-            </div>
+<div className="flex items-end gap-2 border-b border-border">
+  <div className="grid min-w-0 flex-1 grid-cols-(--scope-columns) items-end gap-x-3 px-2 py-1">
+    <SectionTitle>{into ? t('In scope') : t('Out of scope')} {lines.length}</SectionTitle>
+    {into ? <><span className="text-xs text-muted-foreground">{lines.some((line) => features.some((item) => item.task.title.toLowerCase() === line.title.toLowerCase())) ? t('Tasks done') : null}</span><span className="text-xs text-muted-foreground max-md:hidden">{t('Change')}</span></> : null}
+  </div>
+  {canEdit ? <span className="w-control shrink-0" aria-hidden="true" /> : null}
+</div>
             {lines.length ? null : <p className="py-2 text-muted-foreground">{into ? t('Nothing is in scope yet') : t('Nothing is ruled out yet')}</p>}
             {lines.map((line) => {
               const feature = features.find((item) => item.task.title.toLowerCase() === line.title.toLowerCase())

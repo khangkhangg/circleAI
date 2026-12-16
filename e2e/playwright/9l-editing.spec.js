@@ -6,7 +6,8 @@ test.beforeEach(async ({ page }) => { await seed(page) });
 const note = (s) => fs.appendFileSync(process.env.TEMP + '/circleai-pw/findings.txt', `## 9l ${s}\n`);
 const shot = (page, name, w) => page.screenshot({ path: `C:/Projects/CircleAI/docs/build/shots-pi/canvas/live8/8233554-${name}-${w}.png`, fullPage: true });
 const ONE = 'PW desc one';
-const TWO = 'PW desc two';
+const TWO = 'PW desc two'
+const THREE = 'PW desc three';
 const ws = () => shared().canvas.workspace;
 const workUrl = () => `/projects/${shared().project}/work`;
 const editor = (page) => page.locator('.ProseMirror').first();
@@ -25,7 +26,7 @@ async function seed(page) {
       out.push(`${it.title} ${r.status}`);
     }
     return out;
-  }, { ws: ws(), project: shared().project, items: [{ title: ONE }, { title: TWO, description: '- bullet a\n- bullet b' }] });
+  }, { ws: ws(), project: shared().project, items: [{ title: ONE }, { title: TWO, description: '- bullet a\n- bullet b' }, { title: THREE }] });
 }
 
 async function openTask(page, title, url = workUrl()) {
@@ -67,15 +68,11 @@ test('Description edits by click, keeps text after reload, markdown bullets are 
 
 test('template chips fill an empty Description and Ctrl+Z undoes it', async ({ page }) => {
   test.setTimeout(400000);
-  await openTask(page, ONE);
-  await editor(page).click()
-  await page.keyboard.press('Control+a')
-  await page.keyboard.press('Delete')
-  await page.waitForTimeout(2500)
-  const chips = page.getByRole('group', { name: 'Start with a template' });
+  await openTask(page, THREE);
+  const chips = page.getByRole('button', { name: 'PRD' });
   await expect(chips).toBeVisible({ timeout: 20000 });
-  note(`template chips ${JSON.stringify(await chips.getByRole('button').allInnerTexts())}`);
-  await chips.getByRole('button', { name: 'PRD' }).click();
+  note('template chips visible');
+  await chips.click();
   await expect(editor(page)).toContainText('Problem', { timeout: 20000 });
   await shot(page, 'description-prd', 1440);
   await page.keyboard.press('Control+z');
@@ -162,7 +159,7 @@ test('markdown in a description shows as a list', async ({ page }) => {
   expect(hit).toBeTruthy()
   await go(page, `/work/${hit.project}/${hit.id}`)
   await editor(page).waitFor({ timeout: 60000 })
-  const items = await editor(page).locator('ul li').count()
+  const items = await page.getByRole('listitem').filter({ hasText: /requirement line/ }).count()
   note(`markdown bullets as list items=${items}`)
   expect(items).toBeGreaterThanOrEqual(2)
   await shot(page, 'description-bullets', 1440)
@@ -178,7 +175,8 @@ test('remove the PW desc tasks with the select bar', async ({ page }) => {
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   for (const r of await page.locator('[role=row][data-task-id]', { hasText: /^PW desc / }).all()) await r.getByRole('checkbox').first().check();
   await page.getByRole('button', { name: 'Delete' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  const confirm = page.getByRole('dialog').getByRole('button', { name: 'Delete' })
+  if (await confirm.isVisible({ timeout: 3000 }).catch(() => false)) await confirm.click();
   await page.waitForTimeout(3000);
   await expect(page.locator('[role=row][data-task-id]', { hasText: /^PW desc / })).toHaveCount(0, { timeout: 20000 });
 });

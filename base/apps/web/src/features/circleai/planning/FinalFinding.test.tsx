@@ -42,9 +42,9 @@ const many = (count: number): Finding => ({
 test('the links name their key result and open its own panel', () => {
   show(finding(true))
   const link = screen.getByRole('link', { name: 'Add a check-in for Budget overrun' })
-  expect(link.getAttribute('href')).toBe('/objectives?period=2026-Q4&result=k2')
+  expect(link.getAttribute('href')).toBe('/objectives?period=2026-Q4&result=k2&focus=value')
   expect(link.getAttribute('title')).toBe('Add a check-in for Budget overrun')
-  expect(screen.getByRole('link', { name: 'Move the target date for Budget overrun' }).getAttribute('href')).toBe('/objectives?period=2026-Q4&result=k2')
+  expect(screen.getByRole('link', { name: 'Move the target date for Budget overrun' }).getAttribute('href')).toBe('/objectives?period=2026-Q4&result=k2&focus=due')
 })
 
 test('a key result with no value is Not started until its due date passes, never Missed early', () => {

@@ -21,3 +21,9 @@ test('text that is not a date is refused', () => {
   expect(parseDay('13/45', today)).toBeNull()
   expect(parseDay('', today)).toBeNull()
 })
+
+test('"in 2 weeks" and "in 3 days" count from today', () => {
+  expect(parseDay('in 2 weeks', today)).toBe('2026-12-30')
+  expect(parseDay('in 3 days', today)).toBe('2026-12-19')
+  expect(parseDay('in a while', today)).toBeNull()
+})

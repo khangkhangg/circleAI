@@ -1,5 +1,5 @@
 import { CalendarIcon, MoreIcon, PlusIcon, TargetIcon } from '../shell/icons'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { RichField } from '../components/RichField'
 import { keyResultStatus, todayIso, uniqueResults } from './keyResultStatus'
 import { DateField } from '../work/ItemPage'
@@ -258,6 +258,14 @@ function NoteField() {
 function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string) => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
   const [round, setRound] = useState(0)
+  const focus = useSearchParams()[0].get('focus')
+  // a link that says what it is for (a check-in, a new date) lands in that field
+  useEffect(() => {
+    if (!focus) return
+    const field = document.querySelector<HTMLElement>(focus === 'due' ? '[data-focus="due"] input, [data-focus="due"] button' : 'input[name="value"]')
+    field?.focus()
+    field?.scrollIntoView?.({ block: 'center' })
+  }, [focus, result.id])
   const save = useSave(workspace.id)
   const [draft, setDraft] = useState({ name: result.name, unit: result.unit as string, how: result.how as string, project_id: result.project_id ?? '', milestone_id: result.milestone_id ?? '', due: result.due ?? '', start: String(result.start), target: String(result.target ?? ''), owner_id: result.owner.id })
   const [initial] = useState(() => JSON.stringify(draft))
@@ -294,7 +302,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
           <Row label={t('Name')}><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
           <Row label="Start"><Input aria-label={t('Start')} value={draft.start} onChange={(event) => set('start')(event.target.value)} inputMode="decimal" /></Row>
           {counted ? null : <Row label="Target"><Input aria-label={t('Target')} value={draft.target} onChange={(event) => set('target')(event.target.value)} inputMode="decimal" /></Row>}
-          <Row label={t('Due date')}><DateField label={t('Due date')} value={draft.due} onPick={set('due')} /></Row>
+          <Row label={t('Due date')}><div data-focus="due"><DateField label={t('Due date')} value={draft.due} onPick={set('due')} /></div></Row>
           {Number(draft.start) > Number(draft.target) && draft.target !== '' ? <p className="text-sm text-muted-foreground">{t('Lower is better')}</p> : null}
           <Row label="Unit"><Choose label={t('Unit')} value={draft.unit} onChange={set('unit')} options={UNITS} /></Row>
           <Row label="How it is set"><Choose label={t('How it is set')} value={draft.how} onChange={set('how')} options={data.period.includes('-Q') ? HOWS.filter(([id]) => id !== 'sum') : HOWS} /></Row>

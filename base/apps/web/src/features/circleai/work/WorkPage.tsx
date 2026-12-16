@@ -89,7 +89,9 @@ export function WorkPage() {
   const proposed = useProposed(work.workspace.id, params.get('view') === 'timeline' ? projectId : '')
   // C does what the header's "New task" does: the quick row in this project, with its templates
   useCommand('task.create', () => setParams((old) => { old.set('new', 'task'); return old }), { enabled: !work.loading && work.workspace.role !== 'guest' })
-  const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
+  const milestoneId = params.get('milestone')
+  const milestoneName = work.milestones.find((m) => m.id === milestoneId)?.name
+  const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today).filter((group) => !milestoneId || group.milestone?.id === milestoneId)
   const current = groups.find((group) => group.milestone && group.done < group.total) ?? groups[0]
   const open = (id: string, byDefault: boolean) => byDefault !== toggled.has(id)
   const picked = params.get('task')
@@ -272,7 +274,8 @@ export function WorkPage() {
     <div className="flex min-h-0 min-w-0 flex-1">
     <div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8">
       <div className="pt-6"><PageTitle>{t('Work')}</PageTitle></div>
-        {resultId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('For key result: {name}', { name: resultName ?? '…' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear key result')} onClick={() => setParams((old) => { old.delete('result'); return old })}><CloseIcon /></Button></div> : null}
+        {milestoneId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('Milestone: {name}', { name: milestoneName ?? '...' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear milestone')} onClick={() => setParams((old) => { old.delete('milestone'); return old })}><CloseIcon /></Button></div> : null}
+          {resultId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('For key result: {name}', { name: resultName ?? '…' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear key result')} onClick={() => setParams((old) => { old.delete('result'); return old })}><CloseIcon /></Button></div> : null}
       <div className="flex flex-wrap items-center gap-2 py-2">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />

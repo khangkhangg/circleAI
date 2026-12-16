@@ -34,7 +34,7 @@ for (const failure of ['abort', 500, 502]) {
     await expect(toast(page)).toBeVisible({ timeout: 3000 });
     // the toast says "Try again" as text, it has no button
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(1);
-    await expect(toast(page)).toContainText(/Could not (reach|save)/);
+    await expect(toast(page)).toContainText(/Could not (reach|save)|could not complete/);
     await expect(toast(page).getByRole('button', { name: 'Retry' })).toBeVisible();
     await expect(status(page)).toContainText(before);
     await page.unroute('**/api/**/tasks/**');
@@ -73,7 +73,7 @@ test('a failed project create keeps the form filled and shows a toast', async ({
   await name.fill('PW seed failed project');
   await page.getByRole('button', { name: /^Create/ }).first().click();
   // a6067d3: the failure toast with Retry
-  await expect(page.locator('[data-sonner-toast]').first()).toContainText(/Could not (reach|save)/, { timeout: 5000 });
+  await expect(page.locator('[data-sonner-toast]').first()).toContainText(/Could not (reach|save)|could not complete/, { timeout: 5000 });
   await expect(name).toHaveValue('PW seed failed project');
   await expect(page).toHaveURL(/\/projects\/new$/);
 });

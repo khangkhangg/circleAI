@@ -1300,6 +1300,41 @@ Fixed: description editing on all four places, templates, activity toggle, "Save
 | 123 | C50 | none | medium | I found no project description field. Project settings General shows only Name, Tag, Color and Icon, and Home of a new project has no Details link. | Put a block editor "About this project" on Home or in settings. | Notion: a page starts with its own text. |
 | 124 | C42 | gz98bl | low | One click on a table "New" button inside the seeded doc "PW sim Syllabus" added a blank row (my slip). Ctrl+Z did not undo it. I deleted the row, so the table reads "No rows yet" again, but the doc history has two edits. | Make Ctrl+Z undo a row add. | Notion: Ctrl+Z undoes a new row. |
 
+### Project Home recheck at 03f5125
+
+Neo only, 1528 wide, 2026-12-16. Build read on `/settings` after a hard reload: "CircleAI v0.6.0 · 03f5125", bundle `index-BElh7TsN.js`. Pictures are Neo captures (saving to disk fails): home top `ite3pz`, milestone panel `dpqrcf`, check-in panel `obr9to`, work list from "Add a task" `4heljh`. Not tested: hover, drag, touch, 1024 and 390 widths. My test lines "UX test 2026-12-16 scope one", "paste a", "paste b", "scope two renamed" and "scope three" are all deleted (scope reads "4 in, 2 out" again). "Neo del one", "Neo ctx two" and my test doc are deleted too.
+
+| ID | Status | What I saw |
+| --- | --- | --- |
+| 102 | Fixed | Each scope row has an "Actions for ..." button with Rename, Move out of scope, Delete. Rename edits in place and Enter saves. Add shows "Added 1 line Undo" and Undo removes it. Delete is immediate with a toast `Deleted "..." Undo` and Undo restores the line. |
+| 103 | Fixed | Core PMS and OTA certification show once. The Objectives page count fell from 108 to 107. |
+| 104 | Fixed | "Not started" for a key result with no value ("No value yet / 100"), "Missed" only for "On-time launch 0 / 8". The key result panel says "Not started" for Core PMS too. |
+| 105 | Partly | Links now carry the name ("Add a check-in for Core PMS done by week 10") and open `/objectives?period=2026-Q4&result=<id>`, which opens that key result panel. "Add a task that moves it" opens Work with a chip "For key result: Core PMS done by week 10", but the list below is not narrowed (125). "Move the target date" does not focus the Target or Due date field (126). |
+| 106 | Fixed | 3 rows plus "Show 4 more" (then "Show fewer"). |
+| 107 | Partly | The headline links to Work, "18 tasks overdue" to `work?show=overdue`, the launch date to Roadmap, scope to Scope. Milestone rows open a panel. The counts "16 of 36" and "5 of 12" are still not links. |
+| 108 | Fixed | "60 more" expands the list in place to 61 rows. |
+| 109 | Fixed | C opens New task headed "PW sim Hotel PMS", with focus in "Task title". |
+| 110 | Partly | A milestone row opens a panel with "Open on roadmap", a date field with a "Change date" button, and open tasks. There is an "Add milestone" row. No rename and no typed date such as "fri" (127). |
+| 111 | Partly | The "..." menu now has Open roadmap, Open work, Scope, Project settings, Copy link. No Rename, Archive or Delete project. |
+| 112 | Fixed | Focus returns to "More" and to "Share" after Esc. |
+| 113 | Partly | The name column is 320 px wide and wraps to 2 lines. The "Tasks done" header still shows over an empty column. |
+| 114 | Fixed | The h1 is "PW sim Hotel PMS" at 20 px. The headline sits under it. |
+| 115 | Fixed | Home shows a "Serves" chip with a remove X and an "Add objective" picker. Lead is still not on Home. |
+| 116 | Fixed | The loading skeleton has a title, headline, bar and three blocks, like the page. |
+| 117 | Fixed | Pasting 2 lines into Add line made 2 lines and the toast said "Added 2 lines Undo". |
+| 118 | Partly | h1 20 px and h2 13 px. "Final finding" is still an h3 at 13 px, and "In scope 4" an h3 at 14 px. |
+
+Delete with Undo, checked on my own items. Task: delete is immediate, toast `Deleted "Neo del one" Undo`, Undo restored it. Context entry: Remove is immediate, toast "Entry removed Undo", Undo restored it. Docs: "Move to trash" has no confirm now, toast "Moved to trash Undo". The Undo toast disappears within a few seconds (I missed it twice when my next step took longer, see 128). The earlier finding 121 is fixed for these three.
+
+| ID | Rubric | Picture | Sev | What is wrong | Fix | Notion or Linear |
+| --- | --- | --- | --- | --- | --- | --- |
+| 125 | C47 | 4heljh | medium | "Add a task that moves it" shows the chip "For key result: ..." but the Work list is not narrowed to that key result's tasks. | Filter the list by the chip, or show an empty list with "Add task" for that key result. | Linear: a filter chip filters. |
+| 126 | C41 | obr9to | low | "Move the target date" and "Add a check-in" both open the same panel and focus stays on the page body. Neither puts the cursor in the field it names. | Focus the Target date or the New value field. | Linear: the link lands in the field. |
+| 127 | C41 | dpqrcf | low | A milestone date is set with a date input plus a "Change date" button. It takes no typed words such as "fri" or "next week", and there is no rename. | Typed dates and an editable name in the panel title. | Linear and Notion take typed dates. |
+| 128 | C43 | none | low | The Undo toast leaves after a few seconds and I could not tell if it pauses on hover. Neo cannot hover. | Keep it 8 s or longer and pause it while the pointer or focus is on it. | Linear keeps the Undo toast until you move on. |
+
+New checks C41 to C51 on Home at 03f5125: pass 6 (C42 add, C43 delete with Undo, C46 one fact, C48 caps, C50 page name, C51 skeleton), fail 5 (C41 not every value edits in place, C44 only scope rows have a menu, C45 counts "16 of 36" not links, C47 "Add a task" list not filtered, C49 empty "Tasks done" column). At a6067d3 it was 1 pass, 10 fail. Original 40 checks on this screen: C03 still pass (durations 120 and 200 ms), C05 now pass (C key), C08 now pass (focus returns), 37 not tested.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
