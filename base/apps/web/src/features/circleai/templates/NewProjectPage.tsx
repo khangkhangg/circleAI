@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
@@ -18,7 +18,7 @@ import { DateField } from '../work/ItemPage'
 import { shortDate } from '../work/work'
 import { planOf, type Preset } from './plan'
 import { suggestPreset } from './suggest'
-import { plainFailure } from '../components/failure'
+import { failToast, plainFailure } from '../components/failure'
 import { t } from '@/features/circleai/i18n'
 
 const counted = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
@@ -49,9 +49,11 @@ export function NewProjectPage() {
   const kept = useSettings<Workspace>('workspace').data?.audio_days
   const [rules, setRules] = useState<{ access?: string; guests?: string; ai?: string; audio?: string }>({})
   const [addTasks, setAddTasks] = useState(true)
+  const again = useRef<() => void>(() => {})
   const create = useMutation({
     mutationFn: (body: object) => ai<{ id: string }>(`${workspace.id}/projects`, 'POST', body),
     // the workspace too: the creator's rights in the new project come with it
+    onError: (error) => failToast(error, () => again.current()),
     onSuccess: async (made) => {
       await Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.projects(workspace.id) }), queryClient.invalidateQueries({ queryKey: queryKeys.workspaces })])
       navigate(`/projects/${made.id}/home`)
@@ -82,6 +84,7 @@ export function NewProjectPage() {
     project: projectDraft(name.trim(), (projects.data ?? []).map((project) => project.key)),
     preset: picked, start, access, guests: guests === 'allowed', ai: model, audio: audio === '7' ? 7 : null, add_tasks: addTasks,
   })
+  again.current = send
   return (
     <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6" onSubmit={(event) => { event.preventDefault(); send() }}>
       <header className="-mx-6 -mt-6 flex flex-wrap items-center gap-2 border-b border-border px-6 pt-7 pb-3">

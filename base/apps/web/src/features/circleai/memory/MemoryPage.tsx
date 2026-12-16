@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { SectionTitle } from '../components/SectionTitle'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -63,7 +64,7 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
             {waiting.length && state === 'on' ? <Button variant="outline" nativeButton={false} render={<Link to={`/notes/${waiting[0]}`} />}>{t('Name the voices')}</Button> : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold">{state === 'on' ? t('In memory for you') : t('Search covers')}</h1>
+            <SectionTitle>{state === 'on' ? t('In memory for you') : t('Search covers')}</SectionTitle>
             <span className="ml-auto flex min-h-control items-center gap-2 text-sm"><Switch aria-label={t('Hide my private items')} checked={hidden} onCheckedChange={setHidden} />{t('Hide my private items')}</span>
           </div>
           <div>
@@ -79,7 +80,7 @@ export function MemoryPage({ saved }: { saved?: Question[] }) {
           {state === 'on' ? null : <p className="text-sm text-muted-foreground">{recordings}</p>}
           {saved?.length ? <SavedAnswers projectId={projectId} questions={saved} /> : null}
           <section className="flex flex-col">
-            <h2 className="border-b border-border py-2 text-xl font-semibold">{t('Left out')}</h2>
+            <SectionTitle>{t('Left out')}</SectionTitle>
             {LEFT_OUT.map(([name, why]) => (
               <p key={name} className="border-b border-border px-3 py-2 text-sm"><span className="block text-base font-medium">{name}</span><span className="text-muted-foreground">{why}</span></p>
             ))}

@@ -64,7 +64,7 @@ class Base:
         return {"id": user_id, "name": self.members.get(user_id)}
 
     def work(self, project_id):
-        """The counted tasks (no features or sub-tasks, D102) and the milestones of a project."""
+        """The counted tasks (not feature containers, D102 revised 2) and the milestones of a project."""
         if project_id not in self.cache:
             path = f"{self.base}/projects/{project_id}"
             statuses = {s["id"]: s for s in self.orbit(f"{path}/statuses")["items"]}

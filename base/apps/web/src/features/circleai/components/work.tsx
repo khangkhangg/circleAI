@@ -18,7 +18,7 @@ export interface FeatureData { name: string; owner?: string; done: number; total
 /** C46: a tree row with a chevron, the reason when at risk, and a progress bar. The due cell stays empty. */
 export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, className, grid = 'grid-cols-(--task-columns)', dueCell }: { feature: FeatureData; open: boolean; onToggle?: () => void; onOpen?: () => void; onAdd?: () => void; selected?: boolean; className?: string; grid?: string; dueCell?: boolean }) {
   return (
-    <div role="row" onClick={onOpen} className={cn(rowState(selected), grid, onOpen && 'cursor-pointer', className)}>
+    <div role="row" tabIndex={-1} onClick={onOpen} className={cn(rowState(selected), grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex justify-center">
         <button type="button" aria-expanded={open} aria-label={`${open ? t('Close') : t('Open')} ${feature.name}`} onClick={(event) => { event.stopPropagation(); onToggle?.() }} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
       </span>

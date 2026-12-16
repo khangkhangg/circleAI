@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { HomePage } from './HomePage'
+import { ValueSection } from '../planning/ValueSection'
 
 const original = globalThis.fetch
 afterEach(() => { cleanup(); globalThis.fetch = original })
@@ -15,4 +16,12 @@ test('the More menu opens, lists the roadmap and scope links, and Escape closes 
   expect(screen.getByRole('menuitem', { name: 'Scope' }).getAttribute('href')).toBe('/projects/p1/scope')
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+})
+
+test('the value section names what the project serves, once', async () => {
+  const portfolio = { objectives: [{ id: 'o1', name: 'Grow bookings', on_track: true, results: [] }], projects: [{ id: 'p1', serves: [{ id: 'o1' }] }] }
+  globalThis.fetch = (async () => Response.json(portfolio)) as unknown as typeof fetch
+  renderWithWorkspace(<ValueSection projectId="p1" onDetails={() => {}} />)
+  await waitFor(() => expect(document.body.textContent).toContain('Grow'))
+  expect((await screen.findAllByText(/Grow bookings/)).length).toBe(1)
 })

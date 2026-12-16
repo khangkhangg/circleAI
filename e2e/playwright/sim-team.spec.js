@@ -165,6 +165,16 @@ test('team seed', async ({ page }) => {
     for (const [title, inScope] of T.scopeLines) if (!have.includes(title)) await api(page, 'POST', `${AI}/projects/${pid}/scope`, { title: `PW sim ${title}`, in_scope: inScope })
   })
 
+  // The 15 parents were made before sim-hotel marked features, and its rerun skipped existing ones, so they were never marked.
+  await step(s, page, 'mark 15 features', 'api', async () => {
+    const marked = new Set((await api(page, 'GET', `${AI}/projects/${pid}/features`)).features)
+    const parents = (await allTasks(page)).filter((t) => !t.parent_task_id && hotel.ids.features && Object.values(hotel.ids.features).includes(t.id))
+    if (parents.length !== 15) throw new Error(`expected 15 parent tasks, found ${parents.length}`)
+    for (const t of parents) if (!marked.has(t.id)) await api(page, 'PUT', `${AI}/tasks/${t.id}/feature`, {})
+    const now = (await api(page, 'GET', `${AI}/projects/${pid}/features`)).features
+    log('features marked', now.length); if (now.length < 15) throw new Error(`only ${now.length} marked`)
+  })
+
   s.state.after = await counts(page); s.save(); log('after', s.state.after)
   log('steps', s.state.log.slice(-12).map((l) => [l.key, l.ok, l.err]))
 })

@@ -96,3 +96,26 @@ class UnderFeatures(unittest.TestCase):
         ]
         got = {t["id"]: t["milestone_id"] for t in under_features(tasks, {"f", "g"})}
         self.assertEqual(got, {"a": "m2", "b": "m1"})
+
+    def test_sub_tasks_of_plain_tasks_count_in_their_own_or_their_parents_milestone(self):
+        from circleai.work import under_features
+        tasks = [
+            {"id": "p", "milestone_id": "m1"},
+            {"id": "a", "parent_task_id": "p", "milestone_id": "m2"},
+            {"id": "b", "parent_task_id": "p", "milestone_id": None},
+            {"id": "c", "parent_task_id": "b", "milestone_id": None},
+        ]
+        got = {t["id"]: t["milestone_id"] for t in under_features(tasks, set())}
+        self.assertEqual(got, {"p": "m1", "a": "m2", "b": "m1", "c": "m1"})
+
+    def test_the_pi_shape_counts_288_tasks_and_66_done_at_three_levels(self):
+        from circleai.work import under_features
+        features = [{"id": f"f{i}"} for i in range(15)]
+        level2 = [{"id": f"t{i}", "parent_task_id": f"f{i % 15}", "milestone_id": f"m{i % 7}" if i < 154 else None} for i in range(169)]
+        level3 = [{"id": f"s{i}", "parent_task_id": f"t{i}"} for i in range(119)]
+        got = under_features(features + level2 + level3, {f["id"] for f in features})
+        self.assertEqual(len(got), 288)
+        self.assertEqual(sum(1 for t in got if t["milestone_id"] is None), 15)
+        self.assertEqual(sum(1 for t in got if t["milestone_id"] == "m0"), 22 + 17)
+        cycle = under_features([{"id": "a", "parent_task_id": "b"}, {"id": "b", "parent_task_id": "a"}, {"id": "c", "parent_task_id": "gone"}], set())
+        self.assertEqual(len(cycle), 3)

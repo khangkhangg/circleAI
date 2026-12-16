@@ -7,10 +7,20 @@ def features(db, workspace_id, project_id):
 
 
 def under_features(tasks, marked):
-    """D102: features and other sub-tasks are not counted. A feature's task counts in its own milestone, else in the feature's, as on Work."""
-    milestones = {t["id"]: t.get("milestone_id") for t in tasks if t["id"] in marked}
-    return [{**t, "milestone_id": t.get("milestone_id") or milestones.get(t["parent_task_id"])} if t.get("parent_task_id") else t
-            for t in tasks if t["id"] not in marked and (not t.get("parent_task_id") or t["parent_task_id"] in marked)]
+    """D102 revised 2: every task counts, sub-tasks too; only marked feature containers do not.
+    A task counts in its own milestone, else its parent's (up the chain)."""
+    by_id = {t["id"]: t for t in tasks}
+
+    def milestone(task):
+        for _ in range(8):
+            if task.get("milestone_id"):
+                return task["milestone_id"]
+            task = by_id.get(task.get("parent_task_id"))
+            if task is None:
+                return None
+        return None
+
+    return [{**t, "milestone_id": milestone(t)} for t in tasks if t["id"] not in marked]
 
 
 def ai_tasks(db, workspace_id, project_id):

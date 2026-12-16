@@ -16,11 +16,11 @@ const tasks = [
   task('step', { parent_task_id: 'alone' }),
 ]
 
-test('counts leave out features and sub-tasks', () => {
+test('counts leave out features only, sub-tasks count', () => {
   const [group] = buildWork(tasks, new Set(['feature']), [m3], statuses, today)
-  expect([group.done, group.total]).toEqual([2, 3])
+  expect([group.done, group.total]).toEqual([2, 4])
   expect(group.features.map((f) => [f.done, f.total])).toEqual([[1, 2]])
-  expect(group.tasks.map((t) => t.id)).toEqual(['alone'])
+  expect(group.tasks.map((t) => t.id)).toEqual(['alone', 'step'])
 })
 
 test('feature state follows its tasks and nobody sets it', () => {
@@ -79,4 +79,32 @@ test('hotel shape: every task is counted once and a feature shows under each mil
   const none = groups.find((g) => !g.milestone)!
   expect(none.features).toHaveLength(0)
   expect(none.total).toBe(15)
+})
+
+/** The Pi shape: 15 marked features, 169 tasks under them (154 in 7 milestones, 15 without), 119 sub-tasks with no milestone. */
+const piShape = () => {
+  const ms = Array.from({ length: 7 }, (_, i) => ({ id: `m${i}`, name: `M${i}` }) as TaskMilestone)
+  const features = Array.from({ length: 15 }, (_, i) => task(`f${i}`))
+  const level2 = Array.from({ length: 169 }, (_, i) => task(`t${i}`, { parent_task_id: `f${i % 15}`, milestone_id: i < 154 ? `m${i % 7}` : null, status_id: i < 66 ? 'done' : 'todo' }))
+  const level3 = Array.from({ length: 119 }, (_, i) => task(`s${i}`, { parent_task_id: `t${i}`, status_id: 'todo' }))
+  return { ms, all: [...features, ...level2, ...level3], marked: new Set(features.map((f) => f.id)) }
+}
+
+test('Pi shape: three levels count at any depth, 66 of 288, and every group adds up', () => {
+  const { ms, all, marked } = piShape()
+  const groups = buildWork(all, marked, ms, statuses, today)
+  expect(groups.reduce((sum, g) => sum + g.total, 0)).toBe(288)
+  expect(groups.reduce((sum, g) => sum + g.done, 0)).toBe(66)
+  ms.forEach((m, k) => {
+    const own = Array.from({ length: 154 }, (_, i) => i).filter((i) => i % 7 === k)
+    expect(groups.find((g) => g.milestone?.id === m.id)!.total).toBe(own.length + own.filter((i) => i < 119).length)
+  })
+  expect(groups.find((g) => !g.milestone)!.total).toBe(15)
+})
+
+test('a cycle or a parent outside the project cannot hide a task or loop', () => {
+  const all = [task('a', { parent_task_id: 'b' }), task('b', { parent_task_id: 'a' }), task('c', { parent_task_id: 'elsewhere', milestone_id: 'm3' })]
+  const [group] = buildWork(all, new Set(), [m3], statuses, today).filter((g) => g.milestone)
+  expect(group.total).toBe(1)
+  expect(buildWork(all, new Set(), [m3], statuses, today).reduce((sum, g) => sum + g.total, 0)).toBe(3)
 })

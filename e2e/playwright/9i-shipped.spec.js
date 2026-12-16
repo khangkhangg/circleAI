@@ -22,11 +22,11 @@ async function toWork(page) {
 }
 
 async function openNewTask(page) {
-  await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Search' }).fill('New task');
-  await page.getByRole('option', { name: /^New task/ }).first().click();
+  // the blue header button prefills this project, the palette would use the last project
+  await page.getByRole('button', { name: 'New task', exact: true }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
+  note(`new task dialog: ${(await dialog.innerText()).replace(/\n+/g, ' / ').slice(0, 200)}`);
   return dialog;
 }
 

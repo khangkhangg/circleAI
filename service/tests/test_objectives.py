@@ -85,10 +85,10 @@ class Objectives(unittest.TestCase):
         with self.assertRaises(Refused):
             objectives.add(self.db, DANIEL, {"period": "2026-Q4", "name": "x"})
 
-    def test_a_counted_result_leaves_out_sub_tasks_and_takes_its_source_state(self):
+    def test_a_counted_result_counts_sub_tasks_and_takes_its_source_state(self):
         self.make("Deliver", name="M3 tasks done", unit="number", how="milestone", project_id="p1", milestone_id="m3", target=None)
         found = self.view()["objectives"][0]["key_results"][0]
-        self.assertEqual((found["actual"], found["target"], found["state"]), (2, 4, "at_risk"))
+        self.assertEqual((found["actual"], found["target"], found["state"]), (3, 5, "at_risk"))
         self.assertEqual(found["reason"], "1 task overdue and 1 blocked in M3 Booking flow")
 
     def test_a_value_typed_in_the_close_dialog_is_still_there_after_reopen(self):

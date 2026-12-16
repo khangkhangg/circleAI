@@ -31,6 +31,41 @@ Checks on the Pi with the test account, route `/decisions`, 4 widths:
 
 What stays an app fault: on a slow load the 390 screen shows only a small centered spinner for 10 to 24 seconds, the same fault as the first paint finding (9g). Pictures: `live6/decisions-blank-<width>.png` and `decisions-blank-retry-<width>-<n>.png`. The `1874d99-decisions-all-768.png` and `-390.png` pictures should be retaken with a longer wait.
 
+### Run on `f73d6cc`
+
+The Pi answered 200 and served the entry file `index-DMRfb6Y3.js`. I did not read the version line on `/settings`. The run was cut short at the coordinator's request so the Pi could be used for the deploy of `120f87b`.
+
+| File | Result |
+| --- | --- |
+| `9g-first-paint` | 2 failed on app faults, see below |
+| `9e-projects-panel` | 6 passed and 2 failed, both test faults. The panel now has two `Open roadmap` elements (a link and a button), and the `Change objectives` fold became an `Add an objective` picker. I changed the spec, rerun 3 passed |
+| `9d-projects-filters` | 1 failed on a 120 s click timeout (slow Pi), rerun 4 passed |
+| `9f-error-toast` | 1 passed, 4 failed. App fault, see below |
+| `1-signin`, `2-project-meeting`, `4-home-planning` | 1, 6 and 6 passed |
+| `3-work` | 1 failed on 2 runs. App fault, see below |
+| `7-batch2` | 5 passed, 3 failed (decisions "Used by 1 decision", task links, share a project). They use the `PW test task` that `3-work` could not create, so they follow the app fault below |
+| `9h-boot-time` (new) | 1 passed, numbers below |
+| `9i-shipped` (new, 13 checks) | Not done. The first check failed and the other 12 did not run, see below |
+
+App faults on `f73d6cc`:
+1. Adding a task in the Work list shows `"PW test task" was not added. Cannot read properties of undefined (reading 'id')`. The `add` function in `useWork.tsx` reads `status!.id` when it finds no status. Picture `live7/f73d6cc-work-create-task-error-1440.png`. The blue `New task` button on the Work page opens the same inline row.
+2. A failed status change in the task panel shows a toast with the raw text `Failed to fetch`, with no `Could not save ... try again` text and no Retry button in the picture. A failed project create shows no toast. Pictures `live7/f73d6cc-status-failure-toast-1440.png` and `f73d6cc-project-create-failure-1440.png`. The failed comment test still passes.
+3. First paint: no shell or skeleton at 3 s on a slow network on all 7 pages. Layout shift (limit 0.05): My tasks 0.006 (fixed, it was 0.24), Inbox 0.02, Work 0.83, Notes 0.83, Chat 0.006 in one run and 0.061 in the reduced motion run.
+
+Cold boot, 3 runs with the cache off, on `/projects`:
+
+| Run | First API call | First content |
+| --- | --- | --- |
+| 1 | 5.6 s | 14.9 s |
+| 2 | 5.4 s | 15.0 s |
+| 3 | 5.4 s | 15.3 s |
+
+On `1874d99` the first API call came at 11 to 19 s on a busy Pi and at 3.5 s in one quiet run, so there is no clean before number.
+
+Entry chunk: 1,541,590 bytes (1,544,206 transferred), about 1.5 MB. It is not compressed: the response has no `content-encoding` header, even with `Accept-Encoding: gzip, br`. Headers: `Server: nginx/1.30.4`, `Cache-Control: public, max-age=31536000, immutable`, chunked transfer, `X-Content-Type-Options: nosniff` and a strict Content-Security-Policy. The HTML has `Cache-Control: no-store`. The Pi runs nginx and not Caddy: `~/circleai/deploy/Caddyfile` is a file in the repo, no caddy process runs, and docker ps showed nothing. `/etc/nginx/nginx.conf` has `gzip on;` with `gzip_types` commented out, so only HTML is compressed. I changed nothing.
+
+The `9i-shipped` spec checks keys S/A/P/L/Shift+D and J/K, Create more, a typed date, comments, Add relation, row actions, the select bar, the palette groups, Memory at 390 and 768, the Objectives headline, the key result form, Final finding, the check-in line and the hotel Home count. Its first check could not start because adding a task in this project fails (fault 1), and the palette `New task` dialog saves into the last used project, not into the test project. The next run should create the `PW f73 ...` tasks through the API, then run the other checks. Test data possibly left: `PW f73 more one` and `PW f73 more two` in the last used project.
+
 ### Run on `1874d99`
 
 The Pi showed `CircleAI v0.6.0 · 1874d99` on `/settings`. Files ran one at a time, with a check that no other run was active. The Simulation agent used the Pi between files, so some files waited.

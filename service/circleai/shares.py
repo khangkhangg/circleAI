@@ -120,7 +120,7 @@ def _snapshot(db, reader, project_id, task_ids, decision_ids, feature_ids, proje
     tasks = {t["id"]: t for t in inbox.project_tasks(orbit, base, project_id)}
     marked = set(features(db, reader.workspace_id, project_id))
     category = lambda task: statuses.get(task["status_id"], {}).get("category")
-    # D102: features and sub-tasks are not counted
+    # D102 revised 2: only feature containers are not counted
     counted = [t for t in under_features(list(tasks.values()), marked) if category(t) not in ("cancelled", "duplicate")]
     done = lambda some: {"done": sum(category(t) == "completed" for t in some), "total": len(some)}
     names = {m["user_id"]: m.get("name") or m.get("display_name") for m in mail.members(orbit, reader.workspace_id)}

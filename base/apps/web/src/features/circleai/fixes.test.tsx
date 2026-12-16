@@ -563,3 +563,36 @@ test('the task panel cannot scroll sideways: its body hides x overflow and the s
   expect(input.className).toContain('min-w-0')
   expect(input.closest('.overflow-y-auto')?.className).toContain('overflow-x-hidden')
 })
+
+test('adding a task while the project has no statuses says so instead of throwing', async () => {
+  answer([[/\/statuses/, { items: [] }], [/\/tasks\?/, { items: [], next_cursor: null }]])
+  renderWithWorkspace(<ShortcutProvider><Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes></ShortcutProvider>, { path: '/projects/p1/work?new=task' })
+  const input = await screen.findByPlaceholderText('New task')
+  fireEvent.change(input, { target: { value: 'Pack boxes' } })
+  fireEvent.submit(input.closest('form')!)
+  expect(await screen.findByText(/"Pack boxes" was not added. The statuses are still loading/)).toBeTruthy()
+  expect(screen.queryByText(/Cannot read properties/)).toBeNull()
+})
+
+test('a failed save in the task panel shows the shared failure toast once, with Retry, not a raw error', async () => {
+  const { toast } = await import('sonner')
+  const calls: [unknown, { action?: { label: string } } | undefined][] = []
+  const original = toast.error
+  toast.error = ((message: unknown, options?: { action?: { label: string } }) => { calls.push([message, options]); return 1 }) as typeof toast.error
+  try {
+    const user = userEvent.setup()
+    answer([[/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/proof$/, { proposal: null }], [/\/features$/, { features: [] }], [/\/statuses/, { items: [{ id: 'open', name: 'Todo', category: 'unstarted' }] }], [/\/tasks\/t$/, item()], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
+    const ok = globalThis.fetch
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => ((init?.method ?? (input instanceof Request ? input.method : 'GET')) === 'PATCH' ? Promise.reject(new TypeError('Failed to fetch')) : ok(input, init))) as typeof fetch
+    renderWithWorkspace(<ShortcutProvider><Routes><Route path="/work/:projectId/:taskId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes></ShortcutProvider>, { path: '/work/p1/t' })
+    await user.click(await screen.findByRole('button', { name: 'Priority' }))
+    await user.click(await screen.findByRole('option', { name: /High/ }))
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(calls).toHaveLength(1)
+    expect(calls[0][0]).toBe('Could not reach the server. Check your connection.')
+    expect(calls[0][1]?.action?.label).toBe('Retry')
+  } finally {
+    toast.error = original
+  }
+})

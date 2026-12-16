@@ -50,15 +50,24 @@ export function useWork(projectId: string) {
   }
 
   async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false, template?: Template) {
+    // the server needs a status: the first not-started one, else the first there is
     const status = statusList.find((item) => item.category === 'unstarted') ?? statusList[0]
+    if (!status) {
+      // the statuses are still loading or the project has none: say so, and never throw
+      const message = t('"{title}" was not added. The statuses are still loading, try again in a moment.', { title })
+      setAddError(message)
+      toast.error(message)
+      void statuses.refetch()
+      return
+    }
     setAddError(undefined)
     try {
       const made = await createItem({
-        create: () => create.mutateAsync({ title, project_id: projectId, status_id: status!.id, ...(template ? templateFields(template, new Date().toLocaleDateString('en-CA')) : {}), ...extra }),
+        create: () => create.mutateAsync({ title, project_id: projectId, status_id: status.id, ...(template ? templateFields(template, new Date().toLocaleDateString('en-CA')) : {}), ...extra }),
         mark: (taskId) => mark.mutateAsync({ taskId, on: true }),
         remove: (record) => remove.mutateAsync({ taskId: record.id, version: record.version }),
       }, feature)
-      const missed = await createSubtasks(title, template?.tasks ?? [], (child) => create.mutateAsync({ title: child, project_id: projectId, status_id: status!.id, parent_task_id: made.id }))
+      const missed = await createSubtasks(title, template?.tasks ?? [], (child) => create.mutateAsync({ title: child, project_id: projectId, status_id: status.id, parent_task_id: made.id }))
       if (missed) {
         setAddError(missed)
         toast.error(missed)

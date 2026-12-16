@@ -1078,6 +1078,71 @@ Target spec, Roadmap: one bar per milestone from first to last child, features n
 Target spec, Home: one h1, 14 px section headings, counts from the API, a "Next 7 days" list, and key results deduped.
 Target spec, Ask: question input first, 3 suggested questions, the coverage table folded below.
 
+### Team simulation review at 120f87b
+
+Header
+- Build commit: the `/settings` version line did not load in time on my first read (returned none). The coordinator gave 120f87b and the seeded data matches (303 tasks).
+- Tester Neo UX tester, 16 Dec 2026, one width: 1528x921 (Neo cannot resize, so 1024 and 390 not tested). Role: owner Maya Okafor.
+- The Pi has 1 member, so roles and assignees cannot be judged. Pictures are Neo captures in `C:\Users\khang\.claude\projects\C--Projects-CircleAI\418769dc-be8e-4458-a02c-8dd5e0b9e065\tool-results\` (Neo could not write files to docs/build/shots-pi, the save failed).
+- My test task "UX walk three" was created and deleted again.
+
+Data audit at 120f87b: 303 tasks, 40 top level, 15 features, 263 with a parent (sub-issues, 3 deep in places), 154 with a milestone, 297 each with assignee (all Maya), due date, description, label and priority, 1 blocked (PWSIM-7), 1 member, 5 decisions, 6 scope lines. Milestones (API task_count, completed): Discovery 21/15, Design 20/20, Core PMS 22/20, OTA 22/5, Payments 20/0, Beta 20/0, Launch 19/0, Post-launch 10/0, dates 1 Nov 2026 to 25 May 2027. 15 features and 119 of their sub-issues have no milestone.
+
+Owner's complaints, one by one
+- Sub-tasks visible: yes in the panel. Feature PWSIM-12 shows "Sub-tasks 5 of 5" with a ring, 5 rows and a due chip each. In the list the rows still show "0 of 10" style numbers with no word "sub-tasks". Partly.
+- Milestones list their tasks: Work still groups only top-level items. Discovery "7 tasks", Design "0 of 0", Payments, Beta, Launch, Post-launch "0 of 0" while the API holds 20, 20, 19 and 10. Roadmap has a new "Milestones" list with "Show tasks", but Design says "No tasks in this milestone". Not fixed (finding 76).
+- Descriptions and PRD text: fixed in the panel. Description holds "PW sim team seed v1, Goal, Who, Acceptance criteria" (4 bullets). 297 of 303 tasks. Not shown in list rows.
+- Deadlines: fixed. 297 have a due date, rows show "Overdue 64 days" with an icon, the Roadmap shows hatch bars and milestone dates. Typed date entry not found.
+- Roles and members: only labels carry roles ("PW sim role QA", "role Engineer 1"). A team view needs more than one member, a Members filter and an Owner group in Work, a workload row (open tasks and due per person), avatar stacks, and a role label per person (see finding 80).
+- Adding tasks: works. On this build the inline row `input[placeholder="New task"]` created "UX walk three" under Discovery with no error and focus stayed in the row. I did not see "Cannot read properties of undefined (reading 'id')", tried once from the header New task button. Not reproduced here, so try the row's Template menu and Add button.
+- Empty states: Decisions now has 5 rows with Why, What followed and an `Add task` button, no empty state to judge. Context has Brief, Rules, Guardrails, Policies sections. Ask has a red banner "Ask needs an AI model. Add one in Settings, AI models." and "Open AI models".
+- Header sizes: page h1 is 20 px on Work, Roadmap, Decisions, Context and Home. On Ask the h1 is "Search covers" at 20 px (not "Ask"). Consistent. But Ask h2 "Left out" is 20 px, Home h2 "Objectives and value" is 20 px, Context h2 "Data rules" is 18 px, while other h2 are 13 or 14 px.
+
+Findings
+
+| ID | Screen | Rubric | Evidence picture | Sev | Fix | Reference |
+| --- | --- | --- | --- | --- | --- | --- |
+| 76 | Work | C17, C18 | mcp-browseros-neo-blob-1797416912290-6fhrcb.jpg | high | Count and group with the API's milestone counts. Show each feature under every milestone that has its children, not under "No milestone" (30 tasks, "6 of 30"). | Linear groups by each issue's own field |
+| 77 | Home, Roadmap | C17 | mcp-browseros-neo-blob-1797417210291-itr65d.jpg | high | Headline says "6 of 40 tasks done (15%)", Roadmap "6 of 40", milestones "0 of 6", "0 of 0". API has 303 tasks and Ask says 303. Use one count. | Linear project shows one scope count |
+| 78 | Panel header | C12 | mcp-browseros-neo-blob-1797416978295-hz2097.jpg | medium | Breadcrumb shows "P... / PWSIM-7" and the counter "2 of 6" wraps onto 2 lines at 439 px. Give the project 80 px, add the milestone, keep the counter on one line. | Linear shows team, key and counter in one row |
+| 79 | Sub-task panel | C16, C19 | mcp-browseros-neo-blob-1797416975385-9g5y8h.jpg | medium | Sub-task rows have due chips but no assignee avatar. A sub-task (PWSIM-42) has its own 3 sub-tasks and its breadcrumb has no parent. Show the parent in the breadcrumb, avatars on rows, and say "Feature: none" for the sub-task. | Linear shows the parent above the title |
+| 80 | Work, Roadmap | C20, C22 | mcp-browseros-neo-blob-1797416912290-6fhrcb.jpg | medium | All 297 assignees are Maya. A team view needs: a Group by Owner option, an Owner filter, an avatar stack on features, a workload line per person (open, due this week, overdue), and a role label per member. Add 3 more members (admin, member, guest) to the seed. | Linear Display menu groups by assignee |
+| 81 | Task data | C17 | mcp-browseros-neo-blob-1797416978295-hz2097.jpg | low | PWSIM-42 is Done but its 3 sub-tasks are open ("0 of 3"). Feature PWSIM-12 says "closed automatically because all sub-issues were done" while its milestone is "No milestone". Make the seed consistent. | |
+| 82 | Work row, panel | C07 | mcp-browseros-neo-blob-1797416946347-pvhih6.jpg | medium | No row or tooltip shows the key hints (S, P, A, L, Shift+D). Add hints to the property rows. | Linear shows the key in tooltips |
+| 83 | Panel | C21 | mcp-browseros-neo-blob-1797416946347-pvhih6.jpg | low | Typed date ("fri") not found in the picker, only Today, Tomorrow, In 1 week and the calendar. | Notion accepts typed dates |
+| 84 | Home, Context, Ask | C27 | none (measured) | medium | Font sizes outside the scale: 9 px on every page (avatar initials), 15 px on Home (2), 18 px on Context "Data rules". Use 11, 12, 13, 14, 16, 20, 28. | |
+| 85 | Ask, Home | C26 | mcp-browseros-neo-blob-1797417063274-nt8oqv.jpg | low | Ask's h1 reads "Search covers", not "Ask", and its h2 "Left out" is 20 px. Home's h2 "Objectives and value" is 20 px while the other Home h2 are 13 px. | |
+| 86 | Controls | C37 | none (measured) | medium | Smallest button heights on screen: 16 px Roadmap, 20 px Work and Decisions, 28 px Context. Desktop use is fine, touch not tested. | |
+
+Match judgement: no board picture looked at, so Work, Roadmap, Home, Decisions, Context, Ask are "not judged".
+
+Rubric result at 120f87b (40 checks)
+- Pass 10: C03 (only 0.12 s and 0.2 s), C05, C06, C09, C13, C14 (365 px comment box), C20, C24, C26, C32.
+- Fail 9: C07, C12, C15 (no Recent group), C16, C17, C18, C19, C21, C27.
+- Not tested 21: C01, C02, C04, C08, C10, C11, C15 touch parts, C22, C23, C25, C28, C29, C30, C31, C33, C34, C35, C36, C37 to C40. Neo has no resize, hover, drag or touch, and I did not rerun the Vietnamese walk or the slow network checks.
+
+Not tested: the Vietnamese walk at this build, 1024 and 390 widths, hover and drag.
+
+#### Recheck after feature marks
+
+Same Pi build 120f87b, 16 Dec 2026. Nothing was changed. API truth: 303 tasks, 66 Done, milestone task_count 21, 20, 22, 22, 20, 20, 19, 10, 149 tasks with no milestone.
+
+| Place | Before | After | Verdict |
+| --- | --- | --- | --- |
+| Ask, Features | 0 | 15 ("15 have text") | fixed |
+| Ask, Tasks | 303 | 288 (303 minus 15 features) | fine |
+| Home headline | 6 of 40 (15%) | 60 of 169 (36%) | still wrong: API has 66 of 303. 169 is the 154 milestone tasks plus 15 plain ones |
+| Home milestones | 0 of 6, 0 of 0, 0 of 2 and so on | Discovery 15 of 21, Design done (20 of 20), Core PMS 20 of 22, OTA 5 of 22, Payments 0 of 20, Beta 0 of 20, Launch 0 of 19 | fixed, equals API; "1 of 8 done" |
+| Work groups | 6, 0, 2, 2, 0, 0, 0, 0 | 15 of 21, 20 of 20, 20 of 22, 5 of 22, 0 of 20, 0 of 20, 0 of 19, 0 of 10 | fixed, equals API |
+| Work features | all 15 under "No milestone" | 2 features under each milestone (Discovery "2 features, 6 tasks", Post-launch "1 feature"), rows read "5 of 5 sub-tasks" | fixed |
+| Work "No milestone" | 30 tasks, 6 of 30 | 15 tasks, 0 of 15 | better, 15 plain tasks have no milestone in the data |
+| Roadmap headline | 6 of 40 | 60 of 169 | same wrong number as Home |
+| Roadmap Milestones list | "No tasks in this milestone" for Design | Design "20 of 20 done", Show tasks lists "PW sim Front desk" and 4 children, "+17 more". Payments "0 of 20 done", lists "PW sim Channel manager Booking.com" and children | fixed |
+
+Evidence: mcp-browseros-neo-blob-1797417921282-o68roa.jpg in the tool-results folder.
+
+New finding 87. Medium, app fault. The Home and Roadmap headline "60 of 169 tasks done (36%)" disagrees with the API (66 of 303) and with Ask (288). The milestone rows add up to 154 tasks (60 done) and 169 is those 154 plus the 15 plain tasks with no milestone. About 119 sub-issues without a milestone are left out, and 6 Done tasks are missed. Count all tasks, or say "in milestones".
+
 ### Motion and interaction guidelines (proposal)
 
 - Durations: 120 ms for hover, press, focus, tooltip and menu close. 200 ms for popovers, menus, dialogs and side panels opening. 320 ms for the largest moves (full-height panel, view change). Nothing above 400 ms except a loading bar.
@@ -1138,3 +1203,9 @@ Target spec, Ask: question input first, 3 suggested questions, the coverage tabl
 
 ### D102 revised (child milestones)
 A task under a feature counts in its own milestone when it has one, and in the feature's milestone only when it has none. Features and other sub-tasks are still not counted. Reason: the hotel simulation (`e2e/playwright/sim-hotel.spec.js`) creates 15 features with no milestone and 150 child tasks that each carry a milestone, so the old rule put every child in "no milestone" and Home showed empty milestone groups. Code: `buildWork` in `work/work.ts` and `under_features` in `service/circleai/work.py`. Tests: `work.test.ts` and `tests/test_work.py`.
+- Slice 9, built, not yet verified (Playwright faults on the Pi): adding a task with no statuses loaded now says so in a toast and inline instead of throwing (`work/useWork.tsx`). Failed saves in the task panel use the shared failure toast with Retry once. A failed project create shows the shared toast with Retry beside the inline banner. The built `index.html` now carries the stylesheet link after the static shell (`vite.config.ts`), so the shell can paint on a slow line. The Work loading state has the page title. Not measured: the layout shift of Work and Notes, which needs a run on the Pi.
+- Slice 10, built, not yet verified (team simulation findings 76 to 86 in the panel, page and rows): the panel breadcrumb keeps the key and counter on one line and shows the parent key, which opens the parent on click (78, 79). Sub-task rows always show the owner avatar (79). Property pickers and the Owner and Labels buttons have shortcut tooltips, and the "..." menu opens the shortcut sheet (82). List rows and board cards read "0 of 10 sub-tasks" (76). A Done task with open sub-tasks shows "n sub-tasks still open" with Mark all done after a confirm (81). The Work Display panel has Group by Owner with a "n open, n overdue" line per person, and the Owner filter shows avatars and open counts (80). Not done: finding 76 feature counts from the API, findings 77, 83 to 86.
+
+## D102 revised 2 (owner ruling)
+
+Sub-tasks are real work and count everywhere (Work, Home, Roadmap, Scope, key results, share page, Ask), at any depth. Only marked feature containers are left out. A task counts in its own milestone, else the nearest ancestor's, else in "No milestone". A cycle or a parent outside the project is treated as top-level. Web: `buildWork` in `work/work.ts`. Service: `under_features` in `service/circleai/work.py`. Fixtures: Pi shape in `work.test.ts` and `test_work.py` (288 tasks, 66 done). Feature rows count all descendants. The Work list still shows a feature's descendants flat, so indenting each level with "n of m sub-tasks" is open for the row builder.

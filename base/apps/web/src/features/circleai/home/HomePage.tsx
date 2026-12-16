@@ -32,7 +32,7 @@ import { usePlanning, type Portfolio } from '../planning/api'
 import { currentPeriod } from '../planning/words'
 import { ShareDialog } from '../guest/ShareDialog'
 import { InviteDialog } from '../setup/InviteDialog'
-import { useServes, ValuePanel, ValueSection } from '../planning/ValueSection'
+import { ValuePanel, ValueSection } from '../planning/ValueSection'
 import { useRailWhile } from '../shell/panelRail'
 import { useWork } from '../work/useWork'
 import { buildWork, dateFromInput, overdueDays, PANEL, shortDate, statusOf, type Group } from '../work/work'
@@ -60,7 +60,6 @@ export function HomePage() {
   const [showDone, setShowDone] = useState(false)
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
   const shown = useWidthBelow(1280) ? 3 : 5
-  const serves = useServes(projectId)
   const [adding, setAdding] = useState(false)
   const [showValue, setShowValue] = useState(false)
   const [sharing, setSharing] = useState(false)
@@ -192,8 +191,7 @@ export function HomePage() {
             {guest ? null : <p className="flex flex-wrap items-center gap-2"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason}</p>}
             <p className="flex flex-wrap gap-x-6">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
-              {serves && guest ? <Link to="/objectives" className={link}>{t('Serves: {name}', { name: serves.name })}</Link> : null}
-          {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : null}
+              {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : null}
             </p>
           </section>
       <FinalFinding finding={facts?.finding} projectId={projectId} period={period} />

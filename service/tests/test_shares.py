@@ -93,7 +93,7 @@ class Shares(unittest.TestCase):
 
     def test_the_page_has_counts_and_only_the_shared_task(self):
         seen = shares.public(self.db, self.token())
-        self.assertEqual((seen["project"], seen["done"], seen["total"]), ("Portal", 1, 2))
+        self.assertEqual((seen["project"], seen["done"], seen["total"]), ("Portal", 1, 3))
         self.assertEqual([t["id"] for t in seen["tasks"]], ["t2"])
         self.assertNotIn("Task t1", json.dumps(seen))
         for word in ("transcript", "audio", "email", "token"):

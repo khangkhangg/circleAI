@@ -101,7 +101,11 @@ export default defineConfig({
           const revision = hash.digest('hex').slice(0, 16)
           const html = String(index.source)
           if (!html.includes('</head>')) throw new Error('orbit-build-manifest: index.html has no </head>')
-          index.source = html.replace('</head>', `  <meta name="orbit-revision" content="${revision}" />\n  </head>`)
+          // A stylesheet in the head blocks the first paint, so on a slow line the static shell never shows.
+          // After the shell it lets the shell paint while the CSS loads.
+          const sheets = html.match(/<link rel="stylesheet"[^>]*>/g) ?? []
+          const late = sheets.reduce((out, link) => out.replace(link, ''), html).replace('</body>', `${sheets.join('')}</body>`)
+          index.source = late.replace('</head>', `  <meta name="orbit-revision" content="${revision}" />\n  </head>`)
           this.emitFile({
             type: 'asset',
             fileName: 'orbit-build.json',

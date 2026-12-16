@@ -1,4 +1,5 @@
 import { HeaderActions } from '../shell/HeaderActions'
+import { SectionTitle } from '../components/SectionTitle'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
@@ -73,7 +74,7 @@ export function ContextPage() {
         <p className="text-sm text-muted-foreground">{t('The team reads this before it acts on this project.')}</p>
         <section aria-label={t('Data rules')} className="rounded-lg border border-border p-3">
           <div className="flex flex-wrap items-center gap-2 pb-2">
-            <h2 className="font-semibold">{t('Data rules')}</h2>
+            <SectionTitle>{t('Data rules')}</SectionTitle>
             {canEdit ? <Link to={`/tasks/projects/${projectId}/settings`} className="ml-auto text-sm text-primary underline">{t('Change in project settings')}</Link> : null}
           </div>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">

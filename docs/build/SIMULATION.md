@@ -365,3 +365,7 @@ Decisions, context and scope needed no model: the service takes a title and text
 - Sub-tasks carry no milestone, so the milestone counts do not include them. Whether Home counts them is not known: Home progress was already wrong at scale (fault 1).
 - Not checked in the app after seeding: how the new data looks on Home, the roadmap and Insights. Run `sim-hotel` stage E or a Neo pass to see it.
 - During this work one probe ran while another agent's Playwright run was active for about 25 seconds, against the rule of one run at a time. It changed one task description, which the seed then overwrote.
+
+### Feature marks (fixed)
+
+Ask showed Features 0 because the 15 parent tasks were never marked. Cause: the first run of stage B created the parents before the `PUT /ai/workspaces/<ws>/tasks/<id>/feature` call was in the script, and the rerun reused those tasks and skipped the call. The service accepts the call for any task without a parent (`work.mark`), so the endpoint and ids were right. `sim-team.spec.js` now has a step "mark 15 features" that marks the unmarked parents and checks `GET /ai/workspaces/<ws>/projects/<id>/features` returns 15. It ran on the Pi and returned 15. `sim-hotel.spec.js` now marks existing parents too.

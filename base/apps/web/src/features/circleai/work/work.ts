@@ -26,7 +26,18 @@ export interface Feature { task: TaskRecord; children: TaskRecord[]; done: numbe
 export interface Group { milestone: TaskMilestone | null; features: Feature[]; tasks: TaskRecord[]; done: number; total: number; blocked: number }
 
 function featureOf(task: TaskRecord, all: readonly TaskRecord[], statuses: Statuses, today: string): Feature {
-  const children = all.filter((child) => child.parent_task_id === task.id && !dropped(child, statuses))
+  // every level below counts: tasks, their sub-tasks and theirs
+  const ids = new Set([task.id])
+  const below: TaskRecord[] = []
+  for (let pass = 0; pass < 8; pass++) {
+    for (const item of all) {
+      if (item.parent_task_id && ids.has(item.parent_task_id) && !ids.has(item.id)) {
+        ids.add(item.id)
+        if (!dropped(item, statuses)) below.push(item)
+      }
+    }
+  }
+  const children = below
   const done = children.filter((child) => statusOf(child, statuses) === 'done').length
   const late = children.filter((child) => overdueDays(child, statuses, today)).length
   const blocked = children.filter((child) => statusOf(child, statuses) === 'blocked').length
@@ -36,20 +47,40 @@ function featureOf(task: TaskRecord, all: readonly TaskRecord[], statuses: Statu
   return { task, children, done, total: children.length, badge, reason, riskTask: (late || blocked) && risky.length === 1 ? risky[0]!.title : undefined }
 }
 
-/** Milestone groups. Counts hold tasks only: no features and no sub-tasks (D102). */
+/** Milestone groups. Counts hold every task, sub-tasks too; only feature containers are left out (D102 revised 2). */
 export function buildWork(tasks: readonly TaskRecord[], featureIds: ReadonlySet<string>, milestones: readonly TaskMilestone[], statuses: Statuses, today: string): Group[] {
   const roots = tasks.filter((task) => !task.parent_task_id && !dropped(task, statuses))
   // a child counts in its own milestone, else in its feature's; the sim and real imports set it on the child only
   const known = (id: string | null | undefined) => (milestones.some((m) => m.id === id) ? id! : null)
+  const byId = new Map(tasks.map((task) => [task.id, task]))
+  // a sub-task counts in its own milestone, else its parent's, up the chain
+  const effective = (task: TaskRecord) => {
+    let at: TaskRecord | undefined = task
+    for (let step = 0; at && step < 8; step++) {
+      const own = known(at.milestone_id)
+      if (own) return own
+      at = at.parent_task_id ? byId.get(at.parent_task_id) : undefined
+    }
+    return null
+  }
   const made = roots.filter((task) => featureIds.has(task.id)).map((root) => ({ root, feature: featureOf(root, tasks, statuses, today) }))
   const homeOf = (x: (typeof made)[number]) => known(x.root.milestone_id) ?? known(x.feature.children.find((child) => known(child.milestone_id))?.milestone_id)
+  const under = (task: TaskRecord, rootId: string) => {
+    let at = task.parent_task_id ? byId.get(task.parent_task_id) : undefined
+    for (let step = 0; at && step < 8; step++) {
+      if (at.id === rootId) return true
+      at = at.parent_task_id ? byId.get(at.parent_task_id) : undefined
+    }
+    return false
+  }
+  const inMade = (task: TaskRecord) => made.some((x) => under(task, x.root.id))
   const groups = [...milestones, null].map((milestone) => {
     const key = milestone?.id ?? null
-    const mine = (x: (typeof made)[number], child: TaskRecord) => (known(child.milestone_id) ?? known(x.root.milestone_id)) === key
+    const mine = (_x: (typeof made)[number], child: TaskRecord) => effective(child) === key
     // a feature shows in every group that holds some of its children, with only those children
     const features = made.filter((x) => x.feature.children.some((child) => mine(x, child)) || (known(x.root.milestone_id) === key && !x.feature.children.length) || (!x.feature.children.length && homeOf(x) === key))
-      .map((x) => featureOf(x.root, tasks.filter((t) => t.parent_task_id !== x.root.id || mine(x, t)), statuses, today))
-    const alone = roots.filter((task) => !featureIds.has(task.id) && known(task.milestone_id) === key)
+      .map((x) => featureOf(x.root, tasks.filter((t) => !under(t, x.root.id) || mine(x, t)), statuses, today))
+    const alone = tasks.filter((task) => !dropped(task, statuses) && !featureIds.has(task.id) && !inMade(task) && effective(task) === key)
     const counted = [...made.flatMap((x) => x.feature.children.filter((child) => mine(x, child))), ...alone]
     return { milestone, features, tasks: alone, total: counted.length, done: counted.filter((task) => statusOf(task, statuses) === 'done').length, blocked: counted.filter((task) => statusOf(task, statuses) === 'blocked').length }
   })

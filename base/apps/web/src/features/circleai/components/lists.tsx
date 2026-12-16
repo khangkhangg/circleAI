@@ -64,6 +64,8 @@ export interface TaskRowData {
   unread?: boolean
   badge?: BadgeKind
   subtasks?: string
+  /** The parent's key and title, when the sub-task is listed away from it. */
+  parent?: string
   waitsOn?: number
   blocks?: number
   note?: string
@@ -72,20 +74,24 @@ export interface TaskRowData {
 export const TASK_GRID = 'grid-cols-(--task-columns)'
 
 /** C7: a click anywhere opens the task. */
-export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid = TASK_GRID, className, indent, leading, rowId, actions }: { task: TaskRowData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; ticked?: boolean; rowId?: string; actions?: [string, () => void][]; onTick?: (ticked: boolean) => void; grid?: string; className?: string; indent?: boolean; leading?: ReactNode }) {
+const PAD = ['', 'pl-4', 'pl-8', 'pl-12', 'pl-16']
+
+export function TaskRow({ task, onOpen, onStatus, selected, ticked, onTick, grid = TASK_GRID, className, indent, depth = 0, fold, leading, rowId, actions }: { task: TaskRowData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; ticked?: boolean; rowId?: string; actions?: [string, () => void][]; onTick?: (ticked: boolean) => void; grid?: string; className?: string; indent?: boolean; depth?: number; fold?: { open: boolean; onToggle: () => void }; leading?: ReactNode }) {
   return (
     <div role="row" data-task-id={rowId} tabIndex={rowId ? -1 : undefined} aria-selected={selected || undefined} onClick={onOpen} className={cn(rowState(selected || ticked), 'group/row relative', grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex items-center justify-center">
         {ticked === undefined ? null : <Checkbox aria-label={t('Select {title}', { title: task.title })} checked={ticked} onCheckedChange={onTick} onClick={(event) => event.stopPropagation()} />}
         {leading ?? <StatusButton status={task.status} onClick={onStatus} />}
       </span>
-      <span className={cn('flex min-w-0 flex-col gap-1 py-1', indent && 'pl-8')}>
+      <span className={cn('flex min-w-0 flex-col gap-1 py-1', PAD[(indent ? 2 : 0) + depth])}>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+          {fold ? <button type="button" aria-expanded={fold.open} aria-label={`${fold.open ? t('Collapse') : t('Expand')} ${task.title}`} onClick={(event) => { event.stopPropagation(); fold.onToggle() }} className={cn('inline-flex size-5 shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing)}>{fold.open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}
           <button type="button" className={cn('min-w-32 max-w-full truncate rounded-sm text-left max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
           {task.ai ? <AiBadge /> : null}
           {task.unread ? <StatusBadge kind="new" /> : null}
           {task.badge ? <StatusBadge kind={task.badge} /> : null}
           {task.subtasks ? <span className="text-sm whitespace-nowrap text-muted-foreground">{task.subtasks}</span> : null}
+          {task.parent ? <span className="truncate text-sm text-muted-foreground">{task.parent}</span> : null}
           {task.note ? <span className="truncate text-sm text-muted-foreground">{task.note}</span> : null}
           {task.overdue ? <span className="hidden narrow-list:inline-flex"><StatusBadge kind="overdue">{task.overdue}</StatusBadge></span> : null}
         </span>

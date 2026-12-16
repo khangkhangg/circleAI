@@ -86,7 +86,7 @@ test('stage B: 150 tasks and 15 features', async ({ page }) => {
     const parents = {}
     for (const f of d.features) {
       const old = existing.find((x) => x.title === f)
-      if (old) { parents[f] = old.id; continue }
+      if (old) { parents[f] = old.id; await api(page, 'PUT', `${ai()}/tasks/${old.id}/feature`, {}); continue }
       parents[f] = (await api(page, 'POST', `${base()}/tasks`, { project_id: pid(), status_id: first, title: f })).id
       await api(page, 'PUT', `${ai()}/tasks/${parents[f]}/feature`, {}) // a feature is a task marked as one
     }
