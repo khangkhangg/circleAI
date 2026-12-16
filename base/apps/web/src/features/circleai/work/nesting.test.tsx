@@ -9,7 +9,7 @@ import { WorkPage } from './WorkPage'
 import { descendantCounts, nestRows } from './nest'
 
 const originalFetch = globalThis.fetch
-beforeEach(() => localStorage.clear())
+beforeEach(() => { localStorage.clear(); featureIds = [] })
 afterEach(() => { cleanup(); document.body.replaceChildren(); globalThis.fetch = originalFetch })
 
 const task = (id: string, more: object = {}) => ({ id, title: id, status_id: 'open', version: 1, project_id: 'p1', parent_task_id: null, milestone_id: 'm1', assignee_ids: [], description: '', blocked: false, sub_issue_count: 0, sub_issue_closed_count: 0, field_values: [], label_ids: [], priority: 'none', number: 1, position: 1, created_at: '2026-12-14T09:00:00Z', updated_at: '2026-12-14T09:00:00Z', ...more }) as unknown as TaskRecord
@@ -22,13 +22,15 @@ const tasks = [
   task('d', { title: 'Design sketch', number: 4, parent_task_id: 'a', milestone_id: 'm2' }),
 ]
 
+let featureIds: string[] = []
+
 function open(path = '/projects/p1/work') {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const routes: [RegExp, unknown][] = [
       [/\/milestones/, { items: [{ id: 'm1', name: 'Discovery', target_at: null, project_id: 'p1', position: 1, version: 1 }, { id: 'm2', name: 'Design', target_at: null, project_id: 'p1', position: 2, version: 1 }], next_cursor: null }],
       [/\/statuses/, { items: [{ id: 'open', name: 'Todo', category: 'unstarted' }, { id: 'done', name: 'Done', category: 'completed' }] }],
-      [/\/features$/, { features: [] }], [/\/tasks\?/, { items: tasks, next_cursor: null }],
+      [/\/features$/, { features: featureIds }], [/\/tasks\?/, { items: tasks, next_cursor: null }],
     ]
     return Response.json(routes.find(([pattern]) => pattern.test(url))?.[1] ?? { items: [], next_cursor: null })
   }) as unknown as typeof fetch
@@ -86,4 +88,18 @@ test('a fold hides the sub-tasks, is kept per project, and Left and Right keys f
   await waitFor(() => expect(rowOf('b')).toBeTruthy())
   await user.keyboard('{ArrowLeft}')
   await waitFor(() => expect(rowOf('b')).toBeNull())
+})
+
+test('a feature row folds with Collapse and Expand names and keeps its state after a reload', async () => {
+  featureIds = ['a']
+  const user = userEvent.setup()
+  open()
+  await user.click(await screen.findByRole('button', { name: 'Expand Plan site' }))
+  await screen.findByText('Survey')
+  expect(JSON.parse(localStorage.getItem('circleai.work.toggled.p1')!)).toEqual(['a'])
+  cleanup()
+  open()
+  await screen.findByRole('button', { name: 'Collapse Plan site' })
+  expect(await screen.findByText('Survey')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^(Close|Open) Plan site$/ })).toBeNull()
 })

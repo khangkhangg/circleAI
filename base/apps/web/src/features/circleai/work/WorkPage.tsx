@@ -65,7 +65,7 @@ export function WorkPage() {
   const { projectId = '' } = useParams()
   const work = useWork(projectId)
   const [folded, fold] = useFolded(projectId)
-  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
+  const [toggled, toggle] = useFolded(projectId, 'toggled')
   const [adding, setAdding] = useState<string>()
   const [params, setParams] = useSearchParams()
   const [filter, setFilter] = useState<Partial<Record<Field, string>>>({})
@@ -84,7 +84,6 @@ export function WorkPage() {
   const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
   const current = groups.find((group) => group.milestone && group.done < group.total) ?? groups[0]
   const open = (id: string, byDefault: boolean) => byDefault !== toggled.has(id)
-  const toggle = (id: string) => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })
   const picked = params.get('task')
   const allLabels = useLabels(work.workspace.id).data ?? []
   const addLabel = (labelId: string) => {

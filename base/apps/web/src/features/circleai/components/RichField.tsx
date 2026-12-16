@@ -1,0 +1,55 @@
+import { Suspense } from 'react'
+import { EditorFallback, PageEditor } from '@/features/tasks/components/lazyEditor'
+import { t } from '@/features/circleai/i18n'
+import { blocksToMarkdown } from './blocksMarkdown'
+import { useAutosave } from './useAutosave'
+
+/**
+ * A long text field with the docs editor (slash menu, markdown shortcuts, lists, code) for text the server keeps
+ * as markdown. `onSave` runs a pause after the last edit and on blur, Esc or leaving. Pass `onChange` instead to
+ * collect the text into a form. The editor is keyed by `id`, so a different record starts a fresh editor.
+ */
+export function RichField({ id, value, onSave, onChange, readOnly = false, placeholder = 'description', label, wide = false, onEscape, delay }: {
+  id: string
+  value: string
+  onSave?: (markdown: string) => Promise<unknown> | void
+  onChange?: (markdown: string) => void
+  readOnly?: boolean
+  placeholder?: 'description' | 'comment' | 'reply'
+  label: string
+  /** Room for the block side menu (dialogs and pages), off for narrow inline fields. */
+  wide?: boolean
+  onEscape?: () => void
+  delay?: number
+}) {
+  const save = useAutosave(value, (text) => onSave?.(text), delay)
+  const flush = save.flush
+  return (
+    <div onBlur={flush} className="flex flex-col gap-1">
+      <Suspense fallback={<EditorFallback />}>
+        <PageEditor
+          key={id}
+          pageId={`rich:${id}`}
+          profile="task"
+          fileScope={undefined}
+          initialMarkdown={value || undefined}
+          editable={!readOnly}
+          placeholder={placeholder}
+          sideMenu={wide}
+          ariaLabel={label}
+          onEscape={() => { flush(); onEscape?.() }}
+          onChange={(content) => {
+            const markdown = blocksToMarkdown(content)
+            onChange?.(markdown)
+            if (onSave) save.change(markdown)
+          }}
+        />
+      </Suspense>
+      {onSave && !readOnly ? (
+        <span role="status" className="min-h-4 text-xs text-muted-foreground">
+          {save.state === 'saving' ? t('Saving...') : save.state === 'saved' ? t('Saved') : save.state === 'failed' ? t('Not saved. Try again.') : ''}
+        </span>
+      ) : null}
+    </div>
+  )
+}

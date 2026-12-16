@@ -1,6 +1,6 @@
 const { test, expect, go, shared } = require('./helpers');
 const fs = require('fs');
-const out = 'C:/Projects/CircleAI/docs/build/shots-pi/canvas/live7/f73d6cc-first-paint-';
+const out = 'C:/Projects/CircleAI/docs/build/shots-pi/canvas/live8/a6067d3-first-paint-';
 
 const pages = (project) => [
   ['projects', '/projects'], ['inbox', '/inbox'], ['my-tasks', '/my-tasks'], ['work', `/projects/${project}/work`],

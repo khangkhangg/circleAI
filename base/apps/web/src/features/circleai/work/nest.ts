@@ -53,16 +53,18 @@ export function descendantCounts(all: readonly TaskRecord[], isDone: (task: Task
   return counts
 }
 
-/** The parents a person folded in this project. They stay folded on the next visit. */
-export function useFolded(projectId: string) {
-  const key = `circleai.work.folded.${projectId}`
+/** The rows a person folded (or, for `toggled`, flipped from their default) in this project. They stay that way on the next visit. */
+export function useFolded(projectId: string, name: 'folded' | 'toggled' = 'folded') {
+  const key = `circleai.work.${name}.${projectId}`
   const read = () => { try { return new Set<string>(JSON.parse(localStorage.getItem(key) ?? '[]')) } catch { return new Set<string>() } }
-  const [folded, setFolded] = useState(read)
-  const toggle = (id: string) => setFolded((old) => {
-    const next = new Set(old)
+  const [held, setHeld] = useState(() => ({ key, set: read() }))
+  // the page stays mounted when the project changes, so the set follows the key
+  const folded = held.key === key ? held.set : read()
+  const toggle = (id: string) => {
+    const next = new Set(folded)
     if (!next.delete(id)) next.add(id)
     try { localStorage.setItem(key, JSON.stringify([...next])) } catch { /* shortcut: a full or blocked store only loses the memory, replace if folds must sync */ }
-    return next
-  })
+    setHeld({ key, set: next })
+  }
   return [folded, toggle] as const
 }

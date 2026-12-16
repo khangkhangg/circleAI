@@ -33,6 +33,8 @@ import { useTeamMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useLabels } from '@/features/tasks/api/labels'
 import { taskIdentifier, type Task, type TaskPriority } from '@/features/tasks/api/models'
+import { useLocation } from 'react-router'
+import { pickTarget } from '@/features/circleai/palette/lastProject'
 import { useAllStatuses, useProjectAudience, useProjects } from '@/features/tasks/api/projects'
 import { useCreateTask } from '@/features/tasks/api/tasks'
 import { useCycles } from '@/features/tasks/api/cycles'
@@ -129,7 +131,10 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
   const fileScope = useMemo(() => ({ workspaceId: workspace.id, taskId: '', deferred: true }), [workspace.id])
 
   // projects and statuses can still load when the dialog opens outside Tasks, so the fallbacks are derived
-  const project = projects.find((candidate) => candidate.id === draft.projectId) ?? projects[0]
+  // the project of the open page, else the last one opened, else the first
+  const pageProject = /\/projects\/([^/]+)/.exec(useLocation().pathname)?.[1]
+  const onPage = projects.find((candidate) => candidate.id === pageProject)
+  const project = projects.find((candidate) => candidate.id === draft.projectId) ?? pickTarget(onPage, projects)
   // a Duplicate status needs a canonical task, which a new task cannot have yet
   const statusOptions = project ? projectStatuses(statuses, project.id).filter((option) => option.category !== 'duplicate') : []
   const status = statusOptions.find((option) => option.id === draft.statusId)

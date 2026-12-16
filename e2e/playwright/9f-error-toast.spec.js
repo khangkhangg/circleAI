@@ -14,8 +14,8 @@ const openTask = async (page, project, title) => {
   await page.getByRole('table', { name: 'Work' }).getByText(title).first().click();
   await expect(page.getByRole('button', { name: 'Close panel' })).toBeVisible();
 };
-const status = (page) => page.getByRole('combobox', { name: 'Status' });
-const toast = (page) => page.getByText(/Could not save/).first();
+const status = (page) => page.locator('[aria-label="Status"]').first();
+const toast = (page) => page.locator('[data-sonner-toast]').first();
 
 for (const failure of ['abort', 500, 502]) {
   test(`a failed status change shows a toast with Try again, then reverts (${failure})`, async ({ page }) => {
@@ -70,8 +70,8 @@ test('a failed project create keeps the form filled and shows a toast', async ({
   const name = page.getByRole('textbox', { name: /name/i }).first();
   await name.fill('PW seed failed project');
   await page.getByRole('button', { name: /^Create/ }).first().click();
-  // the form shows a red banner at the top, with no toast and no Try again button
-  await expect(page.getByText('Failed to fetch').first()).toBeVisible({ timeout: 3000 });
+  // a6067d3: the failure toast with Retry
+  await expect(page.locator('[data-sonner-toast]').first()).toContainText(/Could not (reach|save)/, { timeout: 5000 });
   await expect(name).toHaveValue('PW seed failed project');
   await expect(page).toHaveURL(/\/projects\/new$/);
 });

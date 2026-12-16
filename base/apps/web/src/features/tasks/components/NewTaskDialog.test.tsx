@@ -192,3 +192,32 @@ test('the source URL goes with the new task', async () => {
   await waitFor(() => expect(created).toHaveLength(1))
   expect(created[0]).toMatchObject({ title: 'Fix login', source_url: 'https://github.com/acme/app/issues/1' })
 })
+
+test('a new task starts in the project of the open page, else the last one opened', async () => {
+  const created: Array<{ project_id: string }> = []
+  api(created)
+  const inner = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL((input as Request).url)
+    const id = /projects\/([^/]+)\/statuses/.exec(url.pathname)?.[1]
+    if (url.pathname.endsWith('/projects')) return Response.json({ items: [project, { ...project, id: 'project-2', name: 'Harbor', key: 'HAR' }, { ...project, id: 'project-3', name: 'Dock', key: 'DOC' }], next_cursor: null })
+    if (id) return Response.json({ items: [{ ...status('todo', 'Todo', 'unstarted', 0), project_id: id }], next_cursor: null })
+    return inner(input)
+  }) as unknown as typeof fetch
+  const route = (path: string) => function Route({ children }: { children: ReactNode }) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    return <QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></MemoryRouter></QueryClientProvider>
+  }
+  const send = async (path: string) => {
+    const view = render(<NewTaskDialog onClose={() => {}} onOpenTask={() => {}} />, { wrapper: route(path) })
+    await userEvent.type(await view.findByLabelText('Task title'), 'Pack')
+    await waitFor(() => expect((view.getByRole('button', { name: 'Create task' }) as HTMLButtonElement).disabled).toBe(false))
+    await userEvent.click(view.getByRole('button', { name: 'Create task' }))
+    await waitFor(() => expect(created.length).toBeGreaterThan(0))
+    view.unmount()
+    return created.splice(0)[0].project_id
+  }
+  expect(await send('/projects/project-2/work')).toBe('project-2')
+  window.localStorage.setItem('circleai.lastProject', 'project-3')
+  expect(await send('/inbox')).toBe('project-3')
+})

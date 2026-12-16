@@ -29,7 +29,7 @@ test('a feature row shows the task done today, and a row opens the side panel', 
     [/\/tasks\?/, { items: [task('f', 'Booking form'), task('c', 'Check the form', { parent_task_id: 'f' })], next_cursor: null }],
   ])
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes>, { path: '/projects/p1/work' })
-  fireEvent.click(await screen.findByRole('button', { name: 'Open Booking form' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Expand Booking form' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Check the form' }))
   expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
   expect(screen.getByText('Open full page')).toBeTruthy()
