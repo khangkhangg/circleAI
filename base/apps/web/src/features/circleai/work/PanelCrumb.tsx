@@ -16,7 +16,7 @@ export function PanelCrumb({ project, chain, identifier, onOpen }: { project?: s
   const full = chain.map((link) => `${link.key} ${link.title}`).join(' / ')
   return (
     <>
-      <span className="min-w-0 truncate">{project}</span>
+      <span title={project} className="min-w-0 truncate">{project}</span>
       {SLASH}
       {hidden.length ? (
         <Fragment>

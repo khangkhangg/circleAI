@@ -65,5 +65,66 @@ class More(Case):
                 privacy.ask_access(self.db, LUKAS, "p9", "Lukas", Comments(), lambda job: job())
 
 
+class BigProject(unittest.TestCase):
+    def test_a_search_does_not_read_the_comments_of_300_tasks_one_after_another(self):
+        import threading
+        import time
+        from circleai.db import connect
+        from circleai.readers import Reader
+        db, running, most, lock = connect(":memory:"), [0], [0], threading.Lock()
+
+        def orbit(path, method="GET", body=None):
+            path = path.split("?")[0]
+            if path.endswith("/statuses"):
+                return {"items": [{"id": "s1", "name": "Todo", "category": "unstarted"}], "next_cursor": None}
+            if path.endswith("/tasks"):
+                return {"items": [{"id": f"t{n}", "title": f"Gateway task {n}", "status_id": "s1"} for n in range(300)], "next_cursor": None}
+            if path.endswith("/comments"):
+                with lock:
+                    running[0] += 1
+                    most[0] = max(most[0], running[0])
+                time.sleep(0.01)
+                with lock:
+                    running[0] -= 1
+            return {"items": [], "next_cursor": None}
+
+        found = memory.find(db, Reader("maya", "w1", "owner"), "p1", "gateway", orbit, "/b", lambda _: True)
+        self.assertEqual(len(found["hits"]), memory.TOP)
+        self.assertGreater(most[0], 1)
+
+
+class SearchOverHttp(unittest.TestCase):
+    def test_the_ask_page_search_finds_a_decision_a_rule_and_a_task_through_the_real_route(self):
+        import json
+        import threading
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        from circleai import context, decisions
+        from circleai.api import server
+        from tests import test_permissions as base
+
+        class Orbit(base.Fake):
+            def do_GET(self):
+                path = self.path.split("?")[0]
+                if path.endswith("/statuses"):
+                    return self.reply(200, {"items": [{"id": "s1", "name": "Todo", "category": "unstarted"}], "next_cursor": None})
+                if path.endswith("/tasks"):
+                    return self.reply(200, {"items": [{"id": "t1", "title": "Gateway timeout", "status_id": "s1", "updated_at": "2026-12-01T00:00:00Z"}], "next_cursor": None})
+                super().do_GET()
+
+        fake = ThreadingHTTPServer(("127.0.0.1", 0), Orbit)
+        httpd = server(f"http://127.0.0.1:{fake.server_port}", 0)
+        for each in (fake, httpd):
+            threading.Thread(target=each.serve_forever, daemon=True).start()
+            self.addCleanup(each.server_close)
+            self.addCleanup(each.shutdown)
+        decisions.add(httpd.memory, base.MAYA, "p1", {"title": "Gateway moves to phase 2"}, "Maya", base.OPEN)
+        context.add(httpd.memory, base.MAYA, "p1", {"section": sorted(context.SECTIONS)[0], "text": "Gateway rules"}, "Maya", base.OPEN)
+        request = urllib.request.Request(f"http://127.0.0.1:{httpd.server_port}/ai/workspaces/w1/projects/p1/search?q=gateway", headers={"Cookie": "session=maya"})
+        with urllib.request.urlopen(request) as response:
+            kinds = {hit["kind"] for hit in json.load(response)["hits"]}
+        self.assertEqual(kinds, {"Decisions", "Context", "Tasks"})
+
+
 if __name__ == "__main__":
     unittest.main()

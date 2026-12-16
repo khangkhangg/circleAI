@@ -12,7 +12,7 @@ import { WorkPage } from './WorkPage'
 const original = globalThis.fetch
 afterEach(() => { cleanup(); document.body.replaceChildren(); globalThis.fetch = original })
 
-type Mode = 'loading' | 500 | 403 | 'ok'
+type Mode = 'loading' | 500 | 403 | 404 | 'ok'
 let mode: Mode = 'ok'
 let tasks: object[] = []
 const task = (more: object = {}) => ({ id: 't', title: 'Fix it', status_id: 'open', version: 1, project_id: 'p1', parent_task_id: null, milestone_id: null, assignee_ids: [], description: '', blocked: false, sub_issue_count: 0, sub_issue_closed_count: 0, field_values: [], label_ids: [], priority: 'none', number: 7, position: 1, created_at: '2026-12-14T09:00:00Z', updated_at: '2026-12-14T09:00:00Z', ...more })
@@ -31,7 +31,7 @@ function install() {
     const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
     if (method !== 'GET') return Response.json({ ok: true })
     if (mode === 'loading') return new Promise<Response>(() => {})
-    if (mode === 500 || mode === 403) return Response.json({ error: 'no' }, { status: mode })
+    if (mode === 500 || mode === 403 || mode === 404) return Response.json({ error: 'no' }, { status: mode })
     const hit = routes.find(([path]) => path.test(url.pathname))?.[1]
     if (/\/tasks\/?$/.test(url.pathname)) return Response.json({ items: tasks, next_cursor: null })
     if (/\/tasks\/[^/]+$/.test(url.pathname)) return Response.json(tasks[0] ?? task())
@@ -188,4 +188,13 @@ test('work list: the Display panel and the view menu close on Esc and give focus
     await waitFor(() => expect(trigger.getAttribute('aria-expanded')).not.toBe('true'), { timeout: 8000 })
     expect(document.activeElement).toBe(trigger)
   }
+}, 60_000)
+
+test('work: a project that does not exist is one plain page with a link to Projects and no banner', async () => {
+  mode = 404
+  work()
+  expect(await screen.findByText('This project does not exist or you cannot see it', {}, { timeout: 8000 })).toBeTruthy()
+  expect(screen.getByText('Projects').closest('a')!.getAttribute('href')).toBe('/projects')
+  expect(screen.queryAllByRole('alert').length).toBe(0)
+  expect(screen.queryByText(/cannot load|changes are safe/i)).toBeNull()
 }, 60_000)

@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input'
 import { useAuthOptions, useCurrentUser, useDeleteAccount } from '@/features/auth/api'
 import { CurrentPassword } from '@/features/auth/components/CurrentPassword'
+import { t } from '@/features/circleai/i18n'
 
 /** The danger card at the end of the profile page. The root account cannot be deleted, so it only says so. */
 export function DeleteAccountCard() {
@@ -20,10 +21,10 @@ export function DeleteAccountCard() {
     <>
       <SettingsCard
         className="shadow-[0_0_0_1px_var(--destructive)] hover:shadow-[0_0_0_1px_var(--destructive)] [&_h3]:text-destructive [&>div]:bg-transparent [&>div]:shadow-none"
-        title="Delete account"
-        description={me.root ? undefined : 'Delete your account for good. What you wrote stays, without your name.'}
+        title={t('Delete account')}
+        description={me.root ? undefined : t('Delete your account for good. What you wrote stays, without your name.')}
       >
-        {me.root ? <p className="text-sm text-muted-foreground">The root account cannot be deleted.</p> : <Button type="button" variant="destructive" onClick={() => setOpen(true)}>Delete account</Button>}
+        {me.root ? <p className="text-sm text-muted-foreground">{t('The root account cannot be deleted.')}</p> : <Button type="button" variant="destructive" onClick={() => setOpen(true)}>{t('Delete account')}</Button>}
       </SettingsCard>
       {open ? <DeleteAccountDialog email={me.email} hasPassword={me.has_password !== false} onClose={() => setOpen(false)} /> : null}
     </>
@@ -43,7 +44,7 @@ function DeleteAccountDialog({ email, hasPassword, onClose }: { email: string; h
   const matches = confirmation.trim().toLowerCase() === email.toLowerCase()
 
   return (
-    <Modal title="Delete your account?" description="You are signed out everywhere and cannot sign in again. This cannot be undone." onClose={onClose} dismissible={!deletion.isPending} className="sm:max-w-120">
+    <Modal title={t('Delete your account?')} description={t('You are signed out everywhere and cannot sign in again. This cannot be undone.')} onClose={onClose} dismissible={!deletion.isPending} className="sm:max-w-120">
       <form className="grid gap-4" onSubmit={(event) => {
         event.preventDefault()
         if (!matches || deletion.isPending) return
@@ -53,19 +54,19 @@ function DeleteAccountDialog({ email, hasPassword, onClose }: { email: string; h
       }}>
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor={confirmationId}>Confirm your email</FieldLabel>
-            <FieldDescription>Type <strong>{email}</strong> to confirm.</FieldDescription>
+            <FieldLabel htmlFor={confirmationId}>{t('Confirm your email')}</FieldLabel>
+            <FieldDescription>{t('Type')} <strong>{email}</strong> {t('to confirm.')}</FieldDescription>
             <Input id={confirmationId} type="email" autoComplete="off" required autoFocus value={confirmation} readOnly={deletion.isPending} onChange={(event) => setConfirmation(event.target.value)} />
           </Field>
           <CurrentPassword returnTo="/profile" autoFocus={false} hasPassword={hasPassword} value={password} onChange={setPassword} error={problem?.status === 401 ? error : null} fallback="Your account could not be deleted." />
         </FieldGroup>
         {owned ? <OwnedWorkspaces workspaces={owned} cloud={cloud} /> : null}
         {error && !owned && problem?.status !== 401 ? (
-          <p role="alert" className="text-[0.8125rem] text-destructive">{problem ? problem.detail : 'Your account could not be deleted. Try again.'}</p>
+          <p role="alert" className="text-[0.8125rem] text-destructive">{problem ? problem.detail : t('Your account could not be deleted. Try again.')}</p>
         ) : null}
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="ghost" disabled={deletion.isPending} />}>Cancel</DialogClose>
-          <Button type="submit" variant="destructive" disabled={!matches || deletion.isPending || (hasPassword && !password)}>{deletion.isPending ? 'Deleting…' : 'Delete account'}</Button>
+          <DialogClose render={<Button type="button" variant="ghost" disabled={deletion.isPending} />}>{t('Cancel')}</DialogClose>
+          <Button type="submit" variant="destructive" disabled={!matches || deletion.isPending || (hasPassword && !password)}>{deletion.isPending ? t('Deleting…') : t('Delete account')}</Button>
         </DialogFooter>
       </form>
     </Modal>
@@ -82,7 +83,7 @@ function ownedWorkspaces(problem: ApiProblem): OwnedWorkspace[] {
 function OwnedWorkspaces({ workspaces, cloud }: { workspaces: OwnedWorkspace[]; cloud: boolean }) {
   return (
     <div role="alert" className="grid gap-2 text-[0.8125rem]">
-      <p className="text-destructive">You own {workspaces.length === 1 ? 'this workspace' : 'these workspaces'}:</p>
+      <p className="text-destructive">{t('You own')} {workspaces.length === 1 ? 'this workspace' : 'these workspaces'}:</p>
       <ul className="grid gap-1 rounded-lg bg-muted px-4 py-3">
         {workspaces.map((workspace) => (
           <li key={workspace.id}>
@@ -92,8 +93,8 @@ function OwnedWorkspaces({ workspaces, cloud }: { workspaces: OwnedWorkspace[]; 
       </ul>
       <p className="text-muted-foreground">
         {cloud
-          ? 'Delete them first in Workspace settings → Danger zone. Ownership transfer is not available on CircleAI Cloud.'
-          : 'Transfer them to another member (Workspace settings → Members) or delete them (Workspace settings → Danger zone) first.'}
+          ? t('Delete them first in Workspace settings → Danger zone. Ownership transfer is not available on CircleAI Cloud.')
+          : t('Transfer them to another member (Workspace settings → Members) or delete them (Workspace settings → Danger zone) first.')}
       </p>
     </div>
   )

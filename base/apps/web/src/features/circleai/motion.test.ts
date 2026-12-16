@@ -37,3 +37,17 @@ test('the compact Work list gives the Due column 128 px so a Vietnamese date sta
   const css = await Bun.file(new URL('../../index.css', import.meta.url)).text()
   expect(css).toContain('--work-columns: 44px minmax(0, 1fr) 44px 128px 128px')
 })
+
+test('reduced motion drops every enter animation and transition, so panels, dialogs, toasts and menus appear in place', () => {
+  const css = readFileSync(join(import.meta.dir, '../../index.css'), 'utf-8')
+  const block = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
+  const rule = block.slice(0, block.indexOf('\n  }'))
+  expect(rule).toContain('animation: none !important')
+  expect(rule).toContain('transition: none !important')
+})
+
+test('the Reduce motion class mirrors the media query, and motion-ok turns the system rule off', () => {
+  const css = readFileSync(join(import.meta.dir, '../../index.css'), 'utf-8')
+  expect(css).toContain(':root:not(.motion-ok) *')
+  expect(css).toMatch(/:root\.reduce-motion \*::after \{\s*animation: none !important;/)
+})

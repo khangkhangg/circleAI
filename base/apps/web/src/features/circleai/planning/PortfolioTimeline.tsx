@@ -63,7 +63,7 @@ export function Timeline({ data, rows, sections, zoom, compact, onOpen }: { comp
       <div key={row.id} data-project-row={row.id} className="relative flex" aria-describedby={card?.row.id === row.id ? 'project-card' : undefined} onPointerEnter={(event) => finePointer(event.pointerType) && show(row, event.currentTarget, 300)} onPointerLeave={hide}
       onFocus={(event) => show(row, event.currentTarget, 0)} onBlur={hide}>
       <ProjectTimelineRow className="min-w-0 flex-1" rank={row.rank} name={row.name} badge={BADGE[row.state]} onOpen={() => onOpen(row.id)}
-        detail={[row.reason, row.flags?.map((flag) => flag.title).filter(Boolean).join(', '), current?.due ? t('Next {name}, {n1}', { name: current.name, n1: day(current.due) }) : null].filter(Boolean).join(' · ')}
+        detail={[row.reason, row.due ? t('Due {n1}', { n1: day(row.due) }) : null, row.flags?.map((flag) => flag.title).filter(Boolean).join(', '), current?.due ? t('Next {name}, {n1}', { name: current.name, n1: day(current.due) }) : null].filter(Boolean).join(' · ')}
         lead={row.lead?.name ?? undefined} late={row.state !== 'done' && row.days !== null && row.days < 0}
         objective={row.serves[0]?.name ?? (row.hidden_objective ? t('Not shown to you') : t('No objective'))}
         objectiveNone={!row.serves.length} objectiveMore={row.serves.slice(1).map((item) => item.name)}

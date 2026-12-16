@@ -117,3 +117,27 @@ test('adding a decision shows an Undo toast', async () => {
   expect(await screen.findByText('Undo')).toBeTruthy()
   toast.dismiss()
 })
+
+test('Cmd or Ctrl+Enter adds the decision from the title box and from the Why editor', async () => {
+  for (const where of ['title', 'why']) {
+    const posts: string[] = []
+    answer([[/\/decisions$/, { decisions: [], ai_off: false }], [/\/projects$/, { items: [{ id: 'p1', workspace_id: 'workspace-1', name: 'Atlas', key: 'ATL' }], next_cursor: null }]])
+    const keep = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? 'GET') === 'POST') { posts.push(String(init?.body)); return Response.json({ id: 'new1' }) }
+      return keep(input, init)
+    }) as typeof fetch
+    renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions' })
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Add decision' }))[0]!)
+    const title = await screen.findByRole('textbox', { name: 'Decision' })
+    fireEvent.change(title, { target: { value: 'Ship on Friday' } })
+    const target = where === 'title' ? title : (document.querySelector('[role="dialog"] [contenteditable="true"]') as HTMLElement)
+    expect(target).toBeTruthy()
+    target.focus()
+    fireEvent.keyDown(target, { key: 'Enter', ctrlKey: true })
+    await waitFor(() => expect(posts.length).toBe(1))
+    expect(posts[0]).toContain('Ship on Friday')
+    toast.dismiss()
+    cleanup()
+  }
+}, 20_000)

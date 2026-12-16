@@ -10,7 +10,7 @@ import { useProjects } from '@/features/tasks/api/projects'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { SidePanel } from '../components/overlays'
-import { EmptyState, LoadFailure, PageLoading } from '../components/states'
+import { EmptyState, LoadFailure, PageLoading, isMissing, MissingProject } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { dayTime, shortDay } from '../inbox/words'
 import { useNotes } from '../notes/api'
@@ -71,6 +71,7 @@ export function DecisionsPage() {
   useRailWhile(Boolean(picked))
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['circleai', 'decisions'] })
   if (off.includes('decisions')) return <Navigate to={projectId ? `/projects/${projectId}/home` : '/projects'} replace />
+  if (isMissing(found.error)) return <MissingProject />
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('Decisions')} />
   const all = found.data.decisions
@@ -212,7 +213,7 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent>
         <DialogHeader><DialogTitle>{t('Add decision')}</DialogTitle></DialogHeader>
-        <form ref={form} className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), why }) }}>
+        <form ref={form} className="flex flex-col gap-3" onKeyDownCapture={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); form.current?.requestSubmit() } }} onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), why }) }}>
           <label className="flex flex-col gap-1 text-sm">{t('Decision')}<Input name="title" required autoFocus /></label>
           <div className="flex flex-col gap-1 text-sm">{t('Why')}<RichField id="decision-why" value="" label={t('Why')} placeholder="entry" onChange={setWhy} onSubmit={() => form.current?.requestSubmit()} wide /></div>
           {more ? (<>

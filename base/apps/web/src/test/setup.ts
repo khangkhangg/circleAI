@@ -1,9 +1,11 @@
 import { afterEach } from 'bun:test'
 import { cleanup, configure } from '@testing-library/react'
+import { toast } from 'sonner'
 
 // pages that post a form or copy text leave nodes in the body (a readonly textarea, forms); drop them so the next test starts clean
 afterEach(() => {
   cleanup()
+  toast.dismiss() // sonner keeps its toasts in a module store, so a toast would show again in the next file's Toaster
   document.body.replaceChildren()
   // a test that navigates the window (an iframe page, a redirect) must not break relative URLs in the next file
   if (window.location.href !== 'http://localhost/') (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL('http://localhost/')

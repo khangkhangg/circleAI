@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { LockIcon, PauseIcon, ServerIcon, StopIcon, WarnIcon } from '../shell/icons'
@@ -135,4 +136,17 @@ export function LoadFailure({ error, onRetry, lead }: { error: Error; onRetry: (
   const refused = (error as { status?: number }).status === 403
   const sentence = refused ? t('You do not have permission to see this.') : Number((error as { status?: number }).status) >= 500 ? t('The server could not load this page. Try again.') : plainFailure(error)
   return <Banner tone="error" action={refused ? undefined : <Button variant="outline" onClick={onRetry}>{t('Try again')}</Button>}>{lead ? `${lead} ` : ''}{sentence}</Banner>
+}
+
+/** A project that is gone or hidden answers 404, so its pages show this one plain page. */
+export const isMissing = (error: unknown) => (error as { status?: number } | null)?.status === 404
+
+export function MissingProject() {
+  return (
+    <EmptyState
+      locked
+      title={t('This project does not exist or you cannot see it')}
+      action={<Button variant="outline" render={<Link to="/projects" />} nativeButton={false}>{t('Projects')}</Button>}
+    />
+  )
 }

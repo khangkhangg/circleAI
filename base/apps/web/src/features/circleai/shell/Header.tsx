@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Link } from 'react-router'
 import { cn } from 'cn'
 import { focusRing } from './Sidebar'
@@ -23,4 +24,10 @@ export function Header({ label, links, current, action }: { label: string; links
       <span className="ml-auto flex shrink-0 items-center">{action}</span>
     </header>
   )
+}
+
+/** The 56 px band is there from the first render of a project page; the real bar replaces it in place, so the page never moves down. */
+export function ProjectBar<T>({ expected, project, children }: { expected?: string; project: T | undefined; children: (project: T) => ReactNode }) {
+  if (project) return <>{children(project)}</>
+  return expected ? <header aria-hidden="true" className="flex h-header shrink-0 items-center gap-4 border-b border-border px-6"><Skeleton className="h-5 w-40" /></header> : null
 }

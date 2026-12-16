@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Link, useLocation } from 'react-router'
 import { cn } from 'cn'
 import { ChevronDownIcon, ChevronRightIcon, DocIcon, DoneIcon, InboxIcon, PanelIcon, PlusIcon, ProgressIcon, SearchIcon, ServerIcon, SettingsIcon, TasksIcon, UserIcon, WarnIcon } from './icons'
@@ -10,6 +11,8 @@ export interface SidebarProps {
   workspace: string
   user: string
   projects: Project[]
+  /** the project list is still loading: two 32 px rows hold its place */
+  loading?: boolean
   activeProject?: string
   inbox?: number
   myTasks?: number
@@ -32,7 +35,7 @@ const row = cn('mx-2 flex h-control shrink-0 items-center gap-2 rounded-md px-2 
 // shortcut: fixed text, read it from the live settings when the data page is built (U12)
 export const PRIVACY = 'Local models, no data leaves this server'
 
-export function Sidebar({ role, workspace, user, projects, activeProject, inbox, myTasks, onSearch, onRecord, onCollapse, onNewProject, workspaceMenu, accountMenu, links, bell, logo, privacy = PRIVACY }: SidebarProps) {
+export function Sidebar({ role, workspace, user, projects, loading, activeProject, inbox, myTasks, onSearch, onRecord, onCollapse, onNewProject, workspaceMenu, accountMenu, links, bell, logo, privacy = PRIVACY }: SidebarProps) {
   const guest = role === 'guest'
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const isOpen = (id: string, fallback: boolean) => toggled[id] ?? fallback
@@ -110,7 +113,8 @@ export function Sidebar({ role, workspace, user, projects, activeProject, inbox,
 
       <div className="min-h-0 overflow-y-auto">
         <div className="px-4 pt-4 pb-1 text-xs font-medium text-muted-foreground">{guest ? t('Project') : t('Projects')}</div>
-        {projects.map((project) => {
+        {loading && !projects.length ? [0, 1].map((row) => <div key={row} data-loading-row aria-hidden="true" className="mx-2 flex min-h-control items-center px-2"><Skeleton className="h-4 w-32" /></div>) : null}
+          {projects.map((project) => {
           const active = project.id === activeProject
           const open = isOpen(project.id, active)
           return (

@@ -20,16 +20,17 @@ import {
   type CustomTheme,
 } from '@/lib/customTheme'
 import { writeClipboard } from '@/lib/clipboard'
+import { lazy, t } from '@/features/circleai/i18n'
 
 /** The colours the fields start from when the user edits the Orbit default. */
 const CUSTOM_BASE: CustomTheme = { sidebar: '#1f1f23', selected: '#34343b', accent: '#f2458f', chat: '#26262b' }
 
-const COLOR_FIELDS: readonly { key: keyof CustomTheme; label: string; hint: string }[] = [
-  { key: 'sidebar', label: 'Sidebar', hint: 'The app sidebar' },
-  { key: 'selected', label: 'Selected', hint: 'The open row in a list' },
-  { key: 'accent', label: 'Accent', hint: 'Unread, badges, mentions' },
-  { key: 'chat', label: 'Pages', hint: 'Every page, menus, dialogs' },
-]
+const COLOR_FIELDS: readonly { key: keyof CustomTheme; label: string; hint: string }[] = lazy(() => [
+  { key: 'sidebar', label: t('Sidebar'), hint: t('The app sidebar') },
+  { key: 'selected', label: t('Selected'), hint: t('The open row in a list') },
+  { key: 'accent', label: t('Accent'), hint: t('Unread, badges, mentions') },
+  { key: 'chat', label: t('Pages'), hint: t('Every page, menus, dialogs') },
+])
 
 /**
  * The colour editor: presets, four colours, a live preview, and a code to share. For the whole app (Custom) or for one
@@ -96,7 +97,7 @@ function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave:
       <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section aria-labelledby={presetsId} className="grid content-start gap-2">
           <h3 id={presetsId} className="text-xs font-medium text-muted-foreground">
-            Presets
+            {t('Presets')}
           </h3>
           <div role="group" aria-labelledby={presetsId} className="grid grid-cols-3 gap-x-2 gap-y-2.5">
             <PresetButton name="CircleAI" theme={null} pressed={theme === null} onSelect={() => replace(null)} />
@@ -117,7 +118,7 @@ function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave:
 
           <section aria-labelledby={colorsId} className="grid gap-2">
             <h3 id={colorsId} className="text-xs font-medium text-muted-foreground">
-              Colours
+              {t('Colours')}
             </h3>
             <div className="grid gap-1.5">
               {COLOR_FIELDS.map((field) => (
@@ -137,7 +138,7 @@ function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave:
 
           <Field data-invalid={codeError || undefined} className="gap-1.5">
             <FieldLabel htmlFor={codeId} className="items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              Share code <InfoTip text="Paste a code that someone shared, or copy yours." />
+              {t('Share code')} <InfoTip text="Paste a code that someone shared, or copy yours." />
             </FieldLabel>
             <InputGroup>
               <InputGroupInput
@@ -158,11 +159,11 @@ function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave:
               <InputGroupAddon align="inline-end">
                 <InputGroupButton
                   size="icon-xs"
-                  aria-label="Copy share code"
+                  aria-label={t('Copy share code')}
                   onClick={() => {
                     void writeClipboard(serializeCustomTheme(colors)).then(
-                      () => toast.success('Share code copied'),
-                      () => toast.error('Could not copy the share code.'),
+                      () => toast.success(t('Share code copied')),
+                      () => toast.error(t('Could not copy the share code.')),
                     )
                   }}
                 >
@@ -171,16 +172,16 @@ function CustomThemeForm({ value, onSave }: { value: CustomTheme | null; onSave:
               </InputGroupAddon>
             </InputGroup>
             {codeError ? (
-              <FieldError id={`${codeId}-hint`}>A code is four hex colours, for example #3f0e40,#1164a3,#ecb22e,#ffffff.</FieldError>
+              <FieldError id={`${codeId}-hint`}>{t('A code is four hex colours, for example #3f0e40,#1164a3,#ecb22e,#ffffff.')}</FieldError>
             ) : null}
           </Field>
         </div>
       </div>
 
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
         <Button type="submit" disabled={codeError}>
-          Save theme
+          {t('Save theme')}
         </Button>
       </DialogFooter>
     </form>
@@ -259,7 +260,7 @@ function ColorField({ label, hint, value, onChange }: { label: string; hint: str
         className="relative size-8 shrink-0 cursor-pointer overflow-hidden rounded-md border border-input has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
         style={{ backgroundColor: value }}
       >
-        <span className="sr-only">Pick the colour: {label}</span>
+        <span className="sr-only">{t('Pick the colour:')} {label}</span>
         <input
           type="color"
           value={value}
@@ -303,7 +304,7 @@ function ThemePreview({ theme }: { theme: CustomTheme | null }) {
       style={customThemeVariables(theme)}
     >
       <div className="flex w-[132px] shrink-0 flex-col gap-px border-r border-border bg-background p-1.5 text-foreground/80" style={customSidebarVariables(theme)}>
-        <span className="px-2 pt-1 pb-2 text-xs font-semibold text-foreground">Chat</span>
+        <span className="px-2 pt-1 pb-2 text-xs font-semibold text-foreground">{t('Chat')}</span>
         <PreviewRow name="news" unread />
         <PreviewRow name="general" selected />
         <PreviewRow name="design" count={3} />
@@ -315,17 +316,17 @@ function ThemePreview({ theme }: { theme: CustomTheme | null }) {
           general
         </span>
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 p-2.5">
-          <PreviewMessage name="Maya">The build is green again.</PreviewMessage>
+          <PreviewMessage name="Maya">{t('The build is green again.')}</PreviewMessage>
           <span className="flex items-center gap-1 text-2xs font-semibold text-primary">
             <span className="size-1.5 bg-primary" />
-            New
+            {t('New')}
             <span className="h-px flex-1 bg-primary" />
           </span>
           <PreviewMessage name="Tom">
-            Thanks <span className="rounded-sm bg-primary/10 px-0.5 font-medium text-primary dark:bg-primary/20">@Maya</span>
+            {t('Thanks')} <span className="rounded-sm bg-primary/10 px-0.5 font-medium text-primary dark:bg-primary/20">{'@Maya'}</span>
           </PreviewMessage>
           <span className="mt-auto flex h-7 shrink-0 items-center justify-between rounded-md border border-input px-2 text-xs text-muted-foreground dark:bg-input/30">
-            Message
+            {t('Message')}
             <span className="size-3 rounded-[3px] bg-primary" />
           </span>
         </div>

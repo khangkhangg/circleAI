@@ -7,6 +7,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { useRequestEmailChange } from '@/features/auth/api'
 import { CurrentPassword } from '@/features/auth/components/CurrentPassword'
+import { t } from '@/features/circleai/i18n'
 
 /** A 401 is about the password or the sign-in, a 422 about the address; the rest shows under the form. */
 function errorPlace(error: unknown): 'password' | 'email' | 'form' | null {
@@ -31,17 +32,17 @@ export function EmailChangeDialog({ currentEmail, hasPassword, onClose }: { curr
 
   return (
     <Modal
-      title={sentTo ? 'Check your inbox' : 'Change your email'}
+      title={sentTo ? t('Check your inbox') : t('Change your email')}
       description={sentTo
         ? `We sent a link to ${sentTo}. Open it within 60 minutes to finish the change. Until then, you sign in with ${currentEmail}.`
-        : 'We send a link to the new address. Your email changes when you open it.'}
+        : t('We send a link to the new address. Your email changes when you open it.')}
       onClose={onClose}
       dismissible={!request.isPending}
       className="sm:max-w-120"
     >
       {sentTo ? (
         <DialogFooter>
-          <DialogClose render={<Button type="button" />}>Done</DialogClose>
+          <DialogClose render={<Button type="button" />}>{t('Done')}</DialogClose>
         </DialogFooter>
       ) : (
         <form className="grid gap-4" onSubmit={(event) => {
@@ -51,16 +52,16 @@ export function EmailChangeDialog({ currentEmail, hasPassword, onClose }: { curr
         }}>
           <FieldGroup>
             <Field data-invalid={place === 'email' || undefined}>
-              <FieldLabel htmlFor={emailId}>New email</FieldLabel>
+              <FieldLabel htmlFor={emailId}>{t('New email')}</FieldLabel>
               <Input id={emailId} type="email" required autoFocus autoComplete="email" aria-invalid={place === 'email' || undefined} value={email} onChange={(event) => setEmail(event.target.value)} />
-              {place === 'email' ? <FieldError>{detail}</FieldError> : <FieldDescription>Now {currentEmail}.</FieldDescription>}
+              {place === 'email' ? <FieldError>{detail}</FieldError> : <FieldDescription>{t('Now')} {currentEmail}.</FieldDescription>}
             </Field>
             <CurrentPassword returnTo="/profile" autoFocus={false} hasPassword={hasPassword} value={password} onChange={setPassword} error={place === 'password' ? request.error : null} fallback="The email could not be changed." />
           </FieldGroup>
           {place === 'form' ? <p role="alert" className="text-[0.8125rem] text-destructive">{detail}</p> : null}
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="ghost" disabled={request.isPending} />}>Cancel</DialogClose>
-            <Button type="submit" disabled={request.isPending || !email.trim() || (hasPassword && !password)}>{request.isPending ? 'Sending…' : 'Send link'}</Button>
+            <DialogClose render={<Button type="button" variant="ghost" disabled={request.isPending} />}>{t('Cancel')}</DialogClose>
+            <Button type="submit" disabled={request.isPending || !email.trim() || (hasPassword && !password)}>{request.isPending ? t('Sending…') : t('Send link')}</Button>
           </DialogFooter>
         </form>
       )}

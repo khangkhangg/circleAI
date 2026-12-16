@@ -514,19 +514,19 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       chain.unshift({ id: at.id, key: taskIdentifier(at.id, project, at.number), title: at.title })
       at = work.all.find((item) => item.id === at!.parent_task_id)
     }
-    const crumb = panel ? <PanelCrumb project={project?.name} chain={chain} identifier={identifier} onOpen={(id) => (panel.onMove ? panel.onMove(id) : navigate(`/work/${projectId}/${id}`))} /> : undefined
+    const crumb = panel ? <div className="flex min-w-0 shrink-0 items-center gap-1 text-sm text-muted-foreground"><PanelCrumb project={project?.name} chain={chain} identifier={identifier} onOpen={(id) => (panel.onMove ? panel.onMove(id) : navigate(`/work/${projectId}/${id}`))} /></div> : undefined
     const copy = <Button variant="ghost" size="sm" className="shrink-0" onClick={() => void navigator.clipboard.writeText(taskIdUrl(identifier, window.location.origin)).then(() => toast.success(t('Link copied.')), () => toast.error(t('Could not copy to the clipboard.')))}>{t('Copy link')}</Button>
     return <SidePanel label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={<>{copy}{actions}</>}>{crumb}{main}{panel || feature ? null : properties}</SidePanel>
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div className="flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-y-auto">
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
         <Button variant="ghost" size="icon" aria-label={t('Back to Work')} onClick={() => navigate(workPage)}>&larr;</Button>
         <Breadcrumb items={[{ label: work.project?.name ?? 'Project', to: workPage }, ...(parent ? [{ label: parent.title, to: `/work/${projectId}/${parent.id}` }] : isFeature && milestone ? [{ label: milestone.name, to: workPage }] : []), { label: task.title }]} />
         <span className="ml-auto flex items-center gap-2">{feature && !guest ? <Button title={t('Add a task to this feature')} onClick={() => setAdding(true)}><PlusIcon />{t('New task')}</Button> : null}{menu}</span>
       </header>
-      <div className="flex items-start gap-6 p-6">
+      <div className="flex min-w-0 max-w-full items-start gap-6 p-6">
         {main}
         {feature || inStrip ? null : properties}
       </div>

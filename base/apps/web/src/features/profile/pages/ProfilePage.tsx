@@ -22,6 +22,7 @@ import { EmailChangeDialog } from '@/features/profile/components/EmailChangeDial
 import { PROFILE_LIMITS, phoneValid, profileChanges, profileDirty, profileFormOf, type ProfileForm } from '@/features/profile/profileLib'
 import { SettingsCard } from '@/components/common/SettingsCard'
 import { FieldGrid, RequiredMark } from '@/features/settings/components/SettingsParts'
+import { t } from '@/features/circleai/i18n'
 
 
 function PasswordField({
@@ -86,11 +87,11 @@ function AvatarField() {
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" disabled={setAvatar.isPending} onClick={() => inputRef.current?.click()}>
-            {setAvatar.isPending ? 'Saving…' : me?.avatar_url ? 'Change picture' : 'Upload picture'}
+            {setAvatar.isPending ? t('Saving…') : me?.avatar_url ? t('Change picture') : t('Upload picture')}
           </Button>
           {me?.avatar_url ? (
             <Button type="button" variant="ghost" disabled={setAvatar.isPending} onClick={() => setAvatar.mutate(null)}>
-              Remove
+              {t('Remove')}
             </Button>
           ) : null}
           <InfoTip text="Cropped to a square. People in your workspaces see it." />
@@ -102,7 +103,7 @@ function AvatarField() {
         type="file"
         accept="image/png,image/jpeg,image/webp"
         className="hidden"
-        aria-label="Profile picture"
+        aria-label={t('Profile picture')}
         onChange={(event) => {
           void pick(event.target.files?.[0])
           event.target.value = ''
@@ -124,7 +125,7 @@ function SignInMethods({ hasPassword }: { hasPassword: boolean }) {
   if (methods.length === 0) return null
   return (
     <FieldDescription>
-      Sign-in methods: {methods.join(' · ')}.{canManage ? <>{' '}<Link to="/profile/security" className="font-medium text-foreground underline-offset-4 hover:underline">Manage</Link></> : null}
+      {t('Sign-in methods:')} {methods.join(' · ')}.{canManage ? <>{' '}<Link to="/profile/security" className="font-medium text-foreground underline-offset-4 hover:underline">{t('Manage')}</Link></> : null}
     </FieldDescription>
   )
 }
@@ -202,13 +203,13 @@ export function ProfilePage() {
     <>
             <form ref={formRef} onSubmit={saveDetails}>
               <SettingsCard
-                title="Profile details"
+                title={t('Profile details')}
               >
                 <AvatarField />
                 <FieldGrid className="mt-4">
                   <Field>
                     <FieldLabel htmlFor="profile-name">
-                      Name <RequiredMark />
+                      {t('Name')} <RequiredMark />
                     </FieldLabel>
                     <Input
                       id="profile-name"
@@ -219,25 +220,25 @@ export function ProfilePage() {
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="profile-email">
-                      Email
+                      {t('Email')}
                     </FieldLabel>
                     <div className="flex gap-2">
                       <Input id="profile-email" value={me?.email ?? ''} readOnly />
-                      {emailEnabled ? <Button type="button" variant="outline" onClick={() => setChangingEmail(true)}>Change</Button> : null}
+                      {emailEnabled ? <Button type="button" variant="outline" onClick={() => setChangingEmail(true)}>{t('Change')}</Button> : null}
                     </div>
-                    {options.data && !emailEnabled ? <FieldDescription>This CircleAI cannot send email, so the email cannot be changed. Ask an administrator.</FieldDescription> : null}
+                    {options.data && !emailEnabled ? <FieldDescription>{t('This CircleAI cannot send email, so the email cannot be changed. Ask an administrator.')}</FieldDescription> : null}
                     {me ? <SignInMethods hasPassword={hasPassword} /> : null}
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="profile-title">Title</FieldLabel>
-                    <Input id="profile-title" maxLength={PROFILE_LIMITS.title} placeholder="Product designer" value={form.title} onChange={(e) => set({ title: e.target.value })} />
+                    <FieldLabel htmlFor="profile-title">{t('Title')}</FieldLabel>
+                    <Input id="profile-title" maxLength={PROFILE_LIMITS.title} placeholder={t('Product designer')} value={form.title} onChange={(e) => set({ title: e.target.value })} />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="profile-pronouns">Pronouns</FieldLabel>
-                    <Input id="profile-pronouns" maxLength={PROFILE_LIMITS.pronouns} placeholder="she/her" value={form.pronouns} onChange={(e) => set({ pronouns: e.target.value })} />
+                    <FieldLabel htmlFor="profile-pronouns">{t('Pronouns')}</FieldLabel>
+                    <Input id="profile-pronouns" maxLength={PROFILE_LIMITS.pronouns} placeholder={t('she/her')} value={form.pronouns} onChange={(e) => set({ pronouns: e.target.value })} />
                   </Field>
                   <Field data-invalid={phoneInvalid || undefined}>
-                    <FieldLabel htmlFor="profile-phone">Phone number <InfoTip text="The people in your workspaces can see it." /></FieldLabel>
+                    <FieldLabel htmlFor="profile-phone">{t('Phone number')} <InfoTip text="The people in your workspaces can see it." /></FieldLabel>
                     <Input
                       id="profile-phone"
                       type="tel"
@@ -248,14 +249,14 @@ export function ProfilePage() {
                       value={form.phone}
                       onChange={(e) => set({ phone: e.target.value })}
                     />
-                    {phoneInvalid ? <FieldError>Use digits, spaces and + - ( ) . only.</FieldError> : null}
+                    {phoneInvalid ? <FieldError>{t('Use digits, spaces and + - ( ) . only.')}</FieldError> : null}
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="profile-timezone">Time zone</FieldLabel>
+                    <FieldLabel htmlFor="profile-timezone">{t('Time zone')}</FieldLabel>
                     <TimeZonePicker id="profile-timezone" value={form.timezone} onChange={(timezone) => set({ timezone })} />
                   </Field>
                   <Field className="min-[900px]:col-span-2">
-                    <FieldLabel htmlFor="profile-bio">Bio</FieldLabel>
+                    <FieldLabel htmlFor="profile-bio">{t('Bio')}</FieldLabel>
                     <Textarea id="profile-bio" maxLength={PROFILE_LIMITS.bio} rows={3} value={form.bio} onChange={(e) => set({ bio: e.target.value })} aria-describedby={bioLeft <= BIO_COUNTER_FROM ? 'profile-bio-count' : undefined} />
                     {bioLeft <= BIO_COUNTER_FROM ? (
                       <FieldDescription id="profile-bio-count" className="text-right text-xs tabular-nums">
@@ -274,11 +275,11 @@ export function ProfilePage() {
 
             <form onSubmit={submitPassword}>
               <SettingsCard
-                title={hasPassword ? 'Password' : 'Set a password'}
-                description={hasPassword ? 'Other devices will be signed out.' : 'Sign in with your email and a password as well as your connected account.'}
+                title={hasPassword ? t('Password') : t('Set a password')}
+                description={hasPassword ? t('Other devices will be signed out.') : t('Sign in with your email and a password as well as your connected account.')}
                 actions={
                   <Button type="submit" variant="outline" disabled={changePasswordMutation.isPending}>
-                    {changePasswordMutation.isPending ? 'Saving…' : hasPassword ? 'Change password' : 'Set password'}
+                    {changePasswordMutation.isPending ? t('Saving…') : hasPassword ? t('Change password') : t('Set password')}
                   </Button>
                 }
               >
@@ -287,7 +288,7 @@ export function ProfilePage() {
                     <div className="min-[900px]:col-span-2">
                       <PasswordField
                         id="current-password"
-                        label="Current password"
+                        label={t('Current password')}
                         autoComplete="current-password"
                         value={currentPassword}
                         onChange={setCurrentPassword}
@@ -296,14 +297,14 @@ export function ProfilePage() {
                   ) : null}
                   <PasswordField
                     id="new-password"
-                    label="New password"
+                    label={t('New password')}
                     autoComplete="new-password"
                     value={newPassword}
                     onChange={setNewPassword}
                   />
                   <PasswordField
                     id="confirm-password"
-                    label="Confirm new password"
+                    label={t('Confirm new password')}
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={setConfirmPassword}

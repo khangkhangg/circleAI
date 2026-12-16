@@ -9,7 +9,7 @@ import { Switch } from '@/components/ui/switch'
 import { useCommand } from '@/shortcuts/useCommand'
 import { toast } from 'sonner'
 import { writeClipboard } from '@/lib/clipboard'
-import { useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
@@ -248,7 +248,9 @@ export function WorkPage() {
   const inGroup = view === 'list' && work.all.length > 0 && current !== undefined
   const headerRow = <AddRow start label="New task" onClose={() => setParams((old) => { old.delete('new'); return old })} onAdd={(title, template) => void work.add(title, { milestone_id: current?.milestone?.id }, false, template)} />
 
+  const missing = (work.error as { status?: number } | null)?.status === 404
   const body = () => {
+    if (missing) return <EmptyState locked title={t('This project does not exist or you cannot see it')} action={<Button variant="outline" render={<Link to="/projects" />} nativeButton={false}>{t('Projects')}</Button>} />
     if (work.failed) return <LoadFailure error={work.error ?? new Error()} onRetry={work.failed} lead={t('Your changes are safe.')} />
     if (work.loading) return <ListSkeleton bar="py-2" />
     if (!work.all.length && fromHeader) return null // the header row is the add row
@@ -413,8 +415,8 @@ export function WorkPage() {
         </div>
       ) : null}
       {work.adding ? <LoadingText className="text-sm">{t('Adding "{adding}"...', { adding: work.adding })}</LoadingText> : null}
-      {work.addError ? <Banner tone="error">{work.addError}</Banner> : null}
-      {work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
+      {missing ? null : work.addError ? <Banner tone="error">{work.addError}</Banner> : null}
+      {missing || work.failed ? null : work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
       {body()}
         {selecting && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} extras={{ [t('Due')]: <div className="p-2" onKeyDown={(event) => event.stopPropagation()}><DateWords value={null} action={t('Set due date')} today={new Date(today)} onSave={(day) => change({ due_at: day })} /></div> }} actions={[

@@ -8,7 +8,7 @@ import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Switch } from '@/components/ui/switch'
 import { useOff } from '../switches'
 import { useLinks, useProposed } from '../work/useLinks'
-import { EmptyState, LoadFailure, PageLoading } from '../components/states'
+import { EmptyState, LoadFailure, PageLoading, isMissing, MissingProject } from '../components/states'
 import { BlockedIcon } from '../shell/icons'
 import { chains, SCALES, useZoom, type Zoom } from '../work/timeline'
 import { TimelineView, ZoomBar } from '../work/TimelineView'
@@ -49,6 +49,7 @@ export function RoadmapPage() {
     return () => window.removeEventListener('keydown', clear)
   }, [])
 
+  if (isMissing(work.error)) return <MissingProject />
   if (work.failed) return <LoadFailure error={work.error ?? new Error()} onRetry={work.failed} />
   if (work.loading) return <PageLoading title={t('Roadmap')} />
   const today = new Date().toLocaleDateString('en-CA')

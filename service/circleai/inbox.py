@@ -1,6 +1,7 @@
 """Proposals made from a recording: who may decide, what reaches Orbit, undo and restore."""
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 import urllib.error
 import urllib.parse
 import uuid
@@ -139,8 +140,15 @@ def listing(db, reader, project_open, orbit, check_applied=False):
         raise Refused(403, "Guests have no inbox here yet")
     oldest = (datetime.now(timezone.utc) - timedelta(days=RESTORE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     lists = {"waiting": [], "applied": [], "declined": []}
-    for row in rows(db, SELECT + "WHERE n.workspace_id = ? AND p.state != 'draft' ORDER BY p.created_at DESC, f.seq",
-                    reader.workspace_id):
+    found = rows(db, SELECT + "WHERE n.workspace_id = ? AND p.state != 'draft' ORDER BY p.created_at DESC, f.seq", reader.workspace_id)
+    ahead = {}
+    if check_applied:
+        # one read per applied item is slow with many of them, so they are read 8 at a time
+        ids = sorted({latest(db, row["id"])["orbit_id"] for row in found if row["state"] in ("applied", "accepted") and latest(db, row["id"])
+                      and latest(db, row["id"])["target"] != "milestone"})
+        with ThreadPoolExecutor(8) as pool:
+            ahead = dict(zip(ids, pool.map(lambda orbit_id: _read_task(orbit, reader, orbit_id), ids)))
+    for row in found:
         seen = item(db, reader, row, project_open)
         involved = may_undo(reader, seen) or seen["mine"]
         if row["state"] == "proposed" and seen["can_decide"]:
@@ -149,7 +157,7 @@ def listing(db, reader, project_open, orbit, check_applied=False):
             change = latest(db, row["id"])
             seen |= {"task_id": change["orbit_id"] if change["target"] != "milestone" else None,
                      "can_undo": may_undo(reader, seen), "undo_ended": None}
-            if check_applied and change["target"] != "milestone" and (moved := moved_on(orbit, reader, change)):
+            if check_applied and change["target"] != "milestone" and (moved := moved_on(orbit, reader, change, ahead.get(change["orbit_id"]))):
                 seen |= {"can_undo": False, "undo_ended": ENDED.format("task")}
                 if moved == "gone":
                     seen |= {"task_id": None, "undo_ended": "Task deleted"}
@@ -202,12 +210,19 @@ def latest(db, proposal_id):
     return rows(db, "SELECT * FROM changes WHERE proposal_id = ? AND undone_at IS NULL ORDER BY id DESC", proposal_id)[0]
 
 
-def moved_on(orbit, reader, change):
+def _read_task(orbit, reader, orbit_id):
+    """The task as Orbit has it, or an HTTP error code. Touches no database, so it may run in a thread."""
     try:
-        task = orbit(f"/api/v1/workspaces/{reader.workspace_id}/tasks/{change['orbit_id']}")
+        return orbit(f"/api/v1/workspaces/{reader.workspace_id}/tasks/{orbit_id}")
     except urllib.error.HTTPError as error:
         error.close()
-        return "gone" if error.code == 404 else True
+        return error.code
+
+
+def moved_on(orbit, reader, change, read=None):
+    task = _read_task(orbit, reader, change["orbit_id"]) if read is None else read
+    if isinstance(task, int):
+        return "gone" if task == 404 else True
     return task["version"] != change["version"]
 
 

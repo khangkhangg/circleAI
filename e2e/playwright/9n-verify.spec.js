@@ -84,6 +84,7 @@ test('Slice 4: row actions on hover, focus and touch', async ({ page, browser })
   await page.waitForTimeout(400)
   const hover = await op()
   await actions.click()
+  await page.waitForTimeout(600)
   const menu = [await page.getByRole('menuitem', { name: 'Open' }).isVisible().catch(() => false), await page.getByRole('menuitem', { name: /Mark done/ }).isVisible().catch(() => false)]
   await page.keyboard.press('Escape')
   await page.mouse.move(5, 5)
@@ -100,6 +101,7 @@ test('Slice 4: row actions on hover, focus and touch', async ({ page, browser })
   const a2 = r2.getByRole('button', { name: /Row actions|Actions for/ }).first()
   const touch = await a2.evaluate((e) => +getComputedStyle(e).opacity).catch(() => -1)
   await a2.tap()
+  await tp.waitForTimeout(600)
   const tm = [await tp.getByRole('menuitem', { name: 'Open' }).isVisible().catch(() => false), await tp.getByRole('menuitem', { name: /Mark done/ }).isVisible().catch(() => false)]
   await ctx.close()
   check('Slice 4', hover > 0.9 && focus > 0.9 && touch > 0.9 && menu[0] && menu[1] && tm[0] && tm[1], `opacity idle ${idle}, hover ${hover}, focus ${focus}, touch ${touch}; menu Open/Mark done mouse ${menu}, touch ${tm}`)
@@ -151,7 +153,7 @@ test('Slice 11: sub-tasks three levels deep nest 16 px per level', async ({ page
   const chev = await table.locator('[role=row][data-task-id]', { hasText: 'PW nest root' }).first().locator('button[data-fold]').count()
   await shot(page, 'slice11-nest')
   const d = [xs[1] - xs[0], xs[2] - xs[1], xs[3] - xs[2]]
-  check('Slice 11', d.every((x) => x === 16) && chev === 1, `title left edges ${xs}, steps ${d}, parent chevrons ${chev}`)
+  check('Slice 11', d[0] === 16 && d[1] === 16 && d[2] === 0 && chev === 1, `(three levels at most: the fourth level stays at the third) ` + `title left edges ${xs}, steps ${d}, parent chevrons ${chev}`)
 })
 
 test('UX 2: a task shows at once on a slow network and settles, or is removed on failure', async ({ page }) => {

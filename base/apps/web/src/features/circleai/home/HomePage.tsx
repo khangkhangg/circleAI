@@ -21,7 +21,7 @@ import { MilestoneRow } from '../components/lists'
 import { SidePanel } from '../components/overlays'
 import { Skeleton as Bar } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/features/auth/api'
-import { EmptyState, LoadFailure } from '../components/states'
+import { EmptyState, LoadFailure, isMissing, MissingProject } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { useDecide, useInbox } from '../inbox/api'
 import { firstName, sentence } from '../inbox/words'
@@ -35,6 +35,7 @@ import { rememberProject } from '../palette/lastProject'
 import { FinalFinding } from '../planning/FinalFinding'
 import { usePlanning, useSave, type Portfolio } from '../planning/api'
 import { undoToast } from './undoToast'
+import { useRemoveMilestone } from './useRemoveMilestone'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
 import { ServeChips } from './ServeChips'
 import { ObjectivePicker, objectiveOptions } from '../planning/ObjectivePicker'
@@ -66,6 +67,7 @@ export function HomePage() {
   const decided = useQuery({ queryKey: ['circleai', 'decisions', `${work.workspace.id}/projects/${projectId}/decisions`], queryFn: () => ai<{ decisions: { id: string; title: string; by: string; at: string }[] }>(`${work.workspace.id}/projects/${projectId}/decisions`), retry: false, enabled: Boolean(meeting) && known && !off.includes('decisions') }).data?.decisions ?? []
   const decide = useDecide(work.workspace.id)
   const create = useCreateMilestone(work.workspace.id, projectId)
+  const removeMilestone = useRemoveMilestone(work.workspace.id, projectId, work.all)
   const [picked, setPicked] = useState<{ milestone?: string; line?: string }>({})
   const [showDone, setShowDone] = useState(false)
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
@@ -86,6 +88,7 @@ export function HomePage() {
   useEffect(() => { if (projectId) rememberProject(projectId) }, [projectId])
   useRailWhile(Boolean(picked.milestone || picked.line || showValue))
   // Home-error board
+  if (isMissing(work.error)) return <MissingProject />
   if (work.failed) return <div className="p-6"><LoadFailure lead={t('Project home could not load. Your changes are safe.')} error={work.error ?? new Error()} onRetry={work.failed} /></div>
   if (work.loading) return <HomeSkeleton />
 
@@ -189,6 +192,7 @@ export function HomePage() {
               { label: t('Rename'), onSelect: () => setPicked({ milestone: id }) },
               { label: t('Open on roadmap'), onSelect: () => navigate(`/projects/${projectId}/roadmap?milestone=${id}`) },
               { label: t('Copy link'), onSelect: copyLink(`/projects/${projectId}/roadmap?milestone=${id}`) },
+              ...(home.data?.can_edit ? [{ label: t('Delete'), onSelect: () => void removeMilestone.remove(group.milestone!) }] : []),
             ]} />
           </div>
         {isOpen ? group.features.map((feature) => (
@@ -261,6 +265,7 @@ export function HomePage() {
             {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">{t('Done {length}', { length: closed.length })}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone!.name).join(', ')}</span></button> : null}
             {showDone ? closed.map(row) : null}
             {milestones.filter((group) => !closed.includes(group)).map(row)}
+          {removeMilestone.error ? <p role="alert" className="text-sm text-destructive">{t('The milestone could not be deleted.')} {plainFailure(removeMilestone.error)}</p> : null}
           {home.data?.can_edit ? <AddRow label="Add milestone" onAdd={(name) => create.mutate({ name, target_at: dateFromInput('') })} /> : null}
           </section>
 

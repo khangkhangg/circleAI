@@ -69,3 +69,9 @@ test('the next milestone date and a proposed date are written beside their diamo
   expect(box.textContent).toContain('Proposed')
   expect([...box.querySelectorAll('g[data-centre] text')].map((item) => item.textContent).join('|')).toMatch(/18 Dec.*Proposed.*22 Dec|Proposed.*22 Dec.*18 Dec/)
 })
+
+test('a row says its state in a word and names its end date', () => {
+  const text = show().querySelector('button')!.textContent ?? ''
+  expect(text).toContain('At risk')
+  expect(text).toContain('Due Fri 18 Dec')
+})

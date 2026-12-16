@@ -11,6 +11,7 @@ import type { Link } from './links'
 import { fitShift, isoDay, scale, SCALES, side, sortedByStart, timelineRows, type Row, type Zoom } from './timeline'
 import { shortDate, waitingFor, type Feature, type Group } from './work'
 import { locale, t, tn } from '@/features/circleai/i18n'
+import { shortDay } from '../inbox/words'
 
 const ICONS = { todo: TodoIcon, 'in-progress': ProgressIcon, done: DoneIcon, blocked: BlockedIcon }
 const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-60 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-70'
@@ -172,7 +173,10 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     return <Label {...room} mid={mid} ground={ground}>{lean && room.to - room.from < need ? lean(room.to - room.from) : content}</Label>
   }
 
-  /** The bar of a milestone or a feature: the done part black, the rest pale. */
+  /** The state of a milestone or feature in one word, for the row text. */
+const stateWord = (done: number, total: number, blocked: boolean, late: boolean) => total > 0 && done >= total ? t('Done') : blocked ? t('At risk') : late ? t('Late') : t('On track')
+
+/** The bar of a milestone or a feature: the done part black, the rest pale. */
   const Summary = ({ from, to, share, diamond, late }: { from: number; to: number; share: number; diamond?: boolean; late?: boolean }) => (
     <>
       {to > from ? <rect x={from} y={mid - 3} width={to - from} height={6} rx={3} className="fill-hover stroke-control-edge" /> : null}
@@ -200,7 +204,9 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const next = group.milestone ? proposed[group.milestone.name] : undefined
     const nextAt = next ? x(next) + px / 2 : undefined
     const count = `${group.done} of ${group.total}`
-    const text = `${roadmap && group.milestone?.target_at ? `${dayMonth(group.milestone.target_at)}, ` : ''}${count}${next ? t('. Proposed {n1}', { n1: dayMonth(next) }) : ''}`
+    const lateIn = [...group.features.flatMap((feature) => feature.children), ...group.tasks].some((task) => info(task).late)
+    const word = stateWord(group.done, group.total, group.blocked > 0, lateIn)
+    const text = `${word}, ${count}${group.milestone?.target_at ? t(', due {day}', { day: shortDay(group.milestone.target_at.slice(0, 10)) }) : ''}${next ? t('. Proposed {n1}', { n1: dayMonth(next) }) : ''}`
     const end = nextAt === undefined ? to : Math.max(to, nextAt)
     return (
       <>
@@ -219,7 +225,9 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const reason = feature.done ? undefined : feature.children.map((task) => (info(task).status === 'blocked' ? waitingFor(task.description) : undefined)).find(Boolean)
     // the roadmap draws an open feature's late tasks as rows, so it names them only when closed
     const flagged = late > 0 && (!roadmap || !open)
-    const text = `${feature.done} of ${feature.total}${flagged ? t(', {late} overdue', { late }) : ''}${roadmap ? '' : ', dates from tasks'}`
+    const lastDue = feature.children.flatMap((task) => task.due_at ? [task.due_at.slice(0, 10)] : []).sort().at(-1)
+    const word = stateWord(feature.done, feature.total, feature.children.some((task) => info(task).status === 'blocked'), late > 0)
+    const text = `${word}, ${feature.done} of ${feature.total}${flagged ? t(', {late} overdue', { late }) : ''}${lastDue ? t(', due {day}', { day: shortDay(lastDue) }) : ''}`
     const marks = open ? [] : chips(feature)
     const end = late ? Math.max(to, now) : to
     return (
@@ -352,7 +360,15 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
             <div ref={names} className={cn(NAME, 'h-18 max-xl:h-18 items-end bg-sunken px-2 pb-2 text-muted-foreground')}>{roadmap ? t('Milestone, feature, task') : t('Task')}</div>
             <svg width={width} height={72} aria-hidden="true" className="shrink-0">
             {/* the milestone row: a diamond at each milestone date with its name */}
-            {marks.map((group) => <g key={group.milestone!.id}><Diamond x={x(group.milestone!.target_at!)} mid={10} /><text x={x(group.milestone!.target_at!) + 12} y={14} className="fill-foreground text-xs font-medium">{group.milestone!.name}</text></g>)}
+            {/* a name that would run into the next diamond is cut to fit, or left out */}
+          {[...marks].sort((a, b) => a.milestone!.target_at!.localeCompare(b.milestone!.target_at!)).map((group, index, list) => {
+            const at = x(group.milestone!.target_at!)
+            const next = list[index + 1]
+            const fit = Math.floor(((next ? x(next.milestone!.target_at!) - 8 : left + view - 4) - at - 12) / 6.5)
+            const name = group.milestone!.name
+            const shown = name.length <= fit ? name : fit >= 4 ? `${name.slice(0, fit - 1)}\u2026` : ''
+            return <g key={group.milestone!.id}><title>{name}</title><Diamond x={at} mid={10} />{shown ? <text x={at + 12} y={14} className="fill-foreground text-xs font-medium">{shown}</text> : null}</g>
+          })}
             <g transform="translate(0 20)">
               {shownTop.map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}
               {firsts.filter((day) => !crossed(day)).map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={28} className="stroke-border" />)}

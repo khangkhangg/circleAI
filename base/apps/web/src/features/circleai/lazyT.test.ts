@@ -27,7 +27,7 @@ const files = (dir: string): string[] =>
 test('no top-level table calls t() at import, because it would stay in the first language', () => {
   const src = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
   const bad: string[] = []
-  for (const root of ['features/circleai', 'features/settings', 'features/tasks', 'app']) {
+  for (const root of ['features/circleai', 'features/settings', 'features/tasks', 'features/profile', 'app']) {
     for (const path of files(join(src, root))) {
       const lines = readFileSync(path, 'utf8').split('\n')
       for (let i = 0; i < lines.length; i++) {

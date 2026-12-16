@@ -9,7 +9,7 @@ import { useProjects } from '@/features/tasks/api/projects'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { Answer, AskInput, HowMade } from '../components/more'
 import { ProofBlock } from '../components/proof'
-import { Banner, EmptyState, LoadFailure, PageLoading } from '../components/states'
+import { Banner, EmptyState, LoadFailure, PageLoading, isMissing, MissingProject } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { dayTime, shortDay } from '../inbox/words'
 import { MemoryPage, Questions, when, type Question } from '../memory/MemoryPage'
@@ -44,10 +44,11 @@ export function AskPage() {
   // no model: the same box searches the project's memory
   const [typed, setTyped] = useState('')
   const kinds = useQuery({ queryKey: ['circleai', 'memory', workspace.id, projectId], queryFn: () => ai<{ rows: { kind: string; count: number }[] }>(`${workspace.id}/projects/${projectId}/memory`), retry: false })
-  const hits = useQuery({ queryKey: ['circleai', 'ask-search', workspace.id, projectId, typed], queryFn: () => ai<{ hits: Hit[] }>(`/workspaces/${workspace.id}/projects/${projectId}/search?q=${encodeURIComponent(typed)}`), enabled: typed.length > 0, retry: false })
+  const hits = useQuery({ queryKey: ['circleai', 'ask-search', workspace.id, projectId, typed], queryFn: () => ai<{ hits: Hit[] }>(`${workspace.id}/projects/${projectId}/search?q=${encodeURIComponent(typed)}`), enabled: typed.length > 0, retry: false })
   useEffect(() => {
     if (handed && found.data?.ai === 'on' && !sent.current) { sent.current = true; send.mutate({ question: handed }) }
   }, [handed, found.data?.ai, send])
+  if (isMissing(found.error)) return <MissingProject />
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('Ask')} />
   if (found.data.ai !== 'on') {
@@ -58,7 +59,7 @@ export function AskPage() {
             <PageTitle>{t('Ask')}</PageTitle>
             <Banner tone="note" action={<Link className="text-primary underline" to="/settings/ai">{t('Open AI models')}</Link>}>{t('No AI model set up: searching what the team already recorded. Add a model in Settings, AI models for answers.')}</Banner>
             <SuggestedQuestions onAsk={setTyped} words={(kinds.data?.rows ?? []).filter((row) => row.count > 0).map((row) => row.kind).slice(0, 3)} />
-            <SearchHits query={typed} hits={hits.data?.hits} loading={hits.isFetching} />
+            <SearchHits query={typed} hits={hits.data?.hits} loading={hits.isFetching} error={hits.error} onRetry={() => void hits.refetch()} />
           </div>
           <details className="shrink-0 border-t border-border px-6">
             <summary className="flex min-h-control cursor-pointer items-center text-sm font-medium text-muted-foreground">{t('What search covers')}</summary>

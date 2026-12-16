@@ -1,5 +1,73 @@
 # End-to-end tests with Playwright
 
+## Layout shift diagnosis on `index-BGIhWHGK.js` (stylesheet wait in)
+
+Work page, throttled network (800 ms latency, 25.6 KB/s). Pictures: `docs/build/shots-pi/canvas/live8/shift-work-*s.png`. Sizes: stylesheet 428,977 bytes, entry JS 1,466,859 bytes, 116 modulepreload files 1,065,755 bytes (about 2.96 MB in all).
+
+| Time after navigation | What was there |
+| --- | --- |
+| 3, 10, 45, 80 s | Static shell only (`#root` has 1 child, `div[role=status]`, 4,608 characters of HTML), link `sheet` is still null |
+| 83.3 s | Stylesheet done, `link.sheet` is set |
+| 125.6 s | Entry JS done, createRoot can run (DOMContentLoaded 125.7 s) |
+| 129.4 s | Shell gone, app `nav` in the DOM. No layout shift entry at this moment |
+| 139.8 s | Font Inter done (woff2 ends 139.7 s), editor stylesheet done 138.4 s |
+| 144.8 s | Top bar (`header`, [260, 0, 1180, 56]) first appears. Layout shift 0.826 |
+
+The one shift entry: `div.flex.min-h-0.flex-1` moves from [260, 0, 1180, 900] to [260, 56, 1180, 844], and a sidebar `div.flex.flex-col` at [0, 436, 259, 32] disappears. A second entry (value 0) is the Activity button moving 5 px.
+
+Cause: not the stylesheet. The stylesheet wait runs: React drew only after the sheet was set (83.3 s) and the entry JS ran (125.6 s), so the 10 s fallback did not fire and the link being after the module script did not matter (module scripts are deferred, `link.sheet` was already set). The shift comes from inside the app: the first React paint (129.4 s) has the main area at y=0 and no top bar. The 56 px project top bar (tabs and New task) mounts only 15.4 s later at 144.8 s, after its data arrived over the slow network, and pushes the content down 56 px. The shell has a 56 px header band, so the shell geometry (sidebar 260 px, header 56 px) matches the finished app, but the app's first paint does not reserve that band. Fix direction: render the top bar (or a 56 px placeholder) in the first paint, and keep the sidebar placeholder row at the same height.
+
+Side finding: under this throttle the page needs 129 s to show the app. The 116 modulepreload files and the 1.47 MB entry share bandwidth with the stylesheet, so the stylesheet (placed after them in the HTML) ends at 83 s.
+
+## Ask search on the Pi at `26d48e3`
+
+Project PW sim Hotel PMS (01a27d96-efa7-77c6-ac49-232ec9338b76), Ask page, no model. Words typed: gateway, decision, task.
+
+| What | Data |
+| --- | --- |
+| Request the page sends | `GET /ai/workspaces//workspaces/<ws>/projects/<project>/search?q=gateway` (same for decision and task). The path has an empty workspace id and the word "workspaces" twice. |
+| Response | 404, body `{"error":"Not found"}` for all 3 words. No `hits` key. |
+| What the page shows | "Nothing recorded matches ..." for all 3 words. The error is shown as an empty result. |
+| Same search sent correctly | `GET /ai/workspaces/<ws>/projects/<project>/search?q=task` returns 200 with `{"hits":[{"text","kind":"Tasks","title","link"}]}`. First hit title: "PW sim Write the acceptance test: Rate plans". The `/api/v1/...` path of the same search returns 404 route_not_found (not the right prefix). |
+| Verdict | App fault. The response is an error (404), not empty data: the page builds a wrong URL (empty id plus a doubled `/workspaces/`), and the page hides the failure as an empty result. Not tested: a word from a decision title (the decisions list route was not found with my helper). |
+
+## Verify queue run 1 at `4995847`
+
+Pi at 1440 x 900, Neo and the verifier active. Specs: `e2e/playwright/9n-verify.spec.js`. Pictures: `docs/build/shots-pi/canvas/live8/verify1-*.png`.
+
+| Row id | Result | Numbers |
+| --- | --- | --- |
+| UX 1 list columns | FAIL | List 1132 to 692 px with the panel open, transition on grid-template-columns 0.2 s, but the "Owner" header text is still visible after (expected: avatar only) |
+| UX 1 motion | PASS | Panel moves 16 px, opacity starts at 0 |
+| Slice 4 | PASS | Row actions button has opacity 1 at rest, on hover, on focus and on touch (always visible). Menu has Open and Mark done with mouse and with touch |
+| Slice 5 | PASS | 1024 px: scrollWidth 1024, no horizontal scroll |
+| Feature-default 91 | FAIL | The description editor (`div.bn-root`, `ProseMirror`) reaches past the right edge of a 1024 px page (clipped, no scroll bar). Breakdown rows were not measured separately. App fault candidate |
+| Slice 11 | PASS | Title left edges 332, 348, 364, 364: 16 px per level, the fourth level stays at the third, parent has 1 chevron |
+| UX 2 | PASS | Row visible 124 ms after Enter on a 1.5 s network, before the POST finished, still there after it settled, a failing add is removed |
+| UX 3 loading | FAIL | First skeleton visible at 265 ms, but a top-edge progress element was found in 490 of 709 frames (expected none). Not judged: needs a look at which element it is |
+| UX 3 progress bar | PASS | 2 px bar first seen at 1441 to 1473 ms after the click |
+| UX 5 | PASS | Esc with no field closes the panel. Esc in the comment field keeps it open. A second Esc did not close it |
+| Slice 12 | PASS | Breadcrumb is one row, 20 px high, at 1440 and 700 px. No ellipsis menu shown (3 crumbs only) |
+| Rows 148, 150 | FAIL | 390 px: no horizontal scroll (scrollWidth 390), but results never show: Ask search returns 404 (see above), so no groups or counts |
+| Row 118 | FAIL | No "Final finding" text on /objectives?period=2026-Q4: needs a key result with a check-in. Data gap |
+| UX 4 motion tokens | FAIL | Reduced motion on (media query): the panel still moves 16 px and fades from opacity 0. No reduce-motion switch on /settings. App fault. The tokens unit test was not run here |
+
+Counts: 14 rows, 7 pass, 7 fail (3 not judged, 3 app faults, 1 data gap).
+
+## Regression on `4995847`
+
+| File | Result |
+| --- | --- |
+| 9g | 2 failed. Layout shift Work 0.826 and 0.836, Notes 0.826 and 0.836, Docs 0.055, Chat 0.072. App fault: the stylesheet wait did not remove the shift |
+| 9h | First content 6.1, 8.0, 8.5 s. First API 5.6, 0.3, 8.0 s. Entry 1,469,383 bytes, no compression |
+| 3-work | 1 failed: "PW test task" never appears in the list after Enter (Discovery has 17 tasks). Passes in a single probe run. Not judged |
+| 9k | 7 of 7 passed |
+| 9l | 7 passed, 1 skipped |
+| 9m | 3 passed, 1 skipped (typed date and the other three rows pass after the test fix: a duplicate milestone name returns 409) |
+| 9i | 11 passed, 3 failed (select bar, palette New task row, key result form). Not judged |
+| 7-batch2 | 7 passed, 1 failed (task links). Not judged |
+| 4-home-planning, 1-signin, 2-project-meeting | 6, 1, 6 passed |
+
 ## Diagnostics at `aad3362` (bundle index-XMqqxRT2.js; Neo, verifier and builders were active)
 
 Network throttled as in 9g (800 ms latency, 200 KB/s), Pi at 1440 x 900.

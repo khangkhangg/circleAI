@@ -10,7 +10,7 @@ test('milestone: typed date "fri" shows a hint, Enter saves', async ({ page }) =
   test.setTimeout(300000)
   await go(page, home())
   await page.waitForTimeout(4000)
-  if (!(await page.getByRole('button', { name: new RegExp(`Open ${MS}`) }).count())) {
+  if (!(await page.getByText(MS).count())) {
     await page.getByRole('button', { name: 'Add milestone' }).first().click()
     await page.getByRole('textbox', { name: 'Add milestone' }).fill(MS)
     await page.keyboard.press('Enter')

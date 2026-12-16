@@ -1410,6 +1410,71 @@ Counts of the 56 checks per page (only those I could drive):
 - Context: pass 2 (C43 remove with Undo, C50), fail 3 (C41, C42, C46), not tested 51.
 - Ask: pass 1 (C50), fail 2 (C45, C46), not tested 53. New checks C57 to C60 below are fail on Ask (C57, C58), Decisions (C59, C60).
 
+### Verify queue run 1 at 4995847
+
+Neo only, 17 Dec 2026, build 4995847 (bundle index-C60gDQkJ.js, read on `/settings` after reload). Captures are blob names from the Neo screenshot tool (disk saving fails). Playwright and the canvas verifier ran at the same time. Rows use the row numbers of docs/build/VERIFY-QUEUE.md. Counts: 20 Pass, 5 Fail, 10 Not tested.
+
+| Row | Line | Result | Capture | Note |
+| --- | --- | --- | --- | --- |
+| 205 | Ask heading, "What search covers" | Pass | 8w97dh | The summary reads "What search covers", folded by default. |
+| 195 | Open tasks and Scope on Home | Not tested | 218yp3 | Home of PW sim Hotel PMS crashes (finding 151). The new Neo project Home has Scope but no Open tasks block. |
+| 196 | Objective chip opens objective panel | Not tested | 218yp3 | Same Home crash. |
+| 215 (Home) | Milestone Change date, type fri | Not tested | 218yp3 | Home crash. The same box passes on Roadmap (row 215 below). |
+| 223 | No milestones, type a date in first form | Pass | r2c9se | Hint "Friday 18 Dec" sits under the box. |
+| 217 | Key result check-in, Result or So far | Not tested | u908zu | "So far" reads on an open key result in the project panel. "Result" when done was not reached. |
+| UX10 | Activity times | Pass | none (run text) | Reads "7 hours ago" and "11 hours ago". Dates older than 7 days were not available. |
+| Slice 6 | Launch in n days line | Pass | u0edxy | "Launch 18 Dec 2026, in 1 day" is 13 px muted link text, not a heading. |
+| Slice 3 | Owner, Status, Priority, Labels pickers, bar | Not tested | td49rt | Owner list is "No owner, Maya Okafor" only, so a Recent group cannot show. The bar has Status, Owner, Labels, Priority, Due, Milestone, Feature, Delete, Clear. Delete confirm not pressed on seeded rows. |
+| UX8 | Empty project, header New task | Pass | 5lkmn3 | Empty block disappears while the add row shows. The empty block also has its own New task button. |
+| Slice 9 | Add a task before any status exists | Pass | 17sfpj | Row appears at once, no error or toast. |
+| Gap-1 | At-risk row text | Fail | cq5mb2 | Timeline rows read "5 of 12, 7 overdue, dates from tasks" with no "at risk" and no date. |
+| Gap-2 | Project panel flagged tasks | Pass | u908zu | "Late and blocked" lists title, "17 days late" and the owner. |
+| Gap-7 | Blocked task waiting reason | Not tested | u908zu | The visible rows are late tasks, no blocked item showed. |
+| Gap-8 | Proposed date in panel | Not tested | u908zu | No project with a proposed date. |
+| UX6 | Comment button primary on text | Pass | 1apt8i | White when empty, blue (47, 86, 200) after typing. |
+| Slice 8 | Panel header Project / KEY, Copy link | Fail | zxmfgz | Copy link is there. The project name has height 0 and the key wraps to its own line (finding 152). |
+| Slice 10 | Sub-task breadcrumb in one line | Fail | u9u2zc | Parent and sub-task stack on 4 lines with the project name missing (finding 152). |
+| Slice 13 | Description edit then reload | Pass | 1apt8i | Shared editor, "Saved", text still there after reload. |
+| Slice 7 | Vietnamese | Not tested | none | Needs a change of the language setting, which I may not change. |
+| 118/208 | roadmap?milestone=id | Pass | xi4n3e | Page scrolls to the milestone and shows a blue frame. |
+| 215 (Roadmap) | Change date, type fri | Pass | gbpugd | Hint "Friday 18 Dec", row then reads "Fri 18 Dec". Next-year note not tested. |
+| 140-143 | Decision edit, delete, focus | Pass | gc93ah | Title and Why save as you type, "..." has Copy link and Delete, "Decision deleted Undo" restores it. After Delete focus lands in the toast, not on Add decision. After closing the dialog focus is on Add decision. |
+| 149 | Add decision toast | Pass | none (run text) | Toast "Decision added Undo". |
+| 143 (pickers) | Pickers under More, Ctrl or Cmd Enter | Fail | none (run text) | Pickers sit under More. Ctrl+Enter does nothing (finding 154). |
+| 147 | Hover "Not used yet" | Pass | none (run text) | Title text is "No decision has cited this rule yet." Real hover not testable. |
+| 144-146 | Ask finds a Context word | Fail | 8w97dh | "Glossary", "idempotency", "card numbers", "Loyalty", "tokens" and "Booking" all return "Nothing recorded matches" (finding 153). |
+| 219 | Objective picker on Home | Not tested | 218yp3 | Home crash. |
+| 222 | Project panel Why it matters, Value, Cost | Pass | blob 1797444060687 | The three boxes show without opening Details (they are empty boxes). |
+| 216/218 | Edit key result and save | Pass | ytxwu7 | One blue Save, the check-in submits with it ("New key result is now 3. Undo"), due box shows "Sets Fri 18 Dec". Year note not tested. |
+| 118 (Notes) | Notes one h1 | Pass | 12cdo7 | One h1 "Notes". The note page has no framed fields. |
+| 209 | Edit note summary | Not tested | j5bsj0 | The summary on a sample meeting note is plain text with no edit control. |
+| UX13 | Settings footer commit | Pass | ui0bez | "CircleAI v0.6.0 · 4995847" (7 characters). |
+| 211 | Settings version line centred | Pass | ui0bez | Centred under the Leave workspace card. |
+
+Earlier findings at 4995847. Fixed: 129 and 131 (row menu has Open, Mark done, Status S, Owner A, Labels L, Priority P, Due Shift D, Copy link, Delete), 138 (Milestone and Feature in the bar), 136 (due popover line "Sets Fri 18 Dec"), 142 (decision edit and delete with Undo), 145 (Roadmap has Add milestone, Rename and Change date), 149 (Decision added Undo), 150 (search coverage folded). Still open: 140, 143, 147 (not rechecked), 146. The Ask chips are now Features, Tasks, Decisions (141, clicks not tested).
+
+New findings
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 151 | C25 | 218yp3 | high | Home of PW sim Hotel PMS shows "Something went wrong" on every load. The console reads React error 310 (more hooks than the last render). Other projects load. | Call every hook before the early return in the Home component. | Linear keeps the tabs and shows the failing block only. |
+| 152 | C12 | zxmfgz | high | Task panel breadcrumb stacks on 3 to 4 lines. The project name has height 0, so it is invisible, and "Task" in the header clips to "Tasl" at 1100 px. | Make the breadcrumb one flex row with the project name truncating first. | Linear shows "Project / KEY" on one line. |
+| 153 | C57 | 8w97dh | high | Ask finds nothing for words from tasks, decisions and Context. | Fix the index for decisions, tasks and Context. | Notion search finds any page text. |
+| 154 | C42 | none | medium | Ctrl+Enter in Add decision does not submit. | Bind Ctrl or Cmd Enter in the dialog. | Linear submits with Cmd Enter. |
+| 155 | C59 | gbpugd | medium | Milestones cannot be deleted. Roadmap rows have Edit, Rename, Change date and Add task. The Home menu has Open, Rename, Open on roadmap and Copy link. My "Neo ms one" in PW sim Hotel PMS stays on the Pi. | Add Delete with an Undo toast to both menus. | Linear milestone menu has Delete. |
+| 156 | C59 | hoq1vf | medium | Projects cannot be deleted. The project "..." menu has Open roadmap, Open work, Scope, Project settings and Copy link, and settings shows no danger zone. My "Neo project one" stays on the Pi. | Add Delete project with a confirm to settings. | Linear has Delete project in settings. |
+| 157 | C36 | cq5mb2 | low | Milestone labels on the timeline header overlap ("PW sim De" runs into "Neo ms one"). | Truncate with a title or stagger the labels. | Linear truncates with an ellipsis. |
+| 158 | C25 | ibu8m | medium | A missing project shows two banners, "Features cannot load. Not found." and "Your changes are safe. The requested task resource was not found.", with no page. | Show one "This project does not exist" page with a link to Projects. | Linear shows a not-found page. |
+| 159 | C43 | none | low | Delete key result and Delete objective use a confirm box, not Undo. | Delete at once and show an Undo toast. | Linear uses Undo toasts. |
+| 160 | C45 | cq5mb2 | low | Timeline row text has no "at risk" word and no date (Gap-1). | Add "at risk" and the due date to the row text. | Linear shows status words in the row. |
+| 161 | C26 | gbpugd | low | Roadmap Edit puts a second large heading ("Neo ms one") inside the list. | Use a 13 px row title in the edit form. | Linear edits in place. |
+| 162 | C08 | gc93ah | low | After Delete on a decision focus lands in the toast, not on the list. | Move focus to the next decision. | Linear moves to the next row. |
+
+Counts of the 56 checks, tested this run only. Before in brackets.
+
+- Home (C41 to C51, on the new Neo project because the main Home crashes): 4 pass (C42, C44, C45, C50), 1 fail (C43), 6 not tested (C41, C46, C47, C48, C49, C51). [8 pass, 2 fail, 1 not tested]. The drop is the crash and the missing Delete on milestones, not new regressions on the controls.
+- Work (all 56): 6 pass (C07, C26, C42, C43, C44, C50), 1 fail (C25), 49 not tested. [4 pass, 5 fail, 42 not tested]. C07 and C44 moved from fail to pass. C08, C41 and C46 were not retested.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

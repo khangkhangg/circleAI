@@ -16,3 +16,9 @@ test('hits are grouped by kind with a count', () => {
   expect(screen.getByRole('heading', { name: 'Tasks (1)' })).toBeTruthy()
   expect(screen.getAllByRole('listitem')).toHaveLength(3)
 })
+
+test('a failed search says so and offers Try again instead of "Nothing recorded matches"', () => {
+  renderWithWorkspace(<SearchHits query="x" hits={undefined} loading={false} error={new Error('x')} onRetry={() => {}} />, { path: '/' })
+  expect(screen.queryByText(/Nothing recorded matches/)).toBeNull()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+})

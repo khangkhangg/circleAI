@@ -166,7 +166,8 @@ test('an account without a password changes the email without one and confirms w
 })
 
 async function openDeleteDialog(view: ReturnType<typeof setup>['view']) {
-  fireEvent.click(view.getByRole('button', { name: 'Delete account' }))
+  // the card title is a hover tip and a button too, so the action is the last one
+  fireEvent.click(view.getAllByRole('button', { name: 'Delete account' }).at(-1)!)
   return view.findByLabelText('Confirm your email')
 }
 

@@ -15,7 +15,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { GroupHeader } from '../components/lists'
 import { PlusIcon } from '../shell/icons'
 import { SidePanel } from '../components/overlays'
-import { EmptyState, LoadFailure, PageLoading } from '../components/states'
+import { EmptyState, LoadFailure, PageLoading, isMissing, MissingProject } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { shortDay } from '../inbox/words'
 import { useRailWhile } from '../shell/panelRail'
@@ -66,6 +66,7 @@ export function ContextPage() {
     },
   })
   if (off.includes('context')) return <Navigate to={`/projects/${projectId}/home`} replace />
+  if (isMissing(found.error)) return <MissingProject />
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('Context')} />
   const { entries, rules, can_edit: canEdit } = found.data

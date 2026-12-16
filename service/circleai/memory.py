@@ -1,4 +1,5 @@
 """Project memory (U16): what 1 reader may read of 1 project, gathered when asked, and searched."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import math
@@ -46,13 +47,8 @@ def block_texts(blocks):
         yield from block_texts(block.get("children"))
 
 
-def comments(db, workspace_id, task_id, orbit, base):
-    """A task's comment texts. Whoever may open the project may read them."""
-    stored = db.execute("SELECT read_at, texts FROM comment_reads WHERE workspace_id = ? AND task_id = ?",
-                        (workspace_id, task_id)).fetchone()
-    # shortcut: a comment changes no task date, so an edit shows after 60 s, use a base app event when there is one
-    if stored and time.time() - stored[0] < 60:
-        return json.loads(stored[1])
+def _fetch_comments(orbit, base, task_id):
+    """The comment texts from the base app, or None when it cannot be read. Touches no database, so it may run in a thread."""
     texts, cursor = [], ""
     try:
         while cursor is not None:
@@ -60,10 +56,37 @@ def comments(db, workspace_id, task_id, orbit, base):
             texts += [item.get("body") or "" for item in page["items"]]
             cursor = page.get("next_cursor") and "&cursor=" + urllib.parse.quote(page["next_cursor"])
     except OSError:
+        return None
+    return texts
+
+
+def _stored_comments(db, workspace_id, task_id):
+    stored = db.execute("SELECT read_at, texts FROM comment_reads WHERE workspace_id = ? AND task_id = ?",
+                        (workspace_id, task_id)).fetchone()
+    # shortcut: a comment changes no task date, so an edit shows after 60 s, use a base app event when there is one
+    fresh = stored and time.time() - stored[0] < 60
+    return stored, fresh
+
+
+def comments(db, workspace_id, task_id, orbit, base, fetched=None):
+    """A task's comment texts. Whoever may open the project may read them. `fetched` is a read made ahead of time."""
+    stored, fresh = _stored_comments(db, workspace_id, task_id)
+    if fresh:
+        return json.loads(stored[1])
+    texts = fetched if fetched is not None else _fetch_comments(orbit, base, task_id)
+    if texts is None:
         return json.loads(stored[1]) if stored else []
     db.execute("INSERT OR REPLACE INTO comment_reads VALUES (?, ?, ?, ?)",
                (workspace_id, task_id, time.time(), json.dumps(texts)))
     return texts
+
+
+def _fetch_page(orbit, base, page_id):
+    """The block texts of a doc, or None when the base app cannot be read. Touches no database, so it may run in a thread."""
+    try:
+        return [text for text in block_texts(orbit(f"{base}/pages/{page_id}").get("content")) if text.strip()]
+    except OSError:
+        return None
 
 
 def keep(db, workspace_id, project_id, source_id, version, texts):
@@ -111,17 +134,23 @@ def collect(db, reader, project_id, orbit, base, project_open):
             lines, private=private[note["id"]], note_id=note["id"], changed=note["created_at"], mine=note["created_by"] == reader.user_id)
 
     spaces = {space["id"] for space in orbit(f"{base}/teamspaces")["items"] if space.get("project_id") == project_id}
-    for page in orbit(f"{base}/pages")["items"] if spaces else []:
-        if page.get("teamspace_id") not in spaces or page.get("private"):
-            continue
-        version = f"{page.get('version')}:{page.get('updated_at')}"
-        stored = "SELECT text FROM memory_passages WHERE workspace_id = ? AND source_id = ? {} ORDER BY seq"
-        texts = [row[0] for row in db.execute(stored.format("AND version = ?"), (reader.workspace_id, page["id"], version))]
+    live = [page for page in (orbit(f"{base}/pages")["items"] if spaces else []) if page.get("teamspace_id") in spaces and not page.get("private")]
+    stored = "SELECT text FROM memory_passages WHERE workspace_id = ? AND source_id = ? {} ORDER BY seq"
+    version_of = lambda page: f"{page.get('version')}:{page.get('updated_at')}"
+    kept = lambda page: [row[0] for row in db.execute(stored.format("AND version = ?"), (reader.workspace_id, page["id"], version_of(page)))]
+    need = [page["id"] for page in live if not kept(page)]
+    # one read per changed doc is slow on a big project, so they are read 8 at a time
+    with ThreadPoolExecutor(8) as pool:
+        read = dict(zip(need, pool.map(lambda page_id: _fetch_page(orbit, base, page_id), need)))
+    for page in live:
+        version = version_of(page)
+        texts = kept(page)
         if not texts:
-            try:
-                texts = [text for text in block_texts(orbit(f"{base}/pages/{page['id']}").get("content")) if text.strip()]
-                texts = [page.get("title") or "Untitled", *texts]
-            except OSError:  # the last good version stays in memory
+            fetched = read.get(page["id"])
+            if fetched is not None:
+                texts = [page.get("title") or "Untitled", *fetched]
+            else:
+                # the last good version stays in memory
                 unreadable.append({"title": page.get("title") or "Untitled", "at": page.get("updated_at")})
                 texts = [row[0] for row in db.execute(stored.format(""), (reader.workspace_id, page["id"]))]
                 version = None
@@ -129,15 +158,19 @@ def collect(db, reader, project_id, orbit, base, project_open):
             keep(db, *where, page["id"], version, texts)
         sources.append({"id": page["id"], "kind": "Docs", "title": page.get("title") or "Untitled", "link": f"/docs/{page['id']}",
                         "at": page.get("updated_at") or "", "passages": [{"text": t, "seq": i} for i, t in enumerate(texts)]})
-
     statuses = {s["id"]: s["name"] for s in orbit(f"{base}/projects/{project_id}/statuses")["items"]}
     marked = set(features(db, *where))
-    for task in inbox.project_tasks(orbit, base, project_id):
+    tasks = list(inbox.project_tasks(orbit, base, project_id))
+    stale = [task["id"] for task in tasks if not _stored_comments(db, reader.workspace_id, task["id"])[1]]
+    # one read per task is slow on a big project, so the stale ones are read 8 at a time
+    with ThreadPoolExecutor(8) as pool:
+        ahead = dict(zip(stale, pool.map(lambda task_id: _fetch_comments(orbit, base, task_id), stale)))
+    for task in tasks:
         head = f"{task['title']}. Status {statuses.get(task.get('status_id'), 'unknown')}."
         if task.get("due_at"):
             head += f" Due {task['due_at'][:10]}."
         add(task["id"], "Features" if task["id"] in marked else "Tasks", task["title"], f"/work/{project_id}/{task['id']}",
-            task.get("updated_at"), [head, task.get("description") or "", *comments(db, reader.workspace_id, task["id"], orbit, base)], sub=bool(task.get("parent_task_id")),
+            task.get("updated_at"), [head, task.get("description") or "", *comments(db, reader.workspace_id, task["id"], orbit, base, ahead.get(task["id"]))], sub=bool(task.get("parent_task_id")),
             body=bool((task.get("description") or "").strip()))
 
     if "decisions" not in switches.off(db, reader.workspace_id):

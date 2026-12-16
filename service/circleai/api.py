@@ -27,6 +27,9 @@ from .work import ai_tasks, features, mark, unmark
 SAMPLE = Path(__file__).parent.parent / "sample" / "meeting.json"
 
 
+ORBIT_TIMEOUT = 10  # seconds a call to the base app may take, so a slow base app answers 504 and is never waited on for a minute
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 60  # seconds: a client that stops sending or reading is dropped
     def log_message(self, format, *args):
@@ -76,8 +79,9 @@ class Handler(BaseHTTPRequestHandler):
             words = {401: "Sign in first", 403: "No access", 404: "Not found", 429: "Too many requests. Try again in a moment."}
             after = status == 429 and error.headers and error.headers.get("Retry-After")
             self.send(status, {"error": words.get(status, "The base app failed")}, {"Retry-After": after} if after else {})
-        except OSError:
-            self.send(502, {"error": "The base app cannot be reached"})
+        except OSError as error:
+            slow = isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError)
+            self.send(504 if slow else 502, {"error": "The base app took too long to answer. Try again." if slow else "The base app cannot be reached"})
         except Exception:
             traceback.print_exc()
             self.send(500, {"error": "CircleAI could not finish that. Try again."})
@@ -598,7 +602,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.seen[path]
         for wait in (0.5, 1, 2, 4, None):
             try:
-                with urllib.request.urlopen(request, timeout=60) as r:
+                with urllib.request.urlopen(request, timeout=ORBIT_TIMEOUT) as r:
                     text = r.read()
                 break
             except urllib.error.HTTPError as error:
@@ -608,8 +612,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise
                 error.close()
             except OSError as error:
-                # a loaded base app drops connections. A timeout is not repeated, because it already took 60 s
-                if method != "GET" or wait is None or isinstance(getattr(error, "reason", error), TimeoutError):
+                # a loaded base app drops connections. A timeout or a refused connection is not repeated, because it already took ORBIT_TIMEOUT
+                if method != "GET" or wait is None or isinstance(getattr(error, "reason", error), (TimeoutError, ConnectionRefusedError)):
                     raise
                 time.sleep(wait)
         found = json.loads(text) if text else None

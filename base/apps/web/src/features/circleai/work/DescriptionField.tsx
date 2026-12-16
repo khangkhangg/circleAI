@@ -62,6 +62,7 @@ export function DescriptionField({ workspaceId, task, readOnly, onSaved }: { wor
   return (
     <div
       ref={box}
+      className="min-w-0 max-w-full"
       data-description-field=""
       style={{ '--description-hint': `"${t('Add a description, or type / for blocks')}"` } as CSSProperties}
       onInput={typed}

@@ -13,44 +13,52 @@ import {
   type AppSection,
 } from '@/lib/customTheme'
 import { CustomThemeDialog, CustomThemeSwatch } from '@/features/profile/components/CustomThemeDialog'
+import { readMotion, setMotion, type Motion } from '@/lib/motion'
 import { TEXT_SIZES, useTheme, type Appearance } from '@/lib/themeContext'
+import { lazy, t } from '@/features/circleai/i18n'
 
-const THEMES: { value: Appearance['theme']; label: string; description: string; preview: string }[] = [
-  { value: 'light', label: 'Light', description: 'Bright surfaces and dark text.', preview: 'bg-white' },
-  { value: 'system', label: 'System', description: 'Follow your operating system.', preview: 'bg-linear-to-r from-white via-neutral-400 to-[#050505]' },
-  { value: 'dark', label: 'Dark', description: 'Dark surfaces and soft contrast.', preview: 'bg-[#181818]' },
-]
+const THEMES: { value: Appearance['theme']; label: string; description: string; preview: string }[] = lazy(() => [
+  { value: 'light', label: t('Light'), description: t('Bright surfaces and dark text.'), preview: 'bg-white' },
+  { value: 'system', label: t('System'), description: t('Follow your operating system.'), preview: 'bg-linear-to-r from-white via-neutral-400 to-[#050505]' },
+  { value: 'dark', label: t('Dark'), description: t('Dark surfaces and soft contrast.'), preview: 'bg-[#181818]' },
+])
 
 const SECTION_LABELS: Record<AppSection, string> = { docs: 'Docs', chat: 'Chat', tasks: 'Tasks', mail: 'Mail' }
 
-const NAV_STYLES: { value: Appearance['navStyle']; label: string; description: string }[] = [
-  { value: 'default', label: 'Default', description: 'The sidebar and the content run edge to edge.' },
-  { value: 'floating', label: 'Floating', description: 'Framed panels float on a dotted backdrop. Only on wide screens.' },
-]
+const NAV_STYLES: { value: Appearance['navStyle']; label: string; description: string }[] = lazy(() => [
+  { value: 'default', label: t('Default'), description: t('The sidebar and the content run edge to edge.') },
+  { value: 'floating', label: t('Floating'), description: t('Framed panels float on a dotted backdrop. Only on wide screens.') },
+])
 
-const STYLES: { value: Appearance['style']; label: string; description: string }[] = [
-  { value: '3d', label: '3D', description: 'Buttons and sidebar icons sit on a raised edge that lifts on hover.' },
-  { value: 'flat', label: 'Flat', description: 'No raised edges. Sidebar items are plain rows with a highlight for the current page.' },
-]
+const STYLES: { value: Appearance['style']; label: string; description: string }[] = lazy(() => [
+  { value: '3d', label: '3D', description: t('Buttons and sidebar icons sit on a raised edge that lifts on hover.') },
+  { value: 'flat', label: t('Flat'), description: t('No raised edges. Sidebar items are plain rows with a highlight for the current page.') },
+])
 
 // each tile draws its sample in its own font: `data-font` sets `--font-ui` there (index.css)
-const FONT_OPTIONS: { value: Appearance['font']; label: string }[] = [
+const FONT_OPTIONS: { value: Appearance['font']; label: string }[] = lazy(() => [
   { value: 'noto-sans', label: 'Noto Sans' },
   { value: 'geist', label: 'Geist' },
   { value: 'inter', label: 'Inter' },
   { value: 'ibm-plex-sans', label: 'IBM Plex Sans' },
-  { value: 'system', label: 'System' },
+  { value: 'system', label: t('System') },
   { value: 'literata', label: 'Literata' },
   { value: 'mono', label: 'Mono' },
-]
+])
 
-const TEXT_SIZE_OPTIONS: { value: Appearance['textSize']; label: string; sample: string }[] = [
-  { value: 'small', label: 'Small', sample: 'text-sm' },
-  { value: 'compact', label: 'Compact', sample: 'text-base' },
-  { value: 'default', label: 'Default', sample: 'text-base' },
-  { value: 'large', label: 'Large', sample: 'text-lg' },
-  { value: 'extra-large', label: 'Extra large', sample: 'text-xl' },
-]
+const MOTION_OPTIONS: { value: Motion; label: string }[] = lazy(() => [
+  { value: 'system', label: t('System') },
+  { value: 'on', label: t('On') },
+  { value: 'off', label: t('Off') },
+])
+
+const TEXT_SIZE_OPTIONS: { value: Appearance['textSize']; label: string; sample: string }[] = lazy(() => [
+  { value: 'small', label: t('Small'), sample: 'text-sm' },
+  { value: 'compact', label: t('Compact'), sample: 'text-base' },
+  { value: 'default', label: t('Default'), sample: 'text-base' },
+  { value: 'large', label: t('Large'), sample: 'text-lg' },
+  { value: 'extra-large', label: t('Extra large'), sample: 'text-xl' },
+])
 
 /** Coolify's Profile → Appearance: how Orbit looks in this browser. */
 export function AppearancePage() {
@@ -59,11 +67,12 @@ export function AppearancePage() {
   const appLooks = choice && 'apps' in choice ? choice.apps : null
   const customTheme = choice && !('apps' in choice) ? choice : null
   // the colour editor: for the whole app (Custom), or for one part of it (Per app)
+  const [motion, setMotionState] = useState<Motion>(readMotion)
   const [editing, setEditing] = useState<'all' | AppSection | null>(null)
 
   return (
     <>
-      <SettingsCard title="Color theme" description="Choose the color scheme used in this browser.">
+      <SettingsCard title={t('Color theme')} description={t('Choose the color scheme used in this browser.')}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {THEMES.map((option) => (
             <AppearanceOption
@@ -82,8 +91,8 @@ export function AppearancePage() {
           ))}
           {/* the custom theme opens its editor: it is a theme of its own, and picking one above turns it off */}
           <AppearanceOption
-            label={customTheme ? `Custom · ${themeName(customTheme)}` : 'Custom'}
-            description="Your own colors for the whole app. Pick a preset or your own."
+            label={customTheme ? `Custom · ${themeName(customTheme)}` : t('Custom')}
+            description={t('Your own colors for the whole app. Pick a preset or your own.')}
             selected={Boolean(customTheme)}
             aria-haspopup="dialog"
             onClick={() => setEditing('all')}
@@ -91,8 +100,8 @@ export function AppearancePage() {
             <CustomThemeSwatch theme={customTheme} className="h-12 w-24" />
           </AppearanceOption>
           <AppearanceOption
-            label="Per app"
-            description="Different colors for docs, chat, tasks and mail. Starts as Notion, Slack, Linear and Gmail."
+            label={t('Per app')}
+            description={t('Different colors for docs, chat, tasks and mail. Starts as Notion, Slack, Linear and Gmail.')}
             selected={Boolean(appLooks)}
             onClick={() => {
               if (!appLooks) setCustomTheme({ apps: DEFAULT_APP_LOOKS })
@@ -107,7 +116,7 @@ export function AppearancePage() {
       </SettingsCard>
 
       {appLooks ? (
-        <SettingsCard title="Per app colors" description="Pick the colors of each part of CircleAI. CircleAI uses your Light, System or Dark theme, as set above.">
+        <SettingsCard title={t('Per app colors')} description={t('Pick the colors of each part of CircleAI. CircleAI uses your Light, System or Dark theme, as set above.')}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {APP_SECTIONS.map((section) => (
               <AppearanceOption
@@ -124,7 +133,7 @@ export function AppearancePage() {
         </SettingsCard>
       ) : null}
 
-      <SettingsCard title="Navigation style" description="Choose how the sidebar and the content sit on the page.">
+      <SettingsCard title={t('Navigation style')} description={t('Choose how the sidebar and the content sit on the page.')}>
         <div className="grid gap-3 sm:grid-cols-2">
           {NAV_STYLES.map((option) => {
             const floating = option.value === 'floating'
@@ -151,7 +160,7 @@ export function AppearancePage() {
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Style" description="Choose how buttons and sidebar items look.">
+      <SettingsCard title={t('Style')} description={t('Choose how buttons and sidebar items look.')}>
         <div className="grid gap-3 sm:grid-cols-2">
           {STYLES.map((option) => {
             const tiles = option.value === '3d'
@@ -178,7 +187,7 @@ export function AppearancePage() {
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Font" description="The typeface for the whole interface.">
+      <SettingsCard title={t('Font')} description={t('The typeface for the whole interface.')}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {FONT_OPTIONS.map((option) => (
             <AppearanceOption
@@ -187,15 +196,15 @@ export function AppearancePage() {
               selected={appearance.font === option.value}
               onClick={() => setAppearance({ font: option.value })}
             >
-              <span data-font={option.value} className="font-(family-name:--font-ui) text-3xl text-foreground">Ag</span>
+              <span data-font={option.value} className="font-(family-name:--font-ui) text-3xl text-foreground">{'Ag'}</span>
             </AppearanceOption>
           ))}
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Text size" description="Scales the whole interface, text and spacing together.">
+      <SettingsCard title={t('Text size')} description={t('Scales the whole interface, text and spacing together.')}>
         <ToggleGroup
-          aria-label="Text size"
+          aria-label={t('Text size')}
           spacing={1}
           className="w-full rounded-[10px] border bg-card p-1"
           value={[appearance.textSize]}
@@ -211,19 +220,41 @@ export function AppearancePage() {
               value={option.value}
               className="h-auto min-w-0 flex-1 shrink flex-col gap-0.5 px-1 py-2 font-normal whitespace-normal text-muted-foreground aria-pressed:text-foreground"
             >
-              <span aria-hidden="true" className={cn('leading-none', option.sample)}>Aa</span>
+              <span aria-hidden="true" className={cn('leading-none', option.sample)}>{'Aa'}</span>
               <span className="text-xs max-sm:text-[0.6875rem]">{option.label}</span>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </SettingsCard>
 
+      <SettingsCard title={t('Reduce motion')} description={t('Turns off sliding and fading. System follows your device setting.')}>
+          <ToggleGroup
+            aria-label={t('Reduce motion')}
+            spacing={1}
+            className="w-full rounded-[10px] border bg-card p-1"
+            value={[motion]}
+            onValueChange={(value: string[]) => {
+              const next = MOTION_OPTIONS.find((option) => option.value === value.at(-1))
+              if (next) {
+                setMotion(next.value)
+                setMotionState(next.value)
+              }
+            }}
+          >
+            {MOTION_OPTIONS.map((option) => (
+              <ToggleGroupItem key={option.value} value={option.value} className="h-auto min-w-0 flex-1 px-1 py-2 font-normal text-muted-foreground aria-pressed:text-foreground">
+                {option.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </SettingsCard>
+
       {editing === 'all' ? (
         <CustomThemeDialog
           open
           onOpenChange={(open) => !open && setEditing(null)}
-          title="Custom theme"
-          description="Colours of the whole app, in place of Light, System or Dark. Only you see them, and text stays readable on every colour."
+          title={t('Custom theme')}
+          description={t('Colours of the whole app, in place of Light, System or Dark. Only you see them, and text stays readable on every colour.')}
           value={customTheme}
           onSave={setCustomTheme}
         />

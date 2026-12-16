@@ -222,15 +222,25 @@
   }
 
   /* no Tailwind utility sets animation-duration/iteration-count on everything */
+  /* the Reduce motion setting: `reduce-motion` forces it, `motion-ok` turns the system preference off */
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
+    :root:not(.motion-ok) *,
+    :root:not(.motion-ok) *::before,
+    :root:not(.motion-ok) *::after {
+      /* an enter animation ends on the element's own look, so dropping it leaves no slide and no fade from 0 */
+      animation: none !important;
+      transition: none !important;
       scroll-behavior: auto !important;
     }
+  }
+
+  /* Reduce motion set to On: the same rule without the system preference (`motion-ok` is the Off setting) */
+  :root.reduce-motion *,
+  :root.reduce-motion *::before,
+  :root.reduce-motion *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -898,14 +908,22 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 170px
 
 /* Reduced motion: the loading placeholders and the progress bar stand still (the bar shows full width). */
 @media (prefers-reduced-motion: reduce) {
-  .animate-pulse,
-  .animate-skeleton-in {
+  :root:not(.motion-ok) .animate-pulse,
+  :root:not(.motion-ok) .animate-skeleton-in {
     animation: none;
   }
-  .animate-progress {
+  :root:not(.motion-ok) .animate-progress {
     animation: none;
     transform: none;
   }
+}
+:root.reduce-motion .animate-pulse,
+:root.reduce-motion .animate-skeleton-in {
+  animation: none;
+}
+:root.reduce-motion .animate-progress {
+  animation: none;
+  transform: none;
 }
 
 /* Memory rows: below 40rem the kind takes a full line, then the count and the last change share the next. */

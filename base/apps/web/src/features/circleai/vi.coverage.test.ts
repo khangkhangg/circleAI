@@ -17,7 +17,7 @@ test('every t() and tn() text in the screens has a Vietnamese line', () => {
   const missing: string[] = []
   const literal = "'((?:[^'\\\\]|\\\\.)*)'"
   const calls = [new RegExp(`(?<![\\w.])t\\(${literal}`, 'g'), new RegExp(`(?<![\\w.])tn\\([^,]+, ${literal}, ${literal}`, 'g')]
-  for (const file of [...files(import.meta.dir), ...files(join(import.meta.dir, '../settings')), ...files(join(import.meta.dir, '../tasks'))]) {
+  for (const file of [...files(import.meta.dir), ...files(join(import.meta.dir, '../settings')), ...files(join(import.meta.dir, '../tasks')), ...files(join(import.meta.dir, '../profile'))]) {
     const source = readFileSync(file, 'utf8')
     for (const call of calls) {
       for (const match of source.matchAll(call)) {

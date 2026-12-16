@@ -105,6 +105,8 @@ export default defineConfig({
           // After the shell it lets the shell paint while the CSS loads.
           const sheets = html.match(/<link rel="stylesheet"[^>]*>/g) ?? []
           const late = sheets.reduce((out, link) => out.replace(link, ''), html).replace('</body>', `${sheets.join('')}</body>`)
+      // a preload hint first in the head: the file is fetched before the module preloads, and still blocks no paint
+      .replace(/<head[^>]*>/, (open) => `${open}${sheets.map((link) => link.replace('rel="stylesheet"', 'rel="preload" as="style"')).join('')}`)
           index.source = late.replace('</head>', `  <meta name="orbit-revision" content="${revision}" />\n  </head>`)
           this.emitFile({
             type: 'asset',

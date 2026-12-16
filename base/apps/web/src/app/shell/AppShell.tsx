@@ -45,7 +45,7 @@ import { Button } from '@/components/ui/button'
 import { ShellFrame } from '@/features/circleai/shell/ShellFrame'
 import { useRecord } from '@/features/circleai/record/context'
 import { RecordProvider, RecordStatus } from '@/features/circleai/record/Record'
-import { Header } from '@/features/circleai/shell/Header'
+import { Header, ProjectBar } from '@/features/circleai/shell/Header'
 import { PlusIcon } from '@/features/circleai/shell/icons'
 import { projectLinks } from '@/features/circleai/shell/model'
 import { useOff } from '@/features/circleai/switches'
@@ -115,7 +115,8 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const navigate = useNavigate()
   const user = useCurrentUser().data
   const openRecord = useRecord().open
-  const projects = orderProjects(useProjects(workspace.id).data ?? [], useProjectOrder(workspace.id).data ?? [])
+  const projectList = useProjects(workspace.id)
+  const projects = orderProjects(projectList.data ?? [], useProjectOrder(workspace.id).data ?? [])
   const disabled = useDisabledFeatures()
   const off = useOff(workspace.id)
   const mail = useMailEnabled()
@@ -145,6 +146,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           inbox: data.inbox,
           myTasks: data.myTasks,
           projects: projects.map(({ id, name }) => ({ id, name, docs: data.docs[id] })),
+          loading: projectList.isPending,
           activeProject: project?.id,
           onSearch,
           onNewProject: () => navigate('/projects/new'), onRecord: workspace.role === 'guest' ? undefined : openRecord,
@@ -160,8 +162,10 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           <>
           {/* D7: the recording bar sits above the page header */}
           <RecordStatus />
-          {          project ? (
-            <div className="max-md:hidden">{page === 'memory' || (page === 'ask' && aiOff) ? (
+          <div className="max-md:hidden">
+              <ProjectBar expected={activeProject} project={project}>
+                {(project) => (
+                  <>{page === 'memory' || (page === 'ask' && aiOff) ? (
                   <header className="flex h-header shrink-0 items-center border-b border-border px-6">
                     <Breadcrumb items={[{ label: project.name, to: `/projects/${project.id}/home` }, { label: page === 'memory' ? 'Memory' : t('What search covers') }]} />
                   </header>
@@ -170,8 +174,10 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
               links={links}
               current={current}
               action={current === 'Work' ? <Button onClick={() => { const next = new URLSearchParams(search); next.set('new', 'task'); navigate({ search: next.toString() }) }}><PlusIcon />{t('New task')}</Button> : <span id="page-actions" className="flex gap-2" />}
-            />}</div>
-          ) : null}
+            />}</>
+                )}
+              </ProjectBar>
+            </div>
           </>
         }
       >

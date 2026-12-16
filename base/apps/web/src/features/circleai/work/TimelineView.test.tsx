@@ -138,3 +138,23 @@ test('a milestone diamond is the board 10 px square, turned 45 degrees', () => {
   const path = box.querySelector('svg path[d$="l7 -7 7 7 -7 7z"]')
   expect(path).not.toBeNull()
 })
+
+/** Gap-1: the row text says the state in a word and names the end date. */
+test('milestone and feature rows say the state in a word and the due date', () => {
+  const late = task('a', '2026-12-10')
+  const feature = { task: task('f', '2026-12-18'), children: [late, task('b', '2026-12-18')], done: 0, total: 2 }
+  const group = { milestone: { id: 'm', name: 'M', target_at: '2026-12-20T12:00:00Z' }, features: [feature], tasks: [], done: 0, total: 2, blocked: 0 } as unknown as Group
+  const box = render(<TimelineView groups={[group]} today="2026-12-14" kind="work" zoom="month" info={(item) => ({ status: 'todo', late: item.id === 'a' ? 4 : 0 })} onOpen={() => {}} />).container
+  const text = [...box.querySelectorAll('span.truncate')].map((el) => el.textContent ?? '')
+  expect(text.some((line) => /^Late, 0 of 2, 1 overdue, due Fri 18 Dec/.test(line))).toBe(true)
+  expect(text.some((line) => /^Late, 0 of 2, due Sun 20 Dec/.test(line))).toBe(true)
+})
+
+test('close milestones never print their names over each other', () => {
+  const milestone = (id: string, name: string, day: string) => ({ milestone: { id, name, target_at: `${day}T12:00:00Z` }, features: [], tasks: [task(id, day)], done: 0, total: 1, blocked: 0 })
+  const groups = [milestone('m4', 'M4 Records and messaging', '2026-12-17'), milestone('m5', 'M5 Launch', '2026-12-19')] as unknown as Group[]
+  const box = render(<TimelineView groups={groups} today="2026-12-14" kind="work" zoom="quarter" info={() => ({ status: 'todo' })} onOpen={() => {}} />).container
+  const names = [...box.querySelector('svg')!.querySelectorAll('text')].filter((el) => /^M[45]/.test(el.textContent ?? ''))
+  const spans = names.map((el) => [Number(el.getAttribute('x')), Number(el.getAttribute('x')) + (el.textContent ?? '').length * 6.5]).sort((a, b) => a[0]! - b[0]!)
+  for (let i = 1; i < spans.length; i += 1) expect(spans[i - 1]![1]!).toBeLessThanOrEqual(spans[i]![0]!)
+})

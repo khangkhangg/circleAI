@@ -556,4 +556,8 @@ test('the built html keeps the stylesheet link after the static shell, so the sh
   const link = html.search(/<link[^>]+rel="stylesheet"/)
   expect(link).toBeGreaterThan(html.indexOf('role="status"'))
   expect(link).toBeGreaterThan(html.indexOf('<div id="root">'))
+  // the CSS is asked for first, so the 100+ module preloads do not take its bandwidth
+  const hint = html.indexOf('rel="preload" as="style"')
+  expect(hint).toBeGreaterThan(-1)
+  if (html.includes('rel="modulepreload"')) expect(hint).toBeLessThan(html.indexOf('rel="modulepreload"'))
 })
