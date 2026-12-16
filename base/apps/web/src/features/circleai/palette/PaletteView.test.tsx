@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PaletteView } from './PaletteView'
 
 test('groups results, bolds the match and runs the chosen one', () => {
@@ -15,5 +15,43 @@ test('groups results, bolds the match and runs the chosen one', () => {
 
 test('says when nothing is found', () => {
   render(<PaletteView query="insurnce" onQueryChange={() => {}} onClose={() => {}} groups={[]} />)
-  expect(screen.getByText("Nothing found for 'insurnce'. Try fewer letters.")).toBeTruthy()
+  expect(screen.getByText('No results for "insurnce"')).toBeTruthy()
+  expect(screen.getByText('Try fewer letters, or search by task, doc or project name.')).toBeTruthy()
+})
+
+const none = { onQueryChange: () => {}, onClose: () => {} }
+
+test('group headings carry their count, and actions show their key', () => {
+  const item = (id: string, title: string, keys?: string) => ({ id, icon: null, title, keys, onSelect: () => {} })
+  render(<PaletteView query="" {...none} groups={[
+    { heading: 'Actions', items: [item('a', 'New task', 'C')] },
+    { heading: 'Tasks', items: [item('t1', 'One'), item('t2', 'Two'), item('t3', 'Three')] },
+  ]} />)
+  expect(screen.getByText('Tasks').parentElement?.textContent).toBe('Tasks3')
+  expect(screen.getByText('C').tagName).toBe('KBD')
+})
+
+test('a typed query without accents bolds the accented words', () => {
+  render(<PaletteView query="ke hoach" {...none} groups={[{ heading: 'Docs', items: [{ id: 'd', icon: null, title: 'Kế hoạch quý 4', onSelect: () => {} }] }]} />)
+  expect(screen.getByText('Kế hoạch').tagName).toBe('STRONG')
+})
+
+test('while the search runs there is a skeleton, and a failure says so in plain words with a Retry', () => {
+  const view = render(<PaletteView query="road" {...none} groups={[]} loading />)
+  expect(screen.getByLabelText('Searching')).toBeTruthy()
+  expect(screen.queryByText(/No results/)).toBeNull()
+  view.unmount()
+  let retried = 0
+  render(<PaletteView query="road" {...none} groups={[]} error={{ message: 'Could not reach the server. Check your connection.', retry: () => { retried += 1 } }} />)
+  expect(screen.getByRole('alert').textContent).toContain('Could not reach the server.')
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(retried).toBe(1)
+})
+
+test('the palette opens with the cursor in the search field, and Escape closes it', async () => {
+  let closed = 0
+  render(<PaletteView query="" onQueryChange={() => {}} onClose={() => { closed += 1 }} groups={[]} />)
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Search')))
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  await waitFor(() => expect(closed).toBe(1))
 })

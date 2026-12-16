@@ -1,7 +1,8 @@
+import { SECTION_TITLE } from '../components/SectionTitle'
 import { plainFailure } from '@/features/circleai/components/failure'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useCurrentUser } from '@/features/auth/api'
@@ -42,7 +43,14 @@ export function AskPage() {
   const handed = (useLocation().state as { q?: string } | null)?.q
   const sent = useRef(false)
   // no model: the same box searches the project's memory
-  const [typed, setTyped] = useState('')
+  const [params, setParams] = useSearchParams()
+  const [typed, setTyped] = useState(params.get('q') ?? '')
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // the question lives in ?q= so a reload or a shared link keeps it; typing writes it after 300 ms
+  const keep = (value: string, wait = 300) => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setParams((old) => { const next = new URLSearchParams(old); if (value.trim()) next.set('q', value.trim()); else next.delete('q'); return next }, { replace: true }), wait)
+  }
   const kinds = useQuery({ queryKey: ['circleai', 'memory', workspace.id, projectId], queryFn: () => ai<{ rows: { kind: string; count: number }[] }>(`${workspace.id}/projects/${projectId}/memory`), retry: false })
   const hits = useQuery({ queryKey: ['circleai', 'ask-search', workspace.id, projectId, typed], queryFn: () => ai<{ hits: Hit[] }>(`${workspace.id}/projects/${projectId}/search?q=${encodeURIComponent(typed)}`), enabled: typed.length > 0, retry: false })
   useEffect(() => {
@@ -57,7 +65,7 @@ export function AskPage() {
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
           <div className="flex max-w-240 flex-col gap-4 px-6 pt-6">
             <PageTitle>{t('Ask')}</PageTitle>
-            <Banner tone="note" action={<Link className="text-primary underline" to="/settings/ai">{t('Open AI models')}</Link>}>{t('No AI model set up: searching what the team already recorded. Add a model in Settings, AI models for answers.')}</Banner>
+            <Banner tone="note" action={<Link className="text-primary hover:underline" to="/settings/ai">{t('Open AI models')}</Link>}>{t('No AI model set up: searching what the team already recorded. Add a model in Settings, AI models for answers.')}</Banner>
             <SuggestedQuestions onAsk={setTyped} words={(kinds.data?.rows ?? []).filter((row) => row.count > 0).map((row) => row.kind).slice(0, 3)} />
             <SearchHits query={typed} hits={hits.data?.hits} loading={hits.isFetching} error={hits.error} onRetry={() => void hits.refetch()} />
           </div>
@@ -67,7 +75,7 @@ export function AskPage() {
           </details>
         </div>
         <div className="shrink-0 border-t border-border bg-background px-6 py-3">
-          <AskInput placeholder={t('Search what the team recorded')} scope={project} onAsk={(question) => { if (question.trim()) setTyped(question.trim()) }} />
+          <AskInput placeholder={t('Search what the team recorded')} scope={project} initial={typed} onType={keep} onAsk={(question) => { if (question.trim()) { setTyped(question.trim()); keep(question, 0) } }} />
         </div>
       </div>
     )
@@ -79,7 +87,7 @@ export function AskPage() {
       <div className="min-h-0 flex-1 overflow-y-auto p-6">
         <div className="flex max-w-240 flex-col gap-4">
           <PageTitle>{t('Ask')}</PageTitle>
-            {count ? <h2 className="text-sm font-medium text-muted-foreground">{t('Your questions {length}', { length: count })}</h2> : null}
+            {count ? <h2 className={SECTION_TITLE}>{t('Your questions {length}', { length: count })}</h2> : null}
           <SuggestedQuestions onAsk={(question) => send.mutate({ question })} disabled={send.isPending} />
           <StartRows projectId={projectId} onStart={send.mutate} />
           {count ? <Questions projectId={projectId} questions={found.data.questions} /> : <EmptyState art title={t('Ask your first question')} sentence={t('CircleAI answers from this project\'s notes, docs, tasks and decisions, and shows where each sentence comes from.')} />}
@@ -135,7 +143,7 @@ export function AnswerPage() {
   ].filter(Boolean).join(' ')
   const sources = (
     <section aria-label={t('Sources')} className="flex flex-col">
-      <h2 className="py-2 text-sm font-medium">{t('Sources {length}', { length: answer.sources.length })}</h2>
+      <h2 className={`py-2 ${SECTION_TITLE}`}>{t('Sources {length}', { length: answer.sources.length })}</h2>
       {answer.sources.map((source) => {
         const said = source.speaker ? `${source.speaker}, ${shortDay(source.at)}` : source.title
         return (
@@ -154,7 +162,7 @@ export function AnswerPage() {
                 playing={clip.second(source.note_id, source.start) !== undefined} played={clip.second(source.note_id, source.start)}
                 onPlay={() => clip.toggle(source.note_id!, source.start!, 10)} onOpen={() => navigate(source.link)}
               />
-            ) : <><p className="text-sm">{source.text}</p><Link className="flex min-h-control items-center text-sm text-primary underline" to={source.link}>{t('Open')}</Link></>}
+            ) : <><p className="text-sm">{source.text}</p><Link className="flex min-h-control items-center text-sm text-primary hover:underline" to={source.link}>{t('Open')}</Link></>}
             {source.private ? <p className="text-sm text-muted-foreground">{source.private === 'a private 1:1' ? t('Private 1:1. Only its 2 people can see this.') : t('Private voice memo. Only you can see this.')}</p> : null}
           </div>
         )

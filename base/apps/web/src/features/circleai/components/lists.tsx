@@ -116,7 +116,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
           {task.subtasks ? <span className="text-sm whitespace-nowrap text-muted-foreground">{task.subtasks}</span> : null}
           {task.parent ? <span className="truncate text-sm text-muted-foreground">{task.parent}</span> : null}
           {task.note ? <span className="truncate text-sm text-muted-foreground">{task.note}</span> : null}
-          {task.overdue ? <span className="hidden narrow-list:inline-flex"><StatusBadge kind="overdue">{task.overdue}</StatusBadge></span> : null}
+          {task.overdue ? <span className="hidden text-xs text-destructive narrow-list:inline">{task.overdue}</span> : null}
         </span>
         {task.waitsOn || task.blocks ? (
           <span className="flex gap-2">
@@ -126,7 +126,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
         ) : null}
       </span>
       <span className="flex min-w-0 items-center gap-2 max-md:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate narrow-list:sr-only">{task.owner}</span></> : null}</span>
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums"><span className="shrink-0 whitespace-nowrap">{task.due}</span>{task.overdue ? <span className="narrow-list:hidden"><StatusBadge kind="overdue">{task.overdue}</StatusBadge></span> : null}</span>
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums"><span className="shrink-0 whitespace-nowrap">{task.due}</span>{task.overdue ? <span className="text-destructive narrow-list:hidden">{task.overdue}</span> : null}</span>
       {actions?.length ? (
         <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100" onClick={(event) => event.stopPropagation()}>
           <DropdownMenu>
@@ -160,18 +160,18 @@ export function TreeRow({ to, title, level, open, onToggle, current, className }
 }
 
 /** C30 */
-export function MilestoneRow({ name, due, done, total, badge, selected, className, children, countHref }: { /** Makes the count a link (to the Work list of this milestone). */ countHref?: string; name: string; due: string; done: number; total: number; badge?: BadgeKind; selected?: boolean; className?: string; children?: ReactNode }) {
+export function MilestoneRow({ name, due, done, total, badge, selected, className, children, countHref }: { /** Makes the count a link (to the Work list of this milestone). */ countHref?: string; name: ReactNode; due: string; done: number; total: number; badge?: BadgeKind; selected?: boolean; className?: string; children?: ReactNode }) {
   return (
     <div className={cn(rowState(selected), 'grid-cols-(--milestone-columns) gap-2 px-2', className)}>
       <span className="min-w-0 max-md:col-span-full"><span className="block truncate font-medium narrow-list:whitespace-normal">{name}</span>{children}</span>
       <span className="whitespace-nowrap tabular-nums">{due}</span>
       {countHref ? (
-        <span className="inline-flex items-center gap-3">
+        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-3">
           <ProgressBar done={done} total={total} plain count={false} className="w-20" />
-          <Link to={countHref} onClick={(event) => event.stopPropagation()} className="tabular-nums whitespace-nowrap text-primary underline touch:inline-flex touch:min-h-11 touch:items-center">{t('{done} of {total}', { done, total })}</Link>
+          <Link to={countHref} onClick={(event) => event.stopPropagation()} className="shrink-0 tabular-nums whitespace-nowrap text-muted-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('{done} of {total}', { done, total })}</Link>
         </span>
       ) : <ProgressBar done={done} total={total} plain className="w-20" />}
-      <span>{badge ? <StatusBadge kind={badge} /> : null}</span>
+      <span className="max-md:col-span-full max-md:empty:hidden">{badge ? <StatusBadge kind={badge} /> : null}</span>
     </div>
   )
 }

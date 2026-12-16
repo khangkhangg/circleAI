@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, type CSSProperties } from 'react'
 import { EditorFallback, PageEditor } from '@/features/tasks/components/lazyEditor'
 import { t } from '@/features/circleai/i18n'
 import { blocksToMarkdown } from './blocksMarkdown'
@@ -17,7 +17,7 @@ export function RichField({ id, value, onSave, onChange, readOnly = false, frame
   readOnly?: boolean
   /** Border, padding and a focus ring for dialogs and forms; off where the field is a page body. */
   framed?: boolean
-  placeholder?: 'description' | 'comment' | 'reply' | 'entry' | 'note'
+  placeholder?: 'description' | 'comment' | 'reply' | 'entry' | 'note' | 'decision'
   label: string
   /** Room for the block side menu (dialogs and pages), off for narrow inline fields. */
   wide?: boolean
@@ -30,7 +30,7 @@ export function RichField({ id, value, onSave, onChange, readOnly = false, frame
   const flush = save.flush
   return (
     <div onBlur={flush} className="flex flex-col gap-1">
-      <div data-framed={framed ? 'true' : undefined} className={framed ? 'min-h-24 rounded-md border border-border px-3 py-2 focus-within:ring-2 focus-within:ring-ring' : undefined}>
+      <div data-framed={framed ? 'true' : undefined} style={placeholder === 'decision' ? ({ '--rich-hint': JSON.stringify(t('Why did we decide this? Write the reason people will need later.')) } as CSSProperties) : undefined} className={framed ? 'min-h-24 rounded-md border border-border px-3 py-2 focus-within:ring-2 focus-within:ring-ring' : undefined}>
       <Suspense fallback={<EditorFallback />}>
         <PageEditor
           key={id}

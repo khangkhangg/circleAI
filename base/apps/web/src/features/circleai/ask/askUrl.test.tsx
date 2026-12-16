@@ -1,13 +1,15 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { AskPage } from './AskPage'
 
 const original = globalThis.fetch
 afterEach(() => { cleanup(); globalThis.fetch = original })
 
-function open(searchStatus = 200) {
+const Where = () => <p data-testid="where">{useLocation().search}</p>
+
+function open(searchStatus = 200, at = '/projects/p1/ask') {
   const urls: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
@@ -20,7 +22,7 @@ function open(searchStatus = 200) {
     if (path.pathname.endsWith('/memory')) return Response.json({ rows: [], waiting: [], unreadable: [], state: 'off' })
     return Response.json({ items: [{ id: 'p1', workspace_id: 'workspace-1', name: 'Atlas', key: 'ATL' }], next_cursor: null })
   }) as typeof fetch
-  renderWithWorkspace(<Routes><Route path="/projects/:projectId/ask" element={<AskPage />} /></Routes>, { path: '/projects/p1/ask' })
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/ask" element={<><AskPage /><Where /></>} /></Routes>, { path: at })
   return urls
 }
 
@@ -54,4 +56,23 @@ test('no call to the service has an empty segment or a doubled workspaces prefix
     expect(url).not.toContain('workspaces/workspaces')
     expect(url).not.toMatch(/workspaces\/\//)
   }
+})
+
+test('the question lives in ?q=: submitting writes it, a reload with it fills the box and runs the search', async () => {
+  open()
+  await search('gateway')
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('?q=gateway'))
+  cleanup()
+  const urls = open(200, '/projects/p1/ask?q=gateway')
+  expect(((await screen.findByPlaceholderText('Search what the team recorded')) as HTMLTextAreaElement).value).toBe('gateway')
+  await waitFor(() => expect(urls.some((url) => url.endsWith('/search?q=gateway'))).toBe(true))
+  expect(await screen.findByText('Gateway')).toBeTruthy()
+}, 20_000)
+
+test('typing writes ?q= to the address after 300 ms and replaces the history entry', async () => {
+  open()
+  const box = await screen.findByPlaceholderText('Search what the team recorded')
+  fireEvent.change(box, { target: { value: 'gate' } })
+  expect(screen.getByTestId('where').textContent).toBe('')
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('?q=gate'), { timeout: 2000 })
 })

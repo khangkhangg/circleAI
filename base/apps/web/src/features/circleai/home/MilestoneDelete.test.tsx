@@ -52,6 +52,6 @@ test('a refused delete says why in plain words and leaves the row', async () => 
   fireEvent.click(await screen.findByRole('button', { name: 'Actions for Launch' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
   expect((await screen.findByRole('alert')).textContent).toMatch(/milestone/i)
-  expect(screen.queryByText('Undo')).toBeNull()
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Launch' })).toBeTruthy(), { timeout: 8000 })
   expect(calls.every((call) => call.method === 'DELETE')).toBe(true)
 }, 20_000)

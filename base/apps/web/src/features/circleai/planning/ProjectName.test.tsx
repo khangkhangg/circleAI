@@ -32,3 +32,8 @@ test('a failed save brings the old name back', async () => {
   fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' })
   await waitFor(() => expect(screen.getByRole('button', { name: 'Booking' })).toBeTruthy())
 })
+
+test('the Home page can ask for the name as the page heading', () => {
+  render(<ProjectName name="Booking" level="h1" onSave={async () => {}} />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Booking' })).toBeTruthy()
+})

@@ -23,19 +23,37 @@ import { clock } from '../notes/upload'
 import { pickTarget, rememberProject } from './lastProject'
 import { PaletteView, type PaletteGroup, type PaletteItem } from './PaletteView'
 import { t } from '@/features/circleai/i18n'
+import { plainFailure } from '../components/failure'
+import { useBindings } from '@/shortcuts/useCommand'
+import { shortcutText } from '@/shortcuts/shortcutText'
+import type { CommandId } from '@/shortcuts/commands'
+import { takeTypeAhead } from '@/features/tasks/typeAhead'
+import { readMotion, setMotion } from '@/lib/motion'
+import { fuzzy } from './fuzzy'
+import { readRecent, rememberRecent } from './recent'
 
 export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask: () => void }) {
   const { workspace } = useWorkspace()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [query, setQuery] = useState('')
+  // keys typed while the palette drew are kept (C60), and Escape hands the cursor back to where it was
+  useEffect(() => {
+    const kept = takeTypeAhead()
+    if (kept) setQuery((current) => current + kept)
+    const before = document.activeElement as HTMLElement | null
+    return () => {
+      if (before?.isConnected && (!document.activeElement || document.activeElement === document.body)) before.focus()
+    }
+  }, [])
   const typed = query.trim()
   const debounced = useDebouncedValue(query, 250).trim()
   const projects = useProjects(workspace.id).data ?? []
   const members = useMembers(workspace.id).data ?? []
   const tasks = useTaskReferences(workspace.id, debounced, debounced.length > 0)
   const pages = usePageSearch(workspace.id, debounced)
-  const said = useSaid(workspace.id, debounced).data?.lines ?? []
+  const saidSearch = useSaid(workspace.id, debounced)
+  const said = saidSearch.data?.lines ?? []
   const tree = usePageTree(workspace.id).data ?? []
   const teamspaces = useTeamspaces(workspace.id).data ?? []
   const createPage = useCreatePage(workspace.id)
@@ -54,8 +72,21 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   // "Ask" opens a question box only with a model, so without one the typed words would be lost
   const asks = useQuery({ queryKey: ['circleai', 'ask-state', workspace.id, member?.id], queryFn: () => ai<{ ai: string }>(`${workspace.id}/projects/${member!.id}/asks`), enabled: Boolean(member), retry: false }).data
   const run = (action: () => void) => () => { onClose(); action() }
-  const go = (to: string) => run(() => navigate(to))
-  const matching = (items: PaletteItem[]) => items.filter((item) => item.title.toLowerCase().includes(typed.toLowerCase()))
+  const go = (to: string, remember?: { id: string; title: string; meta?: string }) => run(() => {
+    if (remember) rememberRecent(workspace.id, { ...remember, to })
+    navigate(to)
+  })
+  const bindings = useBindings()
+  const keyOf = (id: CommandId) => (bindings[id] ? shortcutText(bindings[id]!) : undefined)
+  // word starts and letters in order count, and accents do not matter: "ke hoach" finds "Kế hoạch"
+  const matching = (items: PaletteItem[]) => {
+    if (!typed) return items
+    return items
+      .map((item) => ({ item, rank: fuzzy(item.title, typed)?.rank }))
+      .filter((row): row is { item: PaletteItem; rank: number } => row.rank !== undefined)
+      .sort((a, b) => a.rank - b.rank)
+      .map((row) => row.item)
+  }
   const projectOfPage = (teamspaceId: string | null) => {
     const projectId = teamspaces.find((item) => item.id === teamspaceId)?.project_id
     return projects.find((item) => item.id === projectId)?.name
@@ -77,15 +108,24 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
       .catch(() => toast.error(`The task was not saved. Try again.`))
   } : undefined
 
+  const here = project ?? undefined
+  const pageActions: PaletteItem[] = [
+    { id: 'copy-link', icon: <DocIcon />, title: t('Copy link'), meta: t('This page'), onSelect: run(() => {
+      void navigator.clipboard.writeText(window.location.href).then(() => toast(t('Link copied')), () => toast.error(t('Could not copy the link.')))
+    }) },
+    ...projects.filter((item) => item.id !== here?.id).map((item) => ({ id: `switch-${item.id}`, icon: <ProgressIcon />, title: t('Switch to {name}', { name: item.name }), meta: t('Project'), onSelect: go(projectLinks(workspace.role, item.id)[0]?.to ?? `/projects/${item.id}`, { id: item.id, title: item.name, meta: t('Project') }) })),
+    { id: 'reduce-motion', icon: <WarnIcon />, title: readMotion() === 'on' ? t('Follow system motion') : t('Reduce motion'), onSelect: run(() => setMotion(readMotion() === 'on' ? 'system' : 'on')) },
+  ]
+  const failed = [tasks, pages, saidSearch].find((search) => search.isError)
   const groups: PaletteGroup[] = [
-    { heading: t('Do'), items: matching([
-      { id: 'new-task', icon: <PlusIcon />, title: t('New task'), onSelect: run(onNewTask) },
+    { heading: t('Actions'), items: matching([
+      { id: 'new-task', icon: <PlusIcon />, title: t('New task'), keys: keyOf('task.create'), onSelect: run(onNewTask) },
       ...(workspace.role === 'guest' ? [] : [{ id: 'upload', icon: <DocIcon />, title: t('Upload a recording'), onSelect: go('/notes/upload') }]),
       { id: 'new-note', icon: <DocIcon />, title: t('New note'), onSelect: run(() => project && !teamspace ? sayNoDocSpace(project.id, navigate) : void createPage.mutateAsync(teamspace ? { teamspace_id: teamspace.id } : {}).then((page) => navigate(`/docs/${page.id}`))) },
     ]) },
     { heading: t('Go to'), items: matching([
-      { id: 'inbox', icon: <InboxIcon />, title: t('Inbox'), onSelect: go('/inbox') },
-      { id: 'my-tasks', icon: <TasksIcon />, title: t('My tasks'), onSelect: go('/my-tasks') },
+      { id: 'inbox', icon: <InboxIcon />, title: t('Inbox'), keys: keyOf('nav.inbox'), onSelect: go('/inbox', { id: 'inbox', title: t('Inbox') }) },
+      { id: 'my-tasks', icon: <TasksIcon />, title: t('My tasks'), keys: keyOf('nav.mine'), onSelect: go('/my-tasks', { id: 'my-tasks', title: t('My tasks') }) },
       ...(workspace.role === 'guest' ? [] : [{ id: 'projects', icon: <ProgressIcon />, title: t('Projects') }, { id: 'objectives', icon: <DoneIcon />, title: t('Objectives') }, { id: 'insights', icon: <WarnIcon />, title: t('Insights') }].map((page) => ({ ...page, onSelect: go(`/${page.id}`) }))),
       ...(project ? projectLinks(workspace.role, project.id).map((link) => ({ id: link.to, icon: <DocIcon />, title: link.label, meta: project.name, onSelect: go(link.to) })) : []),
       ...(member ? [{ id: 'memory', icon: <DocIcon />, title: t('Project memory'), meta: member.name, onSelect: go(`/projects/${member.id}/memory`) }] : []),
@@ -102,16 +142,16 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
       icon: statusIcon(task.status?.category),
       title: task.title,
       meta: [members.find((member) => member.id === task.assigneeId)?.name, task.dueAt ? t('due {n1}', { n1: format(new Date(task.dueAt), 'd MMM') }) : '', task.projectName].filter(Boolean).join(', '),
-      onSelect: go(task.path),
+      onSelect: go(task.path, { id: task.id, title: task.title, meta: task.projectName }),
     })) : [] },
-    { heading: t('Notes'), items: typed ? (pages.data ?? []).map((page) => {
+    { heading: t('Docs'), items: typed ? (pages.data ?? []).map((page) => {
       const edited = tree.find((item) => item.id === page.id)?.updated_at
       return {
         id: page.id,
         icon: <DocIcon />,
         title: pageTitle(page),
         meta: [edited ? t('Doc, edited {n1}', { n1: format(new Date(edited), 'EEE d MMM') }) : t('Doc'), projectOfPage(page.teamspace_id)].filter(Boolean).join(', '),
-        onSelect: go(`/docs/${page.id}`),
+        onSelect: go(`/docs/${page.id}`, { id: page.id, title: pageTitle(page) }),
       }
     }) : [] },
     { heading: t('Said in meetings'), items: typed ? said.map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <DocIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
@@ -122,6 +162,18 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     && !(tasks.data ?? []).some((task) => hit.link.endsWith(task.id)) && memory.findIndex((other) => other.link === hit.link) === at
   const more = memory.filter((hit, at) => ['Decisions', 'Scope', 'Milestones', 'Open proposals'].includes(hit.kind) || inText(hit, at))
   if (typed && more.length) groups.push({ heading: t('In project memory'), items: more.map((hit, at) => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: [hit.kind, ['Tasks', 'Features'].includes(hit.kind) ? hit.title : '', project!.name].filter(Boolean).join(', '), onSelect: go(hit.link) })) })
+  groups[0]!.items.push(...matching(pageActions))
+  const recent = typed ? [] : readRecent(workspace.id)
+  if (recent.length) groups.unshift({ heading: t('Recent'), items: recent.map((item) => ({ id: `recent-${item.to}`, icon: <DocIcon />, title: item.title, meta: item.meta, onSelect: go(item.to) })) })
+  const memoryGroup = groups.find((group) => group.heading === t('In project memory'))
+  if (memoryGroup) {
+    const decisions = memoryGroup.items.filter((item) => more[Number(item.id.slice('memory-'.length))]?.kind === 'Decisions')
+    if (decisions.length) {
+      memoryGroup.items = memoryGroup.items.filter((item) => !decisions.includes(item))
+      groups.splice(groups.indexOf(memoryGroup), 0, { heading: t('Decisions'), items: decisions })
+      if (!memoryGroup.items.length) groups.splice(groups.indexOf(memoryGroup), 1)
+    }
+  }
   if (createNow) groups.push({ heading: t('Create'), items: [{ id: 'create-now', icon: <PlusIcon />, title: t('New task \'{typed}\' in {name}', { typed, name: target!.name }), meta: t('Ctrl Enter'), onSelect: createNow }] })
   // D164: the ask row is last, so Enter never calls a model by position, unless the text ends in "?"
   if (member && typed && asks?.ai === 'on') {
@@ -131,7 +183,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   }
   return (
     <div onKeyDownCapture={(event) => { if (createNow && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.stopPropagation(); createNow() } }}>
-      <PaletteView query={query} onQueryChange={setQuery} groups={groups} onClose={onClose} />
+      <PaletteView query={query} onQueryChange={setQuery} groups={groups} onClose={onClose} loading={typed.length > 0 && (typed !== debounced || [tasks, pages, saidSearch].some((search) => search.isFetching))} error={failed ? { message: plainFailure(failed.error as Error), retry: () => void failed.refetch() } : undefined} />
     </div>
   )
 }

@@ -146,7 +146,17 @@
   --chart-5: var(--text-2);
   --sidebar-wash: transparent;
   --radius: 6px;
-  --font-ui: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-ui: 'Inter Variable', 'Inter', 'Inter Fallback', system-ui, sans-serif;
+}
+
+/* Arial resized to Inter's metrics, so the text does not move when Inter replaces it */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  size-adjust: 107%;
+  ascent-override: 90%;
+  descent-override: 22.4%;
+  line-gap-override: 0%;
 }
 
 @layer base {
@@ -730,7 +740,7 @@ html .bn-mobile-formatting-toolbar {
   --note-columns: 140px minmax(0,1fr) 200px 100px 180px;
   --group-columns: minmax(0, 1fr) 228px 140px 40px;
   --milestone-columns: minmax(0, 1fr) 90px 170px 100px;
-  --timeline-columns: minmax(0, 480px) minmax(384px, 1fr); --scope-columns: minmax(15rem, 20rem) 11rem minmax(0, 1fr); --scope-columns-bare: minmax(15rem, 20rem) minmax(0, 1fr);
+  --timeline-columns: minmax(0, 480px) minmax(384px, 1fr); --scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem); --scope-columns-bare: minmax(15rem, 1fr) minmax(0, 18rem);
 }
 /* Templates-1440 and -1024: a narrow list keeps the name and what it fills in */
 .template-list > * { --template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 180px 140px; }
@@ -748,7 +758,7 @@ html .bn-mobile-formatting-toolbar {
   transition: grid-template-columns var(--dur-base) var(--ease-out);
 }
 @container work (width < 56rem) {
-  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 128px 128px; --group-columns: minmax(0, 1fr) 128px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 96px; --scope-columns: minmax(15rem, 20rem) 11rem minmax(0, 1fr); }
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 128px 128px; --group-columns: minmax(0, 1fr) 128px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 96px; --scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem); }
 }
 @media (max-width: 40rem) {
   :root { --memory-columns: minmax(0, 1fr) 48px 96px; }
@@ -766,6 +776,15 @@ html .bn-mobile-formatting-toolbar {
 /* touch screens, and the iPad widths that the boards draw with 44 px controls */
 @media (any-pointer: coarse), (max-width: 1199px) {
   :root { --control-h: 44px; --control-edge: var(--border); --row-h: 48px; --icon: 20px; --panel-w: 400px; }
+}
+
+/* C44: a row's "..." shows on hover and focus only when a mouse is there, and always on touch */
+@media (hover: hover) and (pointer: fine) {
+  [data-row-menu] { opacity: 0; }
+  :hover > [data-row-menu],
+  :focus-within > [data-row-menu],
+  [data-row-menu]:focus-visible,
+  [data-row-menu][data-popup-open] { opacity: 1; }
 }
 
 @custom-variant touch {

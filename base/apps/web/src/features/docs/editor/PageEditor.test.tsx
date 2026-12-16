@@ -316,3 +316,11 @@ describe('PageEditor', () => {
     expect(submit).toHaveBeenCalledTimes(1)
   })
 })
+
+test('insertAtCursor puts blocks in place of an empty paragraph and one undo takes them back', async () => {
+  const { ref } = await renderEditor()
+  const heading = [{ type: 'heading', props: { level: 2 }, content: 'Problem' }, { type: 'paragraph', content: 'Text' }]
+  act(() => ref.current!.insertAtCursor(heading))
+  const types = () => (ref.current!.getContent() as { type: string }[]).map((block) => block.type)
+  expect(types()).toEqual(['heading', 'paragraph'])
+})

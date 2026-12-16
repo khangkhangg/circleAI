@@ -72,3 +72,13 @@ test('a chosen objective keeps its full name in a title and the picker has a rea
   expect(screen.getByText('Grow revenue').getAttribute('title')).toBe('Grow revenue')
   expect(document.querySelector('.min-w-64')).not.toBeNull()
 })
+
+test('a long objective name wraps in a list that grows to 28rem instead of cutting', () => {
+  const long = 'PWA to market: launch the patient wallet in three provinces before the dry season'
+  render(<ObjectivePicker options={[{ id: 'o9', name: long, group: 'Yours', hint: '1 key result' }]} selected={[]} onChange={() => {}} />)
+  fireEvent.click(screen.getByRole('combobox'))
+  const name = screen.getByText(long)
+  expect(name.className).not.toContain('truncate')
+  expect(name.className).toContain('wrap-break-word')
+  expect(name.closest('[data-slot="popover-content"]')?.className ?? document.body.innerHTML).toContain('max-w-md')
+})

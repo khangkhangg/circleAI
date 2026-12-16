@@ -4,6 +4,8 @@ import { DocumentText, Grid, Hierarchy, LampOn, Link2, Math as MathIcon } from '
 import { MATH_LANGUAGE, MERMAID_LANGUAGE } from '@orbit/editor/codeLanguages'
 import { CALLOUT_DEFAULT_BACKGROUND } from '@orbit/editor/schema'
 import type { PageEditorInstance } from '@orbit/editor/schema'
+import { DOC_TEMPLATES } from '../templates/templates'
+import { markdownToTaskBlocks } from './schema'
 
 /** Group the custom page items join (the reference editor's default "Basic blocks" group). */
 export const PAGE_ITEMS_GROUP = 'Basic blocks'
@@ -195,12 +197,33 @@ function withCodePictures(editor: PageEditorInstance, items: DefaultReactSuggest
 
 export function getPageSlashMenuItems(editor: PageEditorInstance, actions: PageSlashActions, query: string): DefaultReactSuggestionItem[] {
   const defaults = insertAfterKey(getDefaultReactSlashMenuItems(editor), 'quote', calloutSlashItem(editor))
-  const merged = mergeSlashItems(withCodePictures(editor, defaults), pageSlashItems(actions))
+  const merged = [...mergeSlashItems(withCodePictures(editor, defaults), pageSlashItems(actions)), ...templateSlashItems(editor)]
   return preferTitleMatches(filterSuggestionItems(merged, query), query)
 }
 
 /** Slash menu items for task descriptions and comments: the page items without Sub-page and Link a page. */
-export function getTaskSlashMenuItems(editor: PageEditorInstance, query: string): DefaultReactSuggestionItem[] {
+export function getTaskSlashMenuItems(editor: PageEditorInstance, query: string, onTemplate?: () => void): DefaultReactSuggestionItem[] {
   const defaults = insertAfterKey(getDefaultReactSlashMenuItems(editor), 'quote', calloutSlashItem(editor))
-  return preferTitleMatches(filterSuggestionItems(withCodePictures(editor, defaults), query), query)
+  const items = withCodePictures(editor, defaults)
+  const all = onTemplate ? [...items, { title: 'Template...', subtext: 'Start from a template', aliases: ['template', 'templates'], group: PAGE_ITEMS_GROUP, icon: <DocumentText className="size-[18px]" />, onItemClick: onTemplate }] : items
+  return preferTitleMatches(filterSuggestionItems(all, query), query)
+}
+
+/** Blocks at the cursor block: an empty paragraph is replaced, otherwise they follow it. One transaction, so one undo. */
+export function insertBlocksAtCursor(editor: PageEditorInstance, blocks: unknown[]) {
+  const block = editor.getTextCursorPosition().block
+  if (block.type === 'paragraph' && Array.isArray(block.content) && block.content.length === 0) editor.replaceBlocks([block], blocks as never)
+  else editor.insertBlocks(blocks as never, block, 'after')
+}
+
+/** The page templates (the blank one adds nothing): choosing one inserts its blocks at the cursor. */
+export function templateSlashItems(editor: PageEditorInstance): DefaultReactSuggestionItem[] {
+  return DOC_TEMPLATES.filter((template) => template.markdown.trim()).map((template) => ({
+    title: template.name,
+    subtext: template.description,
+    aliases: ['template', template.id],
+    group: 'Templates',
+    icon: <i className={template.icon} aria-hidden />,
+    onItemClick: () => insertBlocksAtCursor(editor, markdownToTaskBlocks(template.markdown)),
+  }))
 }

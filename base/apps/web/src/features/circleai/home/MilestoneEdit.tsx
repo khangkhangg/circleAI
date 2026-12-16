@@ -12,7 +12,7 @@ const spell = (day: string, today: Date) => {
 }
 
 /** A date typed as words ("fri", "in 2 weeks", "dec 20", 2027-01-15) with the parsed day shown before Enter, and the date picker beside it. */
-export function DateWords({ value, onSave, pending = false, today = new Date(), action = t('Change date') }: { value: string | null; onSave: (day: string) => void; pending?: boolean; today?: Date; action?: string }) {
+export function DateWords({ value, onSave, onCancel, pending = false, today = new Date(), action = t('Change date') }: { value: string | null; onSave: (day: string) => void; onCancel?: () => void; pending?: boolean; today?: Date; action?: string }) {
   const [words, setWords] = useState('')
   const [picked, setPicked] = useState(value?.slice(0, 10) ?? '')
   const typed = words.trim() ? parseDay(words, today) : null
@@ -27,7 +27,10 @@ export function DateWords({ value, onSave, pending = false, today = new Date(), 
           placeholder={t('fri, in 2 weeks, dec 20')}
           value={words}
           onChange={(event) => setWords(event.target.value)}
-          onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); save() } }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') { event.preventDefault(); save() }
+            if (event.key === 'Escape' && onCancel) { event.stopPropagation(); onCancel() }
+          }}
           className="w-44"
         />
         <p role="status" className="min-h-5 text-sm text-muted-foreground">{hint}</p>
@@ -39,7 +42,7 @@ export function DateWords({ value, onSave, pending = false, today = new Date(), 
 }
 
 /** The milestone name: click to rename, Enter saves, Esc cancels. */
-export function MilestoneName({ workspaceId, projectId, milestone, canEdit }: { workspaceId: string; projectId: string; milestone: TaskMilestone; canEdit: boolean }) {
+export function MilestoneName({ workspaceId, projectId, milestone, canEdit, onNext }: { workspaceId: string; projectId: string; milestone: TaskMilestone; canEdit: boolean; onNext?: () => void }) {
   const update = useUpdateMilestone(workspaceId, projectId)
   const [editing, setEditing] = useState(false)
   if (!editing || !canEdit) {
@@ -60,7 +63,8 @@ export function MilestoneName({ workspaceId, projectId, milestone, canEdit }: { 
       onBlur={(event) => save(event.target.value)}
       onKeyDown={(event) => {
         if (event.key === 'Enter') save(event.currentTarget.value)
-        if (event.key === 'Escape') { event.stopPropagation(); setEditing(false) }
+        if (event.key === 'Tab' && !event.shiftKey && onNext) { event.preventDefault(); save(event.currentTarget.value); onNext() }
+    if (event.key === 'Escape') { event.stopPropagation(); setEditing(false) }
       }}
     />
   )

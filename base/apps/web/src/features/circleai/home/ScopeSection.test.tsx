@@ -61,3 +61,51 @@ test('pasting several lines into Add line adds one scope line for each', async (
   await waitFor(() => expect(calls.filter((call) => call.path === 'scope').map((call) => (call.body as { title: string }).title)).toEqual(['Reports', 'Exports']))
   expect(await screen.findByText('Added 2 lines')).toBeTruthy()
 })
+
+test('the title of a scope line is a button that opens the line panel', async () => {
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: /^Billing/ }))
+  expect(await screen.findByRole('heading', { name: 'Billing' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Close panel' })).toBeTruthy()
+}, 60_000)
+
+test('deleting a scope line hides it and shows Undo before the server answers; Undo then recreates it', async () => {
+  open()
+  const inner = globalThis.fetch
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'DELETE') await gate
+    return inner(input, init)
+  }) as typeof fetch
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Billing' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  expect(await screen.findByText('Deleted "Billing"')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^Billing/ })).toBeNull()
+  expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(0)
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  release()
+  await waitFor(() => expect(calls.at(-1)).toEqual({ method: 'POST', path: 'scope', body: { title: 'Billing', in_scope: true } }))
+}, 60_000)
+
+test('a failed delete puts the scope line back', async () => {
+  open()
+  const inner = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'DELETE') return Response.json({ error: 'no', status: 500 }, { status: 500 })
+    return inner(input, init)
+  }) as typeof fetch
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Billing' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  expect(await screen.findByRole('button', { name: /^Billing/ }, { timeout: 8000 })).toBeTruthy()
+}, 60_000)
+
+test('the scope table gives the free width to the title, and a row holds two lines', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
+  expect(css).toContain('--scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem);')
+  expect(css).toContain('--scope-columns-bare: minmax(15rem, 1fr) minmax(0, 18rem);')
+  open()
+  const row = (await screen.findByRole('button', { name: /^Billing/ })).closest('.grid')!
+  expect(row.className).toContain('py-2')
+  expect(row.className).toContain('min-h-row')
+}, 60_000)

@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch'
 import { useCommand } from '@/shortcuts/useCommand'
 import { toast } from 'sonner'
 import { writeClipboard } from '@/lib/clipboard'
+import { isTaskVersionConflict } from '@/features/tasks/api/conflicts'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
@@ -218,9 +219,15 @@ export function WorkPage() {
     // C54: a bulk change says what it did and keeps the old values for Undo
     const before = chosen.map((task) => [task, Object.fromEntries(Object.keys(body).map((key) => [key, (task as unknown as Record<string, unknown>)[key]]))] as const)
     bulk.mutate(chosen.map((task) => ({ id: task.id, expected_version: task.version, ...body })), {
-      onSuccess: () => {
+      onSuccess: (page) => {
         setTicked(new Set())
-        undoToast(tn(chosen.length, 'Updated {count} task', 'Updated {count} tasks'), () => before.forEach(([task, old]) => void work.patch(task, old as Parameters<typeof work.patch>[1])))
+        // Undo sends the old values on top of the versions the bulk write returned (the old ones would be a silent 409)
+        undoToast(tn(chosen.length, 'Updated {count} task', 'Updated {count} tasks'), () => before.forEach(([task, old]) => {
+          const fresh = page.items.find((item) => item.id === task.id) ?? task
+          work.patch(fresh, old as Parameters<typeof work.patch>[1]).catch((error) => {
+            if (isTaskVersionConflict(error)) toast.error(t('Not saved. {n1}', { n1: reason(error) }))
+          })
+        }))
       },
       onError: (error) => toast.error(t('Not saved. {n1}', { n1: reason(error) })),
     })
@@ -280,7 +287,7 @@ export function WorkPage() {
             const chevron = rowEl.querySelector<HTMLButtonElement>('button[data-fold]')
             if (chevron && chevron.getAttribute('aria-expanded') === String(event.key === 'ArrowLeft')) { event.preventDefault(); chevron.click() }
           }}>
-        <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', t('Name'), <span key="owner" className="narrow-list:sr-only">{t('Owner')}</span>, t('Due'), t('Progress')]} />
+        <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', t('Name'), <span key="owner" className="narrow-list:invisible">{t('Owner')}</span>, t('Due'), <span key="progress" className="narrow-list:invisible">{t('Progress')}</span>]} />
         {byOwner ? ownerGroups.map((group) => {
             const left = group.tasks.filter((task) => statusOf(task, work.statuses) !== 'done')
             const id = `owner:${group.id}`
@@ -348,18 +355,18 @@ export function WorkPage() {
         {milestoneId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('Milestone: {name}', { name: milestoneName ?? '...' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear milestone')} onClick={() => setParams((old) => { old.delete('milestone'); return old })}><CloseIcon /></Button></div> : null}
           {hiddenLine ? <p className="flex items-center gap-1 text-sm text-muted-foreground"><span>{hiddenLine}</span><Button variant="ghost" size="sm" onClick={() => setCompleted('all')}>{t('Show all')}</Button></p> : null}
         {resultId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('For key result: {name}', { name: resultName ?? '…' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear key result')} onClick={() => setParams((old) => { old.delete('result'); return old })}><CloseIcon /></Button></div> : null}
-      <div className="flex flex-wrap items-center gap-2 py-2">
+      {missing ? null : <div className="flex flex-wrap items-center gap-2 py-2">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />
             <DropdownMenuContent>
               {(Object.keys(VIEWS) as View[]).map((id) => <DropdownMenuItem key={id} onClick={() => setParams((old) => { if (id === 'all') old.delete('show'); else old.set('show', id); return old })}>{t(VIEWS[id])}{id === 'all' ? '' : ` ${counted(id)}`}</DropdownMenuItem>)}
-            {saved.views.map((view) => (
+            {saved.views.map((view, index) => (
               <DropdownMenuSub key={view.id}>
                 <DropdownMenuSubTrigger>{view.name}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
                   <DropdownMenuItem onClick={() => setParams(new URLSearchParams(view.query))}>{t('Open')}</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setSaving({ id: view.id, name: view.name })}>{t('Rename')}</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => saved.remove(view.id)}>{t('Delete')}</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => { saved.remove(view.id); undoToast(t('View deleted'), () => saved.restore(view, index)) }}>{t('Delete')}</DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             ))}
@@ -372,7 +379,7 @@ export function WorkPage() {
               event.preventDefault()
               const name = saving?.name.trim()
               if (!name) return
-              if (saving?.id) saved.rename(saving.id, name); else saved.save(name, viewQuery(params))
+              if (saving?.id) saved.rename(saving.id, name); else { saved.save(name, viewQuery(params)); toast.success(t('View saved')) }
               setSaving(undefined)
             }}>
               <Input autoFocus aria-label={t('View name')} placeholder={t('View name')} value={saving?.name ?? ''} onChange={(event) => setSaving((old) => ({ ...old, name: event.target.value }))} />
@@ -408,7 +415,7 @@ export function WorkPage() {
           </Popover>
         <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn(guest && 'hidden')}><CheckIcon />{t('Select')}</Button></div>
           {view === 'timeline' ? <ZoomBar zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Week', month: 'Month', quarter: 'Quarter' }} /> : null}
-      </div>
+      </div>}
       {filtered ? (
         <div className="flex flex-wrap gap-2 pb-2">
           {(Object.keys(filter) as Field[]).map((field) => <ConditionChip key={field} field={FIELDS[field]} value={choices[field].find(([id]) => id === filter[field])?.[1] ?? ''} onRemove={() => setFilter(({ [field]: _, ...rest }) => rest)} />)}

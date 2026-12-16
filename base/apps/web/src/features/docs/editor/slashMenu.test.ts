@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test'
+import { DOC_TEMPLATES } from '../templates/templates'
 import { BlockNoteEditor } from '@blocknote/core'
 import { getPageSlashMenuItems, getTaskSlashMenuItems, mergeSlashItems, PAGE_ITEMS_GROUP, preferTitleMatches } from './slashMenu'
 import { FILE_BLOCK_TYPES, REMOVED_BLOCK_TYPES } from '@orbit/editor/schema'
@@ -217,5 +218,49 @@ describe('task profile', () => {
     expect(titles).toContain('Inline math')
     expect(titles).not.toContain('Sub-page')
     expect(titles).not.toContain('Link a page')
+  })
+})
+
+describe('templates in the slash menu', () => {
+  const actions = { onSubpage: () => {}, onDatabase: () => {}, onLinkPage: () => {} }
+  const mounted = () => {
+    const instance = BlockNoteEditor.create({ schema: pageEditorSchema })
+    instance.mount(document.body.appendChild(document.createElement('div')))
+    return instance
+  }
+
+  test('lists the templates in their own group', () => {
+    const instance = mounted()
+    const group = getPageSlashMenuItems(instance, actions, '').filter((item) => item.group === 'Templates')
+    expect(group.map((item) => item.title)).toEqual(DOC_TEMPLATES.filter((template) => template.markdown.trim()).map((template) => template.name))
+    expect(group.length).toBeGreaterThanOrEqual(9)
+  })
+
+  test('on an empty page the template replaces the empty block and one undo takes it away', () => {
+    const instance = mounted()
+    const prd = getPageSlashMenuItems(instance, actions, 'PRD').find((item) => item.group === 'Templates')!
+    prd.onItemClick()
+    expect(instance.document[0]!.type).toBe('heading')
+    expect(instance.document.length).toBeGreaterThan(3)
+    instance.undo()
+    expect(instance.document.map((block) => block.type)).toEqual(['paragraph'])
+  })
+
+  test('after a written block the template follows it', () => {
+    const instance = mounted()
+    instance.replaceBlocks(instance.document, [{ type: 'paragraph', content: 'Kept' }])
+    instance.setTextCursorPosition(instance.document[0]!, 'end')
+    getPageSlashMenuItems(instance, actions, 'PRD').find((item) => item.group === 'Templates')!.onItemClick()
+    expect(instance.document[0]!.type).toBe('paragraph')
+    expect(instance.document[1]!.type).toBe('heading')
+  })
+
+  test('the task menu offers Template... only when asked, and it calls the handler', () => {
+    const instance = mounted()
+    expect(getTaskSlashMenuItems(instance, 'template').some((item) => item.title === 'Template...')).toBe(false)
+    let opened = 0
+    const item = getTaskSlashMenuItems(instance, 'template', () => { opened += 1 }).find((entry) => entry.title === 'Template...')!
+    item.onItemClick()
+    expect(opened).toBe(1)
   })
 })

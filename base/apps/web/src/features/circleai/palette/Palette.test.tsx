@@ -1,0 +1,49 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { testWorkspace } from '@/test/workspace'
+import { Palette } from './Palette'
+import { rememberRecent } from './recent'
+
+const realFetch = globalThis.fetch
+let status = 200
+beforeEach(() => {
+  status = 200
+  localStorage.clear()
+  globalThis.fetch = (async () => new Response(JSON.stringify(status === 200 ? { items: [], lines: [], hits: [], next_cursor: null } : { error: 'permission' }), { status, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch
+})
+afterEach(() => { globalThis.fetch = realFetch; localStorage.clear() })
+
+const open = () => renderWithWorkspace(<Palette onClose={() => {}} onNewTask={() => {}} />, { path: '/inbox' })
+
+test('it opens with the actions, the places to go, and the cursor in the search field', async () => {
+  open()
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Search')))
+  expect(screen.getByText('Actions')).toBeTruthy()
+  expect(screen.getByText('Go to')).toBeTruthy()
+  expect(screen.getByText('Copy link')).toBeTruthy()
+  expect(screen.getByText('Reduce motion')).toBeTruthy()
+})
+
+test('places opened from the palette come back first under Recent, kept per workspace', async () => {
+  rememberRecent(testWorkspace().id, { id: 'x', title: 'Kế hoạch quý 4', to: '/docs/x' })
+  open()
+  expect(await screen.findByRole('option', { name: /Kế hoạch quý 4/ })).toBeTruthy()
+  expect(screen.getByText('Recent').parentElement?.textContent).toBe('Recent1')
+})
+
+test('typing letters finds a place by word starts and skips accents', async () => {
+  open()
+  fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'my tk' } })
+  await waitFor(() => expect(screen.getByRole('listbox').textContent).toContain('My tasks'))
+  expect(screen.getByRole('listbox').textContent).not.toContain('Inbox')
+})
+
+test('a search the server refuses says so in plain words, with Retry', async () => {
+  status = 403
+  open()
+  fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'road' } })
+  const alert = await screen.findByRole('alert', {}, { timeout: 4000 })
+  expect(alert.textContent).toContain('permission')
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+})

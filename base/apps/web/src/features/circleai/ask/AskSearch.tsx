@@ -22,7 +22,7 @@ export function SearchHits({ query, hits, loading, error, onRetry }: { query: st
             <ul aria-label={t('Search results')} className="flex flex-col">
               {group.map((hit) => (
                 <li key={`${hit.link}-${hit.text}`} className="flex flex-col gap-1 border-b border-border py-2">
-                  <Link to={hit.link} className="font-medium text-primary underline">{hit.title}</Link>
+                  <Link to={hit.link} className="font-medium text-primary hover:underline wrap-break-word">{hit.title}</Link>
                   <p className="text-sm text-muted-foreground">{hit.text}</p>
                 </li>
               ))}

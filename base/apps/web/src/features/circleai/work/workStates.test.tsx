@@ -197,4 +197,16 @@ test('work: a project that does not exist is one plain page with a link to Proje
   expect(screen.getByText('Projects').closest('a')!.getAttribute('href')).toBe('/projects')
   expect(screen.queryAllByRole('alert').length).toBe(0)
   expect(screen.queryByText(/cannot load|changes are safe/i)).toBeNull()
+  for (const name of ['Filter', 'Display', 'Select', 'Save view', 'List', 'Board', 'Timeline']) expect(screen.queryByRole('button', { name })).toBeNull()
+  expect(screen.queryByRole('tablist')).toBeNull()
+}, 60_000)
+
+test('work: at a narrow list width (panel open) the Owner and Progress headers are hidden, not just read-only', async () => {
+  mode = 'ok'
+  tasks = [task()]
+  work()
+  const owner = await screen.findByRole('columnheader', { name: 'Owner' }, { timeout: 8000 })
+  expect(within(owner).getByText('Owner').className).toContain('narrow-list:invisible')
+  expect(within(owner).getByText('Owner').className).not.toContain('narrow-list:sr-only')
+  expect(within(screen.getByRole('columnheader', { name: 'Progress' })).getByText('Progress').className).toContain('narrow-list:invisible')
 }, 60_000)

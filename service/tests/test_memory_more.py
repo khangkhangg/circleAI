@@ -124,6 +124,9 @@ class SearchOverHttp(unittest.TestCase):
         with urllib.request.urlopen(request) as response:
             kinds = {hit["kind"] for hit in json.load(response)["hits"]}
         self.assertEqual(kinds, {"Decisions", "Context", "Tasks"})
+        # a Context hit is titled by the entry's own first line, whole, with no section prefix
+        titles = {hit["kind"]: hit["title"] for hit in json.load(urllib.request.urlopen(request))["hits"]}
+        self.assertEqual(titles["Context"], "Gateway rules")
 
 
 if __name__ == "__main__":

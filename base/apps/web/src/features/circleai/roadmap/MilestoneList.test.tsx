@@ -41,3 +41,54 @@ test('Add milestone is a row at the end of the list', () => {
   renderWithWorkspace(<MilestoneList groups={[group] as never[]} workspaceId="w1" projectId="p1" canEdit onAdd={() => {}} info={() => ({ status: 'todo' })} />, { path: '/' })
   expect(screen.getByRole('button', { name: 'Add milestone' })).toBeTruthy()
 })
+
+const mount = (milestone: object = group.milestone, canEdit = true) => renderWithWorkspace(<MilestoneList groups={[{ ...group, milestone } as never]} workspaceId="w1" projectId="p1" canEdit={canEdit} onAdd={() => {}} info={() => ({ status: 'todo' })} />, { path: '/' })
+
+test('the count links to the same tasks on Work', () => {
+  mount()
+  expect(screen.getByRole('link', { name: '2 of 8 done' }).getAttribute('href')).toBe('/projects/p1/work?milestone=m1')
+})
+
+test('every milestone row has the shared menu with its verbs', async () => {
+  mount()
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for M1' }))
+  for (const name of ['Open', 'Rename', 'Open on Work', 'Copy link', 'Delete']) expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
+})
+
+test('a reader without edit rights gets no Rename and no Delete', async () => {
+  mount(group.milestone, false)
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for M1' }))
+  expect(await screen.findByRole('menuitem', { name: 'Copy link' })).toBeTruthy()
+  expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull()
+  expect(screen.queryByRole('menuitem', { name: 'Rename' })).toBeNull()
+})
+
+test('a milestone without a date shows No date as a button that opens the date field', () => {
+  mount({ id: 'm1', name: 'M1', target_at: null })
+  fireEvent.click(screen.getByRole('button', { name: 'No date' }))
+  expect(screen.getByLabelText('New date')).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByLabelText('New date'))
+})
+
+test('without edit rights No date is plain text', () => {
+  mount({ id: 'm1', name: 'M1', target_at: null }, false)
+  expect(screen.getByText('No date')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'No date' })).toBeNull()
+})
+
+test('the date field shows the parsed day live, and Escape closes the editor', () => {
+  mount()
+  fireEvent.click(screen.getByRole('button', { name: 'Edit M1' }))
+  fireEvent.change(screen.getByLabelText('New date'), { target: { value: 'dec 20' } })
+  expect(screen.getByRole('status').textContent).toMatch(/20/)
+  fireEvent.keyDown(screen.getByLabelText('New date'), { key: 'Escape' })
+  expect(screen.queryByLabelText('New date')).toBeNull()
+})
+
+test('Tab in the name moves the cursor to the date', () => {
+  mount()
+  fireEvent.click(screen.getByRole('button', { name: 'Edit M1' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Rename M1' }))
+  fireEvent.keyDown(screen.getByLabelText('Rename M1'), { key: 'Tab' })
+  expect(document.activeElement).toBe(screen.getByLabelText('New date'))
+})

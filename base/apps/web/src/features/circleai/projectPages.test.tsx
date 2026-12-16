@@ -88,7 +88,7 @@ test('Home, Work and Roadmap use the same page title component', async () => {
 const milestone = (id: string, name: string, target_at: string | null) => ({ id, name, target_at, version: 1, position: 0, description: null }) as never
 const group = (m: ReturnType<typeof milestone>, done: number, total: number) => ({ milestone: m, features: [], tasks: [], done, total, blocked: 0 })
 
-test('the roadmap milestone list shows date and progress, a date box when missing, and starts an empty milestone', async () => {
+test('the roadmap milestone list shows date and progress, a No date button when missing, and starts an empty milestone', async () => {
   const added: [string, string][] = []
   renderWithWorkspace(
     <MilestoneList
@@ -100,9 +100,8 @@ test('the roadmap milestone list shows date and progress, a date box when missin
     />,
   )
   expect(screen.getByText('1 of 3 done')).toBeTruthy()
-  expect(screen.getByText('No date')).toBeTruthy()
-  expect(screen.getByLabelText('Set date for Launch')).toBeTruthy()
-  expect(screen.getByText('No tasks in this milestone')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'No date' })).toBeTruthy()
+    expect(screen.getByText('No tasks in this milestone')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Add task' }))
   fireEvent.change(screen.getByPlaceholderText('New task'), { target: { value: 'Pack boxes' } })
   fireEvent.submit(screen.getByPlaceholderText('New task').closest('form')!)

@@ -1,11 +1,12 @@
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { CollabConnectContext } from '@/features/docs/collab/connection'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { fakeCollab } from '@/test/fakeCollab'
 import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
+import { TemplateChooser } from './DescriptionField'
 import { ItemPage } from './ItemPage'
 
 const originalFetch = globalThis.fetch
@@ -117,4 +118,13 @@ test('the L key opens the Labels picker, like S, A and P open theirs', async () 
   await screen.findByRole('button', { name: 'Labels' })
   await user.keyboard('l')
   expect(await screen.findByPlaceholderText(/Find|Search|label/i)).toBeTruthy()
+})
+
+test('the template chooser opens from outside, lists the templates and hands back the pick', async () => {
+  const user = userEvent.setup()
+  const picked: string[] = []
+  render(<TemplateChooser open onOpenChange={() => {}} onPick={(id) => picked.push(id)} />)
+  const search = await screen.findByPlaceholderText('Search templates')
+  await user.type(search, 'bug{Enter}')
+  expect(picked).toEqual(['bug'])
 })

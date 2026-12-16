@@ -87,7 +87,7 @@ export function DecisionsPage() {
       {item.followed.map((done, index) => (
         <p key={done.id ?? index} className="text-sm">
           {done.kind === 'task' ? <TasksIcon className="mr-2 inline align-text-bottom" /> : <FlagIcon className="mr-2 inline align-text-bottom" />}
-          {done.kind === 'task' ? <Link className="text-primary underline" to={`/work/${item.project_id}/${done.id}`}>{done.title}</Link> : done.text}
+          {done.kind === 'task' ? <Link className="text-primary hover:underline" to={`/work/${item.project_id}/${done.id}`}>{done.title}</Link> : done.text}
           <span className="text-muted-foreground">
             {done.kind === 'task'
               ? [names(done.owner_ids), done.status, done.due ? t('Due {n1}', { n1: shortDate(done.due) }) : ''].filter(Boolean).map((part) => ` · ${part}`).join('')
@@ -105,7 +105,7 @@ export function DecisionsPage() {
       <p className="text-sm text-muted-foreground">
         {item.by} · {shortDay(item.at)}, {dayTime(item.at)}
         {projectId ? '' : ` · ${projectName(item.project_id)}`}
-        {item.meeting ? <> · <Link className="text-primary underline" to={`/notes/${item.meeting.id}`}>{item.meeting.title}</Link></> : null}
+        {item.meeting ? <> · <Link className="text-primary hover:underline" to={`/notes/${item.meeting.id}`}>{item.meeting.title}</Link></> : null}
       </p>
       {item.why ? (
         <p className="flex gap-4 text-sm">
@@ -116,7 +116,7 @@ export function DecisionsPage() {
       ) : null}
       {item.replaces ? <p className="text-sm">{t('Replaces {title}', { title: item.replaces.title })}</p> : null}
       {item.replaced_by ? <p className="text-sm">{t('Replaced by {title}', { title: item.replaced_by.title })}</p> : null}
-      {item.entry ? <p className="text-sm">{t('Based on')} <Link className="text-primary underline" to={`/projects/${item.project_id}/context`}>{item.entry.text}</Link></p> : null}
+      {item.entry ? <p className="text-sm">{t('Based on')} <Link className="text-primary hover:underline" to={`/projects/${item.project_id}/context`}>{item.entry.text}</Link></p> : null}
     </>
   )
   const add = <Button data-add-decision onClick={() => setAdding(true)}><PlusIcon />{t('Add decision')}</Button>
@@ -215,7 +215,7 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
         <DialogHeader><DialogTitle>{t('Add decision')}</DialogTitle></DialogHeader>
         <form ref={form} className="flex flex-col gap-3" onKeyDownCapture={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); form.current?.requestSubmit() } }} onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), why }) }}>
           <label className="flex flex-col gap-1 text-sm">{t('Decision')}<Input name="title" required autoFocus /></label>
-          <div className="flex flex-col gap-1 text-sm">{t('Why')}<RichField id="decision-why" value="" label={t('Why')} placeholder="entry" onChange={setWhy} onSubmit={() => form.current?.requestSubmit()} wide /></div>
+          <div className="flex flex-col gap-1 text-sm">{t('Why')}<RichField id="decision-why" value="" label={t('Why')} placeholder="decision" onChange={setWhy} onSubmit={() => form.current?.requestSubmit()} wide /></div>
           {more ? (<>
 {projectId ? null : (
             <label className="flex flex-col gap-1 text-sm">{t('Project')}

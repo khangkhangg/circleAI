@@ -22,6 +22,7 @@ export function useSavedViews(projectId: string) {
     views,
     save: (name: string, query: string, id?: string) => write(id ? views.map((view) => (view.id === id ? { ...view, name, query } : view)) : [...views, { id: crypto.randomUUID(), name, query }]),
     rename: (id: string, name: string) => write(views.map((view) => (view.id === id ? { ...view, name } : view))),
+    restore: (view: SavedView, index: number) => { const rest = read(projectId).filter((item) => item.id !== view.id); write([...rest.slice(0, index), view, ...rest.slice(index)]) },
     remove: (id: string) => write(views.filter((view) => view.id !== id)),
   }
 }

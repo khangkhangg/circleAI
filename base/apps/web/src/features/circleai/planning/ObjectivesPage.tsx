@@ -99,7 +99,7 @@ export function ObjectivesPage() {
               {said.line}
           </h1>
           {said.risk.length ? (
-            <p className="text-sm">
+            <p className="text-xl font-semibold">
               {t('At risk:')}{' '}
               {said.risk.slice(0, 3).map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="inline text-left text-primary underline" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}
               {said.risk.length > 3 ? <span className="text-muted-foreground"> {t('and {more} more', { more: said.risk.length - 3 })}</span> : null}
@@ -129,7 +129,7 @@ export function ObjectivesPage() {
           ) : (
             <div className="@container flex flex-col">
               <div aria-hidden className="flex flex-wrap gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                <span className="w-48 @5xl:w-64 pl-6 @max-5xl:min-w-48 @max-5xl:flex-1 @max-2xl:min-w-0">{t('Key result')}</span><span className="w-52 @max-2xl:w-44">{t('Actual')}</span><span className="w-24 @max-2xl:hidden">{t('Progress')}</span><span className="w-28 @max-2xl:w-24">{t('State')}</span><span className="flex-1 @max-5xl:hidden">{t('Set by')}</span><span className="@max-5xl:hidden">{t('Owner')}</span>
+                <span className="w-48 @5xl:w-64 pl-6 @max-4xl:min-w-48 @max-4xl:flex-1 @max-2xl:min-w-0">{t('Key result')}</span><span className="w-52 @max-2xl:w-44">{t('Actual')}</span><span className="w-24 @max-2xl:hidden">{t('Progress')}</span><span className="w-28 @max-2xl:w-24">{t('State')}</span><span className="flex-1 @max-4xl:hidden">{t('Set by')}</span><span className="@max-4xl:hidden">{t('Owner')}</span>
               </div>
               {objectives.map((item) => (
                 <section key={item.id} aria-label={item.name}>
@@ -152,7 +152,7 @@ export function ObjectivesPage() {
                   ] as [string, () => void][] : data.closed && admin ? [[t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
                   </div>
                   {closedRows.includes(item.id) ? null : (expanded.includes(item.id) ? item.key_results.filter(shown) : item.key_results.filter(shown).slice(0, ROWS_SHOWN)).map((result) => (
-                    <div key={result.id} className="flex max-w-4xl items-center gap-2 border-b border-border">
+                    <div key={result.id} className="flex items-center gap-2 border-b border-border">
                     <KeyResultRow className="min-w-0 flex-1 border-b-0" name={result.name}
                       actual={unsourced(result) ? t('Pick source') : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
@@ -162,7 +162,7 @@ export function ObjectivesPage() {
                       onEdit={result.can_type ? () => setTyping(result.id) : unsourced(result) && data.can_edit ? () => setPicked({ result: result.id }) : undefined}
                       onSave={(value) => checkIn(result, value)} onCancel={() => setTyping(undefined)}
                       onOpen={() => setPicked({ result: result.id })} />
-                      <span className="w-control shrink-0 @max-5xl:hidden" />
+                      <span className="w-control shrink-0 @max-4xl:hidden" />
                       {data.can_edit ? <More name={result.name} items={[
                         ['Move up', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'up' } })],
                         ['Move down', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'down' } })],
@@ -262,7 +262,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
   // a link that says what it is for (a check-in, a new date) lands in that field
   useEffect(() => {
     if (!focus) return
-    const field = document.querySelector<HTMLElement>(focus === 'due' ? '[data-focus="due"] input, [data-focus="due"] button' : 'input[name="value"]')
+    const field = document.querySelector<HTMLElement>(focus === 'due' ? '[data-focus="due"] input, [data-focus="due"] button' : focus === 'name' ? 'input[aria-label="Name"]' : 'input[name="value"]')
     field?.focus()
     field?.scrollIntoView?.({ block: 'center' })
   }, [focus, result.id])

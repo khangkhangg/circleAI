@@ -48,6 +48,8 @@ export function SearchPicker({
   closeOnSelect = !multiple, footer, matchText,
   tip,
   className,
+  open: controlled,
+  onOpenChange,
 }: {
   trigger: ReactElement
   label: string
@@ -64,15 +66,20 @@ export function SearchPicker({
   matchText?: (shown: number, total: number) => ReactNode
   /** A tooltip on the trigger. */
   tip?: string
+  /** Opened from outside (a slash menu item); without these the picker opens from its trigger. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   className?: string
 }) {
-  const [open, setOpen] = useState(false)
+  const [inner, setInner] = useState(false)
+  const open = controlled ?? inner
+  const setOpen = (next: boolean) => { setInner(next); onOpenChange?.(next) }
   const [query, setQuery] = useState('')
   const shown = options.filter((option) => matchesSearch(query, [option.label, ...(option.keywords ?? [])]))
   return (
     <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery('') }}>
       {tip ? <Tip label={tip}><PopoverTrigger render={trigger} /></Tip> : <PopoverTrigger render={trigger} />}
-      <PopoverContent align="start" className={cn('w-64 gap-0 p-0', className)}>
+      <PopoverContent align="start" className={cn('w-max min-w-64 max-w-md gap-0 p-0', className)}>
         <Command label={label} shouldFilter={false}>
           <CommandInput autoFocus aria-label={label} placeholder={placeholder} value={query} onValueChange={setQuery} />
           <CommandList>
@@ -95,7 +102,7 @@ export function SearchPicker({
                     >
                       {multiple ? <CheckMark checked={checked} /> : null}
                       {option.icon}
-                      <span title={option.label} className="min-w-0 flex-1 truncate">{mark(option.label, query)}</span>
+                      <span title={option.label} className="min-w-0 flex-1 wrap-break-word">{mark(option.label, query)}</span>
                       {option.hint ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{option.hint}</span> : null}
                     </CommandItem>
                   )

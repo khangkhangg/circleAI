@@ -1475,6 +1475,73 @@ Counts of the 56 checks, tested this run only. Before in brackets.
 - Home (C41 to C51, on the new Neo project because the main Home crashes): 4 pass (C42, C44, C45, C50), 1 fail (C43), 6 not tested (C41, C46, C47, C48, C49, C51). [8 pass, 2 fail, 1 not tested]. The drop is the crash and the missing Delete on milestones, not new regressions on the controls.
 - Work (all 56): 6 pass (C07, C26, C42, C43, C44, C50), 1 fail (C25), 49 not tested. [4 pass, 5 fail, 42 not tested]. C07 and C44 moved from fail to pass. C08, C41 and C46 were not retested.
 
+### Verify queue run 2 at e7f8329
+
+Neo only, build e7f8329 (bundle index-DYY0VTKK.js, read on `/settings` after reload). Captures are blob names (disk saving fails). The Home crash of 4995847 is gone.
+
+Rerun of the Fail and Not tested lines of run 1
+
+| Row | Result | Capture | Note |
+| --- | --- | --- | --- |
+| Gap-1 | Pass | h33vxh | Rows read "Late, 5 of 12, 7 overdue, due Fri 30 Oct". It says Late, not at risk, which is fine. |
+| Slice 8 | Pass | elhbqd | "Neo project one / NEOPR-1 / NEOPR-2" sits on one line. |
+| Slice 10 | Pass | elhbqd | Same one line for a sub-task. Click on the parent key was not tested. |
+| 143, 154 | Pass | none (run text) | Ctrl+Enter adds from the Title box and from the Why editor. Toast "Decision added Undo". |
+| 144-146 | Pass | fr3ahv | "idempotency" gives "Context (2)" with two links. |
+| 148-150 | Pass | none (run text) | "Booking" gives Scope (1) and Tasks (11), "Loyalty" Scope and Tasks (2), a decision word gives Decisions (7). |
+| 195 | Not tested | ydll11 | The page now has Milestones, Slipping, Scope and no "Open tasks" block, so the line no longer matches. |
+| 196 | Pass | ydll11 | The Serves chip links to `/objectives?period=2026-Q4&objective=ID`. I did not follow it. |
+| 215 | Pass | yfs95g | Typed "mon" shows "Monday 21 Dec" under the box. The milestone moved. |
+| 216, 218 | Not tested | none | Key results on Home are seeded, so I did not edit them. The Objectives page passed in run 1. |
+| 217 | Pass | ydll11 | Home reads "Final finding So far". The "Result" label when done was not reached. |
+| 219 | Fail | 2qg6wn | The Serves picker is 248 px wide and objective names cut to "PW t...", so all look the same (finding 164). |
+| Milestone Delete with Undo | Pass | none (run text) | "Deleted milestone "Neo ms one" Undo", Undo restores it, then I deleted it for good. |
+| Delete "Neo project one" | Not possible | none | The project menu still has no Delete (finding 156). |
+
+New things
+
+| Item | Result | Note |
+| --- | --- | --- |
+| Home milestone menu | Pass | Open, Rename, Open on roadmap, Copy link, Delete. |
+| Serves chip menu | Pass | Open, Copy link, Remove. |
+| Key result row menu | Partly | Open and Copy link only, no Remove. |
+| Reduce motion (profile Appearance) | Pass | Heading "Reduce motion", text "Turns off sliding and fading. System follows your device setting.", buttons System, On, Off. I did not change it. |
+| Missing project page | Pass | d53x41. One message "This project does not exist or you cannot see it" and a Projects button. The Work toolbar still shows (finding 168). |
+| Work Save view | Pass | cg2kmz. A name box saves it and it appears in the view list with Open, Rename, Delete. No toast (finding 166). |
+| Display dot and Reset | Pass | ebggoa. A dot shows on Display after a change, "Reset to defaults" clears it. |
+| Bulk "Updated N tasks" with Undo | Fail | Toast "Updated 2 tasks Undo" shows, but after Undo and a reload both tasks stayed Todo (finding 163). |
+| J and K cursor | Pass | hpdvb1. A blue frame and tint follow the row. |
+| Filters kept in the URL | Pass | cxw2d0. `?status=ID` survives a reload and the chip "Status is Backlog" shows. |
+| Portfolio click modal | Partly | b86c4y. Esc closes it. It is cramped, "Dates" wraps to 3 lines, and "Milestones" and "Serves" heads have nothing under them (finding 167). |
+
+Earlier findings now fixed: 144 to 146 and 153 (Ask search), 149 (Entry added Undo), 151 (Home crash), 152 (breadcrumb), 154, 157, 158, 160, 161. Still open: 155 (Roadmap has no Delete, Home has), 156.
+
+New findings
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 163 | C54 | none (run text) | high | Undo on "Updated 2 tasks" does not revert. After a reload both tasks were Todo, though they were Backlog. | Send the old status of each task on Undo, and wait for the answer before it shows reverted. | Linear Undo restores every item. |
+| 164 | C36 | 2qg6wn | medium | The Serves picker is 248 px wide and cuts names to "PW t...", so 8 objectives look equal. | Widen it to 320 px or wrap names to 2 lines. | Linear pickers show the full name. |
+| 165 | C52 | fr3ahv | medium | The Ask query is not in the URL. After a reload the result stays but the box is empty. | Put the query in `?q=` and fill the box from it. | Notion search keeps the query. |
+| 166 | C43 | cg2kmz | low | Save view and Delete view give no toast, and Delete has no confirm and no Undo. | Show "View saved" and "View deleted Undo". | Linear shows a toast. |
+| 167 | C49 | b86c4y | low | The portfolio modal has empty heads and a narrow Dates column. | Hide empty heads, give Dates its own row. | Linear hides empty groups. |
+| 168 | C25 | d53x41 | low | The missing project page keeps the Work toolbar (Save view, Filter, Display, Select) and 2 headings at 20 px. | Show only the message. | Linear shows only the not-found message. |
+| 169 | C46 | fr3ahv | low | Ask Context results read "Rules: PW sim Rules: every write..." (prefix twice) and cut "idempotency" to "idempotenc". | Show the entry text once and let it wrap. | Notion shows the full title. |
+| 170 | C47 | none (run text) | low | The Home milestone history reads "Moved from Fri 18 Dec to Mon 21 Dec by Maya Okafor, Wed 16 Dec" while the Pi clock is on Thu 17 Dec or later. | Check the time zone of the stored date. | Linear shows the real time. |
+
+Counts of the 56 checks, tested this run only. Run 1 or earlier in brackets.
+
+| Page | Pass | Fail | Not tested |
+| --- | --- | --- | --- |
+| Home | 6 (C42, C43, C44, C45, C48, C50) | 1 (C36) | 49 [4, 1, 51 on C41-C51 only] |
+| Work | 11 (C07, C12, C25, C26, C42, C43, C44, C50, C52, C55, C56) | 1 (C54) | 44 [6, 1, 49] |
+| Roadmap | 4 (C26, C36, C42, C50) | 1 (C43) | 51 [1, 5, 50] |
+| Decisions | 6 (C41, C42, C43, C44, C50, C60) | 1 (C08) | 49 [1, 4, 51] |
+| Context | 3 (C42, C43, C50) | 0 | 53 [2, 3, 51] |
+| Ask | 3 (C26, C50, C57) | 1 (C52) | 52 [1, 2, 53] |
+
+Roadmap C52 (zoom in the URL) was not rechecked, and the earlier fail for C41, C44 and C45 was not rechecked either. Items left on the Pi: project "Neo project one" (milestone "Neo ms a", task "Neo task one", sub-task "Neo sub one") because a project cannot be deleted.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -1621,3 +1688,98 @@ Neo, Maya Okafor, bundle index-C60gDQkJ.js, Settings footer reads "CircleAI v0.6
 | Objectives | board-Objectives-default-1440 | still differs, low | Tabs, headline, All key results, Mine, quarter picker, grouped objective rows with key results, progress bar, state pill, owner, plus and menu all match. Differs: the headline puts the at-risk list in a small second line ("At risk: ... and 25 more") and is not a big inline sentence; the "From M3 Booking flow" link drops under the key result at the left edge, the board has it in the Set by column; the table body stops at about two thirds of the width while the header runs full width; empty rows show "No value yet" boxes and "Not started" pills that the board does not need. |
 
 Counts for this pass (by item): match 6 (Serves picker width 219, task panel grid 201/221, Roadmap 210, Portfolio timeline, Decisions, Notes), still differs 8 (project panel 197/222, Ask 205, Context editor 208, Add decision 209, Work board 212, Work timeline 213, Objectives, task panel rest), no board 2 (198, 217), not checked 5 (195, 196, typed date 199/215/216/223, key result Save 218, Value fields as a person who can set value), blocker 1 (Home crash NEW-A).
+
+## Canvas recheck 2 at e7f8329
+
+Neo, Maya Okafor, bundle index-DYY0VTKK.js, Settings footer reads "CircleAI v0.6.0 · e7f8329". The Home crash is gone. The Pi data was reset since the last pass: my CV project and CV milestone no longer exist, so nothing of mine is left. I created nothing and saved nothing.
+
+| Row | Item | Status | What I saw |
+|---|---|---|---|
+| 195 | Home scope table | not checked | Scope section shows In scope and Out of scope with a "Change" column and Add line. The board's "Tasks done" column needs scope lines linked to a feature, and the test data has one plain line. |
+| 196 | Home Serves chip | match, one extra | The summary line now lists each objective as a link with its On track pill and a "..." menu, as on the board. Live also keeps an editable Serves box (chips with x) under it, the board has none. |
+| 197, 222 | Project panel and Home Value, Cost, Why | not checked, permission | Maya cannot see money. `service/circleai/portfolio.py` line 75 shows Value, Cost, Return and Why only to a workspace admin or the project lead, and Meridian has "No lead". As Maya, Home shows "Objectives and value" with Serves and "Value: Rank 2 of 65" only. To check the fields, someone must set Maya as lead of a project, or sign in as an admin. I did not change the lead because that edits seeded data. |
+| 199, 215 | Milestone typed date | match | The milestone panel has a typed box ("fri, in 2 weeks, dec 20"), a date picker and Change date. "fri" gives "Friday 18 Dec", "2026-12-01" gives "Tuesday 1 Dec", "xyz" gives "Not a date yet". I did not press Change date. No board picture. |
+| 216 | Typed past date | still differs, low | "dec 1" gives "Wednesday 1 Dec, 2027 (next year)". The year is now spelled out, but the date still rolls forward. A past ISO date is accepted with no warning. |
+| 223 | First-run milestone form | not checked | Every project I can reach already has a milestone. The Add milestone row has a name box and a Template menu, no date. |
+| 218 | Key result panel Save | match | One Save button and a "Delete key result" link. Fields: New value, Note, Name, Start, Target, Due date, Unit, How it is set, Owner. No "Lower is better" field. |
+| 217 | Final finding words | no board | Still "Final finding So far" with Not started, "No value yet", "45 of 92 tasks done, 9 late" and three links. Unchanged. |
+| 205 | Ask, Saved answers | not checked | The Saved answers table is built (`MemoryPage.tsx` line 82) but only shows when saved answers exist. This data has none, so it cannot show. The rest of "What search covers" (table, Left out) is as before and still starts collapsed. |
+| 208 | Context entry editor | still differs, low | Still a centred dialog, the board is a side panel (no picture). The placeholder is still indented. |
+| 209 | Add decision | still differs, low | The Why box still carries "Write what the team should know..." and is indented. |
+| 212 | Work board | still differs, low | Columns are now Backlog 4, Todo 27, In Progress 13, Blocked 3, Done 45 with "41 older". The board has four columns: To do, In progress, Blocked, Done. Differences left: the extra Backlog column and the names "Todo" and "In Progress". |
+| 213 | Work timeline | still differs, low | Opens on Quarter (Month vs Quarter is an owner decision). Milestone marker labels are now cut short instead of overlapping. Group lines now read in words ("At risk, 18 of 33, due Fri 18 Dec"). Bars are still small boxes with the label beside them. |
+| Obj-1 | Objectives, At risk line | still differs | Small second line "At risk: ... and 25 more", the board has it inside the big headline. |
+| Obj-2 | Objectives, From M3 column | still differs | "From M3 Booking flow" still sits at the left edge under the key result, with the avatar to its right. The board has it in the Set by column. |
+| Obj-3 | Objectives, table width | still differs | Table rows stop at about 1030 px of 1470 while the header runs full width. |
+| Task header | "Tasl" clip | still differs, low | The header label is still cut off ("Tas" then "Copy link"). |
+| Task breadcrumb | stray "/" | match | Now one row: "Meridian patient portal / MER-42". |
+| Click modal | Portfolio click modal against board-Portfolio-timeline-click-modal-1440 | differs, medium | Click on a row opens a modal with Open roadmap and Open project. It is about 335 px wide, the board is about 840 px with two columns. Title is cut ("Meridian patient ..."), milestone names show as "M...", key results as "Peo...", and the Dates line wraps over four lines. Missing against the board: Review proposed date button, the Proposed date block (data), the per-key-result percentages. |
+
+Counts: match 4 (196, 199/215, 218, task breadcrumb), differs 10 (216, 208, 209, 212, 213, three Objectives items, task header clip, click modal), no board 1 (217), not checked 4 (195, 197/222, 223, 205).
+
+## Home deep review 5 at e7f8329
+
+Written 17 Dec 2026. Build `v0.6.0 · e7f8329`, read on `/settings` in Neo. Pi only, through `localhost:5275`. Pictures are in `docs/build/shots-pi/2026-12-17-home5/`. Playwright made every width picture (`home-<w>-tall.png` is the whole scroll area at one tall viewport, `home-<w>-vp<n>.png` are the scrolled viewports, `crop-*.png` are the per problem crops). Neo made the 1715 wide measurements and the delete check. Projects judged: PW sim Hotel PMS (288 tasks, `measure-*.json`) and Meridian patient portal (`home-mer-*`), because Hotel PMS has no decision block, and neither project shows Serves, Key results, Final finding, Check-in or an "Objectives and value" block on Home (the page text has none of those words). Not tested: hover on touch, drag, reduced motion, dark theme. I did not read linear.app or notion.com, so every Linear and Notion claim below is "from memory, not verified". Board used: `board-Home-value-panel-1440.jpg` (the other three Home board pictures are 1024 only). All edits I made were my own `UX test 2026-12-17` items. They were deleted again, and a reload showed none left.
+
+### First impression verdict
+
+Home reads as a list of seven equal grey tables. The eye has no place to start, because the project name (20 px) is the only large thing, the section titles are smaller than the rows under them (13 px grey against 14 px black), and the loudest object on the page is a black 6 px bar over the full 960 px. Four root causes:
+
+1. No heading ladder. Every section title is 13 px weight 500 in `#5C5C56` (H2, `SectionTitle.tsx`, whose own comment says "14 px, medium"), and rows are 14 px weight 400 in near black. The title is quieter than its content, so sections only separate by white space. The board uses 20 px weight 600 titles. Count of 13 px text nodes on Meridian: 107. At 14 px: 67.
+2. Too many blue underlined links. Meridian has 11 underlined links at rest and Hotel PMS has about 15 (Launch, the overdue line, Scope, Open timeline, eight `n of m` counts, Scope and changes, All decisions, All activity). One accent colour used 15 times removes its meaning, and the page looks like a web page from 2005 and not a document.
+3. Rows are tables, not lines. Every milestone and scope row carries a bar, a count, a chip and an always visible `...` button, so 8 milestones plus 6 scope lines show 14 identical dots at rest (opacity 1, measured). The same fact is drawn three ways (avatar plus name, quote chip, plain name). Repeated words ("Added Wed 16 Dec" on 6 rows, "Wed 16 Dec" on 10 rows) fill the grid with noise.
+4. Columns do not line up. Milestone rows and the feature rows under them use different bar widths and different positions (see H3), the Scope table puts a 580 px title column beside 350 px of dead space, and the Since the last meeting rows start their titles at x=443 for Decision and x=453 for Task done.
+
+### What a Linear and Notion designer would do to this page
+
+Layout. Keep one column of 960 px, but give it a document rhythm. Title (28 px, one line, with the Launch date in grey beside it), then one summary line made of text with 3 numbers ("21% done, 65 overdue, scope 4 in and 2 out"), each number a link only on hover. Drop the thick black bar to a 4 px grey and accent bar that is 240 px long, under the summary, not 960 px. Then sections in this order: Needs a decision, Slipping (5 rows), Milestones, Scope, Since the last meeting. Slipping goes above Milestones because it is the thing that needs action (Linear shows what is late first).
+
+Spacing scale. Use 32 px between sections and 8 px between a title and its first row, as today, but make every section title 16 px weight 600 black (`--text-lg`, the same on every project page) with the count in grey 13 px beside it. Rows stay 40 px.
+
+Demote. The `...` buttons (show on hover and focus only on a fine pointer, always on touch). The per row "Added Wed 16 Dec" text (move to the `title` and to the panel). The `n of m` link colour (grey text, underline on hover, because the whole row is already a link). The quote chips on Scope (keep one tiny icon). The 6 px black bar.
+
+Merge. Scope heading with "In scope 4, Out of scope 2": one table with a grey group label, not two H2 headings plus a "Change" column label that labels nothing. Slipping and Needs a decision: both are "needs you" lists, so one block with two kinds of row. The header summary line and the `At risk` chip: one chip, one sentence.
+
+### Findings
+
+Order is by how much each changes the first impression. Sev: high, major, minor in the brief map to high, medium, low in the rubric.
+
+| ID | Sev | Picture | Element | What is wrong, with measured values | Linear and Notion | Fix |
+| --- | --- | --- | --- | --- | --- | --- |
+| H1 | blocker | `home-1440-tall.png`, `crop-1-header-stack-1440.png` | All `h2` section titles | 13 px, weight 500, `#5C5C56`, smaller and lighter than the 14 px rows. Board: 20 px weight 600. The page has no second level of hierarchy (C27 passes on sizes, but the ladder is flat: 20, then 13). | Both give section titles more weight than rows (from memory, not verified). | In `base/apps/web/src/features/circleai/components/SectionTitle.tsx` change `SECTION_TITLE` from `text-sm font-medium text-muted-foreground` to `text-lg font-semibold text-foreground` (these are token classes; do not use `w-[..rem]`), and fix the comment, which says 14 px. This also changes Roadmap, Scope and Context, so run `tokens.test` and look at those pages. |
+| H2 | blocker | `crop-1-header-stack-1440.png` | Header block | Five lines in five styles: H1 20/600, a 16/500 link ("61 of 288 tasks done (21%)"), a 960 px black bar (6 px), an "At risk" chip with a 14 px link, a 14 px link "Scope: 4 in, 2 out". Header block is about 140 px tall at 1440 (read from the picture), with a wider gap before the Scope link at 1024. The Scope link has nothing to do with progress. | One title line and one properties line. | In `HomePage.tsx` (header, near line 135) make one sentence line (progress, overdue, scope) in 14 px grey text, put the bar at 240 px, 4 px, accent colour, and move the Scope link into the Scope section title (`Scope and changes` is already there). |
+| H3 | major | `crop-2-milestones-subrow-columns-1440.png`, `crop-8-milestone-count-chip-1024.png` | Milestone rows and feature rows | Parent row: date x=914, bar x=1012 (80 px), count link x=1104, chip x=1190 (72 px), `...` x=1298. Feature rows under it: chip x=948, "7 tasks overdue" x=1032, bar x=1142 (120 px), "5 of 12" x=1274. The two rows share no column, so the eye zigzags (6 different x positions for the same kinds of data). On Meridian the feature rows have no date. At 1024 the chip touches the count link (0 px gap). | A list is a grid, and sub-items keep the parent's columns (from memory, not verified). | Give both rows the `--milestone-columns` grid of `MilestoneList.tsx` (roadmap), with the same 80 px bar, so count, chip and bar line up. Show "7 tasks overdue" as a `title` on the chip, not another cell. |
+| H4 | major | `crop-3-scope-table-1440.png` | Scope table | A stray label "Change" (12 px) sits under "In scope 4" and heads no column. Title column is 580 px max but wraps at about 320 px, so long lines wrap to 2 lines in a 41 px row (two 20 px lines, no padding) while 350 px stays empty between the quote chip (ends x=945) and `...` (x=1298). Every row repeats "Added Wed 16 Dec" and a chip with the same person. | A single title column that takes the free width, with meta in grey on the right. | In `ScopeSection.tsx` let the title column grow (`minmax(0,1fr)`), remove the "Change" label, group the meta ("Added Wed 16 Dec by Maya") into one grey `text-xs` cell, and set the row to `min-h-10` with `py-2` so 2 lines fit. |
+| H5 | major | `home-1440-tall.png`, `crop-2-milestones-subrow-columns-1440.png` | Link colour | About 15 blue underlined links on Hotel PMS (11 measured on Meridian), 8 of them are `n of m` counts in one column. The accent is meant for the primary button, links and focus, but the underline at rest on a count makes the column look like a form. | Links in lists are plain text and colour on hover (from memory, not verified). | In the milestone row count and the "60 more" / "9 more" link use `text-foreground` and `hover:underline`. Keep the accent underline only for the 3 header links. "60 more" is blue without underline while the other links are underlined, so the link style is also inconsistent (C29). |
+| H6 | major | `crop-6-task-done-truncated-390.png`, `home-390-tall.png` | Since the last meeting, 390 | "Task done" rows give the title 60 px, so every title reads "PW sim B..." or "PW sim ..." (5 of 5 rows) and the reader cannot tell the tasks apart. Decision rows wrap in 2 lines but Task done rows do not, so the two kinds differ. | A phone row is title first, meta under it (from memory, not verified). | Below 640 px stack: title on line 1 (wraps), "Task done, Maya Okafor, Wed 16 Dec" as one grey line 2. Use the same stacked layout for Decision and Task done. |
+| H7 | major | `crop-5-milestones-390.png`, `home-mer-390-tall.png` | Milestone row at 390 | The `n of m` link is cut to "1" or "0" by the chip next to it (`16 of 36` is 57 px wide at x=245, the chip starts at x=250: 52 px of the link is covered) on Discovery, Design, Core PMS, M3, M4. The milestone name takes a full line and the chevron floats 25 px left of it, so each row is 70 px tall (target 48). | Phone rows keep one primary line (from memory, not verified). | At 390 put name and chevron on line 1, and put date, bar, count and chip on line 2 with `flex-wrap`. Count gets `shrink-0`. |
+| H8 | major | `crop-4-since-meeting-1440.png` | Since the last meeting | Decision titles start at x=443, Task done titles at x=453 (the type label has its own width), name column x=1156 against 1159, date x=1246 against 1249. The same person is drawn as plain text here, as avatar plus name in Slipping, and as a quote chip in Scope. No icon for the type (the board has a check icon). | One person, one look (C46 and C29). | Give the type label a fixed 72 px column. Use one `PersonCell` (24 px avatar and name) on every table. |
+| H9 | major | `act-hover-milestone.png`, `measure-1440.json` | Row actions | `...` is visible at rest on every milestone row (8) and every scope line (6): measured opacity 1, 32 x 32 px. 14 identical dots add noise. Hover fill is `#EEEEEA` and the cursor is a pointer (good). | Secondary actions appear on hover and focus (from memory, not verified). | Use the `hover-fine` variant from the design system: `opacity-0 group-hover:opacity-100 focus-visible:opacity-100`, and `opacity-100` on coarse pointers. In `components/ItemMenu.tsx` and `ScopeSection.tsx` line 141. |
+| H10 | major | `act-milestone-menu.png` | Menus and delete | Menu is 128 px wide and "Open on roadmap" wraps to 2 lines, and the popover covers the bars of the rows under it. The milestone menu has Open, Rename, Open on roadmap, Copy link, Delete but no "Change date" (rows say Open on roadmap to change a date, GAPS row 72 says Edit and Change date exist on Roadmap). Delete works and shows the Undo toast only after the server answers (toast first seen after 150 ms and before 750 ms), at the bottom right, over the content (x=1350, y=831). | Linear shows the toast at once because the delete is local (from memory, not verified). | `min-w-48` and `whitespace-nowrap` on `DropdownMenuContent` items. Remove the row first, then toast. Add "Change date" to the Home menu. |
+| H11 | major | `act-add-milestone-done.png`, `act-log.txt` | Add milestone (C42, C01) | Enter to visible row took 11.1 s on the Pi, so there is no optimistic row (the Pi was slow, but the rule is 100 ms). Focus stays in the "Add milestone" input and the box clears (good). The input stays open under the list, with a `Template` select and an `Add` button, which makes a 5th control in a row that is otherwise 3 text links. | Linear adds the row at once with a pending look. | Add the row to the list before the request, with the pending look from C9 in the design system. |
+| H12 | major | `act-h1-click.png`, `act-ms-name-click.png` | Inline edit (C41) | Click on the project title does nothing (focus stays on `BODY`). Click on a milestone name toggles the row, and rename needs the menu. Home has no inline edit for the name, the date or the lead. The only inline edit is the Add inputs. | Notion edits a title in place (from memory, not verified). | Make the H1 and the milestone name `contenteditable`-style inputs on click, `Enter` saves, `Esc` cancels (same pattern as scope line rename). |
+| H13 | minor | `crop-7-scope-heading-390.png` | Scope heading at 390 | "Scope 1 in, 0 out" is squeezed into 3 columns: "Scope", "1 in, / 0 / out", and a 4 line "Last change..." text, then "Scope and changes" breaks to 3 lines. | One line, truncated. | At 390 drop "Last change ..." and keep `Scope  1 in, 0 out` with the link on the right. |
+| H14 | minor | `home-mer-1440-tall.png` | Overdue chips | 5 red chips in a row ("Overdue 66 days" and so on, 132 to 134 px wide with icon). Red is meant for overdue, but 5 of 5 rows red means no row stands out. | Linear shows only the date in red (from memory, not verified). | Show the date in `--danger` text without tint and icon, and keep the chip only on the one oldest row. |
+| H15 | minor | `home-1440-tall.png` | Slipping and counts | "60 more" is at x=383, "Add line" icon at x=385, headings at x=370, scope text at x=378, milestone names at x=410, slipping titles at x=422. Six left edges in one column of 960 px (rubric C61 below). | One left edge for text. | Use `pl-0` for headings and `px-2` for every row, and the same 24 px leading slot (icon, chevron or radio) on every table. |
+| H16 | minor | `home-390-tall.png` | Bottom bar at 390 | The Record bar overlaps the last link ("All activity") unless you scroll 70 px more. Not measured on a real phone. | Safe area padding (from memory, not verified). | `pb-24` on the scroll area below 768 px. |
+| H17 | minor | `home-mer-1440-tall.png` | Board difference | Board Home has an "Objectives and value" block and a "Details" link. The live Home shows neither, so the owner's "Serves" content is missing there (not tested: a project that serves an objective). | Linear shows the lead and goal in the header (from memory, not verified). | Not judged without a project that serves an objective. Say whether the block is hidden by design. |
+
+### Differences from the board in plain words
+
+Board: section titles 20 px bold, rows with a type icon, avatars on tasks, quote chips on decisions only, a calm Scope table with no row menus and no "Change" label, an objectives block. Live: 13 px grey titles, no icons, one `...` per row always visible, quote chips on every scope row, the objectives block absent. The rows themselves (40 px, 1 px border) match.
+
+### Rubric result on Home
+
+Tested 17 of the checks that apply to Home. Pass: C03 (durations 0.12 and 0.2 s only), C27 (sizes 11, 12, 13, 14, 16, 20 only), C26 for Home (20 px h1), C30 for the grey text (`#5C5C56` on `#FCFCFA` is about 6.5 to 1), C31 (links and buttons show a 2 px ring on Tab), C44 (menus on every milestone and scope row, `Esc` returns), C48 (Slipping shows 5 rows and "60 more"), C50 (project name in h1 at 20 px), C39 as a page (`scrollWidth` 390 = `clientWidth` 390 on both projects, but see H6 and H7 for clipped content). Fail: C41 (H12), C42 and C01 speed (H11), C43 partly (Undo shows, 5 s not timed, but after the server answers), C45 (feature counts "5 of 12" and "0 of 6" are not links), C46 (H8), C47 not tested, C49 (H4), C51 partly (skeleton has a title, bar and 3 blocks, but the title says "Project home" and then changes to the project name). Not tested: C37 touch (Playwright had no coarse pointer), C33, C52, C55, C56, C60.
+
+### New rubric checks written from this review
+
+C61 to C72 are in `docs/build/skills/circleai-ux-test/references/rubric.md` (copy in the repo). They turn H1 to H15 into numbers a tester reads from `evaluate_in_page`.
+
+### Things I invented
+
+The 16 px 600 target for section titles, the 240 px bar, the "Slipping above Milestones" order, the 72 px type column, the 640 px stack breakpoint and the 48 px phone row are my proposals, not rules from the owner or the design system. The ordering of fixes is my judgement.
+
+### Cleanup
+
+My test items (`UX test 2026-12-17 one`, `... two`, `... scope`) were deleted and a reload shows none. The temporary specs `zz-home-review`, `zz-home-act`, `zz-home-toast` and `zz-crop` in `e2e/playwright/` were removed.

@@ -22,11 +22,12 @@ const Title = ({ children }: { children: string }) => <h3 className="pt-2 text-s
 /** Portfolio-timeline-click-modal-1440: what a click on a project bar opens, from the facts the row already has. */
 export function ProjectModal({ row, onClose }: { row: ProjectFacts; onClose: () => void }) {
   const base = `/projects/${row.id}`
+  const proposed = row.proposal?.milestone ?? row.milestones.find((milestone) => milestone.proposed)?.name
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent showCloseButton={false} className="flex max-h-full w-210 max-w-full flex-col gap-0 overflow-hidden p-0">
+      <DialogContent showCloseButton={false} className="flex max-h-full w-210 max-w-full sm:max-w-210 flex-col gap-0 overflow-hidden p-0">
         <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-5">
-          <DialogTitle className="truncate text-xl font-semibold">{row.name}</DialogTitle>
+          <DialogTitle className="text-xl font-semibold text-balance">{row.name}</DialogTitle>
           <StatusBadge kind={BADGE[row.state]} />
           <Button variant="outline" className="ml-auto" onClick={onClose}>{t('Close')}</Button>
         </header>
@@ -76,7 +77,7 @@ export function ProjectModal({ row, onClose }: { row: ProjectFacts; onClose: () 
         </div>
         <footer className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-3">
           <Button variant="outline" render={<Link to={`${base}/roadmap`} />} nativeButton={false}>{t('Open roadmap')}</Button>
-          {row.proposal ? <Button variant="outline" render={<Link to={`${base}/roadmap?milestone=${encodeURIComponent(row.proposal.milestone ?? '')}`} />} nativeButton={false}>{t('Review proposed date')}</Button> : null}
+          {proposed ? <Button variant="outline" render={<Link to={`${base}/roadmap?milestone=${encodeURIComponent(proposed)}`} />} nativeButton={false}>{t('Review proposed date')}</Button> : null}
           <Button render={<Link to={`${base}/home`} />} nativeButton={false}>{t('Open project')}</Button>
         </footer>
       </DialogContent>

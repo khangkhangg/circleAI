@@ -21,5 +21,5 @@ export function UndoBody({ message, onUndo, onDone, ms = 10_000 }: { message: st
 
 /** C41: every quick change to scope gets an Undo for 10 seconds, with no confirm first. */
 export function undoToast(message: string, onUndo: () => void) {
-  toast.custom((id) => <UndoBody message={message} onUndo={onUndo} onDone={() => toast.dismiss(id)} />, { duration: Infinity })
+  return toast.custom((id) => <UndoBody message={message} onUndo={onUndo} onDone={() => toast.dismiss(id)} />, { duration: Infinity })
 }

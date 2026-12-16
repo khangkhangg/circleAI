@@ -4,7 +4,7 @@ import { useCreateMilestone, useDeleteMilestone } from '@/features/tasks/api/mil
 import { MAX_BULK_TASK_UPDATES, useBulkTasks } from '@/features/tasks/api/tasks'
 import type { Milestone } from '@/features/tasks/api/models'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
-import { undoToast } from './undoToast'
+import { useOptimisticRemove } from './optimisticRemove'
 
 /** Delete a milestone. Its tasks fall to "No milestone". Undo makes the milestone again and puts the same tasks back (D102). */
 export function useRemoveMilestone(workspaceId: string, projectId: string, current: TaskRecord[]) {
@@ -15,26 +15,27 @@ export function useRemoveMilestone(workspaceId: string, projectId: string, curre
   const latest = useRef(current)
   latest.current = current
 
-  const remove = async (milestone: Milestone) => {
+  const optimistic = useOptimisticRemove()
+  const remove = (milestone: Milestone) => {
     setError(null)
     const ids = latest.current.filter((task) => task.milestone_id === milestone.id).map((task) => task.id)
-    try {
-      await del.mutateAsync(milestone)
-    } catch (failure) {
-      setError(failure as Error)
-      return
-    }
-    undoToast(t('Deleted milestone "{n1}"', { n1: milestone.name }), async () => {
-      try {
-        const made = await create.mutateAsync({ name: milestone.name, description: milestone.description, target_at: milestone.target_at })
-        // the versions are read again now, because the delete changed the tasks
-        const version = new Map(latest.current.map((task) => [task.id, task.version]))
-        const items = ids.filter((id) => version.has(id)).map((id) => ({ id, expected_version: version.get(id)!, milestone_id: made.id }))
-        for (let at = 0; at < items.length; at += MAX_BULK_TASK_UPDATES) await bulk.mutateAsync(items.slice(at, at + MAX_BULK_TASK_UPDATES))
-      } catch (failure) {
-        setError(failure as Error)
-      }
+    optimistic.remove({
+      id: milestone.id,
+      message: t('Deleted milestone "{n1}"', { n1: milestone.name }),
+      send: () => del.mutateAsync(milestone).catch((failure) => { setError(failure as Error); throw failure }),
+      restore: async () => {
+        try {
+          const made = await create.mutateAsync({ name: milestone.name, description: milestone.description, target_at: milestone.target_at })
+          // the versions are read again now, because the delete changed the tasks
+          const version = new Map(latest.current.map((task) => [task.id, task.version]))
+          const items = ids.filter((id) => version.has(id)).map((id) => ({ id, expected_version: version.get(id)!, milestone_id: made.id }))
+          for (let at = 0; at < items.length; at += MAX_BULK_TASK_UPDATES) await bulk.mutateAsync(items.slice(at, at + MAX_BULK_TASK_UPDATES))
+        } catch (failure) {
+          setError(failure as Error)
+          throw failure
+        }
+      },
     })
   }
-  return { remove, error }
+  return { remove, error, hidden: optimistic.hidden }
 }

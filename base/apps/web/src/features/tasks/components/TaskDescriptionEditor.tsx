@@ -28,6 +28,8 @@ export interface TaskDescriptionHandle {
   focus: () => void
   /** Adds blocks after the last one (a template for an empty description). */
   appendBlocks: (blocks: unknown[]) => void
+  /** Blocks at the cursor block (the slash menu's Template...). */
+  insertAtCursor: (blocks: unknown[]) => void
 }
 
 type Notice = 'too-large' | 'protocol' | null
@@ -44,12 +46,15 @@ export function TaskDescriptionEditor({
   workspaceId,
   task,
   readOnly,
+  onTemplate,
   ref,
 }: {
   workspaceId: string
   task: Task
   readOnly: boolean
   ref?: Ref<TaskDescriptionHandle>
+  /** The slash menu's Template... (the circleai description field opens its chooser). */
+  onTemplate?: () => void
 }) {
   const me = useCurrentUser()
   const selfId = me.data?.id ?? null
@@ -59,7 +64,7 @@ export function TaskDescriptionEditor({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const editorRef = useRef<PageEditorHandle>(null)
-  useImperativeHandle(ref, () => ({ focus: () => editorRef.current?.focus(), appendBlocks: (blocks) => editorRef.current?.appendBlocks(blocks) }), [])
+  useImperativeHandle(ref, () => ({ focus: () => editorRef.current?.focus(), appendBlocks: (blocks) => editorRef.current?.appendBlocks(blocks), insertAtCursor: (blocks) => editorRef.current?.insertAtCursor(blocks) }), [])
   // The server stamps every peer's name and color; the color here is a placeholder (see DocEditor).
   const user = useMemo(() => ({ id: me.data?.id, name: me.data?.display_name ?? 'Me', color: '#737373' }), [me.data?.display_name, me.data?.id])
   /** Bumped after a reset: drops the local document and reconnects. */
@@ -171,6 +176,7 @@ export function TaskDescriptionEditor({
           <PageEditor
             key={collab.key}
             ref={editorRef}
+            onTemplate={onTemplate}
             pageId={`task:${task.id}`}
             profile="task"
             fileScope={fileScope}

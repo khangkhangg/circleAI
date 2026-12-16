@@ -3,18 +3,28 @@ import { Dialog } from '@base-ui/react/dialog'
 import { Command } from 'cmdk'
 import { SearchIcon } from '../shell/icons'
 import { t } from '@/features/circleai/i18n'
+import { Skeleton } from '../components/states'
+import { fuzzy } from './fuzzy'
 
-export interface PaletteItem { id: string; icon: ReactNode; title: string; meta?: string; onSelect: () => void }
+export interface PaletteItem { id: string; icon: ReactNode; title: string; meta?: string; keys?: string; onSelect: () => void }
 export interface PaletteGroup { heading: string; items: PaletteItem[] }
 
 // the matched words are bold, as Shell-palette-1440 draws them
 function Matched({ text, query }: { text: string; query: string }) {
-  const at = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1
-  if (at < 0) return text
-  return <>{text.slice(0, at)}<strong className="font-semibold">{text.slice(at, at + query.length)}</strong>{text.slice(at + query.length)}</>
+  const at = query ? fuzzy(text, query)?.at ?? [] : []
+  if (!at.length) return <>{text}</>
+  const hit = new Set(at)
+  const runs: { text: string; bold: boolean }[] = []
+  ;[...text].forEach((char, index) => {
+    const bold = hit.has(index)
+    const last = runs.at(-1)
+    if (last && last.bold === bold) last.text += char
+    else runs.push({ text: char, bold })
+  })
+  return <>{runs.map((run, index) => (run.bold ? <strong key={index} className="font-semibold">{run.text}</strong> : <span key={index}>{run.text}</span>))}</>
 }
 
-export function PaletteView({ query, onQueryChange, groups, onClose }: { query: string; onQueryChange: (query: string) => void; groups: PaletteGroup[]; onClose: () => void }) {
+export function PaletteView({ query, onQueryChange, groups, onClose, loading = false, error }: { query: string; onQueryChange: (query: string) => void; groups: PaletteGroup[]; onClose: () => void; loading?: boolean; error?: { message: string; retry: () => void } }) {
   const shown = groups.filter((group) => group.items.length > 0)
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
@@ -27,9 +37,23 @@ export function PaletteView({ query, onQueryChange, groups, onClose }: { query: 
               <Command.Input autoFocus value={query} onValueChange={onQueryChange} aria-label={t('Search')} placeholder={t('Search tasks, notes and what was said')} className="min-w-0 flex-1 bg-transparent text-lg outline-none" />
             </div>
             <Command.List className="min-h-0 overflow-y-auto p-1">
-              {query && shown.length === 0 ? <Command.Empty className="p-4 text-muted-foreground">{t('Nothing found for \'{query}\'. Try fewer letters.', { query })}</Command.Empty> : null}
+              {error ? (
+            <div role="alert" className="flex items-center gap-3 p-4 text-sm text-destructive">
+              <span className="min-w-0 flex-1">{error.message}</span>
+              <button type="button" onClick={error.retry} className="min-h-control shrink-0 rounded-md border border-border px-3 hover:bg-hover">{t('Retry')}</button>
+            </div>
+          ) : null}
+          {loading && !error && shown.length === 0 ? (
+            <div role="status" aria-label={t('Searching')} className="p-2"><Skeleton rows={4} /></div>
+          ) : null}
+          {query && !loading && !error && shown.length === 0 ? (
+            <Command.Empty className="flex flex-col gap-1 p-4 text-muted-foreground">
+              <span className="text-base text-foreground">{t('No results for "{query}"', { query })}</span>
+              <span className="text-sm">{t('Try fewer letters, or search by task, doc or project name.')}</span>
+            </Command.Empty>
+          ) : null}
               {shown.map((group) => (
-                <Command.Group key={group.heading} heading={<div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">{group.heading}</div>}>
+                <Command.Group key={group.heading} heading={<div className="flex items-baseline gap-2 px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground"><span>{group.heading}</span><span className="tabular-nums text-muted-foreground/70">{group.items.length}</span></div>}>
                   {group.items.map((item) => (
                     <Command.Item key={item.id} value={item.id} onSelect={item.onSelect} className="group grid min-h-row cursor-pointer grid-cols-(--palette-columns) items-start gap-2 rounded-md p-2 data-[selected=true]:bg-selected">
                       <span className="flex h-5 items-center">{item.icon}</span>
@@ -37,7 +61,10 @@ export function PaletteView({ query, onQueryChange, groups, onClose }: { query: 
                         <Matched text={item.title} query={query.trim()} />
                         {item.meta ? <span className="block text-sm text-muted-foreground tabular-nums">{item.meta}</span> : null}
                       </span>
-                      <span className="invisible text-sm text-muted-foreground group-data-[selected=true]:visible touch:hidden">{t('Enter')}</span>
+                      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                    {item.keys ? <kbd className="rounded-sm border border-border px-1 font-sans text-xs">{item.keys}</kbd> : null}
+                    <span className="invisible group-data-[selected=true]:visible touch:hidden">{t('Enter')}</span>
+                  </span>
                     </Command.Item>
                   ))}
                 </Command.Group>

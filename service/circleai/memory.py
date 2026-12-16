@@ -181,7 +181,7 @@ def collect(db, reader, project_id, orbit, base, project_open):
         for entry in rows(db, "SELECT e.id, e.section, v.text, v.at FROM context_entries e JOIN context_versions v ON v.entry_id = e.id "
                               "WHERE e.workspace_id = ? AND e.project_id = ? AND e.removed = 0 "
                               "AND v.id = (SELECT MAX(id) FROM context_versions WHERE entry_id = e.id)", reader.workspace_id, project_id):
-            add(entry["id"], "Context", f"{entry['section'].title()}: {entry['text'][:60]}", f"/projects/{project_id}/context", entry["at"], [entry["text"]])
+            add(entry["id"], "Context", entry["text"].strip().split("\n")[0], f"/projects/{project_id}/context", entry["at"], [entry["text"]])
     for line in rows(db, "SELECT s.*, (SELECT COUNT(*) FROM scope_history h WHERE h.line_id = s.id AND h.what != 'Added') AS changes, "
                          "(SELECT MAX(at) FROM scope_history h WHERE h.line_id = s.id) AS changed "
                          "FROM scope_lines s WHERE s.workspace_id = ? AND s.project_id = ?", *where):

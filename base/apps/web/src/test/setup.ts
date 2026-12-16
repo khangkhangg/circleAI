@@ -44,3 +44,11 @@ class IdleWebSocket extends EventTarget {
   }
 }
 globalThis.WebSocket = IdleWebSocket as unknown as typeof WebSocket
+
+// A failing query or a React warning can print a whole DOM or a style object (one run wrote 966 MB), so cap what one console.error call prints.
+process.env.DEBUG_PRINT_LIMIT ??= '3000'
+const logError = console.error
+console.error = (...args: unknown[]) => logError(...args.map((arg) => {
+  const text = typeof arg === 'string' ? arg : arg instanceof Error ? arg.message : arg
+  return typeof text === 'string' && text.length > 3000 ? `${text.slice(0, 3000)} ...[cut]` : typeof text === 'object' && text !== null && !(arg instanceof Error) ? `${String(Object.prototype.toString.call(text))} [object cut]` : text
+}))

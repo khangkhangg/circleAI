@@ -65,3 +65,24 @@ test('clicking a project row on the timeline opens the dialog', async () => {
   await user.click((await screen.findAllByRole('button', { name: /Meridian patient portal/ }, { timeout: 15000 }))[0]!)
   expect(await screen.findByRole('dialog', { name: 'Meridian patient portal' })).toBeTruthy()
 }, 60_000)
+
+const open = async (value: ProjectFacts) => {
+  renderWithWorkspace(<ProjectModal row={value} onClose={() => {}} />, { path: '/' })
+  return screen.findByRole('dialog', { name: value.name })
+}
+
+test('the dialog is 840 px wide on screens above the phone breakpoint and its title wraps', async () => {
+  const dialog = await open(row)
+  expect(dialog.className).toContain('w-210')
+  expect(dialog.className).toContain('sm:max-w-210')
+  expect(within(dialog).getByRole('heading', { level: 2 }).className).not.toContain('truncate')
+})
+
+test('Review proposed date shows for a proposed milestone date and hides without one', async () => {
+  const withDate = { ...row, proposal: null, milestones: row.milestones.map((m, i) => (i === 0 ? { ...m, proposed: '2026-11-15' } : m)) } as ProjectFacts
+  const dialog = await open(withDate)
+  expect(within(dialog).getByText('Review proposed date').closest('a')!.getAttribute('href')).toContain('milestone=M1%20Discovery')
+  cleanup()
+  const none = await open({ ...row, proposal: null, milestones: row.milestones.map((m) => ({ ...m, proposed: null })) } as ProjectFacts)
+  expect(within(none).queryByText('Review proposed date')).toBeNull()
+})

@@ -5,7 +5,7 @@ description: Test or review a CircleAI screen or flow against the CircleAI desig
 
 # CircleAI UX test
 
-You judge a screen against a written standard, so the review can be repeated and is not opinion. The standard is `references/rubric.md` (40 checks). Philosophy and patterns are in `docs/build/DESIGN-SYSTEM.md` of the repo `C:\Projects\CircleAI` (the rubric is copied here so this skill works alone).
+You judge a screen against a written standard, so the review can be repeated and is not opinion. The standard is `references/rubric.md` (72 checks). Philosophy and patterns are in `docs/build/DESIGN-SYSTEM.md` of the repo `C:\Projects\CircleAI` (the rubric is copied here so this skill works alone).
 
 ## Hard rules
 
@@ -20,7 +20,9 @@ You judge a screen against a written standard, so the review can be repeated and
 
 ## Steps
 
-1. Read `references/rubric.md`. Pick the checks for the screen (all 40 for a full pass).
+0. Visual pass first (before any rubric row). Take full-page pictures at 1440, 1024 and 390 wide (Playwright: set the viewport to the height of the scroll area so the picture holds the whole page, and also scrolled viewports). Open every picture yourself and write in plain words what you see in each section, top to bottom, before you look at a rule. Say what the eye hits first, what is loud, what is flat, where the left edges and columns do not line up. Compare with the Linear and Notion principles (calm document, hierarchy by size and weight, quiet controls until hover, one accent) and with the board picture. Measure the elements you name with `getBoundingClientRect` and `getComputedStyle` (size, weight, colour, `x`, `y`, gaps). Only then run C01 to C72. Rubric checks C61 to C72 are the measured form of this pass.
+
+1. Read `references/rubric.md`. Pick the checks for the screen (all 72 for a full pass).
 2. Open a fresh tab for each screen, because a long tab crashes on the Pi. Name the session first (`name_session`).
 3. Read the build commit on `/settings` and write it in the report.
 4. Walk the screen at 1440, 1024 and 390 wide. Neo has no resize, so take the widths with Playwright pictures when Neo is stuck at one width, and say which tool made each picture.
@@ -45,4 +47,4 @@ Compare with Linear and Notion by the rubric rows and by `docs/build/DESIGN-SYST
 
 ## What a good report looks like
 
-Short rows. Each row has a rubric ID, a picture path you looked at, a severity and a one sentence fix. Counts at the end: passed, failed, not tested out of 40. Say plainly what you could not test.
+Short rows. Each row has a rubric ID, a picture path you looked at, a severity and a one sentence fix. Counts at the end: passed, failed, not tested out of 72. Say plainly what you could not test.

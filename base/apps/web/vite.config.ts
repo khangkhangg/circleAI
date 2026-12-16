@@ -107,7 +107,10 @@ export default defineConfig({
           const late = sheets.reduce((out, link) => out.replace(link, ''), html).replace('</body>', `${sheets.join('')}</body>`)
       // a preload hint first in the head: the file is fetched before the module preloads, and still blocks no paint
       .replace(/<head[^>]*>/, (open) => `${open}${sheets.map((link) => link.replace('rel="stylesheet"', 'rel="preload" as="style"')).join('')}`)
-          index.source = late.replace('</head>', `  <meta name="orbit-revision" content="${revision}" />\n  </head>`)
+          // the first paint uses Inter: fetch its latin file at once, so the swap comes early and moves little
+          const fonts = Object.keys(bundle).filter((name) => /inter-latin-wght-normal.*\.woff2$/.test(name))
+            .map((name) => `  <link rel="preload" as="font" type="font/woff2" crossorigin href="/${name}" />\n`).join('')
+          index.source = late.replace('</head>', `${fonts}  <meta name="orbit-revision" content="${revision}" />\n  </head>`)
           this.emitFile({
             type: 'asset',
             fileName: 'orbit-build.json',

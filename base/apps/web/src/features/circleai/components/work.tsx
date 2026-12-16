@@ -13,6 +13,11 @@ import { t } from '@/features/circleai/i18n'
 
 const owner = (name?: string) => (name ? <span className="flex min-w-0 items-center gap-2"><Avatar name={name} /><span className="truncate narrow-list:sr-only">{name}</span></span> : null)
 
+/** The one way a person is drawn in a table: avatar, then the name (the name is for readers only on a phone). */
+export function Person({ name, className }: { name?: string; className?: string }) {
+  return name ? <span className={cn('flex min-w-0 items-center gap-2', className)}><Avatar name={name} /><span className="truncate max-md:sr-only">{name}</span></span> : null
+}
+
 export interface FeatureData { name: string; owner?: string; done: number; total: number; badge?: BadgeKind; blocked?: number; reason?: string }
 
 /** C46: a tree row with a chevron, the reason when at risk, and a progress bar. The due cell stays empty. */

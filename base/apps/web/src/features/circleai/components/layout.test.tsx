@@ -36,11 +36,11 @@ test('a plain progress bar stays black when it is done', () => {
   expect(container.querySelector('rect:last-child')!.getAttribute('class')).toBe('fill-foreground')
 })
 
-test('a Home feature row keeps a readable name and wraps the badge and bar under it', () => {
+test('a Home feature row shares the milestone grid and truncates its name', () => {
   const page = readFileSync(new URL('../home/HomePage.tsx', import.meta.url), 'utf8')
   const row = page.slice(page.indexOf('key={feature.task.id}'))
-  expect(row.slice(0, 400)).toContain('flex-wrap')
-  expect(row.slice(0, 500)).toContain('min-w-32 flex-1 truncate')
+  expect(row.slice(0, 400)).toContain('grid-cols-(--milestone-columns)')
+  expect(row.slice(0, 700)).toContain('truncate')
 })
 
 test('on a phone the scope columns fit the width and the change line takes its own row', () => {

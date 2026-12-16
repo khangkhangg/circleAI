@@ -1,5 +1,8 @@
 import { SectionTitle } from '../components/SectionTitle'
 import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { ItemMenu, copyLink } from '../components/ItemMenu'
+import { useRemoveMilestone } from '../home/useRemoveMilestone'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Avatar, StatusBadge, type BadgeKind } from '../components/labels'
 import { milestoneRows, SHOWN } from './milestoneRows'
@@ -17,6 +20,12 @@ export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, 
   const update = useUpdateMilestone(workspaceId, projectId)
   const create = useCreateMilestone(workspaceId, projectId)
   const [editing, setEditing] = useState<string>()
+  const editor = useRef<HTMLDivElement>(null)
+  const dateFirst = useRef(false)
+  const navigate = useNavigate()
+  const removal = useRemoveMilestone(workspaceId, projectId, groups.flatMap((group) => [...group.features.flatMap((feature) => [feature.task, ...feature.children]), ...group.tasks]))
+  const openEditor = (id: string, date = false) => { dateFirst.current = date; setEditing(id) }
+  useEffect(() => { if (editing && dateFirst.current) editor.current?.querySelector<HTMLInputElement>('input[placeholder]')?.focus() }, [editing])
   const focused = useRef<HTMLLIElement>(null)
   useEffect(() => { focused.current?.scrollIntoView?.({ block: 'center' }) }, [focusId])
   const [adding, setAdding] = useState<string>()
@@ -34,15 +43,19 @@ export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, 
           return (
             <li key={milestone.id} ref={milestone.id === focusId ? focused : undefined} data-focused={milestone.id === focusId ? 'true' : undefined} className={`flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 text-sm ${milestone.id === focusId ? 'rounded-md bg-muted px-2 ring-2 ring-ring' : ''}`}>
               {canEdit ? <button type="button" aria-label={t('Edit {name}', { name: milestone.name })} aria-expanded={editing === milestone.id} onClick={() => setEditing(editing === milestone.id ? undefined : milestone.id)} className="min-h-control min-w-40 flex-1 text-left font-medium hover:underline">{milestone.name}</button> : <span className="min-w-40 flex-1 font-medium">{milestone.name}</span>}
-              {milestone.target_at ? (
-                <span className="tabular-nums">{shortDate(milestone.target_at)}</span>
-              ) : (
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  {t('No date')}
-                  {canEdit ? <Input type="date" aria-label={t('Set date for {name}', { name: milestone.name })} className="h-8 w-40" onChange={(event) => event.target.value && update.mutate({ milestoneId: milestone.id, body: { expected_version: milestone.version, target_at: dateFromInput(event.target.value) } })} /> : null}
-                </span>
-              )}
-              <span className="tabular-nums text-muted-foreground">{t('{length} of {length2} done', { length: group.done, length2: group.total })}</span>
+              {canEdit ? (
+            <Button variant="ghost" className="text-muted-foreground tabular-nums" onClick={() => openEditor(milestone.id, true)}>
+              {milestone.target_at ? shortDate(milestone.target_at) : t('No date')}
+            </Button>
+          ) : <span className="text-muted-foreground tabular-nums">{milestone.target_at ? shortDate(milestone.target_at) : t('No date')}</span>}
+          <Link to={`/projects/${projectId}/work?milestone=${milestone.id}`} className="tabular-nums text-muted-foreground hover:underline">{t('{length} of {length2} done', { length: group.done, length2: group.total })}</Link>
+          <ItemMenu name={milestone.name} items={[
+            { label: t('Open'), onSelect: () => openEditor(milestone.id) },
+            ...(canEdit ? [{ label: t('Rename'), onSelect: () => openEditor(milestone.id) }] : []),
+            { label: t('Open on Work'), onSelect: () => navigate(`/projects/${projectId}/work?milestone=${milestone.id}`) },
+            { label: t('Copy link'), onSelect: copyLink(`/projects/${projectId}/roadmap?milestone=${milestone.id}`) },
+            ...(canEdit ? [{ label: t('Delete'), onSelect: () => void removal.remove(milestone as never) }] : []),
+          ]} />
               {group.total === 0 ? (
                 <span className="flex basis-full items-center gap-3 text-muted-foreground">
                   {t('No tasks in this milestone')}
@@ -50,12 +63,12 @@ export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, 
                 </span>
               ) : null}
               {editing === milestone.id ? (
-                <div className="flex basis-full flex-col gap-3 pb-3">
-                  <MilestoneName workspaceId={workspaceId} projectId={projectId} milestone={milestone} canEdit />
-                  <DateWords value={milestone.target_at} pending={update.isPending} action={t('Change date')} onSave={(day) => update.mutate({ milestoneId: milestone.id, body: { target_at: dateFromInput(day), expected_version: milestone.version } })} />
-                </div>
-              ) : null}
-              {adding === milestone.id ? (
+            <div ref={editor} className="flex basis-full flex-col gap-3 pb-3" onKeyDown={(event) => { if (event.key === 'Escape') setEditing(undefined) }}>
+              <MilestoneName workspaceId={workspaceId} projectId={projectId} milestone={milestone} canEdit={canEdit} onNext={() => editor.current?.querySelector<HTMLInputElement>('input[placeholder]')?.focus()} />
+              <DateWords value={milestone.target_at} pending={update.isPending} action={t('Change date')} onCancel={() => setEditing(undefined)} onSave={(day) => update.mutate({ milestoneId: milestone.id, body: { target_at: dateFromInput(day), expected_version: milestone.version } }, { onSuccess: () => setEditing(undefined) })} />
+            </div>
+          ) : null}
+          {adding === milestone.id ? (
                 <form
                   className="flex basis-full items-center gap-2"
                   onSubmit={(event) => {

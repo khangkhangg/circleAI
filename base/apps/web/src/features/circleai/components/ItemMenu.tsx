@@ -7,9 +7,9 @@ import { MoreIcon } from '../shell/icons'
 export function ItemMenu({ name, items }: { name: string; items: { label: string; onSelect: () => void }[] }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Actions for {n1}', { n1: name })} className="size-8 min-w-0 p-0" />}><MoreIcon /></DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {items.map((item) => <DropdownMenuItem key={item.label} onClick={item.onSelect}>{item.label}</DropdownMenuItem>)}
+      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Actions for {n1}', { n1: name })} className="size-8 min-w-0 p-0" data-row-menu />}><MoreIcon /></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-48">
+        {items.map((item) => <DropdownMenuItem key={item.label} className="whitespace-nowrap" onClick={item.onSelect}>{item.label}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   )

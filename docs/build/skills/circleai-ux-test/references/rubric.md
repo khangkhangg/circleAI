@@ -1,4 +1,4 @@
-## Part E. Rubric, 40 checks
+## Part E. Rubric, 72 checks
 
 How to use it. For each check, walk the screen, take a screenshot of the proof, and mark Pass, Fail or Not tested. A pass rule is a number or a yes/no that a tester can read from a screenshot or the page. Severity: high means a user cannot finish a job, loses data or trust, or a role sees what it must not. Medium means it works but slows, misleads or hides something. Low is polish. Widths are 1440, 1024 and 390 unless the check says otherwise.
 
@@ -133,3 +133,22 @@ Try every control on the screen with the mouse and the keyboard. Use only your o
 | C58 | Suggestion chips lead somewhere | Click each chip with and without an AI model | Each chip returns a result, or it is hidden or disabled with a reason. No chip ends in "Nothing matches" for its own text | medium |
 | C59 | Every kind can be edited and deleted | For each thing a user can create (task, decision, scope line, milestone, context entry, doc) look for an edit and a delete path in the UI | Each kind has both, or the page says why not. No tester item is left that only a database edit can remove | high |
 | C60 | Opens ready to type | Press a button that opens a dialog or field, type 10 characters at once | Focus is in the first field before the first key is read and no character is lost | medium |
+
+### Visual pass, hierarchy and rhythm (C61 and up)
+
+Measure these from the pictures at 1440, 1024 and 390 and with `evaluate_in_page`. They exist because four rounds passed C01 to C60 while the page still looked flat.
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C61 | Heading ladder | Computed size and weight of the page title, each section title and a row title | Title > section title > row text in size or weight. A section title is never smaller or lighter than the rows under it: at least 16 px weight 600 in `--text`, or 14 px weight 600 | high |
+| C62 | First-viewport hierarchy | Screenshot the first viewport, squint, name the one thing the eye hits first | One element is clearly first (the title or one summary). No bar, chip or button wider than 240 px that is not the content. Write the answer in words | high |
+| C63 | One accent | Count elements with the accent colour or an underline at rest in the first two screens | 6 or fewer. Counts in rows are text colour with an underline on hover. No column of 3 or more links | high |
+| C64 | Vertical rhythm | Measure the gap before each section title, and between title and first row | Section gap is one step (32 px) everywhere, title to first row is one step (8 px or 12 px) everywhere, and every row has the same height within a table | medium |
+| C65 | Section spacing against inner spacing | Compare the gap between sections with the gap between rows | Section gap is at least 2 times the row gap. A section is never closer to the next section than to its own rows | medium |
+| C66 | Left-edge alignment | Read `x` of every title, heading and link in one column | At most 2 distinct left edges for text in the content column (heading edge and row text edge), plus one leading icon slot of the same width on every table | high |
+| C67 | Column grid shared by nested rows | Read `x` of the bar, count, chip and menu on a parent row and on a child row | The same `x` (within 1 px) for each kind of cell. No child row has a different bar width | high |
+| C68 | Number alignment | Read the right edges of a column of counts, dates and percentages | Right edges are equal (within 1 px) and digits are tabular. A date column starts at one `x` | medium |
+| C69 | Quiet at rest | List every control that shows without hover: `...` buttons, drag grips, "Add" links, chips | On a fine pointer secondary actions (`...`, grip, edit) are hidden until hover or focus. On touch they show. No more than 3 identical controls in view at rest | high |
+| C70 | Document feel | Look at the page as one sheet: how many bordered boxes, chips, bars and links per screen | 5 chips or fewer, 1 bar style, no table with an empty column, and no tint used on more than 3 rows in a row. It reads as a document with lists, not a form | medium |
+| C71 | Hover reveal and focus | Hover a row, then Tab to it | Hover gives a `--hover` fill and the row actions. Focus gives the same actions and a 2 px accent ring. Cursor is a pointer only on a clickable row | medium |
+| C72 | Skeleton shape and phone rows | Screenshot at 1 s on a slow network, and each list row at 390 | The skeleton has the blocks of the page (title, summary, N sections). At 390 no text is clipped to fewer than 12 characters and no link is covered by a chip (`getBoundingClientRect` overlap is 0). Rows are 48 px or taller | high |

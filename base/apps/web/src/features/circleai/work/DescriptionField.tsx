@@ -51,11 +51,14 @@ export function DescriptionField({ workspaceId, task, readOnly, onSaved }: { wor
     ]
   }
 
-  const insert = async (id: string) => {
+  const [choosing, setChoosing] = useState(false)
+  const insert = async (id: string, atCursor = false) => {
     const found = DOC_TEMPLATES.find((item) => item.id === id)
     if (!found?.markdown) return
     const { markdownToTaskBlocks } = await import('@/features/docs/editor/schema')
-    editor.current?.appendBlocks(await markdownToTaskBlocks(found.markdown))
+    const blocks = await markdownToTaskBlocks(found.markdown)
+    if (atCursor) editor.current?.insertAtCursor(blocks)
+    else editor.current?.appendBlocks(blocks)
     editor.current?.focus()
   }
 
@@ -73,7 +76,8 @@ export function DescriptionField({ workspaceId, task, readOnly, onSaved }: { wor
         if (event.target instanceof HTMLElement) event.target.blur()
       }}
     >
-      <TaskDescriptionEditor ref={editor} workspaceId={workspaceId} task={task} readOnly={readOnly} />
+      <TaskDescriptionEditor ref={editor} workspaceId={workspaceId} task={task} readOnly={readOnly} onTemplate={() => setChoosing(true)} />
+      {readOnly ? null : <TemplateChooser open={choosing} onOpenChange={setChoosing} onPick={(id) => void insert(id, true)} />}
       {empty && !readOnly ? (
         <div role="group" aria-label={t('Start with a template')} className="flex flex-wrap items-center gap-2 pt-2 text-sm text-muted-foreground">
           <span>{t('Start with a template')}</span>
@@ -93,5 +97,22 @@ export function DescriptionField({ workspaceId, task, readOnly, onSaved }: { wor
         </div>
       ) : null}
     </div>
+  )
+}
+
+/** Opened from the slash menu's Template...: the same list as More templates; the trigger is only the anchor. */
+export function TemplateChooser({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (open: boolean) => void; onPick: (id: string) => void }) {
+  return (
+    <SearchPicker
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={<span aria-hidden className="block h-0" />}
+      label={t('Templates')}
+      placeholder={t('Search templates')}
+      emptyText={t('No templates match.')}
+      options={DOC_TEMPLATES.filter((item) => item.markdown).map((item) => ({ value: item.id, label: item.name, icon: <i aria-hidden className={item.icon} /> }))}
+      selected={[]}
+      onSelect={onPick}
+    />
   )
 }

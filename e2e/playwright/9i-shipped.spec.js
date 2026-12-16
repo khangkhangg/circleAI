@@ -274,7 +274,7 @@ test('key result form has a due date and Lower is better', async ({ page }) => {
   await expect(panel.getByText('Due date').first()).toBeVisible({ timeout: 20000 })
   // "Lower is better" shows only when the start is above the target
   await panel.getByLabel('Start').first().fill('10')
-  await panel.getByLabel('Target').first().fill('2')
+  await panel.getByRole('textbox', { name: 'Target' }).or(panel.locator('input[aria-label="Target"]')).first().fill('2')
   const lower = await panel.getByText('Lower is better').first().isVisible({ timeout: 5000 }).catch(() => false)
   note(`key result form: Due date visible, Lower is better visible=${lower}`)
   expect.soft(lower).toBe(true)

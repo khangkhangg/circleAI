@@ -63,7 +63,7 @@ export function Written({ answer, path, shown, onSource, onChange }: { answer: A
           {sentence.heading && sentence.heading !== all[place - 1]?.heading ? <h2 className={`pt-2 ${SECTION_TITLE}`}>{sentence.heading}</h2> : null}
           {sentence.title ? <p className="text-lg font-medium">{sentence.title}</p> : null}
           <p className="text-lg">{sentence.text}{chips(sentence.sources)}</p>
-          {!sentence.title ? null : sentence.task_id ? <Link className="flex min-h-control items-center text-sm text-primary underline" to={`/work/${answer.project_id}/${sentence.task_id}`}>{t('Open the task')}</Link>
+          {!sentence.title ? null : sentence.task_id ? <Link className="flex min-h-control items-center text-sm text-primary hover:underline" to={`/work/${answer.project_id}/${sentence.task_id}`}>{t('Open the task')}</Link>
             : sentence.declined ? <p className="text-sm text-muted-foreground">{t('Declined')}</p>
               : <div className="flex gap-2">
                   <Button variant="outline" disabled={decide.isPending} onClick={() => decide.mutate({ action: 'accept', at: sentence.at })}>{t('Accept task')}</Button>

@@ -61,7 +61,6 @@ test('Slipping shows a few rows and the rest open in place', async () => {
 
 test('Add milestone is an inline row that creates the milestone', async () => {
   open()
-  fireEvent.click(await screen.findByRole('button', { name: 'Add milestone' }))
   fireEvent.change(await screen.findByPlaceholderText('Add milestone'), { target: { value: 'Beta' } })
   fireEvent.submit(screen.getByPlaceholderText('Add milestone').closest('form')!)
   await waitFor(() => expect(calls.some((call) => call.method === 'POST' && (call.body as { name?: string })?.name === 'Beta')).toBe(true))

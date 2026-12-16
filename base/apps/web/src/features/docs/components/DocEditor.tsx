@@ -28,7 +28,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Spinner } from '@/components/ui/spinner'
 import { Emoji } from '@/components/common/Emoji'
 import { EmojiPicker } from '@/components/common/EmojiPicker'
 import { Pane } from '@/components/common/Pane'
@@ -87,9 +86,12 @@ import { PropertyList } from '@/features/docs/database/PropertyList'
 
 const PageEditor = lazy(() => loadPageEditor().then((module) => ({ default: module.PageEditor })))
 
+// the editor lays out late: keep its height and the rhythm of its blocks, so nothing under it jumps
 const editorSpinner = (
-  <div className="flex justify-center py-10" data-testid="editor-loading">
-    <Spinner className="text-muted-foreground" />
+  <div className="flex min-h-[60vh] flex-col gap-3 py-4" data-testid="editor-loading">
+    {['w-2/5', 'w-full', 'w-11/12', 'w-3/4', 'w-full', 'w-5/6', 'w-1/2'].map((width, row) => (
+      <div key={row} className={`h-5 rounded bg-hover animate-skeleton-in ${width}`} />
+    ))}
   </div>
 )
 

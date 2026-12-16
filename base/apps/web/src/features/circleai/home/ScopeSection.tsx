@@ -14,6 +14,7 @@ import { shortDate, type Feature } from '../work/work'
 import { AddRow } from '../work/WorkPage'
 import type { ScopeLine, useHome, useHomeAction } from './api'
 import { t, tn } from '@/features/circleai/i18n'
+import { useOptimisticRemove } from './optimisticRemove'
 import { undoToast } from './undoToast'
 
 const lastMove = (line: ScopeLine) => line.history.findLast((change) => change.what.startsWith('Moved'))
@@ -26,9 +27,11 @@ export function scopeCounts(lines: readonly ScopeLine[]) {
 /** One list in 2 groups, each line once, with its change beside it. */
 export function ScopeSection({ projectId, home, action, features, onPick }: { projectId?: string; home: ReturnType<typeof useHome>; action: ReturnType<typeof useHomeAction>; features: readonly Feature[]; onPick: (id: string) => void }) {
   const [editing, setEditing] = useState<string | null>(null)
+  const removal = useOptimisticRemove()
   if (home.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void home.refetch()}>{t('Try again')}</Button>}>{t('Scope did not load.')}</Banner>
   if (!home.data) return <Skeleton rows={3} />
-  const { scope, can_edit: canEdit } = home.data
+  const { scope: allLines, can_edit: canEdit } = home.data
+  const scope = allLines.filter((line) => !removal.hidden.has(line.id))
   const run = (path: string, method: string, body?: object, onSuccess?: () => void) =>
     action.mutate({ path, method, body: body as object }, { onSuccess })
   const rename = (line: ScopeLine, title: string) => {
@@ -37,8 +40,12 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
     if (!next || next === line.title) return
     run(`scope/${line.id}`, 'PUT', { title: next })
   }
-  const remove = (line: ScopeLine) => run(`scope/${line.id}`, 'DELETE', undefined, () =>
-    undoToast(t('Deleted "{n1}"', { n1: line.title }), () => run('scope', 'POST', { title: line.title, in_scope: Boolean(line.in_scope) })))
+  const remove = (line: ScopeLine) => removal.remove({
+    id: line.id,
+    message: t('Deleted "{n1}"', { n1: line.title }),
+    send: () => action.mutateAsync({ path: `scope/${line.id}`, method: 'DELETE', body: undefined as unknown as object }),
+    restore: () => action.mutateAsync({ path: 'scope', method: 'POST', body: { title: line.title, in_scope: Boolean(line.in_scope) } }),
+  })
   const add = async (titles: string[], inScope: boolean) => {
     const ids: string[] = []
     for (const title of titles) {
@@ -58,7 +65,7 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
   const latest = scope.map((line) => ({ line, change: lastMove(line) })).filter((item) => item.change).sort((a, b) => b.change!.at.localeCompare(a.change!.at))[0]
   return (
     <section id="scope" aria-label={t('Scope')} className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-3"><SectionTitle>{t('Scope')}</SectionTitle><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary underline">{t('Scope and changes')}</Link></div>
+      <div className="flex items-baseline gap-3"><SectionTitle>{t('Scope')}</SectionTitle><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary hover:underline">{t('Scope and changes')}</Link></div>
       {scope.length ? null : <p className="text-muted-foreground">{t('No scope lines yet')}</p>}
       {[1, 0].map((into) => {
         const lines = scope.filter((line) => line.in_scope === into)
@@ -67,8 +74,8 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
           <div key={into} className="flex flex-col">
 <div className="flex items-end gap-2 border-b border-border">
   <div className={`grid min-w-0 flex-1 ${cols} items-end gap-x-3 px-2 py-1`}>
-    <SectionTitle>{into ? t('In scope') : t('Out of scope')} {lines.length}</SectionTitle>
-    {into ? <><span className="text-xs text-muted-foreground">{lines.some((line) => features.some((item) => item.task.title.toLowerCase() === line.title.toLowerCase())) ? t('Tasks done') : null}</span><span className="text-xs text-muted-foreground max-md:hidden">{t('Change')}</span></> : null}
+    <h3 className="text-sm font-medium text-muted-foreground">{into ? t('In scope') : t('Out of scope')} {lines.length}</h3>
+    {into ? <><span className="text-xs text-muted-foreground">{lines.some((line) => features.some((item) => item.task.title.toLowerCase() === line.title.toLowerCase())) ? t('Tasks done') : null}</span></> : null}
   </div>
   {canEdit ? <span className="w-control shrink-0" aria-hidden="true" /> : null}
 </div>
@@ -83,9 +90,9 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
             </form>
           ) : (
           <div key={line.id} className="flex items-center border-b border-border">
-          <button type="button" onClick={() => onPick(line.id)} className={`grid min-h-row min-w-0 flex-1 ${cols} items-center gap-x-3 px-2 text-left hover:bg-hover`}>
+          <button type="button" onClick={() => onPick(line.id)} className={`grid min-h-row min-w-0 flex-1 ${cols} items-center gap-x-3 px-2 py-2 text-left hover:bg-hover`}>
                   <span className={line.in_scope ? 'min-w-0' : 'min-w-0 text-muted-foreground'}>{line.title}</span>
-                  {cols.includes('bare') ? null : <span className="flex items-center gap-2">{into && feature ? (projectId ? <Link to={`/projects/${projectId}/work/${feature.task.id}`} onClick={(event) => event.stopPropagation()} className="text-primary underline"><ProgressBar done={feature.done} total={feature.total} className="w-14" /></Link> : <ProgressBar done={feature.done} total={feature.total} className="w-14" />) : null}{into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>}
+                  {cols.includes('bare') ? null : <span className="flex items-center gap-2">{into && feature ? (projectId ? <Link to={`/projects/${projectId}/work/${feature.task.id}`} onClick={(event) => event.stopPropagation()} className="hover:underline"><ProgressBar done={feature.done} total={feature.total} className="w-14" /></Link> : <ProgressBar done={feature.done} total={feature.total} className="w-14" />) : null}{into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>}
                   <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground max-md:col-span-full">{change ? <>{`${line.moved_to ? t('Moved to {moved_to},', { moved_to: line.moved_to }) : change.what} ${shortDay(change.at)}`}<span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{change.by_name}</span></> : null}</span>
                 </button>
                 {canEdit ? <RowMenu line={line} onRename={() => setEditing(line.id)} onMove={() => onPick(line.id)} onDelete={() => remove(line)} /> : null}

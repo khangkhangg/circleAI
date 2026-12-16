@@ -23,7 +23,7 @@ export function SimilarHint({ entries, text, onOpen }: { entries: readonly { id:
   return (
     <p role="status" className="text-sm text-muted-foreground">
       {t('Looks like an existing rule: {title}.', { title })}{' '}
-      <button type="button" className="text-primary underline" onClick={() => onOpen(hit.id)}>{t('Open it')}</button>
+      <button type="button" className="text-primary hover:underline" onClick={() => onOpen(hit.id)}>{t('Open it')}</button>
     </p>
   )
 }

@@ -42,7 +42,7 @@ import { selectBlockExtension } from '@orbit/editor/selectBlock'
 import { marginSelectExtension, selectMarginBlock } from '@orbit/editor/marginSelect'
 import { collabUndoExtension } from '@orbit/editor/collab/undo'
 import { EDITOR_BLOCK_TYPES, markdownToTaskBlocks, pageEditorSchema, TASK_EDITOR_BLOCK_TYPES, taskEditorSchema } from './schema'
-import { getPageSlashMenuItems, getTaskSlashMenuItems } from './slashMenu'
+import { getPageSlashMenuItems, getTaskSlashMenuItems, insertBlocksAtCursor } from './slashMenu'
 import { PageMentionMenu, TaskMenu } from './MentionMenu'
 import { TabCompletesSuggestion } from './TabCompletesSuggestion'
 import { EditorReferencePreview } from './EditorReferencePreview'
@@ -66,6 +66,8 @@ export interface PageEditorHandle {
   focus: () => void
   /** Adds blocks at the end (files picked outside the editor). */
   appendBlocks: (blocks: unknown[]) => void
+  /** Blocks at the cursor: an empty block is replaced, otherwise they follow it (one undo step). */
+  insertAtCursor: (blocks: unknown[]) => void
   /** A press on the layout around the editor (the pane padding) beside a database block selects it. Whether it did. */
   selectBlockBeside: (event: globalThis.MouseEvent) => boolean
 }
@@ -133,7 +135,7 @@ export interface PageEditorProps {
   /** Escape while no menu is open (cancel an edit). */
   onEscape?: () => void
   /** Hint shown while the document is empty (task profile). */
-  placeholder?: 'description' | 'comment' | 'reply' | 'entry' | 'note'
+  placeholder?: 'description' | 'comment' | 'reply' | 'entry' | 'note' | 'decision'
   /**
    * The block side menu (+ and drag handle) in a 54px gutter left of the text. Off for small fields (dialogs, comment
    * cards), which have no room for the gutter: blocks start at the field's edge and `/` still inserts blocks.
@@ -174,6 +176,8 @@ export interface PageEditorProps {
   comments?: PageEditorComments
   /** @mentions in the body: who "@" offers and the member names chips show. Without it "@" offers nobody. */
   mentions?: PageMentionOptions
+  /** Task descriptions: the slash menu offers "Template..." and calls this to open the chooser. */
+  onTemplate?: () => void
   className?: string
   ref?: Ref<PageEditorHandle>
 }
@@ -211,6 +215,7 @@ function PageEditorInner({
   uploadFile,
   comments,
   mentions,
+  onTemplate,
   className,
   ref,
 }: PageEditorProps) {
@@ -393,6 +398,7 @@ function PageEditorInner({
         const last = editor.document.at(-1)
         if (last) editor.insertBlocks(blocks as never, last, 'after')
       },
+      insertAtCursor: (blocks) => insertBlocksAtCursor(editor, blocks),
       selectBlockBeside: (event) => {
         const view = editor.prosemirrorView
         // Only the elements that hold the editor: other pane UI (and the editor's own content) keeps its clicks.
@@ -590,7 +596,7 @@ function PageEditorInner({
             'max-[900px]:[&_.bn-formatting-toolbar]:max-w-[calc(100vw-16px)]! max-[900px]:[&_.bn-formatting-toolbar]:gap-0! max-[900px]:[&_.bn-formatting-toolbar]:overscroll-x-contain max-[900px]:[&_.bn-formatting-toolbar]:[scrollbar-width:none]',
             'max-[900px]:[&_.bn-formatting-toolbar>button]:h-8! max-[900px]:[&_.bn-formatting-toolbar>button]:min-w-8! max-[900px]:[&_.bn-formatting-toolbar>button]:shrink-0! max-[900px]:[&_.bn-formatting-toolbar>button]:px-0!',
             // No side menu: no gutter for it either.
-            !sideMenu && '[&>.bn-editor]:px-0!',
+            !sideMenu && '[&_.bn-editor]:px-0!',
             // Task fields: their hint while the whole document is empty.
             placeholder &&
               '[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:text-muted-foreground! [&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:not-italic!',
@@ -602,6 +608,8 @@ function PageEditorInner({
               "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Leave_a_reply…']!",
             placeholder === 'entry' &&
               "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Write_what_the_team_should_know…']!",
+            placeholder === 'decision' &&
+              "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-(--rich-hint)!",
             placeholder === 'note' &&
               "[&>.bn-editor[contenteditable=true]_.bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)]:after:content-['Add_a_note_about_this_check-in…']!",
             className,
@@ -615,7 +623,7 @@ function PageEditorInner({
           {sideMenu ? <BlockSideMenuController /> : null}
           <SuggestionMenuController
             triggerCharacter="/"
-            getItems={async (query) => (task ? getTaskSlashMenuItems(editor, query) : getPageSlashMenuItems(editor, slashActions, query))}
+            getItems={async (query) => (task ? getTaskSlashMenuItems(editor, query, onTemplate) : getPageSlashMenuItems(editor, slashActions, query))}
           />
           <FormattingToolbarController formattingToolbar={formattingToolbar} />
           <PageMentionMenu editor={editor} options={() => mentionsRef.current} />

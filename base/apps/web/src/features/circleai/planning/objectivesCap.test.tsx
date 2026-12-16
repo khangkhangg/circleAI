@@ -50,3 +50,17 @@ test('an objective link opens that objective panel', async () => {
   renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4&objective=o' })
   expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
 })
+
+test('the At risk line is as big as the headline and the key result rows run the full width of the header', async () => {
+  const result = (id: string, name: string, state: string) => ({ id, name, how: 'typed', unit: 'number', start: 0, target: 6, actual: 1, state, percent: 20, expected: null, due: null, direction: 'up', project_id: null, milestone_id: null, source: null, reason: null, owner: { id: 'u', name: 'Hana' }, can_type: true, history: [] })
+  answer([[/insights/, { problems: [], improvements: [] }], [/objectives\/?/, { period: '2026-Q4', ended: false, end: '2026-12-31', closed: null, can_edit: true, starts_in: 0, days_left: 0, gone: 100, objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner: { id: 'u', name: 'Hana' }, key_results: [result('k1', 'Slipping result', 'at_risk')] }], members: [], projects: [], period_list: [] }]])
+  renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4' })
+  const risk = (await screen.findByText(/At risk:/)).closest('p')!
+  expect(risk.className).toContain('text-xl')
+  const rows = screen.getAllByText('Slipping result').map((node) => node.closest('.border-b')).filter(Boolean)
+  expect(rows.length).toBeGreaterThan(0)
+  for (const row of rows) expect(row!.className).not.toContain('max-w-')
+  // the Set by column (where "From M3" sits) shows from 56rem, so it stays beside the state on a laptop with the sidebar open
+  expect(screen.getByText('Set by').className).toContain('@max-4xl:hidden')
+  expect(screen.getByText('Set by').className).not.toContain('@max-5xl')
+})

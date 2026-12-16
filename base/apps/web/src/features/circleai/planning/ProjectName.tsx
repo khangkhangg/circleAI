@@ -4,7 +4,7 @@ import { t } from '@/features/circleai/i18n'
 import { plainFailure } from '../components/failure'
 
 /** The name reads as a title and becomes a field on click. Enter or leaving saves, Escape cancels. */
-export function ProjectName({ name, onSave, disabled }: { name: string; onSave: (name: string) => Promise<unknown>; disabled?: boolean }) {
+export function ProjectName({ name, onSave, disabled, level: Tag = 'h2' }: { name: string; onSave: (name: string) => Promise<unknown>; disabled?: boolean; level?: 'h1' | 'h2' }) {
   const [draft, setDraft] = useState<string>()
   const [shown, setShown] = useState<string>()
   const finish = (save: boolean) => {
@@ -18,7 +18,7 @@ export function ProjectName({ name, onSave, disabled }: { name: string; onSave: 
     return <input autoFocus aria-label={t('Project name')} className="min-h-control w-full rounded-md border border-control-edge bg-surface px-2 text-2xl font-semibold" value={draft} maxLength={120} onChange={(event) => setDraft(event.target.value)} onBlur={() => finish(true)} onKeyDown={(event) => { if (event.key === 'Enter') finish(true); if (event.key === 'Escape') { event.stopPropagation(); finish(false) } }} />
   }
   const title = shown ?? name
-  return disabled ? <h2 className="text-2xl font-semibold">{title}</h2> : (
-    <h2 className="text-2xl font-semibold"><button type="button" aria-label={title} className="-mx-2 w-full rounded-md px-2 text-left transition-colors duration-150 hover:bg-hover" onClick={() => setDraft(title)}>{title}</button></h2>
+  return disabled ? <Tag className="text-2xl font-semibold">{title}</Tag> : (
+    <Tag className="text-2xl font-semibold"><button type="button" aria-label={title} className="-mx-2 w-full rounded-md px-2 text-left transition-colors duration-150 hover:bg-hover" onClick={() => setDraft(title)}>{title}</button></Tag>
   )
 }

@@ -87,7 +87,7 @@ export function ContextPage() {
         <section aria-label={t('Data rules')} className="rounded-lg border border-border p-3">
           <div className="flex flex-wrap items-center gap-2 pb-2">
             <SectionTitle>{t('Data rules')}</SectionTitle>
-            {canEdit ? <Link to={`/tasks/projects/${projectId}/settings`} className="ml-auto text-sm text-primary underline">{t('Change in project settings')}</Link> : null}
+            {canEdit ? <Link to={`/tasks/projects/${projectId}/settings`} className="ml-auto text-sm text-primary hover:underline">{t('Change in project settings')}</Link> : null}
           </div>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {data.map(([label, value, note]) => (
@@ -114,7 +114,7 @@ export function ContextPage() {
                         <span className="w-56 text-sm text-muted-foreground">{item.versions[0]!.by_name} · {shortDay(item.versions[0]!.at)}</span>
                       </button>
                       {item.used_by.length
-                        ? <Link to={`/projects/${projectId}/decisions`} className="w-36 text-sm text-primary underline">{used(item.used_by.length)}</Link>
+                        ? <Link to={`/projects/${projectId}/decisions`} className="w-36 text-sm text-primary hover:underline">{used(item.used_by.length)}</Link>
                         : <span title={t('No decision has cited this rule yet.')} className="w-36 text-sm text-muted-foreground">{used(0)}</span>}
                     </div>
                   )
@@ -123,7 +123,7 @@ export function ContextPage() {
             ))}
             <p className="flex min-h-row items-center gap-3 border-b border-border px-3">
               <span className="font-semibold">{t('Memory')}</span><span className="text-sm text-muted-foreground">{t('What search reads from meetings and docs')}</span>
-              <Link to={`/projects/${projectId}/memory`} className="ml-auto text-sm text-primary underline">{t('Open Memory')}</Link>
+              <Link to={`/projects/${projectId}/memory`} className="ml-auto text-sm text-primary hover:underline">{t('Open Memory')}</Link>
             </p>
           </div>
         ) : <EmptyState art title={t('Nothing to remember yet')} sentence={t('Context is what the team agreed about this project: add a note.')} action={add} />}
@@ -144,7 +144,7 @@ export function ContextPage() {
               </div>
             ))}
             <h3 className="font-semibold">{used(open.used_by.length)}</h3>
-            {open.used_by.map((item) => <Link key={item.id} className="text-sm text-primary underline" to={`/projects/${projectId}/decisions`}>{item.title} · {item.by} · {shortDay(item.at)}</Link>)}
+            {open.used_by.map((item) => <Link key={item.id} className="text-sm text-primary hover:underline" to={`/projects/${projectId}/decisions`}>{item.title} · {item.by} · {shortDay(item.at)}</Link>)}
             {canEdit ? (
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]!.text })}>{t('Edit')}</Button>

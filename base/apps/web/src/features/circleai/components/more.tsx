@@ -116,10 +116,10 @@ export function Answer({ badge = t('Answer by AI'), line, sentences, action, not
 }
 
 /** C63: with the AI off the form is not drawn. */
-export function AskInput({ placeholder, scope, audience, onAsk, disabled }: { placeholder: string; scope: string; audience?: string; onAsk?: (question: string) => void; disabled?: boolean }) {
+export function AskInput({ placeholder, scope, audience, onAsk, onType, initial, disabled }: { placeholder: string; scope: string; audience?: string; onAsk?: (question: string) => void; /** Called on every edit, for a box that keeps its text in the address. */ onType?: (value: string) => void; initial?: string; disabled?: boolean }) {
   return (
     <form className="flex w-full max-w-2xl flex-col gap-2 rounded-lg border border-control-edge bg-surface p-2 has-[textarea:focus-visible]:shadow-focus" onSubmit={(event) => { event.preventDefault(); onAsk?.(String(new FormData(event.currentTarget).get('q') ?? '')) }}>
-      <textarea name="q" onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} aria-label={placeholder} placeholder={placeholder} rows={2} className="resize-none bg-transparent p-1 text-lg outline-none" />
+      <textarea name="q" defaultValue={initial} onChange={onType ? (event) => onType(event.target.value) : undefined} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} aria-label={placeholder} placeholder={placeholder} rows={2} className="resize-none bg-transparent p-1 text-lg outline-none" />
       <div className="flex items-center gap-3 text-sm text-muted-foreground"><span>{t('In: {scope}', { scope })}</span>{audience ? <span>{t('For: {audience}', { audience })}</span> : null}<span className="ml-auto hidden text-xs sm:inline">{t('Enter to send, Shift+Enter for a new line')}</span><Button type="submit" disabled={disabled}>{t('Ask')}</Button></div>
     </form>
   )

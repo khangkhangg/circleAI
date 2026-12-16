@@ -12,3 +12,22 @@ test('the row menu lists its verbs and runs the chosen one', async () => {
   fireEvent.click(screen.getByRole('menuitem', { name: 'Open' }))
   expect(open).toHaveBeenCalled()
 })
+
+test('on a fine pointer the button shows on row hover and focus only, and the menu is wide enough for its longest verb', async () => {
+  render(<ItemMenu name="Launch" items={[{ label: 'Open on roadmap', onSelect: () => {} }]} />)
+  const trigger = screen.getByRole('button', { name: 'Actions for Launch' })
+  expect(trigger.hasAttribute('data-row-menu')).toBe(true)
+  fireEvent.click(trigger)
+  expect((await screen.findByRole('menu')).className).toContain('min-w-48')
+  expect((await screen.findByRole('menuitem', { name: 'Open on roadmap' })).className).toContain('whitespace-nowrap')
+})
+
+test('index.css hides row menus at rest on a fine pointer and shows them on hover, focus and when open', async () => {
+  const css = await Bun.file(new URL('../../../index.css', import.meta.url)).text()
+  const rule = css.slice(css.indexOf('[data-row-menu]'))
+  expect(css).toContain('@media (hover: hover) and (pointer: fine)')
+  expect(rule).toContain('opacity: 0')
+  expect(rule).toContain(':hover > [data-row-menu]')
+  expect(rule).toContain(':focus-within > [data-row-menu]')
+  expect(rule).toContain('[data-row-menu][data-popup-open]')
+})

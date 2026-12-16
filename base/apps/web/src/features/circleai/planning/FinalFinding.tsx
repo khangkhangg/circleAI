@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { Link, useNavigate } from 'react-router'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
 import { Button } from '@/components/ui/button'
@@ -7,6 +8,7 @@ import { SectionTitle } from '../components/SectionTitle'
 import { StatusBadge } from '../components/labels'
 import type { Finding } from './api'
 import { amount, day } from './words'
+import { useRemoveResult } from './useRemoveResult'
 import { keyResultStatus, todayIso, uniqueResults } from './keyResultStatus'
 
 const SHOWN = 5
@@ -15,11 +17,13 @@ const WORDS = { met: 'Met', partly: 'Partly met', missed: 'Missed' } as const
 const KIND = { met: 'on-track', partly: 'at-risk', missed: 'overdue' } as const
 
 /** What happened to each key result a project served, with one line of why, and what to do about a miss. */
-export function FinalFinding({ finding, projectId, period }: { finding: Finding | undefined; projectId: string; period: string }) {
+export function FinalFinding({ finding, projectId, period, canEdit = false }: { finding: Finding | undefined; projectId: string; period: string; canEdit?: boolean }) {
   const [all, setAll] = useState(false)
   const navigate = useNavigate()  // before the early return, so the hook count never changes
-  if (!finding?.results.length) return null
-  const results = uniqueResults(finding.results)
+  const { workspace } = useWorkspace()
+  const { remove, hidden } = useRemoveResult(workspace.id)
+  if (!finding?.results.length) return canEdit ? <p className="text-sm text-muted-foreground">{t('Final finding: no key results to look back on yet.')} <Link to={`/objectives?period=${period}`} className="text-primary underline">{t('Add a key result')}</Link></p> : null
+  const results = uniqueResults(finding.results).filter((result) => !hidden.has(result.id))
   const shown = all ? results : results.slice(0, SHOWN)
   const today = todayIso()
   const link = 'text-sm text-primary underline touch:inline-flex touch:min-h-11 touch:items-center'
@@ -29,16 +33,25 @@ export function FinalFinding({ finding, projectId, period }: { finding: Finding 
       {shown.map((result) => {
           // no value yet: not started until the due date passes, then missed (never a verdict before that)
           const early = result.actual === null ? keyResultStatus(result, today) : null
-          const open = (focus: 'value' | 'due') => `/objectives?period=${period}&result=${result.id}&focus=${focus}`
+          const open = (focus?: 'name' | 'value' | 'due') => `/objectives?period=${period}&result=${result.id}${focus ? `&focus=${focus}` : ''}`
           const checkIn = t('Add a check-in for {name}', { name: result.name })
           const move = t('Move the target date for {name}', { name: result.name })
           const task = t('Add a task that moves {name}', { name: result.name })
           return (
-        <div key={result.id} className="flex max-w-prose flex-col gap-1 text-sm">
+        <div key={result.id} tabIndex={0} onKeyDown={(event: KeyboardEvent) => { if (event.key === 'Enter' && event.target === event.currentTarget) navigate(open()) }} className="flex max-w-prose flex-col gap-1 rounded-sm text-sm focus-visible:ring-2 focus-visible:ring-ring">
           <p className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{result.name}</span>
             <StatusBadge kind={early === 'missed' ? 'overdue' : early ? 'not-started' : KIND[result.verdict]}>{early === 'missed' ? t('Missed') : early ? t('Not started') : t(WORDS[result.verdict])}</StatusBadge>
-          <ItemMenu name={result.name} items={[{ label: t('Open'), onSelect: () => navigate(open('value')) }, { label: t('Copy link'), onSelect: copyLink(open('value')) }]} />
+          <ItemMenu name={result.name} items={[
+            { label: t('Open'), onSelect: () => navigate(open()) },
+            ...(canEdit ? [
+              { label: t('Edit'), onSelect: () => navigate(open('name')) },
+              { label: t('Update progress'), onSelect: () => navigate(open('value')) },
+              { label: t('Change status'), onSelect: () => navigate(open('due')) },
+            ] : []),
+            { label: t('Copy link'), onSelect: copyLink(open()) },
+            ...(canEdit ? [{ label: t('Delete'), onSelect: () => void remove(result) }] : []),
+          ]} />
           </p>
           <p className="text-muted-foreground">
             {result.actual === null ? t('No value yet') : amount(result.actual, result.unit)}{result.target === null ? '' : ` / ${amount(result.target, result.unit)}`}

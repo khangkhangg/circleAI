@@ -1,15 +1,22 @@
 import { afterEach, expect, test } from 'bun:test'
+import type { ReactElement } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
+import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { testWorkspace } from '@/test/workspace'
 import { FinalFinding } from './FinalFinding'
 import type { Finding } from './api'
 
 afterEach(cleanup)
+const client = new QueryClient()
+const wrap = (node: ReactElement) => <QueryClientProvider client={client}><MemoryRouter><WorkspaceContext.Provider value={{ workspace: testWorkspace('owner'), workspaces: [testWorkspace('owner')], selectWorkspace: () => {} }}>{node}</WorkspaceContext.Provider></MemoryRouter></QueryClientProvider>
 const finding = (final: boolean): Finding => ({ final, results: [
   { objective: 'Grow', objective_id: 'o1', id: 'k1', name: 'Hire 10', unit: 'number', verdict: 'met', actual: 10, target: 10, due: '2026-12-31', why: '8 of 10 tasks done' },
   { objective: 'Grow', objective_id: 'o1', id: 'k2', name: 'Budget overrun', unit: 'percent', verdict: 'missed', actual: 12, target: 5, due: null, why: '8 of 10 tasks done, 2 late' },
 ] })
-const show = (value: Finding | undefined) => render(<MemoryRouter><FinalFinding finding={value} projectId="p1" period="2026-Q4" /></MemoryRouter>)
+const show = (value: Finding | undefined) => renderWithWorkspace(<FinalFinding finding={value} projectId="p1" period="2026-Q4" />, { path: '/' })
 
 test('each key result shows met or missed with its number and due date', () => {
   show(finding(true))
@@ -30,7 +37,7 @@ test('an open project says so, and no results means no block', () => {
   show(finding(false))
   expect(screen.getByText('So far')).toBeTruthy()
   cleanup()
-  const { container } = render(<MemoryRouter><FinalFinding finding={{ final: true, results: [] }} projectId="p1" period="2026-Q4" /></MemoryRouter>)
+  const { container } = renderWithWorkspace(<FinalFinding finding={{ final: true, results: [] }} projectId="p1" period="2026-Q4" />, { path: '/' })
   expect(container.textContent).toBe('')
 })
 
@@ -90,7 +97,7 @@ test('each key result row has a menu with Open and Copy link', async () => {
 
 test('the same card goes from no result to a result without a hook crash (React 310)', () => {
   const element = (value: Finding | undefined) => (
-    <MemoryRouter><FinalFinding finding={value} projectId="p1" period="2026-Q4" /></MemoryRouter>
+    wrap(<FinalFinding finding={value} projectId="p1" period="2026-Q4" />)
   )
   const { rerender } = render(element(undefined))
   rerender(element(finding(true)))
