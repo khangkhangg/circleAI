@@ -1,5 +1,6 @@
 import { CalendarIcon, MoreIcon, PlusIcon, TargetIcon } from '../shell/icons'
 import { useState, type FormEvent } from 'react'
+import { RichField } from '../components/RichField'
 import { DateField } from '../work/ItemPage'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -232,8 +233,20 @@ function CloseRow({ result }: { result: KeyResult }) {
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{t(label)}</span><span className="min-w-0 flex-1">{children}</span></div>
 
+/** The check-in note: the docs editor, sent with the form as `note`. */
+function NoteField() {
+  const [note, setNote] = useState('')
+  return (
+    <>
+      <input type="hidden" name="note" value={note} />
+      <RichField id="check-in-note" value="" label={t('Note, optional')} onChange={setNote} />
+    </>
+  )
+}
+
 function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string) => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
+  const [round, setRound] = useState(0)
   const save = useSave(workspace.id)
   const [draft, setDraft] = useState({ name: result.name, unit: result.unit as string, how: result.how as string, project_id: result.project_id ?? '', milestone_id: result.milestone_id ?? '', due: result.due ?? '', start: String(result.start), target: String(result.target ?? ''), owner_id: result.owner.id })
   const milestones = useProjectsMilestones(workspace.id, draft.how === 'milestone' && draft.project_id ? [draft.project_id] : [])
@@ -252,9 +265,10 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
           const form = new FormData(event.currentTarget)
           onCheckIn(result, String(form.get('value')), String(form.get('note')))
           event.currentTarget.reset()
+            setRound((n) => n + 1)
         }}>
           <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input name="value" required inputMode="decimal" className="w-28" /></label>
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">{t('Note, optional')}<Input name="note" /></label>
+          <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">{t('Note, optional')}<NoteField key={round} /></div>
           <Button type="submit" variant="secondary">{t('Save value')}</Button>
         </form>
       ) : null}

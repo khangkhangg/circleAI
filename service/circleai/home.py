@@ -39,6 +39,30 @@ def add(db, reader, project_id, body, by_name):
         raise Refused(409, "This line is already in the scope list")
     db.execute("INSERT INTO scope_history (line_id, what, by_name) VALUES (?, ?, ?)", (line_id, "Added", by_name))
     audit(db, reader.workspace_id, reader.user_id, "scope.add", line_id)
+    return line_id
+
+
+def rename(db, reader, project_id, line_id, body, by_name):
+    check(reader)
+    title = str(body.get("title") or "").strip()[:200]
+    if not title:
+        raise Refused(400, "Give the line a name")
+    found = rows(db, "SELECT title FROM scope_lines WHERE id = ? AND workspace_id = ? AND project_id = ?", line_id, reader.workspace_id, project_id)
+    if not found:
+        raise Refused(404, "Not found")
+    db.execute("UPDATE scope_lines SET title = ? WHERE id = ?", (title, line_id))
+    db.execute("INSERT INTO scope_history (line_id, what, note, by_name) VALUES (?, ?, ?, ?)", (line_id, "Renamed", found[0]["title"], by_name))
+    audit(db, reader.workspace_id, reader.user_id, "scope.rename", line_id)
+
+
+def delete(db, reader, project_id, line_id):
+    check(reader)
+    found = rows(db, "SELECT id FROM scope_lines WHERE id = ? AND workspace_id = ? AND project_id = ?", line_id, reader.workspace_id, project_id)
+    if not found:
+        raise Refused(404, "Not found")
+    db.execute("DELETE FROM scope_history WHERE line_id = ?", (line_id,))
+    db.execute("DELETE FROM scope_lines WHERE id = ?", (line_id,))
+    audit(db, reader.workspace_id, reader.user_id, "scope.delete", line_id)
 
 
 def move(db, reader, project_id, line_id, body, by_name):

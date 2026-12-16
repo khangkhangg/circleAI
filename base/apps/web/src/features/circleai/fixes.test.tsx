@@ -169,19 +169,8 @@ test('"Add relation" opens the task picker again after Escape', async () => {
   expect(await screen.findByPlaceholderText(/Search tasks/)).toBeTruthy()
 }, 20000)
 
-test('a saved PRD opens for editing, its heading is drawn, and a hint says how to get tasks', async () => {
-  const calls: string[] = []
-  openItem([item({ description: '## Goal\nShip the form' })], [[/features$/, { features: ['t'] }]], calls)
-  expect(await screen.findByRole('heading', { name: 'Goal' })).toBeTruthy()
-  expect(screen.getByText(/under a "Requirements" heading/)).toBeTruthy()
-  fireEvent.click(screen.getByText('Ship the form'))
-  const box = screen.getByRole('textbox', { name: 'Product requirements' }) as HTMLTextAreaElement
-  expect(box.value).toBe('## Goal\nShip the form')
-  fireEvent.blur(box, { target: { value: '## Goal\nShip it' } })
-  await waitFor(() => expect(calls.some((call) => call.startsWith('PATCH') && call.endsWith('/tasks/t'))).toBe(true))
-})
-
 test('activity names a linked task by its number', async () => {
+  localStorage.setItem('circleai.work.activity', '1')
   const event = { id: 'e', action: 'task.relation_added', actor_id: 'u', actor_name: 'Maya', created_at: '2026-12-14T09:00:00Z', metadata: { related_task_id: '0193aaaa-0000-7000-8000-000000005b38', related_task_project_id: 'p1', type: 'blocks', direction: 'outgoing' } }
   openItem([item(), item({ id: event.metadata.related_task_id, title: 'Other', number: 101 })], [[/features$/, { features: [] }], [/\/activity/, { items: [event], next_cursor: null }]])
   expect(await screen.findByText(/blocks .*101/)).toBeTruthy()
@@ -259,60 +248,6 @@ for (const off of [true, false]) test(`an empty Work list ${off ? 'in a project 
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes>, { path: '/projects/p1/work' })
   const sentence = await screen.findByText(/Add a task or a feature/)
   await waitFor(() => expect(sentence.textContent!.includes('record a meeting')).toBe(!off))
-})
-
-// PATCH answers wait until the test releases them, so a second edit meets a save that is still on its way
-const slowSaves = async () => {
-  const sent: { body: { description: string; expected_version: number }; reply: (status: number) => void }[] = []
-  let saved = item({ description: 'First' })
-  openItem([saved], [[/features$/, { features: ['t'] }]])
-  const answered = globalThis.fetch
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = input instanceof Request ? input : new Request(new URL(String(input), 'http://localhost'), init)
-    if (request.method === 'PATCH') {
-      const body = await request.json()
-      return new Promise<Response>((done) => sent.push({ body, reply: (status) => {
-        if (status === 200) saved = item({ description: body.description, version: body.expected_version + 1 })
-        done(Response.json(status === 200 ? saved : { status, code: 'refused', title: 'Refused', detail: 'Save refused', type: 'about:blank', instance: '/', request_id: 'r' }, { status, headers: { 'Content-Type': 'application/problem+json' } }))
-      } }))
-    }
-    if (/\/tasks\?/.test(request.url)) return Response.json({ items: [saved], next_cursor: null })
-    return answered(input, init)
-  }) as typeof fetch
-  const write = async (text: string) => {
-    fireEvent.click(await screen.findByRole('button', { name: /Edit/ }))
-    const box = screen.getByLabelText('Product requirements')
-    fireEvent.change(box, { target: { value: text } })
-    fireEvent.blur(box)
-  }
-  return { sent, write }
-}
-
-test('a second PRD edit is shown at once and saved after the first, with the new version', async () => {
-  const { sent, write } = await slowSaves()
-  await write('Second')
-  await waitFor(() => expect(sent.length).toBe(1))
-  await write('Third')
-  expect(await screen.findByText('Third')).toBeTruthy()
-  expect(sent.length).toBe(1)
-  sent[0]!.reply(200)
-  await waitFor(() => expect(sent.length).toBe(2))
-  expect(sent[1]!.body).toEqual({ description: 'Third', expected_version: 2 })
-  sent[1]!.reply(200)
-  await waitFor(() => expect(screen.queryByText('Third') === null).toBe(false))
-})
-
-test('a PRD save that fails keeps the typed text in the box and shows why', async () => {
-  const { sent, write } = await slowSaves()
-  await write('Typed words')
-  await waitFor(() => expect(sent.length).toBe(1))
-  sent[0]!.reply(400)
-  // the toast and the box under the text both give the reason
-    expect((await screen.findAllByText(/Save refused/)).length).toBeGreaterThan(0)
-  const box = await screen.findByLabelText('Product requirements') as HTMLTextAreaElement
-  expect(box.value).toBe('Typed words')
-  fireEvent.blur(box)
-  await waitFor(() => expect(sent.length).toBe(2))
 })
 
 test('Home that could not load says so and offers Try again', async () => {

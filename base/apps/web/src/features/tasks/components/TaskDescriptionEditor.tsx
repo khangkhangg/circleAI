@@ -26,6 +26,8 @@ import { t } from '@/features/circleai/i18n'
 
 export interface TaskDescriptionHandle {
   focus: () => void
+  /** Adds blocks after the last one (a template for an empty description). */
+  appendBlocks: (blocks: unknown[]) => void
 }
 
 type Notice = 'too-large' | 'protocol' | null
@@ -57,7 +59,7 @@ export function TaskDescriptionEditor({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const editorRef = useRef<PageEditorHandle>(null)
-  useImperativeHandle(ref, () => ({ focus: () => editorRef.current?.focus() }), [])
+  useImperativeHandle(ref, () => ({ focus: () => editorRef.current?.focus(), appendBlocks: (blocks) => editorRef.current?.appendBlocks(blocks) }), [])
   // The server stamps every peer's name and color; the color here is a placeholder (see DocEditor).
   const user = useMemo(() => ({ id: me.data?.id, name: me.data?.display_name ?? 'Me', color: '#737373' }), [me.data?.display_name, me.data?.id])
   /** Bumped after a reset: drops the local document and reconnects. */

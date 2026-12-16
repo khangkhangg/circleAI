@@ -104,7 +104,7 @@ export interface PageEditorComments {
 const dictionary = {
   ...en,
   formatting_toolbar: { ...en.formatting_toolbar, comment: { tooltip: 'Comment' } },
-  placeholders: { ...en.placeholders, ...COMMENT_PLACEHOLDERS },
+  placeholders: { ...en.placeholders, default: "Type '/' for commands", ...COMMENT_PLACEHOLDERS },
 }
 
 /** The floating thread ignores presses in popups opened from it (their menus portal outside the card). */

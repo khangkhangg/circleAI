@@ -23,6 +23,7 @@ import { useOff, useSwitches } from '../switches'
 import { ai } from '../work/api'
 import { PANEL, shortDate } from '../work/work'
 import { t, tn } from '@/features/circleai/i18n'
+import { RichField } from '../components/RichField'
 
 interface Followed { kind: 'change' | 'task'; id?: string; text?: string; title?: string; by?: string; at?: string; owner_ids?: string[]; due?: string | null; status?: string; done: boolean }
 type Ref = { id: string; title: string } | null
@@ -191,6 +192,7 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
   const projects = useProjects(workspace.id).data ?? []
   const off = useOff(workspace.id)
   const [chosen, setChosen] = useState(projectId ?? '')
+  const [why, setWhy] = useState('')
   const project = chosen || projects[0]?.id || ''
   const notes = useNotes(workspace.id, project || undefined).data?.notes ?? []
   const entries = useQuery({ queryKey: ['circleai', 'context', workspace.id, project], queryFn: () => ai<{ entries: { id: string; versions: { text: string }[] }[] }>(`${workspace.id}/projects/${project}/context`), enabled: Boolean(project) && !off.includes('context'), retry: false }).data?.entries ?? []
@@ -204,9 +206,9 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent>
         <DialogHeader><DialogTitle>{t('Add decision')}</DialogTitle></DialogHeader>
-        <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); save.mutate(Object.fromEntries(new FormData(event.currentTarget))) }}>
+        <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), why }) }}>
           <label className="flex flex-col gap-1 text-sm">{t('Decision')}<Input name="title" required autoFocus /></label>
-          <label className="flex flex-col gap-1 text-sm">{t('Why')}<Input name="why" /></label>
+          <div className="flex flex-col gap-1 text-sm">{t('Why')}<RichField id="decision-why" value="" label={t('Why')} onChange={setWhy} wide /></div>
           {projectId ? null : (
             <label className="flex flex-col gap-1 text-sm">{t('Project')}
               <select className={SELECT} value={project} onChange={(event) => setChosen(event.target.value)}>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>

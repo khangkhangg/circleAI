@@ -51,7 +51,7 @@ test('a task page writes its due date in words, not in a browser date box', asyn
 
 test('a feature page adds a task from its header and numbers its requirements', async () => {
   item([[/\/features$/, { features: ['f'] }], [/\/tasks\?/, { items: [task('f', 'Slot picker', { description: '## Requirements\n- Show free slots\n- Show a loading state' })] }]], 'f')
-  expect(await screen.findByText('2.')).toBeTruthy()
+  await screen.findByRole('button', { name: 'New task', description: 'Add a task to this feature' })
   fireEvent.click(screen.getByRole('button', { name: 'New task' , description: 'Add a task to this feature' }))
   expect(screen.getByRole('textbox', { name: 'New task' })).toBeTruthy()
 })

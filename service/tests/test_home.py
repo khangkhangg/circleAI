@@ -49,3 +49,24 @@ class Home(unittest.TestCase):
         self.assertEqual(sent, [("/base/projects/p1/milestones/m3", {"expected_version": 4, "target_at": "2026-12-22T12:00:00.000Z"})])
         [change] = home.view(self.db, MAYA, "p1")["dates"]
         self.assertEqual((change["old_date"], change["new_date"], change["by_name"]), ("2026-12-18", "2026-12-22", "Maya Okafor"))
+
+    def test_add_returns_the_line_id_and_a_line_can_be_renamed(self):
+        line_id = home.add(self.db, MAYA, "p1", {"title": "Billing", "in_scope": True}, "Maya")
+        self.assertEqual(line_id, self.lines()[0]["id"])
+        home.rename(self.db, MAYA, "p1", line_id, {"title": " Invoicing "}, "Maya")
+        line = self.lines()[0]
+        self.assertEqual((line["title"], line["history"][-1]["what"]), ("Invoicing", "Renamed"))
+        with self.assertRaises(Refused):
+            home.rename(self.db, MAYA, "p1", line_id, {"title": " "}, "Maya")
+        with self.assertRaises(Refused):
+            home.rename(self.db, DANIEL, "p1", line_id, {"title": "Other"}, "Daniel")
+
+    def test_a_line_can_be_deleted_with_its_history_and_only_by_the_lead(self):
+        line_id = home.add(self.db, MAYA, "p1", {"title": "Billing", "in_scope": True}, "Maya")
+        with self.assertRaises(Refused):
+            home.delete(self.db, DANIEL, "p1", line_id)
+        home.delete(self.db, MAYA, "p1", line_id)
+        self.assertEqual(self.lines(), [])
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM scope_history WHERE line_id = ?", (line_id,)).fetchone()[0], 0)
+        with self.assertRaises(Refused):
+            home.delete(self.db, MAYA, "p1", line_id)

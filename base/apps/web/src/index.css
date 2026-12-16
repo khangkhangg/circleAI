@@ -937,3 +937,8 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 170px
     display: none;
   }
 }
+
+/* the task description says what it is for: its hint comes from the page, translated */
+[data-description-field] .bn-editor[contenteditable='true'] .bn-block-content[data-is-only-empty-block]:has(.ProseMirror-trailingBreak:only-child)::after {
+  content: var(--description-hint) !important;
+}

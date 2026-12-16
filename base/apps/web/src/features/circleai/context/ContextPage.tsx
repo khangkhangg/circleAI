@@ -6,7 +6,7 @@ import { Link, Navigate, useParams } from 'react-router'
 import { confirmAction } from '@/components/common/confirmAction'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Textarea } from '@/components/ui/textarea'
+import { RichField } from '../components/RichField'
 import { useProjects } from '@/features/tasks/api/projects'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { GroupHeader } from '../components/lists'
@@ -49,6 +49,10 @@ export function ContextPage() {
   const [closed, setClosed] = useState<string[]>([])
   const [editing, setEditing] = useState<{ id?: string; text: string }>()
   useRailWhile(Boolean(picked))
+  const saveNow = async (id: string, body: object) => {
+    await ai(`${workspace.id}/context/${id}`, 'PATCH', body)
+    void queryClient.invalidateQueries({ queryKey: ['circleai', 'context'] })
+  }
   const act = useMutation({
     mutationFn: ({ id, method, body }: { id?: string; method: string; body?: object }) =>
       ai(id ? `${workspace.id}/context/${id}` : `${workspace.id}/projects/${projectId}/context`, method, body),
@@ -156,16 +160,27 @@ export function ContextPage() {
             }}>
               {editing.id ? null : (
                 <label className="flex flex-col gap-1 text-sm">{t('Section')}
-                  <select name="section" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm">{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+                  <select name="section" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm" onChange={editing.id ? (event) => void saveNow(editing.id!, { section: event.target.value }) : undefined}>{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
                 </label>
               )}
-              <label className="flex flex-col gap-1 text-sm">{t('Entry')}<Textarea name="text" defaultValue={editing.text} required autoFocus /></label>
+              <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key={editing.id ?? 'new'} id={editing.id} text={editing.text} save={editing.id ? (body) => saveNow(editing.id!, body) : undefined} /></div>
               {act.error ? <p role="alert" className="text-sm text-destructive">{act.error.message}</p> : null}
-              <Button type="submit" disabled={act.isPending}>{t('Save')}</Button>
+              {editing.id ? null : <Button type="submit" disabled={act.isPending}>{t('Save')}</Button>}
             </form>
           </DialogContent>
         </Dialog>
       ) : null}
     </div>
+  )
+}
+
+/** The entry text: autosaves for an existing entry, else it goes with the form as `text`. */
+function EntryText({ id, text, save }: { id?: string; text: string; save?: (body: object) => Promise<unknown> }) {
+  const [draft, setDraft] = useState(text)
+  return (
+    <>
+      <input type="hidden" name="text" value={draft} />
+      <RichField id={`context-${id ?? 'new'}`} value={text} label={t('Entry')} wide onChange={setDraft} onSave={save ? (markdown) => save({ text: markdown }) : undefined} />
+    </>
   )
 }

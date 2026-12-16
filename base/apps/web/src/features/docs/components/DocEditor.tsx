@@ -1,4 +1,7 @@
 import { useCommand } from '@/shortcuts/useCommand'
+import { isEmptyRichText } from '@/features/tasks/lib/richText'
+import { takeStarting } from '@/features/docs/templates/pendingTemplate'
+import { TemplateChips } from '@/features/docs/templates/TemplatePicker'
 import { isPaymentRequired } from '@orbit/api/problem'
 import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -419,6 +422,32 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     me.data ? { id: me.data.id, name: me.data.display_name } : null,
   )
 
+  // a new page started from a template, or an empty page offering one
+  const [templatesDismissed, setTemplatesDismissed] = useState(false)
+  const showTemplates = !templatesDismissed && !readOnly && !isDatabase && collab.state.ready && Array.isArray(page.content) && isEmptyRichText(page.content)
+  const startFrom = async (markdown: string) => {
+    setTemplatesDismissed(true)
+    const { markdownToTaskBlocks } = await import('../editor/schema')
+    editorRef.current?.appendBlocks(markdownToTaskBlocks(markdown))
+  }
+  const ready = collab.state.ready
+  useEffect(() => {
+    if (!ready) return
+    let tries = 0
+    const timer = setInterval(() => {
+      const handle = editorRef.current
+      if (!handle) {
+        if (++tries > 50) clearInterval(timer)
+        return
+      }
+      clearInterval(timer)
+      const markdown = takeStarting(pageId)
+      if (markdown && isEmptyRichText(handle.getContent())) void startFrom(markdown)
+    }, 100)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, pageId])
+
   // Flush on unmount (route change, page switch) and when the tab is hidden or closed.
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -689,7 +718,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
           ? 'Saving…'
           : collabStatusLabel({ ...collab.state, status: syncStatus })
   // A healthy sync needs no label. "Live" only repeated the edit time next to it.
-  const showStatus = statusLabel !== 'Live'
+  const showStatus = true
   const statusTitle =
     syncStatus === 'offline'
       ? 'Your edits are kept in this tab and sync when the connection is back.'
@@ -894,7 +923,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 {status === 'error' || status === 'conflict' ? null : (
                   <span className={cn('size-1.5 shrink-0 rounded-full', STATUS_DOT[syncStatus])} aria-hidden="true" />
                 )}
-                {statusLabel}
+                {statusLabel === 'Live' ? 'Saved' : statusLabel}
                 {status === 'error' ? (
                   <Button type="button" variant="ghost" size="xs" onClick={() => void saver.flush()}>
                     Retry
@@ -1116,7 +1145,8 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
             <div className={cn('mx-auto', fullWidth ? 'max-w-none px-[30px] max-[899px]:px-0' : 'max-w-[760px]')} data-full-width={fullWidth || undefined}>
               {titleBlock}
               {page.database_id ? <PropertyList workspaceId={workspaceId} databaseId={page.database_id} rowId={pageId} viewId={peek?.viewId} /> : null}
-              <div onBlur={() => void saver.flush()}>
+              <div onBlur={() => void saver.flush()} onKeyDownCapture={() => setTemplatesDismissed(true)}>
+              {showTemplates ? <TemplateChips onPick={(template) => void startFrom(template.markdown)} /> : null}
                 {collab.connection && collab.state.ready ? (
                   <Suspense fallback={editorSpinner}>
                     <PageEditor

@@ -1,4 +1,8 @@
 import { useCommand } from '@/shortcuts/useCommand'
+import { LayoutTemplate } from 'lucide-react'
+import { startingMarkdown, titleFor } from '@/features/docs/templates/pendingTemplate'
+import { TemplatePicker } from '@/features/docs/templates/TemplatePicker'
+import type { DocTemplate } from '@/features/docs/templates/templates'
 import { isPaymentRequired } from '@orbit/api/problem'
 import { useEffect, useRef, useState, type ComponentProps, type DragEvent, type FormEvent, type ReactElement, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router'
@@ -223,11 +227,12 @@ export function DocTree({
   }, [revealedId, revealOpened, loading])
 
   /** A sub-page (`parentId`), a root page of `space`, or (neither) a root page of the default teamspace. */
-  const handleCreate = (parentId: string | null, space?: SpaceKey, kind: PageKind = 'page') => {
+  const handleCreate = (parentId: string | null, space?: SpaceKey, kind: PageKind = 'page', template?: DocTemplate) => {
     if (createPage.isPending) return
     const place = parentId ? { parent_id: parentId } : space ? spaceRequest(space) : {}
-    createPage.mutate(kind === 'database' ? { ...place, kind } : place, {
+    createPage.mutate(kind === 'database' ? { ...place, kind } : template ? { ...place, title: titleFor(template) } : place, {
       onSuccess: (page) => {
+        if (template) startingMarkdown(page.id, template.markdown)
         if (parentId) expand(parentId)
         setSpaceCollapsed(spaceKey(page), false)
         navigate(`/docs/${page.id}`)
@@ -561,6 +566,7 @@ export function DocTree({
       {inAppSidebar ? (
         <SidebarListHeader label="Pages">
           {optionsMenu(<Button type="button" variant="ghost" size="icon-xs" aria-label="Documents options" />)}
+          <TemplatePicker onPick={(template) => handleCreate(null, undefined, 'page', template)} trigger={<Button type="button" variant="ghost" size="icon-xs" aria-label="New from template" disabled={createPage.isPending}><LayoutTemplate className="size-4" /></Button>} />
           <Tip label="New page" side="bottom">
             <Button type="button" variant="ghost" size="icon-xs" aria-label="New page" disabled={createPage.isPending} onClick={() => handleCreate(null)}>
               <Plus />
@@ -572,6 +578,7 @@ export function DocTree({
           <PaneTitle>Documents</PaneTitle>
           <span className="flex-1" />
           {optionsMenu(<Button type="button" variant="ghost" size="icon-sm" aria-label="Documents options" />)}
+          <TemplatePicker onPick={(template) => handleCreate(null, undefined, 'page', template)} trigger={<Button type="button" variant="ghost" size="icon" aria-label="New from template" disabled={createPage.isPending}><LayoutTemplate className="size-4" /></Button>} />
           <Tip label="New page" side="bottom">
             <Button type="button" size="icon" aria-label="New page" disabled={createPage.isPending} onClick={() => handleCreate(null)}>
               <Plus className="size-4" />

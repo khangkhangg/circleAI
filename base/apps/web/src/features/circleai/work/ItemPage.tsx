@@ -31,6 +31,7 @@ import { plainFailure } from '../components/failure'
 import { CommentLine, StatusButton } from '../components/lists'
 import { AddSubtask, SubtaskRow } from '../components/work'
 import { PanelCrumb, type Link } from './PanelCrumb'
+import { DescriptionField } from './DescriptionField'
 import { EmptyState, Skeleton } from '../components/states'
 import { SidePanel } from '../components/overlays'
 import { BlockedIcon, CalendarIcon, ChevronRightIcon, CloseIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon } from '../shell/icons'
@@ -110,7 +111,7 @@ const Section = ({ title, meta, action, children }: { title: string; meta?: Reac
   </section>
 )
 
-export function Comments({ task, workspaceId, nameOf, events, attach, members = [] }: { task: TaskRecord; members?: { id: string; name: string }[]; workspaceId: string; nameOf: (userId: string) => string; events?: { id: string; at: string; text: string }[]; attach?: (send: ReactNode) => ReactNode }) {
+export function Comments({ task, workspaceId, nameOf, events, attach, members = [], activity }: { task: TaskRecord; members?: { id: string; name: string }[]; activity?: { count: number; on: boolean; onToggle: () => void }; workspaceId: string; nameOf: (userId: string) => string; events?: { id: string; at: string; text: string }[]; attach?: (send: ReactNode) => ReactNode }) {
   const input = useRef<HTMLTextAreaElement>(null)
   const reply = (author: string) => { const box = input.current!; box.value = `@${author} `; setDraft(box.value); box.focus() }
   const comments = useTaskComments(workspaceId, task.id)
@@ -135,7 +136,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach, members = 
     ...(events ?? []).map((event) => ({ at: event.at, line: <p key={event.id} className="text-sm text-muted-foreground">{event.text} · {when(event.at)}</p> })),
   ].sort((a, b) => a.at.localeCompare(b.at))
   return (
-    <Section title={events ? t('Comments and activity') : t('Comments')}>
+    <Section title={events ? t('Comments and activity') : t('Comments')} action={activity ? <Button variant="ghost" size="sm" aria-pressed={activity.on} onClick={activity.onToggle}>{activity.on ? t('Hide activity ({count})', { count: activity.count }) : t('Show activity ({count})', { count: activity.count })}</Button> : undefined}>
       {lines.map((entry) => entry.line)}
       <form className="flex flex-col items-start gap-2" onSubmit={(event) => {
         event.preventDefault()
@@ -212,9 +213,9 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   useCommand('task.setDueDate', openPicker(t('Due')))
   const remove = useDeleteTask(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
-  const [editing, setEditing] = useState(false)
+  const [descSaved, setDescSaved] = useState(false)
+  const [showActivity, setShowActivity] = useState(() => localStorage.getItem('circleai.work.activity') === '1')
   // the typed PRD, held until the server has it
-  const [draft, setDraft] = useState<{ id: string; text: string }>()
   const activity = useTaskActivity(work.workspace.id, taskId).data
   // the feed names linked tasks by number, which it can only look up in lists given to it
   const relations = useTaskRelations(work.workspace.id, taskId).data
@@ -267,12 +268,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     else navigate(workPage)
   }
 
-  const description = (draft?.id === task.id ? draft.text : task.description).trim()
-  const savePrd = (text: string) => {
-    const next = { id: task.id, text }
-    setDraft(next)
-    work.patch(task, { description: text }).then(() => setDraft((now) => (now === next ? undefined : now)), (error: Error) => { setEditing(true); quiet(error) })
-  }
+  const description = task.description.trim()
   // an edit here ends Undo at once, before the server is asked again
   const undoable = Boolean(proof?.can_undo) && (proof?.version === undefined || proof.version === task.version)
   const person = (id: string) => work.members.find((member) => member.id === id)?.name ?? 'Someone'
@@ -380,7 +376,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     </h1>
   )
   if (proof?.created_at) events.unshift({ id: 'ai-added', at: proof.created_at, text: `${proof.kind === 'task' ? 'AI added this task' : 'AI moved this date'}${proof.note ? t(' from {title}', { title: proof.note.title }) : ''}` })
-  const comments = <Comments task={task} members={work.members} workspaceId={work.workspace.id} nameOf={person} events={events} attach={feature ? undefined : (send) => <Files workspaceId={work.workspace.id} taskId={task.id} readOnly={guest}>{send}</Files>} />
+  const comments = <Comments task={task} members={work.members} workspaceId={work.workspace.id} nameOf={person} events={showActivity ? events : undefined} activity={events.length ? { count: events.length, on: showActivity, onToggle: () => setShowActivity((on) => { localStorage.setItem('circleai.work.activity', on ? '0' : '1'); return !on }) } : undefined} attach={feature ? undefined : (send) => <Files workspaceId={work.workspace.id} taskId={task.id} readOnly={guest}>{send}</Files>} />
   const linked = facts.data?.links ?? []
   const featureRow = (item: TaskRecord) => {
     const late = overdueDays(item, work.statuses, today)
@@ -404,6 +400,13 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   }
 
   const prd = requirementStats(description, facts.data)
+  const editorTask = taskFromRecord(task, work.project, [], [], [], projects)
+  const descriptionSection = (
+    <Section title={t('Description')} meta={descSaved ? <span role="status">{t('Saved')}</span> : feature ? prd.note : undefined}>
+      <DescriptionField workspaceId={work.workspace.id} task={editorTask} readOnly={guest} onSaved={setDescSaved} />
+      {feature && proposing ? <Requirements proposing={proposing} onEdit={() => {}} feature={{ ...task, description }} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : null}
+    </Section>
+  )
   const featurePage = feature ? (
     <div className="flex w-full min-w-0 flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -432,7 +435,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           {comments}
         </div>
         <div className={cn('min-w-0', !panel && 'max-xl:row-start-1 xl:border-l xl:border-border xl:pl-6')}>
-          <Section title={t('Product requirements (PRD)')} meta={prd.note}>{description && !editing ? <Requirements proposing={proposing} onEdit={guest ? undefined : () => setEditing(true)} feature={{ ...task, description }} tasks={work.all.filter((item) => item.parent_task_id === task.id)} work={work} readOnly={guest} /> : guest ? <p className="text-lg">{t('No PRD yet.')}</p> : <Textarea key={task.id} aria-label={t('Product requirements')} defaultValue={description} autoFocus={editing} placeholder={t('No PRD yet. To propose tasks from it, list them under a "## Requirements" heading.')} onBlur={(event) => { const text = event.target.value.trim(); setEditing(false); if (text !== description || text !== task.description.trim()) savePrd(text) }} />}</Section>
+          {descriptionSection}
         </div>
       </div>
     </div>
@@ -464,7 +467,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       </Section>
       {facts.data?.links.filter((link) => link.task_id === task.id).map((link) => <p key={link.line} className="text-sm">{t('In the {title} PRD: {line}', { title: ownFeature?.title, line: link.line })}</p>)}
       <LinkedSection task={task} work={work} readOnly={guest} />
-      <Section title={t('Description')}><p className="whitespace-pre-wrap text-lg">{description || t('No description.')}</p></Section>
+      {descriptionSection}
       {inStrip ? <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">{startField}{priorityField}{labelsField}{featureField}{milestoneField}{addedFact}</div> : null}
       {comments}
     </div>

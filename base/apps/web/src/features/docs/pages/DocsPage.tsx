@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { startingMarkdown, titleFor } from '@/features/docs/templates/pendingTemplate'
+import { TemplateChips } from '@/features/docs/templates/TemplatePicker'
+import type { DocTemplate } from '@/features/docs/templates/templates'
 import { Spinner } from '@/components/ui/spinner'
 import { Skeleton } from '@/features/circleai/components/states'
 import { useQueryClient } from '@tanstack/react-query'
@@ -89,11 +92,14 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
     pages.find((item) => item.id === id) ??
     (page.data?.id === id ? page.data : await queryClient.fetchQuery(pageQueryOptions(workspace.id, id)).catch(() => undefined))
 
-  const createFirstPage = () => {
+  const createFirstPage = (template?: DocTemplate) => {
     createPage.mutate(
-      {},
+      template ? { title: titleFor(template) } : {},
       {
-        onSuccess: (created) => navigate(`/docs/${created.id}`),
+        onSuccess: (created) => {
+          if (template) startingMarkdown(created.id, template.markdown)
+          navigate(`/docs/${created.id}`)
+        },
         onError: (error) => {
           if (!isPaymentRequired(error)) toast.error('Could not create the page. Try again.')
         },
@@ -223,11 +229,14 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
                 title="Create your first page"
                 description="New pages go to your team's default teamspace. Private pages are only visible to you."
                 action={
-                  <Button type="button" disabled={createPage.isPending} onClick={createFirstPage}>
+              <div className="flex flex-col items-center gap-2">
+                  <Button type="button" disabled={createPage.isPending} onClick={() => createFirstPage()}>
                     <Plus className="size-4" />
                     Create page
                   </Button>
-                }
+                <TemplateChips disabled={createPage.isPending} onPick={createFirstPage} />
+              </div>
+            }
               />
             )}
           </div>

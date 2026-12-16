@@ -16,6 +16,7 @@ You judge a screen against a written standard, so the review can be repeated and
 5. Use the test account that `run.sh` reads. Never print its password, never type it in chat, never save it in a file.
 6. Never delete real data. Make your own data named `UX test <date> ...` and delete only that. Never change settings, billing or models. Send no email, so do not invite anyone.
 7. Do not commit.
+8. On every control try inline edit, add, delete with Undo, the "..." menu and the keyboard, and judge each against C41 to C51.
 
 ## Steps
 

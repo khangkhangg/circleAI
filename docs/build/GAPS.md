@@ -1179,7 +1179,76 @@ Rubric result at a6067d3 (40 checks)
 - Fail 5: C07, C12, C21 (no typed date), C26 (Ask has no h1), C27.
 - Not tested 28: C01 to C06, C08 to C11, C14, C15, C22, C23, C25, C28 to C40. They need other widths, hover, drag, touch, slow networks, other roles or new tasks, or I did not repeat them on this build.
 
-### Motion and interaction guidelines (proposal)
+### Rich text editing review at a6067d3
+
+Pi build a6067d3, Neo, 1528 wide. I made one doc "Neo doc one" (moved to trash) and one task "Neo desc one" (deleted). No seeded task or doc was changed. Pictures are Neo captures in `C:\Users\khang\.claude\projects\C--Projects-CircleAI\418769dc-be8e-4458-a02c-8dd5e0b9e065\tool-results\`.
+
+Short answer: the docs page has a real block editor (BlockNote on ProseMirror). Task Description has no editor at all. Page 3 and the panel show a read-only paragraph, and the page with a PRD uses a plain textarea behind an Edit button.
+
+What each page uses
+| Page | Description field | Evidence |
+| --- | --- | --- |
+| 1 Task page (PWSIM-42, sub-task of a feature) | read-only `<p class="whitespace-pre-wrap text-lg">`. Click does nothing, no Edit, no Save, no contenteditable. Text is 16 px computed, the other task text is 13 to 14 px. Newlines and "- " bullets show as raw text. | mcp-browseros-neo-blob-1797421743289-t82hjt.jpg |
+| 2 Panel (PWSIM-187) | the same read-only `<p>`. A new empty task shows "No description." and also cannot be edited. | mcp-browseros-neo-blob-1797421784851-jkbmkg.jpg, mcp-browseros-neo-blob-1797421989723-sqit7x.jpg |
+| 3 Sub-task page | the same read-only `<p>` (PW sim Build it: Booking search). | text read in the page |
+| 4 Feature page "PW sim Front desk" | "Product requirements (PRD)" paragraph plus an `Edit` button. Edit turns it into a plain `<textarea>` (placeholder: No PRD yet. To propose tasks from it, list them under a "## Requirements" heading). No Save or Cancel button shows. After Esc the textarea stays and the Edit button is gone. | mcp-browseros-neo-blob-1797421809284-1g9dg2.jpg, mcp-browseros-neo-blob-1797421823618-ynlpyr.jpg |
+| 5 Doc `/docs/...` | BlockNote editor (`tiptap ProseMirror bn-editor`), 868 px wide, 16 px text, title, "Add icon", "Add cover", inline databases. | mcp-browseros-neo-blob-1797421844989-xgoq8v.jpg |
+
+Eight Notion-feel checks
+| Check | 1 task page | 2 panel | 3 sub-task | 4 feature PRD | 5 doc |
+| --- | --- | --- | --- | --- | --- |
+| Click to type in place | fail | fail | fail | fail (Edit button, textarea) | pass |
+| Slash menu | fail | fail | fail | fail | pass (groups Headings, Basic blocks, Advanced, Media, Subheadings, Others, with keys such as Ctrl-Alt-1) |
+| Markdown shortcuts | fail | fail | fail | fail | pass for `#` heading, `-` bullet, `[]` to-do, `1.` list, `>` quote and "```" code block. Inline `**bold**` not tested, my cursor stayed inside a code block |
+| Floating toolbar on selection | fail | fail | fail | fail | not tested (only the code block's Language and Copy buttons seen) |
+| Block handles | fail | fail | fail | fail | pass (side menu and draggable nodes exist) |
+| Autosave indicator | not tested | not tested | not tested | not tested | fail (no Saved or Saving text on the page) |
+| Templates | fail | fail | fail | fail | fail (empty doc shows only "Enter text or type '/' for commands", the page menu has Add to favorites, Duplicate, Move to trash) |
+| Same look as docs | fail | fail | fail | fail | reference |
+| Score pass/fail/not tested | 0/7/1 | 0/7/1 | 0/7/1 | 0/7/1 | 4/2/2 (counting consistency as the reference) |
+
+Findings
+
+94. High, pages 1 to 3. Description cannot be edited. The seeded description is a read-only `<p>` and a new empty task shows "No description." with no click target. This is the owner's complaint, confirmed. Notion and Linear turn the description into a click-to-type document with no Edit or Save button. Fix: render the docs editor (BlockNote) in the Description section, bound to `description_json`, and open the cursor on click.
+95. High, pages 1 to 3. No slash menu, markdown shortcuts, toolbar or block handles in tasks. The docs page already has all of these, so reuse that editor with a smaller block list (text, headings, lists, to-do, quote, code, divider, image) and one look in doc, task page, panel and sub-task.
+96. High, page 4. PRD uses Edit plus a plain textarea. After Edit no Save or Cancel shows, so it is unclear when it saves. Use the same editor, with autosave and a "Saved" text.
+97. Medium, pages 1 to 3. The read-only Description is 16 px and the "- " bullets and "Acceptance criteria:" show as raw lines because the seed has `description` text but no `description_json`. Convert seed text to blocks (bullets, bold labels) and use 14 px body text.
+98. Medium, page 5. No autosave or save state is visible. Notion shows "Saved" (or a cloud dot) and Linear saves silently with a "Saving..." hint under a slow network. Add a small status near the title.
+99. Medium, pages 4 and 5. No templates. An empty doc shows only the placeholder, and a task's description has no template loader. Notion offers a "Start with a template" row under the title and a Templates button at the top of a database page. Linear has issue templates in the New issue dialog. Add Bug report, PRD, Meeting notes, User story and Decision. The task quick-create row has a `Template` menu (not opened in this test), so wire description templates to it and show the same menu inside an empty Description ("Start with a template").
+100. Medium, task page and panel. "Comments and activity" shows all activity by default ("Maya Okafor created task", "set due date", "added labels a deleted label, a deleted label"), and comments sit under it. The owner wants comments only. Add a `Show activity` / `Hide activity` control (closed by default) in the section header. Linear shows comments and activity mixed but lets you filter, Notion shows comments only and puts changes in Page history.
+101. Low. Other long-text fields. Comment composer is a plain `<textarea>` (placeholder "Write a comment", 1 line growing, has an Emoji and Add a file button). Decisions `Add decision` dialog uses two plain inputs (Decision, Why). Home Scope `Add line` is an input. Feature PRD is a plain textarea. The docs page and Notes "Write a doc" use the rich editor. Meeting notes open from the Notes list (not opened). Context "Add entry", project description and key result note were not found or opened in this test, so not tested. Notion and Linear use their rich editor for comments (with @mentions, bold, code) and for project descriptions. Not seen on this build: @mentions, paste of markdown, undo in the task fields.
+
+Not tested: floating toolbar, inline bold or italic, paste of markdown, @mentions, images and tables (docs only had an inline database), undo (my Ctrl+Z test ran in a code block and changed nothing), Esc and blur behaviour of the editor, Context "Add entry", project description, key result notes.
+
+### Project Home review at a6067d3
+
+Neo only, 1528 wide, 2026-12-16, build read on `/settings` as "CircleAI v0.6.0 · a6067d3". Project PW sim Hotel PMS, Home tab. Pictures are Neo blobs in `tool-results` (saving to `docs/build/shots-pi` failed, as before): loading = `zxqp9z`, top = `9ikjnw`, header menu focus = `nyz9zl`, scope add = `ccvnpf`, scope panel = `gev32l`, details panel = `j31a3n`. Not tested: hover, drag, touch, 1024 and 390 widths (Neo cannot, and Playwright was not run). Header 20 px and sections 13 px pass.
+
+What passed: Add line opens an input with focus, Enter adds the line, focus stays for the next one, Esc closes it (ccvnpf). Share opens a guest dialog and Esc closes it. Durations on the page are only 120 and 200 ms.
+
+| ID | Rubric | Picture | Sev | What is wrong | Fix | Notion or Linear |
+| --- | --- | --- | --- | --- | --- | --- |
+| 102 | C43, C41 | gev32l | high | A scope line cannot be deleted, renamed or edited. The panel offers only "Move out of scope". No toast, no Undo after Add. My line "UX test 2026-12-16 scope one" is still on the Pi for that reason. | Make the panel title editable in place and add Delete with a 5 s Undo toast. | Notion: click text to edit, Delete in the "..." menu, Ctrl+Z. Linear: toast with Undo on every change. |
+| 103 | C46 | 9ikjnw | high | Final finding lists "Core PMS done by week 10" and "OTA certification passed by week 24" twice (4 rows) and the Details panel does too. | Remove the duplicate rows from the data or group by title. | Linear shows one row per project goal. |
+| 104 | C46 | j31a3n | high | Same key result reads "Missed" on Home and "Not started" in the Details panel. "Missed" shows with "No value yet / 100". | Use one state word from one function in both places. A key result with no value is "No data". | Notion rollups show the same value everywhere. |
+| 105 | C45, C47 | 9ikjnw | high | "Add a check-in" and "Move the target date" go to `/objectives?period=2026-Q4`, the list of all objectives, not to that key result. "Add a task that moves it" goes to the unfiltered Work list. 8 rows repeat the same three links with the same words and no names. | One "Check in" button per row opening a small popover on the row (value, note, Enter). Put the rest in a "..." menu. Give each link an aria-label with the key result name. | Linear: a project update opens inline on the project. Notion: a property is edited in the row. |
+| 106 | C48 | 9ikjnw | medium | Final finding shows all 11 key results, about 700 px, before Milestones. A first-time user sees 7 red "Missed" badges and no main action. | Show 3 rows and "8 more" that opens the objective filtered. | Linear: project overview shows the latest update and a few goals. |
+| 107 | C45 | 9ikjnw | high | The headline "61 of 288 tasks done", "18 tasks overdue in PW sim Discovery" and "Launch 25 May 2027" are plain text. Milestone titles, "16 of 36" counts and Slipping count "65 overdue" are not links. Only "Scope: 4 in, 2 out" is. | Link each number to Work filtered the same way (done, overdue, milestone). Make the launch date a click to edit date picker. | Linear: every count is a filtered view. Notion: click a date to pick. |
+| 108 | C45 | j31a3n | medium | "60 more" under Slipping opens the whole Work list, not the 65 overdue tasks. | Link to Work with the overdue filter. | Linear: "View all" keeps the filter. |
+| 109 | C05 | none | high | Pressing C on Home opens New task in "General", not in PW sim Hotel PMS. | Pass the project from the route, as Work does. | Linear: C creates in the current project. |
+| 110 | C41, C44 | gev32l | medium | Milestones cannot be renamed, re-dated or added here. A click on a milestone row changed nothing (no panel, same URL). Only the chevron expands. | Row click opens the milestone panel. Add "+ Milestone" row and click a date to pick. | Linear: project milestones are edited inline. |
+| 111 | C44 | nyz9zl | medium | The "..." header menu holds only "Open roadmap" and "Scope". No Copy link, Rename, Archive, Delete project. | Add the missing items. Show their keys. | Notion: page "..." has Copy link, Duplicate, Delete. |
+| 112 | C08 | nyz9zl | medium | After Esc on the Share dialog focus goes to the page body, not the Share button. | Return focus to the opener. | Linear and Notion return focus to the trigger. |
+| 113 | C49 | ccvnpf | medium | Scope table has an empty "Tasks done" column, and the name column is about 120 px wide so lines wrap to 3 lines while the right half is empty. | Drop empty columns. Give the name at least 240 px. | Notion tables hide empty properties. |
+| 114 | C50 | 9ikjnw | medium | The page never shows its own name. The h1 is the headline sentence, "PW sim Hotel PMS" shows only in the sidebar and in the Details panel. | Put the project name in a crumb or small title above the headline. | Linear and Notion show the title first. |
+| 115 | C46 | j31a3n | low | "Serves" on Home is read-only text. The editable Serves box is only in the Details panel, behind a "Details" link. Lead ("No lead") has no place on Home. | Make Serves a click to change on Home. Show Lead in the header. | Linear: lead and goal sit in the project header. |
+| 116 | C51 | zxqp9z | low | While Home loads, the skeleton is a 6 row task list, not the Home layout. | Draw headline, bar and 3 blocks. | Linear skeletons copy the page. |
+| 117 | C42 | ccvnpf | low | Add line works but gives no feedback beyond the new row. No toast, and no way to add many lines in one go (paste of lines). | Split pasted lines into rows. | Notion makes a block per pasted line. |
+| 118 | C03 | none | low | Heading levels jump: h1, then h3 "Final finding", h2 for the rest, h3 "In scope 4" at 15 px while rows are 13 and 14 px. | Use h2 for every section, 13 px, rows 13 px. | Notion keeps one text scale. |
+
+Counts at a6067d3 on this screen, of the 40 original checks: pass 1 (C03), fail 2 (C05, C08), not tested 37. Of the 11 new checks C41 to C51 (added to the rubric): pass 1 (C42), fail 10.
+
+
 
 - Durations: 120 ms for hover, press, focus, tooltip and menu close. 200 ms for popovers, menus, dialogs and side panels opening. 320 ms for the largest moves (full-height panel, view change). Nothing above 400 ms except a loading bar.
 - Easing: `cubic-bezier(0.23, 1, 0.32, 1)` for things entering, `cubic-bezier(0.4, 0, 1, 1)` for things leaving (shorter, about 60 percent of the enter time), `ease-in-out` only for looping pulses.
@@ -1247,3 +1316,4 @@ A task under a feature counts in its own milestone when it has one, and in the f
 Sub-tasks are real work and count everywhere (Work, Home, Roadmap, Scope, key results, share page, Ask), at any depth. Only marked feature containers are left out. A task counts in its own milestone, else the nearest ancestor's, else in "No milestone". A cycle or a parent outside the project is treated as top-level. Web: `buildWork` in `work/work.ts`. Service: `under_features` in `service/circleai/work.py`. Fixtures: Pi shape in `work.test.ts` and `test_work.py` (288 tasks, 66 done). Feature rows count all descendants. The Work list still shows a feature's descendants flat, so indenting each level with "n of m sub-tasks" is open for the row builder.
 - Slice 11, built, not yet verified (nesting display on D's counting rule): the Work list nests sub-tasks at any depth under their parent, 16 px per level and three levels at most (`work/nest.ts`, `components/lists.tsx`). A parent has a chevron, kept per project in localStorage, and reads "n of m sub-tasks" over every level below. A sub-task listed in another milestone group is not nested and shows a muted "KEY title" parent chip. Feature rows list their children nested, with no chip for the feature itself. Right and Left open and close the focused row. Tests are in `work/nesting.test.tsx`.
 - Slice 12, built, not yet verified (findings 88 to 93 at a6067d3): the panel breadcrumb is one flex row. The project name truncates first, parents before the last collapse into a "..." menu with the full chain as its tooltip, and Copy link, Open full page and Close stay visible (`work/PanelCrumb.tsx`). Activity text now gets the label names, and two or more deleted labels read "2 deleted labels". Ask always has the h1 "Ask" and the box at the bottom. With no model the box and the chips search the project memory, with the line "No AI model set up: searching what the team already recorded..." and the Search covers block below. Type sizes: base h2 18 to 16 px and h3 15 to 14 px in `index.css`, Avatar initials 11 to 12 px. Not changed: h1 24 px, 13 px written as 0.8125rem and 10 and 11 px badges in `components/common`, and 15 px in the pulls feature, which are outside the project pages.
+- Slice 13, built, not yet verified (rich text editing, findings 94 to 101): Description on the task page, side panel and sub-task page is now the shared BlockNote editor (`TaskDescriptionEditor`, collab), always editable for people who can edit, with a quiet "Saved" next to the title (`work/DescriptionField.tsx`). The feature PRD block and its Edit toggle are gone. An empty description offers "Start with a template" with 4 chips and a searchable "More templates" picker over `features/docs/templates/templates.ts`. Escape leaves the field. Comments show alone, with a "Show activity (n)" toggle remembered in `circleai.work.activity`. Not done: the rich comment composer, the slash-menu "Template..." item, and the "PRD" label for templated features.

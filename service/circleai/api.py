@@ -159,7 +159,7 @@ class Handler(BaseHTTPRequestHandler):
             return activity.feed(self.db(), reader, match[1], self.project_open, self.orbit)
         if re.match(r"(comments|objectives|key-results|check-ins|periods|portfolio|insights)(/|$)|projects/[\w-]+/(rank-move|value|serves)$", path):
             return self.planning_route(method, path, reader, user)
-        if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)/move|milestones/([\w-]+)/date)", path):
+        if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)(?:/move)?|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
         if path == "inbox" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
             return self.inbox_route(method, path, reader, user)
@@ -249,9 +249,13 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and what == "home":
             return home.view(db, reader, project_id)
         if method == "POST" and what == "scope":
-            home.add(db, reader, project_id, self.json_body(), name)
-        elif method == "POST" and line_id:
+            return {"ok": True, "id": home.add(db, reader, project_id, self.json_body(), name)}
+        elif method == "POST" and line_id and what.endswith("/move"):
             home.move(db, reader, project_id, line_id, self.json_body(), name)
+        elif method == "PUT" and line_id:
+            home.rename(db, reader, project_id, line_id, self.json_body(), name)
+        elif method == "DELETE" and line_id:
+            home.delete(db, reader, project_id, line_id)
         elif method == "PUT" and milestone_id:
             home.set_date(db, reader, base, project_id, milestone_id, self.json_body(), self.orbit, name)
         else:

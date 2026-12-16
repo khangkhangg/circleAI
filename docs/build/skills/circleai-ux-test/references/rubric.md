@@ -96,3 +96,21 @@ How to use it. For each check, walk the screen, take a screenshot of the proof, 
 | C38 | iPad with the panel | Open the panel at 1024 and 768 | List 520 px or wider, or the panel lies over the list below its breakpoint. Names are not cut to 4 letters. Rail is 64 px at 768. Close has a dim layer or a back button | medium |
 | C39 | Phone 390 | Open every screen at 390 | scrollWidth is not above clientWidth. Names have a full line. The bottom bar leads to every screen (proposed, owner call, UI-TEST 10) | high |
 | C40 | Hover, drag and reach | Use touch and keyboard only on a row, a board, the one primary action | No control shows only on hover. Every drag has a menu path. The board shows it scrolls (edge fade or snap). On a phone the primary action is at the bottom | medium |
+
+### Edit, add, delete, menus and links (C41 and up)
+
+Try every control on the screen with the mouse and the keyboard. Use only your own "UX test" items.
+
+| ID | Check | What to look at | Pass rule | Sev |
+| --- | --- | --- | --- | --- |
+| C41 | Inline edit in place | Click each text value (title, scope line, key result, milestone name, date, lead) | It edits where it sits. `Enter` saves, `Esc` cancels, blur saves. No hidden Save and no separate form. A date accepts "fri" or "next week" | high |
+| C42 | Add flow | Add 3 items with the row or popover on the screen | 3 items with 3 `Enter` presses, no extra click. Focus stays in the box, it clears, each row shows within 100 ms. Pasted lines make one item each | high |
+| C43 | Delete with Undo | Delete your own item by the "..." menu and by key | Every user-made item can be deleted. It goes at once and a toast shows Undo for 5 s. A confirm dialog only for deleting many items. Ctrl+Z also works | high |
+| C44 | Row menu and keys | Open the "..." menu of a row, and press the context key or right click | Every row and every header has a "..." menu with the same actions as its panel, each with its key. The menu opens with the keyboard, `Esc` returns focus to the opener | medium |
+| C45 | Numbers and names go somewhere | Click every count, state badge, date and title that looks like data | Each is a link or a picker. A count opens a filtered list that shows that same number. "n more" keeps the filter | high |
+| C46 | One fact, one place | Compare the page with its Details panel. Count rows with the same title | The same item shows once. The same fact uses the same word and value on every screen. No row says "Missed" next to "No value yet" | high |
+| C47 | Repeated links name their target | Read the links of three repeated rows | Links in repeated rows have an aria-label with the item name. The link lands on that item, not on a list of all items. No row repeats 3 text links, use 1 button and a menu | high |
+| C48 | Long lists are capped | Count rows in each section at 1528 wide | A section shows 5 rows at most, then "n more" to the filtered view. The page is not taller than 2 screens before the second section | medium |
+| C49 | No empty columns | Look at each table | No column is empty. The name column is 240 px or wider and wraps to 2 lines at most | medium |
+| C50 | The page names itself | Look at the first 200 px | The project or page name shows in a title or crumb, and the h1 is 20 px. The main action is visible in 5 seconds | medium |
+| C51 | Skeleton has the page shape | Load the screen with the network slowed, screenshot at 1 s | The skeleton has the same blocks as the page (header, bar, sections). No list skeleton for a dashboard | low |

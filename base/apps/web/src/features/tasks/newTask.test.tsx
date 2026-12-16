@@ -27,6 +27,11 @@ function api() {
 function Wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return <QueryClientProvider client={client}><MemoryRouter><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}><NewTaskProvider>{children}</NewTaskProvider></WorkspaceContext.Provider></MemoryRouter></QueryClientProvider>
+
+
+function WrapperAt({ children, path }: { children: ReactNode; path: string }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  return <QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}><NewTaskProvider>{children}</NewTaskProvider></WorkspaceContext.Provider></MemoryRouter></QueryClientProvider>
 }
 
 function Page() {
@@ -61,4 +66,11 @@ test('C does nothing while typing, and never opens a second dialog', async () =>
   ;(document.activeElement as HTMLElement).blur()
   await userEvent.keyboard('c')
   expect(view.getAllByLabelText('Task title')).toHaveLength(1)
+})
+
+test('C on a project home opens the new task dialog in that project', async () => {
+  api()
+  const view = render(<input aria-label="Other field" />, { wrapper: ({ children }) => <WrapperAt path="/projects/project-2/home">{children}</WrapperAt> })
+  await userEvent.keyboard('c')
+  await view.findByRole('button', { name: 'Project: Docs' })
 })
