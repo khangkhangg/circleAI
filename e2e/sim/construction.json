@@ -1,0 +1,286 @@
+{
+  "name": "PW sim Construction renovation",
+  "preset": "Case or matter",
+  "milestones": [
+    {
+      "name": "PW sim Design",
+      "due": "2026-02-02"
+    },
+    {
+      "name": "PW sim Permits",
+      "due": "2026-02-16"
+    },
+    {
+      "name": "PW sim Build",
+      "due": "2026-03-02"
+    },
+    {
+      "name": "PW sim Handover",
+      "due": "2026-03-16"
+    }
+  ],
+  "objectives": [
+    {
+      "name": "PW sim Finish within budget",
+      "krs": [
+        "Finish within budget: first measure",
+        "Finish within budget: second measure"
+      ]
+    },
+    {
+      "name": "PW sim No safety incident",
+      "krs": [
+        "No safety incident: first measure",
+        "No safety incident: second measure"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "n": 1,
+      "title": "PW sim Survey",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 2,
+      "title": "PW sim Drawings",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 3,
+      "title": "PW sim Permit filing",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 4,
+      "title": "PW sim Demolition",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 5,
+      "title": "PW sim Plumbing",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 6,
+      "title": "PW sim Wiring",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 7,
+      "title": "PW sim Tiling",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 8,
+      "title": "PW sim Paint",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 9,
+      "title": "PW sim Final clean",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 10,
+      "title": "PW sim Survey 2",
+      "milestone": "PW sim Permits"
+    },
+    {
+      "n": 11,
+      "title": "PW sim Drawings 2",
+      "milestone": "PW sim Permits"
+    },
+    {
+      "n": 12,
+      "title": "PW sim Permit filing 2",
+      "milestone": "PW sim Permits"
+    },
+    {
+      "n": 13,
+      "title": "PW sim Demolition 2",
+      "milestone": "PW sim Permits"
+    },
+    {
+      "n": 14,
+      "title": "PW sim Plumbing 2",
+      "milestone": "PW sim Permits"
+    },
+    {
+      "n": 15,
+      "title": "PW sim Wiring 2",
+      "milestone": "PW sim Permits"
+    },
+    {
+      "n": 16,
+      "title": "PW sim Tiling 2",
+      "milestone": "PW sim Permits"
+    },
+    {
+      "n": 17,
+      "title": "PW sim Paint 2",
+      "milestone": "PW sim Permits"
+    },
+    {
+      "n": 18,
+      "title": "PW sim Final clean 2",
+      "milestone": "PW sim Permits"
+    },
+    {
+      "n": 19,
+      "title": "PW sim Survey 3",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 20,
+      "title": "PW sim Drawings 3",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 21,
+      "title": "PW sim Permit filing 3",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 22,
+      "title": "PW sim Demolition 3",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 23,
+      "title": "PW sim Plumbing 3",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 24,
+      "title": "PW sim Wiring 3",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 25,
+      "title": "PW sim Tiling 3",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 26,
+      "title": "PW sim Paint 3",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 27,
+      "title": "PW sim Final clean 3",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 28,
+      "title": "PW sim Survey 4",
+      "milestone": "PW sim Handover"
+    },
+    {
+      "n": 29,
+      "title": "PW sim Drawings 4",
+      "milestone": "PW sim Handover"
+    },
+    {
+      "n": 30,
+      "title": "PW sim Permit filing 4",
+      "milestone": "PW sim Handover"
+    },
+    {
+      "n": 31,
+      "title": "PW sim Demolition 4",
+      "milestone": "PW sim Handover"
+    },
+    {
+      "n": 32,
+      "title": "PW sim Plumbing 4",
+      "milestone": "PW sim Handover"
+    },
+    {
+      "n": 33,
+      "title": "PW sim Wiring 4",
+      "milestone": "PW sim Handover"
+    },
+    {
+      "n": 34,
+      "title": "PW sim Tiling 4",
+      "milestone": "PW sim Handover"
+    },
+    {
+      "n": 35,
+      "title": "PW sim Paint 4",
+      "milestone": "PW sim Handover"
+    },
+    {
+      "n": 36,
+      "title": "PW sim Final clean 4",
+      "milestone": "PW sim Handover"
+    }
+  ],
+  "meetings": [
+    {
+      "title": "PW sim Kickoff",
+      "date": "2026-02-02",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Kickoff. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Site review",
+      "date": "2026-02-12",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Site review. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Handover",
+      "date": "2026-02-22",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Handover. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    }
+  ],
+  "docs": [
+    {
+      "title": "PW sim Scope of works",
+      "lines": [
+        "## Purpose",
+        "Scope of works for Construction renovation."
+      ]
+    },
+    {
+      "title": "PW sim Contractor list",
+      "lines": [
+        "## Purpose",
+        "Contractor list for Construction renovation."
+      ]
+    }
+  ]
+}

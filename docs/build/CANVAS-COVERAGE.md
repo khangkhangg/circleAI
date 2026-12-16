@@ -63,3 +63,6 @@ Neo cannot open `file:` URLs, so a board with no picture in `shots-pi/canvas/aft
 - Decisions-all-1440: partly, UI-TEST 167.
 - Create-project-1440: partly, UI-TEST 168.
 - Next: Create-palette, Portfolio list and by-objective, Shell-default, Home-default.
+- Create-palette (180), Portfolio list (181), by-objective (182), Home-default (183): judged at 5dcc650.
+- iPad and first-paint pictures read one by one: UI-TEST 171 to 179.
+- Next: Shell-default, Setup-privacy, tablet and phone widths of Decisions, Context, Memory, Insights, Objectives.

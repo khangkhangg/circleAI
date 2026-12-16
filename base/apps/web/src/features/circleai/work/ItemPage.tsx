@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { TaskPriority } from '@/features/tasks/api/models'
+import { useLabels } from '@/features/tasks/api/labels'
+import { PriorityIcon } from '@/features/tasks/components/PriorityIcon'
+import { LabelPicker } from '@/features/tasks/components/TaskLabels'
+import { PRIORITY_ORDER } from '@/features/tasks/taskMeta'
 import { ago } from '../ago'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -14,6 +19,7 @@ import { useCreateTaskComment, useDeleteTask, useTaskActivity, useTaskComments, 
 import { taskFromRecord } from '@/features/tasks/api/models'
 import { activityChangeText } from '@/features/tasks/tasksLib'
 import { AiBadge, Avatar, Breadcrumb, ProgressBar, StatusBadge } from '../components/labels'
+import { plainFailure } from '../components/failure'
 import { CommentLine, StatusButton } from '../components/lists'
 import { AddSubtask, SubtaskRow } from '../components/work'
 import { EmptyState, Skeleton } from '../components/states'
@@ -35,7 +41,7 @@ import { statusIcon } from '../shell/statusIcon'
 import { useWidthBelow } from '../shell/ShellFrame'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, reason, shortDate, statusOf } from './work'
+import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, shortDate, statusOf } from './work'
 import { t } from '@/features/circleai/i18n'
 
 const sentenceCase = (name: string) => name.charAt(0) + name.slice(1).toLowerCase()
@@ -74,7 +80,7 @@ export function DateField({ label, value, onPick, disabled, bare, icon }: { labe
 
 const Section = ({ title, meta, action, children }: { title: string; meta?: string; action?: ReactNode; children: ReactNode }) => (
   <section className="flex flex-col gap-2">
-    <h2 className="flex items-baseline gap-3 text-xl font-semibold">{title} {meta ? <span className="text-sm font-normal text-muted-foreground">{meta}</span> : null}{action ? <span className="ml-auto text-base font-normal">{action}</span> : null}</h2>
+    <h2 className="flex items-baseline gap-3 text-sm font-medium text-muted-foreground">{title} {meta ? <span className="text-sm font-normal text-muted-foreground">{meta}</span> : null}{action ? <span className="ml-auto text-base font-normal">{action}</span> : null}</h2>
     {children}
   </section>
 )
@@ -102,7 +108,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach }: { task: 
         if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
         <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label><div className="flex w-full items-start gap-2"><Textarea ref={input} rows={3} id="comment-box" placeholder={t('Write a comment')} className="field-sizing-content min-h-20 w-full min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} /><div className="shrink-0">{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant={draft.trim() ? 'default' : 'outline'} disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>)}</div></div></div>
-        {send.error !== null ? <p role="alert" className="text-sm text-destructive">{t('Not saved.')} {reason(send.error)}</p> : null}
+        {send.error !== null ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive"><span>{t('Not saved.')} {plainFailure(send.error)}</span><Button type="button" variant="outline" onClick={(event) => event.currentTarget.form?.requestSubmit()}>{t('Retry')}</Button></div> : null}
       </form>
     </Section>
   )
@@ -124,6 +130,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     return () => document.removeEventListener('keydown', onKey)
   }, [closePanel])
   const work = useWork(projectId)
+  const allLabels = useLabels(work.workspace.id).data ?? []
   const remove = useDeleteTask(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
   const [editing, setEditing] = useState(false)
@@ -194,13 +201,22 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const statusField = <Field label={t('Status')} bare={inStrip} disabled={guest} value={task.status_id} options={work.statuses.map((status) => [status.id, icon(sentenceCase(status.name), status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category))])} onPick={(id) => set({ status_id: id })} />
   const ownerField = <Field label={t('Owner')} bare={inStrip} disabled={guest} value={task.assignee_ids[0] ?? ''} options={owned} onPick={(id) => set({ assignee_ids: id ? [id] : [] })} />
   const dueField = <DateField label={t('Due')} bare={inStrip} disabled={guest} value={task.due_at} onPick={(day) => set({ due_at: dateFromInput(day) })} />
+  const priorityNames: Record<TaskPriority, string> = { none: t('No priority'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
+  const priorityField = <Field label={t('Priority')} bare={inStrip} disabled={guest} value={task.priority ?? 'none'} options={PRIORITY_ORDER.map((level): [string, ReactNode] => [level, <span key={level} className="flex items-center gap-2"><PriorityIcon priority={level} />{priorityNames[level]}</span>])} onPick={(level) => set({ priority: level as TaskPriority })} />
+  const labelIds = task.label_ids ?? []
+  const labelsField = (
+    <div className="flex min-w-0 flex-col gap-1">
+      <span className="font-medium">{t('Labels')}</span>
+      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => set({ label_ids: ids })} trigger={<Button variant="outline" disabled={guest} className="w-full justify-start truncate">{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => label.name).join(', ') : t('No labels')}</Button>} />
+    </div>
+  )
   const startField = <DateField label={t('Start')} disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
   const featureField = parent && !inFeature ? null : <Field label={t('Feature')} disabled={guest} value={inFeature?.id ?? ''} options={[['', t('No feature')], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, ReactNode] => [item.id, icon(item.title, <LayersIcon />)])]} onPick={(id) => set({ parent_task_id: id || null })} />
   const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
   const addedFact = fact('Added by', `${addedBy}, ${shortDay(task.created_at)}`)
   const properties = (
     <aside className={cn('w-full shrink-0 gap-4', panel ? 'grid grid-cols-2' : 'flex w-72 flex-col border-l border-border pl-6')}>
-      {statusField}{ownerField}{dueField}{startField}{featureField}{milestoneField}{addedFact}
+      {statusField}{ownerField}{dueField}{startField}{priorityField}{labelsField}{featureField}{milestoneField}{addedFact}
     </aside>
   )
 
@@ -307,7 +323,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       {facts.data?.links.filter((link) => link.task_id === task.id).map((link) => <p key={link.line} className="text-sm">{t('In the {title} PRD: {line}', { title: ownFeature?.title, line: link.line })}</p>)}
       <LinkedSection task={task} work={work} readOnly={guest} />
       <Section title={t('Description')}><p className="whitespace-pre-wrap text-lg">{description || t('No description.')}</p></Section>
-      {inStrip ? <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">{startField}{featureField}{milestoneField}{addedFact}</div> : null}
+      {inStrip ? <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">{startField}{priorityField}{labelsField}{featureField}{milestoneField}{addedFact}</div> : null}
       {comments}
     </div>
   )

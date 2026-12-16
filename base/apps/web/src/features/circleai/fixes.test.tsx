@@ -301,7 +301,8 @@ test('a PRD save that fails keeps the typed text in the box and shows why', asyn
   await write('Typed words')
   await waitFor(() => expect(sent.length).toBe(1))
   sent[0]!.reply(400)
-  expect(await screen.findByText(/Save refused/)).toBeTruthy()
+  // the toast and the box under the text both give the reason
+    expect((await screen.findAllByText(/Save refused/)).length).toBeGreaterThan(0)
   const box = await screen.findByLabelText('Product requirements') as HTMLTextAreaElement
   expect(box.value).toBe('Typed words')
   fireEvent.blur(box)
@@ -370,4 +371,7 @@ test('the task panel pairs Status with Owner and shows the quote of an applied t
   expect(await screen.findByText(/I will fix it by Friday/)).toBeTruthy()
   const grid = (await screen.findByText('Status')).closest('aside')!
   expect(grid.classList.contains('grid-cols-2')).toBe(true)
+  expect(await screen.findByText('Priority')).toBeTruthy()
+  expect(screen.getByText('Labels')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: /Comments/ }).className).toContain('text-muted-foreground')
 })

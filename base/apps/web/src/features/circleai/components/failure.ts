@@ -1,0 +1,15 @@
+import { toast } from 'sonner'
+import { t } from '@/features/circleai/i18n'
+
+const NETWORK = /failed to fetch|networkerror|load failed|network request failed/i
+
+/** A failed save in plain words: a lost connection, a refusal that has its own words, or a general failure. */
+export function plainFailure(error: Error & { problem?: unknown }): string {
+  if (error instanceof TypeError || NETWORK.test(error.message)) return t('Could not reach the server. Check your connection.')
+  return error.problem && error.message ? error.message : t('Could not save. Try again.')
+}
+
+/** The failure toast, with a Retry button that runs the failed save again. */
+export function failToast(error: Error, retry: () => void) {
+  toast.error(plainFailure(error), { action: { label: t('Retry'), onClick: retry } })
+}

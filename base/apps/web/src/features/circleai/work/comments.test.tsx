@@ -13,6 +13,6 @@ test('a comment that does not reach the server says so under the box', async () 
   const box = screen.getByLabelText('Add a comment') as HTMLTextAreaElement
   fireEvent.change(box, { target: { value: 'Ship it' } })
   fireEvent.submit(box.closest('form')!)
-  expect((await screen.findByRole('alert')).textContent).toBe('Not saved. The server gave no reason.')
+  expect((await screen.findByRole('alert')).textContent).toContain('Not saved. Could not reach the server. Check your connection.')
   expect(box.value).toBe('Ship it')
 })

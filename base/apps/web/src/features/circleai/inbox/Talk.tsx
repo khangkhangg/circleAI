@@ -5,7 +5,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { CommentLine } from '../components/lists'
 import { useProposalComment, type ProposalComment } from './api'
 import { shortDay } from './words'
-import { reason } from '../work/work'
+import { plainFailure } from '../components/failure'
 import { t } from '@/features/circleai/i18n'
 
 /** C19: what people wrote on a proposal before it became a task. */
@@ -24,7 +24,7 @@ export function Talk({ id, comments }: { id: string; comments: ProposalComment[]
       }}>
         <label className="flex w-full flex-col gap-1 font-medium">{t('Add a comment')}<Textarea name="comment" onChange={(event) => setDraft(event.target.value)} /></label>
         <Button type="submit" variant="outline" disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>
-        {send.error !== null ? <p role="alert" className="text-sm text-destructive">{t('Not saved.')} {reason(send.error)}</p> : null}
+        {send.error !== null ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive"><span>{t('Not saved.')} {plainFailure(send.error)}</span><Button type="button" variant="outline" onClick={(event) => event.currentTarget.form?.requestSubmit()}>{t('Retry')}</Button></div> : null}
       </form>
     </section>
   )

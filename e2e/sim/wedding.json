@@ -1,0 +1,219 @@
+{
+  "name": "PW sim Wedding or event planning",
+  "preset": "Client project",
+  "milestones": [
+    {
+      "name": "PW sim Plan",
+      "due": "2026-02-02"
+    },
+    {
+      "name": "PW sim Book",
+      "due": "2026-02-16"
+    },
+    {
+      "name": "PW sim Prepare",
+      "due": "2026-03-02"
+    },
+    {
+      "name": "PW sim Event day",
+      "due": "2026-03-16"
+    }
+  ],
+  "objectives": [
+    {
+      "name": "PW sim Guests happy on the day",
+      "krs": [
+        "Guests happy on the day: first measure",
+        "Guests happy on the day: second measure"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "n": 1,
+      "title": "PW sim Venue",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 2,
+      "title": "PW sim Caterer",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 3,
+      "title": "PW sim Photographer",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 4,
+      "title": "PW sim Guest list",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 5,
+      "title": "PW sim Invitations",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 6,
+      "title": "PW sim Seating plan",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 7,
+      "title": "PW sim Music",
+      "milestone": "PW sim Book"
+    },
+    {
+      "n": 8,
+      "title": "PW sim Flowers",
+      "milestone": "PW sim Book"
+    },
+    {
+      "n": 9,
+      "title": "PW sim Venue 2",
+      "milestone": "PW sim Book"
+    },
+    {
+      "n": 10,
+      "title": "PW sim Caterer 2",
+      "milestone": "PW sim Book"
+    },
+    {
+      "n": 11,
+      "title": "PW sim Photographer 2",
+      "milestone": "PW sim Book"
+    },
+    {
+      "n": 12,
+      "title": "PW sim Guest list 2",
+      "milestone": "PW sim Book"
+    },
+    {
+      "n": 13,
+      "title": "PW sim Invitations 2",
+      "milestone": "PW sim Prepare"
+    },
+    {
+      "n": 14,
+      "title": "PW sim Seating plan 2",
+      "milestone": "PW sim Prepare"
+    },
+    {
+      "n": 15,
+      "title": "PW sim Music 2",
+      "milestone": "PW sim Prepare"
+    },
+    {
+      "n": 16,
+      "title": "PW sim Flowers 2",
+      "milestone": "PW sim Prepare"
+    },
+    {
+      "n": 17,
+      "title": "PW sim Venue 3",
+      "milestone": "PW sim Prepare"
+    },
+    {
+      "n": 18,
+      "title": "PW sim Caterer 3",
+      "milestone": "PW sim Prepare"
+    },
+    {
+      "n": 19,
+      "title": "PW sim Photographer 3",
+      "milestone": "PW sim Event day"
+    },
+    {
+      "n": 20,
+      "title": "PW sim Guest list 3",
+      "milestone": "PW sim Event day"
+    },
+    {
+      "n": 21,
+      "title": "PW sim Invitations 3",
+      "milestone": "PW sim Event day"
+    },
+    {
+      "n": 22,
+      "title": "PW sim Seating plan 3",
+      "milestone": "PW sim Event day"
+    },
+    {
+      "n": 23,
+      "title": "PW sim Music 3",
+      "milestone": "PW sim Event day"
+    },
+    {
+      "n": 24,
+      "title": "PW sim Flowers 3",
+      "milestone": "PW sim Event day"
+    }
+  ],
+  "meetings": [
+    {
+      "title": "PW sim Kickoff",
+      "date": "2026-02-02",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Kickoff. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Menu tasting",
+      "date": "2026-02-12",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Menu tasting. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Final check",
+      "date": "2026-02-22",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Final check. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    }
+  ],
+  "docs": [
+    {
+      "title": "PW sim Run of show",
+      "lines": [
+        "## Purpose",
+        "Run of show for Wedding or event planning."
+      ]
+    },
+    {
+      "title": "PW sim Guest list",
+      "lines": [
+        "## Purpose",
+        "Guest list for Wedding or event planning."
+      ]
+    }
+  ]
+}

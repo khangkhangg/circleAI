@@ -70,7 +70,7 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
         <ProfileTrigger userId={dmPerson?.id} name={dmPerson?.name ?? title} kind="avatar" tabIndex={-1} className="flex shrink-0">
           <ConversationIcon conversation={conversation} people={people} currentUserId={currentUserId} size={20} group="stack" filled />
         </ProfileTrigger>
-        <PaneTitle render={<h1 />} className="max-w-[60%] shrink-0 text-sm">
+        <PaneTitle page render={<h1 />} className="max-w-[60%] shrink-0">
           <ProfileTrigger userId={dmPerson?.id} name={dmPerson?.name ?? title} className="max-w-full truncate align-bottom">
             {title}
           </ProfileTrigger>

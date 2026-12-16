@@ -16,6 +16,7 @@ import { useFeatures, useMarkFeature } from './api'
 import { templateFields, type Template } from '../templates/builtin'
 import { createItem, createSubtasks, reason, statusOf } from './work'
 import { t } from '@/features/circleai/i18n'
+import { failToast } from '../components/failure'
 
 /** Everything the work list and the task pages read for 1 project. */
 export function useWork(projectId: string) {
@@ -43,7 +44,7 @@ export function useWork(projectId: string) {
     saving.current.set(task.id, save.then((record) => record.version))
     saving.current.get(task.id)!.catch(() => {})
     return save.catch((error) => {
-      if (!isTaskVersionConflict(error)) toast.error(t('Could not save. Try again.'))
+      if (!isTaskVersionConflict(error)) failToast(error, () => void patch(task, body).catch(() => {}))
       throw error
     })
   }

@@ -1,0 +1,249 @@
+{
+  "name": "PW sim Academic research paper",
+  "preset": "Research study",
+  "milestones": [
+    {
+      "name": "PW sim Plan",
+      "due": "2026-02-02"
+    },
+    {
+      "name": "PW sim Collect",
+      "due": "2026-02-16"
+    },
+    {
+      "name": "PW sim Write",
+      "due": "2026-03-02"
+    },
+    {
+      "name": "PW sim Submit",
+      "due": "2026-03-16"
+    }
+  ],
+  "objectives": [
+    {
+      "name": "PW sim Paper accepted at a journal",
+      "krs": [
+        "Paper accepted at a journal: first measure",
+        "Paper accepted at a journal: second measure"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "n": 1,
+      "title": "PW sim Literature review",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 2,
+      "title": "PW sim Ethics form",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 3,
+      "title": "PW sim Survey design",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 4,
+      "title": "PW sim Recruit",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 5,
+      "title": "PW sim Interviews",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 6,
+      "title": "PW sim Code the data",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 7,
+      "title": "PW sim Draft intro",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 8,
+      "title": "PW sim Draft results",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 9,
+      "title": "PW sim Revise",
+      "milestone": "PW sim Collect"
+    },
+    {
+      "n": 10,
+      "title": "PW sim Literature review 2",
+      "milestone": "PW sim Collect"
+    },
+    {
+      "n": 11,
+      "title": "PW sim Ethics form 2",
+      "milestone": "PW sim Collect"
+    },
+    {
+      "n": 12,
+      "title": "PW sim Survey design 2",
+      "milestone": "PW sim Collect"
+    },
+    {
+      "n": 13,
+      "title": "PW sim Recruit 2",
+      "milestone": "PW sim Collect"
+    },
+    {
+      "n": 14,
+      "title": "PW sim Interviews 2",
+      "milestone": "PW sim Collect"
+    },
+    {
+      "n": 15,
+      "title": "PW sim Code the data 2",
+      "milestone": "PW sim Collect"
+    },
+    {
+      "n": 16,
+      "title": "PW sim Draft intro 2",
+      "milestone": "PW sim Collect"
+    },
+    {
+      "n": 17,
+      "title": "PW sim Draft results 2",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 18,
+      "title": "PW sim Revise 2",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 19,
+      "title": "PW sim Literature review 3",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 20,
+      "title": "PW sim Ethics form 3",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 21,
+      "title": "PW sim Survey design 3",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 22,
+      "title": "PW sim Recruit 3",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 23,
+      "title": "PW sim Interviews 3",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 24,
+      "title": "PW sim Code the data 3",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 25,
+      "title": "PW sim Draft intro 3",
+      "milestone": "PW sim Submit"
+    },
+    {
+      "n": 26,
+      "title": "PW sim Draft results 3",
+      "milestone": "PW sim Submit"
+    },
+    {
+      "n": 27,
+      "title": "PW sim Revise 3",
+      "milestone": "PW sim Submit"
+    },
+    {
+      "n": 28,
+      "title": "PW sim Literature review 4",
+      "milestone": "PW sim Submit"
+    },
+    {
+      "n": 29,
+      "title": "PW sim Ethics form 4",
+      "milestone": "PW sim Submit"
+    },
+    {
+      "n": 30,
+      "title": "PW sim Survey design 4",
+      "milestone": "PW sim Submit"
+    }
+  ],
+  "meetings": [
+    {
+      "title": "PW sim Kickoff",
+      "date": "2026-02-02",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Kickoff. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Draft review",
+      "date": "2026-02-12",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Draft review. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Submission call",
+      "date": "2026-02-22",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Submission call. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    }
+  ],
+  "docs": [
+    {
+      "title": "PW sim Protocol",
+      "lines": [
+        "## Purpose",
+        "Protocol for Academic research paper."
+      ]
+    },
+    {
+      "title": "PW sim Reference list",
+      "lines": [
+        "## Purpose",
+        "Reference list for Academic research paper."
+      ]
+    }
+  ]
+}

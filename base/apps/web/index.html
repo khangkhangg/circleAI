@@ -27,15 +27,40 @@
       root.toggleAttribute('data-floating', localStorage.getItem('orbit:nav-style') === 'floating')
       root.dataset.font = localStorage.getItem('orbit:font') || 'inter'
       root.dataset.textSize = localStorage.getItem('orbit:text-size') || 'default'
+    var sk = root.style
+    var dark = root.classList.contains('dark')
+    sk.setProperty('--sk-bg', dark ? '#161614' : '#FCFCFA')
+    sk.setProperty('--sk-side', dark ? '#111110' : '#F5F5F2')
+    sk.setProperty('--sk-bar', dark ? '#2A2A27' : '#EEEEEA')
+    sk.setProperty('--sk-line', dark ? '#2A2A27' : '#E4E4DF')
+    // the sidebar is a rail below 1024 px and a bottom bar on a phone, as in ShellFrame
+    sk.setProperty('--sk-side-w', innerWidth >= 1024 ? '260px' : '56px')
+    sk.setProperty('--sk-side-show', innerWidth < 768 ? 'none' : 'block')
     </script>
   </head>
   <body>
     <div id="root">
-      <!-- The first-load loader until the app starts (React replaces it with LoadingScreen, which looks the same and
-           keeps the same clock). SVG animation and style attributes only: the CSP allows no other inline script and
-           no <style> element. -->
-      <div role="status" aria-label="Loading" style="position: fixed; inset: 0; display: grid; place-items: center">
-        <svg viewBox="0 0 24 24" aria-hidden="true" width="32" height="32"><circle cx="12" cy="12" r="9" fill="none" stroke="#E4E4DF" stroke-width="3" /><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#2F56C8" stroke-width="3" /></svg>
+      <!-- The first-load skeleton until the bundle arrives: the same sidebar, header and rows as the app, as inline styles only
+           (the CSP allows no style element), no animation, so it also suits reduced motion. The colours are the tokens of index.css;
+           the script above sets the --sk-* values for dark mode and the sidebar width. React replaces it. -->
+      <div role="status" aria-label="Loading" style="position:fixed;inset:0;display:flex;background:var(--sk-bg,#FCFCFA)">
+        <div style="width:var(--sk-side-w,260px);flex:none;box-sizing:border-box;background:var(--sk-side,#F5F5F2);border-right:1px solid var(--sk-line,#E4E4DF);padding-top:16px;overflow:hidden;display:var(--sk-side-show,block)">
+          <div style="height:32px;margin:0 8px;display:flex;align-items:center;gap:8px;padding:0 8px"><div style="width:16px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);flex:none"></div><div style="width:60%;height:12px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+          <div style="height:32px;margin:0 8px;display:flex;align-items:center;gap:8px;padding:0 8px"><div style="width:16px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);flex:none"></div><div style="width:44%;height:12px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+          <div style="height:32px;margin:0 8px;display:flex;align-items:center;gap:8px;padding:0 8px"><div style="width:16px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);flex:none"></div><div style="width:52%;height:12px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+          <div style="height:32px;margin:0 8px;display:flex;align-items:center;gap:8px;padding:0 8px"><div style="width:16px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);flex:none"></div><div style="width:38%;height:12px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+          <div style="height:32px;margin:0 8px;display:flex;align-items:center;gap:8px;padding:0 8px"><div style="width:16px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);flex:none"></div><div style="width:48%;height:12px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+        </div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+          <div style="height:56px;flex:none;box-sizing:border-box;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid var(--sk-line,#E4E4DF)"><div style="width:160px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+          <div style="padding:24px">
+          <div style="height:40px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px;border-bottom:1px solid var(--sk-line,#E4E4DF)"><div style="width:16px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);flex:none;border-radius:999px"></div><div style="width:46%;height:12px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+          <div style="height:40px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px;border-bottom:1px solid var(--sk-line,#E4E4DF)"><div style="width:16px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);flex:none;border-radius:999px"></div><div style="width:62%;height:12px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+          <div style="height:40px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px;border-bottom:1px solid var(--sk-line,#E4E4DF)"><div style="width:16px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);flex:none;border-radius:999px"></div><div style="width:38%;height:12px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+          <div style="height:40px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px;border-bottom:1px solid var(--sk-line,#E4E4DF)"><div style="width:16px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);flex:none;border-radius:999px"></div><div style="width:54%;height:12px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+          <div style="height:40px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px;border-bottom:1px solid var(--sk-line,#E4E4DF)"><div style="width:16px;height:16px;border-radius:6px;background:var(--sk-bar,#EEEEEA);flex:none;border-radius:999px"></div><div style="width:70%;height:12px;border-radius:6px;background:var(--sk-bar,#EEEEEA);"></div></div>
+          </div>
+        </div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

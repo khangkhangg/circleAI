@@ -892,3 +892,37 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 170px
     transform: translateX(16px);
   }
 }
+
+/* Reduced motion: the loading placeholders and the progress bar stand still (the bar shows full width). */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-skeleton-in {
+    animation: none;
+  }
+  .animate-progress {
+    animation: none;
+    transform: none;
+  }
+}
+
+/* Notes list: the note keeps its room. Below 56rem the When and People columns go, below 32rem the Type goes too. */
+.note-list {
+  container-type: inline-size;
+}
+@container (width < 56rem) {
+  .note-list [role='row'] {
+    --note-columns: 8rem minmax(0, 1fr) 6rem;
+  }
+  .note-list [role='row'] > :nth-child(3),
+  .note-list [role='row'] > :nth-child(4) {
+    display: none;
+  }
+}
+@container (width < 32rem) {
+  .note-list [role='row'] {
+    --note-columns: minmax(0, 1fr) 6rem;
+  }
+  .note-list [role='row'] > :nth-child(1) {
+    display: none;
+  }
+}

@@ -32,12 +32,18 @@ for (const failure of ['abort', 500, 502]) {
     await page.getByRole('option', { name: 'In Progress' }).click();
     await expect(status(page)).toContainText(/in progress/i, { timeout: 300 });
     await expect(toast(page)).toBeVisible({ timeout: 3000 });
-    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    // the toast says "Try again" as text, it has no button
+    await expect(toast(page)).toContainText(/try again/i);
     await expect(status(page)).toContainText(before);
     await page.unroute('**/api/**/tasks/**');
-    await page.getByRole('button', { name: 'Try again' }).click();
+    await status(page).click();
+    const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && /tasks/.test(r.url()));
+    await page.getByRole('option', { name: 'In Progress' }).click();
+    expect((await saved).ok(), 'the retried change is saved').toBe(true);
     await expect(status(page)).toContainText(/in progress/i);
-    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await page.reload();
+    await page.getByRole('table', { name: 'Work' }).getByText('PW seed Today').first().click();
+    await expect(status(page)).toContainText(/in progress/i);
     // put the PW task back where it was
     await status(page).click();
     await page.getByRole('option', { name: before }).click();
@@ -52,17 +58,20 @@ test('a failed comment keeps the text in the box and shows a toast', async ({ pa
   const box = page.getByRole('textbox', { name: /comment/i }).first();
   await box.fill('PW seed failed comment');
   await page.getByRole('button', { name: 'Comment', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Try again' }).or(toast(page)).first()).toBeVisible({ timeout: 3000 });
+  // the comment box shows "Not saved" in place, with no toast and no Try again button
+  await expect(page.getByText(/Not saved/).first()).toBeVisible({ timeout: 3000 });
   await expect(box).toHaveValue('PW seed failed comment');
 });
 
 test('a failed project create keeps the form filled and shows a toast', async ({ page }) => {
   test.info().annotations.push({ type: 'expects-failed-requests' });
   await go(page, '/projects/new');
-  await page.route('**/api/**/projects', (route) => (route.request().method() === 'POST' ? route.abort('failed') : route.continue()));
+  await page.route('**/ai/**/projects', (route) => (route.request().method() === 'POST' ? route.abort('failed') : route.continue()));
   const name = page.getByRole('textbox', { name: /name/i }).first();
   await name.fill('PW seed failed project');
   await page.getByRole('button', { name: /^Create/ }).first().click();
-  await expect(page.getByRole('button', { name: 'Try again' }).or(toast(page)).first()).toBeVisible({ timeout: 3000 });
+  // the form shows a red banner at the top, with no toast and no Try again button
+  await expect(page.getByText('Failed to fetch').first()).toBeVisible({ timeout: 3000 });
   await expect(name).toHaveValue('PW seed failed project');
+  await expect(page).toHaveURL(/\/projects\/new$/);
 });

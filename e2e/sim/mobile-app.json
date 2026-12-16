@@ -1,0 +1,246 @@
+{
+  "name": "PW sim Mobile app launch",
+  "preset": "Product release",
+  "milestones": [
+    {
+      "name": "PW sim Plan",
+      "due": "2026-02-02"
+    },
+    {
+      "name": "PW sim Build",
+      "due": "2026-02-16"
+    },
+    {
+      "name": "PW sim Test",
+      "due": "2026-03-02"
+    },
+    {
+      "name": "PW sim Release",
+      "due": "2026-03-16"
+    }
+  ],
+  "objectives": [
+    {
+      "name": "PW sim Ship to both stores",
+      "krs": [
+        "Ship to both stores: first measure",
+        "Ship to both stores: second measure"
+      ]
+    },
+    {
+      "name": "PW sim Reach 1000 installs",
+      "krs": [
+        "Reach 1000 installs: first measure",
+        "Reach 1000 installs: second measure"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "n": 1,
+      "title": "PW sim Store listing",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 2,
+      "title": "PW sim Onboarding screen",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 3,
+      "title": "PW sim Push setup",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 4,
+      "title": "PW sim Crash reporting",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 5,
+      "title": "PW sim Beta invite",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 6,
+      "title": "PW sim App icon",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 7,
+      "title": "PW sim Privacy label",
+      "milestone": "PW sim Plan"
+    },
+    {
+      "n": 8,
+      "title": "PW sim Review prep",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 9,
+      "title": "PW sim Store listing 2",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 10,
+      "title": "PW sim Onboarding screen 2",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 11,
+      "title": "PW sim Push setup 2",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 12,
+      "title": "PW sim Crash reporting 2",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 13,
+      "title": "PW sim Beta invite 2",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 14,
+      "title": "PW sim App icon 2",
+      "milestone": "PW sim Build"
+    },
+    {
+      "n": 15,
+      "title": "PW sim Privacy label 2",
+      "milestone": "PW sim Test"
+    },
+    {
+      "n": 16,
+      "title": "PW sim Review prep 2",
+      "milestone": "PW sim Test"
+    },
+    {
+      "n": 17,
+      "title": "PW sim Store listing 3",
+      "milestone": "PW sim Test"
+    },
+    {
+      "n": 18,
+      "title": "PW sim Onboarding screen 3",
+      "milestone": "PW sim Test"
+    },
+    {
+      "n": 19,
+      "title": "PW sim Push setup 3",
+      "milestone": "PW sim Test"
+    },
+    {
+      "n": 20,
+      "title": "PW sim Crash reporting 3",
+      "milestone": "PW sim Test"
+    },
+    {
+      "n": 21,
+      "title": "PW sim Beta invite 3",
+      "milestone": "PW sim Test"
+    },
+    {
+      "n": 22,
+      "title": "PW sim App icon 3",
+      "milestone": "PW sim Release"
+    },
+    {
+      "n": 23,
+      "title": "PW sim Privacy label 3",
+      "milestone": "PW sim Release"
+    },
+    {
+      "n": 24,
+      "title": "PW sim Review prep 3",
+      "milestone": "PW sim Release"
+    },
+    {
+      "n": 25,
+      "title": "PW sim Store listing 4",
+      "milestone": "PW sim Release"
+    },
+    {
+      "n": 26,
+      "title": "PW sim Onboarding screen 4",
+      "milestone": "PW sim Release"
+    },
+    {
+      "n": 27,
+      "title": "PW sim Push setup 4",
+      "milestone": "PW sim Release"
+    },
+    {
+      "n": 28,
+      "title": "PW sim Crash reporting 4",
+      "milestone": "PW sim Release"
+    }
+  ],
+  "meetings": [
+    {
+      "title": "PW sim Kickoff",
+      "date": "2026-02-02",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Kickoff. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Beta review",
+      "date": "2026-02-12",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Beta review. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Launch call",
+      "date": "2026-02-22",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Launch call. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    }
+  ],
+  "docs": [
+    {
+      "title": "PW sim Launch plan",
+      "lines": [
+        "## Purpose",
+        "Launch plan for Mobile app launch."
+      ]
+    },
+    {
+      "title": "PW sim Store checklist",
+      "lines": [
+        "## Purpose",
+        "Store checklist for Mobile app launch."
+      ]
+    }
+  ]
+}

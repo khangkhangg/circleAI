@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ProjectTimelineRow } from '../components/okr'
 import type { Portfolio, ProjectFacts } from './api'
 import { axis, behindPill, thin, frame, periodStart, place, type Zoom } from './timeline'
-import { ProjectCard, flagText, placeCard } from './ProjectCard'
+import { ProjectCard, finePointer, flagText, placeCard } from './ProjectCard'
 import { day } from './words'
 import { locale, t } from '@/features/circleai/i18n'
 
@@ -60,7 +60,7 @@ export function Timeline({ data, rows, sections, zoom, compact, onOpen }: { comp
     const current = row.milestones.find((milestone) => milestone.total === 0 || milestone.done < milestone.total)
     const proposed = row.milestones.find((milestone) => milestone.proposed)?.proposed
     return (
-      <div key={row.id} className="relative flex" aria-describedby={card?.row.id === row.id ? 'project-card' : undefined} onMouseEnter={(event) => show(row, event.currentTarget, 300)} onMouseLeave={hide}
+      <div key={row.id} data-project-row={row.id} className="relative flex" aria-describedby={card?.row.id === row.id ? 'project-card' : undefined} onPointerEnter={(event) => finePointer(event.pointerType) && show(row, event.currentTarget, 300)} onPointerLeave={hide}
       onFocus={(event) => show(row, event.currentTarget, 0)} onBlur={hide}>
       <ProjectTimelineRow className="min-w-0 flex-1" rank={row.rank} name={row.name} badge={BADGE[row.state]} onOpen={() => onOpen(row.id)}
         detail={[row.reason, row.flags?.map((flag) => flag.title).filter(Boolean).join(', '), current?.due ? t('Next {name}, {n1}', { name: current.name, n1: day(current.due) }) : null].filter(Boolean).join(' · ')}

@@ -13,7 +13,7 @@ import { useTaskReferences } from '@/features/tasks/taskReferences'
 import { useMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
-import { DocIcon, InboxIcon, PlusIcon, TasksIcon } from '../shell/icons'
+import { DocIcon, DoneIcon, InboxIcon, PlusIcon, ProgressIcon, TasksIcon, WarnIcon } from '../shell/icons'
 import { projectLinks } from '../shell/model'
 import { statusIcon } from '../shell/statusIcon'
 import { useSaid } from '../notes/api'
@@ -80,7 +80,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     { heading: t('Go to'), items: matching([
       { id: 'inbox', icon: <InboxIcon />, title: t('Inbox'), onSelect: go('/inbox') },
       { id: 'my-tasks', icon: <TasksIcon />, title: t('My tasks'), onSelect: go('/my-tasks') },
-      ...(workspace.role === 'guest' ? [] : [['projects', t('Projects')], ['objectives', t('Objectives')], ['insights', t('Insights')]].map(([id, title]) => ({ id: id!, icon: <DocIcon />, title: title!, onSelect: go(`/${id}`) }))),
+      ...(workspace.role === 'guest' ? [] : [{ id: 'projects', icon: <ProgressIcon />, title: t('Projects') }, { id: 'objectives', icon: <DoneIcon />, title: t('Objectives') }, { id: 'insights', icon: <WarnIcon />, title: t('Insights') }].map((page) => ({ ...page, onSelect: go(`/${page.id}`) }))),
       ...(project ? projectLinks(workspace.role, project.id).map((link) => ({ id: link.to, icon: <DocIcon />, title: link.label, meta: project.name, onSelect: go(link.to) })) : []),
       ...(member ? [{ id: 'memory', icon: <DocIcon />, title: t('Project memory'), meta: member.name, onSelect: go(`/projects/${member.id}/memory`) }] : []),
     ]) },

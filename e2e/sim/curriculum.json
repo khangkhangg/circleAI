@@ -1,0 +1,209 @@
+{
+  "name": "PW sim School course or curriculum",
+  "preset": "Research study",
+  "milestones": [
+    {
+      "name": "PW sim Design",
+      "due": "2026-02-02"
+    },
+    {
+      "name": "PW sim Write",
+      "due": "2026-02-16"
+    },
+    {
+      "name": "PW sim Pilot",
+      "due": "2026-03-02"
+    },
+    {
+      "name": "PW sim Review",
+      "due": "2026-03-16"
+    }
+  ],
+  "objectives": [
+    {
+      "name": "PW sim Students pass the unit",
+      "krs": [
+        "Students pass the unit: first measure",
+        "Students pass the unit: second measure"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "n": 1,
+      "title": "PW sim Learning goals",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 2,
+      "title": "PW sim Unit outline",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 3,
+      "title": "PW sim Lesson 1",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 4,
+      "title": "PW sim Lesson 2",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 5,
+      "title": "PW sim Quiz",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 6,
+      "title": "PW sim Worksheet",
+      "milestone": "PW sim Design"
+    },
+    {
+      "n": 7,
+      "title": "PW sim Parent letter",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 8,
+      "title": "PW sim Pilot class",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 9,
+      "title": "PW sim Learning goals 2",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 10,
+      "title": "PW sim Unit outline 2",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 11,
+      "title": "PW sim Lesson 1 2",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 12,
+      "title": "PW sim Lesson 2 2",
+      "milestone": "PW sim Write"
+    },
+    {
+      "n": 13,
+      "title": "PW sim Quiz 2",
+      "milestone": "PW sim Pilot"
+    },
+    {
+      "n": 14,
+      "title": "PW sim Worksheet 2",
+      "milestone": "PW sim Pilot"
+    },
+    {
+      "n": 15,
+      "title": "PW sim Parent letter 2",
+      "milestone": "PW sim Pilot"
+    },
+    {
+      "n": 16,
+      "title": "PW sim Pilot class 2",
+      "milestone": "PW sim Pilot"
+    },
+    {
+      "n": 17,
+      "title": "PW sim Learning goals 3",
+      "milestone": "PW sim Pilot"
+    },
+    {
+      "n": 18,
+      "title": "PW sim Unit outline 3",
+      "milestone": "PW sim Pilot"
+    },
+    {
+      "n": 19,
+      "title": "PW sim Lesson 1 3",
+      "milestone": "PW sim Review"
+    },
+    {
+      "n": 20,
+      "title": "PW sim Lesson 2 3",
+      "milestone": "PW sim Review"
+    },
+    {
+      "n": 21,
+      "title": "PW sim Quiz 3",
+      "milestone": "PW sim Review"
+    },
+    {
+      "n": 22,
+      "title": "PW sim Worksheet 3",
+      "milestone": "PW sim Review"
+    }
+  ],
+  "meetings": [
+    {
+      "title": "PW sim Kickoff",
+      "date": "2026-02-02",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Kickoff. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Pilot review",
+      "date": "2026-02-12",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Pilot review. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Year review",
+      "date": "2026-02-22",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Year review. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    }
+  ],
+  "docs": [
+    {
+      "title": "PW sim Syllabus",
+      "lines": [
+        "## Purpose",
+        "Syllabus for School course or curriculum."
+      ]
+    },
+    {
+      "title": "PW sim Assessment plan",
+      "lines": [
+        "## Purpose",
+        "Assessment plan for School course or curriculum."
+      ]
+    }
+  ]
+}

@@ -23,7 +23,8 @@ const test = base.test.extend({
     if (all.length) fs.appendFileSync(path.join(tmp, 'findings.txt'), `## ${info.title}\n${all.join('\n')}\n`)
     // reported once in docs/build/E2E.md: the signed-out 401 on login, the CSP font error, and the New project 404 that has its own test
     const unique = all.filter((line) => !/Loading the font 'data:|\/login: .*401|401 GET \/api\/v1\/auth\/me|projects\/new\/features|\/projects\/new: .*404/.test(line))
-    base.expect.soft(unique, 'console errors and failed requests').toEqual([])
+    // a test that makes requests fail on purpose says so with the annotation, see 9f-error-toast
+    if (!info.annotations.some((a) => a.type === 'expects-failed-requests')) base.expect.soft(unique, 'console errors and failed requests').toEqual([])
   }, { auto: true }],
 })
 

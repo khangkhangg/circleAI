@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { Spinner } from '@/components/ui/spinner'
+import { Skeleton } from '@/features/circleai/components/states'
 import { useQueryClient } from '@tanstack/react-query'
 import { isPaymentRequired } from '@orbit/api/problem'
 import { databaseErrorMessage } from '@orbit/database/errors'
@@ -6,7 +8,6 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { toast } from 'sonner'
 import { DocumentText as FileText, Add as Plus } from 'reicon-react'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Pane } from '@/components/common/Pane'
 import { confirmAction } from '@/components/common/confirmAction'
@@ -211,9 +212,7 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
     content = (
       <DocsPane>
         {tree.isPending || !spacesKnown ? (
-          <div className="flex flex-1 items-center justify-center">
-            <Spinner className="text-muted-foreground" />
-          </div>
+          <Skeleton />
         ) : (
           <div className="flex flex-1 flex-col p-6">
             {first ? (

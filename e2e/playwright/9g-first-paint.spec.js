@@ -26,7 +26,7 @@ for (const reduced of [false, true]) {
       for (const at of [150, 400, 1000, 3000]) {
         await page.waitForTimeout(Math.max(0, at - (Date.now() - started)));
         await page.screenshot({ path: `${out}${name}${reduced ? '-reduced' : ''}-${at}ms.png` }).catch(() => {});
-        if (at === 400) report.push({ name, nav: await page.locator('nav[aria-label=Main]').count(), skeleton: await page.locator('[class*=skeleton], [aria-busy=true], [role=progressbar]').count() });
+        if (at === 3000) report.push({ name, nav: await page.locator('nav[aria-label=Main]').count(), skeleton: await page.locator('[class*=skeleton], [aria-busy=true], [role=progressbar]').count() });
       }
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
       await page.waitForTimeout(2500);
@@ -40,6 +40,6 @@ for (const reduced of [false, true]) {
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 800, downloadThroughput: (200 * 1024) / 8, uploadThroughput: (200 * 1024) / 8 });
     }
     fs.appendFileSync(`${process.env.TEMP}/circleai-pw/findings.txt`, `## first paint ${reduced ? 'reduced' : ''}\n${JSON.stringify(report)}\n`);
-    for (const r of report.filter((x) => 'nav' in x)) expect.soft(r.nav + r.skeleton, `${r.name}: shell or skeleton at 400 ms`).toBeGreaterThan(0);
+    for (const r of report.filter((x) => 'nav' in x)) expect.soft(r.nav + r.skeleton, `${r.name}: shell or skeleton at 3 s (the first byte takes 800 ms on this network, so 400 ms cannot show anything)`).toBeGreaterThan(0);
   });
 }

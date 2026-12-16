@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useUpdateProject, useProjects } from '@/features/tasks/api/projects'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -10,7 +12,10 @@ import { useCurrentUser } from '@/features/auth/api'
 import { ObjectiveChips } from './ObjectiveChips'
 import { PeopleFilter } from './PeopleFilter'
 import { matches, peopleOn } from './filters'
+import { SearchPicker } from '@/components/common/SearchPicker'
 import { usePanelMode } from './panelMode'
+import { ProjectName } from './ProjectName'
+import { ObjectivePicker, objectiveOptions } from './ObjectivePicker'
 import { attribution, flagDetail, keyResultBadge, moveLine } from './panelText'
 import { Avatar, ProgressBar, StatusBadge } from '../components/labels'
 import { GroupHeader } from '../components/lists'
@@ -56,9 +61,19 @@ export function ProjectsPage() {
   const [zoomed, setZoom] = useState<Zoom>()
   const overlay = usePanelMode() === 'overlay'
   useRailWhile(Boolean(picked) && !overlay)
+  const order = useRef<string[]>([])
   useEffect(() => {
     if (!picked) return
-    const close = (event: KeyboardEvent) => event.key === 'Escape' && !(event.target instanceof HTMLInputElement) && setPicked(undefined)
+    const close = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return
+      if (event.key === 'Escape') {
+        setPicked(undefined)
+        document.querySelector(`[data-project-row="${picked}"]`)?.querySelector('button')?.focus()
+      }
+      const step = event.key === 'j' ? 1 : event.key === 'k' ? -1 : 0
+      const at = order.current.indexOf(picked)
+      if (step && order.current[at + step]) setPicked(order.current[at + step])
+    }
     document.addEventListener('keydown', close)
     return () => document.removeEventListener('keydown', close)
   }, [picked])
@@ -67,6 +82,7 @@ export function ProjectsPage() {
   if (!data) return <Skeleton />
 
   const rows = sortProjects(data.projects.filter((row) => (view === 'all' || (view === 'risk' ? row.state === 'at_risk' : !row.serves.length)) && matches(row, { objectives, people })), sort)
+  order.current = rows.map((item) => item.id)
   const open = rows.filter((row) => !row.finished)
   const done = rows.filter((row) => row.finished)
   const money = !hidden && data.projects.some((row) => row.value !== null)
@@ -163,7 +179,7 @@ export function ProjectsPage() {
       {selected ? (
         <>
         {overlay ? <button type="button" tabIndex={-1} aria-label={t('Close panel')} className="fixed inset-0 z-20 bg-foreground/10" onClick={() => setPicked(undefined)} /> : null}
-        <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full shadow-lg' : PANEL}`}>
+        <div className={`flex min-h-0 min-w-0 flex-col bg-surface animate-panel-enter ${overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full shadow-lg' : PANEL}`}>
           <ProjectPanel key={selected.id} row={selected} data={data} period={period} hidden={hidden} admin={data.can_rank} onClose={() => setPicked(undefined)} />
         </div>
         </>
@@ -177,7 +193,10 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { row: ProjectFacts; data: Portfolio; period: string; hidden: boolean; admin: boolean; onClose: () => void }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
-  const [change, setChange] = useState(false)
+  const me = useCurrentUser().data?.id
+  const queryClient = useQueryClient()
+  const renameProject = useUpdateProject(workspace.id, row.id)
+  const record = useProjects(workspace.id).data?.find((project) => project.id === row.id)
   const [details, setDetails] = useState(false)
   const typed = (key: 'why' | 'value' | 'cost', label: string) => (
     <Row label={t(label)}>
@@ -189,13 +208,25 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
   return (
     <SidePanel label={t('Project')} actions={<Button variant="ghost" className="ml-auto size-8 min-w-0 p-0" aria-label={t('Close panel')} onClick={onClose}><CloseIcon className="size-4" /></Button>}>
       <Button variant="ghost" className="self-start" render={<Link to={`/projects/${row.id}/home`} />} nativeButton={false}>{t('Open project')}</Button>
-      <h2 className="text-2xl font-semibold">{row.name}</h2>
+      <ProjectName name={row.name} disabled={!admin} onSave={(name) => renameProject.mutateAsync({ expected_version: record?.version ?? 0, key: record?.key ?? '', color: record?.color ?? '', name }).then(() => queryClient.invalidateQueries({ queryKey: ['circleai'] }))} />
       <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[row.state]} />{row.reason}</p>
       <ProgressBar done={row.done} total={row.total} />
-      <Row label="Lead">{admin ? <Choose label={t('Lead')} value={row.lead?.id ?? ''} onChange={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })} options={[['', 'No lead'], ...data.members.map((member): [string, string] => [member.id, member.name ?? ''])]} /> : row.lead?.name ?? t('No lead')}</Row>
+      <Row label="Lead">{admin ? (
+          <SearchPicker
+            label={t('Lead')}
+            placeholder={t('Search people')}
+            emptyText={t('No match')}
+            selected={row.lead ? [row.lead.id] : []}
+            options={data.members.map((member) => ({ value: member.id, label: member.name ?? '', icon: <Avatar name={member.name ?? ''} /> }))}
+            onSelect={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })}
+            trigger={<Button variant="ghost" className="-ml-2 h-8 gap-2 font-normal transition-colors duration-150">{row.lead ? <Avatar name={row.lead.name ?? ''} /> : null}{row.lead?.name ?? t('No lead')}</Button>}
+          />
+        ) : row.lead?.name ?? t('No lead')}</Row>
       <Row label="Dates">{row.due ? t('Due {n1}', { n1: day(row.due, true) }) : t('No due date')}</Row>
+      <p className="text-xs text-muted-foreground">{t('Dates follow the milestones')} <Link className="text-primary underline" to={`/projects/${row.id}/roadmap`}>{t('Open roadmap')}</Link></p>
       {row.meeting ? <Row label="Last meeting">{row.meeting.title}, {day(row.meeting.at)}</Row> : null}
-      <h3 className="text-lg font-semibold">{t('Serves')}</h3>
+      <h3 className="text-sm font-medium text-muted-foreground">{t('Serves')}</h3>
+      <ObjectivePicker disabled={!row.can_value} selected={row.serves.map((item) => item.id)} options={objectiveOptions(data, row, me, period)} onChange={(ids) => save.mutate({ path: `projects/${row.id}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })} />
       {row.serves.map((item) => {
         const goal = data.objectives.find((objective) => objective.id === item.id)
         return (
@@ -215,7 +246,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
       
       {row.proposal ? (
         <>
-          <h3 className="text-lg font-semibold">{t('Proposed date')}</h3>
+          <h3 className="text-sm font-medium text-muted-foreground">{t('Proposed date')}</h3>
           <p className="text-sm">{moveLine(row.proposal)}</p>
           {row.proposal.quote ? (
             <p className="grid gap-1 rounded-md bg-sunken px-3 py-2 ring-2 ring-warn ring-inset">
@@ -225,7 +256,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
           ) : null}
         </>
       ) : null}
-      {row.flags?.length ? <h3 className="text-lg font-semibold">{t('Late and blocked')}</h3> : null}
+      {row.flags?.length ? <h3 className="text-sm font-medium text-muted-foreground">{t('Late and blocked')}</h3> : null}
       {row.flags?.slice(0, 3).map((flag) => (
         <div key={flag.task_id} className="text-sm">
           <p className="font-medium">{flag.title}</p>
@@ -233,19 +264,10 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
         </div>
       ))}
       {row.flags_total > (row.flags?.length ?? 0) ? <p className="text-sm text-muted-foreground">{t('and {more} more', { more: row.flags_total - row.flags.length })}</p> : null}
-              <Button variant="ghost" className="self-start" aria-expanded={change} onClick={() => setChange(!change)}>{t('Change objectives')} ({row.serves.length})</Button>
-      {change ? <>
-      {data.objectives.map((objective) => (
-        <label key={objective.id} className="flex min-h-control items-center gap-3 text-sm">
-          <Switch disabled={!row.can_value} checked={row.serves.some((item) => item.id === objective.id)}
-            onCheckedChange={(on) => save.mutate({ path: `projects/${row.id}/serves`, method: 'PATCH', body: { period, objective_ids: on ? [...row.serves.map((item) => item.id), objective.id] : row.serves.map((item) => item.id).filter((id) => id !== objective.id) } })} />
-          {objective.name}
-        </label>
-      ))}
-      {data.objectives.length ? null : <p className="text-sm text-muted-foreground">{t('No objectives for')} {periodName(period)}</p>}</> : null}
-      <h3 className="text-lg font-semibold">{t('Milestones')}</h3>
+              
+      <h3 className="text-sm font-medium text-muted-foreground">{t('Milestones')}</h3>
       {row.milestones.map((milestone) => <Row key={milestone.name} label={milestone.due ? day(milestone.due) : t('No date')}>{t('{name}, {done} of {total}, {state}', { name: milestone.name, done: milestone.done, total: milestone.total, state: milestone.state })}{milestone.proposed ? ` ${t('Proposed {n1}.', { n1: day(milestone.proposed) })}` : ''}</Row>)}
-      {row.people?.length ? <h3 className="text-lg font-semibold">{t('People')}</h3> : null}
+      {row.people?.length ? <h3 className="text-sm font-medium text-muted-foreground">{t('People')}</h3> : null}
       {row.people?.map((person) => <p key={person.id} className="flex items-center gap-2 text-sm"><Avatar name={person.name ?? ''} />{person.name}</p>)}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" render={<Link to={`/projects/${row.id}/roadmap`} />} nativeButton={false}>{t('Open roadmap')}</Button>

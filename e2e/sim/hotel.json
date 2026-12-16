@@ -1,0 +1,2004 @@
+{
+  "name": "PW sim Hotel PMS",
+  "preset": "Product release",
+  "start": "2026-01-05",
+  "milestones": [
+    {
+      "name": "PW sim Discovery",
+      "due": "2026-01-05"
+    },
+    {
+      "name": "PW sim Design",
+      "due": "2026-02-02"
+    },
+    {
+      "name": "PW sim Core PMS",
+      "due": "2026-03-16"
+    },
+    {
+      "name": "PW sim OTA integration",
+      "due": "2026-05-11"
+    },
+    {
+      "name": "PW sim Payments",
+      "due": "2026-06-22"
+    },
+    {
+      "name": "PW sim Beta",
+      "due": "2026-08-03"
+    },
+    {
+      "name": "PW sim Launch",
+      "due": "2026-09-14"
+    },
+    {
+      "name": "PW sim Post-launch",
+      "due": "2026-11-09"
+    }
+  ],
+  "objectives": [
+    {
+      "name": "PW sim Ship release 1 on time",
+      "krs": [
+        "Core PMS done by week 10",
+        "OTA certification passed by week 24"
+      ]
+    },
+    {
+      "name": "PW sim Zero double bookings",
+      "krs": [
+        "0 double bookings in the pilot",
+        "Sync lag under 2 minutes"
+      ]
+    },
+    {
+      "name": "PW sim Get a paying pilot hotel",
+      "krs": [
+        "1 pilot hotel live by week 36",
+        "Invoice paid by the pilot"
+      ]
+    },
+    {
+      "name": "PW sim Staff can work without help",
+      "krs": [
+        "Training done for 100% of pilot staff",
+        "Under 3 support tickets a day"
+      ]
+    },
+    {
+      "name": "PW sim Run it safely",
+      "krs": [
+        "Backups restore tested",
+        "No severity 1 bug open at launch"
+      ]
+    }
+  ],
+  "features": [
+    "PW sim Reservations",
+    "PW sim Rate and availability sync",
+    "PW sim Front desk",
+    "PW sim Housekeeping",
+    "PW sim Billing and invoices",
+    "PW sim Payments",
+    "PW sim User roles",
+    "PW sim Multi-property",
+    "PW sim Channel manager Booking.com",
+    "PW sim Channel manager Expedia",
+    "PW sim Channel manager Agoda",
+    "PW sim Reports",
+    "PW sim Guest profiles",
+    "PW sim Operations and DevOps",
+    "PW sim Launch readiness"
+  ],
+  "tasks": [
+    {
+      "n": 1,
+      "title": "PW sim Create a booking",
+      "feature": "PW sim Reservations",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-05",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 2,
+      "title": "PW sim Edit a booking",
+      "feature": "PW sim Reservations",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-04",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 3,
+      "title": "PW sim Cancel with policy",
+      "feature": "PW sim Reservations",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-03",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 4,
+      "title": "PW sim Group bookings",
+      "feature": "PW sim Reservations",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-02",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 5,
+      "title": "PW sim Waitlist",
+      "feature": "PW sim Reservations",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-01",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 6,
+      "title": "PW sim Booking search",
+      "feature": "PW sim Reservations",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-05",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 7,
+      "title": "PW sim Overbooking guard",
+      "feature": "PW sim Reservations",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-04",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 8,
+      "title": "PW sim Guest notes on booking",
+      "feature": "PW sim Reservations",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-03",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 9,
+      "title": "PW sim Booking audit trail",
+      "feature": "PW sim Reservations",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-02",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 10,
+      "title": "PW sim Confirmation email",
+      "feature": "PW sim Reservations",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-01",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 11,
+      "title": "PW sim Rate plans",
+      "feature": "PW sim Rate and availability sync",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-05",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 12,
+      "title": "PW sim Seasonal rates",
+      "feature": "PW sim Rate and availability sync",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-04",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 13,
+      "title": "PW sim Restriction rules",
+      "feature": "PW sim Rate and availability sync",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-03",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 14,
+      "title": "PW sim Allotment per channel",
+      "feature": "PW sim Rate and availability sync",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-02",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 15,
+      "title": "PW sim Push availability",
+      "feature": "PW sim Rate and availability sync",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-01",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 16,
+      "title": "PW sim Pull reservations",
+      "feature": "PW sim Rate and availability sync",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-05",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 17,
+      "title": "PW sim Sync retry queue",
+      "feature": "PW sim Rate and availability sync",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-04",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 18,
+      "title": "PW sim Rate parity report",
+      "feature": "PW sim Rate and availability sync",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-03",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 19,
+      "title": "PW sim Stop-sell switch",
+      "feature": "PW sim Rate and availability sync",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-02",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 20,
+      "title": "PW sim Sync health page",
+      "feature": "PW sim Rate and availability sync",
+      "milestone": "PW sim Discovery",
+      "due": "2026-01-01",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 21,
+      "title": "PW sim Check-in screen",
+      "feature": "PW sim Front desk",
+      "milestone": "PW sim Design",
+      "due": "2026-02-02",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 22,
+      "title": "PW sim Check-out screen",
+      "feature": "PW sim Front desk",
+      "milestone": "PW sim Design",
+      "due": "2026-02-01",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 23,
+      "title": "PW sim Room move",
+      "feature": "PW sim Front desk",
+      "milestone": "PW sim Design",
+      "due": "2026-01-31",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 24,
+      "title": "PW sim Walk-in booking",
+      "feature": "PW sim Front desk",
+      "milestone": "PW sim Design",
+      "due": "2026-01-30",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 25,
+      "title": "PW sim Key card issue",
+      "feature": "PW sim Front desk",
+      "milestone": "PW sim Design",
+      "due": "2026-01-29",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 26,
+      "title": "PW sim Early check-in rule",
+      "feature": "PW sim Front desk",
+      "milestone": "PW sim Design",
+      "due": "2026-02-02",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 27,
+      "title": "PW sim Late check-out fee",
+      "feature": "PW sim Front desk",
+      "milestone": "PW sim Design",
+      "due": "2026-02-01",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 28,
+      "title": "PW sim Arrivals list",
+      "feature": "PW sim Front desk",
+      "milestone": "PW sim Design",
+      "due": "2026-01-31",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 29,
+      "title": "PW sim Departures list",
+      "feature": "PW sim Front desk",
+      "milestone": "PW sim Design",
+      "due": "2026-01-30",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 30,
+      "title": "PW sim In-house list",
+      "feature": "PW sim Front desk",
+      "milestone": "PW sim Design",
+      "due": "2026-01-29",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 31,
+      "title": "PW sim Room status board",
+      "feature": "PW sim Housekeeping",
+      "milestone": "PW sim Design",
+      "due": "2026-02-02",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 32,
+      "title": "PW sim Cleaning assignments",
+      "feature": "PW sim Housekeeping",
+      "milestone": "PW sim Design",
+      "due": "2026-02-01",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 33,
+      "title": "PW sim Dirty to clean flow",
+      "feature": "PW sim Housekeeping",
+      "milestone": "PW sim Design",
+      "due": "2026-01-31",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 34,
+      "title": "PW sim Inspection checklist",
+      "feature": "PW sim Housekeeping",
+      "milestone": "PW sim Design",
+      "due": "2026-01-30",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 35,
+      "title": "PW sim Lost and found",
+      "feature": "PW sim Housekeeping",
+      "milestone": "PW sim Design",
+      "due": "2026-01-29",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 36,
+      "title": "PW sim Minibar log",
+      "feature": "PW sim Housekeeping",
+      "milestone": "PW sim Design",
+      "due": "2026-02-02",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 37,
+      "title": "PW sim Linen stock",
+      "feature": "PW sim Housekeeping",
+      "milestone": "PW sim Design",
+      "due": "2026-02-01",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 38,
+      "title": "PW sim Maintenance request",
+      "feature": "PW sim Housekeeping",
+      "milestone": "PW sim Design",
+      "due": "2026-01-31",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 39,
+      "title": "PW sim Housekeeper app view",
+      "feature": "PW sim Housekeeping",
+      "milestone": "PW sim Design",
+      "due": "2026-01-30",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 40,
+      "title": "PW sim Daily report",
+      "feature": "PW sim Housekeeping",
+      "milestone": "PW sim Design",
+      "due": "2026-01-29",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 41,
+      "title": "PW sim Folio view",
+      "feature": "PW sim Billing and invoices",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-16",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 42,
+      "title": "PW sim Split folio",
+      "feature": "PW sim Billing and invoices",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-15",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 43,
+      "title": "PW sim Add a charge",
+      "feature": "PW sim Billing and invoices",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-14",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 44,
+      "title": "PW sim Tax rules",
+      "feature": "PW sim Billing and invoices",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-13",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 45,
+      "title": "PW sim Invoice PDF",
+      "feature": "PW sim Billing and invoices",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-12",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 46,
+      "title": "PW sim Credit note",
+      "feature": "PW sim Billing and invoices",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-16",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 47,
+      "title": "PW sim City ledger",
+      "feature": "PW sim Billing and invoices",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-15",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 48,
+      "title": "PW sim Deposit handling",
+      "feature": "PW sim Billing and invoices",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-14",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 49,
+      "title": "PW sim Night audit",
+      "feature": "PW sim Billing and invoices",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-13",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 50,
+      "title": "PW sim Invoice numbering",
+      "feature": "PW sim Billing and invoices",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-12",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 51,
+      "title": "PW sim Card gateway link",
+      "feature": "PW sim Payments",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-16",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 52,
+      "title": "PW sim Pre-authorisation",
+      "feature": "PW sim Payments",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-15",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 53,
+      "title": "PW sim Refund flow",
+      "feature": "PW sim Payments",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-14",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 54,
+      "title": "PW sim Cash drawer",
+      "feature": "PW sim Payments",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-13",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 55,
+      "title": "PW sim Bank transfer match",
+      "feature": "PW sim Payments",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-12",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 56,
+      "title": "PW sim Payment link by email",
+      "feature": "PW sim Payments",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-16",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 57,
+      "title": "PW sim Chargeback log",
+      "feature": "PW sim Payments",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-15",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 58,
+      "title": "PW sim Multi-currency",
+      "feature": "PW sim Payments",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-14",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 59,
+      "title": "PW sim Receipt print",
+      "feature": "PW sim Payments",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-13",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 60,
+      "title": "PW sim Payment reconciliation",
+      "feature": "PW sim Payments",
+      "milestone": "PW sim Core PMS",
+      "due": "2026-03-12",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 61,
+      "title": "PW sim Role list",
+      "feature": "PW sim User roles",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-11",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 62,
+      "title": "PW sim Permission matrix",
+      "feature": "PW sim User roles",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-10",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 63,
+      "title": "PW sim Invite a user",
+      "feature": "PW sim User roles",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-09",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 64,
+      "title": "PW sim Deactivate a user",
+      "feature": "PW sim User roles",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-08",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 65,
+      "title": "PW sim Property scope per user",
+      "feature": "PW sim User roles",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-07",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 66,
+      "title": "PW sim Login audit",
+      "feature": "PW sim User roles",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-11",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 67,
+      "title": "PW sim Password policy",
+      "feature": "PW sim User roles",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-10",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 68,
+      "title": "PW sim Two-step sign-in",
+      "feature": "PW sim User roles",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-09",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 69,
+      "title": "PW sim Session timeout",
+      "feature": "PW sim User roles",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-08",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 70,
+      "title": "PW sim Role templates",
+      "feature": "PW sim User roles",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-07",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 71,
+      "title": "PW sim Property switcher",
+      "feature": "PW sim Multi-property",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-11",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 72,
+      "title": "PW sim Shared guest profile",
+      "feature": "PW sim Multi-property",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-10",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 73,
+      "title": "PW sim Chain reports",
+      "feature": "PW sim Multi-property",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-09",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 74,
+      "title": "PW sim Per-property rates",
+      "feature": "PW sim Multi-property",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-08",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 75,
+      "title": "PW sim Per-property tax",
+      "feature": "PW sim Multi-property",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-07",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 76,
+      "title": "PW sim Transfer booking",
+      "feature": "PW sim Multi-property",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-11",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 77,
+      "title": "PW sim Central inventory",
+      "feature": "PW sim Multi-property",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-10",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 78,
+      "title": "PW sim Property settings",
+      "feature": "PW sim Multi-property",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-09",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 79,
+      "title": "PW sim Chain dashboard",
+      "feature": "PW sim Multi-property",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-08",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 80,
+      "title": "PW sim Property onboarding",
+      "feature": "PW sim Multi-property",
+      "milestone": "PW sim OTA integration",
+      "due": "2026-05-07",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 81,
+      "title": "PW sim Booking.com connection",
+      "feature": "PW sim Channel manager Booking.com",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-22",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 82,
+      "title": "PW sim Map room types",
+      "feature": "PW sim Channel manager Booking.com",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-21",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 83,
+      "title": "PW sim Map rate plans",
+      "feature": "PW sim Channel manager Booking.com",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-20",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 84,
+      "title": "PW sim Import reservations",
+      "feature": "PW sim Channel manager Booking.com",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-19",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 85,
+      "title": "PW sim Modify and cancel sync",
+      "feature": "PW sim Channel manager Booking.com",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-18",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 86,
+      "title": "PW sim Commission report",
+      "feature": "PW sim Channel manager Booking.com",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-22",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 87,
+      "title": "PW sim Content sync",
+      "feature": "PW sim Channel manager Booking.com",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-21",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 88,
+      "title": "PW sim Error handling",
+      "feature": "PW sim Channel manager Booking.com",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-20",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 89,
+      "title": "PW sim Certification tests",
+      "feature": "PW sim Channel manager Booking.com",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-19",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 90,
+      "title": "PW sim Go-live checklist",
+      "feature": "PW sim Channel manager Booking.com",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-18",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 91,
+      "title": "PW sim Expedia connection",
+      "feature": "PW sim Channel manager Expedia",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-22",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 92,
+      "title": "PW sim Room mapping",
+      "feature": "PW sim Channel manager Expedia",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-21",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 93,
+      "title": "PW sim Rate mapping",
+      "feature": "PW sim Channel manager Expedia",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-20",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 94,
+      "title": "PW sim Reservation import",
+      "feature": "PW sim Channel manager Expedia",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-19",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 95,
+      "title": "PW sim Cancel sync",
+      "feature": "PW sim Channel manager Expedia",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-18",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 96,
+      "title": "PW sim Expedia fees",
+      "feature": "PW sim Channel manager Expedia",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-22",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 97,
+      "title": "PW sim Content push",
+      "feature": "PW sim Channel manager Expedia",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-21",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 98,
+      "title": "PW sim Error codes",
+      "feature": "PW sim Channel manager Expedia",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-20",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 99,
+      "title": "PW sim Cert tests",
+      "feature": "PW sim Channel manager Expedia",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-19",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 100,
+      "title": "PW sim Go-live",
+      "feature": "PW sim Channel manager Expedia",
+      "milestone": "PW sim Payments",
+      "due": "2026-06-18",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 101,
+      "title": "PW sim Agoda connection",
+      "feature": "PW sim Channel manager Agoda",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-03",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 102,
+      "title": "PW sim Room mapping",
+      "feature": "PW sim Channel manager Agoda",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-02",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 103,
+      "title": "PW sim Rate mapping",
+      "feature": "PW sim Channel manager Agoda",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-01",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 104,
+      "title": "PW sim Reservation import",
+      "feature": "PW sim Channel manager Agoda",
+      "milestone": "PW sim Beta",
+      "due": "2026-07-31",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 105,
+      "title": "PW sim Cancel sync",
+      "feature": "PW sim Channel manager Agoda",
+      "milestone": "PW sim Beta",
+      "due": "2026-07-30",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 106,
+      "title": "PW sim Agoda promos",
+      "feature": "PW sim Channel manager Agoda",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-03",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 107,
+      "title": "PW sim Content push",
+      "feature": "PW sim Channel manager Agoda",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-02",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 108,
+      "title": "PW sim Error codes",
+      "feature": "PW sim Channel manager Agoda",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-01",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 109,
+      "title": "PW sim Cert tests",
+      "feature": "PW sim Channel manager Agoda",
+      "milestone": "PW sim Beta",
+      "due": "2026-07-31",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 110,
+      "title": "PW sim Go-live",
+      "feature": "PW sim Channel manager Agoda",
+      "milestone": "PW sim Beta",
+      "due": "2026-07-30",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 111,
+      "title": "PW sim Occupancy report",
+      "feature": "PW sim Reports",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-03",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 112,
+      "title": "PW sim ADR and RevPAR",
+      "feature": "PW sim Reports",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-02",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 113,
+      "title": "PW sim Revenue by channel",
+      "feature": "PW sim Reports",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-01",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 114,
+      "title": "PW sim Arrivals report",
+      "feature": "PW sim Reports",
+      "milestone": "PW sim Beta",
+      "due": "2026-07-31",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 115,
+      "title": "PW sim Cancellation report",
+      "feature": "PW sim Reports",
+      "milestone": "PW sim Beta",
+      "due": "2026-07-30",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 116,
+      "title": "PW sim Housekeeping report",
+      "feature": "PW sim Reports",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-03",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 117,
+      "title": "PW sim Tax report",
+      "feature": "PW sim Reports",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-02",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 118,
+      "title": "PW sim Export to CSV",
+      "feature": "PW sim Reports",
+      "milestone": "PW sim Beta",
+      "due": "2026-08-01",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 119,
+      "title": "PW sim Scheduled reports",
+      "feature": "PW sim Reports",
+      "milestone": "PW sim Beta",
+      "due": "2026-07-31",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 120,
+      "title": "PW sim Owner dashboard",
+      "feature": "PW sim Reports",
+      "milestone": "PW sim Beta",
+      "due": "2026-07-30",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 121,
+      "title": "PW sim Guest record",
+      "feature": "PW sim Guest profiles",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-14",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 122,
+      "title": "PW sim Merge duplicates",
+      "feature": "PW sim Guest profiles",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-13",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 123,
+      "title": "PW sim Preferences",
+      "feature": "PW sim Guest profiles",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-12",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 124,
+      "title": "PW sim Stay history",
+      "feature": "PW sim Guest profiles",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-11",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 125,
+      "title": "PW sim Loyalty tier",
+      "feature": "PW sim Guest profiles",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-10",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 126,
+      "title": "PW sim Consent flags",
+      "feature": "PW sim Guest profiles",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-14",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 127,
+      "title": "PW sim Passport scan",
+      "feature": "PW sim Guest profiles",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-13",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 128,
+      "title": "PW sim Blacklist",
+      "feature": "PW sim Guest profiles",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-12",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 129,
+      "title": "PW sim Guest search",
+      "feature": "PW sim Guest profiles",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-11",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 130,
+      "title": "PW sim Guest export",
+      "feature": "PW sim Guest profiles",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-10",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 131,
+      "title": "PW sim Staging environment",
+      "feature": "PW sim Operations and DevOps",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-14",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 132,
+      "title": "PW sim CI pipeline",
+      "feature": "PW sim Operations and DevOps",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-13",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 133,
+      "title": "PW sim Backups",
+      "feature": "PW sim Operations and DevOps",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-12",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 134,
+      "title": "PW sim Monitoring",
+      "feature": "PW sim Operations and DevOps",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-11",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 135,
+      "title": "PW sim Alert on-call",
+      "feature": "PW sim Operations and DevOps",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-10",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 136,
+      "title": "PW sim Load test",
+      "feature": "PW sim Operations and DevOps",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-14",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 137,
+      "title": "PW sim Data migration",
+      "feature": "PW sim Operations and DevOps",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-13",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 138,
+      "title": "PW sim Runbook",
+      "feature": "PW sim Operations and DevOps",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-12",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 139,
+      "title": "PW sim Release process",
+      "feature": "PW sim Operations and DevOps",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-11",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 140,
+      "title": "PW sim Security scan",
+      "feature": "PW sim Operations and DevOps",
+      "milestone": "PW sim Launch",
+      "due": "2026-09-10",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 141,
+      "title": "PW sim Staff training",
+      "feature": "PW sim Launch readiness",
+      "milestone": "PW sim Post-launch",
+      "due": "2026-11-09",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 142,
+      "title": "PW sim Pilot hotel plan",
+      "feature": "PW sim Launch readiness",
+      "milestone": "PW sim Post-launch",
+      "due": "2026-11-08",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 143,
+      "title": "PW sim Support desk setup",
+      "feature": "PW sim Launch readiness",
+      "milestone": "PW sim Post-launch",
+      "due": "2026-11-07",
+      "owner": "sim-dev3",
+      "status": "todo"
+    },
+    {
+      "n": 144,
+      "title": "PW sim Release notes",
+      "feature": "PW sim Launch readiness",
+      "milestone": "PW sim Post-launch",
+      "due": "2026-11-06",
+      "owner": "sim-designer",
+      "status": "todo"
+    },
+    {
+      "n": 145,
+      "title": "PW sim Pricing page",
+      "feature": "PW sim Launch readiness",
+      "milestone": "PW sim Post-launch",
+      "due": "2026-11-05",
+      "owner": "sim-qa",
+      "status": "todo"
+    },
+    {
+      "n": 146,
+      "title": "PW sim Help articles",
+      "feature": "PW sim Launch readiness",
+      "milestone": "PW sim Post-launch",
+      "due": "2026-11-09",
+      "owner": "sim-ops",
+      "status": "todo"
+    },
+    {
+      "n": 147,
+      "title": "PW sim Go-live rehearsal",
+      "feature": "PW sim Launch readiness",
+      "milestone": "PW sim Post-launch",
+      "due": "2026-11-08",
+      "owner": "sim-lead",
+      "status": "todo"
+    },
+    {
+      "n": 148,
+      "title": "PW sim Rollback plan",
+      "feature": "PW sim Launch readiness",
+      "milestone": "PW sim Post-launch",
+      "due": "2026-11-07",
+      "owner": "sim-dev1",
+      "status": "todo"
+    },
+    {
+      "n": 149,
+      "title": "PW sim Launch announcement",
+      "feature": "PW sim Launch readiness",
+      "milestone": "PW sim Post-launch",
+      "due": "2026-11-06",
+      "owner": "sim-dev2",
+      "status": "todo"
+    },
+    {
+      "n": 150,
+      "title": "PW sim Post-launch survey",
+      "feature": "PW sim Launch readiness",
+      "milestone": "PW sim Post-launch",
+      "due": "2026-11-05",
+      "owner": "sim-dev3",
+      "status": "todo"
+    }
+  ],
+  "docs": [
+    {
+      "kind": "BRD",
+      "title": "PW sim Business requirements",
+      "lines": [
+        "## Goal",
+        "One system for rooms, rates, channels and billing.",
+        "## Users",
+        "Front desk, housekeeping, revenue manager, owner.",
+        "## Success",
+        "Zero double bookings in the pilot."
+      ]
+    },
+    {
+      "kind": "Architecture",
+      "title": "PW sim System architecture",
+      "lines": [
+        "## Parts",
+        "Web app, API, queue for channel sync, Postgres.",
+        "## Decisions",
+        "One database per chain, property id on every row."
+      ]
+    },
+    {
+      "kind": "API spec",
+      "title": "PW sim Public API",
+      "lines": [
+        "## Resources",
+        "bookings, rooms, rates, guests, folios.",
+        "## Rules",
+        "Idempotency key on every write."
+      ]
+    },
+    {
+      "kind": "Runbook",
+      "title": "PW sim Operations runbook",
+      "lines": [
+        "## Alerts",
+        "Sync lag over 5 minutes pages on-call.",
+        "## Rollback",
+        "Redeploy the last tag, replay the queue."
+      ]
+    },
+    {
+      "kind": "Release notes",
+      "title": "PW sim Release notes 1.0",
+      "lines": [
+        "## New",
+        "Reservations, front desk, 3 channels.",
+        "## Known limits",
+        "No loyalty tiers yet."
+      ]
+    },
+    {
+      "kind": "OTA mapping guide",
+      "title": "PW sim How to map rooms and rates",
+      "lines": [
+        "## Rooms",
+        "One internal room type to one channel room.",
+        "## Rates",
+        "Base rate plus channel markup."
+      ]
+    },
+    {
+      "kind": "Data model",
+      "title": "PW sim Data model",
+      "lines": [
+        "## Tables",
+        "property, room_type, room, booking, folio, charge."
+      ]
+    },
+    {
+      "kind": "Test plan",
+      "title": "PW sim Test plan",
+      "lines": [
+        "## Scope",
+        "Booking flow, channel sync, night audit.",
+        "## Exit",
+        "No open severity 1 bug."
+      ]
+    },
+    {
+      "kind": "Pricing and packaging",
+      "title": "PW sim Pricing",
+      "lines": [
+        "## Plans",
+        "Per room per month, 3 tiers."
+      ]
+    },
+    {
+      "kind": "Security notes",
+      "title": "PW sim Security notes",
+      "lines": [
+        "## Data",
+        "Card data never stored, gateway tokens only."
+      ]
+    },
+    {
+      "kind": "Training guide",
+      "title": "PW sim Staff training guide",
+      "lines": [
+        "## Day 1",
+        "Front desk walk-through.",
+        "## Day 2",
+        "Housekeeping and billing."
+      ]
+    },
+    {
+      "kind": "Support playbook",
+      "title": "PW sim Support playbook",
+      "lines": [
+        "## Triage",
+        "Sev 1 within 15 minutes."
+      ]
+    }
+  ],
+  "meetings": [
+    {
+      "title": "PW sim Kickoff",
+      "date": "2026-01-06",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Welcome. Today: Kickoff. Let us agree the plan and who owns what."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 20,
+          "text": "Decision: we keep one database per chain. I will write that into the architecture doc by Friday."
+        },
+        {
+          "speaker": "sim-dev1",
+          "start": 40,
+          "text": "Commitment: I will finish the booking search task by next Wednesday."
+        },
+        {
+          "speaker": "sim-qa",
+          "start": 60,
+          "text": "Risk: the channel sync retry queue has no test yet. I will add a test plan row."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 80,
+          "text": "Decision: the launch date moves one week if the OTA certification is not done."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Design review",
+      "date": "2026-02-03",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Welcome. Today: Design review. Let us agree the plan and who owns what."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 20,
+          "text": "Decision: we keep one database per chain. I will write that into the architecture doc by Friday."
+        },
+        {
+          "speaker": "sim-dev1",
+          "start": 40,
+          "text": "Commitment: I will finish the booking search task by next Wednesday."
+        },
+        {
+          "speaker": "sim-qa",
+          "start": 60,
+          "text": "Risk: the channel sync retry queue has no test yet. I will add a test plan row."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 80,
+          "text": "Decision: the launch date moves one week if the OTA certification is not done."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Sprint 3 review",
+      "date": "2026-03-31",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Welcome. Today: Sprint 3 review. Let us agree the plan and who owns what."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 20,
+          "text": "Decision: we keep one database per chain. I will write that into the architecture doc by Friday."
+        },
+        {
+          "speaker": "sim-dev1",
+          "start": 40,
+          "text": "Commitment: I will finish the booking search task by next Wednesday."
+        },
+        {
+          "speaker": "sim-qa",
+          "start": 60,
+          "text": "Risk: the channel sync retry queue has no test yet. I will add a test plan row."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 80,
+          "text": "Decision: the launch date moves one week if the OTA certification is not done."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 100,
+          "text": "Deadline change: Core PMS milestone slips two days. Second slip is not allowed."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Sprint 5 review",
+      "date": "2026-04-28",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Welcome. Today: Sprint 5 review. Let us agree the plan and who owns what."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 20,
+          "text": "Decision: we keep one database per chain. I will write that into the architecture doc by Friday."
+        },
+        {
+          "speaker": "sim-dev1",
+          "start": 40,
+          "text": "Commitment: I will finish the booking search task by next Wednesday."
+        },
+        {
+          "speaker": "sim-qa",
+          "start": 60,
+          "text": "Risk: the channel sync retry queue has no test yet. I will add a test plan row."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 80,
+          "text": "Decision: the launch date moves one week if the OTA certification is not done."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 100,
+          "text": "Scope cut: Loyalty tier moves out of release 1."
+        }
+      ]
+    },
+    {
+      "title": "PW sim OTA partner call Booking.com",
+      "date": "2026-05-26",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Welcome. Today: OTA partner call Booking.com. Let us agree the plan and who owns what."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 20,
+          "text": "Decision: we keep one database per chain. I will write that into the architecture doc by Friday."
+        },
+        {
+          "speaker": "sim-dev1",
+          "start": 40,
+          "text": "Commitment: I will finish the booking search task by next Wednesday."
+        },
+        {
+          "speaker": "sim-qa",
+          "start": 60,
+          "text": "Risk: the channel sync retry queue has no test yet. I will add a test plan row."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 80,
+          "text": "Decision: the launch date moves one week if the OTA certification is not done."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Sprint 8 review",
+      "date": "2026-07-07",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Welcome. Today: Sprint 8 review. Let us agree the plan and who owns what."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 20,
+          "text": "Decision: we keep one database per chain. I will write that into the architecture doc by Friday."
+        },
+        {
+          "speaker": "sim-dev1",
+          "start": 40,
+          "text": "Commitment: I will finish the booking search task by next Wednesday."
+        },
+        {
+          "speaker": "sim-qa",
+          "start": 60,
+          "text": "Risk: the channel sync retry queue has no test yet. I will add a test plan row."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 80,
+          "text": "Decision: the launch date moves one week if the OTA certification is not done."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 100,
+          "text": "Reassign: Refund flow moves from Dev 2 to Dev 3."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Payments incident review",
+      "date": "2026-07-14",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Welcome. Today: Payments incident review. Let us agree the plan and who owns what."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 20,
+          "text": "Decision: we keep one database per chain. I will write that into the architecture doc by Friday."
+        },
+        {
+          "speaker": "sim-dev1",
+          "start": 40,
+          "text": "Commitment: I will finish the booking search task by next Wednesday."
+        },
+        {
+          "speaker": "sim-qa",
+          "start": 60,
+          "text": "Risk: the channel sync retry queue has no test yet. I will add a test plan row."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 80,
+          "text": "Decision: the launch date moves one week if the OTA certification is not done."
+        },
+        {
+          "speaker": "sim-ops",
+          "start": 100,
+          "text": "Incident: the gateway timed out for 20 minutes. Task: add a timeout alert, due Friday."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Beta readiness",
+      "date": "2026-08-11",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Welcome. Today: Beta readiness. Let us agree the plan and who owns what."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 20,
+          "text": "Decision: we keep one database per chain. I will write that into the architecture doc by Friday."
+        },
+        {
+          "speaker": "sim-dev1",
+          "start": 40,
+          "text": "Commitment: I will finish the booking search task by next Wednesday."
+        },
+        {
+          "speaker": "sim-qa",
+          "start": 60,
+          "text": "Risk: the channel sync retry queue has no test yet. I will add a test plan row."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 80,
+          "text": "Decision: the launch date moves one week if the OTA certification is not done."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Launch go/no-go",
+      "date": "2026-09-15",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Welcome. Today: Launch go/no-go. Let us agree the plan and who owns what."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 20,
+          "text": "Decision: we keep one database per chain. I will write that into the architecture doc by Friday."
+        },
+        {
+          "speaker": "sim-dev1",
+          "start": 40,
+          "text": "Commitment: I will finish the booking search task by next Wednesday."
+        },
+        {
+          "speaker": "sim-qa",
+          "start": 60,
+          "text": "Risk: the channel sync retry queue has no test yet. I will add a test plan row."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 80,
+          "text": "Decision: the launch date moves one week if the OTA certification is not done."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Post-launch retro",
+      "date": "2026-11-17",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Welcome. Today: Post-launch retro. Let us agree the plan and who owns what."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 20,
+          "text": "Decision: we keep one database per chain. I will write that into the architecture doc by Friday."
+        },
+        {
+          "speaker": "sim-dev1",
+          "start": 40,
+          "text": "Commitment: I will finish the booking search task by next Wednesday."
+        },
+        {
+          "speaker": "sim-qa",
+          "start": 60,
+          "text": "Risk: the channel sync retry queue has no test yet. I will add a test plan row."
+        },
+        {
+          "speaker": "sim-pm",
+          "start": 80,
+          "text": "Decision: the launch date moves one week if the OTA certification is not done."
+        }
+      ]
+    }
+  ],
+  "people": [
+    {
+      "handle": "sim-pm",
+      "name": "PW sim PM",
+      "role": "admin",
+      "email": "sim-pm@example.test"
+    },
+    {
+      "handle": "sim-lead",
+      "name": "PW sim Tech lead",
+      "role": "member",
+      "email": "sim-lead@example.test"
+    },
+    {
+      "handle": "sim-dev1",
+      "name": "PW sim Dev 1",
+      "role": "member",
+      "email": "sim-dev1@example.test"
+    },
+    {
+      "handle": "sim-dev2",
+      "name": "PW sim Dev 2",
+      "role": "member",
+      "email": "sim-dev2@example.test"
+    },
+    {
+      "handle": "sim-dev3",
+      "name": "PW sim Dev 3",
+      "role": "member",
+      "email": "sim-dev3@example.test"
+    },
+    {
+      "handle": "sim-designer",
+      "name": "PW sim Designer",
+      "role": "member",
+      "email": "sim-designer@example.test"
+    },
+    {
+      "handle": "sim-qa",
+      "name": "PW sim QA",
+      "role": "member",
+      "email": "sim-qa@example.test"
+    },
+    {
+      "handle": "sim-ops",
+      "name": "PW sim Ops",
+      "role": "member",
+      "email": "sim-ops@example.test"
+    },
+    {
+      "handle": "sim-exec",
+      "name": "PW sim Executive",
+      "role": "member",
+      "email": "sim-exec@example.test",
+      "note": "view only: the app has no viewer role, so use a guest share link"
+    },
+    {
+      "handle": "sim-guest",
+      "name": "PW sim Hotel partner",
+      "role": "guest",
+      "email": "sim-guest@example.test"
+    }
+  ],
+  "events": [
+    {
+      "week": 8,
+      "kind": "milestone-slip",
+      "milestone": "PW sim Core PMS",
+      "days": 7,
+      "note": "first slip: design review found missing folio rules"
+    },
+    {
+      "week": 14,
+      "kind": "milestone-slip",
+      "milestone": "PW sim Core PMS",
+      "days": 4,
+      "note": "second slip"
+    },
+    {
+      "week": 16,
+      "kind": "scope-cut",
+      "task": "PW sim Loyalty tier",
+      "note": "cut from release 1"
+    },
+    {
+      "week": 20,
+      "kind": "reassign",
+      "task": "PW sim Refund flow",
+      "to": "sim-dev3"
+    },
+    {
+      "week": 22,
+      "kind": "delete-task",
+      "task": "PW sim Blacklist"
+    },
+    {
+      "week": 30,
+      "kind": "reopen",
+      "task": "PW sim Night audit"
+    },
+    {
+      "week": 36,
+      "kind": "complete",
+      "count": 60
+    }
+  ],
+  "comments": [
+    "PW sim: blocked on partner credentials",
+    "PW sim: needs a design review",
+    "PW sim: done in staging"
+  ]
+}

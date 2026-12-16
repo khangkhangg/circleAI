@@ -19,3 +19,11 @@ test('list columns glide and the progress bar uses a token', () => {
   expect(css).toMatch(/grid-cols-'\] \{\s*transition: grid-template-columns var\(--dur-base\)/)
   expect(css).toContain('--animate-progress')
 })
+
+test('reduced motion stops the skeleton pulse and the progress bar', () => {
+  const css = readFileSync(join(import.meta.dir, '../../index.css'), 'utf8')
+  const block = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'))
+  for (const name of ['.animate-pulse', '.animate-skeleton-in', '.animate-progress']) expect(block).toContain(name)
+  expect(block).toContain('animation: none')
+})
+

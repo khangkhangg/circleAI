@@ -4,6 +4,7 @@ import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { Button } from '@/components/ui/button'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { StatusBadge } from '../components/labels'
+import { Skeleton } from '../components/states'
 import { FromMeetings } from '../inbox/FromMeetings'
 import { useInbox } from '../inbox/api'
 import { fromMeetings } from '../inbox/words'
@@ -18,7 +19,8 @@ const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocale
 /** Tasks-mytasks-default-1440: meeting work first, then my open tasks by project. */
 export function MyTasks({ records, statuses, projects, milestones, onOpen, onStatus, onNew }: { records: readonly TaskRecord[]; statuses: TaskStatusDef[]; projects: readonly { id: string; name: string }[]; milestones: readonly { id: string; name: string }[]; onOpen: (taskId: string) => void; onStatus: (task: TaskRecord, statusId: string) => void; onNew: () => void }) {
   const { workspace } = useWorkspace()
-  const inbox = useInbox(workspace.id, true).data
+  const inboxQuery = useInbox(workspace.id, true)
+  const inbox = inboxQuery.data
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const open = records.filter((task) => !['completed', 'cancelled', 'duplicate'].includes(statuses.find((status) => status.id === task.status_id)?.category ?? ''))
   const met = new Set(fromMeetings(inbox?.applied ?? [], new Date().toLocaleDateString('en-CA')).map((entry) => entry.task_id))
@@ -32,6 +34,7 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
         <Button className="ml-auto" onClick={onNew}><PlusIcon />{t('New task')}</Button>
       </header>
       <div className="work-list flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 py-4">
+        {inboxQuery.isPending ? <Skeleton /> : <>
         <FromMeetings />
         {groups.length ? <div>
           {groups.map(({ project, all, rows }) => (
@@ -56,6 +59,7 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
             </section>
           ))}
         </div> : open.length ? null : <p className="text-muted-foreground">{t('No open tasks are yours.')}</p>}
+        </>}
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, render } from '@testing-library/react'
+import { ListSkeleton } from './states'
 import { GroupHeader } from './lists'
 import { KeyResultRow } from './okr'
 import { ProgressBar } from './labels'
@@ -109,4 +110,23 @@ test('the notes list hides empty type chips and shows the time of day', () => {
   const page = source('../notes/NotesPage.tsx')
   expect(page).toContain("chip.count > 0 || chip.id === 'all' || chip.id === type")
   expect(page).toContain('toLocaleTimeString(locale()')
+})
+
+test('a loading list keeps the places of its filter bar and table header', () => {
+  const { container } = render(<ListSkeleton rows={3} />)
+  expect(container.querySelectorAll('li').length).toBe(3)
+  expect(container.querySelector('.h-control')).toBeTruthy()
+  expect(container.querySelector('.h-row')).toBeTruthy()
+  expect(source('../work/WorkPage.tsx')).toContain('<ListSkeleton bar="py-2" />')
+  expect(source('../notes/NotesPage.tsx')).toContain('<ListSkeleton className="gap-4" />')
+})
+
+test('the notes list drops its When and People columns when it is narrow, and the Create palette has an icon per page', () => {
+  const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
+  expect(css).toContain('.note-list {')
+  expect(css).toMatch(/@container \(width < 56rem\)[\s\S]*--note-columns: 8rem minmax\(0, 1fr\) 6rem/)
+  expect(css).toMatch(/@container \(width < 32rem\)[\s\S]*--note-columns: minmax\(0, 1fr\) 6rem/)
+  expect(source('../notes/NotesPage.tsx')).toContain('className="note-list overflow-x-auto"')
+  const palette = source('../palette/Palette.tsx')
+  for (const icon of ['ProgressIcon', 'DoneIcon', 'WarnIcon']) expect(palette).toContain(`icon: <${icon} />`)
 })

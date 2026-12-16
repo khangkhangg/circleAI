@@ -1,0 +1,266 @@
+{
+  "name": "PW sim Restaurant opening",
+  "preset": "Client project",
+  "milestones": [
+    {
+      "name": "PW sim Lease and permits",
+      "due": "2026-02-02"
+    },
+    {
+      "name": "PW sim Fit-out",
+      "due": "2026-02-16"
+    },
+    {
+      "name": "PW sim Hiring",
+      "due": "2026-03-02"
+    },
+    {
+      "name": "PW sim Soft opening",
+      "due": "2026-03-16"
+    }
+  ],
+  "objectives": [
+    {
+      "name": "PW sim Open on the planned date",
+      "krs": [
+        "Open on the planned date: first measure",
+        "Open on the planned date: second measure"
+      ]
+    },
+    {
+      "name": "PW sim Pass the health inspection",
+      "krs": [
+        "Pass the health inspection: first measure",
+        "Pass the health inspection: second measure"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "n": 1,
+      "title": "PW sim Sign lease",
+      "milestone": "PW sim Lease and permits"
+    },
+    {
+      "n": 2,
+      "title": "PW sim Fire permit",
+      "milestone": "PW sim Lease and permits"
+    },
+    {
+      "n": 3,
+      "title": "PW sim Menu draft",
+      "milestone": "PW sim Lease and permits"
+    },
+    {
+      "n": 4,
+      "title": "PW sim Order stoves",
+      "milestone": "PW sim Lease and permits"
+    },
+    {
+      "n": 5,
+      "title": "PW sim Hire chef",
+      "milestone": "PW sim Lease and permits"
+    },
+    {
+      "n": 6,
+      "title": "PW sim Staff training",
+      "milestone": "PW sim Lease and permits"
+    },
+    {
+      "n": 7,
+      "title": "PW sim Supplier deals",
+      "milestone": "PW sim Lease and permits"
+    },
+    {
+      "n": 8,
+      "title": "PW sim Tasting night",
+      "milestone": "PW sim Lease and permits"
+    },
+    {
+      "n": 9,
+      "title": "PW sim Sign lease 2",
+      "milestone": "PW sim Fit-out"
+    },
+    {
+      "n": 10,
+      "title": "PW sim Fire permit 2",
+      "milestone": "PW sim Fit-out"
+    },
+    {
+      "n": 11,
+      "title": "PW sim Menu draft 2",
+      "milestone": "PW sim Fit-out"
+    },
+    {
+      "n": 12,
+      "title": "PW sim Order stoves 2",
+      "milestone": "PW sim Fit-out"
+    },
+    {
+      "n": 13,
+      "title": "PW sim Hire chef 2",
+      "milestone": "PW sim Fit-out"
+    },
+    {
+      "n": 14,
+      "title": "PW sim Staff training 2",
+      "milestone": "PW sim Fit-out"
+    },
+    {
+      "n": 15,
+      "title": "PW sim Supplier deals 2",
+      "milestone": "PW sim Fit-out"
+    },
+    {
+      "n": 16,
+      "title": "PW sim Tasting night 2",
+      "milestone": "PW sim Fit-out"
+    },
+    {
+      "n": 17,
+      "title": "PW sim Sign lease 3",
+      "milestone": "PW sim Hiring"
+    },
+    {
+      "n": 18,
+      "title": "PW sim Fire permit 3",
+      "milestone": "PW sim Hiring"
+    },
+    {
+      "n": 19,
+      "title": "PW sim Menu draft 3",
+      "milestone": "PW sim Hiring"
+    },
+    {
+      "n": 20,
+      "title": "PW sim Order stoves 3",
+      "milestone": "PW sim Hiring"
+    },
+    {
+      "n": 21,
+      "title": "PW sim Hire chef 3",
+      "milestone": "PW sim Hiring"
+    },
+    {
+      "n": 22,
+      "title": "PW sim Staff training 3",
+      "milestone": "PW sim Hiring"
+    },
+    {
+      "n": 23,
+      "title": "PW sim Supplier deals 3",
+      "milestone": "PW sim Hiring"
+    },
+    {
+      "n": 24,
+      "title": "PW sim Tasting night 3",
+      "milestone": "PW sim Hiring"
+    },
+    {
+      "n": 25,
+      "title": "PW sim Sign lease 4",
+      "milestone": "PW sim Soft opening"
+    },
+    {
+      "n": 26,
+      "title": "PW sim Fire permit 4",
+      "milestone": "PW sim Soft opening"
+    },
+    {
+      "n": 27,
+      "title": "PW sim Menu draft 4",
+      "milestone": "PW sim Soft opening"
+    },
+    {
+      "n": 28,
+      "title": "PW sim Order stoves 4",
+      "milestone": "PW sim Soft opening"
+    },
+    {
+      "n": 29,
+      "title": "PW sim Hire chef 4",
+      "milestone": "PW sim Soft opening"
+    },
+    {
+      "n": 30,
+      "title": "PW sim Staff training 4",
+      "milestone": "PW sim Soft opening"
+    },
+    {
+      "n": 31,
+      "title": "PW sim Supplier deals 4",
+      "milestone": "PW sim Soft opening"
+    },
+    {
+      "n": 32,
+      "title": "PW sim Tasting night 4",
+      "milestone": "PW sim Soft opening"
+    }
+  ],
+  "meetings": [
+    {
+      "title": "PW sim Kickoff",
+      "date": "2026-02-02",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Kickoff. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Fit-out review",
+      "date": "2026-02-12",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Fit-out review. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Opening call",
+      "date": "2026-02-22",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Opening call. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    }
+  ],
+  "docs": [
+    {
+      "title": "PW sim Menu",
+      "lines": [
+        "## Purpose",
+        "Menu for Restaurant opening."
+      ]
+    },
+    {
+      "title": "PW sim Opening checklist",
+      "lines": [
+        "## Purpose",
+        "Opening checklist for Restaurant opening."
+      ]
+    }
+  ]
+}

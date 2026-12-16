@@ -1,0 +1,219 @@
+{
+  "name": "PW sim Marketing campaign",
+  "preset": "Client project",
+  "milestones": [
+    {
+      "name": "PW sim Brief",
+      "due": "2026-02-02"
+    },
+    {
+      "name": "PW sim Create",
+      "due": "2026-02-16"
+    },
+    {
+      "name": "PW sim Run",
+      "due": "2026-03-02"
+    },
+    {
+      "name": "PW sim Report",
+      "due": "2026-03-16"
+    }
+  ],
+  "objectives": [
+    {
+      "name": "PW sim Reach the target audience",
+      "krs": [
+        "Reach the target audience: first measure",
+        "Reach the target audience: second measure"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "n": 1,
+      "title": "PW sim Audience list",
+      "milestone": "PW sim Brief"
+    },
+    {
+      "n": 2,
+      "title": "PW sim Landing page",
+      "milestone": "PW sim Brief"
+    },
+    {
+      "n": 3,
+      "title": "PW sim Email 1",
+      "milestone": "PW sim Brief"
+    },
+    {
+      "n": 4,
+      "title": "PW sim Ad set",
+      "milestone": "PW sim Brief"
+    },
+    {
+      "n": 5,
+      "title": "PW sim Video cut",
+      "milestone": "PW sim Brief"
+    },
+    {
+      "n": 6,
+      "title": "PW sim Social calendar",
+      "milestone": "PW sim Brief"
+    },
+    {
+      "n": 7,
+      "title": "PW sim Budget sheet",
+      "milestone": "PW sim Create"
+    },
+    {
+      "n": 8,
+      "title": "PW sim Audience list 2",
+      "milestone": "PW sim Create"
+    },
+    {
+      "n": 9,
+      "title": "PW sim Landing page 2",
+      "milestone": "PW sim Create"
+    },
+    {
+      "n": 10,
+      "title": "PW sim Email 1 2",
+      "milestone": "PW sim Create"
+    },
+    {
+      "n": 11,
+      "title": "PW sim Ad set 2",
+      "milestone": "PW sim Create"
+    },
+    {
+      "n": 12,
+      "title": "PW sim Video cut 2",
+      "milestone": "PW sim Create"
+    },
+    {
+      "n": 13,
+      "title": "PW sim Social calendar 2",
+      "milestone": "PW sim Run"
+    },
+    {
+      "n": 14,
+      "title": "PW sim Budget sheet 2",
+      "milestone": "PW sim Run"
+    },
+    {
+      "n": 15,
+      "title": "PW sim Audience list 3",
+      "milestone": "PW sim Run"
+    },
+    {
+      "n": 16,
+      "title": "PW sim Landing page 3",
+      "milestone": "PW sim Run"
+    },
+    {
+      "n": 17,
+      "title": "PW sim Email 1 3",
+      "milestone": "PW sim Run"
+    },
+    {
+      "n": 18,
+      "title": "PW sim Ad set 3",
+      "milestone": "PW sim Run"
+    },
+    {
+      "n": 19,
+      "title": "PW sim Video cut 3",
+      "milestone": "PW sim Report"
+    },
+    {
+      "n": 20,
+      "title": "PW sim Social calendar 3",
+      "milestone": "PW sim Report"
+    },
+    {
+      "n": 21,
+      "title": "PW sim Budget sheet 3",
+      "milestone": "PW sim Report"
+    },
+    {
+      "n": 22,
+      "title": "PW sim Audience list 4",
+      "milestone": "PW sim Report"
+    },
+    {
+      "n": 23,
+      "title": "PW sim Landing page 4",
+      "milestone": "PW sim Report"
+    },
+    {
+      "n": 24,
+      "title": "PW sim Email 1 4",
+      "milestone": "PW sim Report"
+    }
+  ],
+  "meetings": [
+    {
+      "title": "PW sim Kickoff",
+      "date": "2026-02-02",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Kickoff. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Creative review",
+      "date": "2026-02-12",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Creative review. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    },
+    {
+      "title": "PW sim Wrap-up",
+      "date": "2026-02-22",
+      "transcript": [
+        {
+          "speaker": "sim-pm",
+          "start": 0,
+          "text": "Wrap-up. Decision: we keep the plan. Commitment: I will send the list by Friday."
+        },
+        {
+          "speaker": "sim-lead",
+          "start": 15,
+          "text": "Agreed. Risk: the budget is tight."
+        }
+      ]
+    }
+  ],
+  "docs": [
+    {
+      "title": "PW sim Campaign brief",
+      "lines": [
+        "## Purpose",
+        "Campaign brief for Marketing campaign."
+      ]
+    },
+    {
+      "title": "PW sim Budget plan",
+      "lines": [
+        "## Purpose",
+        "Budget plan for Marketing campaign."
+      ]
+    }
+  ]
+}

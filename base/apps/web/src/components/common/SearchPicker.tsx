@@ -13,6 +13,8 @@ export interface SearchPickerOption {
   icon?: ReactNode
   /** Muted text at the end of the row. */
   hint?: ReactNode
+  /** Rows with the same group sit under one heading, in first-seen order. */
+  group?: string
 }
 
 /** The first match of the typed text, highlighted. */
@@ -75,9 +77,9 @@ export function SearchPicker({
           <CommandInput autoFocus aria-label={label} placeholder={placeholder} value={query} onValueChange={setQuery} />
           <CommandList>
             <CommandEmpty className="py-4 text-xs text-muted-foreground">{emptyText}</CommandEmpty>
-            {shown.length > 0 ? (
-              <CommandGroup>
-                {shown.map((option) => {
+            {shown.length > 0 ? [...new Set(shown.map((option) => option.group ?? ''))].map((group) => (
+              <CommandGroup key={group} heading={group || undefined}>
+                {shown.filter((option) => (option.group ?? '') === group).map((option) => {
                   const checked = selected.includes(option.value)
                   return (
                     <CommandItem
@@ -99,7 +101,7 @@ export function SearchPicker({
                   )
                 })}
               </CommandGroup>
-            ) : null}
+            )) : null}
           </CommandList>
           {query.trim() && matchText ? <p className="px-3 py-1 text-xs text-muted-foreground">{matchText(shown.length, options.length)}</p> : null}
           {typeof footer === 'function' ? footer(() => setOpen(false)) : footer}

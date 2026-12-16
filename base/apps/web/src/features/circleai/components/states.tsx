@@ -6,6 +6,19 @@ import { focusRing, PRIVACY } from '../shell/Sidebar'
 import { ProgressBar } from './labels'
 import { t } from '@/features/circleai/i18n'
 
+/** A list that is still loading keeps the places of its filter bar and table header, so the rows do not jump when it arrives. */
+export function ListSkeleton({ rows = 8, className, bar }: { rows?: number; className?: string; bar?: string }) {
+  return (
+    <div className={cn('flex flex-col', className)}>
+      <div aria-hidden className={bar}><div className="h-control" /></div>
+      <div>
+        <div aria-hidden className="h-row border-b border-border" />
+        <Skeleton rows={rows} />
+      </div>
+    </div>
+  )
+}
+
 /** C22: 6 still rows, then after 10 seconds the slow state with Try again. */
 export function Skeleton({ rows = 6, onRetry, after = 10_000 }: { rows?: number; onRetry?: () => void; after?: number }) {
   const [slow, setSlow] = useState(false)

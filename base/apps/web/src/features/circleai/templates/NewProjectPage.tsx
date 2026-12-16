@@ -18,6 +18,7 @@ import { DateField } from '../work/ItemPage'
 import { shortDate } from '../work/work'
 import { planOf, type Preset } from './plan'
 import { suggestPreset } from './suggest'
+import { plainFailure } from '../components/failure'
 import { t } from '@/features/circleai/i18n'
 
 const counted = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
@@ -88,7 +89,7 @@ export function NewProjectPage() {
         <Button type="button" variant="ghost" disabled={create.isPending} onClick={() => navigate(-1)}>{t('Cancel')}</Button>
         <Button type="submit" disabled={!name.trim() || !start || !projects.data || create.isPending}>{create.isPending ? t('Creating...') : t('Create project')}</Button>
       </header>
-      {create.error ? <Banner tone="error">{create.error.message}</Banner> : null}
+      {create.error ? <Banner tone="error" action={<Button type="button" variant="outline" disabled={create.isPending} onClick={send}>{t('Retry')}</Button>}>{plainFailure(create.error)}</Banner> : null}
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-1 font-medium">{t('Project name')}<Input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></label>

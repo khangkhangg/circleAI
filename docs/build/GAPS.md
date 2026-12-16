@@ -940,6 +940,52 @@ iPad checklist for the Playwright agent. Please take pictures (full viewport, li
 
 Not tested: all items above that need a smaller window (Neo cannot resize), pointer hover (Neo's overlay), the first load on a cold cache.
 
+### Modern feel review (tasks and projects)
+
+Checked live in Neo on the Pi. Screens: the Projects panel, the task panel (`textarea[aria-label=Title]`, 439 px wide) and the task flow in project 2d7f2749a3e8. I created one task "UX walk one" and deleted it again. Not tested: pointer hover and drag (Neo overlay), priority and labels (no UI found).
+
+Ranked by impact.
+
+35. High. Priority and labels do not exist on a task. The panel has Status, Owner, Due, Start, Feature, Milestone only. The `?` dialog lists P and L keys that do nothing. Add Priority (None, Urgent, High, Medium, Low) and Labels rows, with colored icons in list rows.
+36. High. Task shortcuts S, A, P, L, D do nothing with a task open (CDP key events, focus on body). Linear sets status, assignee, priority, labels and due date this way, and shows the same picker as the click. Wire them to open the matching popover, on the open panel and on the hovered or focused list row.
+37. High. Property pickers are plain selects. Owner is a `[role=listbox]` with 2 options, no search input. Status `combobox` has no colored icons. Use a popover with a search box, avatar plus name rows, a check on the current value, a "No owner" row, and type-to-filter. Number keys can pick status.
+38. High. Property rows stack as 2 columns of boxed controls (32 px tall, 191 px wide) with labels above. Notion and Linear use one column: label left (about 90 px, muted 12 px), value right, borderless until hover, so the panel is about half as tall. Today the sub-tasks start below the fold at 356 px.
+39. High. Title is 28 px bold, which is fine, but the properties come in a heavy grid and section headings (`Sub-tasks`, `Linked tasks`, `Description`, `Comments and activity`) are all 20 px semibold. Drop headings to 13 px medium muted, keep the title as the only large text.
+40. High. Quick-create has no "create more". The row `input[placeholder="New task"]` closes after Enter (focus goes to body), so adding 5 tasks takes 5 clicks or C presses. Keep focus in the row after Enter, clear it, and add a "Create more" toggle in the New task dialog. The new row appeared about 2 s after Enter (see finding 2).
+41. High. The Select toolbar is a floating bar with only Status, Owner, Due, Feature and Clear. Missing: Priority, Labels, Delete, "N selected" count at the left with Esc to clear, Shift click range select, X to toggle a row. The bar is not announced (no `role=toolbar`). After Select is on, clicking a row title no longer opens the panel, which is confusing. A live "Select" mode toggle is not how Linear works: hovering a row shows a checkbox, and the bar appears on the first check.
+42. Medium. The date picker is a plain calendar (`December 2026`, Su to Sa). Add quick options at the top (Today, Tomorrow, Next week, No date), a typed date input ("fri", "dec 20"), and a clear button.
+43. Medium. Row hover is invisible in the task list, with no inline actions. Linear rows show a checkbox, a status icon you can click to change, and an assignee avatar you can click. Today the status circle and owner avatar are display only. Make the status circle open the status picker.
+44. Medium. Drag to reorder: the rows have no drag handle or grip, and I could not start a drag. Show a grip on hover and a drop line. The Board has no Blocked column (finding earlier) and no per-column "+".
+45. Medium. Escape and focus. Escape closes the panel but does not return focus to the row that opened it. Arrow keys J and K do not move between tasks while the panel is open. Add J and K, and a "2 of 10" counter in the panel header.
+46. Medium. Comments: `#comment-box` is 4 lines tall (80 px) with a separate "Comment" button below. Notion and Linear use a one line box that grows, Ctrl+Enter or Enter to send, an inline avatar, an @mention menu and an emoji button. Replies need a thread line. Each comment has a visible "Reply" button taking a row each, which is noisy: show it on hover.
+47. Medium. Sub-tasks: the `input[aria-label="Add sub-task"]` row works but has no hint "Enter to add", no progress ring next to the heading ("1 of 2" text only), and checked items turn gray with strikethrough only in the title. Add drag grip, assignee avatar and due date chips on each sub-task row.
+48. Medium. Empty states are bare. "Linked tasks" shows two empty "Add link" buttons (Blocked by, Blocks) taking about 90 px. Collapse to one "Add relation" menu. Empty "Breakdown" on a feature shows only "1 done". Empty project needs an illustration plus "Press C to create a task".
+49. Medium. Inline title edit works as a textarea but has no visible focus state and no save cue. Add a subtle hover background and save on blur with a "Saved" tick that fades.
+50. Medium. Command menu: `/` and Ctrl K open it but it has no task commands (Create task, Change status, Assign to, Set due). Linear's menu acts on the open task.
+51. Low. Density. List rows are 29 px tall (good, near Linear 32 px). The Owner column shows avatar plus full name, then Due as "Mon 4 Jan" in a far column. Use initials-only avatars and relative dates ("in 3 d", red when late).
+52. Low. Motion. The panel slides in (0.2 s, good). Popovers, the floating select bar and new task rows appear without a transition. Use 120 ms fade plus 4 px rise on popovers, 200 ms slide on the bar, and a highlight flash on a new row.
+53. Low. Panel header shows "Task" (and "Feature") as a plain label. Show a breadcrumb "Project / M3 Booking flow / T-12" with a copy link button, like Linear's issue id.
+54. Low. Full page: "Open full page" works but the full page and the panel look the same, only wider. Use a two column layout, description left and properties sidebar right at 1024 px and up.
+
+Projects panel (row click on `/projects`, owners: builder D) needs 38, 39, 43, 45, 48, 51, 52 for its layout, motion and empty states, and 37 for any owner picker.
+
+#### Target spec, task panel and page
+- Header: breadcrumb with id, J and K arrows, copy link, More, close.
+- Title: 24 px, inline edit, no box until hover.
+- Properties: one column, label left, value right, popover pickers with search, icons, avatars and shortcuts shown as hints (S, A, P, L, D).
+- Then Sub-tasks (13 px muted heading, ring progress), Description, Linked (one Add relation button), Activity with comment box at the bottom.
+- Full page: description left, sticky properties right.
+
+#### Target spec, task list and flow
+- C opens quick-create. Enter adds the task and keeps focus. "Create more" toggle. Esc closes.
+- Rows: hover shows checkbox, drag grip and clickable status and owner. Focus ring on the focused row, J and K move.
+- Selecting one row shows a bottom bar with count, Status, Owner, Priority, Labels, Due, Delete, Clear. Shift click selects a range.
+- Priority and labels visible as row chips.
+- Empty list: one line plus "Press C".
+
+#### Target spec, Projects panel
+- Same one column property rows as the task panel, the same popover pickers, the same 13 px muted section headings, a 200 ms slide, Esc to close with focus returned to the row, J and K to move between projects.
+
 ### Motion and interaction guidelines (proposal)
 
 - Durations: 120 ms for hover, press, focus, tooltip and menu close. 200 ms for popovers, menus, dialogs and side panels opening. 320 ms for the largest moves (full-height panel, view change). Nothing above 400 ms except a loading bar.

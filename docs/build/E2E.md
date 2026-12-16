@@ -13,6 +13,34 @@ Results, file by file. `d07186d` files were run by the coordinator, `5001b41` fi
 | `7-batch2` | `5001b41` | 8 passed in 5.1 minutes |
 | `8-settings`, `9-uitest`, `9c-canvas`, `6-buttons` | `5001b41` | Pending |
 
+### Run on `5dcc650`
+
+| File | Result |
+| --- | --- |
+| `9e-projects-panel` | 8 passed |
+| `9d-projects-filters` | 4 passed |
+| `3-work` | 2 passed |
+| `9f-error-toast` (new, 5 tests) | 5 passed. The status change keeps the new value within 300 ms, shows a toast, reverts, and a retry saves, for an aborted request, a `500` and a `502`. A failed comment and a failed project create keep the typed text |
+| `9g-first-paint` (new, 2 tests) | Fails on app faults, see below |
+
+UI-TEST rows checked through the test account's own session:
+
+| Row | Result |
+| --- | --- |
+| 69 | Pass. The memory API gives all 84 task sources for Meridian, the panel lists 84, and no `Showing N of M` line is shown because the list is not short |
+| 70 | Pass. After a comment with `quillmoss` on the canvas task, the search found that task after 70 seconds |
+| 71 | Pass. `Last change read` for Meeting notes shows `09:14`, which is the API time `02:14:24Z` in UTC+7. `07:00` only comes from sources that store a date without a time |
+
+App faults found:
+1. On a slow network (800 ms latency, 200 kbps) the first paint is a blank page with a small centered spinner for at least 3 seconds. No shell, no skeleton and no progress bar shows.
+2. Layout shift when content arrives, limit 0.05: Work 0.83, Notes 0.83, My tasks 0.24 and Chat 0.06. Inbox, Docs and Projects are under 0.01.
+3. Under reduced motion, 1 skeleton or pulse animation still runs on Inbox.
+4. A failed save shows `Could not save ... try again` as text with no button. A failed comment shows `Not saved. Failed to fetch` in place, and a failed project create shows a red `Failed to fetch` banner. They show the raw browser message and have no retry.
+
+Seed data made through the app, all named `PW seed ...`: the project `PW seed project` with the test account as lead, a milestone `PW seed M1`, a feature `PW seed feature` with 6 done tasks and 1 open task, `PW seed late task` (due 5 days ago, owner is the test account), tasks `PW seed Today`, `PW seed Inbox` and `PW seed Memory`, the objective `PW seed objective two` with the key results of the Hire preset, and the note `PW seed note unconfirmed speakers` (3 speakers not confirmed). A comment `PW seed quillmoss check` is on the canvas task `PW blocker`. The proposal with a moved milestone date was not made: without a model the sample only creates task proposals, and the service has no route for a date change. Leftover data: 3 projects named `PW seed failed project`, made by early runs of `9f` whose route pattern did not match.
+
+Pictures in `live6/`: 72 files `5dcc650-<screen>-<width>.png` at 1440, 1024, 768 and 390, 36 files `first-paint-*.png`, and 17 iPad files `ipad-<screen>-<w>x<h>.png` at 1024x768 and 768x1024. A touch tap on a Projects timeline row at 1024x768 opens the click panel and shows the hover card too.
+
 ### Run on `d6c7667`
 
 | File | Result |

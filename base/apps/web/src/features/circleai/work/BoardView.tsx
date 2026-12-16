@@ -23,7 +23,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
   older?: number; onOlder?: () => void; ticked?: ReadonlySet<string>; onTick?: (id: string) => void
 }) {
   return (
-    <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-4">
+    <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto pb-4">
       {[...statuses].sort((a, b) => rank(a) - rank(b) || a.position - b.position).map((status) => {
         const column = tasks.filter((task) => task.status_id === status.id)
         // an unused Backlog or Cancelled column is noise, whatever the empty setting says

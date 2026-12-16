@@ -47,3 +47,6 @@ export function ProjectCard({ row, top, left }: { row: ProjectFacts; top: number
     </div>
   )
 }
+
+/** Only a mouse hovers. A tap opens the panel, which holds the same facts. */
+export const finePointer = (pointerType: string) => pointerType === 'mouse'

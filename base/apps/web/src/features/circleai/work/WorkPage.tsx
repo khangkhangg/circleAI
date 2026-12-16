@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePanelMode } from '../planning/panelMode'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { useCommand } from '@/shortcuts/useCommand'
@@ -12,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { ViewSwitch } from '../components/labels'
 import { ConditionChip, DisplayPanel, FeatureRow } from '../components/work'
 import { GroupHeader, TableHeader, TaskRow } from '../components/lists'
-import { Banner, EmptyState, Skeleton } from '../components/states'
+import { Banner, EmptyState, ListSkeleton } from '../components/states'
 import { CheckIcon, ChevronDownIcon, FilterIcon, PlusIcon, SettingsIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { Choose } from '../planning/common'
@@ -78,6 +79,7 @@ export function WorkPage() {
   const open = (id: string, byDefault: boolean) => byDefault !== toggled.has(id)
   const toggle = (id: string) => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })
   const picked = params.get('task')
+  const overlay = usePanelMode() === 'overlay'
   useRailWhile(Boolean(picked))
   const openTask = (task: TaskRecord) => setParams((old) => { old.set('task', task.id); return old })
   const choices: Record<Field, [string, string][]> = {
@@ -133,7 +135,7 @@ export function WorkPage() {
 
   const body = () => {
     if (work.failed) return <Banner tone="error" action={<Button variant="outline" onClick={work.failed}>{t('Try again')}</Button>}>{t('Tasks could not load. Your changes are safe.')}</Banner>
-    if (work.loading) return <Skeleton />
+    if (work.loading) return <div className="flex min-h-0 min-w-0 flex-1"><div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pb-8"><ListSkeleton bar="py-2" /></div></div>
     if (!work.all.length && fromHeader) return null // the header row is the add row
     if (!work.all.length && adding !== 'empty') {
       return <EmptyState title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
@@ -257,7 +259,7 @@ export function WorkPage() {
         ]} /></div> : null}
       {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => setFilter({})}>{t('Clear filters')}</Button>} /> : null}
     </div>
-    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface animate-panel-enter', PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
+    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel border-l border-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
     </div>
   )
 }

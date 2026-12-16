@@ -24,7 +24,7 @@ export function ViewHeader({ workspaceId, controller, onEdit, onDuplicate, onDel
     <>
       <div className="flex min-w-0 items-center gap-1.5 pl-1">
         <ViewIcon icon={view.icon} color={view.color} />
-        <PaneTitle render={<h1 />}>{view.name}</PaneTitle>
+        <PaneTitle page render={<h1 />}>{view.name}</PaneTitle>
         <FavoriteStar workspaceId={workspaceId} view={view} />
         <ViewActionsMenu workspaceId={workspaceId} view={view} onEdit={onEdit} onDuplicate={onDuplicate} onDeleted={onDeleted} />
       </div>

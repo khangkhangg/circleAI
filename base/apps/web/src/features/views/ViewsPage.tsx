@@ -71,7 +71,7 @@ export function ViewsPage() {
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 pl-1 text-[0.8125rem]">
           <Link to="/tasks" className="font-medium text-muted-foreground transition-colors hover:text-foreground">Tasks</Link>
           <span aria-hidden="true" className="text-muted-foreground/70 select-none">/</span>
-          <h1 className="text-[0.8125rem] font-semibold text-foreground">Views</h1>
+          <h1 className="text-xl font-semibold text-foreground">Views</h1>
         </nav>
         <div className="flex-1" />
         {/* with no views, the empty state in the center carries the only "New view" button */}

@@ -28,7 +28,7 @@ test('focusing a row shows the hover card at once, and Escape closes it', async 
 
 test('Escape anywhere on the page closes a card opened by the pointer', async () => {
   const box = show()
-  fireEvent.mouseEnter(box.querySelector('button')!.parentElement!)
+  fireEvent.pointerEnter(box.querySelector('button')!.parentElement!, { pointerType: 'mouse' })
   await wait(350)
   expect(box.querySelector('[role="tooltip"]')).not.toBeNull()
   fireEvent.keyDown(document, { key: 'Escape' })
@@ -37,11 +37,18 @@ test('Escape anywhere on the page closes a card opened by the pointer', async ()
 
 test('resting the pointer on a row shows the card after 300 ms', async () => {
   const box = show()
-  fireEvent.mouseEnter(box.querySelector('button')!.parentElement!)
+  fireEvent.pointerEnter(box.querySelector('button')!.parentElement!, { pointerType: 'mouse' })
   await wait(100)
   expect(box.querySelector('[role="tooltip"]')).toBeNull()
   await wait(300)
   expect(box.querySelector('[role="tooltip"]')).not.toBeNull()
+})
+
+test('a touch tap never opens the hover card', async () => {
+  const box = show()
+  fireEvent.pointerEnter(box.querySelector('button')!.parentElement!, { pointerType: 'touch' })
+  await wait(400)
+  expect(box.querySelector('[role="tooltip"]')).toBeNull()
 })
 
 test('the late and blocked pill has a gutter of its own, so it never covers the count', () => {

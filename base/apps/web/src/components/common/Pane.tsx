@@ -10,14 +10,14 @@ function Pane({ className, ...props }: ComponentProps<'section'>) {
 
 /** The 48px header row on top of a pane; it loses its bottom border on phones. */
 function PaneHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="pane-header" className={cn('flex min-h-12 shrink-0 items-center gap-2 border-b px-3 py-1.5 max-[899px]:border-b-0', className)} {...props} />
+  return <div data-slot="pane-header" className={cn('flex min-h-header shrink-0 items-center gap-2 border-b px-3 py-1.5 max-[899px]:border-b-0', className)} {...props} />
 }
 
 /** The pane's title in its header. A `<span>` by default; `render={<h1 />}` where the title is the page heading. */
-function PaneTitle({ className, render, ...props }: useRender.ComponentProps<'span'>) {
+function PaneTitle({ className, render, page, ...props }: useRender.ComponentProps<'span'> & { page?: boolean }) {
   return useRender({
     defaultTagName: 'span',
-    props: mergeProps<'span'>({ className: cn('truncate text-[0.8125rem] font-semibold text-foreground', className) }, props),
+    props: mergeProps<'span'>({ className: cn('truncate font-semibold text-foreground', page ? 'text-xl' : 'text-[0.8125rem]', className) }, props),
     render,
     state: { slot: 'pane-title' },
   })
