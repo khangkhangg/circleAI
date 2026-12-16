@@ -499,6 +499,8 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and not action:
                 return {**notes.view(db, reader, note), "items": inbox.of_note(db, reader, note["id"], is_open)}
             if method == "GET" and action == "audio":
+                if reader.role == "guest":  # D149: guests get no audio, even of a 1:1 they were in
+                    raise Refused(404, "Not found")
                 return notes.audio(db, files, note["id"])
             if method == "POST" and action == "retry":
                 self.json_body()  # a form on another site cannot send JSON

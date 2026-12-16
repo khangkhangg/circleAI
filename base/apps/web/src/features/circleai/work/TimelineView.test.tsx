@@ -110,3 +110,31 @@ test('a milestone row at the top shows a diamond and the full name for each date
   expect(names).toContain('Gamma')
   expect(header.querySelectorAll('path').length).toBeGreaterThanOrEqual(2)
 })
+
+/** Work-timeline-1440: bar corners, hatching, today chip, grid lines and row lines. */
+test('a late task bar has the board corner, the 7 px hatch and the 20 px today chip', () => {
+  const box = draw([task('a', '2026-12-10', { due_start_at: '2026-12-01T00:00:00Z' })], { kind: 'work', zoom: 'month', info: () => ({ status: 'todo', late: 4 }) })
+  const bar = bars(box)[0]!
+  expect(bar.getAttribute('rx')).toBe('6')
+  const hatch = box.querySelector('pattern#timeline-late')!
+  expect(hatch.getAttribute('width')).toBe('7')
+  expect(hatch.querySelector('rect')!.getAttribute('width')).toBe('3')
+  const chip = box.querySelector('rect[width="48"]')!
+  expect([chip.getAttribute('height'), chip.getAttribute('rx')]).toEqual(['20', '10'])
+})
+
+test('grid lines are soft and task rows have a lighter line than group rows', () => {
+  const box = draw([task('a', '2026-12-20')], { kind: 'work', zoom: 'month' })
+  expect(box.querySelector('line.stroke-border\\/55')).not.toBeNull()
+  const lines = [...box.querySelectorAll('div.h-8.border-b')].map((row) => row.className)
+  expect(lines.some((name) => name.includes('border-border/50'))).toBe(true)
+  expect(lines.some((name) => /border-border(?!\/)/.test(name))).toBe(true)
+})
+
+test('a milestone diamond is the board 10 px square, turned 45 degrees', () => {
+  const milestone = { id: 'm1', name: 'Alpha', target_at: '2026-12-20T12:00:00Z' }
+  const group = { milestone, features: [], tasks: [task('a', '2026-12-20')], done: 0, total: 1, blocked: 0 } as unknown as Group
+  const box = render(<TimelineView groups={[group]} today="2026-12-14" kind="work" zoom="week" info={() => ({ status: 'todo' })} onOpen={() => {}} />).container
+  const path = box.querySelector('svg path[d$="l7 -7 7 7 -7 7z"]')
+  expect(path).not.toBeNull()
+})

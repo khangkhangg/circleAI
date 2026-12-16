@@ -5,6 +5,8 @@ import { cleanup, configure } from '@testing-library/react'
 afterEach(() => {
   cleanup()
   document.body.replaceChildren()
+  // a test that navigates the window (an iframe page, a redirect) must not break relative URLs in the next file
+  if (window.location.href !== 'http://localhost/') (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL('http://localhost/')
 })
 
 // findBy and waitFor give up after 1 s by default, which a late test in a full run can exceed

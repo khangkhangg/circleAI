@@ -114,7 +114,7 @@ export function Timeline({ data, rows, sections, zoom, compact, onOpen }: { comp
         <Key className="h-2.5 w-6 rounded-full border border-destructive bg-danger-tint">{t('Past its due date')}</Key>
         <span>{t('Fill shows tasks done')}</span>
         <Key className="size-2.5 rotate-45 bg-foreground">{t('Milestone done')}</Key>
-        <Key className="size-2.5 rotate-45 border-2 border-foreground bg-surface">{t('Milestone due')}</Key>
+        <Key className="size-2.5 rotate-45 border-2 border-control-edge bg-surface">{t('Milestone due')}</Key>
         <Key className="size-2.5 rotate-45 bg-destructive">{t('Milestone at risk')}</Key>
         <Key className="size-2.5 rotate-45 border border-dashed border-warn bg-warn-tint">{t('Proposed date')}</Key>
         <Key className="h-3.5 w-0.5 bg-primary">{t('Today')}</Key>

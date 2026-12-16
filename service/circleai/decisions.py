@@ -119,6 +119,9 @@ def _own(db, reader, decision_id, project_open):
     row = found[0] if found else None
     if not row or (row["project_id"] and not project_open(row["project_id"])):
         raise Refused(404, "Not found")
+    note = row["note_id"] and rows(db, "SELECT * FROM notes WHERE id = ?", row["note_id"])
+    if note and not may_read(reader, note[0], project_open):  # a private decision stays private
+        raise Refused(404, "Not found")
     return row
 
 

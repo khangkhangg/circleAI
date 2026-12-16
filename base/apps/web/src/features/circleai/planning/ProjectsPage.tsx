@@ -17,6 +17,7 @@ import { SearchPicker } from '@/components/common/SearchPicker'
 import { rememberProject } from '../palette/lastProject'
 import { usePanelMode } from './panelMode'
 import { FinalFinding } from './FinalFinding'
+import { ProjectModal } from './ProjectModal'
 import { ProjectName } from './ProjectName'
 import { ObjectivePicker, objectiveOptions } from './ObjectivePicker'
 import { attribution, flagDetail, moveLine } from './panelText'
@@ -63,7 +64,7 @@ export function ProjectsPage() {
   const [layout, setLayout] = useState(() => localStorage.getItem(LAYOUT) ?? 'list')
   const [zoomed, setZoom] = useState<Zoom>()
   const overlay = usePanelMode() === 'overlay'
-  useRailWhile(Boolean(picked) && !overlay)
+  useRailWhile(Boolean(picked) && !overlay && layout !== 'timeline')
   const order = useRef<string[]>([])
   useEffect(() => { if (picked) rememberProject(picked) }, [picked])
   useEffect(() => {
@@ -148,7 +149,7 @@ export function ProjectsPage() {
           {data.objectives.length ? <ObjectiveChips objectives={data.objectives} rows={data.projects} picked={objectives} onChange={setObjectives} /> : null}
             {!data.projects.length ? (
             <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
-          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected) && !overlay} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
+          ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected) && !overlay && layout !== 'timeline'} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
               <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
                 {header('rank', 'Rank', 'w-8 touch:w-11 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
@@ -186,7 +187,8 @@ export function ProjectsPage() {
           ) : null}
         </div>
       </div>
-      {selected ? (
+      {selected && layout === 'timeline' ? <ProjectModal row={selected} onClose={() => setPicked(undefined)} /> : null}
+      {selected && layout !== 'timeline' ? (
         <>
         {overlay ? <button type="button" tabIndex={-1} aria-label={t('Close panel')} className="fixed inset-0 z-20 bg-foreground/10" onClick={() => setPicked(undefined)} /> : null}
         <div className={`flex min-h-0 min-w-0 flex-col bg-surface animate-panel-enter ${overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full shadow-lg' : PANEL}`}>

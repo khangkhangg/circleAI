@@ -87,3 +87,14 @@ test('each key result row has a menu with Open and Copy link', async () => {
   expect(await screen.findByRole('menuitem', { name: 'Open' })).toBeTruthy()
   expect(screen.getByRole('menuitem', { name: 'Copy link' })).toBeTruthy()
 })
+
+test('the same card goes from no result to a result without a hook crash (React 310)', () => {
+  const element = (value: Finding | undefined) => (
+    <MemoryRouter><FinalFinding finding={value} projectId="p1" period="2026-Q4" /></MemoryRouter>
+  )
+  const { rerender } = render(element(undefined))
+  rerender(element(finding(true)))
+  expect(screen.getByText('Final finding')).toBeTruthy()
+  rerender(element(undefined))
+  expect(screen.queryByText('Final finding')).toBeNull()
+}, 20_000)

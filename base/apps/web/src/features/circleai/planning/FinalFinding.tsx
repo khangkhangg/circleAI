@@ -17,11 +17,11 @@ const KIND = { met: 'on-track', partly: 'at-risk', missed: 'overdue' } as const
 /** What happened to each key result a project served, with one line of why, and what to do about a miss. */
 export function FinalFinding({ finding, projectId, period }: { finding: Finding | undefined; projectId: string; period: string }) {
   const [all, setAll] = useState(false)
+  const navigate = useNavigate()  // before the early return, so the hook count never changes
   if (!finding?.results.length) return null
   const results = uniqueResults(finding.results)
   const shown = all ? results : results.slice(0, SHOWN)
   const today = todayIso()
-  const navigate = useNavigate()
   const link = 'text-sm text-primary underline touch:inline-flex touch:min-h-11 touch:items-center'
   return (
     <section aria-label={t('Final finding')} className="flex flex-col gap-2">

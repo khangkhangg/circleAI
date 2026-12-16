@@ -149,10 +149,12 @@ def export(db, files, reader, project_open):
             if db.execute("SELECT 1 FROM recordings WHERE note_id = ?", (note["id"],)).fetchone():
                 name, parts = notes.audio(db, files, note["id"])
                 if parts:
-                    made.writestr(f"audio/{note['id']}{name[name.rfind('.'):] if '.' in name else ''}", b"".join(part.read_bytes() for part in parts))
+                    dot = name[name.rfind("."):] if "." in name else ""
+                    dot = dot if dot[1:].isalnum() else ""  # the file name is the uploader's, so only a plain suffix goes in the zip path
+                    made.writestr(f"audio/{note['id']}{dot}", b"".join(part.read_bytes() for part in parts))
         made.writestr("notes.json", json.dumps(kept, indent=1, ensure_ascii=False))
         for table in ("scope_lines", "milestone_date_history"):
-            made.writestr(f"{table}.json", json.dumps(rows(db, f"SELECT * FROM {table} WHERE workspace_id = ?", reader.workspace_id), indent=1, ensure_ascii=False))
+            made.writestr(f"{table}.json", json.dumps([r for r in rows(db, f"SELECT * FROM {table} WHERE workspace_id = ?", reader.workspace_id) if project_open(r["project_id"])], indent=1, ensure_ascii=False))
         # a decision from a note left out of the export stays out with it
         ids = {note["id"] for note in kept} | {None}
         made.writestr("decisions.json", json.dumps(

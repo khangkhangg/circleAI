@@ -31,7 +31,7 @@ export function ZoomBar({ zoom, onZoom, onToday, names, className }: { zoom: Zoo
   )
 }
 
-const Diamond = ({ x, mid, hollow }: { x: number; mid: number; hollow?: boolean }) => <path d={`M${x - 8} ${mid}l8 -8 8 8 -8 8z`} className={hollow ? 'fill-surface stroke-muted-foreground' : 'fill-foreground'} />
+const Diamond = ({ x, mid, hollow }: { x: number; mid: number; hollow?: boolean }) => <path d={`M${x - 7} ${mid}l7 -7 7 7 -7 7z`} className={hollow ? 'fill-surface stroke-control-edge' : 'fill-foreground'} />
 const Hatch = ({ from, to, mid, height }: { from: number; to: number; mid: number; height: number }) => <rect x={from} y={mid - height / 2} width={Math.max(0, to - from)} height={height} fill="url(#timeline-late)" />
 /** HTML beside or over a bar, so badges and icons need no text measuring. */
 const Label = ({ from, to, mid, end, ground, children }: { from: number; to: number; mid: number; end?: boolean; ground?: string; children: ReactNode }) => (
@@ -139,7 +139,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
 
   const Grid = () => (
     <>
-      {mondays.map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={H} className="stroke-border" />)}
+      {mondays.map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={H} className="stroke-border/55" />)}
       {launchAt === undefined ? null : <line x1={launchAt} x2={launchAt} y1={0} y2={H} strokeDasharray="2 2" className="stroke-foreground" />}
       <line x1={now} x2={now} y1={0} y2={H} className="stroke-primary" />
     </>
@@ -274,7 +274,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     const after = <>{badge}{reason ? <Waiting reason={reason} /> : null}</>
     return (
       <>
-        <rect x={from} y={mid - 12} width={wide} height={24} rx={5} strokeWidth={picked.includes(task.id) ? 2 : 1} className={cn(red ? 'fill-danger-tint' : 'fill-hover', picked.includes(task.id) ? 'stroke-foreground' : red ? 'stroke-destructive' : 'stroke-control-edge')} />
+        <rect x={from} y={mid - 12} width={wide} height={24} rx={6} strokeWidth={picked.includes(task.id) ? 2 : 1} className={cn(red ? 'fill-danger-tint' : 'fill-hover', picked.includes(task.id) ? 'stroke-foreground' : red ? 'stroke-destructive' : 'stroke-control-edge')} />
         {late && now > from + wide ? <Hatch from={from + wide + 4} to={now} mid={mid} height={24} /> : null}
         {inside ? (
           <>
@@ -358,14 +358,14 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
               {firsts.filter((day) => !crossed(day)).map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={28} className="stroke-border" />)}
               {ticks.map((tick) => <text key={tick.day} x={at(tick.day) + 6} y={43} className="fill-muted-foreground">{tick.text}</text>)}
               {launch ? <text x={launchOff ? left + view - 8 : launchAt!} y={18} textAnchor={launchOff ? 'end' : 'middle'} className="fill-foreground font-semibold">{`Launch ${dayMonth(launch)}${launchOff ? (narrow ? ', later' : ', off chart') : ''}`}</text> : null}
-              <rect x={now - 24} y={30} width={48} height={18} rx={9} className="fill-primary" />
+              <rect x={now - 24} y={29} width={48} height={20} rx={10} className="fill-primary" />
               <text x={now} y={43} textAnchor="middle" className="fill-primary-foreground font-semibold">{dayMonth(today)}</text>
             </g>
             </svg>
           </div>
           <div className="relative">
             {rows.map((row) => (
-              <div key={row.id} className={cn('flex h-8 border-b border-border', tall && 'h-11', row.kind === 'milestone' && 'bg-sunken')}>
+              <div key={row.id} className={cn('flex h-8 border-b', row.kind === 'task' ? 'border-border/50' : 'border-border', tall && 'h-11', row.kind === 'milestone' && 'bg-sunken')}>
                 {nameCell(row)}
                 {/* above the link lines, so bars and words hide them */}
                 <svg width={width} height={H} aria-hidden="true" className="relative z-1 shrink-0 overflow-hidden">
@@ -378,8 +378,8 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
             <div className="pointer-events-none absolute top-0 left-60 z-0 xl:left-70">
               <svg width={width} height={rows.length * H} aria-hidden="true" className="block overflow-hidden">
                 <defs>
-                  <pattern id="timeline-late" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <rect width={2} height={6} className="fill-destructive opacity-40" />
+                  <pattern id="timeline-late" width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width={3} height={7} className="fill-destructive opacity-30" />
                   </pattern>
                 </defs>
                 {arrows.map((arrow) => (

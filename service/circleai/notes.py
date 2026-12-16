@@ -208,7 +208,8 @@ def view(db, reader, note):
     return {**note, "audio_deleted": bool(gone and gone[0]), "names_confirmed": bool(note["names_confirmed"]), "held": bool(note["held"]),
             "state": job[0] if job else "uploading", "error": job[1] if job else None,
             "lines": [{"seq": r["seq"], "speaker": r["speaker"], "start": r["start_s"], "end": r["end_s"], "text": r["text"]}
-                      for r in rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? ORDER BY seq", note["id"])],
+                      for r in rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? ORDER BY seq", note["id"])
+                      if reader.role != "guest"],  # D149: guests read no transcript lines
             "voices": {voice.pop("label"): voice for voice in voices}, "suggested": suggested,
             "can_name": may_name(reader, note)}
 

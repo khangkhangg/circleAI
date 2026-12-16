@@ -58,8 +58,13 @@ test('a late project is hatched from its due date to today', () => {
 test('a milestone diamond shows its state', () => {
   const diamonds = [{ at: 20, state: 'Done' }, { at: 30, state: 'At risk' }, { at: 35, state: 'Started' }]
   expect([...html({ diamonds }).querySelectorAll('svg svg path')].map((path) => path.getAttribute('class'))).toEqual([
-    'fill-foreground', 'fill-destructive stroke-destructive', 'fill-surface stroke-foreground',
+    'fill-foreground', 'fill-destructive stroke-destructive', 'fill-surface stroke-control-edge',
   ])
+})
+
+test('the late hatch repeats every 7 px with a 3 px stripe, as the board', () => {
+  const pattern = html({ late: true }).querySelector('pattern#row-late')!
+  expect([pattern.getAttribute('width'), pattern.querySelector('rect')!.getAttribute('width')]).toEqual(['7', '3'])
 })
 
 test('the name column is 300 px wide, 360 px from 1280 px, and the second line is one line with a title', () => {

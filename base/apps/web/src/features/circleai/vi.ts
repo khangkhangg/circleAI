@@ -768,6 +768,7 @@ export const vi: Record<string, string> = {
   'Enter to send, Shift+Enter for a new line': 'Enter để gửi, Shift+Enter để xuống dòng',
   'Shortcut: Shift+D': 'Phím tắt: Shift+D',
   'Shortcut: {key}': 'Phím tắt: {key}',
+  'Last meeting': 'Cuộc họp gần nhất',
   'Your changes are safe.': 'Thay đổi của bạn vẫn an toàn.',
   'Move with J and K, open with O': 'Di chuyển bằng J và K, mở bằng O',
   'Mark {count} sub-task done?': 'Đánh dấu {count} việc con là xong?',

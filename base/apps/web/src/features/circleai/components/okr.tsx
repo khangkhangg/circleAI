@@ -126,11 +126,11 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
           {to > from && done > 0 ? <rect x={`${from}%`} y={13} width={`${(to - from) * done}%`} height={6} rx={3} className={bar} /> : null}
           {late && today > to ? (
             <>
-              <defs><pattern id="row-late" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={2} height={6} className="fill-destructive opacity-40" /></pattern></defs>
+              <defs><pattern id="row-late" width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={3} height={7} className="fill-destructive opacity-30" /></pattern></defs>
               <rect x={`${to}%`} y={13} width={`${Math.min(today, 100) - to}%`} height={6} fill="url(#row-late)" />
             </>
           ) : null}
-          {diamonds.map(({ at, state }) => <svg key={at} x={`${at}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" strokeWidth={1.5} className={state === 'Done' ? 'fill-foreground' : state === 'At risk' ? 'fill-destructive stroke-destructive' : 'fill-surface stroke-foreground'} /></svg>)}
+          {diamonds.map(({ at, state }) => <svg key={at} x={`${at}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" strokeWidth={1.5} className={state === 'Done' ? 'fill-foreground' : state === 'At risk' ? 'fill-destructive stroke-destructive' : 'fill-surface stroke-control-edge'} /></svg>)}
           {proposed === undefined ? null : <svg x={`${proposed}%`} y={16} overflow="visible"><path d="M-8 0l8 -8 8 8 -8 8z" strokeDasharray="3 2" className="fill-warn-tint stroke-warn" /></svg>}
           {/* the count has a ground, so a bar or the Today line does not cross it */}
           {offRight ? (
