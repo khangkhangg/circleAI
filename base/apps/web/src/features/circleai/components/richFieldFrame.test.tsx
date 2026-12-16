@@ -17,3 +17,10 @@ test('the Why box carries its own hint', () => {
   const frame = view.container.querySelector('[data-framed="true"]') as HTMLElement
   expect(frame.style.getPropertyValue('--rich-hint')).toContain('Why did we decide this?')
 })
+
+test('the hint starts at the box padding: the field drops the editor gutter', () => {
+  const view = render(<RichField id="g" value="" label="Why" onChange={() => {}} />)
+  expect(view.container.querySelector('[data-rich-field]')).not.toBeNull()
+  const css = require('node:fs').readFileSync(new URL('../../../index.css', import.meta.url), 'utf8') as string
+  expect(css).toMatch(/\[data-rich-field\] \.bn-editor \{\s*padding-inline: 0;/)
+})

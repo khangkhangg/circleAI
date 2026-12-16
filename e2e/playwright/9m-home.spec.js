@@ -8,6 +8,7 @@ const MS = 'PW m typed'
 
 test('milestone: typed date "fri" shows a hint, Enter saves', async ({ page }) => {
   test.setTimeout(300000)
+  test.info().annotations.push({ type: 'expects-failed-requests' }) // a 409 shows when the milestone from an earlier run is not loaded yet
   await go(page, home())
   await page.waitForTimeout(4000)
   if (!(await page.getByText(MS).count())) {

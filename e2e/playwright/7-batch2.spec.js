@@ -24,7 +24,12 @@ test('the quote on a note plays the recording', async ({ page }) => {
 
 test('scope page', async ({ page }) => {
   await go(page, project('scope'))
-  await page.getByRole('region', { name: 'Scope' }).getByRole('button', { name: /PW test scope line/ }).first().click()
+  const scope = page.getByRole('region', { name: 'Scope' })
+  const title = `PW test scope page ${Date.now()}`
+  await scope.getByRole('button', { name: /Add line/ }).first().click()
+  await scope.getByRole('textbox', { name: 'Add line' }).fill(title)
+  await page.keyboard.press('Enter')
+  await scope.getByRole('button', { name: new RegExp(title) }).first().click()
   await expect(page.getByRole('button', { name: 'Close panel' })).toBeVisible()
 })
 

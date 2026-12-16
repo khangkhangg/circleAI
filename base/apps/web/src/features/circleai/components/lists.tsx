@@ -23,10 +23,10 @@ export function StatusButton({ status, onClick, className }: { status: TaskStatu
 }
 
 /** C8: 32 px and sticky. */
-export function TableHeader({ columns, className }: { columns: ReactNode[]; className: string }) {
+export function TableHeader({ columns, className, narrowHidden = [] }: { columns: ReactNode[]; className: string; narrowHidden?: number[] }) {
   return (
     <div role="row" className={cn('sticky top-0 z-10 grid h-8 items-center bg-sunken text-xs font-medium text-muted-foreground', className)}>
-      {columns.map((column, index) => <span role="columnheader" key={index}>{column}</span>)}
+      {columns.map((column, index) => <span role="columnheader" key={index} className={narrowHidden.includes(index) ? 'narrow-list:hidden' : undefined}>{column}</span>)}
     </div>
   )
 }
@@ -125,7 +125,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
           </span>
         ) : null}
       </span>
-      <span className="flex min-w-0 items-center gap-2 max-md:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate narrow-list:sr-only">{task.owner}</span></> : null}</span>
+      <span className="flex min-w-0 items-center gap-2 max-md:hidden narrow-list:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate narrow-list:sr-only">{task.owner}</span></> : null}</span>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums"><span className="shrink-0 whitespace-nowrap">{task.due}</span>{task.overdue ? <span className="text-destructive narrow-list:hidden">{task.overdue}</span> : null}</span>
       {actions?.length ? (
         <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100" onClick={(event) => event.stopPropagation()}>

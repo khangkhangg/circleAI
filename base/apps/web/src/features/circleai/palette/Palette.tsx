@@ -113,7 +113,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     { id: 'copy-link', icon: <DocIcon />, title: t('Copy link'), meta: t('This page'), onSelect: run(() => {
       void navigator.clipboard.writeText(window.location.href).then(() => toast(t('Link copied')), () => toast.error(t('Could not copy the link.')))
     }) },
-    ...projects.filter((item) => item.id !== here?.id).map((item) => ({ id: `switch-${item.id}`, icon: <ProgressIcon />, title: t('Switch to {name}', { name: item.name }), meta: t('Project'), onSelect: go(projectLinks(workspace.role, item.id)[0]?.to ?? `/projects/${item.id}`, { id: item.id, title: item.name, meta: t('Project') }) })),
+    ...(typed ? projects : []).filter((item) => item.id !== here?.id).map((item) => ({ id: `switch-${item.id}`, icon: <ProgressIcon />, title: t('Switch to {name}', { name: item.name }), meta: t('Project'), onSelect: go(projectLinks(workspace.role, item.id)[0]?.to ?? `/projects/${item.id}`, { id: item.id, title: item.name, meta: t('Project') }) })),
     { id: 'reduce-motion', icon: <WarnIcon />, title: readMotion() === 'on' ? t('Follow system motion') : t('Reduce motion'), onSelect: run(() => setMotion(readMotion() === 'on' ? 'system' : 'on')) },
   ]
   const failed = [tasks, pages, saidSearch].find((search) => search.isError)
@@ -154,7 +154,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
         onSelect: go(`/docs/${page.id}`, { id: page.id, title: pageTitle(page) }),
       }
     }) : [] },
-    { heading: t('Said in meetings'), items: typed ? said.map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <DocIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
+    { heading: t('Said in meetings'), items: typed ? said.slice(0, 3).map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <DocIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
   ]
   // meetings, tasks and docs already have a group above
   // a task listed by its title above is not repeated, but one found by a comment or its description is kept
@@ -174,7 +174,12 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
       if (!memoryGroup.items.length) groups.splice(groups.indexOf(memoryGroup), 1)
     }
   }
-  if (createNow) groups.push({ heading: t('Create'), items: [{ id: 'create-now', icon: <PlusIcon />, title: t('New task \'{typed}\' in {name}', { typed, name: target!.name }), meta: t('Ctrl Enter'), onSelect: createNow }] })
+  if (createNow) {
+    const create: PaletteItem = { id: 'create-now', icon: <PlusIcon />, title: t('New task \'{typed}\' in {name}', { typed, name: target!.name }), meta: t('Ctrl Enter'), onSelect: createNow }
+    const tasksGroup = groups.find((group) => group.heading === t('Tasks'))
+    if (tasksGroup) tasksGroup.items.unshift(create)
+    else groups.push({ heading: t('Tasks'), items: [create] })
+  }
   // D164: the ask row is last, so Enter never calls a model by position, unless the text ends in "?"
   if (member && typed && asks?.ai === 'on') {
     const row = { heading: t('Ask'), items: [{ id: 'ask', icon: <DocIcon />, title: t('Ask: {typed}', { typed }), meta: member.name, onSelect: run(() => navigate(`/projects/${member.id}/ask`, { state: { q: typed } })) }] }

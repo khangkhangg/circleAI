@@ -2,14 +2,28 @@ import { SearchPicker, type SearchPickerOption } from '@/components/common/Searc
 import { t, tn } from '@/features/circleai/i18n'
 import type { Portfolio, ProjectFacts } from './api'
 import { periodName } from './words'
-import { CloseIcon } from '../shell/icons'
+import { CloseIcon, PlusIcon } from '../shell/icons'
 
 export interface ObjectiveOption { id: string; name: string; group: string; hint: string }
 
 /** Chosen objectives as removable chips, then a searchable list to add more (Notion and Linear style). */
-export function ObjectivePicker({ options, selected, onChange, disabled }: { options: ObjectiveOption[]; selected: string[]; onChange: (ids: string[]) => void; disabled?: boolean }) {
+export function ObjectivePicker({ options, selected, onChange, disabled, bare = false }: { options: ObjectiveOption[]; selected: string[]; onChange: (ids: string[]) => void; disabled?: boolean; /** Only the "+ Add" chip that opens the list, for a row of chips that is drawn somewhere else. */ bare?: boolean }) {
   const rows: SearchPickerOption[] = options.map((item) => ({ value: item.id, label: item.name, group: item.group, hint: item.hint }))
   const chosen = options.filter((item) => selected.includes(item.id))
+  if (bare) {
+    return (
+      <SearchPicker
+        multiple
+        label={t('Objectives')}
+        placeholder={t('Search objectives')}
+        emptyText={t('No match')}
+        options={rows}
+        selected={selected}
+        onSelect={(id) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id])}
+        trigger={<button type="button" role="combobox" aria-expanded={false} aria-label={t('Add objective')} className="inline-flex min-h-6 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-hover hover:text-foreground"><PlusIcon className="size-3" />{t('Add')}</button>}
+      />
+    )
+  }
   return (
     <div className="flex min-w-64 flex-wrap items-center gap-1 rounded-md border border-control-edge bg-surface p-1 transition-colors duration-150 hover:bg-hover">
       {chosen.map((item) => (

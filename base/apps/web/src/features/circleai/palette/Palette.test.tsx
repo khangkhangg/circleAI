@@ -47,3 +47,26 @@ test('a search the server refuses says so in plain words, with Retry', async () 
   expect(alert.textContent).toContain('permission')
   expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
 })
+
+test('an empty palette shows at most 5 actions and no Switch to rows', async () => {
+  open()
+  const actions = (await screen.findByText('Actions')).closest('[cmdk-group]')!
+  expect(actions.querySelectorAll('[role=option]').length).toBeLessThanOrEqual(5)
+  expect(document.body.textContent).not.toContain('Switch to')
+})
+
+test('a fresh profile fills Recent from what was opened, newest first', async () => {
+  const first = open()
+  fireEvent.click(await screen.findByRole('option', { name: /My tasks/ }))
+  first.unmount()
+  open()
+  const recent = (await screen.findByText('Recent')).closest('[cmdk-group]')!
+  expect(recent.textContent).toContain('My tasks')
+})
+
+test('the create row sits in the Tasks group, and Switch to rows come only from a typed query', async () => {
+  const source = await Bun.file(new URL('./Palette.tsx', import.meta.url)).text()
+  expect(source).not.toContain("heading: t('Create')")
+  expect(source).toMatch(/typed \? projects : \[\]/)
+  expect(source).toMatch(/said\.slice\(0, 3\)/)
+})

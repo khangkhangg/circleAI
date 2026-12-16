@@ -35,7 +35,7 @@ test('on a phone the Memory table keeps a fixed 48 px Count column so Kind and C
 
 test('the compact Work list gives the Due column 128 px so a Vietnamese date stays on one line', async () => {
   const css = await Bun.file(new URL('../../index.css', import.meta.url)).text()
-  expect(css).toContain('--work-columns: 44px minmax(0, 1fr) 44px 128px 128px')
+  expect(css).toContain('--work-columns: 44px minmax(0, 1fr) 128px')
 })
 
 test('reduced motion drops every enter animation and transition, so panels, dialogs, toasts and menus appear in place', () => {

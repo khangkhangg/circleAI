@@ -758,7 +758,7 @@ html .bn-mobile-formatting-toolbar {
   transition: grid-template-columns var(--dur-base) var(--ease-out);
 }
 @container work (width < 56rem) {
-  .work-list > * { --work-columns: 44px minmax(0, 1fr) 44px 128px 128px; --group-columns: minmax(0, 1fr) 128px 128px 44px; --task-columns: 44px minmax(0, 1fr) 44px 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 96px; --scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem); }
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) 128px; --group-columns: minmax(0, 1fr) 128px 128px 44px; --task-columns: 44px minmax(0, 1fr) 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 96px; --scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem); }
 }
 @media (max-width: 40rem) {
   :root { --memory-columns: minmax(0, 1fr) 48px 96px; }
@@ -973,6 +973,11 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 170px
   .note-list [role='row'] > :nth-child(1) {
     display: none;
   }
+}
+
+/* a form field's text and hint start at the box padding, not behind the 54 px side-menu gutter */
+[data-rich-field] .bn-editor {
+  padding-inline: 0;
 }
 
 /* the task description says what it is for: its hint comes from the page, translated */

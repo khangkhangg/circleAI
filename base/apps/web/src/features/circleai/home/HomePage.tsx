@@ -235,7 +235,7 @@ export function HomePage() {
           <section aria-label={t('Status')} className="flex flex-col gap-2">
             {home.data?.can_edit ? <HeaderActions>{share}</HeaderActions> : null}
             {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={closeShare} /> : null}
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+            <div className="flex flex-col gap-1">
               <div className="flex min-w-0 flex-col gap-1">{record && home.data?.can_edit ? <ProjectName level="h1" name={record.name} onSave={(name) => renameProject.mutateAsync({ expected_version: record.version, key: record.key, color: record.color ?? '', name })} /> : <PageTitle>{work.project?.name ?? t('Project home')}</PageTitle>}</div>
               {end ? <p className="text-sm text-muted-foreground"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
             </div>
@@ -246,19 +246,15 @@ export function HomePage() {
             
             
             
-            {facts?.serves.length ? <ServeChips serves={facts.serves.filter((item) => !serveRemoval.hidden.has(item.id))} period={period} onRemove={facts.can_value ? (id) => {
+            {facts?.serves.length || (facts?.can_value && planning.data) ? <ServeChips add={facts?.can_value && planning.data ? <ObjectivePicker bare selected={facts.serves.map((item) => item.id)} options={objectiveOptions(planning.data, facts, me, period)} onChange={(ids) => save.mutate({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })} /> : undefined} serves={facts.serves.filter((item) => !serveRemoval.hidden.has(item.id))} period={period} onRemove={facts.can_value ? (id) => {
             const ids = facts.serves.map((item) => item.id)
             const put = (next: string[]) => save.mutateAsync({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: next } })
             // useSave already toasts a failure
             serveRemoval.remove({ id, message: t('Removed from Serves'), send: () => put(ids.filter((x) => x !== id)), restore: () => put(ids), quiet: true })
           } : undefined} /> : null}
         {facts && !facts.serves.length && !facts.can_value ? <p className="text-sm text-muted-foreground">{t('This project serves no objective yet')}</p> : null}
-          {facts?.can_value && planning.data ? <div className="flex flex-wrap items-center gap-2"><span className="text-sm text-muted-foreground">{t('Serves')}</span><ObjectivePicker selected={facts.serves.map((item) => item.id)} options={objectiveOptions(planning.data, facts, me, period)} onChange={(ids) => save.mutate({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })} /></div> : null}
           </section>
-      <FinalFinding finding={facts?.finding} projectId={projectId} period={period} canEdit={home.data?.can_edit} />
-
-
-          {first ? (
+      {first ? (
             <section aria-label={t('Needs a decision')} className="flex flex-col">
               <div className="flex items-baseline gap-3 border-b border-border pb-2"><SectionTitle>{t('Needs a decision')}</SectionTitle>
                 {waiting.length > 1 ? <Link to="/inbox" className={cn('ml-auto', link)}>{waiting.length - 1} {t('more to decide')}</Link> : null}
@@ -279,19 +275,7 @@ export function HomePage() {
               </div>
             </section>
           ) : null}
-
-        <section aria-label={t('Milestones')} className="flex flex-col">
-            <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Milestones')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
-              <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-primary hover:underline touch:inline-flex touch:min-h-control touch:items-center">{t('Open timeline')}</Link></div>
-            {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">{t('Done {length}', { length: closed.length })}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone!.name).join(', ')}</span></button> : null}
-            {showDone ? closed.map(row) : null}
-            {milestones.filter((group) => !closed.includes(group)).map(row)}
-          {removeMilestone.error ? <p role="alert" className="text-sm text-destructive">{t('The milestone could not be deleted.')} {plainFailure(removeMilestone.error)}</p> : null}
-          {home.data?.can_edit ? <AddMilestone workspaceId={work.workspace.id} projectId={projectId} existing={work.milestones.map((item) => item.name)} /> : null}
-          </section>
-
-  
-          {!guest && late.rows.length ? (
+        {!guest && late.rows.length ? (
             <section aria-label={t('Slipping')} className="flex flex-col">
               <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Slipping')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{late} overdue, {blocked} blocked', { late: late.late, blocked: late.blocked })}</span></div>
               {late.rows.slice(0, showAllLate ? undefined : shown).map((task, index) => {
@@ -309,7 +293,16 @@ export function HomePage() {
               {late.rows.length > shown ? <Button variant="ghost" className="self-start text-primary" aria-expanded={showAllLate} onClick={() => setShowAllLate(!showAllLate)}>{showAllLate ? t('Show fewer') : tn(late.rows.length - shown, '{n1} more', '{n1} more', { n1: late.rows.length - shown })}</Button> : null}
             </section>
           ) : null}
-
+        <section aria-label={t('Milestones')} className="flex flex-col">
+            <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Milestones')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
+              <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-primary hover:underline touch:inline-flex touch:min-h-control touch:items-center">{t('Open timeline')}</Link></div>
+            {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">{t('Done {length}', { length: closed.length })}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone!.name).join(', ')}</span></button> : null}
+            {showDone ? closed.map(row) : null}
+            {milestones.filter((group) => !closed.includes(group)).map(row)}
+          {removeMilestone.error ? <p role="alert" className="text-sm text-destructive">{t('The milestone could not be deleted.')} {plainFailure(removeMilestone.error)}</p> : null}
+          {home.data?.can_edit ? <AddMilestone workspaceId={work.workspace.id} projectId={projectId} existing={work.milestones.map((item) => item.name)} /> : null}
+          </section>
+        <FinalFinding finding={facts?.finding} projectId={projectId} period={period} canEdit={home.data?.can_edit} />
           <ScopeSection projectId={projectId} home={home} action={action} features={groups.flatMap((group) => group.features)} onPick={(line) => setPicked({ line })} />
 
           {sinceList}

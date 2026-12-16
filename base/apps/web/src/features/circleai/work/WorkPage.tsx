@@ -287,7 +287,7 @@ export function WorkPage() {
             const chevron = rowEl.querySelector<HTMLButtonElement>('button[data-fold]')
             if (chevron && chevron.getAttribute('aria-expanded') === String(event.key === 'ArrowLeft')) { event.preventDefault(); chevron.click() }
           }}>
-        <TableHeader className={cn(WORK_GRID, 'max-md:hidden')} columns={['', t('Name'), <span key="owner" className="narrow-list:invisible">{t('Owner')}</span>, t('Due'), <span key="progress" className="narrow-list:invisible">{t('Progress')}</span>]} />
+        <TableHeader narrowHidden={[2, 4]} className={cn(WORK_GRID, 'max-md:hidden')} columns={['', t('Name'), <span key="owner">{t('Owner')}</span>, t('Due'), t('Progress')]} />
         {byOwner ? ownerGroups.map((group) => {
             const left = group.tasks.filter((task) => statusOf(task, work.statuses) !== 'done')
             const id = `owner:${group.id}`

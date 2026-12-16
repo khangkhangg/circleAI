@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { t } from '@/features/circleai/i18n'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
@@ -6,7 +7,7 @@ import type { ProjectFacts } from '../planning/api'
 import { keyResultStatus, todayIso } from '../planning/keyResultStatus'
 
 /** The objectives this project serves: each links to the objective and shows if its key results are on track. */
-export function ServeChips({ serves, period, onRemove }: { serves: ProjectFacts['serves']; period: string; onRemove?: (id: string) => void }) {
+export function ServeChips({ serves, period, onRemove, add }: { serves: ProjectFacts['serves']; period: string; onRemove?: (id: string) => void; /** The "+ Add" chip that opens the objective list. */ add?: ReactNode }) {
   const today = todayIso()
   const navigate = useNavigate()
   const link = (id: string) => `/objectives?period=${period}&objective=${id}`
@@ -26,6 +27,7 @@ export function ServeChips({ serves, period, onRemove }: { serves: ProjectFacts[
           </li>
         )
       })}
+    {add ? <li className="flex items-center">{add}</li> : null}
     </ul>
   )
 }

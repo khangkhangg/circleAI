@@ -15,10 +15,10 @@ export function ProjectName({ name, onSave, disabled, level: Tag = 'h2' }: { nam
     onSave(next).catch((error: Error) => toast.error(plainFailure(error))).finally(() => setShown(undefined))
   }
   if (draft !== undefined) {
-    return <input autoFocus aria-label={t('Project name')} className="min-h-control w-full rounded-md border border-control-edge bg-surface px-2 text-2xl font-semibold" value={draft} maxLength={120} onChange={(event) => setDraft(event.target.value)} onBlur={() => finish(true)} onKeyDown={(event) => { if (event.key === 'Enter') finish(true); if (event.key === 'Escape') { event.stopPropagation(); finish(false) } }} />
+    return <input autoFocus aria-label={t('Project name')} className="min-h-control w-full rounded-md border border-control-edge bg-surface px-2 text-xl font-semibold" value={draft} maxLength={120} onChange={(event) => setDraft(event.target.value)} onBlur={() => finish(true)} onKeyDown={(event) => { if (event.key === 'Enter') finish(true); if (event.key === 'Escape') { event.stopPropagation(); finish(false) } }} />
   }
   const title = shown ?? name
-  return disabled ? <Tag className="text-2xl font-semibold">{title}</Tag> : (
-    <Tag className="text-2xl font-semibold"><button type="button" aria-label={title} className="-mx-2 w-full rounded-md px-2 text-left transition-colors duration-150 hover:bg-hover" onClick={() => setDraft(title)}>{title}</button></Tag>
+  return disabled ? <Tag className="truncate text-xl font-semibold" title={title}>{title}</Tag> : (
+    <Tag className="truncate text-xl font-semibold" title={title}><button type="button" aria-label={title} className="-mx-2 block w-full truncate rounded-md px-2 text-left transition-colors duration-150 hover:bg-hover" onClick={() => setDraft(title)}>{title}</button></Tag>
   )
 }
