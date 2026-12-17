@@ -46,7 +46,8 @@ test('a note lists its drafts and its summary', async () => {
   answer([[/notes\/n1$/, { id: 'n1', title: 'Weekly sync', type: 'meeting', state: 'done', created_at: '2026-12-14T09:00:00Z', lines: [], voices: {}, suggested: [], items: [item], summary: 'Two things were agreed.' }]])
   renderWithWorkspace(<Routes><Route path="/notes/:noteId" element={<NotePage />} /></Routes>, { path: '/notes/n1' })
   expect(await screen.findByText('Tasks and changes, 1 draft')).toBeTruthy()
-  expect(screen.getByText('Two things were agreed.')).toBeTruthy()
+  // the summary sits in the rich editor, which loads after the page
+    expect(await screen.findByText('Two things were agreed.')).toBeTruthy()
 })
 
 test('the speaker check lists the recorder, and a draft row says it waits for names', async () => {
