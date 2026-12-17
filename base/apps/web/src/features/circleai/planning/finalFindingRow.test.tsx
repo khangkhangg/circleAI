@@ -23,9 +23,9 @@ test('a result is one 40 px row with its value of target, progress and name on o
 test('the target row says when the last check-in was, and says nothing when there is none', async () => {
   const withCheck: Finding = { ...finding, results: [{ ...finding.results[0], checked_at: '2026-12-12' }] }
   const { unmount } = renderWithWorkspace(<FinalFinding finding={withCheck} projectId="p1" period="2026-Q4" />, { path: '/' })
-  expect(await screen.findByText(/Last check-in/)).toBeTruthy()
+  expect(await screen.findByText(/Check-in/)).toBeTruthy()
   unmount()
   renderWithWorkspace(<FinalFinding finding={{ ...finding, results: [{ ...finding.results[0], checked_at: null }] }} projectId="p1" period="2026-Q4" />, { path: '/' })
   await screen.findByRole('progressbar')
-  expect(screen.queryByText(/Last check-in/)).toBeNull()
+  expect(screen.queryByText(/Check-in/)).toBeNull()
 })

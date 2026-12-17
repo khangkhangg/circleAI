@@ -3,7 +3,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
-import { AiBadge, StatusBadge, ViewSwitch } from '../components/labels'
+import { AiBadge, ViewSwitch } from '../components/labels'
 import type { TaskStatus } from '../components/lists'
 import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DoneIcon, ProgressIcon, TodoIcon } from '../shell/icons'
 import { focusRing } from '../shell/Sidebar'
@@ -14,7 +14,7 @@ import { locale, t, tn } from '@/features/circleai/i18n'
 import { shortDay } from '../inbox/words'
 
 const ICONS = { todo: TodoIcon, 'in-progress': ProgressIcon, done: DoneIcon, blocked: BlockedIcon }
-const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-60 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-70'
+const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-64 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-80'
 // the chart has no room for the weekday
 const dayMonth = (date?: string | null) => shortDate(date).replace(/^\D+ /, '')
 const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
@@ -228,7 +228,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
   const feature = ({ feature, open, group }: Row & { kind: 'feature' }) => {
     // a feature with no dates takes the span of its milestone, so every feature row has its bar
     const dated = span(feature.children.length ? feature.children : [feature.task])
-    const whole = dated ? undefined : span([...group.features.flatMap((item) => item.children), ...group.tasks], group.milestone?.target_at)
+    const whole = dated || !feature.children.length ? undefined : span([...group.features.flatMap((item) => item.children), ...group.tasks], group.milestone?.target_at)
     const found = dated ?? (whole ? { from: Math.min(now, whole.to - 12), to: whole.to } : undefined)
     if (!found) return null
     const { from, to } = found
@@ -262,9 +262,9 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
     const to = found.due + (from === undefined ? px / 2 : px)
     const Icon = ICONS[status]
     const reason = status === 'blocked' ? (roadmap ? waitingFor(task.description) ?? t('Blocked') : t('Blocked')) : undefined
-    const badge = late ? <StatusBadge kind="overdue">{t('Overdue {n1}', { n1: plural(late, 'day') })}</StatusBadge> : null
+    const badge = late ? <span className="font-medium text-destructive">{t('Overdue {n1}', { n1: plural(late, 'day') })}</span> : null
     // a short space shows the days only
-    const brief = late ? <StatusBadge kind="overdue">{`${late}d`}</StatusBadge> : null
+    const brief = late ? <span className="font-medium text-destructive">{`${late}d`}</span> : null
     const who = <>{ai && !roadmap ? <AiBadge /> : null}<Owner name={owner} /></>
     // a late link leaves the blocker and enters its target from the right, so both names go left
     const back = links.some((link) => link.late && (link.blocked === task.id || link.blocker === task.id))
@@ -402,7 +402,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
               </div>
             ))}
             {/* clipped to the track, so no line runs through the names */}
-            <div className="pointer-events-none absolute top-0 left-60 z-0 xl:left-70">
+            <div className="pointer-events-none absolute top-0 left-64 z-0 xl:left-80">
               <svg width={width} height={rows.length * H} aria-hidden="true" className="block overflow-hidden">
                 <defs>
                   <pattern id="timeline-late" width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

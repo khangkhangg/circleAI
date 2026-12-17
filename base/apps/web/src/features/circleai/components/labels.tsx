@@ -14,20 +14,20 @@ export function Avatar({ name, size = 24, guest }: { name: string; size?: 24 | 3
 const plain = 'bg-hover text-muted-foreground'
 // C12: an icon and a word, the colour is extra
 const BADGES = lazy(() => ({
-  todo: [t('To do'), TodoIcon, plain], 'in-progress': [t('In progress'), ProgressIcon, 'bg-hover text-foreground'], done: [t('Done'), DoneIcon, 'bg-ok-tint text-ok'],
-  blocked: [t('Blocked'), BlockedIcon, 'bg-danger-tint text-destructive'], overdue: [t('Overdue'), WarnIcon, 'bg-danger-tint text-destructive'],
-  'at-risk': [t('At risk'), WarnIcon, 'bg-warn-tint text-warn'], 'on-track': [t('On track'), DoneIcon, 'bg-ok-tint text-ok'],
+  todo: [t('To do'), TodoIcon, plain], 'in-progress': [t('In progress'), ProgressIcon, 'bg-hover text-foreground'], done: [t('Done'), DoneIcon, 'text-ok'],
+  blocked: [t('Blocked'), BlockedIcon, 'text-destructive'], overdue: [t('Overdue'), WarnIcon, 'text-destructive'],
+  'at-risk': [t('At risk'), WarnIcon, 'bg-warn-tint text-warn'], 'on-track': [t('On track'), DoneIcon, 'text-ok'],
   started: [t('Started'), ProgressIcon, 'bg-hover text-foreground'], 'not-started': [t('Not started'), TodoIcon, plain],
-  proposed: [t('Proposed'), QuoteIcon, 'bg-warn-tint text-warn'], draft: [t('Draft, waiting for names'), TodoIcon, plain],
+  proposed: [t('Proposed'), QuoteIcon, 'text-warn'], draft: [t('Draft, waiting for names'), TodoIcon, plain],
   accepted: [t('Accepted'), CheckIcon, plain], declined: [t('Declined'), CloseIcon, plain], undone: [t('Undone'), UndoIcon, plain],
   new: [t('New'), null, 'bg-selected text-primary'], private: [t('Private'), LockIcon, plain], processing: [t('Processing'), SpinnerIcon, plain],
 } as const))
 
 export type BadgeKind = keyof typeof BADGES
 
-export function StatusBadge({ kind, children }: { kind: BadgeKind; children?: ReactNode }) {
+export function StatusBadge({ kind, children, strong }: { kind: BadgeKind; children?: ReactNode; strong?: boolean }) {
   const [word, Icon, tone] = BADGES[kind]
-  return <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap', tone)}>{Icon ? <Icon className="size-3" /> : null}{children ?? word}</span>
+  return <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-md text-xs font-medium whitespace-nowrap', tone.includes('bg-') || strong ? 'px-2' : 'px-0', strong && kind === 'overdue' && 'bg-danger-tint', tone)}>{Icon ? <Icon className="size-3" /> : null}{children ?? word}</span>
 }
 
 export function AiBadge({ children = 'AI' }: { children?: ReactNode }) {

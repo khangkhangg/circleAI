@@ -21,9 +21,9 @@ const show = (value: Finding | undefined) => renderWithWorkspace(<FinalFinding f
 test('each key result shows met or missed with its number and due date', () => {
   show(finding(true))
   expect(screen.getByText('Final finding')).toBeTruthy()
-  expect(screen.queryByText('Met')).toBeNull()
+  expect(screen.getByText('Met')).toBeTruthy()
   expect(screen.getByText('Missed')).toBeTruthy()
-  expect(screen.getAllByText(/Last check-in|No value|10/).length).toBeGreaterThan(0)
+  expect(screen.getAllByText(/Check-in|No value|10/).length).toBeGreaterThan(0)
 })
 
 test('a missed key result offers the three actions and a met one offers none', () => {

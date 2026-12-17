@@ -91,10 +91,12 @@ export function timelineRows(groups: readonly Group[], { toggled, shown, opens, 
   /** the chosen chain: other milestones close, and other features go */
   focus?: ReadonlySet<string>
 }): Row[] {
-  const kept = (task: TaskRecord) => !only || only.has(task.id)
+  // a task that is itself a feature has its own row: never a second one as somebody's task
+  const featureTasks = new Set(groups.flatMap((group) => group.features.map((feature) => feature.task.id)))
+  const kept = (task: TaskRecord) => !featureTasks.has(task.id) && (!only || only.has(task.id))
   const chosen = (task: TaskRecord) => Boolean(focus?.has(task.id))
   return groups.flatMap((group) => {
-    const features = group.features.filter((feature) => !only || feature.children.some(kept))
+    const features = group.features.filter((feature, at, all) => all.findIndex((item) => item.task.id === feature.task.id) === at && (!only || feature.children.some(kept)))
     if (only && !features.length && !group.tasks.some(kept)) return []
     const id = group.milestone?.id ?? 'none'
     const set = toggled[id]

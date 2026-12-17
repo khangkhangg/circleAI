@@ -18,8 +18,8 @@ const statusWords = () => ({ todo: [t('To do'), TodoIcon], 'in-progress': [t('In
 /** C43: the status icon, a button only for readers who can change the task. */
 export function StatusButton({ status, onClick, className }: { status: TaskStatus; onClick?: () => void; className?: string }) {
   const [word, Icon] = statusWords()[status]
-  if (!onClick) return <span role="img" aria-label={word} className="inline-flex size-control shrink-0 items-center justify-center"><Icon /></span>
-  return <button type="button" aria-label={t('Status: {word}', { word })} onClick={(event) => { event.stopPropagation(); onClick() }} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing, className)}><Icon /></button>
+  if (!onClick) return <span role="img" aria-label={word} className={cn('inline-flex shrink-0 items-center justify-center', className ?? 'size-control')}><Icon /></span>
+  return <button type="button" aria-label={t('Status: {word}', { word })} onClick={(event) => { event.stopPropagation(); onClick() }} className={cn('inline-flex shrink-0 items-center justify-center rounded-md hover:bg-hover', className ?? 'size-control', focusRing)}><Icon /></button>
 }
 
 /** C8: 32 px and sticky. */

@@ -16,7 +16,7 @@ test('feature rows use the milestone grid, so their columns line up with the mil
 })
 
 test('counts and secondary links are plain text with an underline on hover only', async () => {
-  for (const source of [page, scope, lists, await read('./ServeChips.tsx')]) expect(source).not.toMatch(/text-primary underline/)
+  for (const source of [page, scope, lists]) expect(source).not.toMatch(/text-primary underline/)
   const finding = await read('../planning/FinalFinding.tsx')
   expect(finding).toContain("const link = 'text-sm text-primary hover:underline")
   expect(finding).not.toMatch(/['" ]underline['" ]/)
@@ -93,7 +93,7 @@ test('Final finding and Scope headers use the shared section head with no extra 
 test('a key result is one row on the row height with its actions in the menu', async () => {
   const finding = await read('../planning/FinalFinding.tsx')
   expect(finding).toContain('min-h-row')
-  expect(finding).toContain('group-hover:opacity-100')
+  expect(finding).not.toContain('opacity-0')
 })
 
 test('the Slipping status control takes the 24 px slot so names sit 32 px in, like milestone names', () => {
@@ -106,7 +106,7 @@ test('header, milestone, feature and key result bars share one 8 px bar, and the
   expect(page).not.toContain('h-10 w-full')
 })
 
-test('Home shows no On track chip in the header and no Proposed chip under Needs a decision', () => {
+test('Home shows no On track chip in the header and keeps the Proposed chip under Needs a decision', () => {
   expect(page).not.toContain("state.atRisk ? 'at-risk' : 'on-track'")
-  expect(page).not.toContain('<StatusBadge kind="proposed" />')
+  expect(page).toContain('<StatusBadge kind="proposed" />')
 })

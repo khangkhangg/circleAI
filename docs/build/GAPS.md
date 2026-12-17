@@ -1719,6 +1719,42 @@ Biggest remaining visual problem: the Final finding key result blocks. Each one 
 
 Left on the Pi: "Neo project one" and "Neo home seed" as before. I deleted and re-added the scope line "Neo out line one" once (my Undo run missed the 10 s toast), so its "Added" date is Thu 17 Dec. Nothing else changed. No accounts or settings touched.
 
+### Home recheck 11 at 7eecc32 (Neo UX tester, 17 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 7eecc32", bundle index-B9LjNBSr.js. Measured on "Neo home seed" and, read only, on Meridian. x0 is 502.7. Pictures by blob name (Neo cannot save them): cyqzmt (seed Home), 9wx7or (Meridian Home), 5vyia8 (Meridian lower half), b5vvpb (Meridian Roadmap).
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 249 | C66 | 9wx7or | high | Slipping titles start at x0+40 (542.7) on both projects. The expected edge is x0+32. Milestones x0+32 and features x0+48 are now right. | Make the Slipping icon slot 24 wide so titles sit at x0+32. | Linear keeps one indent step per level. |
+| 250 | C70 | cyqzmt | medium | First screen chips: 7 on seed (At risk 3 times, Not started, Overdue, Missed twice) and 9 on Meridian (At risk 3 times, Overdue 5 times, plus more below). The limit is 5. Bar style is now one (grey track, black fill). | Drop the repeated Overdue pill when the date is already red, show At risk once per group. | Linear shows one status icon per row. |
+| 251 | C62 | cyqzmt | medium | The launch date is now 20px bold, as big as the task count. The header has two equal first things (count left, launch right). It was 13px. | Set the launch date back to 13 or 14px, muted. | Notion keeps one big line per page. |
+| 252 | C45 | cyqzmt | medium | Key result rows are one 40 px row, but "Last check-in Thu 17 Dec" is clipped to "Last check-in Th..." in a 120 px cell. Rows without a value show no bar and no chip, so the middle is empty. | Widen the cell, or show "Thu 17 Dec" only. | Linear never clips dates. |
+| 253 | C64 | cyqzmt | low | Title to first row is 8 for Milestones and Final finding but 12 for Slipping and Scope. On Meridian it is 18 for Slipping, Milestones and Scope. Section gap is 32 everywhere, 35 before Objectives. | One step of 8, and 32 before Objectives. | Notion headings use one spacing step. |
+| 254 | C69 | cyqzmt | low | The "..." menu shows on every row at rest (Slipping, milestone, key result, scope). The rubric hides it until hover on a fine pointer. The Add a check-in link is hidden at rest (opacity 0), which is right. | Show "..." on hover and focus only. | Linear row actions appear on hover. |
+| 255 | C47 | b5vvpb | medium | Roadmap on Meridian: "Verify test feature 3" appears twice in M3 Booking flow, once expanded with its tasks and again as a collapsed row at the end of the features. Loose tasks sit at x 232 while tasks under a feature sit at x 243, so the two look nested differently. Left names are clipped ("Send the revised quote to the cl..."). Every task row carries a red Overdue pill, so red fills the chart. | Show a feature once. Use one indent for tasks. Show the pill only when the bar does not already read overdue. | Linear roadmaps nest projects once and use one status colour per bar. |
+
+Checks that pass: Serves chip shows At risk only (seed: "Neo objective three At risk"). Count right edges equal at 1278.7 on all rows (seed and Meridian), dates right edge 1078.7, bars 1086.7 to 1206.7, chip box at 1294.7 on milestone, feature and Slipping rows. Key result rows are 40 px with name, chip, bar, value, last check-in and menu (seed bars at 905.7 to 1025.7, a different column from milestone bars). The key result menu holds Add a check-in, Move the target date and Add a task that moves it (plus Open, Edit, Update progress, Change status, Copy link, Delete). Blue at rest: 1 visible link ("Scope and changes", 2 more "Add a check-in" links appear only on hover). Header count 20px at x0, launch right edge 1462.7, bar full width. Section gaps 32. Row pitch 40.
+
+Undo times (click to restored, one run): scope line 18 ms, milestone 22 ms, key result 13 ms, objective Remove 14 ms. All restored.
+
+Home fill (3 reloads, ms from navigation start): reload 1 header, Slipping, milestones and scope 1.4 s, key results and Objectives 2.9 s. Reload 2 everything at 2.8 s. Reload 3 everything at 2.7 s. Before: 2.1 to 7.1 s.
+
+Roadmap against Linear: the shape is right (heavy milestone bar with thin line and diamond, features nest under milestones, task dots and diamonds with names beside them, dependency arrows, today line). Differences: a repeated feature (255), two indent steps for tasks, clipped names, red on every row.
+
+Counts C61 to C72 for Home (previous: pass 4, fail 4, reported 1, not tested 3):
+
+| Result | Count | Checks |
+| --- | --- | --- |
+| Pass | 5 | C61, C63 (1 blue link at rest), C65, C67, C68 |
+| Fail | 5 | C62 (new fail), C64, C66, C69 (tested at rest this time), C70 |
+| Not tested | 2 | C71, C72 |
+
+Verdict: Home is a Notion document with a Linear property list, and the right columns and numbers are now clean. Blue is gone from rest. What is left is the left indent of Slipping rows, too many red and amber chips, and a launch date that shouts.
+
+Biggest remaining visual problem: chips. 7 to 9 coloured chips on the first screen (red Overdue on every Slipping row) make the page read as an alert board, not a quiet document.
+
+Left on the Pi: nothing new. "Neo project one" and "Neo home seed" are as before. No accounts or settings touched.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -2135,3 +2171,38 @@ Work list with the panel open: the Owner header is still visible at x about 606 
 Projects table: Lead shows "No lead" and Value "Not set" on most rows. Board shows lead avatars and amounts. Data. Summary line under the table ("N projects with value and cost", Hide amounts) was not reached in the long list: not checked.
 
 Counts: match 7, differs 9, no board 1, not checked 3
+
+## Canvas recheck 8 at 7eecc32
+
+Pi footer on /settings reads "CircleAI v0.6.0 - 7eecc32". Neo at 1528 px, Maya Okafor, Meridian, own tab. Nothing created, no accounts touched.
+
+Match:
+- Home header: count left, "Launch 12 Feb 2027, in 57 days" right at the same size, full-width bar, "3 more late outside this milestone" in the flag line.
+- Home Slipping: header "12 overdue, 3 blocked, 3 waiting on a link, 3 late", Overdue pill on every row.
+- Home milestones: feature rows on the milestone grid. Final finding rows are 40 px rows with a "..." menu.
+- Roadmap: tasks nest under their feature (feature 3 shows its two tasks), thin line plus diamond milestone bars, no "Milestones" list any more (only the Blocking table follows).
+- Inbox: To decide has project group header lines ("Meridian patient portal - ... waiting 3 days"). Assigned tab opens with its empty state.
+- Projects: row flags show ("3 more late outside this milestone", "Feeds an at-risk key result", "11 proposals waiting"). Summary line "1 project with value and cost: value $1,000, cost $500, expected ROI 100%" and "Hide amounts" are present.
+
+Still differs, board-Home-default-1440:
+- Objective chips under the header ("PW test objective ...") show no "On track" status chip now. Board shows a chip.
+- Needs a decision row has no "Proposed" chip next to the title (board has it).
+- Final finding rows show only the name and "No value yet". Board key result rows carry a status chip. The earlier action links (Add a check-in ...) are gone, so a check-in action is only in the "..." menu.
+- Serves in Objectives and value is plain text without a link or At risk chip. Value row shows only "Rank 1 of 1" (Maya cannot see money).
+- Scope has no Tasks done or Change headers and no bars (one line only, data).
+- All decisions, All activity, Details, Open timeline are muted, not blue links (agreed intent).
+
+Still differs, board-Roadmap-default-1440:
+- Default zoom is Quarter. Board shows Months.
+- Only M3 is open. M1, M2, M4, M5 and No milestone are collapsed. Feature bars for features with no tasks are tiny stubs ("On track, 0 of 0").
+- Tasks without a feature sit flat under M3 after the features. Board has none (all tasks have features).
+
+Inbox, board-Inbox-default-1440:
+- First rows of To decide are 114 sample "Name 3 speakers ..." items with no group header and no quote chip. Group headers only appear further down.
+- Mentions: "Nobody has mentioned you." for Maya, so task titles and quotes on Mentions rows are not checked.
+
+Projects, board-Portfolio-default-1440:
+- Flag text "1 proposals waiting" is not pluralised for 1 (should read "1 proposal waiting").
+- Lead shows "No lead", Value "Not set" on most rows (data).
+
+Counts: match 6, differs 11, no board 0, not checked 1

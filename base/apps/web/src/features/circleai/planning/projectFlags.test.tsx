@@ -20,3 +20,9 @@ test('a project with nothing to flag has no flags', () => {
   expect(projectFlags({} as ProjectFacts, ['late', 'links', 'feeds', 'proposals'])).toEqual([])
   expect(projectFlags(row, ['feeds'])).toHaveLength(1)
 })
+
+test('one proposal reads in the singular', () => {
+  render(<MemoryRouter><p>{projectFlags({ ...row, proposals_waiting: 1 } as ProjectFacts, ['proposals'])}</p></MemoryRouter>)
+  expect(screen.getByRole('link', { name: '1 proposal waiting' })).toBeTruthy()
+})
+

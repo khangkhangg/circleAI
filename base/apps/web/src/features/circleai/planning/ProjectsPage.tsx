@@ -38,7 +38,7 @@ import { fitZoom, periodStart, type Zoom } from './timeline'
 import { ViewSwitch } from '../components/labels'
 import { amount, count, currentPeriod, day, periodName, periods } from './words'
 import { byObjective, projectLine, sortProjects, type SortKey } from './rows'
-import { locale, t } from '@/features/circleai/i18n'
+import { locale, t, tn } from '@/features/circleai/i18n'
 
 const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
 const HIDE = 'circleai.hide-amounts'
@@ -166,7 +166,7 @@ export function ProjectsPage() {
                   ))}
                   {data.objectives.some((objective) => !open.some((row) => objective.project_ids.includes(row.id))) ? (
             <details className="text-sm text-muted-foreground">
-              <summary className="min-h-control cursor-pointer py-2">{t('{n} objectives with no projects', { n: data.objectives.filter((objective) => !open.some((row) => objective.project_ids.includes(row.id))).length })}</summary>
+              <summary className="min-h-control cursor-pointer py-2">{tn(data.objectives.filter((objective) => !open.some((row) => objective.project_ids.includes(row.id))).length, '{count} objective with no projects', '{count} objectives with no projects')}</summary>
               <ul className="pl-4">{data.objectives.filter((objective) => !open.some((row) => objective.project_ids.includes(row.id))).map((objective) => <li key={objective.id} className="min-h-8">{objective.name}</li>)}</ul>
             </details>
           ) : null}

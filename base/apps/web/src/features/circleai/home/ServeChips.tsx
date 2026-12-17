@@ -17,7 +17,7 @@ export function ServeChips({ serves, period, onRemove, add }: { serves: ProjectF
         const late = item.key_results.some((row) => ['missed', 'at_risk'].includes(keyResultStatus(row, today)))
         return (
           <li key={item.id} className="flex items-center gap-1 text-sm">
-            <Link to={link(item.id)} className="text-muted-foreground hover:text-foreground hover:underline">{item.name}</Link>
+            <Link to={link(item.id)} className="text-primary underline underline-offset-2">{item.name}</Link>
             {late ? <StatusBadge kind="at-risk" /> : null}
             <ItemMenu name={item.name} items={[
               { label: t('Open'), onSelect: () => navigate(link(item.id)) },

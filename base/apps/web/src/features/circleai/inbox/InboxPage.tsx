@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { cn } from 'cn'
@@ -127,6 +127,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const navigate = useNavigate()
   const phone = useWidthBelow(768)
   const inbox = useInbox(workspace.id)
+  const projects = useProjects(workspace.id).data
   useReadProposalNotices(workspace.id, Boolean(inbox.data?.proposal_notices?.length))
   const decide = useDecide(workspace.id)
   const members = useTeamMembers(workspace.id).data ?? []
@@ -178,11 +179,14 @@ function ToDecide({ bar }: { bar: ReactNode }) {
           {tn(notice.count, '{count} proposal from {title} needs your review', '{count} proposals from {title} need your review', { title: notice.title })}
         </button>
       ))}
-      {unnamed.map((note) => (
-          <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
+      {unnamed.map((note, index) => (
+        <Fragment key={note.note_id}>
+          {note.project_id && note.project_id !== unnamed[index - 1]?.project_id ? <h2 className="px-3 pt-3 font-semibold">{projects?.find((item) => item.id === note.project_id)?.name ?? t('No project')}</h2> : null}
+        <button type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
             {t('Name')} {note.voices} {t('speakers:')} {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}
           </button>
-        ))}
+        </Fragment>
+      ))}
         {groups(rows).map(([key, items]) => {
           const today = new Date().toLocaleDateString('en-CA')
           const age = items[0].note ? daysBetween(items[0].note.date, today) : 0

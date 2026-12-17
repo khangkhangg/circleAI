@@ -48,11 +48,11 @@ export function FinalFinding({ finding, projectId, period, canEdit = false }: { 
           className={cn(ROW_BLEED, 'group flex min-h-row items-center gap-3 border-b border-border text-sm hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring')}
         >
           <span className="min-w-0 flex-1 truncate font-medium">{result.name}</span>
-          {early === 'missed' ? <StatusBadge kind="overdue">{t('Missed')}</StatusBadge> : !early && result.verdict !== 'met' ? <StatusBadge kind={KIND[result.verdict]}>{t(WORDS[result.verdict])}</StatusBadge> : null}
+          <StatusBadge strong={early === 'missed'} kind={early === 'missed' ? 'overdue' : early ? 'not-started' : KIND[result.verdict]}>{early === 'missed' ? t('Missed') : early ? t('Not started') : t(WORDS[result.verdict])}</StatusBadge>
           {result.actual !== null && result.target ? <ProgressBar done={result.actual} total={result.target} plain count={false} className={BAR_WIDTH} /> : <span className={BAR_WIDTH} aria-hidden />}
           <span className="w-36 shrink-0 truncate text-right tabular-nums text-muted-foreground">{result.actual === null ? t('No value yet') : amount(result.actual, result.unit) + (result.target === null ? '' : ' / ' + amount(result.target, result.unit))}</span>
-          <span className="w-30 shrink-0 truncate text-muted-foreground">{result.checked_at ? t('Last check-in {n1}', { n1: day(result.checked_at) }) : ''}</span>
-          {result.verdict !== 'met' ? <Link className={cn(link, 'shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} to={open('value')} aria-label={checkIn} title={checkIn}>{t('Add a check-in')}</Link> : null}
+          <span className="w-28 shrink-0 whitespace-nowrap text-muted-foreground">{result.checked_at ? t('Check-in {n1}', { n1: day(result.checked_at) }) : ''}</span>
+          {result.verdict !== 'met' ? <Link className={cn(link, 'shrink-0')} to={open('value')} aria-label={checkIn} title={checkIn}>{t('Add a check-in')}</Link> : null}
           <ItemMenu
             name={result.name}
             items={[

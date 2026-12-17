@@ -42,7 +42,7 @@ const open = async (page, url) => {
   await page.waitForTimeout(3500)
 }
 const shot = (page, name) => page.screenshot({ path: path.join(shots, name + '.png'), fullPage: false }).catch(() => {})
-const mainText = (page) => page.evaluate(() => (document.querySelector('main') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 1500))
+const mainText = (page) => page.evaluate(() => (document.querySelector('main') || document.body).innerText.replace(/\s+/g, ' '))
 const poll = async (fn, ms = 20_000) => {
   const end = Date.now() + ms
   for (;;) {
@@ -90,7 +90,7 @@ test('Home of the project, as each role', async () => {
     const p = pages[role]
     await open(p, `/projects/${S.pid}/home`)
     const url = new URL(p.url()).pathname
-    const heads = await p.evaluate(() => [...document.querySelectorAll('main h1, main h2')].map((h) => h.textContent.trim()).slice(0, 12))
+    const heads = await p.evaluate(() => [...document.querySelectorAll('h1, h2, h3')].map((h) => h.textContent.trim()).slice(0, 12))
     await shot(p, `home-${role}`)
     const opened = url.includes('/home')
     rec('R01', role, 'Opens project Home', role === 'guest' ? (opened ? 'fail' : 'pass') : opened ? 'pass' : 'fail', `landed on ${url.replace(/[0-9a-f-]{20,}/g, '<id>')}; sections: ${heads.join(', ') || 'none'}`)
@@ -121,7 +121,7 @@ test('work: create, assign, subtask, comment with @mention', async () => {
   if (shown) await pick.getByRole('option', { name: /Member Two/ }).click()
   await box.pressSequentially(` please check`, { delay: 20 })
   await shot(admin, 'comment-with-mention')
-  await box.press('Enter')
+  await box.press('Control+Enter')
   await admin.waitForTimeout(3000)
   const cs = (await api(admin, 'GET', `${S.B}/tasks/${S.task.id}/comments`)).json
   const mentioned = JSON.stringify(cs).includes(S.u.member2.id)
@@ -143,7 +143,7 @@ test('work: create, assign, subtask, comment with @mention', async () => {
   const pk1 = pages.member1.getByRole('listbox', { name: 'Mention' })
   const sh1 = await pk1.isVisible({ timeout: 8000 }).catch(() => false)
   if (sh1) await pk1.getByRole('option', { name: /Admin/ }).click()
-  await b1.press('Enter')
+  await b1.press('Control+Enter')
   await pages.member1.waitForTimeout(3000)
   const a1 = await poll(async () => (await mine(pages.admin, 'comment_mentioned', (n) => n.task_id === S.task.id))[0])
   rec('R10', 'admin', 'Mention by a project lead reaches an admin', a1 ? 'pass' : 'fail', a1 ? `picker=${sh1}` : `picker=${sh1}, none arrived`)
@@ -196,7 +196,7 @@ test('chat: channel, DM and thread reply with @mention', async () => {
   await open(admin, `/chat/${S.chan.id}`)
   const comp = admin.locator('[contenteditable=true], textarea').last()
   await comp.click()
-  await admin.keyboard.type('hello @Role', { delay: 50 })
+  await admin.keyboard.type('hello @', { delay: 80 })
   await admin.waitForTimeout(1500)
   const pk = admin.getByRole('option', { name: /Member One/ }).first()
   const shown = await pk.isVisible({ timeout: 8000 }).catch(() => false)
@@ -305,7 +305,7 @@ test('permissions that must be denied, UI hiding and API status', async () => {
     await denied('R35', role, 'Cannot change a member role', 'PATCH', `${S.B}/members/${S.u.member2.mid}`, { role: 'member', expected_version: 0 })
   }
   for (const role of ['admin', 'member1', 'member2']) {
-    const r = await api(pages[role], 'GET', `${S.B}/projects/${S.other}/tasks?limit=1`)
+    const r = await api(pages[role], 'GET', `${S.B}/tasks?project_id=${S.other}&limit=1`)
     rec('R36', role, 'Can read another open project (workspace-wide)', r.status === 200 ? 'pass' : 'fail', `status ${r.status}`)
   }
   for (const [label, method, url, body] of [
@@ -333,7 +333,9 @@ test('guest: what the pages show', async () => {
   const g = pages.guest
   for (const url of ['/inbox', '/tasks?view=mine', '/docs', '/settings', `/projects/${S.pid}/work`]) {
     await open(g, url)
-    rec('R42', 'guest', `Guest opens ${url.replace(S.pid, '<id>')}`, new URL(g.url()).pathname.startsWith('/chat/') ? 'pass' : 'fail', `landed on ${new URL(g.url()).pathname.replace(/[0-9a-f-]{20,}/g, '<id>')}`)
+    const body = (await mainText(g)).replace(/^.*?Direct messages/, '').slice(0, 160)
+    rec('R42', 'guest', `Guest opens ${url.replace(S.pid, '<id>')}`, new URL(g.url()).pathname.startsWith('/chat/') ? 'pass' : 'fail', `landed on ${new URL(g.url()).pathname.replace(/[0-9a-f-]{20,}/g, '<id>')}; text: ${body}`)
+    await shot(g, 'guest-' + url.replace(/\W+/g, '_'))
   }
   await shot(g, 'guest-chat')
   const side = await g.evaluate(() => [...document.querySelectorAll('nav a, aside a')].map((a) => a.textContent.trim()).filter(Boolean).slice(0, 15))

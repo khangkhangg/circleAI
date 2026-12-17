@@ -290,7 +290,7 @@ export function HomePage() {
               </div>
               <div className={cn(ROW_BLEED, 'flex flex-wrap items-center gap-3 border-b border-border py-3')}>
                 <div className="flex min-w-0 flex-1 basis-80 flex-col items-start gap-1">
-                  <p className="flex flex-wrap items-center gap-2 font-medium">{sentence(first)}</p>
+                  <p className="flex flex-wrap items-center gap-2 font-medium">{sentence(first)}<StatusBadge kind="proposed" /></p>
           {first.quote ? <QuoteChip who={firstName(first.quote.speaker)} at={clock(first.quote.at)} text={first.quote.text} onClick={() => navigate('/inbox')} /> : null}
                 </div>
                 <div className="flex items-center gap-2">
