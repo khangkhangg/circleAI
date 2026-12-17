@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useConversations } from '@/features/chat/api/queries';
+import { useProjects } from '@/features/tasks/api/projects';
 import { useMilestones } from '@/features/tasks/api/milestones';
 import { useWorkspace } from '@/features/workspaces/workspaceContext';
 import { t } from '@/features/circleai/i18n';
@@ -17,6 +18,7 @@ export function IntakeFormsCard({ projectId }: { projectId: string }) {
   const { workspace } = useWorkspace();
   const forms = useForms(workspace.id, projectId);
   const save = useSaveForm(workspace.id, projectId);
+  const projects = useProjects(workspace.id).data ?? [];
   const milestones = useMilestones(workspace.id, projectId).data ?? [];
   const channels = (useConversations().data ?? []).filter((item) => item.kind !== 'dm' && !item.archived).map((item) => ({ id: item.id, name: item.name, private: item.kind === 'private' }));
   const [picked, setPicked] = useState<string>();
@@ -58,6 +60,7 @@ export function IntakeFormsCard({ projectId }: { projectId: string }) {
         <IntakeBuilder
           key={current?.id ?? 'new'}
           form={creating ? undefined : current}
+          projectName={projects.find((project) => project.id === projectId)?.name ?? ''}
           milestones={milestones}
           channels={channels}
           isOwner={workspace.role === 'owner'}

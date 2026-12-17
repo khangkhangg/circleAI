@@ -40,8 +40,9 @@ const Labeled = ({ label, children }: { label: string; children: React.ReactNode
 );
 
 /** Intake-builder-1440: the form on the left, what a submitter sees on the right. `form` is empty for a new one. */
-export function IntakeBuilder({ form, milestones, channels, isOwner, busy, error, onSave, onToggleClosed }: {
+export function IntakeBuilder({ form, projectName, milestones, channels, isOwner, busy, error, onSave, onToggleClosed }: {
   form?: Form;
+  projectName: string;
   milestones: { id: string; name: string }[];
   channels: Channel[];
   isOwner: boolean;
@@ -52,11 +53,12 @@ export function IntakeBuilder({ form, milestones, channels, isOwner, busy, error
 }) {
   const [draft, setDraft] = useState<Draft>(() => (form ? toDraft(form) : emptyDraft()));
   const [copied, setCopied] = useState(false);
+  const [dragged, setDragged] = useState<number>();
   const set = (changes: Partial<Draft>) => setDraft((old) => ({ ...old, ...changes }));
   const setField = (index: number, changes: Partial<Field>) => set({ fields: draft.fields.map((field, at) => (at === index ? { ...field, ...changes } : field)) });
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="grid items-start gap-8 xl:grid-cols-2">
       <form
         className="flex min-w-0 flex-col gap-4"
         onSubmit={(event) => {
@@ -77,18 +79,26 @@ export function IntakeBuilder({ form, milestones, channels, isOwner, busy, error
         <Labeled label={t('Intro text')}>
           <Textarea value={draft.intro} maxLength={1000} onChange={(event) => set({ intro: event.target.value })} />
         </Labeled>
-        <div className="flex gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Labeled label={t('Project')}>
+            <Input disabled value={projectName} />
+          </Labeled>
           <Labeled label={t('Milestone')}>
             <select className={selectClass} value={draft.milestone_id ?? ''} onChange={(event) => set({ milestone_id: event.target.value || null })}>
               <option value="">{t('No milestone')}</option>
               {milestones.map((milestone) => <option key={milestone.id} value={milestone.id}>{milestone.name}</option>)}
             </select>
           </Labeled>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row">
           <Labeled label={t('Who can fill it in')}>
             <select className={selectClass} value={draft.access} onChange={(event) => set({ access: event.target.value as Draft['access'] })}>
               <option value="guests">{t('Invited guests')}</option>
               <option value="members">{t('Signed-in members')}</option>
             </select>
+          </Labeled>
+          <Labeled label={t('Severity maps to')}>
+            <Input disabled value={t('Task priority')} />
           </Labeled>
         </div>
         <div className="flex flex-col gap-1">
@@ -116,8 +126,22 @@ export function IntakeBuilder({ form, milestones, channels, isOwner, busy, error
             </p>
           ))}
           {draft.fields.map((field, index) => (
-            <div key={field.id} className="flex flex-col gap-1 border-b border-border pb-2">
+            <div
+              key={field.id}
+              className="flex flex-col gap-1 border-b border-border pb-2"
+              draggable
+              onDragStart={() => setDragged(index)}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={() => {
+                if (dragged === undefined || dragged === index) return;
+                const moved = [...draft.fields];
+                moved.splice(index, 0, ...moved.splice(dragged, 1));
+                set({ fields: moved });
+                setDragged(undefined);
+              }}
+            >
               <div className="flex flex-wrap items-center gap-2">
+                <svg aria-hidden viewBox="0 0 8 14" className="h-3.5 w-2 shrink-0 cursor-grab fill-current text-muted-foreground">{[2, 7, 12].flatMap((y) => [1.5, 6.5].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1" />))}</svg>
                 <Input aria-label={t('Field label')} className="min-w-40 flex-1" value={field.label} maxLength={120} onChange={(event) => setField(index, { label: event.target.value })} />
                 <select aria-label={t('Field type')} className={`${selectClass} w-36 shrink-0`} value={field.type} onChange={(event) => setField(index, { type: event.target.value as FieldType })}>
                   {TYPES().map(([id, label]) => <option key={id} value={id}>{label}</option>)}
@@ -140,11 +164,14 @@ export function IntakeBuilder({ form, milestones, channels, isOwner, busy, error
             {t('Add field')}
           </Button>
         </fieldset>
-        <Labeled label={t('Limit per person')}>
-          <select className={selectClass} value={draft.limit_hour} onChange={(event) => set({ limit_hour: Number(event.target.value) })}>
-            {[1, 5, 10, 20, 60].map((limit) => <option key={limit} value={limit}>{t('{n} per hour', { n: limit })}</option>)}
-          </select>
-        </Labeled>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm text-muted-foreground">{t('Abuse protection')}</legend>
+          <Labeled label={t('Limit per person')}>
+            <select className={selectClass} value={draft.limit_hour} onChange={(event) => set({ limit_hour: Number(event.target.value) })}>
+              {[1, 5, 10, 20, 60].map((limit) => <option key={limit} value={limit}>{t('{n} per hour', { n: limit })}</option>)}
+            </select>
+          </Labeled>
+        </fieldset>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <div className="flex gap-2">
           <Button type="submit" disabled={busy || !draft.title.trim()}>{t('Save form')}</Button>

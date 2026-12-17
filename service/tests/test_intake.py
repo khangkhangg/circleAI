@@ -61,11 +61,13 @@ class Intake(unittest.TestCase):
     def test_a_ticket_is_checked_counted_and_posted_without_the_email(self):
         with self.assertRaises(Refused):
             self.send(severity="")
-        first = self.send()
+        with mock.patch.dict("os.environ", {"CIRCLEAI_PUBLIC_URL": "https://app.example/"}):
+            first = self.send()
         self.assertEqual(first["code"], "REQ-1")
         post = [call for call in self.calls if call[1].endswith("/chat/conversations/c1/messages")][0][2]["body"]
         self.assertIn("Blocker", post)
-        self.assertIn("[Open in Inbox](/inbox?tab=tickets)", post)
+        self.assertIn("\nhttps://app.example/inbox?tab=tickets", post)
+        self.assertNotIn("](", post)
         self.assertIn("REQ-1, Blocker, Bug report", post)
         self.assertNotIn("m@x.example", post)
         for _ in range(4):

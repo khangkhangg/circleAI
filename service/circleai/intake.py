@@ -218,7 +218,8 @@ def _send(db, form, key, name, email, guest, body, announce):
     if announce:
         label = ", ".join([_code(seq), *([severity.title()] if severity in PRIORITY else []), form["title"]])
         announce(f"**{title}**\n{label}\nFrom: {name}{f' ({email})' if form['show_email'] and email else ''}\n"
-                 "[Open in Inbox](/inbox?tab=tickets)")
+                 # the chat shows a whole address as a link, and not Markdown link text
+                 + (f"{url}/inbox?tab=tickets" if (url := mail.app_url(db, form["workspace_id"])) else "Open it in the Inbox, Tickets tab."))
     return {"id": made, "code": _code(seq)}
 
 

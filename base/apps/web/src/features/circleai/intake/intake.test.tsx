@@ -41,7 +41,7 @@ test('a bug form starts with steps and a required severity, and the answers keep
 test('the builder saves what the owner typed, and only the owner can show the email in chat', async () => {
   const saved: Draft[] = [];
   const channels = [{ id: 'c1', name: 'portal', private: false }, { id: 'c2', name: 'leads', private: true }];
-  const props = { milestones: [{ id: 'm1', name: 'Beta' }], channels, busy: false, onSave: (draft: Draft) => saved.push(draft) };
+  const props = { projectName: 'Portal', milestones: [{ id: 'm1', name: 'Beta' }], channels, busy: false, onSave: (draft: Draft) => saved.push(draft) };
   renderWithWorkspace(<IntakeBuilder {...props} isOwner={false} />);
   expect(screen.queryByText('Show the sender email in chat')).toBeNull();
   fireEvent.change(screen.getByLabelText('Form name'), { target: { value: 'Bug report' } });

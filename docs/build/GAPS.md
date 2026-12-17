@@ -2016,6 +2016,35 @@ Compared with board-Intake-builder, triage and chat (1440 px boards):
 
 Left on the Pi: form "UX test Bug report" (closed, no Delete in the UI), tickets REQ-3 (accepted, its task MER-103 deleted with Undo offered), REQ-4 (rejected), REQ-5 (open), REQ-12 (duplicate of REQ-5), 4 cards in # design-team. "UX test archive" is active again (restored). Meridian other data untouched. Not touched: REQ-1, REQ-2, REQ-6 to REQ-11 (Roles agent).
 
+### Neo recheck 19 (Neo UX tester, 17 Dec 2026)
+
+Build: CircleAI v0.6.0 8a8a47d, bundle index-BQf17qpo.js (read from /settings after a reload). Owner Maya only. Neo cannot hover or resize, so no 390 px check. Blobs are from the Neo session 54378bfd.
+
+| Item | Result | Capture | What I saw |
+| --- | --- | --- | --- |
+| 278 Left nav with Intake forms | Pass | h8386o, f6o0hy | Project settings has a left nav (General, Access, Statuses, Labels, Fields, Sub-issues, Milestones, Intake forms, Cycles, Docs, GitHub, Danger zone). Intake forms opens the builder. |
+| 279 One column, readable rows | Pass | f6o0hy | Label boxes are 720 px wide and readable. Each field row has label, type, Required chip and a remove cross. |
+| 279 Preview and Copy link do not overlap | Pass | 069bcc | Preview sits under the form, the Copy link strip under the preview, nothing overlaps. |
+| 279 Compared with board-Intake-builder-1440 | Differs | f6o0hy | Board shows each field as one row (name, type text, chip, handle, cross) and the preview beside the form. The Pi stacks label, type and chip on 3 lines and puts the preview below. No form list columns for access with chips as on the board. No drag handle. No Project, Severity maps to or Abuse protection fields. "Create a channel" is still not in the picker. |
+| 280 "N new" counts that project only | Pass | s80zxx, uq95uh | Meridian says "5 new" over 5 rows and later "3 new" over 3 rows. Roles test says its own 32 new. |
+| 281 Duplicate list | Pass | uq95uh | Lists this project's tickets in any state (open, accepted, rejected, duplicate), not itself, none from other projects. |
+| 281 Result is a link that opens the original | Pass | uq95uh, 2zcch7 | "Duplicate of REQ-37" is blue underlined. A click opens REQ-37 in the panel (status Accepted). It changes the panel, not the URL. |
+| 282 Chat card text | Pass | gyok5j | Bold title "UX test r19 delta", then "REQ-47, Low, UX test Bug report two", then "From: Maya Okafor". No email. |
+| 282 "Open in Inbox" link | Fail | gyok5j | The line shows as raw text "[Open in Inbox](/inbox?tab=tickets)". It is not a link. See 285. |
+| 283 Chip colours | Pass | s80zxx | blocker red, high red, medium amber, low grey. |
+| 283 Milestone row in the panel | Pass | s80zxx | Panel shows "Milestone M3 Booking flow". |
+| 284 First ticket selected on load | Pass | s80zxx | REQ-47 selected and its panel open with no click. |
+| 284 J and K without a click | Pass with note | 6uwznq | J moved down and K moved up with no click. One time two J presses landed on a row further down (REQ-44), so I clicked my row before accepting. Keys may run with a delay. |
+| Limit per person | Pass | p85hxf | At 5 per hour, the 6th ticket on my form says "Too many tickets on this form. Try again in an hour." |
+
+New finding:
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 285 | C45 | gyok5j | medium | The chat card writes "Open in Inbox" as raw markdown text, so it is not clickable. | Render it as a link to /inbox?tab=tickets. | Linear Slack cards link to the issue. |
+
+Left on the Pi: forms "UX test Bug report" and "UX test Bug report two", both closed (no Delete in the UI). Tickets REQ-37 (accepted, its task deleted), REQ-45, REQ-46 (open), REQ-47 (duplicate of REQ-37), 4 cards in # design-team. Meridian data and other agents' tickets untouched.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -2810,3 +2839,28 @@ Not tested again: speech and microphone recording, notices to named speakers, si
 ## Notices decision 2026-12-17
 
 - Owner decision: always notify. The recorder and every owner and admin get the proposals_waiting notice even when they ran the naming themselves ("This is me"). `with_deciders` in `inbox.py` no longer drops the reader.
+
+### Intake forms, fixes for Neo recheck 19 (builder F)
+
+- 285: the chat shows a whole address as a link and does not read Markdown link text, so the card now ends with `<app address>/inbox?tab=tickets` on its own line. The address is the one the service already uses in mail (the app address setting, else CIRCLEAI_PUBLIC_URL). With neither set, the card says "Open it in the Inbox, Tickets tab." in plain words.
+- 279: the builder follows the board: Form name, Intro, Project (read-only) and Milestone, Who can fill it in and Severity maps to (read-only), Post new tickets to, fields (handle, label, type, Required, remove; drag a row to reorder), Abuse protection with the limit per hour, then Save and Close. The preview and the Copy link strip sit beside the form from 1280 px up, and below it on narrower screens. The settings page is 1200 px wide for this section. Skipped, as agreed: "Create a channel" in the picker, and the Captcha row (there is no public link yet). Not checked in a browser at 1440, 1024 and 390 px, Neo should.
+
+
+## Roles recheck at 8a8a47d (17 Dec 2026)
+
+Build index-BQf17qpo.js (commit 8a8a47d) on the Pi, through the tunnel. `sh e2e/playwright/run.sh intake`: 35 pass, 0 fail, 2 info. Pictures and rows in `docs/build/shots-pi/2026-12-17-intake/` (results-8a8a47d.json).
+
+| Id | Check | Result |
+|---|---|---|
+| 242 | Invited guest, open guests form: GET 200, POST 200 (ticket REQ code returned) | Fixed |
+| 242 | Invited guest, members-only form: 404 | Pass |
+| 242 | Invited guest, closed form: GET 200, POST 403 "This form is closed" | Pass |
+| 243 | Builder list at 390: name on its own line, access, open state and count under it, readable, no sideways scroll | Fixed (builder-list-390-owner.png) |
+| 244 | Admin recorded twice. Admin and owner each got one `proposals_waiting` row per recording (2 new rows each), both listed in Inbox | Fixed (recorder-notice-admin.png, recorder-notice-owner.png) |
+| - | Builder list for member and admin: same as before (New form button for admin, none for member) | Pass |
+| - | "Duplicate of..." lists no ticket of another project (45 options, 8 tickets in other projects, 0 in the list) | Pass |
+| - | Chat card: one per ticket, name only | Pass |
+
+Spec changes: I13 now expects GET and POST 200, I14 members-only 404, new I14b closed form 403, new I08b duplicate list, I29 waits for the list to load and checks the name is on its own line, sixth ticket check waits for the answer.
+
+Not tested: speech and microphone recording, notices to named speakers, signed-out Share link page, file uploads. Test forms cannot be deleted, so closed `UX test intake ...` forms stay on the Pi.

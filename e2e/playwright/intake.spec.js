@@ -41,6 +41,7 @@ const open = async (page, url) => {
   await page.waitForTimeout(4000)
 }
 const shot = (page, name) => page.screenshot({ path: path.join(shots, name + '.png') }).catch(() => {})
+const poll = async (fn, ms) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v || Date.now() > end) return v; await new Promise((r) => setTimeout(r, 1500)) } }
 const text = (page) => page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '))
 const wide = (page) => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth, ...[...document.querySelectorAll('main, [role=dialog]')].map((e) => e.scrollWidth - e.clientWidth)])
 
@@ -102,8 +103,7 @@ test('1 member submits a ticket, then the 6th in an hour is refused', async () =
   await m.getByLabel('Description').fill('UX test, sixth ticket')
   await m.getByLabel('Severity').selectOption('Low')
   await m.getByRole('button', { name: 'Send', exact: true }).click()
-  await m.waitForTimeout(4000)
-  const t6 = await text(m)
+  const t6 = await poll(async () => { const x = await text(m); return /too many|try again|REQ-\d+/i.test(x) ? x : '' }, 30_000) || await text(m)
   await shot(m, 'sixth-member1')
   rec('I02', 'member1', 'The 6th ticket in an hour shows a wait message', /too many|try again|hour|wait/i.test(t6) && !/REQ-\d+/.test(t6.split('Send')[0] || '') ? 'pass' : 'fail', t6.split('UX test')[t6.split('UX test').length - 1].slice(0, 150))
   const same = await api(pages.member2, 'POST', `${S.AI}/intake/${S.formA}/tickets`, { title: `UX test member2 ${stamp}`, description: 'UX test', answers: { severity: 'High' } })
@@ -128,6 +128,21 @@ test('2 tickets in the Inbox: member sees only own, no buttons, no email', async
   const o = await api(pages.owner, 'GET', `${S.AI}/intake/tickets`)
   const row = ((o.json && o.json.waiting) || []).find((x) => String(x.title).includes(`ticket one ${stamp}`))
   S.ticket = row
+  {
+    // Duplicate of... must list only tickets of the same project
+    const ow = pages.owner
+    await open(ow, '/inbox?tab=tickets')
+    await ow.getByText(`UX test ticket one ${stamp}`).first().click().catch(() => {})
+    await ow.waitForTimeout(2000)
+    const opts = await ow.locator('#ticket-duplicate option').allInnerTexts()
+    const sameProject = ((o.json && o.json.waiting) || []).filter((x) => x.project_id === row.project_id && x.id !== row.id).length
+    const other = ((o.json && o.json.waiting) || []).filter((x) => x.project_id !== row.project_id).length
+    await shot(ow, 'owner-duplicate-select')
+    const all = await api(pages.owner, 'GET', `${S.AI}/intake/tickets`)
+    const foreign = [...((all.json && all.json.waiting) || []), ...((all.json && all.json.decided) || [])].filter((x) => x.project_id !== row.project_id).map((x) => x.title)
+    const bad = opts.filter((x) => foreign.some((t) => x.includes(t)))
+    rec('I08b', 'owner', 'Duplicate of... lists only tickets of the same project', opts.length ? (bad.length === 0 ? 'pass' : 'fail') : 'not tested', `${opts.length} options (1 is the empty choice), ${foreign.length} tickets in other projects, ${bad.length} of them are in the list`)
+  }
   rec('I08', 'owner', 'Owner sees every ticket with the sender email', row && row.email ? 'pass' : 'fail', `status ${o.status}; row found=${!!row}; email=${row && row.email ? 'PRESENT' : 'blank'}`)
 })
 
@@ -153,6 +168,11 @@ test('3 guest: refused on Tickets, no builder, invited-guest API', async () => {
   const gp = await api(p, 'POST', `/ai/guest/${token}/intake/${S.formG}`, { title: `UX test guest ticket ${stamp}`, description: 'UX test', answers: { severity: 'Low' } })
   const memberForm = await api(p, 'GET', `/ai/guest/${token}/intake/${S.formA}`)
   rec('I13', 'guest', 'Invited guest API: GET returns the form and POST makes a ticket with a code', gg.status === 200 && gp.status === 200 && /REQ-\d+/.test(gp.text) ? 'pass' : 'fail', `GET ${gg.status}, POST ${gp.status} ${gp.text.slice(0, 80)}`)
+  const cf = await api(pages.owner, 'POST', `${S.AI}/projects/${S.pid}/intake`, { title: `UX test intake closed ${stamp}`, kind: 'bug', access: 'guests', closed: true, fields: [{ id: 'severity', label: 'Severity', type: 'dropdown', options: ['Low', 'Blocker'], required: true }] })
+  S.formC = cf.json && cf.json.id
+  const cg = await api(p, 'GET', `/ai/guest/${token}/intake/${S.formC}`)
+  const cp = await api(p, 'POST', `/ai/guest/${token}/intake/${S.formC}`, { title: 'UX test closed', description: 'UX test', answers: { severity: 'Low' } })
+  rec('I14b', 'guest', 'Invited guest on a closed form: POST is refused with 403', cp.status === 403 ? 'pass' : 'fail', `GET ${cg.status}, POST ${cp.status} ${cp.text.slice(0, 60)}`)
   rec('I14', 'guest', 'Invited guest cannot read a members-only form', memberForm.status === 404 ? 'pass' : 'fail', `status ${memberForm.status}`)
   await api(pages.owner, 'DELETE', `${S.AI}/projects/${S.pid}/shares/${S.shareId}`).catch(() => {})
   await ctx.close()
@@ -194,7 +214,7 @@ test('5 and 6 owner accepts a ticket, chat cards', async () => {
   const msgs = (await api(o, 'GET', `${S.B}/chat/conversations/${S.chan}/messages?limit=100`)).json
   const items = (msgs.items || (msgs.result && msgs.result.items) || []).filter((x) => /REQ-\d+/.test(String(x.body)))
   const codes = (S.codes || []).filter(Boolean)
-  const perCode = codes.map((c) => items.filter((x) => String(x.body).includes(`**${c}**`)).length)
+  const perCode = codes.map((c) => items.filter((x) => String(x.body).includes(c + ',')).length)
   rec('I24', 'owner', 'Chat: one card per ticket (also after accept)', perCode.length && perCode.every((n) => n === 1) ? 'pass' : 'fail', `cards per ticket code: ${perCode.join(',')}; ${items.length} ticket cards`)
   const leak = items.some((x) => /@example\.test/.test(String(x.body)))
   const named = items.some((x) => /Role Member One/.test(String(x.body)))
@@ -214,6 +234,8 @@ test('7 phone width: builder and Tickets tab do not scroll sideways', async ({ b
     rec('I26', role, 'Tickets tab at 390 does not scroll sideways', w1[0] <= w1[1] && w1.slice(2).every((x) => x <= 0) ? 'pass' : 'fail', `page ${w1[0]} in ${w1[1]}; main overflow ${w1.slice(2).join(',')}`)
     if (role === 'owner') {
       await open(p, `/tasks/projects/${S.pid}/settings/intake`)
+      await p.getByText(/UX test intake/).first().waitFor({ timeout: 90_000 }).catch(() => {})
+      await p.waitForTimeout(1500)
       const w2 = await wide(p)
       await shot(p, 'builder-list-390-owner')
       rec('I27', role, 'Builder list at 390 does not scroll sideways', w2[0] <= w2[1] && w2.slice(2).every((x) => x <= 0) ? 'pass' : 'fail', `page ${w2[0]} in ${w2[1]}`)
@@ -225,7 +247,7 @@ test('7 phone width: builder and Tickets tab do not scroll sideways', async ({ b
         await p.screenshot({ path: path.join(shots, 'builder-390-owner.png'), fullPage: true }).catch(() => {})
         const heads = await p.evaluate(() => [...document.querySelectorAll('main button, main li, main a')].filter((e) => e.getBoundingClientRect().width > 0 && /UX test intake/.test(e.textContent) && e.textContent.length < 60).length)
         const names = await p.getByText(/UX test intake/).evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().width < 60).length)
-        rec('I29', role, 'Form names in the builder list are readable at 390 (width 60 px or more)', names === 0 ? 'pass' : 'fail', `${names} form names are narrower than 60 px`)
+        rec('I29', role, 'Form names in the builder list are readable at 390 (width 60 px or more, own line)', names === 0 ? 'pass' : 'fail', `${names} form names are narrower than 60 px`)
         rec('I28', role, 'Builder open at 390 does not scroll sideways', w3[0] <= w3[1] && w3.slice(2).every((x) => x <= 0) ? 'pass' : 'fail', `page ${w3[0]} in ${w3[1]}; main overflow ${w3.slice(2).join(',')}`)
       } else rec('I28', role, 'Builder open at 390 does not scroll sideways', 'not tested', 'form row not clickable')
     }
@@ -234,7 +256,7 @@ test('7 phone width: builder and Tickets tab do not scroll sideways', async ({ b
 })
 
 test.afterAll(async () => {
-  for (const f of [S.formA, S.formG, S.formAdmin]) if (f) await api(pages.owner, 'PATCH', `${S.AI}/intake/${f}`, { closed: true }).catch(() => {})
+  for (const f of [S.formA, S.formG, S.formAdmin, S.formC]) if (f) await api(pages.owner, 'PATCH', `${S.AI}/intake/${f}`, { closed: true }).catch(() => {})
   if (S.task) await api(pages.owner, 'DELETE', `${S.B}/tasks/${S.task.id}?expected_version=${S.task.version}`).catch(() => {})
   const counts = rows.reduce((a, r) => ((a[r.status] = (a[r.status] || 0) + 1), a), {})
   console.log('INTAKE', JSON.stringify(counts))

@@ -138,7 +138,7 @@ export function ProjectSettingsPage() {
         ) : (
           <div className="flex min-h-0 flex-1 overflow-y-auto">
             {phone ? null : <ProjectSettingsRail projectId={project.id} section={section} />}
-            <div className="mx-auto flex w-full max-w-[800px] flex-col gap-6 px-10 pt-7 pb-12 max-[899px]:px-5">
+            <div className={`mx-auto flex w-full ${section === 'intake' ? 'max-w-[1200px]' : 'max-w-[800px]'} flex-col gap-6 px-10 pt-7 pb-12 max-[899px]:px-5`}>
               {page && MANAGED_SECTIONS.has(page.section) && !canManage ? <p className="text-sm text-muted-foreground">{t('You can view these settings. Changing them needs permission to manage this project.')}</p> : null}
               {section === 'general' ? <ProjectGeneralCard key={`${project.id}:${project.name}:${project.key}:${project.color}`} project={project} readOnly={!canManage} onPendingChange={setGeneralPending} /> : null}
 
