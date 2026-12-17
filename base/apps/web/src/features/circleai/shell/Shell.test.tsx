@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { Sidebar } from './Sidebar'
+import { Rail } from './Rail'
 import { Header } from './Header'
 import { PhoneBar } from './PhoneBar'
 import { ShellFrame } from './ShellFrame'
@@ -31,7 +32,7 @@ describe('shell links per role', () => {
     const links = shell('guest')
     expect(links).toContain('Home')
     expect(links).toContain('Tasks')
-    for (const name of ['Work', 'Notes', 'Activity', 'Settings']) expect(links).not.toContain(name)
+    for (const name of ['Work', 'Notes', 'Activity', 'Settings', 'Inbox', 'My tasks', 'Projects', 'Objectives', 'Insights']) expect(links).not.toContain(name)
     expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
     expect(screen.queryByText('New project')).toBeNull()
   })
@@ -65,4 +66,15 @@ describe('skip link', () => {
     fireEvent.click(skip)
     expect(document.activeElement?.tagName).toBe('MAIN')
   })
+})
+
+test('a guest gets neither Inbox nor My tasks in the sidebar or the rail, a member gets both', () => {
+  for (const [role, shown] of [['guest', false], ['member', true]] as const) {
+    const { container, unmount } = render(<MemoryRouter><Sidebar role={role} workspace="Harbor & Finch" user="Maya Okafor" projects={[]} activeProject="" /><Rail role={role} workspace="Harbor & Finch" projects={[]} activeProject="" user="Maya Okafor" current="inbox" onSearch={() => {}} onRecord={() => {}} onExpand={() => {}} /></MemoryRouter>)
+    for (const nav of container.querySelectorAll('nav')) {
+      expect(!!nav.querySelector('a[href$="/inbox"]')).toBe(shown)
+      expect(!!nav.querySelector('a[href$="/my-tasks"]')).toBe(shown)
+    }
+    unmount()
+  }
 })

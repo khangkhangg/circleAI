@@ -47,6 +47,8 @@ class FakeOrbit(BaseHTTPRequestHandler):
             return self.send(401)
         if url.path == "/api/v1/auth/me":
             return self.send(200, {"id": who[0], "name": who[0].title()})
+        if url.path == "/api/v1/workspaces/w1/members":
+            return self.send(200, {"items": [{"user_id": "olga", "role": "admin"}, {"user_id": "daniel", "role": "Member"}]})
         if url.path == "/api/v1/workspaces":
             return self.send(200, [{"id": "w1", "role": who[1]}])
         if method != "GET" and not self.headers.get("Origin"):
@@ -174,6 +176,13 @@ class Inbox(unittest.TestCase):
         self.assertEqual(self.call("POST", "/inbox/notices/read", {}, who="priya")[0], 200)
         self.assertEqual(self.lists(who="priya")["proposal_notices"], [])
         self.assertEqual(self.lists(who="daniel")["proposal_notices"], daniel_before)
+
+    def test_admins_hear_of_a_recording_once_with_the_full_count(self):
+        note_id = self.upload()
+        self.name(note_id)
+        told = self.sql("SELECT user_id, count FROM proposal_notices WHERE note_id = ? AND user_id = 'olga'", note_id)
+        self.assertEqual(told, [("olga", len(self.lists()["waiting"]))])
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM proposal_notices WHERE note_id = ? AND user_id = 'maya'", note_id), [(0,)])
 
     def test_a_feature_lists_the_meetings_behind_its_tasks_to_readers_only(self):
         self.name(self.upload())

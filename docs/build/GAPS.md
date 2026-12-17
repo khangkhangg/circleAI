@@ -2330,3 +2330,92 @@ Projects, board-Portfolio-default-1440:
 - Lead shows "No lead" and Value "Not set" on most rows (data).
 
 Counts: match 4, differs 6, no board 0, not checked 1
+
+## Role accounts and team flow at 1bbef7e (Pi build, 17 Dec 2026)
+
+Checked on 17 Dec 2026 on the Pi through `http://localhost:5275`, settings footer reads "CircleAI v0.6.0 · 1bbef7e". Run: `sh e2e/playwright/run.sh roles` (`e2e/playwright/roles.spec.js`), pictures in `docs/build/shots-pi/2026-12-17-roles/`, raw rows in `results.json` there. Playwright only, Neo was not used. Test accounts, all in the workspace "Harbor & Finch" of maya: circleai.admin@example.test (Role Admin, workspace admin), circleai.member1@example.test (Role Member One, lead of the seed project), circleai.member2@example.test (Role Member Two, plain member), circleai.guest@example.test (Role Guest, guest of the private channel roles-test-guest). Seed project "Roles test 2026-12-17". Passwords are in `~/circleai-data/test-accounts.json` on the Pi (mode 600). Accounts were made through the Members invite link (copy-link, manual delivery) and accepted on the app's accept page, so no mail was sent.
+
+Totals: 72 pass, 7 fail, 1 not tested, 5 info (settings listings).
+
+Not tested: the project panel for the guest (the guest has no Projects page), speech and microphone recording, notices to speakers named in a recording (upload path ran as admin and passes, speaker names are sample names). The signed-out Share link guest page was not walked here, 7-batch2 covers it.
+
+Answers to the 7 open questions from the Mentions review (findings 229 to 235):
+- 229 task comment mention: the picker saves a real mention node and the comment saves when the mentioned person is also the only person to notify (R10 passes). It cannot be confirmed for other cases because of finding 236.
+- 230 owner hears a comment: not confirmed, blocked by 236.
+- 231 assignment lives in Assigned: pass (R25, R26, tab Assigned lists the task title).
+- 232 chat mentions: channel pass (R19), DM pass (R22), thread reply fails (R23, finding 237).
+- 233 recording notice: still open, `proposal_notices` is empty for the recorder and everyone else after an upload (finding 239).
+- 234 second mention on a doc within 10 minutes: pass (R16).
+- 235 Mentions tab with task title and quote: not confirmed, blocked by 236 (R27).
+
+| Id | Check | owner | admin | member1 | member2 | guest |
+| --- | --- | --- | --- | --- | --- | --- |
+| R01 | Opens project Home | pass | pass | pass | pass | pass |
+| R02 | Create a task and assign it to another role (API, same call the row makes) |  | pass |  |  |  |
+| R03 | Assignee gets a task_assigned notice |  |  | pass |  |  |
+| R04 | Create a sub-task and assign it to member2 |  |  | pass |  |  |
+| R05 | Sub-task assignee gets a task_assigned notice |  |  |  | pass |  |
+| R06 | Comment box @ picker saves a real mention node, on a task owned by someone else |  | FAIL |  |  |  |
+| R06b | Assignee comments @member2 on own task: member2 gets comment_mentioned with task title and quote |  |  | FAIL |  |  |
+| R07 | Mentioned person gets comment_mentioned with task title and quote (finding 229, 235) |  |  |  | FAIL |  |
+| R08 | Task assignee (not typed) gets a comment notice (finding 230) |  |  | FAIL |  |  |
+| R09 | Author gets nothing from own comment |  | pass |  |  |  |
+| R10 | Mention by a project lead reaches an admin |  | pass |  |  |  |
+| R11 | Create a doc |  |  | pass |  |  |
+| R12 | Doc editor @ picker saves a mention |  |  | pass |  |  |
+| R13 | Doc mention reaches the mentioned person |  |  |  | pass |  |
+| R14 | Doc author gets nothing from own doc |  |  | pass |  |  |
+| R15 | Doc mention does not leak to a person not named |  | pass |  |  |  |
+| R16 | Second mention on the same doc inside 10 minutes is delivered (finding 234) |  | pass |  |  |  |
+| R17 | Create a public channel with 2 members |  | pass |  |  |  |
+| R18 | Chat composer @ picker writes a real mention |  | pass |  |  |  |
+| R19 | Channel mention reaches the mentioned person |  |  | pass |  |  |
+| R20 | Author gets nothing from own channel message |  | pass |  |  |  |
+| R21 | Channel mention does not reach a person not named |  |  |  | pass |  |
+| R22 | DM mention writes an inbox row (finding 232) |  |  |  | pass |  |
+| R23 | Thread reply mention reaches the person named (finding 232) |  | FAIL |  |  |  |
+| R24 | My tasks lists the assigned task |  |  | pass | pass |  |
+| R25 | Inbox has tabs To decide, Assigned, Mentions, Applied by AI |  |  | pass | pass |  |
+| R26 | Assigned tab shows the task with its title |  |  | pass | pass |  |
+| R27 | Mentions tab shows task title and the quote (finding 235) |  | pass |  | FAIL |  |
+| R28 | Assigned tab is empty for a person with nothing assigned |  | pass |  |  |  |
+| R29 | Value and Why: change is allowed (API 200) | pass | pass | pass |  |  |
+| R29 | Value and Why: change is refused (API 403/404) |  |  |  | pass | pass |
+| R30 | Project panel shows Value and Why controls only to this role | pass | pass | pass |  |  |
+| R30 | Project panel shows Value and Why controls only to others |  |  |  | pass |  |
+| R30 | Project panel opens |  |  |  |  | not tested |
+| R31 | Settings: what the role sees | info | info | info | info | info |
+| R32 | Cannot rename the workspace |  |  | pass | pass | pass |
+| R33 | Cannot invite people |  |  | pass | pass | pass |
+| R34 | Cannot read the workspace audit log |  |  | pass | pass | pass |
+| R35 | Cannot change a member role |  |  | pass | pass | pass |
+| R36 | Can read another open project (workspace-wide) |  | pass | pass | pass |  |
+| R37 | Guest cannot list projects |  |  |  |  | pass |
+| R37 | Guest cannot read the Roles test project Home |  |  |  |  | pass |
+| R37 | Guest cannot read another project Home |  |  |  |  | pass |
+| R37 | Guest cannot read the task in the project |  |  |  |  | pass |
+| R37 | Guest cannot comment on the task |  |  |  |  | pass |
+| R37 | Guest cannot list members |  |  |  |  | FAIL |
+| R37 | Guest has no inbox |  |  |  |  | pass |
+| R37 | Guest cannot read the doc |  |  |  |  | pass |
+| R38 | Guest can read only the private channel they joined |  |  |  |  | pass |
+| R39 | Guest cannot read a public channel they did not join |  |  |  |  | pass |
+| R40 | A plain member cannot name the project lead |  |  |  | pass |  |
+| R41 | The project lead cannot hand the lead to someone else (owners and admins only name the lead) |  |  | pass |  |  |
+| R42 | Guest opens /inbox |  |  |  |  | pass |
+| R42 | Guest opens /tasks?view=mine |  |  |  |  | pass |
+| R42 | Guest opens /docs |  |  |  |  | pass |
+| R42 | Guest opens /settings |  |  |  |  | pass |
+| R42 | Guest opens /projects/<id>/work |  |  |  |  | pass |
+| R43 | Guest sidebar lists only chat items |  |  |  |  | pass |
+
+### Findings
+
+| ID | Where | Sev | Missing link | Fix |
+| --- | --- | --- | --- | --- |
+| 236 | Task comment | high | A comment on a task whose owner or creator is not the author and not mentioned returns HTTP 500 ("Not saved. Could not save. The server answered 500."). The server log says the notifications CHECK on `kind` does not allow `task_commented`. The comment is lost, so mention, owner and quote delivery cannot work (R06, R06b, R07, R08, R27) | Add a migration in `base/apps/server/migrations` (sqlite and postgres) that adds 'task_commented' to the kind CHECK of the notifications table, as `20261118130637_chat_reports_and_blocks.sql` rewrites it |
+| 237 | Chat thread reply | high | A thread reply that names a member in a channel returns 200 but the member gets no inbox row (R23). Channel (R19) and DM (R22) work | In `base/server/internal/chat/messages.go` write `chat_mentioned` for named members in `afterReply` too |
+| 238 | Guest access | medium | The workspace guest can call `GET /api/v1/workspaces/<id>/members` and gets every member with email (R37). All other guest calls return 403 or 404 | In `base/server/internal/workspaces/routes.go` (`members`) refuse guests, or return only the guest's channel members without emails |
+| 239 | Recording | medium | After an uploaded recording with proposals, `proposal_notices` is empty for the recorder, admin and members (finding 233 still open) | `service/circleai/inbox.py` write a `proposal_waiting` notice to each owner when proposals become proposed |
+| 240 | Guest sidebar | low | The guest sidebar lists Inbox and My tasks, and each one only sends the guest back to the channel (R43). Every guest address lands on the channel, which is right | In `base/apps/web/src/features/shell` hide Inbox, My tasks and the project list for the guest role |
+| 241 | Guest sessions | low | One guest load of project Home showed "502 Bad Gateway" instead of the redirect, the rerun redirected correctly. Seen once under Pi load, not reproduced | Not judged, watch for it |

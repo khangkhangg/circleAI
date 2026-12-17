@@ -1,5 +1,9 @@
 # End-to-end tests with Playwright
 
+## Role run at 1bbef7e (17 Dec 2026)
+
+New spec `e2e/playwright/roles.spec.js` walks owner, admin, member1 (project lead), member2 and guest through Home, Work, comments with @ mentions, Docs, Chat (channel, DM, thread reply), Inbox tabs, My tasks, Value and Why, and the denied actions by UI and by API status. Run it with `sh e2e/playwright/run.sh roles`. `sh e2e/playwright/run.sh role admin -g <test>` signs in as one role. The accounts come from `~/circleai-data/test-accounts.json` on the Pi and passwords are never printed. Result: 72 pass, 7 fail, 1 not tested, 5 info. Real faults: a comment that must notify someone returns 500 because the notifications kind CHECK lacks `task_commented` (finding 236), a thread reply mention reaches nobody (237), the guest can read the member list with emails (238), no proposal notice after a recording (239), the guest sidebar shows dead links (240). The workspace guest reaches only its private channel and every other address redirects there. Details and the table are in `docs/build/GAPS.md`, section "Role accounts and team flow at 1bbef7e". `2-project-meeting` passes 6 of 6 as admin, so the upload path works.
+
 ## Run on c6d2590 and 6f60438 (bundles index-CoT5t_z9.js, then index-BYduCUKu.js; the Pi was updated during the run)
 
 Pi at the end: load 0.93, temp 81 C. Builds seen: 2534b7c (zz-b8), c6d2590 (suite, Roadmap), 6f60438 (zz-b8 second run, Home facts, Work list). Full JSON: docs/build/shots-pi/2026-12-17-home9/home-rects.json and home-rects2.json. Pictures: shots-pi/2026-12-17-home8, 2026-12-17-roadmap.

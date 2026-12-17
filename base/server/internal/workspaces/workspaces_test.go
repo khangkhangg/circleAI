@@ -767,3 +767,19 @@ func TestRemovingAMemberRevokesTheirOwnAPITokens(t *testing.T) {
 		}
 	})
 }
+
+func TestAGuestWhoSharesNoChannelSeesOnlyItselfInTheMemberList(t *testing.T) {
+	testdb.EachBackendNamed(t, "go_d2_", func(t *testing.T, database *db.Database) {
+		e := newEnv(t, database)
+		guest := e.person("guest@example.com")
+		e.addMember(guest.userID, "guest")
+		listed := guest.do("GET", e.base+"/members?limit=100", nil)
+		if listed.status != http.StatusOK {
+			t.Fatalf("guest members: %d %s", listed.status, listed.raw)
+		}
+		items, _ := listed.obj(t)["items"].([]any)
+		if len(items) != 1 || items[0].(map[string]any)["user_id"] != guest.userID.String() {
+			t.Fatalf("a guest with no shared channel lists %s, want only itself", listed.raw)
+		}
+	})
+}

@@ -329,9 +329,25 @@ def activate(db, reader, note_id, orbit, project_open, only=None):
             except (Refused, OSError):
                 pass  # accepting reports the missing name
         move(db, row["id"], ("draft",), "proposed", None)
+        landed[None] += 1
         if person and person != reader.user_id:
             landed[person] += 1
-    notify(db, reader, note_id, landed)
+    notify(db, reader, note_id, with_deciders(db, reader, note_id, orbit, landed))
+
+
+def with_deciders(db, reader, note_id, orbit, landed):
+    """The recorder and the owners and admins decide every proposal, so each hears the full count once."""
+    total = landed.pop(None, 0)
+    if not total:
+        return landed
+    deciders = {db.execute("SELECT created_by FROM notes WHERE id = ?", (note_id,)).fetchone()[0]} - {None}
+    try:
+        found = orbit(f"/api/v1/workspaces/{reader.workspace_id}/members?limit=100")
+        deciders |= {m["user_id"] for m in found.get("items", []) if str(m.get("role")).lower() in ("owner", "admin")}
+    except (Refused, OSError):
+        pass  # shortcut: the recorder alone is told when members cannot be read, replace with a stored role list
+    deciders.discard(reader.user_id)
+    return Counter({**landed, **{person: total for person in deciders}})
 
 
 def notify(db, reader, note_id, landed):

@@ -93,7 +93,8 @@ export function Sidebar({ role, workspace, user, projects, loading, activeProjec
         <RecordButton onClick={onRecord} className="mx-2 mt-2" />
       )}
       <div className="h-4 shrink-0" />
-      <Link {...at('/inbox')}>
+      {guest ? null : <>
+<Link {...at('/inbox')}>
         <InboxIcon />
         {t('Inbox')}{inbox ? <span className="ml-auto tabular-nums">{inbox}</span> : null}
       </Link>
@@ -101,7 +102,8 @@ export function Sidebar({ role, workspace, user, projects, loading, activeProjec
         <TasksIcon />
         {t('My tasks')}{myTasks ? <span className="ml-auto tabular-nums">{myTasks}</span> : null}
       </Link>
-      {guest ? null : <>
+</>}
+{guest ? null : <>
         <Link {...at('/projects')}><ProgressIcon />{t('Projects')}</Link>
         <Link {...at('/objectives')}><DoneIcon />{t('Objectives')}</Link>
         <Link {...at('/insights')}><WarnIcon />{t('Insights')}</Link>

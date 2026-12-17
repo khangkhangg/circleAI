@@ -425,6 +425,11 @@ func (s *Store) SendMessage(ctx context.Context, workspaceID, actorID id.ID, inp
 		if marked {
 			e.inbox = append(e.inbox, actorID)
 		}
+	} else if len(mentioned) > 0 {
+		// a thread reply that stays in the thread still tells the members it names
+		if e.inbox, err = notifyMentions(ctx, tx, a, message, mentioned, input.Online); err != nil {
+			return nil, err
+		}
 	}
 	if root != nil {
 		e.replied = &root.ID
