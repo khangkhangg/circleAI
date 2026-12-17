@@ -39,6 +39,7 @@ import { useNotes } from '../notes/api'
 import { rememberProject } from '../palette/lastProject'
 import { FinalFinding } from '../planning/FinalFinding'
 import { usePlanning, useSave, type Portfolio } from '../planning/api'
+import { useArchiveProject } from '../planning/useArchiveProject'
 import { BAR_WIDTH, MILESTONE_BAR_CELL, MILESTONE_CHIP_CELL, MILESTONE_DATE_CELL } from '../components/lists'
 import { DATE_CELL, ROW_BLEED, ROW_GRID, SECTION_HEAD, SLOT } from './layout'
 import { useOptimisticRemove } from './optimisticRemove'
@@ -54,7 +55,7 @@ import { useRailWhile } from '../shell/panelRail'
 import { useWork } from '../work/useWork'
 import { buildWork, dateFromInput, overdueDays, PANEL, shortDate, statusOf, type Group } from '../work/work'
 import { useHome, useHomeAction } from './api'
-import { health, launch, milestoneBadge, slipping, tasksOf } from './home'
+import { health, launch, milestoneBadge, slipping, tasksOf, withProjectRisk } from './home'
 import { ScopePanel, scopeCounts, ScopeSection } from './ScopeSection'
 import { locale, t, tn } from '@/features/circleai/i18n'
 
@@ -115,6 +116,7 @@ export function HomePage() {
   const renameProject = useUpdateProject(work.workspace.id, projectId)
   const planning = usePlanning<Portfolio>(work.workspace.id, `portfolio?period=${period}&project=${projectId}`)
   const save = useSave(work.workspace.id)
+  const archive = useArchiveProject(work.workspace.id)
   const me = useCurrentUser().data?.id
   const facts = planning.data?.projects.find((item) => item.id === projectId)
   useEffect(() => { if (projectId) rememberProject(projectId) }, [projectId])
@@ -139,7 +141,8 @@ export function HomePage() {
               <DropdownMenuItem render={<Link to={`/projects/${projectId}/work`} />}>{t('Open work')}</DropdownMenuItem>
           <DropdownMenuItem render={<Link to={`/projects/${projectId}/scope`} />}>{t('Scope')}</DropdownMenuItem>
               <DropdownMenuItem render={<Link to={`/tasks/projects/${projectId}/settings`} />}>{t('Project settings')}</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { void navigator.clipboard?.writeText(window.location.href); toast(t('Link copied')) }}>{t('Copy link')}</DropdownMenuItem>
+              {facts?.can_value ? <DropdownMenuItem onClick={() => archive(projectId)}>{t('Archive')}</DropdownMenuItem> : null}
+<DropdownMenuItem onClick={() => { void navigator.clipboard?.writeText(window.location.href); toast(t('Link copied')) }}>{t('Copy link')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>
@@ -152,7 +155,7 @@ export function HomePage() {
   const tasks = groups.flatMap(tasksOf)
   const done = tasks.filter((task) => statusOf(task, work.statuses) === 'done')
   const waiting = inbox?.waiting.filter((item) => item.project_id === projectId) ?? []
-  const state = health(groups, work.statuses, today, waiting.some((item) => item.kind === 'date_change'))
+  const state = withProjectRisk(health(groups, work.statuses, today, waiting.some((item) => item.kind === 'date_change')), facts)
   const late = slipping(tasks, work.statuses, today)
   const end = launch(work.milestones, today)
   const milestones = groups.filter((group) => group.milestone && (!removeMilestone.hidden.has(group.milestone.id) || removeMilestone.ghosts.has(group.milestone.id)))

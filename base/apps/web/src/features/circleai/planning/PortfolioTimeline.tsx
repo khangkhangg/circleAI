@@ -75,7 +75,7 @@ export function Timeline({ data, rows, sections, zoom, compact, onOpen }: { comp
         done={row.total ? row.done / row.total : 0} diamonds={row.milestones.flatMap((milestone) => (milestone.due && on(milestone.due) ? [{ at: where(milestone.due), state: milestone.state }] : []))}
         proposed={proposed && on(proposed) ? where(proposed) : undefined} today={today} grid={grid}
         labels={[...(current?.due && on(current.due) ? [{ at: where(current.due), text: day(current.due) }] : []), ...(proposed && on(proposed) ? [{ at: where(proposed), text: t('Proposed {n1}', { n1: day(proposed) }), below: true }] : [])]} />
-      {compact ? null : <span className="flex w-24 shrink-0 items-center px-2">{flagText(row) ? <span title={flagText(row)} className="flex flex-col rounded-md bg-danger-tint px-2 text-xs font-medium leading-5 text-destructive">{flagText(row).split(', ').map((part) => <span key={part}>{part}</span>)}</span> : null}</span>}
+      {compact ? null : <span className="flex w-24 shrink-0 items-center px-2">{flagText(row) ? <span title={flagText(row)} className="flex flex-col rounded-md px-2 text-xs leading-5 text-muted-foreground">{flagText(row).split(', ').map((part) => <span key={part}>{part}</span>)}</span> : null}</span>}
     </div>
     )
   }

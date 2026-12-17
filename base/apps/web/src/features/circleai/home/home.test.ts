@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { health, milestoneBadge, slipping } from './home'
+import { health, milestoneBadge, slipping, withProjectRisk } from './home'
 import { buildWork, type Group } from '../work/work'
 
 const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted' }, { id: 'done', name: 'Done', category: 'completed' }, { id: 'stuck', name: 'Blocked', category: 'started' }]
@@ -32,4 +32,12 @@ test('an overdue task puts any milestone at risk, a blocked one only in the curr
   expect(badge([task({ due_at: '2026-12-04T12:00:00Z' })], false)).toBe('at-risk')
   expect(badge([task({ status_id: 'stuck' })], false)).toBe('not-started')
   expect(badge([task({ status_id: 'stuck' })], true)).toBe('at-risk')
+})
+
+test('Home is at risk when Projects says so, from late work outside the milestone', () => {
+  const quiet = health([], statuses, '2026-12-14', false)
+  const risk = withProjectRisk(quiet, { state: 'at_risk', reason: '1 task overdue outside the current milestone' })
+  expect(risk).toMatchObject({ atRisk: true, reason: '1 task overdue outside the current milestone' })
+  expect(withProjectRisk(quiet, { state: 'on_track', reason: null }).atRisk).toBe(false)
+  expect(withProjectRisk({ ...quiet, atRisk: true, reason: 'own' }, { state: 'at_risk', reason: 'other' }).reason).toBe('own')
 })

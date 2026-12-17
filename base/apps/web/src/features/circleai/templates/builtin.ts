@@ -73,7 +73,7 @@ export function dueAfter(today: string, days: number) {
 /** What a picked template adds to the new task: its headings, and a date if it sets one. */
 export function templateFields(template: Template, today: string) {
   return {
-    ...(template.headings ? { description: template.headings.join('\n\n') } : {}),
+    ...(template.headings ? { description: template.headings.map((heading) => `## ${heading}`).join('\n\n') } : {}),
     ...(template.dueDays ? { due_at: `${dueAfter(today, template.dueDays)}T12:00:00.000Z` } : {}),
   }
 }

@@ -36,7 +36,7 @@ export function ValueSection({ projectId, onDetails }: { projectId: string; onDe
     <section aria-label={t('Objectives and value')} className="flex flex-col">
       <div className={SECTION_HEAD}><SectionTitle>{t('Objectives and value')}</SectionTitle><Button variant="ghost" size="xs" className="ml-auto px-0 text-muted-foreground hover:underline" onClick={onDetails}>{t('Details')}</Button></div>
       <dl>
-        {line('Serves', row.serves.length ? <ServeChips serves={row.serves} period={period} /> : row.hidden_objective ? 'An objective not shown to you' : t('No objective'))}
+        {line('Serves', row.serves.length ? <ServeChips quiet serves={row.serves} period={period} /> : row.hidden_objective ? 'An objective not shown to you' : t('No objective'))}
         {money ? line('Value', [row.value === null ? null : amount(row.value, 'money'), row.cost === null ? null : t('Cost {n1}', { n1: amount(row.cost, 'money') }), row.roi === null ? null : t('Return {roi}% (planned)', { roi: row.roi }), t('Rank {rank} of {length}', { rank: row.rank, length: data.projects.length })].filter(Boolean).join(' · ')) : null}
         {row.money && row.why ? line(t('Why'), row.why) : null}
       </dl>

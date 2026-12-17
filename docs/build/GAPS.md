@@ -1905,6 +1905,50 @@ Counts by line: Fail 11 (238, 251, 254, 255, 256, 259, 260, 264, 266, 268, 270).
 
 Cleaned up: test task "UX test recheck15 task" with its comment is deleted (toast "Deleted ... Undo"). Nothing else created. When builder E reports I wait for the new bundle and the Gap-3, 4, 9, 10 items.
 
+### Builder E fixes for Neo recheck 16 (not yet seen on the Pi)
+
+- 272: Home takes the At risk chip and reason from the Projects row when it says at risk (`withProjectRisk`).
+- 273: the Projects List row shows "Blocked by links" in grey. The Timeline "late" pill is grey text, no red.
+- 274: Archive and Restore hide the row at once with a toast and Undo (Projects panel, Home More menu, Project settings danger zone). The Archived toggle shows in both views.
+- 275: the empty Archived view says "No archived projects".
+- 276: built-in template headings are written as `## Heading` lines, so the editor makes heading blocks. Serves links on Home are grey, because the header already links the same objectives.
+- 233: not a fault. A proposal notice shows once, then `read_notices` marks it read when the Inbox is opened (`inbox.py`), so a second visit shows none. A new recording makes a new notice.
+
+### Neo recheck 16 (Neo UX tester, 17 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · df1b381", bundle index-BgUt1dwY.js. Pictures cited by blob name (Neo cannot save files) from `C:\Users\khang\.claude\projects\C--Projects-CircleAI\418769dc-be8e-4458-a02c-8dd5e0b9e065\tool-results\mcp-browseros-neo-blob-...`. I opened every one. Test data: project "UX test archive" with milestone "UX test ms one", task "UX test task", feature "UX test feature". Real projects were only read.
+
+| Item | Result | Evidence |
+| --- | --- | --- |
+| Gap-4 on Projects (late task outside the current milestone gives At risk with detail "N tasks overdue outside the current milestone") | Pass | PW test 12-14 05:29, 06:57, 08:56 show At risk and "1 task overdue outside the current milestone" (7yo9go timeline, 18k653 list) |
+| Gap-4 on project Home | Fail | PW test 12-14 06:57 is At risk on Projects, but its Home header has no At risk chip and no "overdue outside the current milestone" line. It shows only "1 more late outside this milestone" and "Blocked by links: 2" (8f9enk) |
+| Gap-3 quiet marks on Home | Pass | Home shows "3 more late outside this milestone" and "Blocked by links: 3" as small grey text on Meridian (8f9enk, tjdya1 earlier) |
+| Gap-3 quiet marks on Projects | Partly | List view shows grey "3 more late outside this milestone" (18k653). "Blocked by links" shows nowhere on Projects, not for Meridian (3) and not for 06:57 (2). Timeline view shows a red "9 late" pill, not quiet (7yo9go) |
+| Gap-3 marks never change state or counts | Not tested | Needs own data with a link blocker. State and counts looked unchanged beside the marks |
+| Gap-9 Objectives key result shows "Project at risk" | Pass | "Tasks done in a milestone" row: "From M3 Booking flow, Project at risk" (2jegz3) |
+| Gap-10 proposals flag on Projects with an Inbox link | Pass in List view | "11 proposals waiting" and "1 proposal waiting" are grey links to /inbox?tab=decide (18k653). The Timeline view has no flag |
+| Gap-10 panel lists at most 3 flagged tasks | Pass | Meridian panel "Late and blocked" lists 3 of 12 overdue tasks (bg55j4) |
+| Archive button in the Projects panel | Pass in List view only | Panel has "Archive" (pmbfj8). The Timeline panel and project More menu and Project settings have no Archive (jyloqz, r0a1pj). The click gave no toast and the count changed only after about 4 s |
+| "Archived" and "Back to projects" toggle | Pass | Timeline view only. Archived shows "1 project" with my project (xbeeqf). The empty state says "No projects yet" and not "No archived projects" (dkm7f4) |
+| Archived project hidden from Projects | Pass | 75 to 74 (9vaez6) |
+| Archived project hidden from Insights | Not tested | A project on track would not be listed anyway (koe2lo). The sidebar still lists the archived project |
+| Restore brings it back | Pass | "Restore" in the List panel (fae57k), count back to 75 (pvdhrj) |
+| New feature "Business request" template with 6 BRD headings | Pass with note | Template list reads "Business request: Outline BRD, 6 headings, 3 tasks". Description holds Problem, Users, Goals, Out of scope, Success measures, Open questions, plus 3 tasks (wqy0c2, e4lyp9). The headings are plain paragraph text, not heading blocks |
+| Meridian blue links (7 vs 6) | Fail | 7: 2 header objectives, 2 Add a check-in, Scope and changes, 2 Serves objectives. Same objectives shown twice |
+| Proposal notice 233 row "N proposals from <meeting> need your review" | Fail | Not in the Inbox list at df1b381 (it showed at f3e27ac). The Projects flag is shown, the Inbox row is not |
+
+New findings (ids after 271):
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 272 | C47 | 8f9enk | medium | Project Home and Projects disagree on state. 06:57 is At risk on Projects and has no At risk chip on Home. | Compute the Home chip from the same fact. | One fact one place. |
+| 273 | C45 | 7yo9go | medium | "Blocked by links" shows on Home but nowhere on Projects. The Timeline view shows a red "9 late" pill that is not quiet. | Show the quiet mark in both Projects views. | Linear marks are small and grey. |
+| 274 | C60 | jyloqz | medium | Archive is in the List panel only. A user in Timeline, project More or Project settings cannot find it. Archive gives no toast and the list lags about 4 s. | Put Archive in More and settings, add a toast with Undo, update the list at once. | Notion has Archive in the page menu. |
+| 275 | C45 | xbeeqf | low | Archived view with no projects says "No projects yet" and offers "New project". Archived toggle exists in Timeline view only. | Say "No archived projects", add the toggle in List. | Linear has an archive view with its own empty text. |
+| 276 | C45 | e4lyp9 | low | Business request template headings are plain paragraphs, not heading blocks. | Set them as headings. | Notion templates use headings. |
+
+Cleaned up: "UX test archive" is archived again (74 projects). Projects cannot be deleted in the UI, so the project, its milestone, task and feature stay inside it, hidden. Nothing else created.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

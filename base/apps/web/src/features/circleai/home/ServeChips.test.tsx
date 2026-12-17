@@ -38,3 +38,9 @@ test('the serves state decides the At risk chip, and key results are the fallbac
   expect(screen.getByText('Calm one').closest('li')!.textContent).not.toContain('At risk')
 })
 
+test('quiet chips link in grey, so the same objective is not blue twice on a page', () => {
+  renderWithWorkspace(<ServeChips quiet serves={[{ id: 'o1', name: 'Grow bookings', key_results: [result] }]} period="2026-Q4" />, { path: '/' })
+  const link = screen.getByRole('link', { name: /Grow bookings/ })
+  expect(link.className).toContain('text-muted-foreground')
+  expect(link.className).not.toContain('text-primary')
+})

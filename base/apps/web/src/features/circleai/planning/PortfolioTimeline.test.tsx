@@ -75,3 +75,11 @@ test('a row says its state in a word and names its end date', () => {
   expect(text).toContain('At risk')
   expect(text).toContain('Due Fri 18 Dec')
 })
+
+test('the late count is quiet grey text, not a red pill', () => {
+  const box = show()
+  const text = box.querySelector('[title="3 late"]')!
+  expect(text.className).toContain('text-muted-foreground')
+  expect(text.className).not.toContain('bg-danger-tint')
+  expect(text.className).not.toContain('text-destructive')
+})

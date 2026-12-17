@@ -206,3 +206,15 @@ test('a project grant of projects.manage makes the settings editable for a membe
   expect(await view.findByRole('button', { name: 'Add unstarted status' })).toBeTruthy()
   expect(view.queryByText(READ_ONLY_NOTE)).toBeNull()
 }, 20000)
+
+test('the danger zone offers Archive, which hides the project', async () => {
+  const view = renderSettings('danger-zone')
+  const base = globalThis.fetch
+  const sent: unknown[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith('/archive')) sent.push(init?.body)
+    return base(input, init)
+  }) as typeof fetch
+  fireEvent.click(await view.findByRole('button', { name: 'Archive project' }))
+  await waitFor(() => expect(sent).toEqual(['{"archived":true}']))
+})

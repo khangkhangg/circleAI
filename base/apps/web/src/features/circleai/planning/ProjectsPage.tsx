@@ -26,6 +26,7 @@ import { Avatar, ProgressBar, StatusBadge } from '../components/labels'
 import { GroupHeader } from '../components/lists'
 import { ProjectRow } from '../components/okr'
 import { SidePanel } from '../components/overlays'
+import { useOptimisticRemove } from '../home/optimisticRemove'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { ChevronDownIcon, CloseIcon, PlusIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
@@ -55,6 +56,14 @@ export function ProjectsPage() {
   const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}${archived ? '&archived=1' : ''}`)
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
+  const archiveRemoval = useOptimisticRemove<ProjectFacts>()
+  const archiveProject = (row: ProjectFacts, archived: boolean) => void archiveRemoval.remove({
+    id: row.id,
+    item: row,
+    message: archived ? t('Archived') : t('Restored'),
+    send: () => save.mutateAsync({ path: `projects/${row.id}/archive`, method: 'PATCH', body: { archived } }),
+    restore: () => save.mutateAsync({ path: `projects/${row.id}/archive`, method: 'PATCH', body: { archived: !archived } }),
+  })
   const [view, setView] = useState('all')
   const [objectives, setObjectives] = useState<string[]>([])
   const [people, setPeople] = useState<string[]>([])
@@ -85,7 +94,8 @@ export function ProjectsPage() {
     return () => document.removeEventListener('keydown', close)
   }, [picked])
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
-  const data = found.data
+  // Archive and Undo change the list at once; the server's list catches up after
+  const data = found.data && { ...found.data, projects: [...found.data.projects.filter((row) => !archiveRemoval.hidden.has(row.id)), ...archiveRemoval.ghosts.values()] }
   if (!data) return <PageLoading title={t('Projects')} />
 
   const rows = sortProjects(data.projects.filter((row) => (view === 'all' || (view === 'risk' ? row.state === 'at_risk' : !row.serves.length)) && matches(row, { objectives, people })), sort)
@@ -100,7 +110,7 @@ export function ProjectsPage() {
   })
 
   const line = (row: ProjectFacts) => (
-    <ProjectRow key={row.id} flags={projectFlags(row, ['late', 'feeds', 'proposals'])} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={Boolean(selected) && !overlay}
+    <ProjectRow key={row.id} flags={projectFlags(row, ['late', 'links', 'feeds', 'proposals'])} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={Boolean(selected) && !overlay}
       rankMenu={data.can_rank && sort === 'rank' && !grouped && view === 'all' && !objectives.length && !people.length ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" className="w-8 min-w-0 [html[lang=vi]_&]:w-16" aria-label={t('Rank {rank}', { rank: row.rank })} onClick={(event) => event.stopPropagation()} />}>{row.rank}</DropdownMenuTrigger>
@@ -143,15 +153,15 @@ export function ProjectsPage() {
                 <>
                   <ViewSwitch label="Zoom" views={[{ id: 'month', label: t('Month') }, { id: 'quarter', label: t('Quarter') }, { id: 'year', label: t('Year') }]} value={zoom} onChange={(next) => setZoom(next as Zoom)} />
                   <Button variant="ghost" onClick={() => setParams({ period: currentPeriod(new Date()) })}>{t('Today')}</Button>
-          <Button variant="ghost" onClick={() => setArchived(!archived)}>{archived ? t('Back to projects') : t('Archived')}</Button>
                 </>
               ) : null}
+        <Button variant="ghost" onClick={() => setArchived(!archived)}>{archived ? t('Back to projects') : t('Archived')}</Button>
               <ViewSwitch label="Layout" views={[{ id: 'list', label: t('List') }, { id: 'timeline', label: t('Timeline') }]} value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} />
             </div>
           </div>
           {data.objectives.length ? <ObjectiveChips objectives={data.objectives} rows={data.projects} picked={objectives} onChange={setObjectives} /> : null}
             {!data.projects.length ? (
-            <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
+            archived ? <EmptyState title={t('No archived projects')} sentence={t('A project you archive waits here until you restore it.')} /> : <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected) && !overlay && layout !== 'timeline'} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
               <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
@@ -195,7 +205,7 @@ export function ProjectsPage() {
         <>
         {overlay ? <button type="button" tabIndex={-1} aria-label={t('Close panel')} className="fixed inset-0 z-20 bg-foreground/10" onClick={() => setPicked(undefined)} /> : null}
         <div className={`flex min-h-0 min-w-0 flex-col bg-surface animate-panel-enter ${overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full shadow-lg' : PANEL}`}>
-          <ProjectPanel key={selected.id} row={selected} data={data} period={period} hidden={hidden} admin={data.can_rank} onClose={() => setPicked(undefined)} />
+          <ProjectPanel key={selected.id} onArchive={archiveProject} row={selected} data={data} period={period} hidden={hidden} admin={data.can_rank} onClose={() => setPicked(undefined)} />
         </div>
         </>
       ) : null}
@@ -205,7 +215,7 @@ export function ProjectsPage() {
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{t(label)}</span><span className="min-w-0 flex-1">{children}</span></div>
 
-export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { row: ProjectFacts; data: Portfolio; period: string; hidden: boolean; admin: boolean; onClose: () => void }) {
+export function ProjectPanel({ row, data, period, hidden, admin, onClose, onArchive }: { onArchive?: (row: ProjectFacts, archived: boolean) => void; row: ProjectFacts; data: Portfolio; period: string; hidden: boolean; admin: boolean; onClose: () => void }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
   const me = useCurrentUser().data?.id
@@ -284,7 +294,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
         <Button variant="outline" render={<Link to={`/projects/${row.id}/roadmap`} />} nativeButton={false}>{t('Open roadmap')}</Button>
         {row.proposal ? <Button variant="outline" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button> : null}
       </div>
-      {row.can_value ? <Button variant="ghost" className="self-start" onClick={() => save.mutate({ path: `projects/${row.id}/archive`, method: 'PATCH', body: { archived: !row.archived } })}>{row.archived ? t('Restore') : t('Archive')}</Button> : null}
+      {row.can_value && onArchive ? <Button variant="ghost" className="self-start" onClick={() => onArchive(row, !row.archived)}>{row.archived ? t('Restore') : t('Archive')}</Button> : null}
         <Button variant="ghost" className="self-start" aria-expanded={details} onClick={() => setDetails(!details)}>{t('Details')}</Button>
       {details ? <>{row.feeds.length ? <Row label="Feeds">{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</Row> : null}
       {data.projects.length > 1 ? <Row label="Rank">{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</Row> : null}

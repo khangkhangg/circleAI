@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { Pane, PaneHeader, PaneTitle } from '@/components/common/Pane'
 import { InfoTip } from '@/components/common/InfoTip'
 import { UnsavedBar } from '@/components/common/UnsavedBar'
+import { useArchiveProject } from '@/features/circleai/planning/useArchiveProject'
 import { ProjectLabelsCard } from '@/features/tasks/components/ProjectLabelsCard'
 import { ProjectCyclesCard } from '@/features/tasks/components/ProjectCyclesCard'
 import { ProjectDocsCard } from '@/features/tasks/components/ProjectDocsCard'
@@ -71,6 +72,7 @@ export function ProjectSettingsPage() {
   const reorderStatuses = useReorderStatuses(workspace.id, projectId ?? '')
   const statusesSaving = useSlowPending(createStatus.isPending || updateStatus.isPending || deleteStatus.isPending || reorderStatuses.isPending)
   const deleteProject = useDeleteProject(workspace.id)
+  const archive = useArchiveProject(workspace.id)
   const project = projectsQuery.data?.find((p) => p.id === projectId)
   const canManage = canIn(workspace, 'projects.manage', projectId)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -313,7 +315,8 @@ export function ProjectSettingsPage() {
 
               {section === 'danger-zone' ? (
               <SettingsCard title={t('Danger zone')} description={t('Deleting a project moves the project and all of its tasks to trash.')}>
-                <Button variant="destructive" disabled={!canManage} onClick={() => setConfirmDelete(true)}>
+                <Button variant="outline" disabled={!canManage} onClick={() => { archive(project.id); navigate('/projects') }}>{t('Archive project')}</Button>
+          <Button variant="destructive" disabled={!canManage} onClick={() => setConfirmDelete(true)}>
                   {t('Delete project')}
                 </Button>
                 {deleteProject.isError ? <p role="alert" className="text-destructive">{t('Project deletion failed.')} <Button variant="ghost" onClick={() => deleteProject.variables && deleteProject.mutate(deleteProject.variables, { onSuccess: () => navigate('/tasks') })}>{t('Retry')}</Button></p> : null}

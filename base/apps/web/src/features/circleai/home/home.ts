@@ -38,3 +38,8 @@ export function launch(milestones: readonly TaskMilestone[], today: string) {
 /** D89: an overdue task puts any milestone at risk. `currentAtRisk` carries blocked tasks and date changes, which count only for the current one. */
 export const milestoneBadge = (group: Group, statuses: Statuses, today: string, currentAtRisk: boolean): BadgeKind =>
   currentAtRisk || tasksOf(group).some((task) => overdueDays(task, statuses, today)) ? 'at-risk' : group.total && group.done === group.total ? 'done' : group.done ? 'started' : 'not-started'
+
+/** One fact in one place: when Projects says at risk (late work outside the milestone), Home says it too. */
+export function withProjectRisk(state: ReturnType<typeof health>, facts?: { state: string; reason: string | null }) {
+  return !state.atRisk && facts?.state === 'at_risk' ? { ...state, atRisk: true, reason: facts.reason ?? '' } : state
+}

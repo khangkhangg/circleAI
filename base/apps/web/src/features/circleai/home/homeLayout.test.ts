@@ -121,7 +121,7 @@ test('the section title is 24 px high so every header stays 32 px with its 8 px 
 
 test('Objectives and value shows Serves with the shared link chips and has no top border of its own', async () => {
   const value = await read('../planning/ValueSection.tsx')
-  expect(value).toContain('<ServeChips serves={row.serves}')
+  expect(value).toContain('<ServeChips quiet serves={row.serves}')
   expect(value).not.toContain('border-t')
 })
 

@@ -1,0 +1,58 @@
+import { afterEach, expect, test } from 'bun:test'
+import userEvent from '@testing-library/user-event'
+import { cleanup, screen, waitFor } from '@testing-library/react'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { ProjectsPage } from './ProjectsPage'
+
+const original = globalThis.fetch
+afterEach(() => {
+  cleanup()
+  globalThis.fetch = original
+})
+
+const row = {
+  id: 'p1', name: 'Meridian', rank: 1, state: 'on_track', reason: null, done: 1, total: 4, finished: false, due: null, days: null,
+  start: null, lead: null, serves: [], hidden_objective: false, feeds: [], money: null, value: null, cost: null, why: null, roi: null,
+  typed_by: null, typed_at: null, can_value: true, mine: false, milestones: [], flags: [], people: [], link_blocked: 3, archived: false,
+}
+
+function show(archivedRows: unknown[] = []) {
+  const calls: string[] = []
+  const gate: { release?: () => void } = {}
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (init?.method && init.method !== 'GET') {
+      calls.push(`${init.method} ${url.pathname} ${init.body}`)
+      return Response.json({ ok: true })
+    }
+    if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
+    if (/\/portfolio/.test(url.pathname)) {
+      const projects = url.searchParams.get('archived') === '1' ? archivedRows : [row]
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects, objectives: [], on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } })
+    }
+    return Response.json({ items: [], next_cursor: null, comments: [] })
+  }) as typeof fetch
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  return { calls, gate }
+}
+
+test('the list shows blocked by links quietly', async () => {
+  show()
+  expect(await screen.findByText('Blocked by links: 3')).toBeTruthy()
+})
+
+test('Archive hides the row at once, with an Undo that sends it back', async () => {
+  const { calls } = show()
+  await userEvent.setup().click((await screen.findAllByText('Meridian'))[0])
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Archive' }))
+  await waitFor(() => expect(screen.queryByText('Blocked by links: 3')).toBeNull())
+  await waitFor(() => expect(calls.some((call) => call.endsWith('/projects/p1/archive {"archived":true}'))).toBe(true))
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(calls.some((call) => call.endsWith('/projects/p1/archive {"archived":false}'))).toBe(true))
+})
+
+test('an empty Archived view says there are no archived projects', async () => {
+  show([])
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+  expect(await screen.findByText('No archived projects')).toBeTruthy()
+})

@@ -29,3 +29,18 @@ test('the value section names what the project serves, once', async () => {
   await waitFor(() => expect(document.body.textContent).toContain('Grow'))
   expect((await screen.findAllByText(/Grow bookings/)).length).toBe(1)
 })
+
+test('Archive in the More menu archives the project and Undo brings it back', async () => {
+  const calls: string[] = []
+  const project = { id: 'p1', name: 'Meridian', state: 'on_track', serves: [], feeds: [], milestones: [], flags: [], can_value: true }
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method && init.method !== 'GET') calls.push(`${init.method} ${new URL(String(input), 'http://x').pathname} ${init.body}`)
+    return Response.json({ items: [], next_cursor: null, scope: [], dates: [], can_edit: true, notes: [], waiting: [], proposals: [], projects: [project], objectives: [], members: [], features: [], statuses: [], milestones: [] })
+  }) as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Archive' }))
+  await waitFor(() => expect(calls).toContain('PATCH /ai/workspaces/workspace-1/projects/p1/archive {"archived":true}'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(calls).toContain('PATCH /ai/workspaces/workspace-1/projects/p1/archive {"archived":false}'))
+})
