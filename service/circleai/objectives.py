@@ -113,6 +113,28 @@ class Base:
         return said or None
 
 
+    def outside(self, project_id, today):
+        """Gap-4: overdue open tasks that sit outside the current milestone."""
+        tasks, milestones = self.work(project_id)
+        current = next((m for m in milestones if any(t.get("milestone_id") == m["id"] and not t["done"] for t in tasks)), None)
+        cutoff = today.isoformat()
+        return sum(1 for t in tasks if not t["done"] and (current is None or t.get("milestone_id") != current["id"]) and (t.get("due_at") or "9999")[:10] < cutoff)
+
+    def links(self, project_id, today):
+        """Gap-3: (open tasks waiting on a linked task, those that are also overdue)."""
+        tasks, _ = self.work(project_id)
+        open_ids = {t["id"] for t in tasks if not t["done"]}
+        waiting = [t for t in tasks if t.get("blocked") and not t["done"]]
+
+        def blocked_by(task):
+            data = self.orbit(f"{self.base}/tasks/{task['id']}/relations")
+            found = data.get("items", []) if isinstance(data, dict) else data
+            return any(r.get("type") == "blocks" and r.get("direction") == "incoming" and (r["task"]["id"] in open_ids or r["task"]["id"] not in {t["id"] for t in tasks}) for r in found)
+
+        with ThreadPoolExecutor(4) as pool:
+            hits = [t for t, hit in zip(waiting, pool.map(blocked_by, waiting)) if hit]
+        return len(hits), sum(1 for t in hits if (t.get("due_at") or "9999")[:10] < today.isoformat())
+
     def flags(self, project_id, today, limit=None):
         """Gap-2: the late and blocked open tasks of the current milestone, late ones first."""
         tasks, milestones = self.work(project_id)

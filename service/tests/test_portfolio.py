@@ -157,3 +157,43 @@ class Portfolio(unittest.TestCase):
         self.assertNotIn("setup:p1", str(portfolio.insights(self.base(), "2026-Q4", DEC3)))
         with self.assertRaises(Refused):
             portfolio.hide(self.db, HANA, {"key": "risk:p1"})
+
+    def test_late_work_outside_the_current_milestone_is_counted_and_named(self):
+        def spread(path, *rest):
+            if "/milestones" in path:
+                return {"items": [{"id": "m", "name": "M3", "position": 1}, {"id": "n", "name": "M4", "position": 2}], "next_cursor": None}
+            if "/tasks?" in path:
+                task = {"status_id": "open", "title": "T", "due_at": None}
+                return {"items": [{**task, "id": "a", "milestone_id": "m"}, {**task, "id": "b", "milestone_id": "n", "due_at": "2026-12-01T00:00:00Z"}, {**task, "id": "c", "milestone_id": None, "due_at": "2026-12-01T00:00:00Z"}], "next_cursor": None}
+            return orbit(path)
+        base = objectives.Base(self.db, HANA, spread, "/b")
+        row = portfolio.portfolio(base, "2026-Q4", DEC3)["projects"][0]
+        self.assertEqual((row["other_late"], row["state"]), (2, "on_track"))
+
+    def test_link_blockers_are_counted_and_late_ones_apart_without_touching_state(self):
+        def linked(path, *rest):
+            if path.endswith("/relations"):
+                return [{"type": "blocks", "direction": "incoming", "task": {"id": "x"}}, {"type": "related", "direction": "outgoing", "task": {"id": "y"}}]
+            if "/tasks?" in path:
+                task = {"status_id": "open", "title": "T", "milestone_id": "m", "due_at": None}
+                return {"items": [{**task, "id": "a", "blocked": True, "due_at": "2026-12-01T00:00:00Z"}, {**task, "id": "b", "blocked": True}, {**task, "id": "c"}], "next_cursor": None}
+            return orbit(path)
+        base = objectives.Base(self.db, HANA, linked, "/b")
+        row = portfolio.portfolio(base, "2026-Q4", DEC3)["projects"][0]
+        self.assertEqual((row["link_blocked"], row["late_links"]), (2, 1))
+
+    def test_a_feed_at_risk_and_other_waiting_proposals_are_counted(self):
+        def two(path, *rest):
+            if "/milestones" in path:
+                return {"items": [{"id": "m", "name": "M3", "position": 1}], "next_cursor": None}
+            if "/tasks?" in path:
+                return {"items": [{"id": "a", "status_id": "stuck", "milestone_id": "m", "title": "T", "due_at": "2026-12-01T00:00:00Z"}], "next_cursor": None}
+            return orbit(path)
+        base = objectives.Base(self.db, HANA, two, "/b")
+        made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Income", "visible": "everyone"})["id"]
+        objectives.add_key_result(base, made, {"name": "Shipped", "unit": "number", "how": "milestone", "project_id": "p1", "milestone_id": "m", "target": None})
+        self.db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, created_at) VALUES ('n1', 'w1', 'p1', 'Sprint review', 'meeting', 'hana', '2026-12-01T10:00:00Z')")
+        for qid, kind, state in (("q1", "task", "proposed"), ("q2", "task", "proposed"), ("q3", "task", "accepted"), ("q4", "date_change", "proposed")):
+            self.db.execute("INSERT INTO proposals (id, note_id, kind, title, due, state, own) VALUES (?, 'n1', ?, 'M', '2026-12-22', ?, 0)", (qid, kind, state))
+        row = portfolio.portfolio(base, "2026-Q4", DEC3)["projects"][0]
+        self.assertEqual((row["feeds_at_risk"], row["proposals_waiting"]), (1, 2))

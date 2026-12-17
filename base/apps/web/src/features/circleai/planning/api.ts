@@ -20,6 +20,7 @@ export interface FindingResult { checked_at?: string | null; objective: string; 
 export interface Finding { final: boolean; results: FindingResult[] }
 
 export interface ProjectFacts {
+  other_late?: number; link_blocked?: number; late_links?: number; feeds_at_risk?: number; proposals_waiting?: number
   id: string; name: string; rank: number; done: number; total: number; finished: boolean; state: 'done' | 'at_risk' | 'on_track'; reason: string | null
   due: string | null; days: number | null; lead: Named | null; serves: { id: string; name: string; key_results: { id: string; name: string; state: KeyResult['state']; percent: number | null; actual: number | null; due: string | null }[] }[]; hidden_objective: boolean; feeds: string[]
   money: boolean; value: number | null; cost: number | null; why: string | null; roi: number | null; typed_by: string | null; typed_at: string | null

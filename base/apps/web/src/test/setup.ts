@@ -11,6 +11,8 @@ afterEach(() => {
   toast.dismiss() // sonner keeps its toasts in a module store, so a toast would show again in the next file's Toaster
   document.body.replaceChildren()
   // what one test leaves behind must not reach the next: a locked body, a stylesheet a popup added, a frozen window width
+  localStorage.clear()
+  sessionStorage.clear()
   document.body.removeAttribute('style')
   document.documentElement.removeAttribute('style')
   for (const style of document.head.querySelectorAll('style')) if (!baseStyles.has(style)) style.remove()

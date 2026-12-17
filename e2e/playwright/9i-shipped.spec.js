@@ -181,6 +181,12 @@ test('row actions menu opens from the keyboard', async ({ page }) => {
 test('select bar adds a label and deletes a PW task', async ({ page }) => {
   test.setTimeout(300000);
   await toWork(page);
+  const base = `/api/v1/workspaces/${shared().canvas.workspace}/projects/${shared().project}/labels`;
+  const made = await page.evaluate(async ([b, n]) => { const r = await fetch(b, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: n, color: '#2f56c8' }) }); return { status: r.status, body: await r.json().catch(() => null) } }, [base, `PW label ${Date.now().toString().slice(-6)}`]);
+  note(`created label status ${made.status}`);
+  const projectLabels = await page.evaluate(async (b) => { const r = await fetch(b, { credentials: 'include' }); const j = await r.json().catch(() => ({})); return (j.items || j || []).map((x) => x.name) }, base);
+  await page.reload();
+  await toWork(page);
   const r = row(page, TITLE2);
   await r.waitFor({ timeout: 60000 });
   await page.getByRole('button', { name: 'Select', exact: true }).click()
@@ -190,6 +196,9 @@ test('select bar adds a label and deletes a PW task', async ({ page }) => {
   await labels.click();
   const labelItems = await page.getByRole('menuitem').allInnerTexts();
   note(`select bar labels ${JSON.stringify(labelItems)}`);
+  const outside = labelItems.filter((t) => !projectLabels.some((n) => t.includes(n)));
+  note(`select bar labels outside this project: ${JSON.stringify(outside)}`);
+  expect.soft(outside, 'only this project labels').toEqual([]);
   const patch = page.waitForResponse((r) => r.request().method() === 'PATCH' && /\/tasks\//.test(r.url()), { timeout: 15000 }).catch(() => null);
   if (labelItems.length) await page.getByRole('menuitem').first().click(); else await page.keyboard.press('Escape');
   const pr = await patch;
@@ -200,6 +209,7 @@ test('select bar adds a label and deletes a PW task', async ({ page }) => {
   const dlg = page.getByRole('dialog').getByRole('button', { name: 'Delete' });
   if (await dlg.isVisible({ timeout: 2000 }).catch(() => false)) await dlg.click();
   await expect(row(page, TITLE2)).toHaveCount(0, { timeout: 20000 });
+  if (made.body && made.body.id) await page.evaluate(async ([b, id, v]) => { await fetch(`${b}/${id}?expected_version=${v}`, { method: 'DELETE', credentials: 'include' }) }, [base, made.body.id, made.body.version || 1]);
 });
 
 test('palette: This task group and New task in row', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { projectFlags } from './projectFlags'
 import { useUpdateProject, useProjects } from '@/features/tasks/api/projects'
 import { ResultRows } from './ResultRows'
 import { useQueryClient } from '@tanstack/react-query'
@@ -98,7 +99,7 @@ export function ProjectsPage() {
   })
 
   const line = (row: ProjectFacts) => (
-    <ProjectRow key={row.id} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={Boolean(selected) && !overlay}
+    <ProjectRow key={row.id} flags={projectFlags(row, ['late', 'feeds', 'proposals'])} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={Boolean(selected) && !overlay}
       rankMenu={data.can_rank && sort === 'rank' && !grouped && view === 'all' && !objectives.length && !people.length ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" className="w-8 min-w-0 [html[lang=vi]_&]:w-16" aria-label={t('Rank {rank}', { rank: row.rank })} onClick={(event) => event.stopPropagation()} />}>{row.rank}</DropdownMenuTrigger>
@@ -222,6 +223,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
       <Button variant="ghost" className="self-start" render={<Link to={`/projects/${row.id}/home`} />} nativeButton={false}>{t('Open project')}</Button>
       <ProjectName name={row.name} disabled={!admin} onSave={(name) => renameProject.mutateAsync({ expected_version: record?.version ?? 0, key: record?.key ?? '', color: record?.color ?? '', name }).then(() => queryClient.invalidateQueries({ queryKey: ['circleai'] }))} />
       <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[row.state]} />{row.reason}</p>
+      {projectFlags(row, ['late', 'links']).length ? <p className="flex flex-wrap gap-x-3">{projectFlags(row, ['late', 'links'])}</p> : null}
       <ProgressBar done={row.done} total={row.total} />
       <Row label="Lead">{admin ? (
           <SearchPicker

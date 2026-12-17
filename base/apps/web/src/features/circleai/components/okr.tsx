@@ -11,7 +11,7 @@ import { placeLabels } from '../planning/timeline'
 export interface ProjectData { rank: number; name: string; serves: string; more?: number; done: number; total: number; badge: BadgeKind; due: string; lead: string; value: string; roi?: string; reason?: string }
 
 /** C70: line 2 gives the reason. */
-export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selected, className }: { project: ProjectData; onOpen?: () => void; onRank?: () => void; rankMenu?: ReactNode; compact?: boolean; selected?: boolean; className?: string }) {
+export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selected, className, flags }: { flags?: ReactNode[]; project: ProjectData; onOpen?: () => void; onRank?: () => void; rankMenu?: ReactNode; compact?: boolean; selected?: boolean; className?: string }) {
   return (
     <div role="row" onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-2', className)}>
       <div className="flex items-center gap-4 @max-2xl:flex-wrap @max-2xl:gap-2">
@@ -26,7 +26,8 @@ export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selecte
         <span className={cn('w-20 text-right tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.value}</span>
         <span className={cn('w-10 tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.roi}</span>
       </div>
-      {project.reason ? <p className="pl-12 text-sm text-muted-foreground">{project.reason}</p> : null}
+      {flags?.length ? <p className="flex flex-wrap gap-x-3 pl-12">{flags}</p> : null}
+{project.reason ? <p className="pl-12 text-sm text-muted-foreground">{project.reason}</p> : null}
     </div>
   )
 }
@@ -83,7 +84,7 @@ export function InsightRow({ icon, title, detail, owner, action, onAction, contr
 }
 
 /** C74: read only, and the row is the 1 target. Places are percents of the track. */
-export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, diamonds, proposed, today, late, lead, objective, objectiveNone, objectiveMore = [], label, labels = [], grid = [], offLeft, offRight, track = 1000, onOpen, className }: { rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: { at: number; state: string }[]; proposed?: number; late?: boolean; lead?: string; objective?: string; objectiveNone?: boolean; objectiveMore?: string[]; today: number; label?: string; labels?: { at: number; text: string; below?: boolean }[]; grid?: number[]; offLeft?: boolean; offRight?: boolean; track?: number; onOpen?: () => void; className?: string }) {
+export function ProjectTimelineRow({ flag, rank, name, badge, detail, from, to, done, diamonds, proposed, today, late, lead, objective, objectiveNone, objectiveMore = [], label, labels = [], grid = [], offLeft, offRight, track = 1000, onOpen, className }: { flag?: ReactNode; rank: number; name: string; badge: BadgeKind; detail?: string; from: number; to: number; done: number; diamonds: { at: number; state: string }[]; proposed?: number; late?: boolean; lead?: string; objective?: string; objectiveNone?: boolean; objectiveMore?: string[]; today: number; label?: string; labels?: { at: number; text: string; below?: boolean }[]; grid?: number[]; offLeft?: boolean; offRight?: boolean; track?: number; onOpen?: () => void; className?: string }) {
   const end = Math.max(to, proposed ?? to, ...diamonds.map((item) => item.at))
   const [ground, bar] = late ? ['fill-danger-tint stroke-destructive', 'fill-destructive']
     : badge === 'at-risk' ? ['fill-warn-tint stroke-warn', 'fill-warn'] : ['fill-ok-tint stroke-ok', 'fill-ok']
@@ -99,7 +100,7 @@ export function ProjectTimelineRow({ rank, name, badge, detail, from, to, done, 
       <span className="flex w-75 shrink-0 gap-3 border-r xl:w-90 border-border px-2 py-1">
         <span className="w-8 shrink-0 leading-6 text-muted-foreground [html[lang=vi]_&]:w-14">{rank}</span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex items-center gap-2 font-medium"><span className="truncate">{name}</span><StatusBadge kind={badge} /></span>
+          <span className="flex items-center gap-2 font-medium"><span className="truncate">{name}</span><StatusBadge kind={badge} />{flag}</span>
           {objective ? (
             <span className="flex min-w-0 items-center gap-1 pt-1">
               <span className={cn('inline-flex h-5 min-w-0 items-center rounded-md border px-2 text-xs font-medium', objectiveNone ? 'border-dashed border-control-edge text-muted-foreground' : 'border-border bg-sunken')}>

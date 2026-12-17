@@ -265,6 +265,7 @@ export function HomePage() {
 {end ? <p className="shrink-0 text-sm text-muted-foreground"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
 </div>{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
+{facts?.other_late ? <span className="text-muted-foreground">{t('{n1} more late outside this milestone', { n1: facts.other_late })}</span> : null}
               {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : facts?.serves.length ? <span className="text-muted-foreground">{t('No check-ins due')}</span> : null}
             </p></div>{tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} fill className="w-full" /> : null}
             
@@ -306,7 +307,7 @@ export function HomePage() {
           ) : null}
         {!guest && late.rows.length ? (
             <section aria-label={t('Slipping')} className="flex flex-col">
-              <div className={SECTION_HEAD}><SectionTitle>{t('Slipping')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{late} overdue, {blocked} blocked', { late: late.late, blocked: late.blocked })}</span></div>
+              <div className={SECTION_HEAD}><SectionTitle>{t('Slipping')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{late} overdue, {blocked} blocked', { late: late.late, blocked: late.blocked })}{facts?.link_blocked ? ` · ${t('{n1} waiting on a link, {n2} late', { n1: facts.link_blocked, n2: facts.late_links ?? 0 })}` : ''}</span></div>
               {late.rows.slice(0, showAllLate ? undefined : shown).map((task) => {
                 const days = overdueDays(task, work.statuses, today)
                 const who = work.nameOf(task)

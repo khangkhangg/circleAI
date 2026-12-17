@@ -85,6 +85,8 @@ def project_rows(base, period, today, only=None):
         proposal = {"id": asked["id"], "quote": asked["quote"], "milestone": asked["title"], "was": (asked["was"] or "")[:10] or None, "due": (asked["due"] or "")[:10] or None, "speaker": asked["speaker"], "meeting": asked["meeting"], "at": asked["at"][:10]} if asked else None
         all_flags = base.flags(project["id"], today)
         moves = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind = 'date_change' AND p.state IN ('applied', 'accepted')", (base.reader.workspace_id, project["id"])).fetchone()[0]
+        link_blocked, late_links = base.links(project["id"], today)
+        other_waiting = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind != 'date_change' AND p.state = 'proposed'", (base.reader.workspace_id, project["id"])).fetchone()[0]
         row = {"id": project["id"], "name": project["name"], "rank": len(found) + 1, "done": done, "total": len(tasks),
                "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
@@ -97,7 +99,7 @@ def project_rows(base, period, today, only=None):
                "can_value": is_admin(reader) or lead_id == reader.user_id,
                "mine": lead_id == reader.user_id or any(reader.user_id in (t.get("assignee_ids") or []) and not t["done"] for t in tasks),
                "start": min((d[:10] for d in [project.get("created_at"), *(t.get("due_start_at") or t.get("due_at") for t in tasks), *(m.get("target_at") for m in milestones)] if d), default=None),
-               "meeting": meeting, "proposal": proposal, "people": people, "flags": all_flags[:FLAGS], "flags_total": len(all_flags), "flags_late": sum(f["kind"] == "late" for f in all_flags),
+               "meeting": meeting, "proposal": proposal, "people": people, "other_late": base.outside(project["id"], today), "link_blocked": link_blocked, "late_links": late_links, "feeds_at_risk": sum(1 for o in objectives for k in o["key_results"] if k["project_id"] == project["id"] and k["state"] == "at_risk"), "proposals_waiting": other_waiting, "flags": all_flags[:FLAGS], "flags_total": len(all_flags), "flags_late": sum(f["kind"] == "late" for f in all_flags),
                "needs_check_in": closeout.needs_check_in(serves, today),
                "finding": closeout.finding(serves, done, len(tasks), sum(f["kind"] == "late" for f in all_flags), moves, finished, today), "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
         if not reason and days is not None and 0 <= days <= DUE_SOON_DAYS and not finished:

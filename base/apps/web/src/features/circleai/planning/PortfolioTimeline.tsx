@@ -1,3 +1,4 @@
+import { projectFlags } from './projectFlags'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ProjectTimelineRow } from '../components/okr'
 import type { Portfolio, ProjectFacts } from './api'
@@ -62,7 +63,7 @@ export function Timeline({ data, rows, sections, zoom, compact, onOpen }: { comp
     return (
       <div key={row.id} data-project-row={row.id} className="relative flex" aria-describedby={card?.row.id === row.id ? 'project-card' : undefined} onPointerEnter={(event) => finePointer(event.pointerType) && show(row, event.currentTarget, 300)} onPointerLeave={hide}
       onFocus={(event) => show(row, event.currentTarget, 0)} onBlur={hide}>
-      <ProjectTimelineRow className="min-w-0 flex-1" rank={row.rank} name={row.name} badge={BADGE[row.state]} onOpen={() => onOpen(row.id)}
+      <ProjectTimelineRow className="min-w-0 flex-1" flag={projectFlags(row, ['feeds'])} rank={row.rank} name={row.name} badge={BADGE[row.state]} onOpen={() => onOpen(row.id)}
         detail={[row.reason, row.due ? t('Due {n1}', { n1: day(row.due) }) : null, row.flags?.map((flag) => flag.title).filter(Boolean).join(', '), current?.due ? t('Next {name}, {n1}', { name: current.name, n1: day(current.due) }) : null].filter(Boolean).join(' · ')}
         lead={row.lead?.name ?? undefined} late={row.state !== 'done' && row.days !== null && row.days < 0}
         objective={row.serves[0]?.name ?? (row.hidden_objective ? t('Not shown to you') : t('No objective'))}

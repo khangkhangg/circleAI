@@ -205,7 +205,9 @@ func (a *Authenticator) live(ctx context.Context, row *sql.Row, supplied []byte,
 	}
 	if nowMs-lastActivity >= activityWriteInterval {
 		idle := min(nowMs+idleLifetime, absoluteExpires)
-		if _, err := a.db.Pool().ExecContext(ctx,
+		writeCtx, cancel := context.WithTimeout(ctx, activityWriteWait)
+		defer cancel()
+		if _, err := a.db.Pool().ExecContext(writeCtx,
 			"UPDATE sessions SET last_activity_at = $1, idle_expires_at = $2 "+
 				"WHERE id = $3 AND last_activity_at = $4 AND revoked_at IS NULL",
 			nowMs, idle, s.ID, lastActivity); err != nil {
