@@ -1,5 +1,6 @@
 """Objectives and key results. Every number and state here is a rule, and no model writes any of them (D76)."""
 import math
+from concurrent.futures import ThreadPoolExecutor
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -56,8 +57,11 @@ class Base:
 
     def __init__(self, db, reader, orbit, base):
         self.db, self.reader, self.orbit, self.base = db, reader, orbit, base
-        self.projects = {p["id"]: p for p in paged(orbit, f"{base}/projects")}
-        self.members = {m["user_id"]: m["display_name"] for m in paged(orbit, f"{base}/members") if m["role"].lower() != "guest"}
+        with ThreadPoolExecutor(1) as pool:  # the two reads are independent, so they go out together
+            projects = pool.submit(lambda: list(paged(orbit, f"{base}/projects")))
+            members = list(paged(orbit, f"{base}/members"))
+        self.projects = {p["id"]: p for p in projects.result()}
+        self.members = {m["user_id"]: m["display_name"] for m in members if m["role"].lower() != "guest"}
         self.cache = {}
 
     def person(self, user_id):
@@ -67,8 +71,11 @@ class Base:
         """The counted tasks (not feature containers, D102 revised 2) and the milestones of a project."""
         if project_id not in self.cache:
             path = f"{self.base}/projects/{project_id}"
-            statuses = {s["id"]: s for s in self.orbit(f"{path}/statuses")["items"]}
-            found = list(paged(self.orbit, f"{self.base}/tasks?project_id={project_id}"))
+            with ThreadPoolExecutor(2) as pool:  # statuses and milestones do not depend on the task pages
+                statuses_read = pool.submit(self.orbit, f"{path}/statuses")
+                milestones_read = pool.submit(self.orbit, f"{path}/milestones")
+                found = list(paged(self.orbit, f"{self.base}/tasks?project_id={project_id}"))
+            statuses = {s["id"]: s for s in statuses_read.result()["items"]}
             marked = set(features(self.db, self.reader.workspace_id, project_id))
             tasks = []
             for task in under_features(found, marked):
@@ -77,7 +84,7 @@ class Base:
                     continue
                 done = status.get("category") == "completed"
                 tasks.append({**task, "done": done, "is_blocked": not done and status.get("name") == "Blocked"})
-            milestones = sorted(self.orbit(f"{path}/milestones")["items"], key=lambda m: m.get("position", 0))
+            milestones = sorted(milestones_read.result()["items"], key=lambda m: m.get("position", 0))
             self.cache[project_id] = (tasks, milestones)
         return self.cache[project_id]
 

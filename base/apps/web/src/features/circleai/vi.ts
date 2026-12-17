@@ -193,7 +193,7 @@ export const vi: Record<string, string> = {
   'Open tasks': 'Công việc đang mở',
   'Scope did not load.': 'Không tải được phạm vi.',
   'Scope and changes': 'Phạm vi và thay đổi',
-  'No scope lines yet': 'Chưa có dòng phạm vi',
+  'No scope lines yet. Add what is in and out of scope.': 'Chưa có dòng phạm vi. Thêm những gì trong và ngoài phạm vi.',
   'Tasks done': 'Công việc đã xong',
   'Change': 'Đổi',
   'Move {into} scope': 'Chuyển {into} vào phạm vi',

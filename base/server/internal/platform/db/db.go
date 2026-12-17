@@ -471,6 +471,14 @@ func IsTransientLockError(err error) bool {
 	return false
 }
 
+// BusyLevel is the log level for a best-effort write that failed: Debug when the database was only busy, Warn otherwise.
+func BusyLevel(err error) slog.Level {
+	if IsTransientLockError(err) {
+		return slog.LevelDebug
+	}
+	return slog.LevelWarn
+}
+
 var sqliteCodeSuffix = regexp.MustCompile(`^(.*) \((\d+)\)$`)
 
 // sqliteOpenError words a SQLite error as "error returned from database: (code: 26) file is not a

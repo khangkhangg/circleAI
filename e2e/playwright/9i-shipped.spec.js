@@ -190,7 +190,11 @@ test('select bar adds a label and deletes a PW task', async ({ page }) => {
   await labels.click();
   const labelItems = await page.getByRole('menuitem').allInnerTexts();
   note(`select bar labels ${JSON.stringify(labelItems)}`);
+  const patch = page.waitForResponse((r) => r.request().method() === 'PATCH' && /\/tasks\//.test(r.url()), { timeout: 15000 }).catch(() => null);
   if (labelItems.length) await page.getByRole('menuitem').first().click(); else await page.keyboard.press('Escape');
+  const pr = await patch;
+  note(`select bar label PATCH status ${pr ? pr.status() : 'none'}`);
+  if (labelItems.length) expect.soft(pr && pr.status(), 'label PATCH').toBe(200);
   await shot(page, 'select-bar', 1440);
   await page.getByRole('button', { name: 'Delete' }).click();
   const dlg = page.getByRole('dialog').getByRole('button', { name: 'Delete' });
@@ -217,7 +221,10 @@ test('palette: This task group and New task in row', async ({ page }) => {
   // by design the create row exists only on a project page
   const shown = await page.getByRole('option', { name: /New task .* in / }).count()
   note(`palette on inbox New task in row=${shown}`)
-  // the palette now offers New task on the Inbox too (last project); noted, not asserted
+  const inboxOpts = await page.getByRole('option').allInnerTexts();
+  note(`palette inbox options ${JSON.stringify(inboxOpts.slice(0, 6))}`);
+  expect.soft(inboxOpts.some((t) => /New task/.test(t)), 'New task row').toBe(true);
+  expect.soft(inboxOpts.some((t) => /New task .* in /.test(t)), 'no "in <project>"').toBe(false);
   await shot(page, 'palette-inbox', 1440);
   await page.keyboard.press('Escape');
 });

@@ -1,5 +1,29 @@
 # End-to-end tests with Playwright
 
+## Run on ac4dab4 (bundle index-D78kOkza.js, version line "CircleAI v0.6.0 · ac4dab4")
+
+Layout shift, throttled (limit 0.05): Work 0.006, Notes 0.006, Chat 0.006, Docs 0.044. The Activity bell move and the tab link moves are gone. The only source left in Work, Notes and Chat is the sidebar "New project" row, which collapses from [0,500,259,32] to 0 at about 140 s. Docs: BlockNote blocks ("Day 2", "Exit") move at 259 s (0.025 and 0.013). Pictures: shots-pi/canvas/live8/ac4dab4-shift-*.png.
+
+Cold boot (9h): first API 5.8 s, first content 6.3 s on run 1, 7.0 and 12.3 s on run 2 (Pi busy). Entry index-D78kOkza.js 1,475,615 bytes, no compression.
+
+Ask: URL /ai/workspaces/<ws>/projects/<p>/search?q=, status 200, gateway 12 hits, decision 5, task 12. Project Home for Hotel PMS and Meridian opens, no React #310. Random uuid shows the single empty state.
+
+Suite, first run: 3-work 2 pass (after reveal fix). 9i 11 pass 3 fail. 9m 2 pass 1 fail. 7-batch2 6 pass 2 fail. 2-project-meeting 6 pass (accept passes; the earlier failure came with a 504 on /inbox, so a timing fault). 9n 9 pass 4 fail. 9g 2 pass. 9h 1 pass.
+
+Test faults fixed: 9i palette (heading text is "This task 3", so match /^This task/), 9i add relation (wait for the menu item), 9i select bar (no confirm dialog), 9i key result Target by role (passes), 9m (Add milestone is a textbox and an Add button now), 7-batch2 scope page (creates its own line), 7-batch2 guest (the picked task shows under "Waiting on you", not under Tasks). 9i reran: 14 pass.
+
+App faults:
+1. 9n UX 1 now passes (Owner header hidden, list 1132 to 692 px).
+2. 9n UX 3: on reload the top bar shows in 487 of 706 frames (spec says none on reload). Feature-default 91: BlockNote editor reaches past the 1024 right edge.
+3. Home feature rows: columns do not match milestone rows (date x 914 and bar x 1012 for milestones, bar x 1180 and count x 1144 for features), and "5 of 12" and "11 of 1x" are cut off by the At risk chip. At 390 the feature rows run past the right edge ("5 c...").
+4. Home section titles are 14px/600 (expected 16/600).
+5. Select bar Labels lists labels of other projects; the first one gives HTTP 422 on PATCH task.
+6. Palette on the Inbox offers "New task ... in <last project>" (earlier design said project page only). Behaviour change, ask the owner.
+7. Server errors under load: HTTP 500 on POST /tasks and POST /tasks/<id>/relations, 500 on a Work load, 504 on /ai/.../recordings, /inbox and POST /decisions/<id>/tasks. These broke 7-batch2 (3 failures on rerun) and 9m. Not reproducible by one rule, likely load from the other agents, so unjudged.
+
+Home measures (Hotel PMS, 1440 / 1024 / 390): header progress bar 240 px at all three. Row menu opacity at rest 0, hover 1, focus 1, items Open, Rename, Open on roadmap, Copy link, Delete. Underlined link at rest: 1 ("Add a key result"). Overdue chips 8 / 6 / 6. "16 of 36" not clipped at 390 (x 245, w 57). Scope title column 612 px at 1440, no dead gap. Title x equal in Decision and Task done rows (470 at 1440 in the list, 124 at 390 in both). Phone bottom padding not measurable (the bottom nav is fixed). Pictures: shots-pi/2026-12-17-home6/.
+
+
 ## Layout shift diagnosis on `index-BGIhWHGK.js` (stylesheet wait in)
 
 Work page, throttled network (800 ms latency, 25.6 KB/s). Pictures: `docs/build/shots-pi/canvas/live8/shift-work-*s.png`. Sizes: stylesheet 428,977 bytes, entry JS 1,466,859 bytes, 116 modulepreload files 1,065,755 bytes (about 2.96 MB in all).

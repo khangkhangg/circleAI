@@ -11,11 +11,12 @@ afterEach(() => {
   globalThis.fetch = original
 })
 
-const show = (path: string) => {
+const show = (path: string, gate?: Promise<void>) => {
   const calls: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
     if (init?.method && init.method !== 'GET') calls.push(`${init.method} ${url.pathname}`)
+    if (gate && url.pathname.endsWith('/restore')) await gate
     if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [] })
     if (/\/comments/.test(url.pathname)) return Response.json({ comments: [] })
     if (/\/objectives$/.test(url.pathname)) {
@@ -49,3 +50,30 @@ test('deleting a key result needs no confirm and Undo restores it', async () => 
 test('the objective delete toast has a Vietnamese line', () => {
   expect(vi['Deleted objective "{n1}"']).toBeTruthy()
 })
+
+function pause() {
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  return { gate, release }
+}
+
+test('a key result is back on screen at once after Undo, before the restore answers', async () => {
+  const { gate, release } = pause()
+  const calls = show('/objectives?period=2026-Q4&result=kr1', gate)
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Delete key result' }))
+  await waitFor(() => expect(screen.queryAllByText('Result 1')).toHaveLength(0))
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(screen.getAllByText('Result 1').length).toBeGreaterThan(0))
+  expect(calls).toContain('DELETE /ai/workspaces/workspace-1/key-results/kr1')
+  release()
+}, 20_000)
+
+test('an objective is back on screen at once after Undo, before the restore answers', async () => {
+  const { gate, release } = pause()
+  show('/objectives?period=2026-Q4&objective=o', gate)
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Delete objective' }))
+  await waitFor(() => expect(screen.queryAllByText('Grow')).toHaveLength(0))
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(screen.getAllByText('Grow').length).toBeGreaterThan(0))
+  release()
+}, 20_000)

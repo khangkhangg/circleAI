@@ -27,12 +27,14 @@ export function useOptimisticRemove<T = never>() {
     else next.delete(id)
     return next
   })
-  const remove = ({ id, item, message, send, restore, quiet = false }: {
+  const remove = ({ id, item, message, send, restore, reinstate, quiet = false }: {
     id: string
     item?: T
     message: string
     send: () => Promise<unknown>
     restore: () => Promise<unknown>
+    /** Puts the row back into the query cache at once, when Undo is clicked. */
+    reinstate?: () => void
     quiet?: boolean
   }) => {
     mark(id, true)
@@ -46,6 +48,7 @@ export function useOptimisticRemove<T = never>() {
     })
     shown = undoToast(message, () => void (async () => {
       if (item !== undefined) ghost(id, item)
+      reinstate?.()
       await sent
       if (failed) { ghost(id); return }
       try {

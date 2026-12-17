@@ -5,7 +5,7 @@ import { ItemMenu, copyLink } from '../components/ItemMenu'
 import { Button } from '@/components/ui/button'
 import { t } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
-import { StatusBadge } from '../components/labels'
+import { ProgressBar, StatusBadge } from '../components/labels'
 import type { Finding } from './api'
 import { amount, day } from './words'
 import { useRemoveResult } from './useRemoveResult'
@@ -21,12 +21,12 @@ export function FinalFinding({ finding, projectId, period, canEdit = false }: { 
   const [all, setAll] = useState(false)
   const navigate = useNavigate()  // before the early return, so the hook count never changes
   const { workspace } = useWorkspace()
-  const { remove, hidden } = useRemoveResult(workspace.id)
+  const { remove, hidden, ghosts } = useRemoveResult(workspace.id)
   if (!finding?.results.length) return canEdit && finding ? <p className="text-sm text-muted-foreground">{t('Final finding: no key results to look back on yet.')} <Link to={`/objectives?period=${period}`} className="text-primary underline">{t('Add a key result')}</Link></p> : null
-  const results = uniqueResults(finding.results).filter((result) => !hidden.has(result.id))
+  const results = uniqueResults([...finding.results.filter((result) => !hidden.has(result.id)), ...ghosts.values()])
   const shown = all ? results : results.slice(0, SHOWN)
   const today = todayIso()
-  const link = 'text-sm text-primary underline touch:inline-flex touch:min-h-11 touch:items-center'
+  const link = 'text-sm text-muted-foreground hover:text-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center'
   return (
     <section aria-label={t('Final finding')} className="flex flex-col gap-2">
       <SectionTitle>{t('Final finding')}{finding.final ? '' : <span className="ml-2 font-normal">{results.length > 0 && results.every((row) => row.due && row.due.slice(0, 10) < today) ? t('Result') : t('So far')}</span>}</SectionTitle>
@@ -53,8 +53,9 @@ export function FinalFinding({ finding, projectId, period, canEdit = false }: { 
             ...(canEdit ? [{ label: t('Delete'), onSelect: () => void remove(result) }] : []),
           ]} />
           </p>
-          <p className="text-muted-foreground">
+          <p className="flex flex-wrap items-center gap-x-3 text-muted-foreground">
             {result.actual === null ? t('No value yet') : amount(result.actual, result.unit)}{result.target === null ? '' : ` / ${amount(result.target, result.unit)}`}
+            {result.actual !== null && result.target ? <ProgressBar done={result.actual} total={result.target} plain count={false} className="w-20" /> : null}
             {result.due ? ` ${t('Due {n1}', { n1: day(result.due) })}` : ''}
           </p>
           <p className="text-muted-foreground">{result.why}</p>

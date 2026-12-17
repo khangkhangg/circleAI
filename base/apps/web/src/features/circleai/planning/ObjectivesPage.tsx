@@ -67,16 +67,34 @@ export function ObjectivesPage() {
   const [typing, setTyping] = useState<string>()
   const [adding, setAdding] = useState(false)
   const [closing, setClosing] = useState(false)
-  const { remove, hidden } = useOptimisticRemove()
+  const { remove, hidden, ghosts } = useOptimisticRemove<Objective>()
+  const resultRemoval = useOptimisticRemove<{ result: KeyResult; objectiveId: string }>()
   const del = (kind: 'objectives' | 'key-results', item: { id: string; name: string }) => {
     const message = kind === 'objectives' ? t('Deleted objective "{n1}"', { n1: item.name }) : t('Deleted key result "{n1}"', { n1: item.name })
-    remove({ id: item.id, message, quiet: true, send: () => save.mutateAsync({ path: `${kind}/${item.id}`, method: 'DELETE' }), restore: () => save.mutateAsync({ path: `${kind}/${item.id}/restore` }) })
+    const call = {
+      id: item.id,
+      message,
+      quiet: true,
+      send: () => save.mutateAsync({ path: `${kind}/${item.id}`, method: 'DELETE' }),
+      restore: () => save.mutateAsync({ path: `${kind}/${item.id}/restore` }),
+    }
+    if (kind === 'objectives') remove({ ...call, item: item as Objective })
+    else {
+      const owner = found.data?.objectives.find((objective) => objective.key_results.some((row) => row.id === item.id))
+      resultRemoval.remove({ ...call, item: owner && { result: item as KeyResult, objectiveId: owner.id } })
+    }
     setPicked({})
   }
   useRailWhile(Boolean(picked.result || picked.objective))
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   // the data can hold the same key result twice: show it once
-  const data = found.data && { ...found.data, objectives: found.data.objectives.filter((objective) => !hidden.has(objective.id)).map((objective) => ({ ...objective, key_results: uniqueResults(objective.key_results).filter((result) => !hidden.has(result.id)) })) }
+  const data = found.data && { ...found.data, objectives: [...found.data.objectives.filter((objective) => !hidden.has(objective.id)), ...ghosts.values()].map((objective) => ({
+        ...objective,
+        key_results: uniqueResults([
+          ...objective.key_results.filter((result) => !resultRemoval.hidden.has(result.id)),
+          ...[...resultRemoval.ghosts.values()].filter((ghost) => ghost.objectiveId === objective.id).map((ghost) => ghost.result),
+        ]),
+      })) }
   if (!data) return <PageLoading title={t('Objectives')} />
 
   const results = data.objectives.flatMap((objective) => objective.key_results)

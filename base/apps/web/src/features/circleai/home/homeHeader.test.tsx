@@ -50,3 +50,14 @@ test('the Serves line holds the chips and one + Add chip, and no boxed picker', 
   fireEvent.click(screen.getByRole('combobox'))
   expect(screen.getByPlaceholderText('Search objectives')).toBeTruthy()
 })
+
+test('the task count is a 16 px semibold line with tabular numbers and the status words are 14 px muted', async () => {
+  open()
+  const count = (await screen.findByText(/tasks done/)).closest('p')!
+  expect(count.className).toContain('text-base')
+  expect(count.className).toContain('font-semibold')
+  expect(count.className).toContain('tabular-nums')
+  const status = (await screen.findAllByText(/At risk|On track/))[0].closest('p')!
+  expect(status.className).toContain('text-sm')
+  expect(status.className).toContain('text-muted-foreground')
+})

@@ -159,19 +159,24 @@ export function TreeRow({ to, title, level, open, onToggle, current, className }
   )
 }
 
+/** The track cells of a milestone row. Feature rows under it use the same strings, so bars and chips share columns. */
+export const MILESTONE_DATE_CELL = 'whitespace-nowrap text-right tabular-nums'
+export const MILESTONE_BAR_CELL = 'inline-flex min-w-0 flex-wrap items-center gap-x-3'
+export const MILESTONE_CHIP_CELL = 'whitespace-nowrap max-md:col-span-full max-md:empty:hidden'
+
 /** C30 */
 export function MilestoneRow({ name, due, done, total, badge, selected, className, children, countHref }: { /** Makes the count a link (to the Work list of this milestone). */ countHref?: string; name: ReactNode; due: string; done: number; total: number; badge?: BadgeKind; selected?: boolean; className?: string; children?: ReactNode }) {
   return (
     <div className={cn(rowState(selected), 'grid-cols-(--milestone-columns) gap-2 px-2', className)}>
       <span className="min-w-0 max-md:col-span-full"><span className="block truncate font-medium narrow-list:whitespace-normal">{name}</span>{children}</span>
-      <span className="whitespace-nowrap text-right tabular-nums">{due}</span>
+      <span className={MILESTONE_DATE_CELL}>{due}</span>
       {countHref ? (
-        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-3">
+        <span className={MILESTONE_BAR_CELL}>
           <ProgressBar done={done} total={total} plain count={false} className="w-20" />
           <Link to={countHref} onClick={(event) => event.stopPropagation()} className="shrink-0 tabular-nums whitespace-nowrap text-muted-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('{done} of {total}', { done, total })}</Link>
         </span>
       ) : <ProgressBar done={done} total={total} plain className="w-20" />}
-      <span className="max-md:col-span-full max-md:empty:hidden">{badge ? <StatusBadge kind={badge} /> : null}</span>
+      <span className={MILESTONE_CHIP_CELL}>{badge ? <StatusBadge kind={badge} /> : null}</span>
     </div>
   )
 }

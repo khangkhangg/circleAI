@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { t } from '@/features/circleai/i18n'
+import { useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/api/queryKeys'
 import { useCreateMilestone, useDeleteMilestone } from '@/features/tasks/api/milestones'
 import { MAX_BULK_TASK_UPDATES, useBulkTasks } from '@/features/tasks/api/tasks'
 import type { Milestone } from '@/features/tasks/api/models'
@@ -11,16 +13,19 @@ export function useRemoveMilestone(workspaceId: string, projectId: string, curre
   const del = useDeleteMilestone(workspaceId, projectId)
   const create = useCreateMilestone(workspaceId, projectId)
   const bulk = useBulkTasks(workspaceId)
+  const queryClient = useQueryClient()
   const [error, setError] = useState<Error | null>(null)
   const latest = useRef(current)
   latest.current = current
 
-  const optimistic = useOptimisticRemove()
+  const optimistic = useOptimisticRemove<Milestone>()
   const remove = (milestone: Milestone) => {
     setError(null)
     const ids = latest.current.filter((task) => task.milestone_id === milestone.id).map((task) => task.id)
     optimistic.remove({
       id: milestone.id,
+      item: milestone,
+      reinstate: () => queryClient.setQueryData<Milestone[]>(queryKeys.milestones(workspaceId, projectId), (old) => old && !old.some((row) => row.id === milestone.id) ? [...old, milestone].sort((a, b) => a.position - b.position) : old),
       message: t('Deleted milestone "{n1}"', { n1: milestone.name }),
       send: () => del.mutateAsync(milestone).catch((failure) => { setError(failure as Error); throw failure }),
       restore: async () => {
@@ -37,5 +42,5 @@ export function useRemoveMilestone(workspaceId: string, projectId: string, curre
       },
     })
   }
-  return { remove, error, hidden: optimistic.hidden }
+  return { remove, error, hidden: optimistic.hidden, ghosts: optimistic.ghosts }
 }

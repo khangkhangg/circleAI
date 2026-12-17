@@ -166,6 +166,9 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	level := slog.LevelWarn
 	if status == http.StatusInternalServerError {
 		level = slog.LevelError
+		if errors.Is(r.Context().Err(), context.Canceled) {
+			level = slog.LevelDebug // the client went away; nothing to fix on the server
+		}
 	}
 	slog.Log(context.Background(), level, "http request failed", "request_id", requestID, "method", r.Method,
 		"path", logPath(path), "status", status, "cause", cause)

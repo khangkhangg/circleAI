@@ -37,7 +37,7 @@ export interface Insight {
 export interface InsightList { problems: Insight[]; improvements: Insight[]; due: Insight[] }
 
 export function usePlanning<T>(workspaceId: string, path: string, enabled = true) {
-  return useQuery({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: false })
+  return useQuery({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: false, staleTime: 30_000 })
 }
 
 export function useSave(workspaceId: string) {

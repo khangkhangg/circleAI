@@ -90,6 +90,7 @@ export async function taskListAllPages(
   filters: TaskFilters,
 ): Promise<PageTaskRecord> {
   const items: TaskRecord[] = []
+  filters = { limit: 100, ...filters } // the server's default page is 50 and its largest is 100
   let cursor: string | undefined
   do {
     const page = await taskListPage(client, workspaceId, filters, cursor)

@@ -69,7 +69,7 @@ test('Add milestone is an inline row that creates the milestone', async () => {
 test('the loading state keeps the Home layout', () => {
   globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
-  expect(document.querySelector('[aria-busy="true"] .work-list')).toBeTruthy()
+  expect(document.querySelector('.work-list [aria-busy="true"]')).toBeTruthy()
 })
 
 test('a milestone row has a menu with Open, Rename, Open on roadmap and Copy link', async () => {

@@ -207,7 +207,7 @@ func (a *Authenticator) live(ctx context.Context, row *sql.Row, supplied []byte,
 				"WHERE id = $3 AND last_activity_at = $4 AND revoked_at IS NULL",
 			nowMs, idle, s.ID, lastActivity); err != nil {
 			// the session is valid, and a later request moves the idle expiry
-			slog.WarnContext(ctx, "session activity not saved", "error", err)
+			slog.Log(ctx, db.BusyLevel(err), "session activity not saved", "error", err)
 		}
 	}
 	s.AbsoluteExpiresAt = timestamp.FromMillis(absoluteExpires)

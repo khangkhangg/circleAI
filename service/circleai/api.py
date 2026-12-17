@@ -28,6 +28,11 @@ SAMPLE = Path(__file__).parent.parent / "sample" / "meeting.json"
 
 
 ORBIT_TIMEOUT = 10  # seconds a call to the base app may take, so a slow base app answers 504 and is never waited on for a minute
+ORBIT_WRITE_TIMEOUT = 25  # a write may wait the base app's 5 s database lock plus its retries
+
+
+def orbit_timeout(method):
+    return ORBIT_TIMEOUT if method == "GET" else ORBIT_WRITE_TIMEOUT
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -606,7 +611,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.seen[path]
         for wait in (0.5, 1, 2, 4, None):
             try:
-                with urllib.request.urlopen(request, timeout=ORBIT_TIMEOUT) as r:
+                with urllib.request.urlopen(request, timeout=orbit_timeout(method)) as r:
                     text = r.read()
                 break
             except urllib.error.HTTPError as error:

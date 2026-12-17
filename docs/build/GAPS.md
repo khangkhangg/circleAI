@@ -1581,6 +1581,37 @@ Counts C61 to C72 for Home, tested this run:
 
 H15 (Scope at narrow width) skipped as asked, Playwright does it. Items left on the Pi: project "Neo project one" (milestone "Neo ms a", task "Neo task one", sub-task "Neo sub one") and project "Neo home seed" (empty now) because a project cannot be deleted. The doc "Neo doc template" is in Trash. Deleted: all Neo milestones, tasks, feature, scope lines, key results and the objective "Neo objective seed".
 
+### Home recheck 7 at da5f894
+
+Build read from /settings after a hard reload: "CircleAI v0.6.0 · da5f894", bundle `index-BTdWpXqg.js`. Neo only, project "Neo home seed". Neo cannot hover, resize, drag, touch or save pictures, so pictures are cited by blob name (`...mcp-browseros-neo-blob-...`). C69, C71 and C72 are not tested. In Neo `(hover: hover)` is false, so the "..." buttons show everywhere.
+
+Seeded: 3 milestones (Neo ms past Tue 1 Dec, Neo ms mid, Neo ms nodate), 3 features, 3 tasks with one overdue (Sat 5 Dec), a Serves objective with 2 key results and a check-in each (3 of 10, 5 of 20), a check-in note, 1 in-scope and 1 out-of-scope line. "Since the last meeting" is skipped: recording needs a microphone, so I did not add a meeting.
+
+First impression (blob `6zjy69`): Home now reads as a Notion page with plain 16 px section titles, one column and a one-line 20 px header. It is not yet a Linear property list. The Serves link sits in a loose row under the header, the feature row puts its bar and count on a different grid than the milestone row, the Slipping date sits at another x, and 9 blue links show on the page. It is better than seven stacked tables, but it still reads as stacked lists with a few off-grid rows.
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 185 | C66 | 6zjy69 | high | Text still starts at 5 x values: titles, KR names and scope lines 502.7, Serves 514.7, milestone names 534.7, Slipping rows 542.7, feature names 574.7. Steps are 12, 20, 8 and 32, not one fixed step. | Use one leading slot of 24 px. Slipping and Serves must start at 526.7 (rows) and 502.7 (label). | Notion keeps one text edge per block. |
+| 186 | C67 | 6zjy69 | high | The feature row bar is at x 1314.7 (80 px), the milestone bar at x 1144.7 (80 px). Counts sit at x 1236.7 (milestone), 1314.7 (feature) and 1415.4 ("1 task with no feature"). In the picture the feature count wraps under its bar. | Give feature rows the milestone bar x and count x. Keep the count on the bar's line. | Linear child rows reuse the parent grid. |
+| 187 | C68 | 6zjy69 | medium | Milestone dates start at x 1046.7. The Slipping date starts at x 1086.7, and its "Overdue 12 days" chip is a separate column on the right. | One date x for milestone and Slipping rows. | Linear date column has one x. |
+| 188 | C63 | 6zjy69 | high | 9 blue links in the first two screens: objective link, then 3 links under each of the 2 key results (a column of 3 repeated twice), Scope and changes and Details. | Show the 3 links on the key result menu or on hover. Keep one blue link. | Notion links are text colour until hover. |
+| 189 | C64 | 6zjy69 | low | Section gaps are 32, 32, 32, then 34 (Scope to Objectives and value). Objectives title to first row is 12 px, the others 8 px. The scope menu button is at x 1438.7, the milestone menu at x 1430.7. Rows are 40 px everywhere. | One gap step and one menu x. | Linear keeps one rhythm. |
+| 190 | C43 | none (run text) | medium | Undo is shown at once for every delete, and the data now comes back (key result keeps "5 / 20" and its check-in, objective Undo brings both key results with values). But the row returns late: scope line 15 ms, milestone 690 ms, key result 16.2 s, objective about 20 s on this Pi. | Put the row back at once from the stored copy, then confirm with the server. | Linear shows the row back at once. |
+| 191 | C25 | none (run text) | medium | Home takes 11 to 12 s on reload before the key results show (checked three times). No false "no key results" text showed this time (fixed), but the wait is long. | Find the slow call and show the skeleton until it ends. | Notion shows a skeleton quickly. |
+| 192 | C42 | bdmzog | low | In the empty-Home box the hint under the Date box says "Enter adds it without one". Enter in the Name box does nothing. Enter in the Date box works. | Make Enter in Name add the milestone too. | Linear submits from the title field. |
+
+Checked and fixed: (1) 178 fixed. Deleted key result with a check-in and Undo: "5 / 20" stayed, and the row came back on Home without a reload (but after 16 s, see 190). Objective delete now shows "Deleted objective Undo" at once with no confirm, and Undo restored "Neo objective two" with both key results and values. (3) Dates: the box reads "1 dec 2026", "dec 1, 2026", "12/1/2026" and "2026-12-01" as Tuesday 1 Dec, and "fri" as Friday 18 Dec. Enter in the Date box with no date creates "No date" milestone. With zero milestones Scope shows at once, and Serves and Final finding show after load. (2) Section titles are 16 px weight 600, gaps 32 (one 34), rows 40, bars 80 px, h1 20 px on one line. (4) No false "no key results" text on reload. (5) The scope line menu now has Open, Rename, Move out of scope, Delete. Esc closes the panel (both from the menu and after clicking the text). (6) Docs: from the open page, editor "Page options" then Move to trash trashed only the open doc "Neo doc trash" with a "Moved to trash Undo" toast (no confirm, so the wrong name from 182 is gone). The tree row button is named "Page options for Neo doc trash". "PW sim Syllabus" stayed.
+
+Counts C61 to C72 for Home, tested this run:
+
+| Result | Count | Checks |
+| --- | --- | --- |
+| Pass | 4 | C61 (16 px 600), C62, C65, C70 |
+| Fail | 5 | C63, C64, C66, C67, C68 |
+| Not tested | 3 | C69, C71, C72 |
+
+Left on the Pi: project "Neo project one" (milestone "Neo ms a", task "Neo task one", sub-task "Neo sub one") and the filled project "Neo home seed" (3 milestones, 3 features, 3 tasks, 1 out-of-scope line). I deleted the Serves objective with its key results and the in-scope line in cleanup, so the seed has no Serves or key results now. The doc "Neo doc trash" is in Trash.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -1847,3 +1878,30 @@ Fault seen first: for about 5 minutes the Projects page and the sidebar project 
 | Command palette, typed "reminder" | match, small gaps | Groups with counts (Tasks 2, Docs 2, Create 1), matched word in bold, subline with owner, due date and project, Enter and Ctrl Enter hints. Differs from Create-palette board: no "Said in meetings" group (no matching quotes in this data); the create row has no project dropdown in the row, the board shows a select with the project name and Ctrl Enter on the right; the board has no "Create" heading. |
 
 Counts: match 7 (Portfolio click modal, Objectives three items, Task breadcrumb, Roadmap menu, palette typed), differs 7 (Home layout, Add decision position, Context editor, Work list Owner, task header clip, palette empty, plus Context dialog form), no board 1 (Home final finding block), not checked 2 (Neo home seed, Roadmap No date button).
+
+## Canvas recheck 4 at da5f894
+
+Neo, Maya Okafor, Settings footer reads "CircleAI v0.6.0 · da5f894". Compared with board-Home-default-1440, board-Create-palette-1440 and the earlier boards. I made one item, "CV objective", and deleted it; it is gone. Nothing seeded was changed.
+
+| Item | Status | What I saw, in visual terms |
+|---|---|---|
+| Home, Meridian, title | match | Title "Meridian patient portal" is on one line, with "Launch 12 Feb 2027, in 57 days" in small grey text under it. The board puts the launch date at the right end of the progress row in large type. |
+| Home, header bar | still differs | Row reads "45 of 92 tasks done (49%)", At risk chip, reason, "Scope: 1 in, 0 out", "No check-ins due" in normal text. The bar under it is short (about 210 px at 1500) where the board's bar runs the full content width. The task count is body size, the board's is a large heading. |
+| Home, Serves | match | One line: two objective links, each with an On track pill and a "..." menu, then "+ Add". |
+| Home, Slipping | still differs | Columns do not line up. Only the first row has a red "Overdue 17 days" pill; the other rows show plain red "Overdue 16 days" wrapped on two lines ("Overdue 16 / days"). Date, avatar and name sit at different left edges in each row. The board has one pill per row on one line. |
+| Home, milestone and feature rows | still differs | Milestone rows are tidy (date, bar, count, status chip, menu). Feature rows under M3 put their bar and "2 of 2" at a different x than the milestone bars above (about 150 px further right) and the bar sits above the count, not beside it. On "Verify test feature 3" the At risk chip drops under the name. The board keeps every bar in one column. |
+| Home, section titles | match | Needs a decision, Slipping, Milestones, Final finding, Scope and Since the last meeting share one bold style, with the count in grey beside it. They are smaller than the board's headings. |
+| Home, scope table | still differs, low | "In scope 1" with the line, "Moved into scope Mon 14 Dec" and a speaker chip at the right, then Add line; Out of scope below. No "Tasks done" bars because the line is not linked to a feature. |
+| Home, final finding | no board | Two key results, each with state pill, "No value yet", "45 of 92 tasks done, 9 late" and three links. |
+| Home, empty state (zero milestones, "Neo home seed") | no board | The seed has no milestones, no Serves, no key result. Page shows the title, an On track chip, a "+ Add" link, then a centred "Add the milestones of this project" with one sentence and a blue Add milestone button. "Invite people" under it is plain grey text and looks like a stray label. Final finding is one line "no key results to look back on yet. Add a key result". Scope shows "No scope lines yet" above In scope 0, which says the same thing twice. |
+| Work list with panel open | still differs | The Owner column and its header are still shown, and the Name column is no wider than before. Overdue is plain red text. |
+| Task panel header | match | Label reads "Task" whole, then Copy link, Open full page, "11 of 31" and the menu. Breadcrumb is one row. |
+| Add decision, Why placeholder | match | Placeholder text now starts at the same left edge as the box padding. |
+| Context editor placeholder | match | Same: aligned with the box padding. The editor is still a centred dialog (no board picture). |
+| Command palette, empty | match | One Actions group with 5 rows (New task with "C" and Enter, Upload a recording, New note, Copy link, Reduce motion) and a Go to group with 14 rows (G then A, G then M hints). No Switch rows. No Recent group. |
+| Command palette, typed "login bug" | match, small gaps | Tasks group first row is "New task 'login bug' in Meridian patient portal" with Enter and Ctrl Enter. Then Said in meetings 3, with matched words in bold, and a third group "In project memory 6" that the board does not have. Differs from the board: quotes use a document icon (board uses a quote mark) and have no "Play 10 seconds" button; the board shows a project select on the create row, live does not. |
+| Roadmap, row menus | match | Each milestone row has a "..." menu: Open, Rename, Open on Work, Copy link, Delete. I did not press Delete. |
+| Roadmap, No date button | not checked | Every task has a date in this data, so no row shows it. |
+| Objectives, delete with Undo | match, Undo not tried | Menu on an objective: Details, Move up, Move down, Copy to Q1 2027, Delete objective. Delete removes it at once with no confirm and a small toast at bottom right: Deleted objective "CV objective" with an Undo button. The toast stays about 10 seconds. I did not get to press Undo in time, so Undo is not tested. Key result delete is in the key result panel as a link; not repeated. |
+
+Counts: match 9 (Serves, title, section titles, task panel header, Add decision, Context placeholder, palette empty, palette typed, Roadmap menus), plus Objectives delete as match = 10; differs 5 (header bar, Slipping, feature rows, scope table, Work list Owner column); no board 2 (final finding, zero-milestone empty state); not checked 2 (Roadmap No date, Undo press).

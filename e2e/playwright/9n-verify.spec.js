@@ -129,12 +129,12 @@ test('Slice 5 and Feature-default 91: Breakdown with a long feature name at 1024
     const de = document.documentElement
     const bd = [...document.querySelectorAll('*')].find((e) => e.children.length && /^Breakdown/.test((e.firstElementChild?.innerText || e.innerText || '').trim()) && e.getBoundingClientRect().width > 200)
     const root = document.getElementById('root')
-    const over = [...document.querySelectorAll('#root *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > window.innerWidth + 1 }).slice(0, 5).map((e) => e.tagName + '.' + String(e.className).slice(0, 40))
+    const over = [...document.querySelectorAll('#root *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > window.innerWidth + 1 }).slice(0, 6).map((e) => { const r = e.getBoundingClientRect(); return e.tagName + '.' + String(e.className).slice(0, 30) + ' x' + Math.round(r.x) + ' w' + Math.round(r.width) + ' right' + Math.round(r.right) })
     return { hscroll: de.scrollWidth > de.clientWidth + 1, scrollW: de.scrollWidth, clientW: de.clientWidth, over, bd: !!bd }
   })
   await shot(page, 'slice5-feature-1024')
   check('Slice 5', !m.hscroll, `1024 page scrollWidth ${m.scrollW} vs ${m.clientW}, elements past the right edge: ${JSON.stringify(m.over)}`)
-  check('Feature-default 91', m.over.length === 0, `nothing right of the viewport: ${m.over.length === 0}; see verify1-slice5-feature-1024.png for the badge`)
+  check('Feature-default 91', m.over.length === 0, `nothing right of the viewport: ${m.over.length === 0} ${JSON.stringify(m.over)}; see verify1-slice5-feature-1024.png for the badge`)
 })
 
 test('Slice 11: sub-tasks three levels deep nest 16 px per level', async ({ page }) => {
@@ -196,7 +196,7 @@ test('UX 3 loading and progress bar on a slow network', async ({ page }) => {
     const tick = () => {
       const sk = document.querySelector('[class*=skeleton], [role=status][aria-label=Loading]')
       const bar = [...document.querySelectorAll('[role=progressbar], [class*=progress-bar], [data-route-progress]')].find((e) => e.getBoundingClientRect().top < 4)
-      window.__sk.push({ t: Math.round(performance.now() - t0), sk: sk ? +getComputedStyle(sk).opacity : null, bar: bar ? Math.round(bar.getBoundingClientRect().height) : null })
+      window.__sk.push({ t: Math.round(performance.now() - t0), sk: sk ? +getComputedStyle(sk).opacity : null, bar: bar ? Math.round(bar.getBoundingClientRect().height) : null, app: !!document.querySelector('#root nav, #root aside, #root [role=tablist]'), h56: [...document.querySelectorAll('#root div, #root header')].some((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.height - 56) <= 1 && r.top < 2 && r.width > 600 }) })
       if (performance.now() - t0 < 12000) requestAnimationFrame(tick)
     }
     requestAnimationFrame(tick)
@@ -205,8 +205,9 @@ test('UX 3 loading and progress bar on a slow network', async ({ page }) => {
   await page.waitForTimeout(13000)
   const s = await page.evaluate(() => window.__sk || [])
   const first = s.find((x) => x.sk !== null && x.sk > 0.05)
-  const anyBar = s.filter((x) => x.bar !== null).length
-  check('UX 3 loading', !!first && anyBar === 0, `first skeleton visible at ${first ? first.t : 'never'} ms (${s.length} frames), top bar frames ${anyBar}`)
+  const tall = s.filter((x) => x.bar !== null && x.bar > 3).length // the 2 px RouteProgress bar is intended; fail only if taller than 3 px
+  const firstHdr = s.find((x) => x.app) // first frame with the app shell: the 56 px bar must already be there
+  check('UX 3 loading', !!first && tall === 0 && !!firstHdr && firstHdr.h56, `first skeleton visible at ${first ? first.t : 'never'} ms (${s.length} frames), frames with a bar ${s.filter((x) => x.bar !== null).length}, bars taller than 3 px ${tall}, 56 px project bar in the first app frame ${firstHdr ? firstHdr.h56 : 'n/a'}`)
   await fast(c)
   // route change
   await go(page, W)

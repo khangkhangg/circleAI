@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { confirmAction } from '@/components/common/confirmAction'
 import { useLabels } from '@/features/tasks/api/labels'
 import { taskIdentifier, type TaskPriority } from '@/features/tasks/api/models'
-import { PRIORITY_ORDER } from '@/features/tasks/taskMeta'
+import { PRIORITY_ORDER, projectLabels } from '@/features/tasks/taskMeta'
 import { usePanelMode } from '../planning/panelMode'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
@@ -237,7 +237,7 @@ export function WorkPage() {
   const verbs = (change: (body: { status_id?: string; assignee_ids?: string[]; due_at?: string | null; parent_task_id?: string | null; milestone_id?: string | null; priority?: TaskPriority }) => void, addLabel: (id: string) => void): [string, [string, () => void][]][] => [
     ['Status', work.statuses.map((status): [string, () => void] => [status.name, () => change({ status_id: status.id })])],
           [t('Owner'), [[t('No owner'), () => change({ assignee_ids: [] })], ...work.members.map((member): [string, () => void] => [member.name, () => change({ assignee_ids: [member.id] })])]],
-          [t('Labels'), allLabels.map((label): [string, () => void] => [label.name, () => addLabel(label.id)])], [t('Priority'), PRIORITY_ORDER.map((level): [string, () => void] => [priorityNames[level], () => change({ priority: level })])], [t('Due'), [[t('Today'), () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], [t('No date'), () => change({ due_at: null })]]]
+          [t('Labels'), projectLabels(allLabels, projectId).map((label): [string, () => void] => [label.name, () => addLabel(label.id)])], [t('Priority'), PRIORITY_ORDER.map((level): [string, () => void] => [priorityNames[level], () => change({ priority: level })])], [t('Due'), [[t('Today'), () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], [t('No date'), () => change({ due_at: null })]]]
   ]
   // every level below counts, so a parent reads the same whether or not its children are on screen
   const counts = descendantCounts(work.all, (item) => statusOf(item, work.statuses) === 'done')

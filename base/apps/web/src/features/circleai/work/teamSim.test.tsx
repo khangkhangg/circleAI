@@ -354,18 +354,18 @@ test('a bulk label says "Updated 1 task" and Undo restores the old labels', asyn
   const base = globalThis.fetch
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-    if (/\/labels/.test(url)) return Response.json({ items: [{ id: 'l1', workspace_id: 'w', name: 'urgent', color: '#f00', version: 1, created_at: '', updated_at: '' }], next_cursor: null })
+    if (/\/labels/.test(url)) return Response.json({ items: [{ id: 'l1', project_id: 'p1', workspace_id: 'w', name: 'urgent', color: '#f00', version: 1, created_at: '', updated_at: '' }], next_cursor: null })
     return base(input, init)
   }) as typeof fetch
   page('/projects/p1/work', <WorkPage />, '/projects/:projectId/work')
-  await user.click(await screen.findByRole('button', { name: 'Select' }, { timeout: 15000 }))
-  await user.click(await screen.findByRole('checkbox', { name: /Select One/ }, { timeout: 15000 }))
-  const bar = await screen.findByRole('toolbar', {}, { timeout: 15000 })
+  await user.click(await screen.findByRole('button', { name: 'Select' }, { timeout: 4000 }))
+  await user.click(await screen.findByRole('checkbox', { name: /Select One/ }, { timeout: 4000 }))
+  const bar = await screen.findByRole('toolbar', {}, { timeout: 4000 })
   await user.click(within(bar).getByRole('button', { name: /Labels/ }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'urgent' }, { timeout: 15000 }))
-  expect(await screen.findByText('Updated 1 task', {}, { timeout: 15000 })).toBeTruthy()
-  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }, { timeout: 15000 }))
-  await waitFor(() => expect(calls.filter((call) => call.startsWith('PATCH')).length).toBe(2), { timeout: 15000 })
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'urgent' }, { timeout: 4000 }))
+  expect(await screen.findByText('Updated 1 task', {}, { timeout: 4000 })).toBeTruthy()
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }, { timeout: 4000 }))
+  await waitFor(() => expect(calls.filter((call) => call.startsWith('PATCH')).length).toBe(2), { timeout: 4000 })
   await import('sonner').then(({ toast }) => toast.dismiss())
 }, 60_000)
 

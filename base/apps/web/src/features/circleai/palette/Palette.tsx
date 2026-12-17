@@ -13,7 +13,7 @@ import { useTaskReferences } from '@/features/tasks/taskReferences'
 import { useMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
-import { DocIcon, DoneIcon, InboxIcon, PlusIcon, ProgressIcon, TasksIcon, WarnIcon } from '../shell/icons'
+import { DocIcon, DoneIcon, InboxIcon, PlusIcon, ProgressIcon, QuoteIcon, TasksIcon, WarnIcon } from '../shell/icons'
 import { projectLinks } from '../shell/model'
 import { statusIcon } from '../shell/statusIcon'
 import { useSaid } from '../notes/api'
@@ -101,7 +101,8 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   const remove = useDeleteTask(workspace.id)
   // the create row: 3 letters or more, on a project page, so the task has a place
   const status = statuses.find((item) => item.category === 'unstarted') ?? statuses[0]
-  const createNow = target && status && workspace.role !== 'guest' && typed.length >= 3 ? () => {
+  // no project on the page (Inbox, My tasks): no guess, "New task" opens the dialog with its project picker
+  const createNow = project && target && status && workspace.role !== 'guest' && typed.length >= 3 ? () => {
     onClose()
     create.mutateAsync({ title: typed, project_id: target.id, status_id: status.id, assignee_ids: me ? [me] : [] })
       .then((made) => toast(t('Task added to {name}. No milestone. Owner: you.', { name: target.name }), { duration: 10_000, action: { label: t('Undo'), onClick: () => remove.mutate({ taskId: made.id, version: made.version }) }, cancel: { label: t('Open'), onClick: () => navigate(`/work/${target.id}/${made.id}`) } }))
@@ -154,26 +155,32 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
         onSelect: go(`/docs/${page.id}`, { id: page.id, title: pageTitle(page) }),
       }
     }) : [] },
-    { heading: t('Said in meetings'), items: typed ? said.slice(0, 3).map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <DocIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
+    { heading: t('Said in meetings'), items: typed ? said.slice(0, 3).map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <QuoteIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
   ]
   // meetings, tasks and docs already have a group above
   // a task listed by its title above is not repeated, but one found by a comment or its description is kept
   const inText = (hit: { kind: string; link: string }, at: number) => ['Tasks', 'Features'].includes(hit.kind)
     && !(tasks.data ?? []).some((task) => hit.link.endsWith(task.id)) && memory.findIndex((other) => other.link === hit.link) === at
   const more = memory.filter((hit, at) => ['Decisions', 'Scope', 'Milestones', 'Open proposals'].includes(hit.kind) || inText(hit, at))
-  if (typed && more.length) groups.push({ heading: t('In project memory'), items: more.map((hit, at) => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: [hit.kind, ['Tasks', 'Features'].includes(hit.kind) ? hit.title : '', project!.name].filter(Boolean).join(', '), onSelect: go(hit.link) })) })
+  // memory hits join the groups of the board: tasks and features under Tasks, the rest under Docs
+  const memoryItem = (hit: (typeof more)[number], at: number): PaletteItem => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: [hit.kind, ['Tasks', 'Features'].includes(hit.kind) ? hit.title : '', project!.name].filter(Boolean).join(', '), onSelect: go(hit.link) })
+  const addTo = (heading: string, items: PaletteItem[]) => {
+    const group = groups.find((item) => item.heading === heading)
+    if (group) group.items.push(...items)
+    else if (items.length) groups.push({ heading, items })
+  }
+  if (typed) {
+    const own = more.map((hit, at) => ({ hit, item: memoryItem(hit, at) }))
+    addTo(t('Tasks'), own.filter(({ hit }) => ['Tasks', 'Features'].includes(hit.kind)).map(({ item }) => item))
+    addTo(t('Docs'), own.filter(({ hit }) => !['Tasks', 'Features'].includes(hit.kind)).map(({ item }) => item))
+    // the board reads Tasks, Said in meetings, Docs
+    const said = groups.findIndex((group) => group.heading === t('Said in meetings'))
+    const docs = groups.findIndex((group) => group.heading === t('Docs'))
+    if (said > docs && docs >= 0) groups.splice(docs, 0, ...groups.splice(said, 1))
+  }
   groups[0]!.items.push(...matching(pageActions))
   const recent = typed ? [] : readRecent(workspace.id)
   if (recent.length) groups.unshift({ heading: t('Recent'), items: recent.map((item) => ({ id: `recent-${item.to}`, icon: <DocIcon />, title: item.title, meta: item.meta, onSelect: go(item.to) })) })
-  const memoryGroup = groups.find((group) => group.heading === t('In project memory'))
-  if (memoryGroup) {
-    const decisions = memoryGroup.items.filter((item) => more[Number(item.id.slice('memory-'.length))]?.kind === 'Decisions')
-    if (decisions.length) {
-      memoryGroup.items = memoryGroup.items.filter((item) => !decisions.includes(item))
-      groups.splice(groups.indexOf(memoryGroup), 0, { heading: t('Decisions'), items: decisions })
-      if (!memoryGroup.items.length) groups.splice(groups.indexOf(memoryGroup), 1)
-    }
-  }
   if (createNow) {
     const create: PaletteItem = { id: 'create-now', icon: <PlusIcon />, title: t('New task \'{typed}\' in {name}', { typed, name: target!.name }), meta: t('Ctrl Enter'), onSelect: createNow }
     const tasksGroup = groups.find((group) => group.heading === t('Tasks'))

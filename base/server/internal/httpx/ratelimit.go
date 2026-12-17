@@ -199,7 +199,7 @@ func (l *rateLimiter) hits(ctx context.Context, s subject, class endpointClass, 
 			}
 			return uint32(hits)
 		default:
-			slog.Warn("shared rate limit; counting on this server", "error", err)
+			slog.Log(ctx, db.BusyLevel(err), "shared rate limit; counting on this server", "error", err)
 		}
 	}
 	l.mu.Lock()
@@ -264,7 +264,7 @@ func (l *rateLimiter) count(ctx context.Context, s subject, class endpointClass,
 		if err == nil {
 			return hits <= int64(limit)
 		}
-		slog.Warn("shared rate limit; counting on this server", "error", err)
+		slog.Log(ctx, db.BusyLevel(err), "shared rate limit; counting on this server", "error", err)
 	}
 	return l.countLocal(limitKey{s, class}, limit, minute)
 }

@@ -15,8 +15,9 @@ test('feature rows use the milestone grid, so their columns line up with the mil
   expect(await read('./layout.ts')).toContain('grid-cols-(--milestone-columns)')
 })
 
-test('counts and secondary links are plain text with an underline on hover only', () => {
-  for (const source of [page, scope, lists]) expect(source).not.toMatch(/text-primary underline/)
+test('counts and secondary links are plain text with an underline on hover only', async () => {
+  for (const source of [page, scope, lists, await read('./ServeChips.tsx')]) expect(source).not.toMatch(/text-primary underline/)
+  expect(await read('../planning/FinalFinding.tsx')).toContain("const link = 'text-sm text-muted-foreground hover:")
   expect(page).toContain('hover:underline')
 })
 
@@ -31,4 +32,10 @@ test('only the oldest overdue row keeps the red chip', () => {
 
 test('the project name edits in place on the page heading', () => {
   expect(page).toContain('<ProjectName level="h1"')
+})
+
+test('row menus share one right inset, and since rows start at the same left edge as the rest', async () => {
+  expect(scope).toContain('className="mr-2 size-8')
+  expect(page).toContain("const SINCE_ROW = ROW_BLEED +")
+  expect(page).not.toMatch(/SINCE_ROW = [^\n]*px-2/)
 })

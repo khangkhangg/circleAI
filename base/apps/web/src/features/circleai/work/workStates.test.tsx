@@ -209,3 +209,17 @@ test('work: at a narrow list width (panel open) the Owner and Progress headers a
   expect(screen.getByRole('columnheader', { name: 'Progress' }).className).toContain('narrow-list:hidden')
   expect(screen.getByRole('columnheader', { name: 'Due' }).className).not.toContain('narrow-list:hidden')
 }, 60_000)
+
+test('work: the list scroll area is the width container, so the narrow rules follow the panel', async () => {
+  mode = 'ok'
+  tasks = [task()]
+  work()
+  await screen.findByRole('columnheader', { name: 'Owner' }, { timeout: 8000 })
+  const list = document.querySelector('.work-list')!
+  expect(list.className).toContain('min-w-0')
+  expect(list.className).toContain('flex-1')
+  expect(list.className).toContain('overflow-y-auto')
+  for (let node = list.parentElement; node; node = node.parentElement) expect(node.classList.contains('work-list')).toBe(false)
+  const css = (await import('node:fs')).readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
+  expect(css).toContain('.work-list { container: work / inline-size; }')
+}, 60_000)

@@ -139,6 +139,17 @@ class Scale(unittest.TestCase):
         self.within("activity", "/projects/p1/activity", 70, 1.5)
         self.within("export", "/export", 6, 1.0, "POST", {})
 
+    def test_what_home_asks_the_service_on_mount_stays_within_a_call_budget(self):
+        """Home reads these six once each (the web side no longer asks for the portfolio twice)."""
+        total = 0
+        for name, path in (("home", "/projects/p1/home"), ("inbox", "/inbox"), ("notes", "/notes?project=p1"), ("portfolio", "/portfolio?period=2026-Q4"),
+                           ("project features", "/projects/p1/features"), ("workspace features", "/features")):
+            status, seconds, calls = self.measure(name, path)
+            self.assertEqual(status, 200, name)
+            total += calls
+        print(f"SCALE home mount total: {total} base-app calls", flush=True)
+        self.assertLessEqual(total, 23)  # was 32 while the web side asked for the portfolio twice
+
     def test_the_ask_search_reads_300_comments_and_20_docs_in_parallel_and_then_from_its_cache(self):
         self.within("ask search, first", "/projects/p1/search?q=gateway", TASKS + PAGES + 15, 2.5)
         self.within("ask search, again", "/projects/p1/search?q=gateway", 12, 0.5)
@@ -186,6 +197,10 @@ class SlowOrDown(unittest.TestCase):
         status, body, took = self.call(f"http://127.0.0.1:{port}")
         self.assertEqual((status, body["error"]), (502, "The base app cannot be reached"))
         self.assertLess(took, 5)  # Windows takes about 2 s to refuse a connection
+
+    def test_writes_to_the_base_app_may_wait_25_seconds_and_reads_10(self):
+        from circleai import api
+        self.assertEqual([api.orbit_timeout(m) for m in ("GET", "POST", "PATCH", "PUT", "DELETE")], [10, 25, 25, 25, 25])
 
     def test_every_call_to_the_base_app_has_a_timeout_of_10_seconds(self):
         from circleai import api

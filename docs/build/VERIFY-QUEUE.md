@@ -22,7 +22,7 @@ One line per item. Tester: Neo clicks and reads, Playwright does hover, drag, wi
 - Feature-default 91 | /projects/01a27d96-efa7-77c6-ac49-232ec9338b76/work at 1024 | Read the Breakdown rows at 1024 px. | Badge does not cover the side column and nothing is cut off. | Playwright
 - Slice 11 | /projects/01a27d96-efa7-77c6-ac49-232ec9338b76/work | Add sub-tasks three levels deep, read the list. | Sub-tasks nest 16 px per level, three levels at most, parent has a chevron. | Playwright
 - UX 2 | /projects/01a27d96-efa7-77c6-ac49-232ec9338b76/work | Throttle the network, create a task. | Task shows at once with a temporary id, then settles or is removed on failure. | Playwright
-- UX 3 loading | /projects/01a27d96-efa7-77c6-ac49-232ec9338b76/work | Reload with a slow network. | Skeleton rows fade in after 150 ms, no top progress bar. | Playwright
+- UX 3 loading | /projects/01a27d96-efa7-77c6-ac49-232ec9338b76/work | Reload with a slow network. | Skeleton rows fade in after 150 ms. The 2 px route progress bar may show after 150 ms (owner ruling). The 56 px project bar placeholder must be in the first paint. | Playwright
 - UX 3 progress bar | Any page change | Switch pages on a slow network. | 2 px bar shows after 150 ms during route change. | Playwright
 - UX 8 | /projects/01a27d96-efa7-77c6-ac49-232ec9338b76/work | Open an empty project. | Header New task is the only add row, empty block hidden while it shows. | Neo
 - Slice 9 | /projects/01a27d96-efa7-77c6-ac49-232ec9338b76/work | Add a task before any status exists. | Toast and inline text say so instead of an error crash. | Neo

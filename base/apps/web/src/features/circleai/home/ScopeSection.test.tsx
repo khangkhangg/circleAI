@@ -11,7 +11,7 @@ afterEach(() => { cleanup(); globalThis.fetch = original })
 const line = { id: 'l1', title: 'Billing', in_scope: 1, moved_to: null, created_at: '2026-01-01', history: [{ what: 'Added', note: null, by_name: 'Maya', at: '2026-01-01' }] }
 const calls: { method: string; path: string; body: unknown }[] = []
 
-function open() {
+function open(scope: unknown[] = [line]) {
   calls.length = 0
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
@@ -21,7 +21,7 @@ function open() {
       return Response.json({ ok: true, id: `n${calls.length}` })
     }
     if (url.pathname.endsWith('/milestones')) return Response.json({ items: [{ id: 'm1', name: 'Launch', target_at: '2026-12-31', project_id: 'p1', position: 1, version: 1 }], next_cursor: null })
-    return Response.json({ items: [], next_cursor: null, scope: [line], dates: [], can_edit: true, notes: [], waiting: [], proposals: [], projects: [] })
+    return Response.json({ items: [], next_cursor: null, scope, dates: [], can_edit: true, notes: [], waiting: [], proposals: [], projects: [] })
   }) as unknown as typeof fetch
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
 }
@@ -119,4 +119,11 @@ test('the scope line menu opens the line, and Esc closes the line panel', async 
   expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
   fireEvent.keyDown(document.body, { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Close panel' })).toBeNull())
+}, 60_000)
+
+test('with no scope lines it says so once and offers the add row', async () => {
+  open([])
+  expect(await screen.findByText('No scope lines yet. Add what is in and out of scope.')).toBeTruthy()
+  expect(screen.queryByText('Nothing is in scope yet') === null).toBe(true)
+  expect(screen.queryByText('Nothing is ruled out yet') === null).toBe(true)
 }, 60_000)

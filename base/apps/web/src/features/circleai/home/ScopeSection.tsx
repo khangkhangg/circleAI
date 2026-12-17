@@ -67,8 +67,8 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
   return (
     <section id="scope" aria-label={t('Scope')} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><SectionTitle>{t('Scope')}</SectionTitle><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground max-md:order-last max-md:basis-full">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary hover:underline">{t('Scope and changes')}</Link></div>
-      {scope.length ? null : <p className="text-muted-foreground">{t('No scope lines yet')}</p>}
-      {[1, 0].map((into) => {
+      {scope.length ? null : <p className="text-muted-foreground">{t('No scope lines yet. Add what is in and out of scope.')}</p>}
+      {(scope.length ? [1, 0] : []).map((into) => {
         const lines = scope.filter((line) => line.in_scope === into)
       const cols = lines.some((line) => features.some((item) => item.task.title.toLowerCase() === line.title.toLowerCase())) ? 'grid-cols-(--scope-columns)' : 'grid-cols-(--scope-columns-bare)'
         return (
@@ -152,7 +152,7 @@ export function ScopePanel({ line, canEdit, action, onClose }: { line: ScopeLine
 function RowMenu({ line, onOpen, onRename, onMove, onDelete }: { line: ScopeLine; onOpen: () => void; onRename: () => void; onMove: () => void; onDelete: () => void }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Actions for {n1}', { n1: line.title })} className="size-8 min-w-0 self-center p-0" />}><MoreIcon /></DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Actions for {n1}', { n1: line.title })} className="mr-2 size-8 min-w-0 self-center p-0" />}><MoreIcon /></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={onOpen}>{t('Open')}</DropdownMenuItem>
         <DropdownMenuItem onClick={onRename}>{t('Rename')}</DropdownMenuItem>

@@ -5,7 +5,7 @@ import { InlineName } from './InlineName'
 import { DateWords, MilestoneName } from './MilestoneEdit'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { HeaderActions } from '../shell/HeaderActions'
 import { Person } from '../components/work'
 import { StatusButton } from '../components/lists'
@@ -38,6 +38,7 @@ import { useNotes } from '../notes/api'
 import { rememberProject } from '../palette/lastProject'
 import { FinalFinding } from '../planning/FinalFinding'
 import { usePlanning, useSave, type Portfolio } from '../planning/api'
+import { MILESTONE_BAR_CELL, MILESTONE_CHIP_CELL, MILESTONE_DATE_CELL } from '../components/lists'
 import { CHILD_PAD, DATE_CELL, ROW_BLEED, ROW_GRID, SLOT } from './layout'
 import { useOptimisticRemove } from './optimisticRemove'
 import { useRemoveMilestone } from './useRemoveMilestone'
@@ -60,7 +61,7 @@ const longDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateStri
 /** Home-default-1440: where the project stands, what waits, what slips, what is in scope. */
 
 /** C66/C67: the two kinds of row in "Since the last meeting" share one set of columns, so titles start at one x. */
-const SINCE_ROW = 'flex min-h-row flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-2 py-2 hover:bg-hover'
+const SINCE_ROW = ROW_BLEED + ' flex min-h-row flex-wrap items-center gap-x-3 gap-y-1 border-b border-border py-2 hover:bg-hover'
 const SINCE_TYPE = 'w-20 shrink-0 text-sm text-muted-foreground'
 const SINCE_TITLE = 'min-w-40 flex-1 line-clamp-2'
 const SINCE_DATE = 'shrink-0 text-right text-sm tabular-nums text-muted-foreground'
@@ -74,7 +75,7 @@ export function HomePage() {
   const inbox = useInbox(work.workspace.id, false, !guest).data
   const meeting = useNotes(work.workspace.id, projectId).data?.notes.find((note) => note.type === 'meeting' && note.state === 'done')
   const { off, known } = useSwitches(work.workspace.id)
-  const decided = useQuery({ queryKey: ['circleai', 'decisions', `${work.workspace.id}/projects/${projectId}/decisions`], queryFn: () => ai<{ decisions: { id: string; title: string; by: string; at: string }[] }>(`${work.workspace.id}/projects/${projectId}/decisions`), retry: false, enabled: Boolean(meeting) && known && !off.includes('decisions') }).data?.decisions ?? []
+  const decided = useQuery({ queryKey: ['circleai', 'decisions', `${work.workspace.id}/projects/${projectId}/decisions`], queryFn: () => ai<{ decisions: { id: string; title: string; by: string; at: string }[] }>(`${work.workspace.id}/projects/${projectId}/decisions`), retry: false, enabled: known && !off.includes('decisions') }).data?.decisions ?? []
   const decide = useDecide(work.workspace.id)
   const create = useCreateMilestone(work.workspace.id, projectId)
   const serveRemoval = useOptimisticRemove<NonNullable<typeof facts>['serves'][number]>()
@@ -99,6 +100,13 @@ export function HomePage() {
   const [showAllLate, setShowAllLate] = useState(false)
   const shareButton = useRef<HTMLButtonElement>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
+  const addForm = useRef<HTMLDivElement>(null)
+  // Enter in the name box moves on to the date box, like Tab
+  const moveToDate = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    addForm.current?.querySelectorAll('input')[1]?.focus()
+  }
   const period = currentPeriod(new Date())
   const record = useProjects(work.workspace.id).data?.find((item) => item.id === projectId)
   const renameProject = useUpdateProject(work.workspace.id, projectId)
@@ -111,7 +119,7 @@ export function HomePage() {
   // Home-error board
   if (isMissing(work.error)) return <MissingProject />
   if (work.failed) return <div className="p-6"><LoadFailure lead={t('Project home could not load. Your changes are safe.')} error={work.error ?? new Error()} onRetry={work.failed} /></div>
-  if (work.loading) return <HomeSkeleton />
+  const loading = work.loading // sections that need the tasks show a skeleton; the others paint as their data arrives
 
   const closeShare = () => {
     setSharing(false)
@@ -134,14 +142,17 @@ export function HomePage() {
     </>
   )
   const today = new Date().toLocaleDateString('en-CA')
-  const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
+  // a milestone whose Undo is in flight stays in the list until the server's list has caught up
+  const undone = [...removeMilestone.ghosts.values()].filter((ghost) => !work.milestones.some((row) => row.id === ghost.id))
+  const allMilestones = [...work.milestones, ...undone]
+  const groups = buildWork(work.all, work.featureIds, allMilestones, work.statuses, today)
   const tasks = groups.flatMap(tasksOf)
   const done = tasks.filter((task) => statusOf(task, work.statuses) === 'done')
   const waiting = inbox?.waiting.filter((item) => item.project_id === projectId) ?? []
   const state = health(groups, work.statuses, today, waiting.some((item) => item.kind === 'date_change'))
   const late = slipping(tasks, work.statuses, today)
   const end = launch(work.milestones, today)
-  const milestones = groups.filter((group) => group.milestone && !removeMilestone.hidden.has(group.milestone.id))
+  const milestones = groups.filter((group) => group.milestone && (!removeMilestone.hidden.has(group.milestone.id) || removeMilestone.ghosts.has(group.milestone.id)))
   const closed = milestones.filter((group) => group.total && group.done === group.total)
   const first = waiting.find((item) => item.can_decide)
   const since = meeting ? done.filter((task) => task.updated_at >= meeting.created_at) : []
@@ -172,10 +183,10 @@ export function HomePage() {
   const emptyMilestones = (
     <div className="flex flex-col gap-2">
       <EmptyState title={t('Add the milestones of this project')} sentence={t('Type a name and a date for each stage. Features and tasks go under them, and progress shows here.')}
-          action={guest || adding ? undefined : <Button onClick={() => setAdding(true)}>{t('Add milestone')}</Button>} />
+          action={guest || adding ? undefined : <div className="flex items-center gap-2"><Button onClick={() => setAdding(true)}>{t('Add milestone')}</Button>{work.workspace.permissions.includes('members.manage') ? <Button variant="ghost" onClick={() => setInviting(true)}>{t('Invite people')}</Button> : null}</div>} />
         {adding ? (
-          <div className="mx-auto flex flex-wrap items-start gap-2">
-            <label className="flex flex-col gap-1">{t('Name')}<Input name="name" value={milestoneName} onChange={(event) => setMilestoneName(event.target.value)} autoFocus /></label>
+          <div ref={addForm} className="mx-auto flex flex-wrap items-start gap-2">
+            <label className="flex flex-col gap-1">{t('Name')}<Input name="name" value={milestoneName} onChange={(event) => setMilestoneName(event.target.value)} onKeyDown={moveToDate} autoFocus /></label>
             <div className="flex flex-col gap-1">{t('Date')}
               <DateWords value={null} pending={create.isPending} optional action={t('Add milestone')}
                 onSave={(day) => { if (milestoneName.trim()) create.mutate({ name: milestoneName.trim(), target_at: dateFromInput(day) }, { onSuccess: () => { setAdding(false); setMilestoneName('') } }) }} />
@@ -183,7 +194,7 @@ export function HomePage() {
           </div>
         ) : null}
         {create.error ? <p role="alert" className="text-center text-destructive">{plainFailure(create.error)}</p> : null}
-      {work.workspace.permissions.includes('members.manage') ? <Button variant="ghost" className="self-center" onClick={() => setInviting(true)}>{t('Invite people')}</Button> : null}
+      {adding && work.workspace.permissions.includes('members.manage') ? <Button variant="ghost" className="self-center" onClick={() => setInviting(true)}>{t('Invite people')}</Button> : null}
         {inviting ? <InviteDialog onClose={() => setInviting(false)} /> : null}
     </div>
   )
@@ -212,11 +223,11 @@ export function HomePage() {
           </div>
         {isOpen ? group.features.map((feature) => (
           <button key={feature.task.id} type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, ROW_BLEED, CHILD_PAD, 'min-h-row w-full border-b border-border py-1 text-left hover:bg-hover')}>
-                  <span className="flex min-w-0 items-center gap-2 max-md:col-span-full"><LayersIcon /><span className="truncate">{feature.task.title}</span></span>
+                  <span className="flex min-w-0 items-center gap-2 max-md:col-span-full"><LayersIcon /><span className="min-w-0 truncate">{feature.task.title}</span></span>
                   <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason ?? undefined}>{feature.reason ?? null}</span>
-                  <span aria-hidden className="max-md:hidden" />
-              <span className="inline-flex min-w-0 flex-wrap items-center gap-x-3"><ProgressBar done={feature.done} total={feature.total} plain count={false} className="w-20" /><span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
-                  <span>{feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
+                  <span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
+              <span className={MILESTONE_BAR_CELL}><ProgressBar done={feature.done} total={feature.total} plain count={false} className="w-20" /><span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
+                  <span className={MILESTONE_CHIP_CELL}>{feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
                 </button>
         )) : null}
         {isOpen && alone.length && group.features.length ? <p className="flex min-h-row items-center justify-between border-b border-border pr-2 pl-10 text-muted-foreground"><span>{alone.length} {alone.length === 1 ? t('task') : t('tasks')} {t('with no feature')}</span><span className="tabular-nums">{alone.filter((task) => statusOf(task, work.statuses) === 'done').length} {t('of')} {alone.length}</span></p> : null}
@@ -235,7 +246,7 @@ export function HomePage() {
               <div className="flex min-w-0 flex-1 flex-col gap-1">{record && home.data?.can_edit ? <ProjectName level="h1" name={record.name} onSave={(name) => renameProject.mutateAsync({ expected_version: record.version, key: record.key, color: record.color ?? '', name })} /> : <PageTitle>{work.project?.name ?? t('Project home')}</PageTitle>}</div>
               {end ? <p className="text-sm text-muted-foreground"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
             </div>
-<div className="flex flex-wrap items-center gap-x-6 gap-y-1">{tasks.length ? <p className="text-base font-medium"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}{guest ? null : <p className="flex flex-wrap items-center gap-2"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
+<div className="flex flex-wrap items-center gap-x-6 gap-y-1">{loading ? <Bar className="h-5 w-60" /> : null}{tasks.length ? <p className="text-base font-semibold tabular-nums"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
               {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : facts?.serves.length ? <span className="text-muted-foreground">{t('No check-ins due')}</span> : null}
             </p></div>{tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} className="w-60" /> : null}
@@ -282,14 +293,16 @@ export function HomePage() {
                   <span className="flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-full"><StatusButton status={statusOf(task, work.statuses)} /><span className="min-w-0">{task.title}</span>{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
                   <span className={cn(DATE_CELL, days ? 'text-destructive' : undefined)}>{shortDate(task.due_at)}</span>
                   <span className="min-w-0"><Person name={who} /></span>
-                  <span className="max-md:col-span-full max-md:empty:hidden">{days ? (index === 0 ? <StatusBadge kind="overdue">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</StatusBadge> : <span className="text-sm text-destructive">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</span>) : null}</span>
+                  <span className={MILESTONE_CHIP_CELL}>{days ? (index === 0 ? <StatusBadge kind="overdue">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</StatusBadge> : <span className="text-sm text-destructive">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</span>) : null}</span>
                 </button>
                 )
               })}
               {late.rows.length > shown ? <Button variant="ghost" className="self-start text-muted-foreground hover:text-foreground" aria-expanded={showAllLate} onClick={() => setShowAllLate(!showAllLate)}>{showAllLate ? t('Show fewer') : tn(late.rows.length - shown, '{n1} more', '{n1} more', { n1: late.rows.length - shown })}</Button> : null}
             </section>
           ) : null}
-        {work.milestones.length ? (
+        {loading ? (
+          <section aria-label={t('Milestones')} aria-busy="true" data-testid="milestones-loading" className="flex flex-col gap-2"><SectionTitle>{t('Milestones')}</SectionTitle><Bar className="h-10 w-full" /><Bar className="h-10 w-full" /></section>
+        ) : allMilestones.length ? (
         <section aria-label={t('Milestones')} className="flex flex-col">
             <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Milestones')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
               <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-muted-foreground hover:text-foreground hover:underline touch:inline-flex touch:min-h-control touch:items-center">{t('Open timeline')}</Link></div>
@@ -333,22 +346,6 @@ export function HomePage() {
           ) : null}
         </div>
       ) : null}
-    </div>
-  )
-}
-
-/** The Home layout while it loads: title, headline, then the section blocks. */
-function HomeSkeleton() {
-  return (
-    <div className="flex min-h-0 flex-1" aria-busy="true">
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-6 max-md:pb-24">
-        <div className="work-list mx-auto flex max-w-240 flex-col gap-8">
-          <div className="flex flex-col gap-2"><PageTitle>{t('Project home')}</PageTitle><Bar className="h-6 w-48" /><Bar className="h-2 w-full" /></div>
-          {[0, 1, 2].map((block) => (
-            <div key={block} className="flex flex-col gap-2"><Bar className="h-5 w-32" /><Bar className="h-10 w-full" /><Bar className="h-10 w-full" /></div>
-          ))}
-        </div>
-      </div>
     </div>
   )
 }

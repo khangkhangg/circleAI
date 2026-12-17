@@ -18,7 +18,9 @@ test('milestone: typed date "fri" shows a hint, Enter saves', async ({ page }) =
     await page.keyboard.press('Enter')
     await expect(page.getByText(MS).first()).toBeVisible({ timeout: 30000 })
   }
-  await page.getByText(MS).first().click()
+  // the name opens a rename box, so click the date text in the same row
+  const mrow = page.getByText(MS, { exact: true }).first().locator("xpath=ancestor::*[.//button and contains(., ' of ')][1]")
+  await mrow.getByText(/^(No date|\w{3} \d{1,2} \w{3})$/).first().click()
   const words = page.getByRole('textbox', { name: 'New date' })
   await expect(words).toBeVisible({ timeout: 20000 })
   await words.fill('fri')
