@@ -23,7 +23,11 @@ test('a result is one 40 px row with its value of target, progress and name on o
 test('the target row says when the last check-in was, and says nothing when there is none', async () => {
   const withCheck: Finding = { ...finding, results: [{ ...finding.results[0], checked_at: '2026-12-12' }] }
   const { unmount } = renderWithWorkspace(<FinalFinding finding={withCheck} projectId="p1" period="2026-Q4" />, { path: '/' })
-  expect(await screen.findByText(/Check-in/)).toBeTruthy()
+  const cell = await screen.findByText(/Check-in/)
+  expect(cell.textContent).toMatch(/^Check-in \d+ \w+$/)
+  expect((cell.getAttribute('title') ?? '').length).toBeGreaterThan(cell.textContent!.length)
+  expect(cell.className).toContain('w-24')
+  expect(cell.className).toContain('text-right')
   unmount()
   renderWithWorkspace(<FinalFinding finding={{ ...finding, results: [{ ...finding.results[0], checked_at: null }] }} projectId="p1" period="2026-Q4" />, { path: '/' })
   await screen.findByRole('progressbar')

@@ -51,6 +51,37 @@ test('failed WebSocket handshakes do not repeatedly revalidate HTTP queries', ()
   }
 })
 
+test('a socket that never opens is tried three times, then at most every five minutes, so the console stays quiet', () => {
+  const originalWebSocket = globalThis.WebSocket
+  const originalTimeout = globalThis.setTimeout
+  const waits: number[] = []
+  const sockets: { onclose: (() => void) | null }[] = []
+  class FakeWebSocket {
+    onopen: (() => void) | null = null
+    onclose: (() => void) | null = null
+    onmessage: ((event: MessageEvent) => void) | null = null
+    constructor(_url: URL) { sockets.push(this) }
+    close() {}
+  }
+  globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
+  globalThis.setTimeout = ((handler: TimerHandler, wait?: number, ...rest: unknown[]) => { if (wait && wait >= 1000) waits.push(wait); return originalTimeout(handler as never, wait, ...rest) }) as unknown as typeof setTimeout
+  const client = new QueryClient()
+  try {
+    const view = renderHook(() => useWorkspaceEvents('workspace-1'), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> })
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      act(() => { sockets.at(-1)!.onclose?.() })
+      act(() => { connection.retry() })
+    }
+    expect(waits.slice(0, 2).every((wait) => wait < 40_000)).toBe(true)
+    expect(waits.slice(2).every((wait) => wait >= 300_000)).toBe(true)
+    view.unmount()
+  } finally {
+    globalThis.WebSocket = originalWebSocket
+    globalThis.setTimeout = originalTimeout
+    client.clear()
+  }
+})
+
 test('workspace metadata events refresh the workspace list, but task events do not', async () => {
   const originalWebSocket = globalThis.WebSocket
   let socket: { onmessage: ((event: MessageEvent) => void) | null } | undefined

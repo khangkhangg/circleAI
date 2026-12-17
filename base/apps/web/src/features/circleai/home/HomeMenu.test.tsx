@@ -23,7 +23,7 @@ test('the More menu opens, lists the roadmap and scope links, and Escape closes 
 })
 
 test('the value section names what the project serves, once', async () => {
-  const portfolio = { objectives: [{ id: 'o1', name: 'Grow bookings', on_track: true, results: [] }], projects: [{ id: 'p1', serves: [{ id: 'o1' }] }] }
+  const portfolio = { objectives: [{ id: 'o1', name: 'Grow bookings', on_track: true, results: [] }], projects: [{ id: 'p1', serves: [{ id: 'o1', name: 'Grow bookings', key_results: [] }] }] }
   globalThis.fetch = (async () => Response.json(portfolio)) as unknown as typeof fetch
   renderWithWorkspace(<ValueSection projectId="p1" onDetails={() => {}} />)
   await waitFor(() => expect(document.body.textContent).toContain('Grow'))

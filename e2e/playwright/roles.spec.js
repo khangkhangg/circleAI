@@ -121,12 +121,14 @@ test('work: create, assign, subtask, comment with @mention', async () => {
   if (shown) await pick.getByRole('option', { name: /Member Two/ }).click()
   await box.pressSequentially(` please check`, { delay: 20 })
   await shot(admin, 'comment-with-mention')
-  await box.press('Control+Enter')
+  const sent1 = admin.waitForResponse((r) => r.url().includes('/comments') && r.request().method() === 'POST', { timeout: 20000 }).catch(() => null)
+  await admin.getByRole('button', { name: 'Comment', exact: true }).click()
+  const resp1 = await sent1
   await admin.waitForTimeout(3000)
   const cs = (await api(admin, 'GET', `${S.B}/tasks/${S.task.id}/comments`)).json
   const mentioned = JSON.stringify(cs).includes(S.u.member2.id)
   const mentionNode = JSON.stringify(cs).includes('"mention"')
-  rec('R06', 'admin', 'Comment box @ picker saves a real mention node', shown && mentionNode ? 'pass' : 'fail', `picker shown=${shown}, mention node=${mentionNode}, id in body=${mentioned}`)
+  rec('R06', 'admin', 'Comment box @ picker saves a real mention node, on a task owned by someone else', shown && mentionNode ? 'pass' : 'fail', `picker shown=${shown}, POST status=${resp1 ? resp1.status() : 'none'}, mention node=${mentionNode}, id in body=${mentioned}`)
   const c2 = await poll(async () => (await mine(pages.member2, 'comment_mentioned', (n) => n.task_id === S.task.id))[0])
   rec('R07', 'member2', 'Mentioned person gets comment_mentioned with task title and quote (finding 229, 235)', c2 ? (c2.task_title && c2.comment_excerpt ? 'pass' : 'fail') : 'fail', c2 ? `task_title=${c2.task_title || 'missing'}; excerpt=${c2.comment_excerpt ? 'yes' : 'missing'}` : 'none arrived')
   const c1 = await poll(async () => (await mine(pages.member1, 'task_commented', (n) => n.task_id === S.task.id))[0], 12_000)
@@ -134,6 +136,20 @@ test('work: create, assign, subtask, comment with @mention', async () => {
   const own = await mine(admin, 'comment_mentioned', (n) => n.task_id === S.task.id)
   const own2 = await mine(admin, 'task_commented', (n) => n.task_id === S.task.id)
   rec('R09', 'admin', 'Author gets nothing from own comment', own.length + own2.length === 0 ? 'pass' : 'fail', `${own.length + own2.length} rows`)
+
+  // member1 comments on own task and mentions member2: no task_commented row is needed, so this path avoids the R06 fault
+  await open(pages.member1, `/work/${S.pid}/${S.task.id}`)
+  const bm = pages.member1.locator('#comment-box')
+  await bm.click()
+  await bm.pressSequentially('ping @Role', { delay: 40 })
+  const pkm = pages.member1.getByRole('listbox', { name: 'Mention' })
+  const shm = await pkm.isVisible({ timeout: 8000 }).catch(() => false)
+  if (shm) await pkm.getByRole('option', { name: /Member Two/ }).click()
+  await bm.pressSequentially(' please check', { delay: 20 })
+  await pages.member1.getByRole('button', { name: 'Comment', exact: true }).click()
+  await pages.member1.waitForTimeout(3000)
+  const c2b = await poll(async () => (await mine(pages.member2, 'comment_mentioned', (n) => n.task_id === S.task.id))[0])
+  rec('R06b', 'member1', 'Assignee comments @member2 on own task: member2 gets comment_mentioned with task title and quote', c2b ? (c2b.task_title && c2b.comment_excerpt ? 'pass' : 'fail') : 'fail', c2b ? `task_title=${c2b.task_title || 'missing'}; excerpt=${c2b.comment_excerpt ? 'yes' : 'missing'}` : 'none arrived')
 
   // member1 (lead) comments on the task and mentions the owner of nothing: mention admin by API-free UI path
   await open(pages.member1, `/work/${S.pid}/${S.task.id}`)
@@ -143,7 +159,7 @@ test('work: create, assign, subtask, comment with @mention', async () => {
   const pk1 = pages.member1.getByRole('listbox', { name: 'Mention' })
   const sh1 = await pk1.isVisible({ timeout: 8000 }).catch(() => false)
   if (sh1) await pk1.getByRole('option', { name: /Admin/ }).click()
-  await b1.press('Control+Enter')
+  await pages.member1.getByRole('button', { name: 'Comment', exact: true }).click()
   await pages.member1.waitForTimeout(3000)
   const a1 = await poll(async () => (await mine(pages.admin, 'comment_mentioned', (n) => n.task_id === S.task.id))[0])
   rec('R10', 'admin', 'Mention by a project lead reaches an admin', a1 ? 'pass' : 'fail', a1 ? `picker=${sh1}` : `picker=${sh1}, none arrived`)

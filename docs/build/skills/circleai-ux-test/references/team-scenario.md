@@ -2,6 +2,8 @@
 
 Use this when the job is "test a team working together". One tester plays every role in turn. Use one project named `UX team <date>`. Never print the test account password and never delete real data (only data you made, named `UX team ...`).
 
+Role accounts: the Pi holds a test account for each role in `~/circleai-data/test-accounts.json` (admin, member1 as project lead, member2, guest; the owner is the usual test account). They are test accounts that may be used, never print their passwords. To log in as a role without showing a password, run `sh e2e/playwright/run.sh role admin -g '<test>'` (or member1, member2, guest). `sh e2e/playwright/run.sh roles` runs `e2e/playwright/roles.spec.js`, which walks every role through the steps below and writes pass or fail rows to `%TEMP%\circleai-pw\roles-results.json`. The workspace guest can open only the chat channel it was invited to, so a guest-page test uses the project Share link as well. Seed project: `Roles test 2026-12-17` in the workspace of maya.
+
 The Pi has no language model, so meetings give a sample transcript and sample proposals. Do not judge proposal quality.
 
 ## Roles and a day in the project
@@ -38,6 +40,19 @@ After every step take a screenshot and check these 6 things. A failed check goes
 7. Meeting: upload a 2 second wav as a meeting, confirm 3 speakers, accept, edit, decline, undo (C24).
 8. Guest: open the link signed out, comment, accept one, then Turn off link and confirm it stops (C22).
 9. Close: complete a milestone's tasks, check progress and counts on every screen, delete only a task you made, check the confirm or Undo (C17, C25).
+
+## Role flow (standard from 17 Dec 2026)
+
+Use this order when more than one role is needed. Each step names who acts and who must receive a notice.
+
+1. Admin creates a task and assigns it to member1. Member1 must get `task_assigned` with the task title.
+2. Member1 adds a sub-task for member2. Member2 must get `task_assigned`, and My tasks and the Inbox Assigned tab list it with its title.
+3. Admin comments on member1's task with an `@` mention of member2 from the picker. The comment must save (no `500`), member2 gets `comment_mentioned` with `task_title` and `comment_excerpt`, member1 gets a `task_commented` notice without being typed, and the author gets nothing.
+4. Member1 creates a doc with an `@` mention of member2. Member2 gets `page_mentioned`, the author and others get nothing. A second mention of another person on the same doc inside 10 minutes is delivered too.
+5. Chat: an `@` mention in a channel, in a DM and in a thread reply each reach only the person named. The Inbox Mentions tab shows the task title and the quote.
+6. Project panel Value, Why and the lead: owner, admin and the project lead may change them, a plain member and the guest get `403`.
+7. Denials, in the UI and by calling the API from the page: member cannot rename the workspace, invite, read the audit log or change a role (`403` or `404`). Guest cannot list projects, read Home, tasks or docs, read a public channel it did not join, and lands on its channel from every other address.
+8. Recording: no microphone on the Pi PC. Use the upload path on the Notes page (a 2 second wav, see `2-project-meeting.spec.js`) and say "not tested" for speech and for notices to named speakers.
 
 ## Pace
 

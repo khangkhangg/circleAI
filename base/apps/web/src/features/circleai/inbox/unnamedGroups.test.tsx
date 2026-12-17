@@ -19,3 +19,20 @@ test('notes that still need speaker names sit under their project header', async
   expect(await screen.findByText(/Kickoff/)).toBeTruthy()
   expect(await screen.findByRole('heading', { name: 'Atlas' })).toBeTruthy()
 }, 30_000)
+
+test('one header per project with each meeting as a sub line', async () => {
+  const item = (id: string, note: string, title: string) => ({ id, kind: 'task', state: 'proposed', title, due: null, words: null, was: null, open_tasks: 0, reason: null, decided_by: null, decided_at: null, created_at: null, owner: { name: 'Daniel Reyes', person_id: 'u2' }, project_id: 'p1', sample: false, lead: false, mine: false, reads: false, can_decide: true, note: { id: note, title: note === 'm1' ? 'Kickoff call' : 'Weekly sync', date: '2026-12-01' }, quote: null, private: null })
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (/\/auth\/me$/.test(url.pathname)) return Response.json({ id: 'u1', name: 'Maya Okafor', email: 'maya@x.io' })
+    if (/\/inbox$/.test(url.pathname)) return Response.json({ waiting: [item('a', 'm1', 'First'), item('b', 'm2', 'Second'), item('c', 'm1', 'Third')], applied: [], declined: [], proposal_notices: [], unnamed: [] })
+    if (/\/projects/.test(url.pathname)) return Response.json({ items: [{ id: 'p1', workspace_id: 'workspace-1', name: 'Atlas', key: 'ATL' }], next_cursor: null })
+    if (/\/proposals?\//.test(url.pathname)) return Response.json({ lines: [], comments: [], meeting: null, proposal: null, people: [] })
+    return Response.json({ items: [], next_cursor: null })
+  }) as typeof fetch
+  renderWithWorkspace(<InboxPage />, { path: '/inbox?tab=decide' })
+  expect(await screen.findAllByText('Atlas')).toHaveLength(1)
+  expect(screen.getAllByText(/Kickoff call/).length).toBeGreaterThan(0)
+  expect(screen.getAllByText(/Weekly sync/).length).toBeGreaterThan(0)
+}, 30_000)
+

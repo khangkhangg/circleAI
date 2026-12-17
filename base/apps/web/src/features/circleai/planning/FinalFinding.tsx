@@ -3,7 +3,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { Link, useNavigate } from 'react-router'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
 import { Button } from '@/components/ui/button'
-import { t } from '@/features/circleai/i18n'
+import { locale, t } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
 import { ProgressBar, StatusBadge } from '../components/labels'
 import { BAR_WIDTH } from '../components/lists'
@@ -51,7 +51,7 @@ export function FinalFinding({ finding, projectId, period, canEdit = false }: { 
           <StatusBadge strong={early === 'missed'} kind={early === 'missed' ? 'overdue' : early ? 'not-started' : KIND[result.verdict]}>{early === 'missed' ? t('Missed') : early ? t('Not started') : t(WORDS[result.verdict])}</StatusBadge>
           {result.actual !== null && result.target ? <ProgressBar done={result.actual} total={result.target} plain count={false} className={BAR_WIDTH} /> : <span className={BAR_WIDTH} aria-hidden />}
           <span className="w-36 shrink-0 truncate text-right tabular-nums text-muted-foreground">{result.actual === null ? t('No value yet') : amount(result.actual, result.unit) + (result.target === null ? '' : ' / ' + amount(result.target, result.unit))}</span>
-          <span className="w-28 shrink-0 whitespace-nowrap text-muted-foreground">{result.checked_at ? t('Check-in {n1}', { n1: day(result.checked_at) }) : ''}</span>
+          <span className="w-24 shrink-0 whitespace-nowrap text-right text-muted-foreground" title={result.checked_at ? t('Check-in {n1}', { n1: day(result.checked_at) }) : undefined}>{result.checked_at ? t('Check-in {n1}', { n1: new Date(`${result.checked_at.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }) : ''}</span>
           {result.verdict !== 'met' ? <Link className={cn(link, 'shrink-0')} to={open('value')} aria-label={checkIn} title={checkIn}>{t('Add a check-in')}</Link> : null}
           <ItemMenu
             name={result.name}

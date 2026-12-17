@@ -1,4 +1,4 @@
-import { Fragment, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Children, Fragment, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { cn } from 'cn'
@@ -36,23 +36,25 @@ import { plainFailure } from '../components/failure'
 const TABS = ['decide', 'assigned', 'mentions', 'applied'] as const
 const PRIMARY = 'inbox-accept'
 
-const groups = (items: Item[]) => [...Map.groupBy(items, (item) => `${item.project_id}/${item.note?.id ?? item.private}`).entries()]
+const groups = (items: Item[]) => [...Map.groupBy(items, (item) => `${item.project_id}/${item.note ? 'note' : item.private}`).entries()]
 
 function Group({ items, meta, children }: { items: Item[]; meta: string[]; children: ReactNode }) {
   const { workspace } = useWorkspace()
   const [open, setOpen] = useState(true)
   const phone = useWidthBelow(768)
   const project = useProjects(workspace.id).data?.find((item) => item.id === items[0].project_id)?.name
-  const source = items[0].note ? [items[0].note.title, shortDay(items[0].note.date), ...meta] : [items[0].private ?? '']
+  const notes = new Set(items.map((item) => item.note?.id))
+  const several = notes.size > 1
+  const source = items[0].note && !several ? [items[0].note.title, shortDay(items[0].note.date), ...meta] : [items[0].private ?? '']
   return (
     <section>
       {phone ? (
         <div className="border-b border-border p-3">
-          <h2 className="font-semibold">{items[0].note?.title ?? project ?? t('No project')}</h2>
+          <h2 className="font-semibold">{several ? project ?? t('No project') : items[0].note?.title ?? project ?? t('No project')}</h2>
           <p className="text-sm text-muted-foreground">{[...(items[0].note ? [project, shortDay(items[0].note.date)] : []), ...meta].filter(Boolean).join(' · ')}</p>
         </div>
       ) : <GroupHeader wrap name={project ?? t('No project')} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />}
-      {open || phone ? children : null}
+      {open || phone ? Children.toArray(children).map((child, index) => <Fragment key={items[index]?.id ?? index}>{several && items[index]?.note && items[index].note!.id !== items[index - 1]?.note?.id ? <p className="px-3 pt-3 text-sm text-muted-foreground">{items[index].note!.title} · {shortDay(items[index].note!.date)}</p> : null}{child}</Fragment>) : null}
     </section>
   )
 }
@@ -187,7 +189,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
           </button>
         </Fragment>
       ))}
-        {groups(rows).map(([key, items]) => {
+        {groups(rows).sort(([, a], [, b]) => (projects?.find((item) => item.id === a[0].project_id)?.name ?? '').localeCompare(projects?.find((item) => item.id === b[0].project_id)?.name ?? '')).map(([key, items]) => {
           const today = new Date().toLocaleDateString('en-CA')
           const age = items[0].note ? daysBetween(items[0].note.date, today) : 0
           const due = items.flatMap((item) => (item.due ? [item.due] : [])).sort()[0]

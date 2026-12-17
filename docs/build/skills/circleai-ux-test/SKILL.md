@@ -5,7 +5,7 @@ description: Test or review a CircleAI screen or flow against the CircleAI desig
 
 # CircleAI UX test
 
-You judge a screen against a written standard, so the review can be repeated and is not opinion. The standard is `references/rubric.md` (72 checks). Philosophy and patterns are in `docs/build/DESIGN-SYSTEM.md` of the repo `C:\Projects\CircleAI` (the rubric is copied here so this skill works alone).
+You judge a screen against a written standard, so the review can be repeated and is not opinion. The standard is `references/rubric.md` (80 checks). Philosophy and patterns are in `docs/build/DESIGN-SYSTEM.md` of the repo `C:\Projects\CircleAI` (the rubric is copied here so this skill works alone).
 
 ## Hard rules
 
@@ -13,16 +13,16 @@ You judge a screen against a written standard, so the review can be repeated and
 2. Drive the browser with the Neo tools (`mcp__browseros-neo__*`): `tabs`, `navigate`, `snapshot`, `act`, `screenshot`, `read`, `evaluate_in_page`. Take a screenshot of every step and open the picture yourself before you write a finding.
 3. Neo cannot do hover, drag or touch (its overlay blocks them) and cannot resize a window. Use Playwright for those (step 4 below). Say "not tested" for what neither can do.
 4. Playwright: from `C:\Projects\CircleAI` in Git Bash, run `sh e2e/playwright/run.sh -g '<test name>'`. It reads the test account from the Pi. Pictures go to `%TEMP%\circleai-pw`. Use `e2e/playwright/*.spec.js` as examples for hover, drag and touch steps.
-5. Use the test account that `run.sh` reads. Never print its password, never type it in chat, never save it in a file.
+5. Use the test account that `run.sh` reads. Never print its password, never type it in chat, never save it in a file. Accounts named in `~/circleai-data/test-accounts.json` on the Pi are test accounts that may be used, and `sh e2e/playwright/run.sh role <name>` signs in as one without printing the password. Never print them either.
 6. Never delete real data. Make your own data named `UX test <date> ...` and delete only that. Never change settings, billing or models. Send no email, so do not invite anyone.
 7. Do not commit.
 8. On every control try inline edit, add, delete with Undo, the "..." menu and the keyboard, and judge each against C41 to C51.
 
 ## Steps
 
-0. Visual pass first (before any rubric row). Take full-page pictures at 1440, 1024 and 390 wide (Playwright: set the viewport to the height of the scroll area so the picture holds the whole page, and also scrolled viewports). Open every picture yourself and write in plain words what you see in each section, top to bottom, before you look at a rule. Say what the eye hits first, what is loud, what is flat, where the left edges and columns do not line up. Compare with the Linear and Notion principles (calm document, hierarchy by size and weight, quiet controls until hover, one accent) and with the board picture. Measure the elements you name with `getBoundingClientRect` and `getComputedStyle` (size, weight, colour, `x`, `y`, gaps). Only then run C01 to C72. Rubric checks C61 to C72 are the measured form of this pass.
+0. Visual pass first (before any rubric row). Take full-page pictures at 1440, 1024 and 390 wide (Playwright: set the viewport to the height of the scroll area so the picture holds the whole page, and also scrolled viewports). Open every picture yourself and write in plain words what you see in each section, top to bottom, before you look at a rule. Say what the eye hits first, what is loud, what is flat, where the left edges and columns do not line up. Compare with the Linear and Notion principles (calm document, hierarchy by size and weight, quiet controls until hover, one accent) and with the board picture. Measure the elements you name with `getBoundingClientRect` and `getComputedStyle` (size, weight, colour, `x`, `y`, gaps). Only then run C01 to C80. Rubric checks C61 to C72 are the measured form of this pass.
 
-1. Read `references/rubric.md`. Pick the checks for the screen (all 72 for a full pass).
+1. Read `references/rubric.md`. Pick the checks for the screen (all 80 for a full pass).
 2. Open a fresh tab for each screen, because a long tab crashes on the Pi. Name the session first (`name_session`).
 3. Read the build commit on `/settings` and write it in the report.
 4. Walk the screen at 1440, 1024 and 390 wide. Neo has no resize, so take the widths with Playwright pictures when Neo is stuck at one width, and say which tool made each picture.
@@ -47,4 +47,4 @@ Compare with Linear and Notion by the rubric rows and by `docs/build/DESIGN-SYST
 
 ## What a good report looks like
 
-Short rows. Each row has a rubric ID, a picture path you looked at, a severity and a one sentence fix. Counts at the end: passed, failed, not tested out of 72. Say plainly what you could not test.
+Short rows. Each row has a rubric ID, a picture path you looked at, a severity and a one sentence fix. Counts at the end: passed, failed, not tested out of 80. Say plainly what you could not test.

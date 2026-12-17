@@ -28,6 +28,7 @@ export function useWorkspaceEvents(workspaceId: string) {
     let socket: WebSocket | undefined
     let retry: ReturnType<typeof setTimeout> | undefined
     let delay = 1000
+  let failed = 0
     /** The socket was open once: from then on a closed socket is a lost connection, not a first load. */
     let wasOpen = false
     /** What a lost socket leaves behind, without the retry; it also takes the handlers off that socket. */
@@ -118,7 +119,7 @@ export function useWorkspaceEvents(workspaceId: string) {
       retry = undefined
       socket = new WebSocket(url)
       let opened = false
-      socket.onopen = () => { opened = true; wasOpen = true; setConnected(true); reportConnection('events', false); delay = 1000 }
+      socket.onopen = () => { opened = true; wasOpen = true; failed = 0; setConnected(true); reportConnection('events', false); delay = 1000 }
       socket.onmessage = (message) => {
         const event = parseEvent(message.data)
         if (!event) { socket?.close(); return }
@@ -146,7 +147,9 @@ export function useWorkspaceEvents(workspaceId: string) {
       socket.onclose = () => {
         if (disposed) return
         drop()
-        retry = setTimeout(connect, delay + Math.random() * 500)
+        // the browser prints every failed handshake to the console: after three in a row, try only every five minutes (Retry and `online` still skip the wait)
+      if (!opened) failed += 1
+      retry = setTimeout(connect, (failed >= 3 ? 300_000 : delay) + Math.random() * 500)
         delay = Math.min(delay * 2, 30000)
       }
     }
