@@ -11,7 +11,7 @@ const source = readFileSync(new URL('./HomePage.tsx', import.meta.url), 'utf8')
 test('every Home row bleeds its hover fill 8 px past the text edge, and children step in by one fixed 16 px', () => {
   expect(ROW_BLEED).toBe('-mx-2 px-2')
   expect(SLOT).toContain('size-6')
-  expect(CHILD_PAD).toBe('pr-12 pl-14')
+  expect(CHILD_PAD).toBe('pr-10 pl-12')
   expect(ROW_GRID).toContain('grid-cols-(--milestone-columns)')
   expect(DATE_CELL).toContain('text-right')
   expect(DATE_CELL).toContain('tabular-nums')

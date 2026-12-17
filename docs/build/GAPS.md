@@ -1905,3 +1905,22 @@ Neo, Maya Okafor, Settings footer reads "CircleAI v0.6.0 · da5f894". Compared w
 | Objectives, delete with Undo | match, Undo not tried | Menu on an objective: Details, Move up, Move down, Copy to Q1 2027, Delete objective. Delete removes it at once with no confirm and a small toast at bottom right: Deleted objective "CV objective" with an Undo button. The toast stays about 10 seconds. I did not get to press Undo in time, so Undo is not tested. Key result delete is in the key result panel as a link; not repeated. |
 
 Counts: match 9 (Serves, title, section titles, task panel header, Add decision, Context placeholder, palette empty, palette typed, Roadmap menus), plus Objectives delete as match = 10; differs 5 (header bar, Slipping, feature rows, scope table, Work list Owner column); no board 2 (final finding, zero-milestone empty state); not checked 2 (Roadmap No date, Undo press).
+
+## Canvas recheck 5 at b8ee192
+
+Neo, Maya Okafor, Settings footer reads "CircleAI v0.6.0 · b8ee192". Only what still differs is listed. Boards: board-Home-default-1440.jpg, board-Roadmap-default-1440.jpg, board-Tasks-table-panel-1440.jpg. No items created.
+
+| Screen | Board file | Still differs, in visual terms |
+|---|---|---|
+| Home, header | board-Home-default-1440 | The count "45 of 92 tasks done (49%)" is small body text on one row with the At risk chip and "Scope: 1 in, 0 out". The board has it as a large heading with the launch date at the right. The bar is about 210 px long, the board's runs the full content width. The launch date sits in grey under the title. |
+| Home, Slipping | board-Home-default-1440 | Rows now sit in a grid with a "..." menu at the right and the columns line up. One difference left: the first row shows a red "Overdue 17 days" pill and the rest show plain red text ("Overdue 16 days"), so the right column looks mixed. The board uses a pill on every row. |
+| Home, feature rows under M3 | board-Home-default-1440 | Bars are still not in the milestone bar column. Milestone bars sit at about x=976 beside "18 of 33"; feature bars sit about 140 px further right at x=1118 and the count is under the bar, not beside it. On "Verify test feature 3" the At risk chip drops to a second line under the name. |
+| Home, links | board-Home-default-1440 | Most links no longer look like links: "Add a check-in", "Move the target date", "Add a task that moves it", "All activity", "Open timeline" and the two objective names in the Serves line are plain dark text. Only "All decisions", "Details" and "Scope and changes" are blue. The board shows these in blue with an underline. |
+| Home, Final finding | no board | Two key results as small text rows; the three actions are plain text (see links). |
+| Home, scope table | board-Home-default-1440 | "In scope 1" with one line, the note and speaker chip at the right on two lines, and a menu. No "Tasks done" bars or Change header (line not linked to a feature, data). |
+| Home, empty states | no board | Not rechecked this pass (zero-milestone seed unchanged since last pass). |
+| Work list, panel open | board-Tasks-table-panel-1440 | Owner column and header are still there. The container rule did not change what I see: at 1528 px the list is about 840 px wide beside the panel, and the Owner header and avatars still show at x=606 and the Name column is the same width as without the panel. I checked the element: two "Owner" labels are visible, one in the list header and one in the panel. |
+| Task panel header | board-Tasks-table-panel-1440 | No difference. "Task" is whole, then Copy link, Open full page, "11 of 31", menu. |
+| Roadmap | board-Roadmap-default-1440 | Opens on Quarter, the board on Months (owner decision). A marker row of milestone diamonds with cut-off names sits above the month bar, the board has none. Milestone bars are thin outlined lines, the board's are heavy black bars with a diamond. Feature rows show only a bar and a status sentence ("Late, 0 of 2, 1 overdue, due Fri 18 Dec"); features are collapsed, and the board shows them open with their tasks indented underneath. Blocked tasks use a red bar with the label outside; the board puts the label inside the bar. The title line has no "and 22 Dec is proposed" part (no proposal in data). |
+
+Counts: match 1 (task panel header), differs 8 (header, Slipping, feature rows, links, scope table, Work list Owner column, Roadmap, plus Home final finding row styling counted with links), no board 2 (final finding, empty states), not checked 1 (empty states).

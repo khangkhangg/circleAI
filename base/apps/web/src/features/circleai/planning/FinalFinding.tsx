@@ -22,11 +22,11 @@ export function FinalFinding({ finding, projectId, period, canEdit = false }: { 
   const navigate = useNavigate()  // before the early return, so the hook count never changes
   const { workspace } = useWorkspace()
   const { remove, hidden, ghosts } = useRemoveResult(workspace.id)
-  if (!finding?.results.length) return canEdit && finding ? <p className="text-sm text-muted-foreground">{t('Final finding: no key results to look back on yet.')} <Link to={`/objectives?period=${period}`} className="text-primary underline">{t('Add a key result')}</Link></p> : null
+  if (!finding?.results.length) return canEdit && finding ? <p className="text-sm text-muted-foreground">{t('Final finding: no key results to look back on yet.')} <Link to={`/objectives?period=${period}`} className="text-primary hover:underline">{t('Add a key result')}</Link></p> : null
   const results = uniqueResults([...finding.results.filter((result) => !hidden.has(result.id)), ...ghosts.values()])
   const shown = all ? results : results.slice(0, SHOWN)
   const today = todayIso()
-  const link = 'text-sm text-muted-foreground hover:text-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center'
+  const link = 'text-sm text-primary hover:underline touch:inline-flex touch:min-h-11 touch:items-center'
   return (
     <section aria-label={t('Final finding')} className="flex flex-col gap-2">
       <SectionTitle>{t('Final finding')}{finding.final ? '' : <span className="ml-2 font-normal">{results.length > 0 && results.every((row) => row.due && row.due.slice(0, 10) < today) ? t('Result') : t('So far')}</span>}</SectionTitle>

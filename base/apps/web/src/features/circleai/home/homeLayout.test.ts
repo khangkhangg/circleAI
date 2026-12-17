@@ -17,7 +17,9 @@ test('feature rows use the milestone grid, so their columns line up with the mil
 
 test('counts and secondary links are plain text with an underline on hover only', async () => {
   for (const source of [page, scope, lists, await read('./ServeChips.tsx')]) expect(source).not.toMatch(/text-primary underline/)
-  expect(await read('../planning/FinalFinding.tsx')).toContain("const link = 'text-sm text-muted-foreground hover:")
+  const finding = await read('../planning/FinalFinding.tsx')
+  expect(finding).toContain("const link = 'text-sm text-primary hover:underline")
+  expect(finding).not.toMatch(/['" ]underline['" ]/)
   expect(page).toContain('hover:underline')
 })
 
@@ -46,4 +48,15 @@ test('slipping rows have the shared Actions menu and the same tracks as mileston
   for (const label of ["t('Open')", "t('Open on Work')", "t('Copy link')"]) expect(slipping).toContain(label)
   for (const cell of ['DATE_CELL', 'MILESTONE_CHIP_CELL', 'ROW_GRID', 'ROW_BLEED']) expect(slipping).toContain(cell)
   expect(slipping).toContain("'min-w-0 truncate'")
+})
+
+test('the milestone columns are defined on :root, so every row grid on Home has them, and feature rows fill their wrapper', async () => {
+  const css = await read('../../../index.css')
+  expect(/:root\s*\{[^}]*--milestone-columns:/.test(css)).toBe(true)
+  expect(css).toMatch(/\.work-list\s*\{\s*container:\s*work \/ inline-size/)
+  expect(css).toContain('@custom-variant narrow-list (@container work (width < 56rem))')
+  const features = page.slice(page.indexOf('group.features.map'))
+  expect(features).toContain("cn(ROW_BLEED, 'flex border-b")
+  expect(features).toContain("cn(ROW_GRID, CHILD_PAD, 'min-h-row min-w-0 flex-1")
+  expect(features).not.toContain('w-full border-b')
 })

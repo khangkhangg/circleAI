@@ -176,7 +176,7 @@ export function HomePage() {
                   <span className={SINCE_TYPE}>{t('Task done')}</span><span className={SINCE_TITLE}>{task.title}</span><Person name={work.nameOf(task)} /><span className={SINCE_DATE}>{shortDate(task.updated_at)}</span>
                 </button>
               ))}
-              {off.includes('decisions') ? null : <Link to={`/projects/${projectId}/decisions`} className="p-2 text-primary hover:underline">{t('All decisions')}</Link>}
+              {off.includes('decisions') ? null : <Link to={`/projects/${projectId}/decisions`} className="p-2 text-muted-foreground hover:text-foreground hover:underline">{t('All decisions')}</Link>}
             <Link to={`/projects/${projectId}/activity`} className="p-2 text-muted-foreground hover:text-foreground hover:underline">{t('All activity')}</Link>
             </section>
           ) : null
@@ -222,13 +222,15 @@ export function HomePage() {
             ]} />
           </div>
         {isOpen ? group.features.map((feature) => (
-          <button key={feature.task.id} type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, ROW_BLEED, CHILD_PAD, 'min-h-row w-full border-b border-border py-1 text-left hover:bg-hover')}>
+          <div key={feature.task.id} className={cn(ROW_BLEED, 'flex border-b border-border hover:bg-hover')}>
+<button type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, CHILD_PAD, 'min-h-row min-w-0 flex-1 py-1 text-left')}>
                   <span className="flex min-w-0 items-center gap-2 max-md:col-span-full"><LayersIcon /><span className="min-w-0 truncate">{feature.task.title}</span></span>
                   <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason ?? undefined}>{feature.reason ?? null}</span>
                   <span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
               <span className={MILESTONE_BAR_CELL}><ProgressBar done={feature.done} total={feature.total} plain count={false} className="w-20" /><span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
                   <span className={MILESTONE_CHIP_CELL}>{feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
                 </button>
+</div>
         )) : null}
         {isOpen && alone.length && group.features.length ? <p className="flex min-h-row items-center justify-between border-b border-border pr-2 pl-10 text-muted-foreground"><span>{alone.length} {alone.length === 1 ? t('task') : t('tasks')} {t('with no feature')}</span><span className="tabular-nums">{alone.filter((task) => statusOf(task, work.statuses) === 'done').length} {t('of')} {alone.length}</span></p> : null}
       </div>

@@ -82,8 +82,10 @@ export type Row =
   | { kind: 'fold'; id: string; hidden: TaskRecord[] }
 
 /** The rows on screen. Undated tasks have no place on a timeline, so a fold row counts them. */
-export function timelineRows(groups: readonly Group[], { toggled, shown, opens, fold = false, only, focus }: {
-  toggled: Record<string, boolean | undefined>; shown: (task: TaskRecord) => boolean; opens: (feature: Feature, group: Group) => boolean; fold?: boolean
+export function timelineRows(groups: readonly Group[], { toggled, shown, opens, defaultOpen, fold = false, only, focus }: {
+  toggled: Record<string, boolean | undefined>; shown: (task: TaskRecord) => boolean; opens: (feature: Feature, group: Group) => boolean;
+  /** a milestone nobody opened by hand: the roadmap opens only the first that is not done */
+  defaultOpen?: (group: Group) => boolean; fold?: boolean
   /** the tasks to keep, and no feature or milestone without 1 of them */
   only?: ReadonlySet<string>
   /** the chosen chain: other milestones close, and other features go */
@@ -96,7 +98,7 @@ export function timelineRows(groups: readonly Group[], { toggled, shown, opens, 
     if (only && !features.length && !group.tasks.some(kept)) return []
     const id = group.milestone?.id ?? 'none'
     const set = toggled[id]
-    const open = set ?? (focus ? group.tasks.some(chosen) || features.some((feature) => feature.children.some(chosen)) : group.done < group.total || !group.total)
+    const open = set ?? (focus ? group.tasks.some(chosen) || features.some((feature) => feature.children.some(chosen)) : defaultOpen ? defaultOpen(group) : group.done < group.total || !group.total)
     const rows: Row[] = [{ kind: 'milestone', id, open, group }]
     if (!open) return rows
     for (const feature of focus && !set ? features.filter((item) => item.children.some(chosen)) : features) {

@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, expect, mock, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ObjectivePicker } from './ObjectivePicker'
 
@@ -82,3 +82,7 @@ test('a long objective name wraps in a list that grows to 28rem instead of cutti
   expect(name.className).toContain('wrap-break-word')
   expect(name.closest('[data-slot="popover-content"]')?.className ?? document.body.innerHTML).toContain('max-w-md')
 })
+
+// Base UI waits for a closing menu's animations, and happy-dom's never finish: each Escape took 40 s. There are none here to wait for.
+beforeAll(() => { (globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = true })
+afterAll(() => { (globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = false })

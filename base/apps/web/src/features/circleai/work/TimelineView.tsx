@@ -61,7 +61,12 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   // the sizes stand in where nothing is laid out yet
   const [view, setView] = useState(850)
   const [left, setLeft] = useState(0)
-  const [toggled, setToggled] = useState<Record<string, boolean | undefined>>({})
+  const openKey = roadmap ? `circleai.roadmap.open.${groups.find((group) => group.milestone)?.milestone?.project_id ?? ''}` : ''
+  const [toggled, setToggled] = useState<Record<string, boolean | undefined>>(() => {
+    try { return openKey ? JSON.parse(localStorage.getItem(openKey) ?? '{}') : {} } catch { return {} }
+  })
+  // the open milestones and features stay as left, per project
+  useEffect(() => { if (openKey) try { localStorage.setItem(openKey, JSON.stringify(toggled)) } catch { /* private mode */ } }, [openKey, toggled])
 
   const [tall, setTall] = useState(false)
   // the arrows move the window, and Today or another zoom moves it back
@@ -104,13 +109,15 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   // the boards keep a quarter's loose tasks to the milestone in progress and to linked ones
   const current = groups.find((group) => group.milestone && group.done < group.total)
   const listed = (roadmap && !picked.length ? groups : groups.filter((group) => !group.total || group.done < group.total)).map((group) => ({ ...group, features: sortedByStart(group.features) }))
+  const baseOpens = (feature: Feature) => Boolean(only) || picked.length > 0 || (roadmap ? zoom !== 'quarter' && feature.children.some((task) => linked.has(task.id) && info(task).status !== 'done') : feature.children.some((task) => ['in-progress', 'blocked'].includes(info(task).status)))
   const rows = timelineRows(listed, {
     toggled,
     fold: picked.length > 0,
     only,
     focus: picked.length ? new Set(picked) : undefined,
-    shown: (task) => (picked.length ? picked.includes(task.id) : Boolean(only)) || (!picked.length && info(task).status !== 'done' && (!roadmap || linked.has(task.id) || (!task.parent_task_id && (zoom !== 'quarter' || Boolean(current?.tasks.includes(task)))))),
-    opens: (feature) => Boolean(only) || picked.length > 0 || (roadmap ? zoom !== 'quarter' && feature.children.some((task) => linked.has(task.id) && info(task).status !== 'done') : feature.children.some((task) => ['in-progress', 'blocked'].includes(info(task).status))),
+    shown: (task) => (picked.length ? picked.includes(task.id) : Boolean(only)) || (!picked.length && info(task).status !== 'done' && (!roadmap || linked.has(task.id) || (!task.parent_task_id && (zoom !== 'quarter' || Boolean(current?.tasks.includes(task)) || Boolean(current?.features.some((feature) => feature.children.includes(task))))))),
+    opens: (feature, group) => (roadmap ? group.milestone?.id === current?.milestone?.id : baseOpens(feature)),
+    defaultOpen: roadmap ? (group) => group.milestone?.id === current?.milestone?.id : undefined,
   })
   const undated = roadmap ? [] : tasks.filter((task) => !task.due_at)
 
@@ -173,7 +180,16 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     return <Label {...room} mid={mid} ground={ground}>{lean && room.to - room.from < need ? lean(room.to - room.from) : content}</Label>
   }
 
-  /** The state of a milestone or feature in one word, for the row text. */
+  /** C: the roadmap draws a milestone as a heavy dark bar, its progress a lighter fill, and its count in white inside. */
+const Heavy = ({ from, to, mid, share, label }: { from: number; to: number; mid: number; share: number; label: string }) => (
+  <>
+    <rect x={from} y={mid - 12} width={Math.max(0, to - from)} height={24} rx={4} className="fill-foreground" />
+    {share > 0 ? <rect x={from} y={mid - 12} width={Math.max(0, (to - from) * share)} height={24} rx={4} className="fill-surface/25" /> : null}
+    <Label from={from + 8} to={to - 8} mid={mid} ground="text-surface"><title>{label}</title>{label}</Label>
+  </>
+)
+
+/** The state of a milestone or feature in one word, for the row text. */
 const stateWord = (done: number, total: number, blocked: boolean, late: boolean) => total > 0 && done >= total ? t('Done') : blocked ? t('At risk') : late ? t('Late') : t('On track')
 
 /** The bar of a milestone or a feature: the done part black, the rest pale. */
@@ -210,7 +226,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
     const end = nextAt === undefined ? to : Math.max(to, nextAt)
     return (
       <>
-        <Summary from={from} to={to} share={group.total ? group.done / group.total : 0} diamond={Boolean(group.milestone?.target_at)} />
+        {roadmap ? <Heavy from={from} to={to} mid={mid} share={group.total ? group.done / group.total : 0} label={count} /> : <Summary from={from} to={to} share={group.total ? group.done / group.total : 0} diamond={Boolean(group.milestone?.target_at)} />}
         {nextAt === undefined ? null : <Diamond x={nextAt} mid={mid} hollow />}
         {beside(from, end + 8, text.length * 6.5, <span className="truncate text-muted-foreground">{text}</span>, 'bg-sunken')}
         <Off from={from} to={end} />
@@ -276,7 +292,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
     // the roadmap names a bar inside only when the whole name fits
     // only the part on screen counts, less the arrow chip
     const seen = Math.min(from + wide, left + view) - Math.max(from, left) - (from < left ? 22 : 0)
-    const inside = seen >= task.title.length * 6.5 + 70
+    const inside = (roadmap && status === 'blocked') || seen >= task.title.length * 6.5 + 70
     const end = late ? Math.max(from + wide, now) : from + wide
     const red = status === 'blocked' || Boolean(late)
     const after = <>{badge}{reason ? <Waiting reason={reason} /> : null}</>
@@ -361,7 +377,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
             <svg width={width} height={72} aria-hidden="true" className="shrink-0">
             {/* the milestone row: a diamond at each milestone date with its name */}
             {/* a name that would run into the next diamond is cut to fit, or left out */}
-          {[...marks].sort((a, b) => a.milestone!.target_at!.localeCompare(b.milestone!.target_at!)).map((group, index, list) => {
+          {!roadmap && [...marks].sort((a, b) => a.milestone!.target_at!.localeCompare(b.milestone!.target_at!)).map((group, index, list) => {
             const at = x(group.milestone!.target_at!)
             const next = list[index + 1]
             const fit = Math.floor(((next ? x(next.milestone!.target_at!) - 8 : left + view - 4) - at - 12) / 6.5)

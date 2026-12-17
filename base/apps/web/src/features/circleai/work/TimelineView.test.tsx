@@ -11,7 +11,7 @@ const draw = (tasks: TaskRecord[], extra: Partial<Parameters<typeof TimelineView
   const group = { milestone: { id: 'm', name: 'M', target_at: '2027-02-12T12:00:00Z' }, features: [], tasks, done: 0, total: tasks.length, blocked: 0 } as unknown as Group
   return render(<TimelineView groups={[group]} today="2026-12-14" kind="roadmap" zoom="week" info={() => ({ status: 'todo' })} onOpen={() => {}} {...extra} />).container
 }
-const bars = (box: HTMLElement) => [...box.querySelectorAll('rect[height="24"]')]
+const bars = (box: HTMLElement) => [...box.querySelectorAll('rect[height="24"]:not(.fill-foreground):not(.fill-surface\\/25)')]
 
 test('a bar that starts left of the chart has an arrow on its row', () => {
   const box = draw([task('a', '2026-12-20', { due_start_at: '2026-11-01T12:00:00Z' })])

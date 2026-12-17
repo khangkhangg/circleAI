@@ -74,6 +74,7 @@ test('scope row: Rename, Delete and Undo', async ({ page }) => {
   await region.getByRole('button', { name: `Actions for ${t2}` }).click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await expect(region.getByText(t2)).toHaveCount(0, { timeout: 20000 })
+  await expect(page.getByText('Not found')).toHaveCount(0) // the second Delete must use the restored line's new id
 })
 
 test('key result link focuses the field', async ({ page }) => {
@@ -89,4 +90,24 @@ test('key result link focuses the field', async ({ page }) => {
   const active = await page.evaluate(() => { const a = document.activeElement; return a ? `${a.tagName}[${a.getAttribute('aria-label') || a.getAttribute('name') || ''}]` : null })
   note(`key result focus=${active} url=${page.url().replace(/.*\/objectives/, '')}`)
   expect(active).toMatch(/^INPUT/)
+})
+
+test('milestone: Delete, Undo, Delete again has no Not found', async ({ page }) => {
+  test.setTimeout(300000)
+  const name = `PW m undo ${Date.now().toString().slice(-6)}`
+  await go(page, home())
+  await page.waitForTimeout(4000)
+  await page.getByRole('textbox', { name: 'Add milestone' }).fill(name)
+  await page.keyboard.press('Enter')
+  await expect(page.getByText(name).first()).toBeVisible({ timeout: 30000 })
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: `Actions for ${name}` }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    await expect(page.getByText(name)).toHaveCount(0, { timeout: 20000 })
+    if (i === 0) {
+      await page.getByRole('button', { name: 'Undo' }).first().click()
+      await expect(page.getByText(name).first()).toBeVisible({ timeout: 20000 })
+    }
+  }
+  await expect(page.getByText('Not found')).toHaveCount(0)
 })
