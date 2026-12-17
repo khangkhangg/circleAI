@@ -168,7 +168,8 @@ class Portfolio(unittest.TestCase):
             return orbit(path)
         base = objectives.Base(self.db, HANA, spread, "/b")
         row = portfolio.portfolio(base, "2026-Q4", DEC3)["projects"][0]
-        self.assertEqual((row["other_late"], row["state"]), (2, "on_track"))
+        self.assertEqual((row["other_late"], row["state"]), (2, "at_risk"))
+        self.assertEqual(row["reason"], "2 tasks overdue outside the current milestone")
 
     def test_link_blockers_are_counted_and_late_ones_apart_without_touching_state(self):
         def linked(path, *rest):
@@ -204,3 +205,14 @@ class Portfolio(unittest.TestCase):
         self.assertEqual(next(r for r in self.rows() if r["id"] == "p1")["serves"][0]["state"], "on_track")
         objectives.add_key_result(self.base(), made, {"name": "Late", "unit": "number", "how": "milestone", "project_id": "p1", "milestone_id": "m", "target": None})
         self.assertEqual(next(r for r in self.rows() if r["id"] == "p1")["serves"][0]["state"], "at_risk")
+
+
+    def test_archive_hides_a_project_and_only_its_lead_or_an_admin_can_undo_it(self):
+        portfolio.set_archived(self.base(), "p1", {"archived": True})
+        self.assertEqual([r["id"] for r in self.rows()], ["p2"])
+        found = portfolio.portfolio(self.base(), "2026-Q4", DEC3, archived=True)["projects"]
+        self.assertEqual([(r["id"], r["archived"]) for r in found], [("p1", True)])
+        with self.assertRaises(Refused):
+            portfolio.set_archived(self.base(DANIEL), "p1", {"archived": False})
+        portfolio.set_archived(self.base(), "p1", {"archived": False})
+        self.assertEqual([r["id"] for r in self.rows()], ["p1", "p2"])

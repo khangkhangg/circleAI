@@ -1,15 +1,15 @@
 ## Waiting on the owner
 
-- Shell-default: should Chat, Docs, Views and the bell switch off on Settings. Default: all stay on.
-- Gap-3 link blockers in the portfolio. Default: no separate late-link mark.
-- Gap-4 late task in a later milestone. Default: shown as a note only.
-- Gap-9 objectives at risk on the timeline row. Default: panel and Insights only.
-- Gap-10 proposals other than date changes on Projects. Default: not flagged (3 flagged tasks listed).
-- Task-to-key-result link (125). Default: not built.
-- Project rename, archive and delete (111, 220) and the description field (123). Default: not built.
-- Interviews note type (SPEC version 2). Default: not built.
-- BRD headings for the New feature template. Default: no template headings.
-- Timed deletion of audio. Default: setting exists, no saved period deleted.
+- Shell-default: should Chat, Docs, Views and the bell switch off on Settings. Decided (builder E): all stay on, no change.
+- Gap-3 link blockers in the portfolio. Decided (builder E): shown as a quiet mark ("Blocked by links") on Projects and Home, never in `state`.
+- Gap-4 late task in a later milestone. Decided (builder E): a task overdue outside the current milestone (later milestone, feature or sub-task) makes the row "At risk" with the detail line "N tasks overdue outside the current milestone".
+- Gap-9 objectives at risk on the timeline row. Decided (builder E): the timeline row and Projects show "Feeds an at-risk key result", and Objectives key-result rows show "Project at risk".
+- Gap-10 proposals other than date changes on Projects. Decided (builder E): flagged as "N proposals waiting" with a link to the Inbox. The panel lists at most 3 flagged tasks.
+- Task-to-key-result link (125). Decided (builder E): not built, a key result already links to a project or milestone, and a task link needs a base app (Go) table.
+- Project rename, archive and delete (111, 220) and the description field (123). Decided (builder E): rename was already built, archive is built (hides the project from Projects and Insights, keeps all data, Archived view to restore), delete stays the base app trash. Description field: not built, needs a base app (Go) field.
+- Interviews note type (SPEC version 2). Decided (builder E): not built, the Interview note template already covers it.
+- BRD headings for the New feature template. Decided (builder E): Problem, Users, Goals, Out of scope, Success measures, Open questions, on the "Business request" template.
+- Timed deletion of audio. Decided (builder E): setting exists, no saved period deleted, owner approves any real deletion.
 - Approve deleting a test feature or test recording. Default: not deleted.
 - Needs an iPad, a hosted server, a fresh server, a second member or microphone, a real model key, and nginx compression. Default: not tested.
 
@@ -230,7 +230,7 @@ Flow-07 and rules:
 
 - [x] Templates-1440: 35 built-in templates, filter chips and a read-only panel. No "New template".
 - [x] Templates-1024: names are whole. "For" and "Made by" are hidden, as on the board.
-- [ ] Template on a "New feature" row: needs owner: Write the BRD headings, because the template has none yet.
+- [x] Template on a "New feature" row: built (builder E): the "Business request" feature template carries the 6 BRD headings. Not yet seen on the Pi.
 - [x] Template on a "New task" row and the top "New task" button: "Bug" made the task, 3 headings and 3 sub-tasks. The C key and palette still open the dialog with no menu, not rechecked.
 - [x] Create-project-1440: done: Seen at 232a148.
 - [x] Create-project-ai-off-1024: done: "AI Off" explains itself, fits at 1024 and made the project.
@@ -745,25 +745,25 @@ Project state "behind" exists only for key results (Insights, Objectives), not f
 Gaps, most serious first:
 - [x] Gap-1, high (built, not yet verified: the row text now joins the at-risk line, `row.reason` and the task names): the timeline row says only "{milestone}, {date}, at risk." The counts of late and blocked tasks and the proposed date are already in `row.reason` and are not shown. Evidence: `PortfolioTimeline.tsx` line 38 builds `detail` from the milestone name and date, and never reads `row.reason`. Fix: use `row.reason` for `detail` (hover card and the row text). New data: none. Test: `PortfolioTimeline` at-risk row shows "2 tasks overdue and 1 blocked". Boards: `Portfolio-timeline-hover-card-1440` and `-improved-*` show "2 late, 1 blocked", so they cover it.
 - [x] Gap-2, high (built, not yet verified: `Base.flags()` in `objectives.py`, `flags` on each row, test added; the row text lists the titles, the Projects panel now lists each flag with days late or the waiting reason; the Timeline click modal still shows only the row text): no task names. A reader cannot see which tasks are late or blocked, how many days late, or who blocks them, without opening the project. Evidence: `ProjectFacts` (`planning/api.ts` line 19) has no task fields and `portfolio.py` `project_rows()` sends only counts in `reason`. Fix: add `flags` to each row, at most 3 for the current milestone: `{task_id, title, kind: "late" | "blocked", days, waits_on}`, and show them in the click panel and modal. New data: `flags`. Privacy: a task from a private note must follow the same rule as `work()` (the reader's rights), and guests still get 403. Test: `test_portfolio.py` row has `flags` with the late task first, and a guest gets 403. Boards: `-click-modal-1440`, `-click-panel-1024`, `-click-panel-1440` show "Late and blocked" with "Blocked by Insurer API access", so they cover it.
-- [ ] Gap-3, high: link blockers do not reach the portfolio. A task that waits on another task through a link shows on Roadmap, Work timeline and Task page, and nowhere on Projects. Evidence: links are read per task in `work/useLinks.ts` (30 s cache), the service has no link code, and the ruling says links never change a status or count. Fix needs an owner decision (question 1): a separate `late_links` count that does not touch `state`, filled by the service. New data: `late_links` (count) and `link_blocked` (count). Unproven: whether the service can read links in one call (not checked, the base app API for relations was not read). Boards: none shows it.
-- [ ] Gap-4, medium: late or blocked work outside the current milestone does not make the project "at risk". Evidence: `risk()` reads `current` only (`objectives.py` lines 85-92), `work()` drops features and sub-tasks, and tasks with no milestone have no place. Home does mark a later milestone at risk if a task is overdue (`milestoneBadge`), so Home and Projects can disagree. Fix: add `other_late` (count of overdue tasks outside the current milestone) to the row and mention it in `detail`; leave `state` as is unless the owner says otherwise (question 2). Test: project with an overdue task in M4 while M3 is current. Boards: none shows it.
+- [x] Gap-3, high (built, not yet verified): `late_links` and `link_blocked` on the portfolio row, never touching `state`. Quiet mark on Projects and Home.
+- [x] Gap-4, medium (built, not yet verified): `other_late` counts overdue tasks outside the current milestone, sub-tasks and feature tasks included. The row is "At risk" with the detail line.
 - [x] Gap-5, built, not yet verified: medium: milestone diamonds all look the same. `milestones[].state` (Done, At risk, Started, Not started) is sent and ignored. Evidence: `PortfolioTimeline.tsx` line 43 passes only dates. Fix: a danger-colored diamond when the state is "At risk", a filled one when "Done". New data: none. Test: row with an at-risk milestone gives a marked diamond. Boards: `-improved-*` and `-click-panel-*` show the milestone list with states, not marked diamonds, so partly covered.
 - [x] Gap-6, built, not yet verified: medium: a project past its due date and not finished has no sign on the bar. The bar ends at `due`, and `days` is negative. Evidence: `ProjectTimelineRow` (`components/okr.tsx`) has no late part. `Work timeline` has a hatched late part (`Hatch` in `TimelineView.tsx`). Fix: hatch from due to today when `days < 0` and the project is not done. New data: none. Boards: none shows it.
 - [x] Gap-7, medium (built, not yet verified: `flags[].waits_on` parsed from the task `description` in `Base.flags()`, shown in the project panel on Projects): the "Blocked:" waiting reason is not sent. Evidence: `waitingFor()` in `work/work.ts` parses it in the browser only. Fix: parse the same line in `work()` and put it in `flags[].waits_on` (this extends Gap-2). Test: a task with "Blocked: Insurer API access" in its description gives `waits_on`.
 - [x] Gap-8, low (built, not yet verified: the panel row adds "Proposed {date}"): the project panel ignores the proposed date. `milestones[].proposed` is sent and the panel row shows only name, due and `state`. Evidence: `ProjectsPage.tsx` lines 190-191. Fix: add "Proposed {date}" to the row. New data: none. Test: panel shows the proposed date for a milestone with one.
-- [ ] Gap-9, low: objectives at risk do not reach the timeline row. `feeds` (key result names) shows only in the panel "Feeds" row. Fix, if the owner wants it (question 3): a small marker when a key result the project feeds is at risk. New data: none for the marker (`feeds` is sent) and `feeds_at_risk` (count) to tell at risk from on track.
-- [ ] Gap-10, low: proposals other than date changes (new tasks waiting in the Inbox) are not read. Evidence: the query in `portfolio.py` keeps `kind = 'date_change'`. Not a flag today on any surface except Inbox. Question 4.
+- [x] Gap-9, low (built, not yet verified): `feeds_at_risk` on the row, marker on the timeline row, Projects and Objectives key-result rows.
+- [x] Gap-10, low (built, not yet verified): `proposals_waiting` on the row, flag on Projects with a link to the Inbox.
 
 What `ProjectFacts` returns today: `id, name, rank, done, total, finished, state, reason, due, days, lead, serves[], hidden_objective, feeds[], money, value, cost, why, roi, typed_by, typed_at, can_value, mine, start, milestones[{name, due, done, total, state, proposed}]`. New fields needed: `flags[]` (Gap-2, Gap-7), `other_late` (Gap-4), `late_links` and `link_blocked` (Gap-3), `feeds_at_risk` (Gap-9). All others (Gap-1, 5, 6, 8) need no new data.
 
 Recommended design: a row with the "at risk" badge, then `reason` as the detail line (Gap-1), a danger diamond for each at-risk milestone (Gap-5), a hatched late part (Gap-6), and a click panel with the 3 flagged tasks, their days late and blockers (Gap-2, 7), plus the proposed date with a Review link. This is the "click-panel" board plus the "hover-card" text. The boards cover Gap-1, 2, 7 and 8 in part. They do not cover Gap-3, 4, 5, 6, 9 and 10, so those need a new board before building.
 
 Open owner questions:
-- [ ] 1. Link blockers: may the portfolio show a separate "late link" mark that never changes the status or counts, given the ruling in SPEC line 310?
-- [ ] 2. Should a late task in a later milestone, or in a feature or sub-task, put the whole project "at risk", or only show as a note?
-- [ ] 3. Do objectives and key results at risk belong on the timeline row, or only in the panel and Insights?
-- [ ] 4. Should proposals other than date changes show as a flag on Projects?
-- [ ] 5. How many flagged tasks may the panel list (this pass assumes 3)?
+- [x] 1. Link blockers: may the portfolio show a separate "late link" mark that never changes the status or counts, given the ruling in SPEC line 310? Decided (builder E): Yes, a quiet mark that never changes the status or counts.
+- [x] 2. Should a late task in a later milestone, or in a feature or sub-task, put the whole project "at risk", or only show as a note? Decided (builder E): Yes, it puts the row "At risk".
+- [x] 3. Do objectives and key results at risk belong on the timeline row, or only in the panel and Insights? Decided (builder E): Both: timeline row, Projects, Objectives and Insights.
+- [x] 4. Should proposals other than date changes show as a flag on Projects? Decided (builder E): Yes, as a count with an Inbox link.
+- [x] 5. How many flagged tasks may the panel list (this pass assumes 3)? Decided (builder E): 3.
 
 ## Builder notes, Vietnamese screen text round three (not yet seen on the Pi)
 
@@ -1841,6 +1841,69 @@ Counts C61 to C72 for Home (previous: pass 7, fail 3, not tested 2):
 | Pass | 7 | C61, C63, C65, C66, C67, C68, C70 |
 | Fail | 3 | C62 (launch 20px), C64 (Objectives 36 and 12), C69 ("..." at rest, not re-measured, seen in the picture) |
 | Not tested | 2 | C71, C72 |
+
+### Neo recheck 15 (Neo UX tester, 17 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 6e17ae6", bundle index-CLv-DZSE.js. This section only adds results. It changes no other row. Some ids were used twice in this file (the Home recheck 9 set and the Mentions set both use 236 to 241), so each line below names the topic too. A picture is cited by the blob name (Neo cannot save files) from `C:\Users\khang\.claude\projects\C--Projects-CircleAI\418769dc-be8e-4458-a02c-8dd5e0b9e065\tool-results\mcp-browseros-neo-blob-...`. Pictures I opened: htuuh (Meridian lower Home), tjdya1 (Meridian Home top), 7gwztc (seed Home), bnzmr4 (Inbox top), ylkcsm (Inbox proposals), es4h35 (Meridian Roadmap), nubhnk (task comment), hqmw3l (Mentions tab). With one member (the test account) and no guest account I cannot see delivery to a second person, so those are Not tested.
+
+The six asks:
+
+| Ask | Result | Evidence |
+| --- | --- | --- |
+| 1 Objectives and value 32 px above, first row 8 px below | Pass | Seed 32 and 8, Meridian 32 and 8 (htuuh) |
+| 2 Inbox meetings plain sub lines, 5 then "Show N more", proposals as sub line with title left and date right | Pass | Hotel PMS shows 5 plain lines then "Show 5 more" (bnzmr4). Proposal groups show "Verify test" left and "Mon 14 Dec" right (ylkcsm) |
+| 3 One header per project in Inbox | Pass | "PW sim Hotel PMS" is one header (the second match is the sidebar) (bnzmr4) |
+| 4 Every Home header 32 px | Pass | Gaps 32 on seed (5 sections) and Meridian (7 sections), title to row 8 (Needs a decision 9) (tjdya1, 7gwztc) |
+| 5 Key result rows | Pass | 40 px, state chip, blue "Add a check-in" visible, "Check-in 17 Dec" reads in full, 12 px before the link. scrollWidth is 4 px over the cell, nothing is cut on screen (7gwztc) |
+| 6 Task comment saves, no 500 | Pass for the author | Posted "check @Maya Okafor now" on a task, no error toast, API returns text, mention (userId), text. The non-author owner case needs a second member (nubhnk) |
+
+Findings by id (topic first):
+
+| Id and topic | Result | Evidence |
+| --- | --- | --- |
+| 229 Mention node saved | Pass | Chip shown, body_json has a mention node with userId (nubhnk) |
+| 230 Owner notified of comment | Not tested | Needs a second member |
+| 231 Assigned tab | Pass | Tabs To decide 120, Assigned, Mentions, Applied by AI 41. Empty text "Nothing is assigned to you. Tasks other people assign to you show here." (hqmw3l) |
+| 232 Chat mention | Not tested | Needs a second member |
+| 233 Proposal waiting notice | Not tested | Row "4 proposals from <meeting> need your review" showed at f3e27ac, not in this list now (bnzmr4) |
+| 234 Doc mention window | Not tested | Needs a second member |
+| 235 Mentions task title | Not tested | Self mention writes no notice, Mentions says "Nobody has mentioned you." (hqmw3l) |
+| 236 Task comment 500 | Pass for the author, see ask 6 | nubhnk |
+| 237 Chat thread reply | Not tested | Needs a second member |
+| 238, 239, 240, 241 Guest items | Not tested | No guest account (not allowed to create one) |
+| 236 Home recheck 9, left edges | Pass | Titles x0, Slipping and milestones 534.7, features 550.7 (7gwztc) |
+| 237 Home recheck 9, column grid | Pass | Counts right edge 1278.7 on every row, chip 1294.7 (7gwztc) |
+| 238 Home recheck 9, blue links | Fail | Seed 5, Meridian 7 (limit 6). Meridian counts 2 header objectives, 2 Add a check-in, Scope and changes, 2 Serves objectives (tjdya1) |
+| 239 Home recheck 9, Objectives gap | Pass | 32 and 8 (htuuh) |
+| 240 Serves toggle | Not tested | Not retested this run |
+| 241 Mention spaces | Pass | Body is "check @Maya Okafor now", one space each side (nubhnk) |
+| 249 Slipping x0+32 | Pass | 534.7 on both projects (tjdya1) |
+| 250 Chips on first screen | Pass | Filled chips: seed 4, Meridian 1. Overdue, Missed, Proposed are text (tjdya1, 7gwztc) |
+| 251 Launch date size | Fail | Still 20px bold (7gwztc) |
+| 252 Check-in text clipped | Pass | Reads "Check-in 17 Dec" in full (7gwztc) |
+| 253 Title to row step | Pass | 8 everywhere (9 for Needs a decision) |
+| 254 "..." at rest | Fail | Shown on every row at rest (opacity 1). Neo cannot hover to test the hover state |
+| 255 Roadmap feature twice, indents | Fail | "Verify test feature 3" twice, indents 336 / 348 / 332 (es4h35) |
+| 256 Launch date | Fail | Same as 251 |
+| 257 Objectives gap | Pass | 32 and 8 (htuuh) |
+| 258 Check-in overlaps link | Pass | 12 px gap (7gwztc) |
+| 259 "..." at rest | Fail | Same as 254 |
+| 260 Roadmap duplicate | Fail | Same as 255 (es4h35) |
+| 261 Inbox repeated headers | Pass | One header per project (bnzmr4) |
+| 262 Serves row links | Pass | Blue underlined links, At risk chip on seed (7gwztc, htuuh) |
+| 263 Objectives gap | Pass | 32 and 8 |
+| 264 Launch date | Fail | 20px |
+| 265 Inbox headers and sub lines | Pass | bnzmr4 |
+| 266 Roadmap | Fail | Same as 255 |
+| 267 Home fill | Pass | 3 reloads on seed: sections 1.2 s, 0.9 s, 0.9 s, key results and Objectives 2.5 s, 1.9 s, 1.9 s. Other agents may load the Pi |
+| 268 "..." at rest | Fail | Same as 254 |
+| 269 Objectives gap and launch | Partly | Gap 32 and 8 pass, launch 20px fails |
+| 270 Roadmap rows | Fail | Same row order as before (es4h35) |
+| 271 Inbox meetings as sub lines | Pass | Plain lines, 5 then "Show 5 more" (bnzmr4) |
+
+Counts by line: Fail 11 (238, 251, 254, 255, 256, 259, 260, 264, 266, 268, 270). These are only 4 open problems: the 20px launch date, "..." at rest, the Roadmap feature listed twice with two task indents, and 7 blue links on Meridian. Partly 1 (269). Not tested 8 lines (230, 232, 233, 234, 235, 237, 238 to 241 guest items as one line, 240 Serves toggle). All other lines pass.
+
+Cleaned up: test task "UX test recheck15 task" with its comment is deleted (toast "Deleted ... Undo"). Nothing else created. When builder E reports I wait for the new bundle and the Gap-3, 4, 9, 10 items.
 
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.

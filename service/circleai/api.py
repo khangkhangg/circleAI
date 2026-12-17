@@ -167,7 +167,7 @@ class Handler(BaseHTTPRequestHandler):
             return "export.zip", data
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/activity", path)):
             return activity.feed(self.db(), reader, match[1], self.project_open, self.orbit)
-        if re.match(r"(comments|objectives|key-results|check-ins|periods|portfolio|insights)(/|$)|projects/[\w-]+/(rank-move|value|serves)$", path):
+        if re.match(r"(comments|objectives|key-results|check-ins|periods|portfolio|insights)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)(?:/move)?|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
@@ -324,7 +324,7 @@ class Handler(BaseHTTPRequestHandler):
             case ("POST", ["periods", period, "reopen"]):
                 objectives.reopen(db, reader, period)
             case ("GET", ["portfolio"]):
-                return portfolio.portfolio(base(), self.query.get("period"), only=self.query.get("project"))
+                return portfolio.portfolio(base(), self.query.get("period"), only=self.query.get("project"), archived=self.query.get("archived") == "1")
             case ("GET", ["insights"]):
                 return portfolio.insights(base(), self.query.get("period"))
             case ("POST", ["insights", "hide"]):
@@ -335,6 +335,8 @@ class Handler(BaseHTTPRequestHandler):
                 portfolio.set_value(base(), found, body, name)
             case ("PATCH", ["projects", found, "serves"]):
                 portfolio.set_serves(base(), found, body)
+            case ("PATCH", ["projects", found, "archive"]):
+                portfolio.set_archived(base(), found, body)
             case _:
                 raise Refused(404, "Not found")
         return {"ok": True}

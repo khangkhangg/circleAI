@@ -51,7 +51,8 @@ export function ProjectsPage() {
   const { workspace } = useWorkspace()
   const [params, setParams] = useSearchParams()
   const period = params.get('period') ?? currentPeriod(new Date())
-  const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`)
+  const [archived, setArchived] = useState(false)
+  const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}${archived ? '&archived=1' : ''}`)
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
   const [view, setView] = useState('all')
@@ -142,6 +143,7 @@ export function ProjectsPage() {
                 <>
                   <ViewSwitch label="Zoom" views={[{ id: 'month', label: t('Month') }, { id: 'quarter', label: t('Quarter') }, { id: 'year', label: t('Year') }]} value={zoom} onChange={(next) => setZoom(next as Zoom)} />
                   <Button variant="ghost" onClick={() => setParams({ period: currentPeriod(new Date()) })}>{t('Today')}</Button>
+          <Button variant="ghost" onClick={() => setArchived(!archived)}>{archived ? t('Back to projects') : t('Archived')}</Button>
                 </>
               ) : null}
               <ViewSwitch label="Layout" views={[{ id: 'list', label: t('List') }, { id: 'timeline', label: t('Timeline') }]} value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} />
@@ -282,7 +284,8 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
         <Button variant="outline" render={<Link to={`/projects/${row.id}/roadmap`} />} nativeButton={false}>{t('Open roadmap')}</Button>
         {row.proposal ? <Button variant="outline" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button> : null}
       </div>
-      <Button variant="ghost" className="self-start" aria-expanded={details} onClick={() => setDetails(!details)}>{t('Details')}</Button>
+      {row.can_value ? <Button variant="ghost" className="self-start" onClick={() => save.mutate({ path: `projects/${row.id}/archive`, method: 'PATCH', body: { archived: !row.archived } })}>{row.archived ? t('Restore') : t('Archive')}</Button> : null}
+        <Button variant="ghost" className="self-start" aria-expanded={details} onClick={() => setDetails(!details)}>{t('Details')}</Button>
       {details ? <>{row.feeds.length ? <Row label="Feeds">{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</Row> : null}
       {data.projects.length > 1 ? <Row label="Rank">{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</Row> : null}
       {typed('why', 'Why it matters')}

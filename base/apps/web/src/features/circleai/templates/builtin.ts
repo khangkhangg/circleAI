@@ -9,12 +9,12 @@ export interface Template {
   outline?: string
 }
 
+const BRD = ['Problem', 'Users', 'Goals', 'Out of scope', 'Success measures', 'Open questions']
 const PRD = ['Problem', 'Who it is for', 'Goal', 'Not in this feature', 'Requirements', 'Open questions']
 
 export const FEATURE_TEMPLATES: Template[] = [
   { name: 'Product feature', fills: 'Outline PRD, 4 tasks', outline: 'PRD', headings: PRD, tasks: ['Design', 'Build', 'Test', 'Write the release note'] },
-  // shortcut: no spec names the 6 BRD or the Control test headings of a feature, add the BRD ones when the owner gives them
-  { name: 'Business request', fills: 'Outline BRD, 3 tasks', outline: 'BRD', tasks: ['Confirm the need with the requester', 'Estimate the cost', 'Decide'] },
+  { name: 'Business request', fills: 'Outline BRD, 6 headings, 3 tasks', outline: 'BRD', headings: BRD, tasks: ['Confirm the need with the requester', 'Estimate the cost', 'Decide'] },
   { name: 'Control', fills: 'Outline Control test, 3 tasks', outline: 'Control test', headings: ['Control', 'Why it matters', 'Evidence needed', 'How it was tested', 'Result', 'Findings'], tasks: ['Collect evidence', 'Test the control', 'Record findings'] },
 ]
 

@@ -21,7 +21,7 @@ import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { useOptimisticRemove } from '../home/optimisticRemove'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
-import { usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives } from './api'
+import { usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
 import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
 import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
@@ -59,6 +59,9 @@ export function ObjectivesPage() {
   const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`)
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
+  // Gap-9: a key result fed by a project at risk gets a quiet mark
+  const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`).data
+  const atRisk = new Set(portfolio?.projects?.filter((project) => project.state === 'at_risk').map((project) => project.id))
   const [view, setView] = useState('all')
   const [mine, setMine] = useState(false)
   const [closedRows, setClosedRows] = useState<string[]>([])
@@ -181,7 +184,7 @@ export function ObjectivesPage() {
                       actual={unsourced(result) ? t('Pick source') : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
                       percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[keyResultStatus(result, todayIso())]?.[0]} badgeText={BADGE[keyResultStatus(result, todayIso())]?.[1]}
-                      source={unsourced(result) ? t('No source yet') : result.how !== 'typed' && result.project_id ? <Link to={`/projects/${result.project_id}/home`} className="text-primary underline">{setBy(result)}</Link> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? t('Counted. Asks for the project{word}.', { word: (result.how === 'milestone' ? t(', then the milestone') : '') }) : result.reason ?? undefined}
+                      source={unsourced(result) ? t('No source yet') : result.how !== 'typed' && result.project_id ? <><Link to={`/projects/${result.project_id}/home`} className="text-primary underline">{setBy(result)}</Link>{atRisk.has(result.project_id) ? <span className="text-xs text-muted-foreground">{' '}{t('Project at risk')}</span> : null}</> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? t('Counted. Asks for the project{word}.', { word: (result.how === 'milestone' ? t(', then the milestone') : '') }) : result.reason ?? undefined}
                       editing={typing === result.id} selected={picked.result === result.id}
                       onEdit={result.can_type ? () => setTyping(result.id) : unsourced(result) && data.can_edit ? () => setPicked({ result: result.id }) : undefined}
                       onSave={(value) => checkIn(result, value)} onCancel={() => setTyping(undefined)}

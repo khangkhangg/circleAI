@@ -53,13 +53,15 @@ def milestone_line(base, project_id, milestone, tasks, today):
             "total": len(own), "state": state, "proposed": proposed[0] if proposed else None}
 
 
-def project_rows(base, period, today, only=None):
+def project_rows(base, period, today, only=None, archived=False):
     db, reader = base.db, base.reader
     start, end = period_range(period)
     kept, objectives = stored(base), goals(base, period, today)
     found = []
     for project in ranked(base, kept):
         if only and project["id"] != only:  # one project's page reads only that project from the base app
+            continue
+        if not only and bool(kept.get(project["id"], {}).get("archived_at")) != archived:
             continue
         tasks, milestones = base.work(project["id"])
         own = kept.get(project["id"], {})
@@ -69,6 +71,10 @@ def project_rows(base, period, today, only=None):
         if project.get("created_at", "")[:10] > end.isoformat() or (due and due < start.isoformat() and finished):
             continue
         reason = None if finished else base.risk(project["id"], today)
+        late_out = base.outside(project["id"], today)
+        # Gap-4 ruling: late work in a later milestone, feature or sub-task also puts the row at risk
+        if not reason and late_out and not finished:
+            reason = f"{plural(late_out, 'task')} overdue outside the current milestone"
         days = (date.fromisoformat(due) - today).days if due else None
         serves = [o for o in objectives if project["id"] in o["project_ids"]]
         linked = db.execute("SELECT 1 FROM serves_links s JOIN objectives o ON o.id = s.objective_id "
@@ -87,7 +93,7 @@ def project_rows(base, period, today, only=None):
         moves = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind = 'date_change' AND p.state IN ('applied', 'accepted')", (base.reader.workspace_id, project["id"])).fetchone()[0]
         link_blocked, late_links = base.links(project["id"], today)
         other_waiting = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind != 'date_change' AND p.state = 'proposed'", (base.reader.workspace_id, project["id"])).fetchone()[0]
-        row = {"id": project["id"], "name": project["name"], "rank": len(found) + 1, "done": done, "total": len(tasks),
+        row = {"id": project["id"], "name": project["name"], "archived": bool(kept.get(project["id"], {}).get("archived_at")), "rank": len(found) + 1, "done": done, "total": len(tasks),
                "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
                "serves": [{"id": o["id"], "name": o["name"], "state": "at_risk" if any(k["state"] == "at_risk" for k in o["key_results"]) else "on_track", "key_results": [{"id": k["id"], "name": k["name"], "state": k["state"], "percent": k["percent"],
@@ -99,7 +105,7 @@ def project_rows(base, period, today, only=None):
                "can_value": is_admin(reader) or lead_id == reader.user_id,
                "mine": lead_id == reader.user_id or any(reader.user_id in (t.get("assignee_ids") or []) and not t["done"] for t in tasks),
                "start": min((d[:10] for d in [project.get("created_at"), *(t.get("due_start_at") or t.get("due_at") for t in tasks), *(m.get("target_at") for m in milestones)] if d), default=None),
-               "meeting": meeting, "proposal": proposal, "people": people, "other_late": base.outside(project["id"], today), "link_blocked": link_blocked, "late_links": late_links, "feeds_at_risk": sum(1 for o in objectives for k in o["key_results"] if k["project_id"] == project["id"] and k["state"] == "at_risk"), "proposals_waiting": other_waiting, "flags": all_flags[:FLAGS], "flags_total": len(all_flags), "flags_late": sum(f["kind"] == "late" for f in all_flags),
+               "meeting": meeting, "proposal": proposal, "people": people, "other_late": late_out, "link_blocked": link_blocked, "late_links": late_links, "feeds_at_risk": sum(1 for o in objectives for k in o["key_results"] if k["project_id"] == project["id"] and k["state"] == "at_risk"), "proposals_waiting": other_waiting, "flags": all_flags[:FLAGS], "flags_total": len(all_flags), "flags_late": sum(f["kind"] == "late" for f in all_flags),
                "needs_check_in": closeout.needs_check_in(serves, today),
                "finding": closeout.finding(serves, done, len(tasks), sum(f["kind"] == "late" for f in all_flags), moves, finished, today), "milestones": [milestone_line(base, project["id"], m, tasks, today) for m in milestones]}
         if not reason and days is not None and 0 <= days <= DUE_SOON_DAYS and not finished:
@@ -108,12 +114,12 @@ def project_rows(base, period, today, only=None):
     return found, objectives
 
 
-def portfolio(base, period, today=None, only=None):
+def portfolio(base, period, today=None, only=None, archived=False):
     today = today or date.today()
     if base.reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
-    found, objectives = project_rows(base, period, today, only)
+    found, objectives = project_rows(base, period, today, only, archived)
     passed, total = gone(period, today)
     valued = [r for r in found if r["value"] is not None and r["cost"] is not None]
     value, cost = sum(r["value"] for r in valued), sum(r["cost"] for r in valued)
@@ -200,6 +206,14 @@ def set_serves(base, project_id, body):
         if objective["id"] in chosen:
             base.db.execute("INSERT INTO serves_links VALUES (?, ?, ?)", (base.reader.workspace_id, project_id, objective["id"]))
     audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.serves", project_id)
+
+
+def set_archived(base, project_id, body):
+    """Archive hides a project from Projects and Insights and deletes nothing. The lead and admins can undo it."""
+    editable_project(base, project_id)
+    archived = bool(body.get("archived"))
+    keep(base, project_id, archived_at=now() if archived else None)
+    audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.archive" if archived else "project.unarchive", project_id)
 
 
 def insights(base, period, today=None):

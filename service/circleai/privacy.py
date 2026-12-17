@@ -29,7 +29,7 @@ WORDS = {
     "objective.restore": "Restored an objective",
     "key_result.move": "Moved a key result", "key_result.check_in": "Set the value of a key result",
     "key_result.undo": "Undid a key result value", "project.rank": "Changed the rank of a project",
-    "project.value": "Changed the value of a project", "project.serves": "Changed what a project serves",
+    "project.value": "Changed the value of a project", "project.serves": "Changed what a project serves", "project.archive": "Archived a project", "project.unarchive": "Brought back an archived project",
     "project.preset_undo": "Undid the setup of a new project", "template.add": "Added a template",
     "template.change": "Changed a template", "template.delete": "Deleted a template",
     "ask.answer": "Asked a question", "ask.research": "Asked for research", "ask.suggest": "Asked for suggested work",

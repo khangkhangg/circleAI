@@ -1,3 +1,4 @@
+import { projectFlags } from '../planning/projectFlags'
 import { plainFailure } from '../components/failure'
 import { SectionTitle } from '../components/SectionTitle'
 import { AddMilestone } from './AddMilestone'
@@ -264,7 +265,7 @@ export function HomePage() {
 {end ? <p className="shrink-0 text-xl font-semibold"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
 </div>{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{state.atRisk ? <StatusBadge kind="at-risk" /> : null}{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
-{facts?.other_late ? <span className="text-muted-foreground">{t('{n1} more late outside this milestone', { n1: facts.other_late })}</span> : null}
+{facts ? projectFlags(facts, ['late', 'links']) : null}
               {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : facts?.serves.length ? <span className="text-muted-foreground">{t('No check-ins due')}</span> : null}
             </p></div>{tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} fill plain className="w-full" /> : null}
             
