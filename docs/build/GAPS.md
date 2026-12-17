@@ -2045,6 +2045,39 @@ New finding:
 
 Left on the Pi: forms "UX test Bug report" and "UX test Bug report two", both closed (no Delete in the UI). Tickets REQ-37 (accepted, its task deleted), REQ-45, REQ-46 (open), REQ-47 (duplicate of REQ-37), 4 cards in # design-team. Meridian data and other agents' tickets untouched.
 
+### Neo recheck 20 (Neo UX tester, 17 Dec 2026)
+
+Build: CircleAI v0.6.0 945bed4, bundle index-BwvQZypP.js. Neo page is 1715 x 927 CSS px (screenshots are scaled to 1100), not 1440. Owner Maya only. Blobs are from the Neo session e00df263.
+
+| Item | Result | Capture | What I saw |
+| --- | --- | --- | --- |
+| 285 Chat card for a NEW ticket | Pass | 10tmi5 | Card ends with the full address http://localhost:5275/inbox?tab=tickets in blue, an anchor with href /inbox?tab=tickets. App address is set, so it is the link, not the plain sentence. No "](" text. Old cards from before the build still show raw text. |
+| 285 Click the link | Pass | fx6fps | Opens Inbox, Tickets tab, first ticket selected. |
+| 279 Form name, intro | Pass | c1kie7 | Form name and Intro text on top. |
+| 279 Project read-only beside Milestone | Pass | c1kie7 | "Meridian patient portal" greyed beside Milestone. |
+| 279 Who can fill it in beside Severity maps to | Pass | c1kie7 | Severity maps to shows "Task priority" greyed. |
+| 279 Post new tickets to | Pass | c1kie7 | Present, with the sender email tick under it. |
+| 279 Fields one line each | Fail | agstki | Each field has a grip handle, but label, type and the Required chip with remove sit on 3 lines. A row is 112 px tall (label 528 px wide). The board has one line. |
+| 279 Drag a handle | Not tested | agstki | I dragged the Severity grip over the first field with Neo. The order did not change. Neo's drag may not fire the page's drag code. |
+| 279 Abuse protection row | Partly | agstki | Heading is there, but only "Limit per person". Board also has Captcha. |
+| 279 Save and Close | Pass | agstki | "Save form" and "Open form" or "Close form" under the form. |
+| 279 Preview and Copy link beside the form | Pass | c1kie7, agstki | Form column x 535 to 1079. Preview x 1111 to 1655 beside it. Copy link strip y 935 to 983 under the preview card (bottom 923). No overlap. Page scroll width 1715 equals viewport, no sideways scroll. |
+| 279 Where it still differs from the board | Differs | agstki | Field rows are 3 lines, not 1. The form list has no "Public link / Invited guests" column look and no Open pill with icon. Preview is not sticky (it scrolls away). No Screenshot (file) field and no "Your email" field. No "Create a channel" in the picker. No Captcha. |
+| 278 Left nav with Intake forms | Pass | c1kie7 | Nav is there, Intake forms is selected. |
+| 280 "N new" | Pass | fx6fps, 0pvy9q | Meridian "6 new" over 6 rows, then "5 new" over 5 rows. Roles test 44. |
+| 281 Duplicate list and link | Pass | 0pvy9q | List has only this project's tickets. REQ-64 marked "Duplicate of REQ-62", the link opens REQ-62 in the panel. |
+| 282 Card text | Pass | 10tmi5 | Bold title, "REQ-64, Medium, UX test Bug report two", "From: Maya Okafor", no email. |
+| 283 Chips and Milestone row | Pass | fx6fps | medium amber, blocker red, low grey. Panel has "Milestone M3 Booking flow". |
+| 284 First ticket selected, J and K | Pass | fx6fps | REQ-64 selected on load. J went to r20 bravo, K came back to r20 charlie, no click. |
+
+New finding:
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 286 | C45 | agstki | medium | Builder field rows still take 3 lines (label, type, chip and remove), while the board shows one line per field. | Put grip, label, type, Required chip and remove on one line. Keep the choices input on a second line only for a dropdown. | Notion property rows are one line. |
+
+Left on the Pi: forms "UX test Bug report" and "UX test Bug report two", both closed. Tickets REQ-62 (open), REQ-63 (open), REQ-64 (duplicate of REQ-62), 3 new cards in # design-team. No tasks made this time. Objectives and other agents' data untouched.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -2864,3 +2897,129 @@ Build index-BQf17qpo.js (commit 8a8a47d) on the Pi, through the tunnel. `sh e2e/
 Spec changes: I13 now expects GET and POST 200, I14 members-only 404, new I14b closed form 403, new I08b duplicate list, I29 waits for the list to load and checks the name is on its own line, sixth ticket check waits for the answer.
 
 Not tested: speech and microphone recording, notices to named speakers, signed-out Share link page, file uploads. Test forms cannot be deleted, so closed `UX test intake ...` forms stay on the Pi.
+
+
+## Key Results panel UX review 2026-12-17
+
+Header
+
+- Build 8a8a47d (read on `/settings`: "CircleAI v0.6.0 · 8a8a47d"), Pi through the tunnel `http://localhost:5275`.
+- Tester: UX tester agent, 17 Dec 2026. Role: owner (Maya Okafor) only. Widths: 1440, 1024 and 390, pictures by Playwright (`e2e/playwright/zz-krux.spec.js`, 3 tests) and 8 pictures by Neo (blob names below). Neo had no resize and no hover, so every width and every hover picture is Playwright.
+- Pictures: `docs/build/shots-pi/2026-12-17-kr-ux/` (`objectives-*`, `kr-panel-*`, `k*` and `p*`). Numbers: `measure-1440.json`, `measure-1024.json`, `measure-390.json`, `actions.json`, `probes.json` in the same folder.
+- My data was named `UX test 2026-12-17 ...` (2 objectives, 3 key results) and all of it was deleted at the end (checked: 0 left). The Pi has 44 objectives and 121 key results from earlier tests, so the page is 9,249 px tall, about 10 screens.
+- Writes were slow on the Pi while 5 agents ran: creating an objective took 2.4 s, opening the panel after "+" took 12.8 s, a check-in took over 10 s. I report these, but part of it is Pi load.
+- Neo pictures (blob names under the tool-results folder): `mcp-browseros-neo-blob-1797519775834-ytmvex.jpg` (full page), `...789510-xaiba8.jpg` (counted key result panel), `...802864-afvb9z.jpg` (typed key result, check-in form), `...819015-uacgzv.jpg` (history), `...832082-dk6177.jpg` (objective menu), `...843549-jyai1v.jpg` (objective panel), `...1797520357816-x0g593.jpg` (project Home with the Serves links).
+
+### Polish list (top 15, most important first, for a builder)
+
+1. Give the check-in its own button. Today "New value" and "Note" have no button, and the one blue "Save" at the bottom saves the check-in and the field edits together (code: `ObjectivesPage.tsx`, the check-in form hides its Save for editors). Put "Add check-in" (Enter, Ctrl+Enter) under the two fields, and keep field edits as save on blur. Picture `k11-checkin-typed.jpg`.
+2. After "New objective" and Enter, show the result. The new objective lands at the bottom of a 9,249 px page, the form stays open with a greyed Add for 2.4 s, no panel opens, nothing scrolls. Close the form at once, scroll to the new row and open its panel. Pictures `p01-after-enter-300ms.jpg`, `p02-after-created.jpg`.
+3. The "+" on an objective makes a key result named "New key result" and opens a panel, 12.8 s on the Pi, with focus left on the "+" button. Open the panel with the Name field focused and selected, and do not save a row until it has a name. Three test objectives already hold abandoned "New key result" rows (`k19-delete-toast.jpg`).
+4. Phone 390: sections scroll sideways (scrollWidth 394 to 458 against 342), the owner name is cut ("Ma", "Ok"), and the check-in value sits apart from its bar. Make the row two lines: name and chip, then value, bar and menu. Pictures `objectives-390-first.jpg`, `p05-long-name-390-list.jpg`, numbers in `probes.json`.
+5. Everything is visible at rest: 165 "..." buttons, 43 "+" buttons and about 126 outlined "No value yet" boxes on one screen. Show "..." and "+" on hover or focus (always on touch), and show a missing value as plain muted text that turns into a box on hover. Pictures `objectives-1440-first.jpg`, `k02-hover-row.jpg`.
+6. Column headings do not sit over their cells. "Set by" is at x 1028 but "Typed" is at x 916 and "From M3 Booking flow" at x 1068. The owner avatar is at x 1312 on an objective and 1304 on its key results. The row "..." sits 12 px lower than the row text when the row has a note line. Use one grid for header, objective row and key result row.
+7. The panel names the same thing twice. The title (28 px) repeats the Name field, and "Due date" appears as a left label and again above the field. Make the title the Name field (edit in place, Enter saves, Esc cancels) and remove the Save button for the other fields (save each on change, as the objective panel already does on blur). Picture `kr-panel-1440.jpg`.
+8. "and 27 more" in the headline and the "At risk" chip are not links. Make "27 more" open the At risk view and make each chip filter the list (C45). Picture `objectives-1440-first.jpg`.
+9. Delete, Undo, delete again shows a raw "Not found" toast (HTTP 404 on DELETE of the same key result). The log in `probes.json` shows no restore call between the two deletes, so Undo may only restore the screen. Check the restore call in `del()`. Picture `p08-after-ctrl-z.jpg`.
+10. Closing a quarter marks a key result that has no target as "Missed" ("Interviews held 5" with no "of N"). Show "No target" and let the owner pick Achieved or Missed. Picture `p11-close-quarter-dialog.jpg`.
+11. No row hover fill and no row keyboard cursor. Add a `--hover` fill on the row, J and K to move, X to open. `?` opens the search palette, not a key list, and the palette has no "New objective" or "Check in". Pictures `k02-hover-row.jpg`, `p12-keys-dialog.jpg`.
+12. The objective panel lists 77 projects as switches with no search, and has no title. Replace by a "Projects" picker with a search field and the chosen projects as a short list. Picture `k04b-objective-panel.jpg`.
+13. Fix the page landmarks. There is no `<main>`, and "Skip to content" points to `#main`, which does not exist. Links use the browser default 1 px outline; buttons use the 2 px accent ring. Use the ring on links too (C31, C32).
+14. Cap the page: show 5 objectives then "n more", or collapse objectives by default above 10. Keep the 5 key results per objective cap, which exists in code but the live page shows all rows for these objectives.
+15. Quiet the headline. "Q4 2026: 12 of 126 key results on track. At risk: ..." is two lines of 20 px bold with three blue underlined links, louder than the title row. Make it one 20 px line and put the at-risk names in a 14 px muted line, or in the "At risk" view (C62).
+
+### Visual pass (before the rubric), in words
+
+1440, no panel (`objectives-1440-first.jpg`). The eye hits the headline first: two lines of 20 px bold with three blue underlined links. Below, a grey table header bar, then objective rows in 16 px bold with a double leading icon (chevron plus target) and key result rows in 14 px. The page is flat: objectives and key results are separated only by a hairline, sections have a 0 px gap between them, and the heaviest thing on each row is a white boxed "No value yet" button. Left text edges are 316 px (key results and column header) and 352 px (objective names), which is tidy. Right side: avatar, "+" and "..." repeat on every row. Columns do not line up with their headings. Compared with Linear (calm list, actions on hover, one status icon per row) and Notion (a document with a quiet table), this reads as a form: every number is a bordered input.
+
+1440 with the panel (`kr-panel-1440.jpg`). The list shrinks to 692 px, the "Set by" and "Owner" columns drop to a second line under each row, and the row "..." floats away from its text. The panel (439 px) opens with a 28 px title, a status line, a bar, a pace sentence, the check-in pair (value and note with misaligned labels), then 8 stacked fields, a blue Save, "Delete key result" as plain text, and History as 13 px lines. The title is the loudest thing, the check-in (the job people come to do) is a small unlabeled pair, and the Save button is the loudest control.
+
+1024 (`objectives-1024-first.jpg`, `kr-panel-1024.jpg`). Without the panel the sidebar stays full width and the table drops to the stacked layout. With the panel the sidebar becomes a 64 px rail (the inbox badge "125" sits on top of the Record icon) and the list is 540 px wide.
+
+390 (`objectives-390-first.jpg`, `kr-panel-390.jpg`). The tab bar wraps "Insights 37" onto two lines, "New objective" takes its own row, and the key result rows lose their bar and spill the owner name off the right edge. The panel is full width and fine to read, with 44 px fields and buttons, but a long Vietnamese title makes a 216 px high heading before the check-in (`p04-long-name-390-panel.jpg`).
+
+Measured: page title 20/600, objective title 16/600, key result 14/400, panel title 28/600, section "History" 16/600. Font sizes in use: 11, 12, 13, 14, 16, 20, 28 only. Radii 6 px and full. Durations 0 s and 0.12 s only; with reduced motion all 0 s.
+
+### Findings table (failed checks)
+
+| ID | Screen | Rubric check | Evidence picture | Sev | Fix | Linear or Notion reference |
+|---|---|---|---|---|---|---|
+| C01 | List and panel | Writes show first | `p02-after-created.jpg`, `probes.json` | high | Add rows and check-ins appear at once and settle later. Delete already does (gone in 22 ms). | Linear shows edits at once (from memory, not verified) |
+| C08 | Panel | Esc, focus, key list | `actions.json` (Esc on panel) | medium | Esc closes the panel and returns focus to the row. Today the panel stays open. The `?` key opens search, not a key list. | Linear: Esc closes a panel (from memory, not verified) |
+| C23 | Empty period | One sentence, one action | `k23-empty-period.jpg` | low | Two "New objective" buttons show (top right and middle). Keep the middle one. | none |
+| C31 | List | Focus ring | `k01-tab-focus.jpg`, `actions.json` | medium | Links have a 1 px default outline, buttons a 2 px accent ring. Use the ring on links. | none |
+| C32 | Page | Names and landmarks | `probes.json` (landmarks) | medium | No `<main>`, and the skip link target `#main` is missing. Row buttons are well named ("More for X", "Add to X", "Actual value of X"). | none |
+| C37 | 390 and 1024 | Touch targets | `objectives-390-first.jpg`, `measure-390.json` | high | 147 controls under 44 px at 390: row name buttons are 20 px high, the "From M3 Booking flow" link is 16 px, headline links 20 to 28 px. Make rows 48 px tall and the whole row the target. | none |
+| C39 | 390 | Phone, no sideways scroll | `p05-long-name-390-list.jpg`, `probes.json` | high | Sections measure 394 to 458 wide inside 342. Stack the row at 390. | none |
+| C40 | 390 | Hover, drag and reach | `objectives-390-first.jpg` | low | The primary action "New objective" is at the top, not at the bottom on a phone. Move and Delete are in a menu (good). | none |
+| C41 | Panel | Inline edit in place | `kr-panel-1440.jpg` | high | Name, start, target, unit, owner and due date sit in a form with a Save button, and the title repeats the Name field. Row value edits in place, Esc cancels (pass). Objective name saves on blur (pass). | Linear edits the title in place (from memory, not verified) |
+| C42 | List | Add flow | `p01-after-enter-300ms.jpg` | high | See polish items 2 and 3. | none |
+| C44 | Rows | Row menu and keys | `k14-row-menu.jpg` | medium | Menus open with Enter and Esc returns focus (pass). No key hints, no right click, key result menu has no "Open" or "Check in", objective menu has no "Add key result". | Linear shows keys in menus (from memory, not verified) |
+| C45 | Headline, chips | Numbers and names go somewhere | `objectives-1440-first.jpg` | high | "and 27 more", "At risk", "0 of 2 on track" and the project names in an objective line are not links. | Linear Initiatives link health to the update (https://linear.app/docs/initiatives) |
+| C46 | Panel | One fact, one place | `kr-panel-1440.jpg` | high | Title and Name, "Due date" twice, "At risk" chip and "Project at risk" on one row. | none |
+| C48 | List | Long lists capped | `objectives-1440-whole.jpg` | medium | 44 objectives uncapped, 9,249 px. | Notion shows filtered views (https://www.notion.com/help/guides/how-to-create-okrs) |
+| C51, C72 | Loading | Skeleton has the page shape | `k20-skeleton-150ms.jpg`, `k21-skeleton-1s.jpg` | medium | 150 ms: a lone grey bar. 1 s: title plus 6 generic list rows. Show the headline block, the filter bar and 3 objective sections. At 390, rows clip the owner name. | none |
+| C55 | List | Keyboard cursor | `actions.json` (shortcut keys) | medium | J, K and X do nothing here. | Linear lists move with J and K (from memory, not verified) |
+| C59 | History | Every kind edited and deleted | `kr-panel-1440.jpg` | medium | A check-in cannot be edited or deleted after the toast goes. Atlassian lets owners edit an update, and delete only in the week it was posted (https://support.atlassian.com/platform-experiences/docs/use-goal-status-to-track-objectives-and-key-results). | Atlassian, read 17 Dec |
+| C60 | Panel | Opens ready to type | `probes.json` (add key result) | medium | After "+" the focus stays on the "+" button. Focus the Name field. | none |
+| C64, C65 | List | Rhythm and section spacing | `objectives-1440-first.jpg` | medium | Sections touch (0 px gap), key result rows are 49, 65 and 103 px tall depending on a note line. Use a 32 px section gap and one row height. | Notion tables keep one row height (from memory, not verified) |
+| C67 | List | Shared column grid | `measure-1440.json` | high | Avatar x 1312 against 1304, headings against cells (see polish 6). | none |
+| C69 | List | Quiet at rest | `objectives-1440-first.jpg` | high | 165 "..." and 43 "+" at rest. | Linear hides row actions until hover (from memory, not verified) |
+| C70 | List | Document feel | `objectives-1440-first.jpg` | medium | About 126 bordered "No value yet" boxes, chips on every row. | Notion reads as a document (from memory, not verified) |
+| C71 | List | Hover reveal and focus | `k02-hover-row.jpg` | medium | Hover only fills the "..." button, the row gets no fill. | none |
+
+### Other findings, not in the rubric
+
+| Screen | Finding | Picture | Sev |
+|---|---|---|---|
+| Check-in form | Labels are misaligned ("New value" sits at the bottom of a 56 px label box, "Note, optional" at the top). The value box is 112 px wide with no unit. | `k11-checkin-typed.jpg` | medium |
+| Close quarter | "Interviews held 5" with no target shows "Missed". | `p11-close-quarter-dialog.jpg` | high |
+| Delete | Delete, Undo, delete again: "Not found" toast and HTTP 404 on `DELETE key-results/<id>`. Toast stack is cut off at the bottom of the window. | `p08-after-ctrl-z.jpg` | high |
+| Error state | Banner "Could not reach the server. Check your connection." with "Try again" is plain and good, but it replaces the page header, tabs and New objective, and appears only after about 9 s. Try again was not clicked. | `p09-error.jpg` | low |
+| Long title | A 120 character Vietnamese title makes a 5 line 28 px heading at 1440 and 8 lines at 390, and the list row wraps to 4 lines with no `title`. Wrapping is allowed by C36, but the panel should cap the heading at 2 lines. | `p03-long-name-1440.jpg`, `p04-long-name-390-panel.jpg` | medium |
+| Project Home, Serves | The objective links ("PW test objective ...") have no label, each has its own "..." menu, and "Add" is a select that looks like text. The Value and cost lines only show when set, so I could not test those fields. | Neo `...1797520357816-x0g593.jpg` | medium |
+| Panel contents | Counted key results (Tasks done in a milestone) show one sentence, "Open the project to change it", and no way to jump there. The objective panel has Comments, the key result panel has none. | `kr-panel-1440.jpg`, Neo `...789510-xaiba8.jpg` | medium |
+| Feeds column | The heading says "Set by", the cell says "From M3 Booking flow" or "Typed". Rename the column "Source". | `objectives-1440-first.jpg` | low |
+
+### Linear, Notion and others, element by element (public pages, my words)
+
+| Element here | What others do | Copy or avoid |
+|---|---|---|
+| Check-in | Tability asks owners for a weekly check-in that takes about two minutes and builds the status report from it (https://www.tability.io/, "automatic reminders" not verified). Atlassian asks for a monthly update with a score from 0.0 to 1.0, with automatic reminders. | Copy: one visible "Check in" action per key result, with value, a short note and a confidence pick. Avoid: a shared Save. |
+| History | Atlassian lets an editor change an update any time and deletes only in the week of posting, so history stays true. | Copy the rule. |
+| Status chips | Linear colours a project by its latest update and asks you to comment on stale ones (https://linear.app/docs/initiatives). | Copy: stale check-in marker. Avoid: colour alone (ours has icon and word, good). |
+| Feeds and Serves | Linear shows the projects attached to an initiative with their health, on the initiative page. | Copy: put "Work that moves this" in the key result panel as a short list. |
+| Close | Perdoo asks for a status (achieved, partly, missed, postponed, cancelled), a star rating and learnings, and can clone the unfinished key result to the next period (https://support.perdoo.com/en/articles/2483073-close-okrs). | Copy: "No target" and "Partly" states. |
+| Formula and layout | Notion has you build the progress formula with a database, and it breaks when you rename a column (https://www.notion.com/help/guides/how-to-create-okrs). | Our built-in rule is better. Keep it. |
+| Asana, ClickUp, Lattice | Asana page had no article text for my reader, ClickUp returned 403, the Lattice page returned 404. | Not verified. |
+
+### Match judgement
+
+Objectives list: not judged (no `board-Objectives-default-1440.jpg` exists in `docs/build/shots-pi/canvas/boards/`). Key result panel against `board-okr-checkin-1440.jpg` and `board-okr-objective-detail-1440.jpg`: differs (those boards are proposals, not built: weekly check-in page with On track, At risk and Off track picks, "Work that moves this", Retro).
+
+### Counts out of 80 (rubric `references/rubric.md`, 80 rows)
+
+- Passed 18: C02, C03, C25, C27, C29, C30, C33, C36, C38, C43, C47, C49, C50, C61, C62, C63, C66, C68. Caveats: C25 (Try again not clicked), C30 (text only, input edges not measured), C43 (5 s toast time not measured).
+- Failed 25: C01, C08, C23, C31, C32, C37, C39, C40, C41, C42, C44, C45, C46, C48, C51, C55, C59, C60, C64, C65, C67, C69, C70, C71, C72.
+- Not tested 37: C04 to C07, C09 to C22, C24, C26, C28, C34, C35, C52 to C54, C56 to C58, C73 to C80. Reasons: task, comment and Work screens are outside this panel (C05 to C20), roles other than owner were not signed in (C22, C73 to C80), Vietnamese screen mode was not switched on (C34, C35), layout shift, view state in the link and saved views were not measured.
+
+What I could not test: hover and drag in Neo (Playwright only), touch, the Value and cost fields on project Home, typing a date such as "fri" in the due picker, blur-saves on the row value (the writes were too slow to read reliably), Undo of a check-in (same reason), whether Retry works, and any role other than owner.
+
+Code that contradicts a principle: `base/apps/web/src/features/circleai/planning/ObjectivesPage.tsx`, `ResultPanel`: the check-in form renders its own Save only for people who cannot edit, so editors depend on the bottom Save (C41, polish 1); `ResultPanel` repeats `result.name` as `<h2>` above the Name field (C46); objective rows render `data.projects.map` as a switch per project with no search (polish 12).
+
+### For the OKR analyst (docs/build/OKR-ANALYSIS.md): fold these into the proposal
+
+1. Step 2 (weekly check-in with confidence): the current check-in has no button and no room for a third field. The proposal needs its own check-in surface first (Add check-in under the value and note, a confidence pick next to the value), as in `board-okr-checkin-1440.jpg`.
+2. Step 2 nudge: make "no check-in in 7 days" a marker on the row and in the headline (the headline today says only "on track"), not only an Inbox notice.
+3. Step 1 ("Moves" link): the key result panel has no place for a work list. For counted key results the panel is one sentence. Plan the panel as: title (edit in place), check-in, "Work that moves this", History, and a closed "Details" group.
+4. Step 1 picker: the objective panel already shows 77 projects as switches. A "Moves" picker needs search and a short selected list, or it repeats this problem.
+5. Roll-up rule 4 says a key result with no value counts as 0 and is marked. The close dialog does the opposite for no target ("Missed", with no mark). Add "No target" to the rule.
+6. Step 3 (levels and parent): rows already have two leading icons and the avatar column is 8 px off between objective and key result rows. Fix the grid before indenting a tree.
+7. History and retro: check-ins cannot be edited or deleted; the analyst's "retro note" has no home in today's close dialog (a values list only). Perdoo's close form is the model.
+8. Speed: weekly nudges and "Work that moves this" add reads to a page that already took 2 to 12 s for a write on the Pi. Cap the page (polish 14) before adding rows.
+9. Competitor facts to add: Atlassian edit and delete rule for updates (read 17 Dec), Tability weekly two minute check-in (reminders not verified), Perdoo clone or move at close. Asana, ClickUp and Lattice pages could not be read today.
+
+### Builder E on the Key Results panel review (not yet seen on the Pi)
+
+- Built: 1 own "Add check-in" button (field Save no longer sends it), 2 new objective shows and opens its panel from the cache, 5 row buttons show on hover and focus with a row fill, 7 no repeated title for editors, 10 close leaves a no-target result open ("No target"), 11 Esc closes the panel, 12 project search, 13 one main landmark with id main.
+- Skipped: 3 (the 12 s wait is the Pi write, not a client refetch), 4 and 6 (390 px and shared column grid need a layout design), 8, 9 (needs the Pi log to find the 404), 14 and 15 (design decisions), date field in the check-in form (needs a service field).

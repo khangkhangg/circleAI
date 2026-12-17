@@ -4,6 +4,7 @@ import { RichField } from '../components/RichField'
 import { keyResultStatus, todayIso, uniqueResults } from './keyResultStatus'
 import { DateField } from '../work/ItemPage'
 import { Link, useSearchParams } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -43,7 +44,7 @@ const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? t('Ty
 function More({ name, items }: { name: string; items: [string, () => void][] }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('More for {name}', { name })} />}><MoreIcon /></DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" aria-label={t('More for {name}', { name })} />}><MoreIcon /></DropdownMenuTrigger>
       <DropdownMenuContent>{items.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{t(label)}</DropdownMenuItem>)}</DropdownMenuContent>
     </DropdownMenu>
   )
@@ -59,6 +60,7 @@ export function ObjectivesPage() {
   const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`)
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
+  const queryClient = useQueryClient()
   // Gap-9: a key result fed by a project at risk gets a quiet mark
   const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`).data
   const atRisk = new Set(portfolio?.projects?.filter((project) => project.state === 'at_risk').map((project) => project.id))
@@ -67,6 +69,7 @@ export function ObjectivesPage() {
   const [closedRows, setClosedRows] = useState<string[]>([])
   const [expanded, setExpanded] = useState<string[]>([])
   const [picked, setPicked] = useState<{ result?: string; objective?: string }>({ result: params.get('result') ?? undefined, objective: params.get('objective') ?? undefined })
+  useEffect(() => { if (picked.objective) document.querySelector(`[data-objective="${picked.objective}"]`)?.scrollIntoView?.({ block: 'nearest' }) }, [picked.objective])
   const [typing, setTyping] = useState<string>()
   const [adding, setAdding] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -143,7 +146,12 @@ export function ObjectivesPage() {
                 <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={(event) => {
                   event.preventDefault()
                   const name = String(new FormData(event.currentTarget).get('name'))
-                  save.mutate({ path: 'objectives', body: { period, name } }, { onSuccess: (made) => { setAdding(false); setPicked({ objective: String(made.id) }) } })
+                  save.mutate({ path: 'objectives', body: { period, name } }, { onSuccess: (made) => {
+          // show the new objective and open its panel now; the page's own refetch catches up after
+          queryClient.setQueryData<Objectives>(['circleai', 'planning', workspace.id, `objectives?period=${period}`], (old) => old && { ...old, objectives: [...old.objectives, { id: String(made.id), name, visible: 'everyone', on_track: 0, project_ids: [], owner: { id: me ?? '', name: old.members.find((member) => member.id === me)?.name ?? '' }, key_results: [] } as Objective] })
+          setAdding(false)
+          setPicked({ objective: String(made.id) })
+        } })
                 }}>
                   <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">{t('Objective name')}<Input name="name" required autoFocus onKeyDown={(event) => { if (event.key === 'Escape') setAdding(false) }} /></label>
                   <Button type="submit" disabled={save.isPending}>{t('Add')}</Button>
@@ -159,8 +167,8 @@ export function ObjectivesPage() {
                 <span className="w-48 @5xl:w-64 pl-6 @max-4xl:min-w-48 @max-4xl:flex-1 @max-2xl:min-w-0">{t('Key result')}</span><span className="w-52 @max-2xl:w-44">{t('Actual')}</span><span className="w-24 @max-2xl:hidden">{t('Progress')}</span><span className="w-28 @max-2xl:w-24">{t('State')}</span><span className="flex-1 @max-4xl:hidden">{t('Set by')}</span><span className="@max-4xl:hidden">{t('Owner')}</span>
               </div>
               {objectives.map((item) => (
-                <section key={item.id} aria-label={item.name}>
-                  <div className="flex items-center gap-2 border-b border-border">
+                <section key={item.id} aria-label={item.name} data-objective={item.id}>
+                  <div className="group flex items-center gap-2 border-b border-border hover:bg-sunken">
                   <div className="min-w-0 flex-1 *:border-b-0"><h2 className="contents"><GroupHeader heading={false} name={item.name} open={!closedRows.includes(item.id)} wrap
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
                     icon={<TargetIcon />}
@@ -170,7 +178,7 @@ export function ObjectivesPage() {
                       <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
                     </span>} /></h2></div>
                   <Avatar name={item.owner.name ?? 'Former member'} />
-                  {data.can_edit ? <Button variant="ghost" size="icon" aria-label={t('Add to {name}', { name: item.name })} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => setPicked({ result: String(made.id) }) })}><PlusIcon /></Button> : <span className="w-control" />}
+                  {data.can_edit ? <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" aria-label={t('Add to {name}', { name: item.name })} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => setPicked({ result: String(made.id) }) })}><PlusIcon /></Button> : <span className="w-control" />}
                   <More name={item.name} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit ? [
                     ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } })],
                     ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } })],
@@ -179,7 +187,7 @@ export function ObjectivesPage() {
                   ] as [string, () => void][] : data.closed && admin ? [[t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
                   </div>
                   {closedRows.includes(item.id) ? null : (expanded.includes(item.id) ? item.key_results.filter(shown) : item.key_results.filter(shown).slice(0, ROWS_SHOWN)).map((result) => (
-                    <div key={result.id} className="flex items-center gap-2 border-b border-border">
+                    <div key={result.id} className="group flex items-center gap-2 border-b border-border hover:bg-sunken">
                     <KeyResultRow className="min-w-0 flex-1 border-b-0" name={result.name}
                       actual={unsourced(result) ? t('Pick source') : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
@@ -214,7 +222,7 @@ export function ObjectivesPage() {
         </div>
       </div>
       {selected || objective ? (
-        <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
+        <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`} onKeyDown={(event) => { if (event.key === 'Escape') setPicked({}) }}>
           {selected ? <ResultPanel key={selected.id} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
             : <ObjectivePanel key={objective!.id} objective={objective!} data={data} onClose={() => setPicked({})} onDelete={() => del('objectives', objective!)} />}
         </div>
@@ -251,7 +259,7 @@ function CloseRow({ result }: { result: KeyResult }) {
       {/* only a typed value can be changed: a counted one comes from its source */}
       {result.how === 'typed' ? <><Input name={result.id} aria-label={result.name} value={value} onChange={(event) => setValue(event.target.value)} inputMode="decimal" className="w-24" /><span className="w-24 text-muted-foreground">{target}</span></>
         : <span className="w-52 text-muted-foreground">{`${result.actual === null ? t('No value') : amount(result.actual, result.unit)} ${target}`}</span>}
-      <span className="w-20 text-muted-foreground">{reached ? t('Achieved') : t('Missed')}</span>
+      <span className="w-20 text-muted-foreground">{result.target === null ? t('No target') : reached ? t('Achieved') : t('Missed')}</span>
     </div>
   )
 }
@@ -292,7 +300,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
   const counted = ['project', 'milestone', 'on_time'].includes(draft.how)
   return (
     <SidePanel label={t('Key result')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
-      <h2 className="text-2xl font-semibold">{result.name}</h2>
+      {result.can_type && data.can_edit ? null : <h2 className="text-2xl font-semibold">{result.name}</h2>}
       {BADGE[result.state] ? <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[keyResultStatus(result, todayIso())]![0]}>{BADGE[keyResultStatus(result, todayIso())]![1]}</StatusBadge>{result.reason}</p> : null}
       {result.percent === null ? null : <PaceBar percent={result.percent} pace={data.gone} />}
       {result.expected === null ? null : <p className="text-sm text-muted-foreground">{t('Pace today:')} {data.gone}{t('%. Expected by today:')} {amount(result.expected, result.unit)}.</p>}
@@ -307,15 +315,13 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
         }}>
           <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input name="value" required inputMode="decimal" className="w-28" /></label>
           <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">{t('Note, optional')}<NoteField key={round} /></div>
-          {data.can_edit ? null : <Button type="submit">{t('Save')}</Button>}
+          <Button type="submit">{t('Add check-in')}</Button>
         </form>
       ) : null}
       {data.can_edit ? (
         <form className="flex flex-col gap-1" onSubmit={(event) => {
           event.preventDefault()
           const body = { ...draft, project_id: draft.project_id || null, due: draft.due || null, milestone_id: draft.milestone_id || null, target: draft.target || null }
-          const checkin = document.getElementById('check-in-form') as HTMLFormElement | null
-    if (checkin && String(new FormData(checkin).get('value')).trim()) checkin.requestSubmit()
     if (dirty) save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body })
         }}>
           <Row label={t('Name')}><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
@@ -350,6 +356,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
 function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Objective; data: Objectives; onClose: () => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
+  const [search, setSearch] = useState('')
   const change = (body: object) => save.mutate({ path: `objectives/${objective.id}`, method: 'PATCH', body })
   return (
     <SidePanel label={t('Objective')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
@@ -360,7 +367,8 @@ function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Obj
       <Row label={t('Owner')}>{data.can_edit ? <Choose label={t('Owner')} value={objective.owner.id} onChange={(owner_id) => change({ owner_id })} options={data.members.map((member) => [member.id, member.name ?? ''])} /> : objective.owner.name}</Row>
       <Row label="Visible to">{data.can_edit ? <Choose label={t('Visible to')} value={objective.visible} onChange={(visible) => change({ visible })} options={VISIBLE} /> : VISIBLE.find(([id]) => id === objective.visible)![1]}</Row>
       <h3 className="text-lg font-semibold">{t('Projects')}</h3>
-      {data.projects.map((project) => (
+      <Input type="search" aria-label={t('Search projects')} placeholder={t('Search projects')} value={search} onChange={(event) => setSearch(event.target.value)} />
+      {data.projects.filter((project) => project.name.toLowerCase().includes(search.trim().toLowerCase())).map((project) => (
         <label key={project.id} className="flex min-h-control items-center gap-3 text-sm">
           <Switch disabled={!data.can_edit} checked={objective.project_ids.includes(project.id)}
             onCheckedChange={(on) => change({ project_ids: on ? [...objective.project_ids, project.id] : objective.project_ids.filter((id) => id !== project.id) })} />

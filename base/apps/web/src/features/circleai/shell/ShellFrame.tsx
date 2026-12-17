@@ -65,7 +65,7 @@ export function ShellFrame({ sidebar, panelOpen = false, header, panel, children
           {header}
           {/* the header spans the list and the side panel */}
           <div className="flex min-h-0 flex-1">
-            <div className="flex min-w-0 flex-1 flex-col"><PanelRail.Provider value={setPaged}>{children}</PanelRail.Provider></div>
+            <main id="main" className="flex min-w-0 flex-1 flex-col"><PanelRail.Provider value={setPaged}>{children}</PanelRail.Provider></main>
             {panel ? <aside className="z-30 flex w-panel shrink-0 flex-col border-l border-border bg-surface max-panel:fixed max-panel:inset-0 max-panel:w-full">{panel}</aside> : null}
           </div>
         </div>

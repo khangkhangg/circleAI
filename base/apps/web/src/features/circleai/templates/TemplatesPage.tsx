@@ -63,7 +63,7 @@ export function TemplatesPage() {
   const template = group?.rows.find((row) => (row.own?.id ?? row.name) === picked?.name)
   const preset = picked?.kind === 'preset' ? presets.find((item) => item.name === picked.name) : undefined
   return (
-    <main className="flex min-h-0 min-w-0 flex-1">
+    <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
         <div className="flex items-center gap-2"><h2 className="mr-auto text-xl font-semibold">{t('Templates')}</h2><Button onClick={() => setDraft({ kind: 'task', name: '', scope: 'me', project_id: null, headings: [], tasks: [] })}><PlusIcon />{t('New template')}</Button></div>
         <FilterChips value={kind} onChange={setKind} chips={[{ id: 'all', label: t('All {total}', { total }) }, ...KINDS.map((item) => ({ id: item.id, label: `${item.label} ${item.rows.length}` }))]} />
@@ -134,6 +134,6 @@ export function TemplatesPage() {
         </DialogContent>
       </Dialog>
       {draft ? <TemplateForm draft={draft} onClose={() => setDraft(undefined)} /> : null}
-    </main>
+    </div>
   )
 }

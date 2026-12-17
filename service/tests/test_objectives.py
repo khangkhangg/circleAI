@@ -99,6 +99,13 @@ class Objectives(unittest.TestCase):
         [found] = self.view(today=date(2027, 1, 5))["objectives"][0]["key_results"]
         self.assertEqual((found["actual"], len(found["history"])), (181000, 2))
 
+    def test_closing_leaves_a_result_with_no_target_open(self):
+        _, kr = self.make(unit="number", target=None)
+        objectives.check_in(self.db, HANA, kr, {"value": 5}, "Hana Kimura")
+        objectives.close(self.base(), "2026-Q4", {}, "Hana Kimura", date(2027, 1, 4))
+        found = self.view(today=date(2027, 1, 4))["objectives"][0]["key_results"][0]
+        self.assertEqual(found["state"], "no_target")
+
     def test_closing_keeps_achieved_and_missed_and_reopens_for_14_days(self):
         _, kr = self.make()
         objectives.check_in(self.db, HANA, kr, {"value": 176400}, "Hana Kimura")

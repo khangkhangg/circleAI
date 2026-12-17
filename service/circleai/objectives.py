@@ -478,6 +478,8 @@ def close(base, period, body, name, today=None):
                                (kr["id"], typed, reader.user_id, name, now()))
                 actual = typed
             target = 1 if kr["unit"] == "done" else target
+            if target is None:  # nothing to reach, so nothing to call missed: it stays open
+                continue
             won = actual is not None and target is not None and (actual >= target if target >= kr["start"] else actual <= target)
             db.execute("UPDATE key_results SET final = ?, result = ? WHERE id = ?",
                        (actual, "achieved" if won else "missed", kr["id"]))

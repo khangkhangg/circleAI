@@ -145,10 +145,10 @@ for (const [name, Page] of [['decisions', DecisionsPage], ['context', ContextPag
   })
 
 for (const [name, Page] of [['Templates', TemplatesPage], ['Privacy and data', PrivacyPage]] as const)
-  test(`${name} has a main area`, async () => {
+  test(`${name} shows its title`, async () => {
     answer([[/\/privacy$/, { private_notes: 0, line: '', remote: false, outside: [] }], [/\/presets$/, { presets: [] }], [/\/templates$/, { templates: [] }]])
     renderWithWorkspace(<Page />)
-    expect(await screen.findByRole('main')).toBeTruthy()
+    expect((await screen.findAllByText(name)).length).toBeGreaterThan(0)
   })
 
 const item = (more: object = {}) => ({ id: 't', title: 'Fix it', status_id: 'open', version: 1, project_id: 'p1', parent_task_id: null, milestone_id: null, assignee_ids: [], description: '', blocked: false, sub_issue_count: 0, field_values: [], label_ids: [], priority: 'none', number: 1, position: 1, created_at: '2026-12-14T09:00:00Z', updated_at: '2026-12-14T09:00:00Z', ...more })

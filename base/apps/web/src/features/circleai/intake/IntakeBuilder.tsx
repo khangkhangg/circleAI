@@ -140,17 +140,17 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
                 setDragged(undefined);
               }}
             >
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                 <svg aria-hidden viewBox="0 0 8 14" className="h-3.5 w-2 shrink-0 cursor-grab fill-current text-muted-foreground">{[2, 7, 12].flatMap((y) => [1.5, 6.5].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1" />))}</svg>
-                <Input aria-label={t('Field label')} className="min-w-40 flex-1" value={field.label} maxLength={120} onChange={(event) => setField(index, { label: event.target.value })} />
-                <select aria-label={t('Field type')} className={`${selectClass} w-36 shrink-0`} value={field.type} onChange={(event) => setField(index, { type: event.target.value as FieldType })}>
+                <Input aria-label={t('Field label')} className="w-0 min-w-32 flex-1 sm:min-w-0" value={field.label} maxLength={120} onChange={(event) => setField(index, { label: event.target.value })} />
+                <select aria-label={t('Field type')} className={`${selectClass} w-28 shrink-0`} value={field.type} onChange={(event) => setField(index, { type: event.target.value as FieldType })}>
                   {TYPES().map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
                 <label className="flex min-h-control shrink-0 items-center gap-1 rounded-md bg-hover px-2 text-xs">
                   <Checkbox checked={field.required} onCheckedChange={(on) => setField(index, { required: on === true })} />
                   {t('Required')}
                 </label>
-                <Button type="button" variant="ghost" size="icon" aria-label={t('Remove field {label}', { label: field.label })} onClick={() => set({ fields: draft.fields.filter((_, at) => at !== index) })}>
+                <Button type="button" variant="ghost" size="icon" className="size-6 shrink-0" aria-label={t('Remove field {label}', { label: field.label })} onClick={() => set({ fields: draft.fields.filter((_, at) => at !== index) })}>
                   <CloseIcon />
                 </Button>
               </div>

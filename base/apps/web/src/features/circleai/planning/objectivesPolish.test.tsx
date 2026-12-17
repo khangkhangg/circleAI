@@ -1,0 +1,104 @@
+import { afterEach, expect, test } from 'bun:test'
+import userEvent from '@testing-library/user-event'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { ObjectivesPage } from './ObjectivesPage'
+
+const original = globalThis.fetch
+afterEach(() => {
+  cleanup()
+  globalThis.fetch = original
+})
+
+const owner = { id: 'u', name: 'Hana' }
+const kr = (extra: object = {}) => ({
+  id: 'kr1', name: 'Result 1', how: 'typed', unit: 'number', start: 0, target: 6, actual: 1, state: 'on_track', percent: 20,
+  expected: null, due: null, direction: 'up', history: [], owner, source: null, project_id: null, objective_id: 'o', can_type: true, ...extra,
+})
+
+function show(path: string, results = [kr()], ended = false) {
+  const calls: string[] = []
+  const objectives: Array<Record<string, unknown>> = [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner, key_results: results }]
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (init?.method && init.method !== 'GET') {
+      calls.push(`${init.method} ${url.pathname} ${init.body ?? ''}`)
+      if (/\/objectives$/.test(url.pathname)) {
+        objectives.push({ id: 'o2', name: JSON.parse(String(init.body)).name, visible: 'everyone', on_track: 0, project_ids: [], owner, key_results: [] })
+        return Response.json({ id: 'o2' })
+      }
+      return Response.json({ ok: true })
+    }
+    if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [] })
+    if (/\/comments/.test(url.pathname)) return Response.json({ comments: [] })
+    if (/\/portfolio/.test(url.pathname)) return Response.json({ projects: [] })
+    if (/\/objectives$/.test(url.pathname)) {
+      return Response.json({ period: '2026-Q4', ended, end: '2026-12-31', closed: false, can_edit: true, starts_in: 0, days_left: 0, gone: 100, objectives, projects: [{ id: 'p1', name: 'Alpha' }, { id: 'p2', name: 'Beta' }], members: [{ id: 'u', name: 'Hana' }] })
+    }
+    return Response.json({ ok: true })
+  }) as typeof fetch
+  renderWithWorkspace(<ObjectivesPage />, { path })
+  return calls
+}
+
+const panel = '/objectives?period=2026-Q4&result=kr1'
+
+test('closing a quarter shows a result with no target as No target, not Missed', async () => {
+  show('/objectives?period=2026-Q4', [kr({ target: null })], true)
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Close quarter' }))
+  expect(await screen.findByText('No target')).toBeTruthy()
+  expect(screen.queryByText('Missed')).toBeNull()
+})
+
+test('a check-in has its own button and the field Save does not send it', async () => {
+  const calls = show(panel)
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('New value'), '3')
+  await user.click(screen.getByRole('button', { name: 'Add check-in' }))
+  await waitFor(() => expect(calls.some((call) => call.includes('/key-results/kr1/check-ins'))).toBe(true))
+  calls.length = 0
+  await user.type(screen.getByLabelText('New value'), '4')
+  await user.clear(screen.getByRole('textbox', { name: 'Name' }))
+  await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Renamed')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(calls.some((call) => call.startsWith('PATCH'))).toBe(true))
+  expect(calls.some((call) => call.includes('check-ins'))).toBe(false)
+})
+
+test('Escape closes the key result panel', async () => {
+  show(panel)
+  await screen.findByLabelText('New value')
+  fireEvent.keyDown(screen.getByLabelText('New value'), { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByLabelText('New value')).toBeNull())
+})
+
+test('the panel does not repeat the name as a title when the field is there', async () => {
+  show(panel)
+  await screen.findByLabelText('New value')
+  expect(screen.queryByRole('heading', { name: 'Result 1' })).toBeNull()
+})
+
+test('the row buttons appear on hover and focus, not at rest', async () => {
+  show('/objectives?period=2026-Q4')
+  const more = await screen.findByRole('button', { name: 'More for Result 1' })
+  expect(more.className).toContain('opacity-0')
+  expect(more.className).toContain('group-hover:opacity-100')
+  expect(more.className).toContain('group-focus-within:opacity-100')
+})
+
+test('a new objective opens its panel at once', async () => {
+  show('/objectives?period=2026-Q4')
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'New objective' }))
+  await user.type(await screen.findByRole('textbox', { name: 'Objective name' }), 'Fresh{Enter}')
+  expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: 'Objective name' })).toBeNull()
+})
+
+test('the project switches list has a search box', async () => {
+  show('/objectives?period=2026-Q4&objective=o')
+  const user = userEvent.setup()
+  await user.type(await screen.findByRole('searchbox', { name: 'Search projects' }), 'bet')
+  expect(screen.queryByText('Alpha')).toBeNull()
+  expect(screen.getByText('Beta')).toBeTruthy()
+})

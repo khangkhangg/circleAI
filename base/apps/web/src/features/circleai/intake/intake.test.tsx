@@ -139,3 +139,14 @@ test('each project header counts its own new tickets, the first ticket is open, 
   fireEvent.click(await screen.findByRole('button', { name: 'Duplicate of REQ-4' }));
   await waitFor(() => expect(document.getElementById('ticket-d')!.getAttribute('aria-current')).toBe('true'));
 });
+
+test('a field row is one compact line from 640 px up: a label that shrinks, a small type, a chip and a 24 px remove', () => {
+  renderWithWorkspace(<IntakeBuilder projectName="Portal" milestones={[]} channels={[]} isOwner busy={false} onSave={() => undefined} />);
+  const label = screen.getAllByLabelText('Field label')[0];
+  const row = label.parentElement!;
+  expect(row.className).toContain('sm:flex-nowrap');
+  expect(label.className).toContain('w-0');
+  expect(label.className).toContain('flex-1');
+  expect(screen.getAllByLabelText('Field type')[0].className).toContain('w-28');
+  expect(screen.getAllByRole('button', { name: /Remove field/ })[0].className).toContain('size-6');
+});
