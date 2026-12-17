@@ -205,12 +205,33 @@ export function getPageSlashMenuItems(editor: PageEditorInstance, actions: PageS
 export function getTaskSlashMenuItems(editor: PageEditorInstance, query: string, onTemplate?: () => void): DefaultReactSuggestionItem[] {
   const defaults = insertAfterKey(getDefaultReactSlashMenuItems(editor), 'quote', calloutSlashItem(editor))
   const items = withCodePictures(editor, defaults)
-  const all = onTemplate ? [...items, { title: 'Template...', subtext: 'Start from a template', aliases: ['template', 'templates'], group: PAGE_ITEMS_GROUP, icon: <DocumentText className="size-[18px]" />, onItemClick: onTemplate }] : items
+  const all = onTemplate ? [...items, { title: 'Template...', subtext: 'Start from a template', aliases: ['template', 'templates'], group: PAGE_ITEMS_GROUP, icon: <DocumentText className="size-[18px]" />, onItemClick: () => { markSlashPick(editor); onTemplate() } }] : items
   return preferTitleMatches(filterSuggestionItems(all, query), query)
+}
+
+/** Editors whose last slash pick has deleted its "/query" and now waits for the blocks (a template chooser, say). */
+const slashPicked = new WeakSet<object>()
+export const markSlashPick = (editor: PageEditorInstance) => void slashPicked.add(editor)
+
+/**
+ * The slash query "/Templ" is typed text and its delete is a history step of its own, so one undo of a template used to
+ * bring "/Templ" back. After a slash pick, those two steps are undone first (the history drops them when the blocks go in),
+ * so one undo of the blocks leaves the page as it was before the "/".
+ */
+function dropSlashSteps(editor: PageEditorInstance) {
+  const now = JSON.stringify(editor.document)
+  let undone = 0
+  while (undone < 3 && (undone === 0 || JSON.stringify(editor.document) !== now)) {
+    editor.undo()
+    undone += 1
+  }
+  if (JSON.stringify(editor.document) === now) return
+  for (let step = 0; step < undone; step += 1) editor.redo()
 }
 
 /** Blocks at the cursor block: an empty paragraph is replaced, otherwise they follow it. One transaction, so one undo. */
 export function insertBlocksAtCursor(editor: PageEditorInstance, blocks: unknown[]) {
+  if (slashPicked.delete(editor)) dropSlashSteps(editor)
   const block = editor.getTextCursorPosition().block
   if (block.type === 'paragraph' && Array.isArray(block.content) && block.content.length === 0) editor.replaceBlocks([block], blocks as never)
   else editor.insertBlocks(blocks as never, block, 'after')
@@ -224,6 +245,6 @@ export function templateSlashItems(editor: PageEditorInstance): DefaultReactSugg
     aliases: ['template', template.id],
     group: 'Templates',
     icon: <i className={template.icon} aria-hidden />,
-    onItemClick: () => insertBlocksAtCursor(editor, markdownToTaskBlocks(template.markdown)),
+    onItemClick: () => { markSlashPick(editor); insertBlocksAtCursor(editor, markdownToTaskBlocks(template.markdown)) },
   }))
 }

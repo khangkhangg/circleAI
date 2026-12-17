@@ -1,7 +1,9 @@
 import { describe, expect, mock, test } from 'bun:test'
+import { markdownToTaskBlocks } from './schema'
+import { closeHistory } from '@tiptap/pm/history'
 import { DOC_TEMPLATES } from '../templates/templates'
 import { BlockNoteEditor } from '@blocknote/core'
-import { getPageSlashMenuItems, getTaskSlashMenuItems, mergeSlashItems, PAGE_ITEMS_GROUP, preferTitleMatches } from './slashMenu'
+import { getPageSlashMenuItems, getTaskSlashMenuItems, insertBlocksAtCursor, mergeSlashItems, PAGE_ITEMS_GROUP, preferTitleMatches } from './slashMenu'
 import { FILE_BLOCK_TYPES, REMOVED_BLOCK_TYPES } from '@orbit/editor/schema'
 import { EDITOR_BLOCK_TYPES, pageEditorSchema, taskEditorSchema } from './schema'
 
@@ -244,6 +246,57 @@ describe('templates in the slash menu', () => {
     expect(instance.document.length).toBeGreaterThan(3)
     instance.undo()
     expect(instance.document.map((block) => block.type)).toEqual(['paragraph'])
+  })
+
+  // what BlockNote does when a slash item is picked: close the menu, delete "/query", then run the item
+  const pick = (instance: ReturnType<typeof mounted>, query: string, gap: number, run: () => void) => {
+    const tiptap = instance._tiptapEditor
+    instance.setTextCursorPosition(instance.document[0]!, 'end')
+    tiptap.commands.insertContent(`/${query}`)
+    // a pause longer than the history's group delay: the typed text is its own undo step
+    if (gap) tiptap.view.dispatch(closeHistory(tiptap.state.tr))
+    const to = tiptap.state.selection.from
+    tiptap.chain().deleteRange({ from: to - query.length - 1, to }).run()
+    run()
+  }
+  const empty = (instance: ReturnType<typeof mounted>) => JSON.stringify(instance.document.map((block) => [block.type, block.content]))
+
+  for (const gap of [0, 2000]) test(`one undo after "/Templ" and a template goes back to before the slash (${gap} ms after typing)`, () => {
+    const instance = mounted()
+    const before = empty(instance)
+    const prd = getPageSlashMenuItems(instance, actions, 'PRD').find((item) => item.group === 'Templates')!
+    pick(instance, 'Templ', gap, () => prd.onItemClick())
+    expect(instance.document[0]!.type).toBe('heading')
+    instance.undo()
+    expect(empty(instance)).toBe(before)
+    // and the next undo does not bring the typed query back
+    instance.undo()
+    expect(JSON.stringify(instance.document)).not.toContain('empl')
+  })
+
+  test('the Template... chooser of a task goes back to before the slash in one undo as well', () => {
+    const instance = mounted()
+    const before = empty(instance)
+    let choose = () => {}
+    const item = getTaskSlashMenuItems(instance, 'template', () => { choose = () => insertBlocksAtCursor(instance, markdownToTaskBlocks('# Plan')) }).find((entry) => entry.title === 'Template...')!
+    pick(instance, 'templ', 2000, () => item.onItemClick())
+    choose()
+    expect(instance.document[0]!.type).toBe('heading')
+    instance.undo()
+    expect(empty(instance)).toBe(before)
+    // and the next undo does not bring the typed query back
+    instance.undo()
+    expect(JSON.stringify(instance.document)).not.toContain('empl')
+  })
+
+  test('a template put in without a slash query undoes only itself and keeps what was typed', () => {
+    const instance = mounted()
+    instance.setTextCursorPosition(instance.document[0]!, 'end')
+    instance._tiptapEditor.commands.insertContent('Kept')
+    instance._tiptapEditor.view.dispatch(closeHistory(instance._tiptapEditor.state.tr))
+    insertBlocksAtCursor(instance, markdownToTaskBlocks('# Plan'))
+    instance.undo()
+    expect(JSON.stringify(instance.document)).toContain('Kept')
   })
 
   test('after a written block the template follows it', () => {

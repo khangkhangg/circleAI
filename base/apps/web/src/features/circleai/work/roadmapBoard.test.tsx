@@ -16,7 +16,7 @@ const groups = [
   { milestone: milestone('m3'), features: [feature('f3', [task('c')])], tasks: [], done: 0, total: 1, blocked: 0 },
 ] as unknown as Group[]
 
-const draw = (extra = {}) => render(<TimelineView groups={groups} today="2026-12-14" kind="roadmap" zoom="quarter" jump={0} info={() => ({ status: 'todo' })} onOpen={() => {}} proposed={{}} picked={[]} selected={undefined} onPick={() => {}} ticked={new Set()} onTick={() => {}} {...extra} />).container
+const draw = (extra = {}) => render(<TimelineView groups={groups} today="2026-12-14" kind="roadmap" zoom="quarter" jump={0} info={() => ({ status: 'in-progress' })} onOpen={() => {}} proposed={{}} picked={[]} selected={undefined} onPick={() => {}} ticked={new Set()} onTick={() => {}} {...extra} />).container
 
 test('the roadmap has no row of milestone diamonds above the months', () => {
   const header = draw().querySelector('svg')!

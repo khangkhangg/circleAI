@@ -16,6 +16,8 @@ import type { ScopeLine, useHome, useHomeAction } from './api'
 import { t, tn } from '@/features/circleai/i18n'
 import { useOptimisticRemove } from './optimisticRemove'
 import { undoToast } from './undoToast'
+import { cn } from '@/lib/utils'
+import { SECTION_HEAD } from './layout'
 
 const lastMove = (line: ScopeLine) => line.history.findLast((change) => change.what.startsWith('Moved'))
 
@@ -66,8 +68,8 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
   }
   const latest = scope.map((line) => ({ line, change: lastMove(line) })).filter((item) => item.change).sort((a, b) => b.change!.at.localeCompare(a.change!.at))[0]
   return (
-    <section id="scope" aria-label={t('Scope')} className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><SectionTitle>{t('Scope')}</SectionTitle><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground max-md:order-last max-md:basis-full">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary hover:underline">{t('Scope and changes')}</Link></div>
+    <section id="scope" aria-label={t('Scope')} className="flex flex-col">
+      <div className={cn(SECTION_HEAD, 'flex-wrap')}><SectionTitle>{t('Scope')}</SectionTitle><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground max-md:order-last max-md:basis-full">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary hover:underline">{t('Scope and changes')}</Link></div>
       {scope.length ? null : <p className="text-muted-foreground">{t('No scope lines yet. Add what is in and out of scope.')}</p>}
       {(scope.length ? [1, 0] : []).map((into) => {
         const lines = scope.filter((line) => line.in_scope === into)

@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { Command } from 'cmdk'
-import { SearchIcon } from '../shell/icons'
+import { PauseIcon, PlayIcon, SearchIcon } from '../shell/icons'
 import { t } from '@/features/circleai/i18n'
 import { Skeleton } from '../components/states'
 import { fuzzy } from './fuzzy'
 
-export interface PaletteItem { id: string; icon: ReactNode; title: string; meta?: string; keys?: string; onSelect: () => void }
+export interface PaletteItem { id: string; icon: ReactNode; title: string; meta?: string; keys?: string; play?: { playing: boolean; onPlay: () => void }; onSelect: () => void }
 export interface PaletteGroup { heading: string; items: PaletteItem[] }
 
 // the matched words are bold, as Shell-palette-1440 draws them
@@ -62,6 +62,7 @@ export function PaletteView({ query, onQueryChange, groups, onClose, loading = f
                         {item.meta ? <span className="block text-sm text-muted-foreground tabular-nums">{item.meta}</span> : null}
                       </span>
                       <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                    {item.play ? <button type="button" aria-label={item.play.playing ? t('Pause') : t('Play 10 seconds')} aria-pressed={item.play.playing} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); item.play?.onPlay() }} className="inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover">{item.play.playing ? <PauseIcon /> : <PlayIcon />}</button> : null}
                     {item.keys ? <kbd className="rounded-sm border border-border px-1 font-sans text-xs">{item.keys}</kbd> : null}
                     <span className="invisible group-data-[selected=true]:visible touch:hidden">{t('Enter')}</span>
                   </span>

@@ -1,7 +1,6 @@
 import { SectionTitle } from '../components/SectionTitle'
 import { useEffect, useState } from 'react'
 import { PageTitle } from '../components/PageTitle'
-import { MilestoneList } from './MilestoneList'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
@@ -27,7 +26,6 @@ const Arrow = ({ className }: { className?: string }) => (
 export function RoadmapPage() {
   const { projectId = '' } = useParams()
   const [search, setSearch] = useSearchParams()
-  const focusId = search.get('milestone') ?? undefined
   const navigate = useNavigate()
   const work = useWork(projectId)
   const links = useLinks(work.workspace.id, work.all, work.statuses)
@@ -97,7 +95,6 @@ export function RoadmapPage() {
       <ul aria-label={t('Legend')} className="flex flex-wrap gap-x-6 gap-y-1 py-2 text-xs text-muted-foreground">
         {legend.map((item, index) => <li key={index} className="flex items-center gap-2">{item}</li>)}
       </ul>
-      <MilestoneList focusId={focusId} info={(task) => ({ status: statusOf(task, work.statuses), owner: work.nameOf(task) })} groups={groups} workspaceId={work.workspace.id} projectId={projectId} canEdit={work.workspace.role !== 'guest'} onAdd={(title, milestoneId) => void work.add(title, { milestone_id: milestoneId })} />
       {linksOff ? null : (
         <section aria-label={t('Blocking')} className="flex flex-col pt-3">
           <SectionTitle>{t('Blocking')}</SectionTitle>

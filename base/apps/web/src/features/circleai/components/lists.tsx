@@ -175,7 +175,7 @@ export function MilestoneRow({ name, due, done, total, badge, selected, classNam
       {countHref ? (
         <span className={MILESTONE_BAR_CELL}>
           <ProgressBar done={done} total={total} plain count={false} className={BAR_WIDTH} />
-          <Link to={countHref} onClick={(event) => event.stopPropagation()} className="shrink-0 tabular-nums whitespace-nowrap text-muted-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('{done} of {total}', { done, total })}</Link>
+          <Link to={countHref} onClick={(event) => event.stopPropagation()} className="w-16 shrink-0 text-right tabular-nums whitespace-nowrap text-muted-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('{done} of {total}', { done, total })}</Link>
         </span>
       ) : <ProgressBar done={done} total={total} plain className={BAR_WIDTH} />}
       <span className={MILESTONE_CHIP_CELL}>{badge ? <StatusBadge kind={badge} /> : null}</span>

@@ -59,4 +59,15 @@ async function go(page, url) {
 const shared = () => (fs.existsSync(sharedFile) ? JSON.parse(fs.readFileSync(sharedFile, 'utf8')) : {})
 const share = (values) => fs.writeFileSync(sharedFile, JSON.stringify({ ...shared(), ...values }))
 
-module.exports = { test, expect: base.expect, signIn, go, shared, share, tmp }
+/** Signs in as a named role (owner, admin, member1, member2, guest) from CIRCLEAI_ACCOUNTS, which run.sh reads from the Pi. */
+async function signInAs(page, role) {
+  const a = JSON.parse(process.env.CIRCLEAI_ACCOUNTS || '{}')[role]
+  if (!a) throw new Error('No account for role ' + role + '. Run with sh e2e/playwright/run.sh')
+  await page.goto('/login', { timeout: wait })
+  await page.getByLabel('Email').fill(a.email, { timeout: wait })
+  await page.getByLabel('Password', { exact: true }).fill(a.password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: wait })
+}
+
+module.exports = { test, expect: base.expect, signIn, signInAs, go, shared, share, tmp }

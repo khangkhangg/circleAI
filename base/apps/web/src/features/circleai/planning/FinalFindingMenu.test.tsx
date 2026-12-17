@@ -34,7 +34,7 @@ const menu = async () => {
 test('people who can edit get Open, Edit, Update progress, Change status, Copy link and Delete', async () => {
   show(true)
   await menu()
-  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Open', 'Edit', 'Update progress', 'Change status', 'Copy link', 'Delete'])
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Open', 'Edit', 'Update progress', 'Change status', 'Add a check-in for Hire 10', 'Move the target date for Hire 10', 'Add a task that moves Hire 10', 'Copy link', 'Delete'])
 })
 
 test('readers get only Open and Copy link', async () => {

@@ -44,3 +44,11 @@ test('a first visit opens on Quarter, even when Work was left on Months', async 
   expect(quarter.getAttribute('aria-pressed')).toBe('true')
 })
 
+test('the page has the chart and the Blocking table, and no second list of milestones between them', async () => {
+  open('')
+  await screen.findByRole('button', { name: 'Quarter' })
+  expect(screen.queryByText('Show tasks')).toBeNull()
+  expect(screen.queryByRole('list', { name: 'Milestones' })).toBeNull()
+})
+
+

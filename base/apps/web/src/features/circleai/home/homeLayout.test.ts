@@ -71,3 +71,27 @@ test('every section has one header line and every row is 40 px with its border i
   expect(page).not.toMatch(/cn\(ROW_GRID, [^)]*min-h-row/)
   expect(page.split("'flex min-h-row").length - 1).toBeGreaterThanOrEqual(3)
 })
+
+test('the launch date on the right of the header is set like the count: 20 px semibold', () => {
+  expect(page).toContain('<p className="shrink-0 text-xl font-semibold">')
+})
+
+test('the count of feature and milestone rows is right aligned in a fixed cell', async () => {
+  const lists = await read('../components/lists.tsx')
+  expect(page).toContain('w-16 shrink-0 text-right')
+  expect(lists).toContain('w-16 shrink-0 text-right tabular-nums')
+})
+
+test('Final finding and Scope headers use the shared section head with no extra gap', async () => {
+  const finding = await read('../planning/FinalFinding.tsx')
+  const scope = await read('./ScopeSection.tsx')
+  expect(finding).toContain('<div className={SECTION_HEAD}><SectionTitle>')
+  expect(finding).not.toContain('flex flex-col gap-2')
+  expect(scope).toContain("cn(SECTION_HEAD, 'flex-wrap')")
+})
+
+test('a key result is one row on the row height with its actions in the menu', async () => {
+  const finding = await read('../planning/FinalFinding.tsx')
+  expect(finding).toContain('min-h-row')
+  expect(finding).toContain('group-hover:opacity-100')
+})

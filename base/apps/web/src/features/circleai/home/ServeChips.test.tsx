@@ -14,7 +14,7 @@ test('each served objective links to it with a status chip', () => {
   ]
   renderWithWorkspace(<ServeChips serves={serves} period="2026-Q4" />, { path: '/' })
   expect(screen.getByRole('link', { name: /Grow bookings/ }).getAttribute('href')).toBe('/objectives?period=2026-Q4&objective=o1')
-  expect(screen.getByText('On track')).toBeTruthy()
+  expect(screen.queryByText('On track')).toBeNull()
   expect(screen.getByText('At risk')).toBeTruthy()
 })
 

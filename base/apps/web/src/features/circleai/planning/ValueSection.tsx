@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { SectionTitle } from '../components/SectionTitle'
+import { SECTION_HEAD } from '../home/layout'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { PANEL } from '../work/work'
 import { usePlanning, type Portfolio } from './api'
@@ -31,7 +32,7 @@ export function ValueSection({ projectId, onDetails }: { projectId: string; onDe
   const line = (label: string, text: string) => <div className="flex min-h-row items-center gap-3 border-b border-border px-3"><dt className="w-30 shrink-0 text-muted-foreground">{t(label)}</dt><dd className="min-w-0 tabular-nums">{text}</dd></div>
   return (
     <section aria-label={t('Objectives and value')} className="flex flex-col">
-      <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Objectives and value')}</SectionTitle><Button variant="ghost" className="ml-auto h-auto px-0 text-muted-foreground hover:underline" onClick={onDetails}>{t('Details')}</Button></div>
+      <div className={SECTION_HEAD}><SectionTitle>{t('Objectives and value')}</SectionTitle><Button variant="ghost" className="ml-auto h-auto px-0 text-muted-foreground hover:underline" onClick={onDetails}>{t('Details')}</Button></div>
       <dl className="border-t border-border">
         {line('Serves', first ? `${first.name}, ${first.on_track} of ${count(first.results, 'key result')} on track${row.serves.length > 1 ? t(' +{n1} more', { n1: row.serves.length - 1 }) : ''}` : row.hidden_objective ? 'An objective not shown to you' : t('No objective'))}
         {money ? line('Value', [row.value === null ? null : amount(row.value, 'money'), row.cost === null ? null : t('Cost {n1}', { n1: amount(row.cost, 'money') }), row.roi === null ? null : t('Return {roi}% (planned)', { roi: row.roi }), t('Rank {rank} of {length}', { rank: row.rank, length: data.projects.length })].filter(Boolean).join(' · ')) : null}

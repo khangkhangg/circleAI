@@ -103,7 +103,7 @@ test('after Undo recreates a milestone with a new id, a second delete uses that 
   release()
 }, 20_000)
 
-test('a feature row has the same grid as its milestone row: four cells, a slot before it and a menu space after it', async () => {
+test('a feature row has the same grid as its milestone row: four cells and a menu space after it, with no slot so the name sits 48 px from the edge', async () => {
   withFeature = true
   open()
   const chevron = await screen.findByRole('button', { name: 'Open Launch' }).catch(() => null)
@@ -113,8 +113,8 @@ test('a feature row has the same grid as its milestone row: four cells, a slot b
   expect(row.className).toContain('grid-cols-(--milestone-columns)')
   expect(row.className).not.toMatch(/(^| )p[lrx]-/)
   const wrapper = row.parentElement!
-  expect(wrapper.children).toHaveLength(3)
-  expect(wrapper.children[0].getAttribute('aria-hidden')).toBe('true')
+  expect(wrapper.children).toHaveLength(2)
+  expect(wrapper.children[0].tagName).toBe('BUTTON')
   const milestoneGrid = screen.getByText('Launch').closest('[class*="grid-cols-(--milestone-columns)"]')!
   expect(milestoneGrid.className).toContain('gap-2')
 }, 20_000)

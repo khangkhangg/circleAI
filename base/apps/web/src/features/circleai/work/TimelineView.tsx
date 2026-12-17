@@ -109,14 +109,14 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   // the boards keep a quarter's loose tasks to the milestone in progress and to linked ones
   const current = groups.find((group) => group.milestone && group.done < group.total)
   const listed = (roadmap && !picked.length ? groups : groups.filter((group) => !group.total || group.done < group.total)).map((group) => ({ ...group, features: sortedByStart(group.features) }))
-  const baseOpens = (feature: Feature) => Boolean(only) || picked.length > 0 || (roadmap ? zoom !== 'quarter' && feature.children.some((task) => linked.has(task.id) && info(task).status !== 'done') : feature.children.some((task) => ['in-progress', 'blocked'].includes(info(task).status)))
+  const baseOpens = (feature: Feature) => Boolean(only) || picked.length > 0 || (roadmap && zoom !== 'quarter' ? feature.children.some((task) => linked.has(task.id) && info(task).status !== 'done') : feature.children.some((task) => ['in-progress', 'blocked'].includes(info(task).status)))
   const rows = timelineRows(listed, {
     toggled,
     fold: picked.length > 0,
     only,
     focus: picked.length ? new Set(picked) : undefined,
-    shown: (task) => (picked.length ? picked.includes(task.id) : Boolean(only)) || (!picked.length && info(task).status !== 'done' && (!roadmap || linked.has(task.id) || (!task.parent_task_id && (zoom !== 'quarter' || Boolean(current?.tasks.includes(task)) || Boolean(current?.features.some((feature) => feature.children.includes(task))))))),
-    opens: (feature, group) => (roadmap ? group.milestone?.id === current?.milestone?.id : baseOpens(feature)),
+    shown: (task) => (picked.length ? picked.includes(task.id) : Boolean(only)) || (!picked.length && info(task).status !== 'done' && (!roadmap || linked.has(task.id) || Boolean(current?.features.some((feature) => feature.children.includes(task))) || (!task.parent_task_id && (zoom !== 'quarter' || Boolean(current?.tasks.includes(task)))))),
+    opens: (feature, group) => (roadmap ? group.milestone?.id === current?.milestone?.id && baseOpens(feature) : baseOpens(feature)),
     defaultOpen: roadmap ? (group) => group.milestone?.id === current?.milestone?.id : undefined,
   })
   const undated = roadmap ? [] : tasks.filter((task) => !task.due_at)
@@ -225,8 +225,11 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
       </>
     )
   }
-  const feature = ({ feature, open }: Row & { kind: 'feature' }) => {
-    const found = span(feature.children.length ? feature.children : [feature.task])
+  const feature = ({ feature, open, group }: Row & { kind: 'feature' }) => {
+    // a feature with no dates takes the span of its milestone, so every feature row has its bar
+    const dated = span(feature.children.length ? feature.children : [feature.task])
+    const whole = dated ? undefined : span([...group.features.flatMap((item) => item.children), ...group.tasks], group.milestone?.target_at)
+    const found = dated ?? (whole ? { from: Math.min(now, whole.to - 12), to: whole.to } : undefined)
     if (!found) return null
     const { from, to } = found
     const late = feature.children.filter((task) => info(task).late).length

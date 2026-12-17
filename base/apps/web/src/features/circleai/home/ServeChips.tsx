@@ -18,7 +18,7 @@ export function ServeChips({ serves, period, onRemove, add }: { serves: ProjectF
         return (
           <li key={item.id} className="flex items-center gap-1 text-sm">
             <Link to={link(item.id)} className="text-muted-foreground hover:text-foreground hover:underline">{item.name}</Link>
-            <StatusBadge kind={late ? 'at-risk' : 'on-track'} />
+            {late ? <StatusBadge kind="at-risk" /> : null}
             <ItemMenu name={item.name} items={[
               { label: t('Open'), onSelect: () => navigate(link(item.id)) },
               { label: t('Copy link'), onSelect: copyLink(link(item.id)) },

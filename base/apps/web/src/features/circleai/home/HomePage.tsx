@@ -225,11 +225,10 @@ export function HomePage() {
           </div>
         {isOpen ? group.features.map((feature) => (
           <div key={feature.task.id} className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
-<span aria-hidden className={SLOT} />
 <button type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 py-1 text-left')}>
-<span className="flex min-w-0 items-center gap-2 pl-4 max-md:col-span-full"><LayersIcon /><span className="min-w-0 truncate">{feature.task.title}</span>{feature.reason ? <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason}>{feature.reason}</span> : null}</span>
+<span className="flex min-w-0 items-center gap-2 pl-6 max-md:col-span-full"><LayersIcon /><span className="min-w-0 truncate">{feature.task.title}</span>{feature.reason ? <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason}>{feature.reason}</span> : null}</span>
 <span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
-              <span className={MILESTONE_BAR_CELL}><ProgressBar done={feature.done} total={feature.total} plain count={false} className={BAR_WIDTH} /><span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
+              <span className={MILESTONE_BAR_CELL}><ProgressBar done={feature.done} total={feature.total} plain count={false} className={BAR_WIDTH} /><span className="w-16 shrink-0 text-right whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
                   <span className={MILESTONE_CHIP_CELL}>{feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
                 </button>
 <span aria-hidden className="size-8 shrink-0" />
@@ -262,7 +261,7 @@ export function HomePage() {
             </div>
 <div className="flex flex-wrap items-center gap-x-6 gap-y-1"><div className="flex w-full items-baseline justify-between gap-4">
 <span className="min-w-0">{loading ? <Bar className="h-5 w-60" /> : null}{tasks.length ? <p className="text-xl font-semibold tabular-nums"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}</span>
-{end ? <p className="shrink-0 text-sm text-muted-foreground"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
+{end ? <p className="shrink-0 text-xl font-semibold"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
 </div>{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
 {facts?.other_late ? <span className="text-muted-foreground">{t('{n1} more late outside this milestone', { n1: facts.other_late })}</span> : null}

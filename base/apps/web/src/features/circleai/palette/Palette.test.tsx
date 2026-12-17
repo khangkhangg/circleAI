@@ -70,6 +70,8 @@ test('the create row sits in the Tasks group, and Switch to rows come only from 
   expect(source).toMatch(/const createNow = project && target && status/)
   expect(source).toMatch(/typed \? projects : \[\]/)
   expect(source).toMatch(/said\.slice\(0, 3\)/)
+    // each quote carries a 10-second clip of its recording, played by the shared clip hook
+    expect(source).toContain('clip.toggle(line.note_id, line.start, 10)')
   expect(source).not.toContain("heading: t('In project memory')")
   expect(source).toContain('icon: <QuoteIcon />, title: line.text')
 })

@@ -16,6 +16,7 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { DocIcon, DoneIcon, InboxIcon, PlusIcon, ProgressIcon, QuoteIcon, TasksIcon, WarnIcon } from '../shell/icons'
 import { projectLinks } from '../shell/model'
 import { statusIcon } from '../shell/statusIcon'
+import { useClip } from '../notes/useClip'
 import { useSaid } from '../notes/api'
 import { ai } from '../work/api'
 import { sayNoDocSpace } from '../notes/api'
@@ -52,6 +53,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   const members = useMembers(workspace.id).data ?? []
   const tasks = useTaskReferences(workspace.id, debounced, debounced.length > 0)
   const pages = usePageSearch(workspace.id, debounced)
+  const clip = useClip()
   const saidSearch = useSaid(workspace.id, debounced)
   const said = saidSearch.data?.lines ?? []
   const tree = usePageTree(workspace.id).data ?? []
@@ -155,7 +157,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
         onSelect: go(`/docs/${page.id}`, { id: page.id, title: pageTitle(page) }),
       }
     }) : [] },
-    { heading: t('Said in meetings'), items: typed ? said.slice(0, 3).map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <QuoteIcon />, title: line.text, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
+    { heading: t('Said in meetings'), items: typed ? said.slice(0, 3).map((line) => ({ id: `${line.note_id}-${line.seq}`, icon: <QuoteIcon />, title: line.text, play: { playing: clip.second(line.note_id, line.start) !== undefined, onPlay: () => clip.toggle(line.note_id, line.start, 10) }, meta: `${line.speaker}, ${clock(line.start)}, ${line.title}`, onSelect: go(`/notes/${line.note_id}`) })) : [] },
   ]
   // meetings, tasks and docs already have a group above
   // a task listed by its title above is not repeated, but one found by a comment or its description is kept

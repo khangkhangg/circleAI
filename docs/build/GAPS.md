@@ -1688,6 +1688,37 @@ Results by question:
 
 Test data: tasks "UX test mentions task" (twice, my script made a duplicate) and sub-task "UX test mentions sub", all in "Neo home seed". All deleted from the task panel More menu. The task owner and both comments went with them. Seed content is intact. I touched nothing on Meridian or in the other Neo agent's data.
 
+### Home recheck 10 at 8634e3f (Neo UX tester, 17 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 8634e3f", bundle index-nCRhYUQb.js. Measured on "Neo home seed" and, read only, on Meridian (also expanded "9 more" in Slipping, nothing saved). Pictures by blob name (Neo cannot save them): rvftup (seed top), hx7ku4, ue77j7 (Serves picker), p5kp5u (Meridian top), pq0us0 (seed lower half after all Undo tests). x0 is 502.7.
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 244 | C66 | rvftup | high | Text starts at 4 left edges in the column: titles, Serves and Needs a decision at x0 (pass), milestones x0+32 (pass), Slipping rows x0+40, features x0+72 (expected x0+48). Scope lines are at x0 but their row box starts at 495. | Make the Slipping icon slot 32 wide and the feature indent 48 so only 3 edges remain. | Linear sub-issues indent by one fixed step. |
+| 245 | C68 | p5kp5u | medium | The count column is left aligned. Right edges differ: "18 of 33" 1272.1, "0 of 18" 1263, "2 of 2" 1253.9. The date column is right aligned at 1078.7 on every row. | Right align counts, or give the column a fixed width with tabular digits. | Linear progress columns align on the right. |
+| 246 | C64 | hx7ku4 | medium | Section gap is 32 everywhere except 34 before Objectives and value. Title to first row is not one step: Slipping 12, Milestones 8, Final finding 14, Scope 12, Objectives 12 to the list and 22 to the first text. On Meridian it is 14 to 45. | One title to row step of 8 or 12, and 32 before Objectives. | Notion headings keep one spacing step. |
+| 247 | C70 | rvftup | medium | The first screen of seed Home holds 7 chips (At risk three times, Not started, Overdue, Missed twice) and 3 bar styles (grey header bar, grey milestone bars, black key result bars). The limit is 5 chips and 1 bar style. | Show At risk once per row group, use one bar style. | Linear shows one status icon per row. |
+| 248 | C72 | hx7ku4 | medium | Home fill is slow and uneven. Reload 1: header, Slipping, milestones, scope at 2.9 s, key results and Objectives at 3.8 s. Reload 2: 4.0 s and 7.1 s. Reload 3: 2.1 s and 2.6 s. Before: 2.5 s together. | Load key results with the rest. | Linear shows rows within 1 s. |
+
+Checks that pass now: title, Serves and Needs a decision at x0. Milestone title at x0+32. Bar 1086.7 to 1206.7, count 1214.7, date right edge 1078.7 and chip 1294.7 are the same on milestone, feature and Slipping rows on both projects. Row pitch 40 on Slipping, milestone and feature rows (feature box 28, 29 with a caption). Header: count 20px at x0, launch date right edge 1462.7, bar 502.7 to 1462.7 full width. Overdue or Blocked pill on all 14 Meridian Slipping rows (12 overdue, 3 blocked). Feature At risk chip is one line (21 high). Serves: clicking the chosen option (3 clicks, then Escape) kept the link. Blue links: 7 on seed and on Meridian (3 per key result block twice plus Scope and changes), navigation links muted. Not called a fail.
+
+Undo times (click to restored, one run): scope line 7 ms, milestone 27 ms, key result 14 ms (check-in kept, "Last check-in Thu 17 Dec" shown twice after), objective Remove 8 ms (key results kept).
+
+Counts C61 to C72 for Home (previous: pass 5, fail 4, not tested 3). C63 is reported as a number (7 blue links, limit 6) and not scored by request.
+
+| Result | Count | Checks |
+| --- | --- | --- |
+| Pass | 4 | C61, C62, C65, C67 |
+| Fail | 4 | C64, C66, C68 (counts), C70 (chips counted strictly this time) |
+| Reported only | 1 | C63 (7 blue links) |
+| Not tested | 3 | C69, C71, C72 (no hover) |
+
+Verdict: Home now reads as a Notion document with a Linear property list on the right. The right columns line up across rows and both projects. The left side still steps in 4 indents and the key result blocks look like a different page.
+
+Biggest remaining visual problem: the Final finding key result blocks. Each one is 3 lines tall (about 112 px) with a name, status chip, bar, last check-in and 3 blue links, while every other block is a single 40 px row.
+
+Left on the Pi: "Neo project one" and "Neo home seed" as before. I deleted and re-added the scope line "Neo out line one" once (my Undo run missed the 10 s toast), so its "Added" date is Thu 17 Dec. Nothing else changed. No accounts or settings touched.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -2068,3 +2099,39 @@ Counts: 5 questions answered (1 Partly yes for chat, 1 No for comments, 1 No for
 - Owner decision: should a comment tell the task owner without an @ (finding 230), and should an assignment live in Mentions or in its own tab (231).
 
 Test data: 4 tasks named `UX test 2026-12-17 mentions ...` in `PW seed project` were deleted at the end. No doc and no Chat message were made.
+
+## Canvas recheck 7 at 8634e3f
+
+Pi footer on /settings reads "CircleAI v0.6.0 - 8634e3f". Checked in Neo at 1528 px as Maya Okafor on Meridian, own tab. Nothing created, no accounts touched.
+
+Match:
+- Home header: large count on the left, "Launch 12 Feb 2027, in 57 days" on the right, bar full width.
+- Home Slipping: every overdue row has a red "Overdue N days" pill.
+- Home feature rows sit on the milestone grid: same bar width and same count column as the milestone row, At risk chip in the status column, "1 task overdue" inline after the name.
+- Final finding rows and their blue action links.
+- Roadmap: milestone bars are a thin line with a diamond at the due date. Blocking table is present with chains, Owner, Due, Pushes and red "11 days / 6 days / 4 days".
+- Projects List table columns (Rank, Project, Serves, Progress, State, Due, Lead, Value, ROI) and row layout match board-Portfolio-default-1440.
+- Inbox Assigned tab opens with the empty state "Nothing is assigned to you." (no row data to compare).
+
+Still differs, board-Home-default-1440:
+- Launch date on the right is small muted text. Board shows it at the same 20 px size as the count.
+- Serves in "Objectives and value" is plain text ("PW test objective ..., 0 of 2 key results on track +1 more"). Board shows a blue link, an At risk chip and "1 of 2 key results on track". No chip here.
+- Scope has no column headers (Tasks done, Change) and no progress bars. Only one in-scope line exists, so this is partly data.
+- "Last check-in" text did not show on the Final finding rows: they read "No value yet / 45 of 92 tasks done, 9 late". No check-in exists on this data, so not checked.
+- All decisions, All activity, Details and Open timeline are muted plain text. Board shows blue underlined links (coordinator said navigation links stay muted).
+
+Still differs, board-Roadmap-default-1440:
+- Default zoom is Quarter. Board shows Months.
+- M1, M2, M4, M5 collapsed. M3 lists its four features first and then all tasks as one flat list. Board nests tasks under each feature and shows features with progress bars.
+- Extra "Milestones" list with "Show tasks" sits between the chart and the Blocking table. Board has none.
+- Blocking table owners are all Maya Okafor (data).
+
+Inbox, board-Inbox-default-1440:
+- To decide rows are a flat list of "Name 3 speakers: ..." sample proposals with no project group header, no Proposed chip and no quote chip. Board groups by project with a header line. Data-dependent, 114 sample items.
+- Assigned tab has no board.
+
+Work list with the panel open: the Owner header is still visible at x about 606 (screenshot pixels) and the Owner avatars and names show. The list is about 840 px wide in Neo, above the 740 and 828 px widths Playwright measured, so the header is not hidden here. Not checked at narrower list widths (Neo cannot resize).
+
+Projects table: Lead shows "No lead" and Value "Not set" on most rows. Board shows lead avatars and amounts. Data. Summary line under the table ("N projects with value and cost", Hide amounts) was not reached in the long list: not checked.
+
+Counts: match 7, differs 9, no board 1, not checked 3

@@ -55,3 +55,18 @@ test('the palette opens with the cursor in the search field, and Escape closes i
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   await waitFor(() => expect(closed).toBe(1))
 })
+
+test('a row with a clip has a Play 10 seconds button that plays and does not choose the row', () => {
+  let chosen = 0
+  let played = 0
+  const item = { id: 's', icon: null, title: 'We ship on Friday', meta: 'Linh, 02:10', play: { playing: false, onPlay: () => { played += 1 } }, onSelect: () => { chosen += 1 } }
+  render(<PaletteView query="" onQueryChange={() => {}} onClose={() => {}} groups={[{ heading: 'Said in meetings', items: [item] }]} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Play 10 seconds' }))
+  expect([played, chosen]).toEqual([1, 0])
+})
+
+test('while a clip plays its button says Pause', () => {
+  const item = { id: 's', icon: null, title: 'We ship on Friday', play: { playing: true, onPlay: () => {} }, onSelect: () => {} }
+  render(<PaletteView query="" onQueryChange={() => {}} onClose={() => {}} groups={[{ heading: 'Said in meetings', items: [item] }]} />)
+  expect(screen.getByRole('button', { name: 'Pause' }).getAttribute('aria-pressed')).toBe('true')
+})
