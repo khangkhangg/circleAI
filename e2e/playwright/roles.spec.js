@@ -12,8 +12,11 @@ const stamp = new Date().toISOString().slice(5, 16).replace(/[T:]/g, '-')
 const shots = path.join(tmp, 'roles')
 const resultsFile = path.join(tmp, 'roles-results.json')
 fs.mkdirSync(shots, { recursive: true })
-const rows = []
+// ROLES_KEEP=1 keeps the rows of an earlier run, so one test can be rerun with -g
+const rows = process.env.ROLES_KEEP && fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')) : []
 const rec = (id, role, check, status, note = '') => {
+  const old = rows.findIndex((r) => r.id === id)
+  if (old >= 0) rows.splice(old, 1)
   rows.push({ id, role, check, status, note: String(note).slice(0, 300) })
   fs.writeFileSync(resultsFile, JSON.stringify(rows, null, 1))
 }
@@ -212,9 +215,10 @@ test('chat: channel, DM and thread reply with @mention', async () => {
   await open(admin, `/chat/${S.chan.id}`)
   const comp = admin.locator('[contenteditable=true], textarea').last()
   await comp.click()
-  await admin.keyboard.type('hello @', { delay: 80 })
+  await admin.waitForTimeout(3000)
+  await admin.keyboard.type('hi @', { delay: 120 })
   await admin.waitForTimeout(1500)
-  const pk = admin.getByRole('option', { name: /Member One/ }).first()
+  const pk = admin.getByText('@Role Member One').first()
   const shown = await pk.isVisible({ timeout: 8000 }).catch(() => false)
   if (shown) await pk.click()
   await admin.keyboard.type(' please read')
@@ -239,7 +243,8 @@ test('chat: channel, DM and thread reply with @mention', async () => {
   rec('R22', 'member2', 'DM mention writes an inbox row (finding 232)', dn ? 'pass' : 'fail', `dm status ${dm.status}/${dmSend.status}; ${dn ? 'arrived' : 'none arrived'}`)
 
   // thread reply by member2 under the admin message, mentioning member1, who is in the channel
-  const root = ((msgs.result && msgs.result.items) || msgs.items || []).find((x) => String(x.body).includes('please read'))
+  const findRoot = async () => { const m = (await api(admin, 'GET', `${S.B}/chat/conversations/${S.chan.id}/messages`)).json; return ((m.result && (m.result.items || m.result)) || m.items || []).find((x) => String(x.body).includes(S.u.member1.id)) }
+  const root = await poll(findRoot, 15_000)
   if (!root) { rec('R23', 'member2', 'Thread reply mention reaches a member', 'not tested', 'root message not found'); return }
   const rep = await api(pages.member2, 'POST', `${S.B}/chat/conversations/${S.chan.id}/messages`, { body: `<@${S.u.admin.id}> thread reply ${stamp}`, thread_root_id: root.id, nonce: `th-${stamp}-${Date.now()}`.slice(0, 60) })
   const tn = await poll(async () => (await mine(pages.admin, 'chat_mentioned', (n) => n.chat_conversation_id === S.chan.id))[0])

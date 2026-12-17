@@ -36,9 +36,9 @@ import { plainFailure } from '../components/failure'
 const TABS = ['decide', 'assigned', 'mentions', 'applied'] as const
 const PRIMARY = 'inbox-accept'
 
-const groups = (items: Item[]) => [...Map.groupBy(items, (item) => `${item.project_id}/${item.note ? 'note' : item.private}`).entries()]
+const groups = (items: Item[]) => [...Map.groupBy(items, (item) => item.project_id).entries()]
 
-function Group({ items, meta, children }: { items: Item[]; meta: string[]; children: ReactNode }) {
+function Group({ items, meta, children, before }: { items: Item[]; meta: string[]; children: ReactNode; before?: ReactNode }) {
   const { workspace } = useWorkspace()
   const [open, setOpen] = useState(true)
   const phone = useWidthBelow(768)
@@ -54,7 +54,7 @@ function Group({ items, meta, children }: { items: Item[]; meta: string[]; child
           <p className="text-sm text-muted-foreground">{[...(items[0].note ? [project, shortDay(items[0].note.date)] : []), ...meta].filter(Boolean).join(' · ')}</p>
         </div>
       ) : <GroupHeader wrap name={project ?? t('No project')} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />}
-      {open || phone ? Children.toArray(children).map((child, index) => <Fragment key={items[index]?.id ?? index}>{several && items[index]?.note && items[index].note!.id !== items[index - 1]?.note?.id ? <p className="px-3 pt-3 text-sm text-muted-foreground">{items[index].note!.title} · {shortDay(items[index].note!.date)}</p> : null}{child}</Fragment>) : null}
+      {open || phone ? <>{before}{Children.toArray(children).map((child, index) => <Fragment key={items[index]?.id ?? index}>{several && items[index]?.note && items[index].note!.id !== items[index - 1]?.note?.id ? <p className="px-3 pt-3 text-sm text-muted-foreground">{items[index].note!.title} · {shortDay(items[index].note!.date)}</p> : null}{child}</Fragment>)}</> : null}
     </section>
   )
 }
@@ -130,6 +130,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const phone = useWidthBelow(768)
   const inbox = useInbox(workspace.id)
   const projects = useProjects(workspace.id).data
+  const projectName = (pid: string) => projects?.find((item) => item.id === pid)?.name ?? ''
   useReadProposalNotices(workspace.id, Boolean(inbox.data?.proposal_notices?.length))
   const decide = useDecide(workspace.id)
   const members = useTeamMembers(workspace.id).data ?? []
@@ -170,6 +171,13 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const undo = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'undo' }).then(() => still.keep({ ...item, state: 'undone' }), failed)
   const restore = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'restore' }).then(() => still.drop(item.id), failed)
 
+  const noteRows = (pid: string) => unnamed.filter((note) => (note.project_id ?? '') === pid).map((note) => (
+    <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
+            {t('Name')} {note.voices} {t('speakers:')} {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}
+          </button>
+  ))
+  const rowProjects = new Set(rows.map((item) => item.project_id ?? ''))
+  const unnamedOnly = [...new Set(unnamed.map((note) => note.project_id ?? ''))].filter((pid) => !rowProjects.has(pid)).sort((a, b) => projectName(a).localeCompare(projectName(b)))
   return (
     <div className="flex min-h-0 flex-1">
       <div id="inbox-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6">
@@ -181,21 +189,14 @@ function ToDecide({ bar }: { bar: ReactNode }) {
           {tn(notice.count, '{count} proposal from {title} needs your review', '{count} proposals from {title} need your review', { title: notice.title })}
         </button>
       ))}
-      {unnamed.map((note, index) => (
-        <Fragment key={note.note_id}>
-          {note.project_id && note.project_id !== unnamed[index - 1]?.project_id ? <h2 className="px-3 pt-3 font-semibold">{projects?.find((item) => item.id === note.project_id)?.name ?? t('No project')}</h2> : null}
-        <button type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
-            {t('Name')} {note.voices} {t('speakers:')} {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}
-          </button>
-        </Fragment>
-      ))}
-        {groups(rows).sort(([, a], [, b]) => (projects?.find((item) => item.id === a[0].project_id)?.name ?? '').localeCompare(projects?.find((item) => item.id === b[0].project_id)?.name ?? '')).map(([key, items]) => {
+      {unnamedOnly.map((pid) => <section key={`u${pid}`}><h2 className="px-3 pt-3 font-semibold">{projects?.find((item) => item.id === pid)?.name ?? t('No project')}</h2>{noteRows(pid)}</section>)}
+      {groups(rows).sort(([, a], [, b]) => (projects?.find((item) => item.id === a[0].project_id)?.name ?? '').localeCompare(projects?.find((item) => item.id === b[0].project_id)?.name ?? '')).map(([key, items]) => {
           const today = new Date().toLocaleDateString('en-CA')
           const age = items[0].note ? daysBetween(items[0].note.date, today) : 0
           const due = items.flatMap((item) => (item.due ? [item.due] : [])).sort()[0]
           const left = due ? daysBetween(today, due) : null
           return (
-            <Group key={key} items={items} meta={[...(age > 0 ? [t('waiting {age}', { age: tn(age, '{count} day', '{count} days') })] : []), ...(left === null || left < 0 ? [] : [t('first due in {left}', { left: tn(left, '{count} day', '{count} days') })])]}>
+            <Group key={key} items={items} before={noteRows(items[0].project_id ?? '')} meta={[...(age > 0 ? [t('waiting {age}', { age: tn(age, '{count} day', '{count} days') })] : []), ...(left === null || left < 0 ? [] : [t('first due in {left}', { left: tn(left, '{count} day', '{count} days') })])]}>
               {items.map((item) => kept[item.id] ? (
                 <div key={item.id} className="flex min-h-row items-center justify-between gap-3 border-b border-border p-3">
                   <span className="min-w-0">{sentence({ ...item, state: 'proposed' })}</span>
