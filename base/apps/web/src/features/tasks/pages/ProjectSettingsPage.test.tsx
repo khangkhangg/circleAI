@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
@@ -218,3 +218,9 @@ test('General settings offer Archive project, which hides the project', async ()
   fireEvent.click(await view.findByRole('button', { name: 'Archive project' }))
   await waitFor(() => expect(sent).toEqual(['{"archived":true}']))
 })
+
+test('the left nav lists the sections and links to Intake forms', async () => {
+  renderSettings('general');
+  const link = await screen.findByRole('link', { name: 'Intake forms' });
+  expect(link.getAttribute('href')).toBe('/tasks/projects/project-1/settings/intake');
+});

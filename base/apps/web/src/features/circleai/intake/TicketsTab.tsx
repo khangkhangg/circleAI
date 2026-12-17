@@ -1,8 +1,9 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useMilestones } from '@/features/tasks/api/milestones';
 import { useProjects } from '@/features/tasks/api/projects';
 import { useWorkspace } from '@/features/workspaces/workspaceContext';
 import { t } from '@/features/circleai/i18n';
@@ -14,6 +15,8 @@ import { useDecideTicket, useTicket, useTickets, type Ticket } from './api';
 import { selectClass } from './answers';
 
 const chip = 'shrink-0 rounded-md bg-hover px-1.5 text-xs text-muted-foreground';
+// blocker and high are red, medium is amber, low stays grey, as on the board
+const severityChip = (severity: string) => cn(chip, { blocker: 'bg-danger-tint text-destructive', high: 'bg-danger-tint text-destructive', medium: 'bg-warn-tint text-warn' }[severity.toLowerCase()]);
 const KIND = () => ({ bug: t('Bug'), change: t('Change'), question: t('Question') });
 const STATE = () => ({ new: t('New'), accepted: t('Accepted'), rejected: t('Rejected'), duplicate: t('Duplicate') });
 
@@ -28,7 +31,7 @@ function Row({ ticket, selected, onPick }: { ticket: Ticket; selected: boolean; 
     >
       <span className="w-16 shrink-0 text-muted-foreground">{ticket.code}</span>
       <span className="min-w-0 flex-1 truncate font-medium">{ticket.title}</span>
-      {ticket.severity ? <span className={chip}>{ticket.severity}</span> : null}
+      {ticket.severity ? <span className={severityChip(ticket.severity)}>{ticket.severity}</span> : null}
       <span className={chip}>{KIND()[ticket.kind]}</span>
       {ticket.status === 'new' ? null : <span className={chip}>{STATE()[ticket.status]}</span>}
       <span className="w-36 shrink-0 truncate text-muted-foreground">{ticket.guest ? t('{name}, guest', { name: ticket.from }) : ticket.from}</span>
@@ -37,7 +40,7 @@ function Row({ ticket, selected, onPick }: { ticket: Ticket; selected: boolean; 
   );
 }
 
-function Panel({ id, others, canDecide, onClose }: { id: string; others: Ticket[]; canDecide: boolean; onClose: () => void }) {
+function Panel({ id, all, canDecide, onClose, onOpen }: { id: string; all: Ticket[]; canDecide: boolean; onClose: () => void; onOpen: (id: string) => void }) {
   const { workspace } = useWorkspace();
   const ticket = useTicket(workspace.id, id);
   const decide = useDecideTicket(workspace.id);
@@ -45,20 +48,21 @@ function Panel({ id, others, canDecide, onClose }: { id: string; others: Ticket[
   const run = (action: 'accept' | 'reject' | 'duplicate', body?: object) =>
     decide.mutate({ id, action, body }, { onSuccess: () => toast.success(t('Done')), onError: (error) => toast.error(plainFailure(error)) });
   const data = ticket.data;
+  const milestone = useMilestones(workspace.id, data?.project_id).data?.find((item) => item.id === data?.milestone_id);
   return (
     <SidePanel label={t('Ticket')} crumb={data?.code} onClose={onClose}>
       {!data ? <Skeleton rows={3} /> : (
         <>
           <h2 className="text-xl font-semibold">{data.title}</h2>
           <dl className="flex flex-col gap-2 text-sm">
-            {([[t('From'), data.guest ? t('{name}, guest', { name: data.from }) : data.from], ...(data.email ? [[t('Email'), data.email]] : []), [t('Form'), data.form], [t('Severity'), data.severity ?? '-'], [t('Status'), STATE()[data.status]]] as [string, string][]).map(([label, value]) => (
+            {([[t('From'), data.guest ? t('{name}, guest', { name: data.from }) : data.from], ...(data.email ? [[t('Email'), data.email]] : []), [t('Form'), data.form], [t('Severity'), data.severity ? <span key="chip" className={severityChip(data.severity)}>{data.severity}</span> : '-'], [t('Milestone'), milestone?.name ?? '-'], [t('Status'), STATE()[data.status]]] as [string, ReactNode][]).map(([label, value]) => (
               <div key={label} className="flex gap-3"><dt className="w-20 shrink-0 text-muted-foreground">{label}</dt><dd className="min-w-0 break-words">{value}</dd></div>
             ))}
           </dl>
           <p className="whitespace-pre-wrap text-sm">{data.description}</p>
           {data.answers.map((answer) => <p key={answer.label} className="text-sm"><span className="text-muted-foreground">{answer.label}: </span>{String(answer.value)}</p>)}
           {data.reply ? <p className="rounded-md bg-hover p-3 text-sm">{t('Reply: {reply}', { reply: data.reply })}</p> : null}
-          {data.duplicate_of ? <p className="text-sm text-muted-foreground">{t('Duplicate of {code}', { code: data.duplicate_of })}</p> : null}
+          {data.duplicate_of && data.duplicate_of_id ? <Button variant="link" className="self-start px-0" onClick={() => onOpen(data.duplicate_of_id!)}>{t('Duplicate of {code}', { code: data.duplicate_of })}</Button> : null}
           {canDecide && data.status === 'new' ? (
             <>
               <label className="flex flex-col gap-1 text-sm">
@@ -70,7 +74,7 @@ function Panel({ id, others, canDecide, onClose }: { id: string; others: Ticket[
                 <Button variant="outline" disabled={decide.isPending || !reply.trim()} onClick={() => run('reject', { reply })}>{t('Reject with reply')}</Button>
                 <select id="ticket-duplicate" aria-label={t('Duplicate of')} className={`${selectClass} w-auto`} value="" disabled={decide.isPending} onChange={(event) => event.target.value && run('duplicate', { of: event.target.value })}>
                   <option value="">{t('Duplicate of...')}</option>
-                  {others.filter((other) => other.id !== id).map((other) => <option key={other.id} value={other.id}>{other.code} {other.title}</option>)}
+                  {all.filter((other) => other.id !== id && other.project_id === data.project_id).map((other) => <option key={other.id} value={other.id}>{other.code} {other.title}</option>)}
                 </select>
               </div>
               <p className="text-xs text-muted-foreground">{t('Accept makes a task with the title, description, priority and milestone filled in.')}</p>
@@ -86,19 +90,24 @@ function Panel({ id, others, canDecide, onClose }: { id: string; others: Ticket[
 export function TicketsTab({ bar }: { bar: ReactNode }) {
   const { workspace } = useWorkspace();
   const tickets = useTickets(workspace.id);
-  const projects = useProjects(workspace.id).data;
-  const [picked, setPicked] = useState<string>();
-  const list = useRef<HTMLDivElement>(null);
   if (tickets.isError) return <LoadFailure error={tickets.error} onRetry={() => void tickets.refetch()} />;
   if (!tickets.data) return <Skeleton rows={3} />;
-  const { waiting, decided, can_decide: canDecide } = tickets.data;
+  return <Loaded bar={bar} data={tickets.data} />;
+}
+
+function Loaded({ bar, data }: { bar: ReactNode; data: NonNullable<ReturnType<typeof useTickets>['data']> }) {
+  const { workspace } = useWorkspace();
+  const projects = useProjects(workspace.id).data;
+  const [picked, setPicked] = useState<string | null>();
+  const { waiting, decided, can_decide: canDecide } = data;
   const all = [...waiting, ...decided];
-  const selected = all.find((ticket) => ticket.id === picked);
+  // the first ticket is open until another is picked or the panel is closed
+  const selected = picked === null ? undefined : all.find((ticket) => ticket.id === (picked ?? all[0]?.id));
   const move = (step: number) => {
     const next = all[Math.max(0, Math.min(all.length - 1, (selected ? all.indexOf(selected) : -1) + step))];
     if (next) { setPicked(next.id); document.getElementById(`ticket-${next.id}`)?.focus(); }
   };
-  const onKeyDown = (event: KeyboardEvent) => {
+  const onKey = (event: globalThis.KeyboardEvent) => {
     if ((event.target as HTMLElement).closest('input, textarea, select') || event.metaKey || event.ctrlKey || event.altKey) return;
     const keys: Record<string, () => void> = {
       j: () => move(1), k: () => move(-1),
@@ -108,28 +117,33 @@ export function TicketsTab({ bar }: { bar: ReactNode }) {
     };
     if (keys[event.key]) { event.preventDefault(); keys[event.key](); }
   };
-  const group = (items: Ticket[], title: string) => {
+  // the keys work from the page, so J and K need no click first
+  useEffect(() => {
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+  const group = (items: Ticket[], title: (n: number) => string) => {
     const byProject = Map.groupBy(items, (ticket) => ticket.project_id);
     return [...byProject.entries()].map(([projectId, rows]) => (
-      <section key={`${title}${projectId}`} aria-label={title}>
-        <h2 className="flex items-center gap-2 px-3 py-2 text-sm font-semibold">{projects?.find((project) => project.id === projectId)?.name ?? t('No project')}<span className="text-xs font-normal text-muted-foreground">{title}</span></h2>
-        {rows.map((ticket) => <Row key={ticket.id} ticket={ticket} selected={ticket.id === picked} onPick={() => setPicked(ticket.id)} />)}
+      <section key={`${title(0)}${projectId}`} aria-label={title(rows.length)}>
+        <h2 className="flex items-center gap-2 px-3 py-2 text-sm font-semibold">{projects?.find((project) => project.id === projectId)?.name ?? t('No project')}<span className="text-xs font-normal text-muted-foreground">{title(rows.length)}</span></h2>
+        {rows.map((ticket) => <Row key={ticket.id} ticket={ticket} selected={ticket.id === selected?.id} onPick={() => setPicked(ticket.id)} />)}
       </section>
     ));
   };
   return (
     <div className="flex min-h-0 flex-1">
-      <div ref={list} className="flex min-w-0 flex-1 flex-col overflow-y-auto" role="presentation" onKeyDown={onKeyDown}>
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         {bar}
         {all.length ? (
           <>
-            {group(waiting, t('{n} new', { n: waiting.length }))}
-            {group(decided, t('Decided'))}
+            {group(waiting, (n) => t('{n} new', { n }))}
+            {group(decided, () => t('Decided'))}
             <p className="px-3 py-3 text-xs text-muted-foreground">{t('Keys: J and K move, 1 accept, 2 reject, 3 duplicate.')}</p>
           </>
         ) : <EmptyState title={t('No tickets yet')} sentence={t('Tickets from your forms show here. Share the form link to get the first one.')} />}
       </div>
-      {selected ? <Panel key={selected.id} id={selected.id} others={waiting} canDecide={canDecide} onClose={() => setPicked(undefined)} /> : null}
+      {selected ? <Panel key={selected.id} id={selected.id} all={all} canDecide={canDecide} onClose={() => setPicked(null)} onOpen={setPicked} /> : null}
     </div>
   );
 }

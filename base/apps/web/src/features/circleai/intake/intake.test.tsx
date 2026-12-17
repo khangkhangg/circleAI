@@ -27,7 +27,7 @@ const serve = (routes: Record<string, unknown>, status = 200) => {
 
 const ticket = (id: string, code: string, extra: Partial<Ticket> = {}): Ticket => ({
   id, code, title: `Title ${code}`, severity: 'High', status: 'new', kind: 'bug', form: 'Bug report', from: 'Maya', guest: false,
-  email: 'maya@example.com', project_id: 'p1', task_id: null, reply: null, created_at: '2026-12-17T09:00:00Z', ...extra,
+  email: 'maya@example.com', project_id: 'p1', milestone_id: null, task_id: null, reply: null, created_at: '2026-12-17T09:00:00Z', ...extra,
 });
 
 test('a bug form starts with steps and a required severity, and the answers keep their types', () => {
@@ -115,4 +115,27 @@ test('with no tickets the tab says so', async () => {
   serve({ '/intake/tickets': { waiting: [], decided: [], can_decide: true } });
   renderWithWorkspace(<TicketsTab bar={null} />);
   expect(await screen.findByText('No tickets yet')).toBeTruthy();
+});
+
+test('each project header counts its own new tickets, the first ticket is open, and J moves on', async () => {
+  const a = ticket('a', 'REQ-1'), b = ticket('b', 'REQ-2'), c = ticket('c', 'REQ-3', { project_id: 'p2' });
+  const old = ticket('d', 'REQ-4', { status: 'rejected' });
+  serve({
+    '/intake/tickets': { waiting: [a, b, c], decided: [old], can_decide: true },
+    '/intake/tickets/a': { ...a, description: 'x', answers: [], duplicate_of: null, duplicate_of_id: null },
+    '/intake/tickets/d': { ...old, description: 'z', answers: [], duplicate_of: null, duplicate_of_id: null },
+    '/intake/tickets/b': { ...b, description: 'y', answers: [], duplicate_of: 'REQ-4', duplicate_of_id: 'd' },
+  });
+  renderWithWorkspace(<TicketsTab bar={null} />);
+  expect(await screen.findByText('2 new')).toBeTruthy();
+  expect(screen.getByText('1 new')).toBeTruthy();
+  const first = document.getElementById('ticket-a')!;
+  await waitFor(() => expect(first.getAttribute('aria-current')).toBe('true'));
+  // the picker offers the same project only, decided tickets too, and not the ticket itself
+  const picker = await screen.findByLabelText('Duplicate of');
+  expect([...picker.querySelectorAll('option')].map((option) => option.textContent)).toEqual(['Duplicate of...', 'REQ-2 Title REQ-2', 'REQ-4 Title REQ-4']);
+  fireEvent.keyDown(document.body, { key: 'j' });
+  await waitFor(() => expect(document.getElementById('ticket-b')!.getAttribute('aria-current')).toBe('true'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Duplicate of REQ-4' }));
+  await waitFor(() => expect(document.getElementById('ticket-d')!.getAttribute('aria-current')).toBe('true'));
 });

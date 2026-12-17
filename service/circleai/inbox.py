@@ -346,7 +346,6 @@ def with_deciders(db, reader, note_id, orbit, landed):
         deciders |= {m["user_id"] for m in found.get("items", []) if str(m.get("role")).lower() in ("owner", "admin")}
     except (Refused, OSError):
         pass  # shortcut: the recorder alone is told when members cannot be read, replace with a stored role list
-    deciders.discard(reader.user_id)
     return Counter({**landed, **{person: total for person in deciders}})
 
 

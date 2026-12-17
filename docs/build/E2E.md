@@ -1,5 +1,9 @@
 # End-to-end tests with Playwright
 
+## Role recheck at 8a3c243 (17 Dec 2026, Intake forms step 1)
+
+`sh e2e/playwright/run.sh intake` (new `intake.spec.js`): 31 pass, 2 fail, 2 info. Pass: member submit with Blocker, 6th ticket wait message, per-person limit, member sees own tickets only with no buttons and no email, guest refused on Tickets and builder, admin and owner rights, accept gives Urgent priority and the form milestone with no email, one chat card per ticket with name only, no sideways scroll at 390. Fail: the invited guest intake API always answers 404 (finding 242, regex in `service/circleai/api.py` line 185) and the form names in the builder list are unreadable at 390 (243). The recorder notice is unclear (244). Section "Roles recheck at 8a3c243" in `docs/build/GAPS.md`.
+
 ## Role recheck at f3e27ac (17 Dec 2026)
 
 `sh e2e/playwright/run.sh roles`: 79 pass, 0 fail, 1 not tested, 5 info. Findings 236 (comment 500), 237 (thread reply mention) and 240 (guest sidebar) are fixed. 238 is not a leak: the guest gets only itself and Maya with a blank email. 239: the owner gets a `proposals_waiting` notice after an uploaded recording, the recorder's notice was not confirmed because the spec acts on the proposals. Not tested: speech and microphone recording, notices to named speakers, signed-out Share link page. Table in `docs/build/GAPS.md`, section "Role recheck at f3e27ac". `2-project-meeting` passes 6 of 6 as admin.

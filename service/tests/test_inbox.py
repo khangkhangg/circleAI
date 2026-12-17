@@ -171,7 +171,8 @@ class Inbox(unittest.TestCase):
             self.assertEqual([(n["kind"], n["note_id"], n["title"], n["count"]) for n in notices], [("proposals_waiting", note_id, "Weekly sync", len(mine))] if mine else [])
             told += len(notices)
         self.assertGreater(told, 0)
-        self.assertEqual(self.lists()["proposal_notices"], [])  # the person who recorded it is not told about their own recording
+        # the recorder is told too, even when they ran the naming themselves
+        self.assertEqual([n["count"] for n in self.lists()["proposal_notices"]], [len(self.lists()["waiting"])])
         daniel_before = self.lists(who="daniel")["proposal_notices"]
         self.assertEqual(self.call("POST", "/inbox/notices/read", {}, who="priya")[0], 200)
         self.assertEqual(self.lists(who="priya")["proposal_notices"], [])
@@ -182,7 +183,14 @@ class Inbox(unittest.TestCase):
         self.name(note_id)
         told = self.sql("SELECT user_id, count FROM proposal_notices WHERE note_id = ? AND user_id = 'olga'", note_id)
         self.assertEqual(told, [("olga", len(self.lists()["waiting"]))])
-        self.assertEqual(self.sql("SELECT COUNT(*) FROM proposal_notices WHERE note_id = ? AND user_id = 'maya'", note_id), [(0,)])
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM proposal_notices WHERE note_id = ? AND user_id = 'maya'", note_id), [(1,)])
+
+    def test_an_admin_who_records_two_notes_is_told_about_each(self):
+        ids = [self.upload() for _ in range(2)]
+        for note_id in ids:
+            self.name(note_id)
+        rows = self.sql("SELECT note_id FROM proposal_notices WHERE user_id = 'maya'")
+        self.assertEqual(sorted(r[0] for r in rows), sorted(ids))
 
     def test_a_feature_lists_the_meetings_behind_its_tasks_to_readers_only(self):
         self.name(self.upload())

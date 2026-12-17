@@ -41,6 +41,7 @@ export interface Ticket {
   guest: boolean;
   email?: string | null;
   project_id: string;
+  milestone_id: string | null;
   task_id: string | null;
   reply: string | null;
   created_at: string;
@@ -49,6 +50,7 @@ export interface TicketDetail extends Ticket {
   description: string;
   answers: { label: string; value: string | number | boolean }[];
   duplicate_of: string | null;
+  duplicate_of_id: string | null;
 }
 
 const SEVERITY = ['Low', 'Medium', 'High', 'Blocker'];

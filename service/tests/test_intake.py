@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 import tempfile
@@ -13,6 +14,7 @@ from circleai.db import connect
 from circleai.notes import Refused
 from circleai.readers import Reader
 from tests.test_inbox import FakeOrbit
+from tests.test_shares import base_app
 from tests.test_notes import run
 
 OWNER, MEMBER = Reader("olga", "w1", "owner"), Reader("maya", "w1", "member")
@@ -63,6 +65,8 @@ class Intake(unittest.TestCase):
         self.assertEqual(first["code"], "REQ-1")
         post = [call for call in self.calls if call[1].endswith("/chat/conversations/c1/messages")][0][2]["body"]
         self.assertIn("Blocker", post)
+        self.assertIn("[Open in Inbox](/inbox?tab=tickets)", post)
+        self.assertIn("REQ-1, Blocker, Bug report", post)
         self.assertNotIn("m@x.example", post)
         for _ in range(4):
             self.send()
@@ -115,6 +119,15 @@ class Intake(unittest.TestCase):
         intake.duplicate(self.db, OWNER, third, {"of": second}, OPEN)
         found = intake.one_ticket(self.db, OWNER, third, OPEN)
         self.assertEqual((found["status"], found["duplicate_of"], found["task_id"]), ("duplicate", "REQ-2", "t9"))
+        self.assertEqual(found["duplicate_of_id"], second)
+        # a ticket of another project cannot be the original
+        elsewhere = intake.add(self.db, OWNER, "p2", {"title": "Other"}, lambda project_id: True, self.orbit, "/base")["id"]
+        sent = intake.submit(self.db, OWNER, elsewhere, {"title": "T", "description": "D"}, lambda project_id: True, self.orbit, "/base", "O", None)
+        fourth = self.send()["id"]
+        with self.assertRaises(Refused):
+            intake.duplicate(self.db, OWNER, fourth, {"of": sent["id"]}, lambda project_id: True)
+        # a declined ticket can be the original
+        intake.duplicate(self.db, OWNER, fourth, {"of": first}, OPEN)
         with self.assertRaises(Refused):
             intake.duplicate(self.db, OWNER, second, {"of": second}, OPEN)
 
@@ -169,6 +182,46 @@ class Routes(unittest.TestCase):
         self.assertEqual(self.call("POST", f"intake/tickets/{sent['id']}/accept", {}, "daniel")[0], 403)
         self.assertEqual(self.call("POST", f"intake/tickets/{sent['id']}/accept", {})[0], 200)
         self.assertEqual(self.call("GET", "intake/tickets", None, "lukas")[0], 403)
+
+
+class GuestRoutes(unittest.TestCase):
+    """A real guest link over HTTP: the route has to reach the intake code."""
+
+    def setUp(self):
+        base_app(self)
+        self.httpd = server("http://127.0.0.1:9", 0)
+        self.url = run(self, self.httpd)
+        self.db = connect(self.httpd.db_path)
+        self.addCleanup(self.db.close)
+        self.db.execute("INSERT INTO project_rules (workspace_id, project_id, guests) VALUES ('w1', 'p1', 1)")
+        self.db.execute("INSERT INTO shares (id, workspace_id, project_id, token_hash, guest_name, by_name, expires_at) "
+                        "VALUES ('g1', 'w1', 'p1', ?, 'Linh', 'Maya', '2099-01-01T00:00:00Z')", (hashlib.sha256(b"tok").hexdigest(),))
+        owner = Reader("olga", "w1", "owner")
+        orbit = lambda path, method="GET", body=None: {"items": []}
+        add = lambda body: intake.add(self.db, owner, "p1", body, OPEN, orbit, "/base")["id"]
+        self.open = add({"title": "Bug", "fields": FIELDS})
+        self.staff = add({"title": "Staff", "access": "members"})
+        self.closed = add({"title": "Old"})
+        intake.change(self.db, owner, self.closed, {"closed": True}, OPEN, orbit, "/base")
+
+    def call(self, form, method="GET", body=None):
+        request = urllib.request.Request(f"{self.url}/ai/guest/tok/intake/{form}", method=method,
+                                         data=None if body is None else json.dumps(body).encode(),
+                                         headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request) as response:
+                return response.status, json.load(response)
+        except urllib.error.HTTPError as error:
+            return error.code, json.load(error)
+
+    def test_a_guest_files_a_ticket_through_the_link(self):
+        self.assertEqual(self.call(self.open)[1]["title"], "Bug")
+        status, sent = self.call(self.open, "POST", {"title": "T", "description": "D", "answers": {"severity": "Low"}})
+        self.assertEqual((status, sent["code"]), (200, "REQ-1"))
+        self.assertEqual(self.call(self.staff)[0], 404)
+        self.assertEqual(self.call(self.staff, "POST", {"title": "T", "description": "D"})[0], 404)
+        self.assertEqual(self.call(self.closed)[1]["closed_at"] is not None, True)
+        self.assertEqual(self.call(self.closed, "POST", {"title": "T", "description": "D"})[0], 403)
 
 
 if __name__ == "__main__":

@@ -216,8 +216,9 @@ def _send(db, form, key, name, email, guest, body, announce):
     seq = db.execute("SELECT seq FROM intake_tickets WHERE id = ?", (made,)).fetchone()[0]
     audit(db, form["workspace_id"], key, "intake.submit", made)
     if announce:
-        announce(f"**{_code(seq)}** {severity.title() + ' · ' if severity in PRIORITY else ''}{form['title']}\n**{title}**\n"
-                 f"From: {name}{f' ({email})' if form['show_email'] and email else ''}\nOpen it in the Inbox, Tickets.")
+        label = ", ".join([_code(seq), *([severity.title()] if severity in PRIORITY else []), form["title"]])
+        announce(f"**{title}**\n{label}\nFrom: {name}{f' ({email})' if form['show_email'] and email else ''}\n"
+                 "[Open in Inbox](/inbox?tab=tickets)")
     return {"id": made, "code": _code(seq)}
 
 
@@ -291,7 +292,7 @@ def one_ticket(db, reader, ticket_id, project_open):
     twin = row["duplicate_of"] and db.execute("SELECT seq FROM intake_tickets WHERE id = ?", (row["duplicate_of"],)).fetchone()
     return {**_row(row, home.can_edit(reader)), "description": row["description"],
             "answers": [{"label": labels.get(k, k), "value": v} for k, v in json.loads(row["answers_json"]).items()],
-            "duplicate_of": _code(twin[0]) if twin else None}
+            "duplicate_of": _code(twin[0]) if twin else None, "duplicate_of_id": row["duplicate_of"]}
 
 
 def _move(db, reader, ticket_id, state, reply=None, twin=None):
@@ -333,9 +334,9 @@ def reject(db, reader, ticket_id, body, project_open):
 
 def duplicate(db, reader, ticket_id, body, project_open):
     _manage(reader)
-    _ticket(db, reader, ticket_id, project_open)
+    row = _ticket(db, reader, ticket_id, project_open)
     other = _ticket(db, reader, str(body.get("of") or ""), project_open)
-    if other["id"] == ticket_id:
-        raise Refused(400, "A ticket cannot duplicate itself")
+    if other["id"] == ticket_id or other["project_id"] != row["project_id"]:
+        raise Refused(400, "Pick another ticket of this project")
     _move(db, reader, ticket_id, "duplicate", None, other["id"])
     db.execute("UPDATE intake_tickets SET task_id = ? WHERE id = ?", (other["task_id"], ticket_id))

@@ -1978,6 +1978,44 @@ Not found fixed: Archive in Project settings (part of 274).
 
 Left on the Pi: "UX test archive" is archived (mine). Inside it: "UX test ms one", "UX test task", "UX test feature", and a Business request feature named "e197" (my typing slip, tab key text). Projects cannot be deleted in the UI.
 
+### Neo recheck 18 (Neo UX tester, 17 Dec 2026)
+
+Build: CircleAI v0.6.0 8a3c243, bundle index-CisC1nHD.js (read from /settings after a hard reload). Owner Maya only. Neo cannot hover, resize, drag or touch, so the 390 px phone check (step 9) is Not tested. Blobs are from the Neo session cf8b4ed1.
+
+| Item | Result | Capture | What I saw |
+| --- | --- | --- | --- |
+| 1A Archive card in Project settings, General | Pass | cl4j6i | "Archive" card with an "Archive project" button below Name, Tag, Color, Icon. I did not press it there. |
+| 1B Archived view shows the project while the Undo toast is up | Pass | s0gmq0 | After Archive in the List panel and a click on Archived, the project is in the list within 600 ms and the toast is on screen. |
+| 1B Undo restores | Pass | ckrpg1 | Undo took the project out of Archived in 450 ms. It is back in the main list (75 projects). 277 is fixed. |
+| Intake: create form on Meridian, save, reload | Pass | 125a1i | "UX test Bug report" saved. List row shows name, Signed-in members, Open, "0 this month". Milestone M3, channel # design-team and the tick all kept after reload. |
+| Intake: Copy link | Pass | x9q2ch | Strip shows /projects/<id>/intake/<formId> and the button turns to "Link copied". |
+| Intake: add required dropdown, reload | Pass | 99gzuy | Field "UX test Browser" (Chrome, Safari, Firefox) kept type, choices and Required after reload. Preview shows the star. |
+| Intake: channel picker and "Show the sender email in chat" | Pass | u4xfer | Picker lists general, design-team, private channels with a name. Tick appears after a channel is chosen and is off by default. |
+| Intake: signed-in form page | Pass | o6mhdz, 62yl8b | Page loads with the fields. An empty required dropdown stops Send with "Please select an item in the list". |
+| Intake: submit with severity Blocker, see REQ code | Pass | grmujg | "Sent. Your ticket is REQ-3." |
+| Tickets tab: J and K | Pass with note | fj5uu5 | K moved REQ-3 to REQ-4 and J moved back, panel follows. Nothing is selected at the start, so J does nothing until a row is clicked (284). |
+| Tickets tab: 1 accept | Pass | l0fe2s, ikxnx3 | Task MER-103 made. Priority Urgent, milestone M3 Booking flow, description has no email ("Sent by Maya Okafor through UX test Bug report (REQ-3)"). |
+| Tickets tab: 2 reject needs a reply | Pass | k8vuay, esqlig | 2 moves focus to the reply box. "Reject with reply" waits for text. After sending, status Rejected and the reply shows in the panel. |
+| Tickets tab: 3 duplicate links to the first ticket | Partly | z6t376 | Duplicate works and shows "Duplicate of REQ-5". The list has only open tickets, so my accepted REQ-3 was not offered, and tickets of other projects were. It is text, not a link (281). |
+| Chat channel: one card, name only | Pass | 5e6jy8 | # design-team has one message per ticket: REQ code, severity, form, title, "From: Maya Okafor", no email. |
+| Closed form | Pass | opvz4b | After Close form the row says Closed and the form page says "This form is closed". |
+| Step 9 phone width | Not tested | none | Neo cannot resize. |
+| Member and guest cases | Not tested | none | Playwright roles agent. |
+
+Compared with board-Intake-builder, triage and chat (1440 px boards):
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 278 | C45 | catwfv | high | Intake forms is not reachable from Project settings. The board has a left nav (General, Members, Intake forms, Templates, Sharing). The Pi has only the page at /tasks/projects/<id>/settings/intake. | Add the settings nav and the Intake forms entry. | Linear project settings have a side nav. |
+| 279 | C45 | 125a1i | medium | Builder: the field label inputs are 25 px wide, so "Steps to reproduce" and "Severity" cannot be read. Board rows show label, type and a Required chip, with drag handle and remove. The Copy link strip and the preview card overlap the first field row and its Required tick. | Show label as text with type and Required chips. Keep the link strip below the preview. | Notion property rows show the name first. |
+| 280 | C45 | 0kpfh8 | medium | Tickets tab group header "N new" shows the count of all new tickets, not the group. Meridian said "9 new" over 2 rows and "4 new" over 3 rows. | Count only the rows in the group. | Linear group counts match the rows. |
+| 281 | C45 | z6t376 | medium | Duplicate of: only open tickets are offered (no accepted one, no task), and tickets from other projects are in the list. The result is plain text. | Offer tickets and tasks of this project. Link the result. | Linear duplicate search finds any issue of the team. |
+| 282 | C45 | 5e6jy8 | medium | Chat card differs from the board. Plain text, no severity chip, no Accept as task and Open in Inbox buttons, no thread, posted as the submitter. It does not change when the ticket is accepted or rejected (builder F lists this as skipped). | Build the card as on the board. | Linear Slack cards have chips and buttons. |
+| 283 | C45 | ikxnx3 | low | Triage panel differs from the board. No coloured severity chip (blocker, low are grey), no Milestone row, no "Email verified", no button icons. Picker has no "Create a channel" and no lock mark. | Match the board. | Linear priority icons are coloured. |
+| 284 | C71 | 0kpfh8 | low | Tickets tab starts with no selected row, so J and K do nothing until a click, and no key line says so. | Select the first row on open. | Linear selects the first row. |
+
+Left on the Pi: form "UX test Bug report" (closed, no Delete in the UI), tickets REQ-3 (accepted, its task MER-103 deleted with Undo offered), REQ-4 (rejected), REQ-5 (open), REQ-12 (duplicate of REQ-5), 4 cards in # design-team. "UX test archive" is active again (restored). Meridian other data untouched. Not touched: REQ-1, REQ-2, REQ-6 to REQ-11 (Roles agent).
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -2692,3 +2730,83 @@ Neo should test (Pi, not from html):
 7. As a member, the Tickets tab lists only your own tickets, with no email and no buttons. A guest cannot read tickets (the tab shows a refusal).
 8. The chat channel got one card per ticket, with the name and no email.
 9. Phone width: the builder and the Tickets tab do not scroll sideways.
+
+### Intake forms, fixes for Neo recheck 18 (builder F)
+
+- 278: the Pi runs the CircleAI shell, whose sidebar has no project settings area, so the nav item I had added to `projectSettingsNav.ts` was never shown. The page now has its own left nav (`ProjectSettingsRail`, desktop only, a phone keeps its menu), tested on the real page.
+- 279: the builder is one column now (form, then preview, then the link strip). Each field row wraps: label box, type, Required chip, remove. Not checked in a browser at 1024 and 390 px, Neo should.
+- 280: the "N new" in a group header counts that project's tickets.
+- 281: Duplicate of... lists tickets of the same project in any state, except the ticket itself. The service refuses another project. The result is a link that opens the original ticket.
+- 282: the card now reads: title in bold, then "REQ-n, Severity, Form name", "From: name", and a link "Open in Inbox" to /inbox?tab=tickets. Still posted once, as the person who sent it: the service has no bot sender (the Go chat posts as a bot only through an incoming webhook with a secret, and there is no recording notice code in the service to copy). Still no Accept as task button in chat, and the card is not edited when the ticket moves, because only the author can edit a message.
+- 283: severity chips are red for Blocker and High, amber for Medium, grey for Low, in the list and in the panel. The panel has a Milestone row. Not built, on purpose: "Email verified" (no email check before the public link, step 2) and "Create a channel" in the picker.
+- 284: the first ticket opens on load, J and K work from the page without a click, and closing the panel clears the selection.
+
+## Roles recheck at 8a3c243
+
+Checked on 17 Dec 2026 on the Pi (settings footer "CircleAI v0.6.0 · 8a3c243", bundle index-CisC1nHD.js), same role accounts, `sh e2e/playwright/run.sh intake` (`e2e/playwright/intake.spec.js`), pictures and rows in `docs/build/shots-pi/2026-12-17-intake/`. Result: 31 pass, 2 fail, 2 info. Playwright only. Own data is named "UX test intake ...", all UX test forms are closed at the end (forms cannot be deleted yet, so closed ones pile up in the list).
+
+| Id | Role | Check | Result | Note |
+| --- | --- | --- | --- | --- |
+| I00b | owner | Milestone made | pass | status 201 {"id":"01a2846e-dff5-7218-9358-d65aedf42a39","workspace_id":"01a2701f-01c1-7a7c-b203-c81e95378e7f", |
+| I00 | owner | Owner makes two forms, a milestone and a chat channel | pass | forms 200/200 |
+| I01 | member1 | Member submits on an open form with severity Blocker and sees the REQ code | pass | REQ-31 |
+| I02 | member1 | The 6th ticket in an hour shows a wait message | pass |  intake A 12-17-14-35 Title * Description * Severity * Choose one Low Medium High Blocker Too many tickets on  |
+| I03 | member2 | The limit is per person: member2 can still submit | pass | status 200 |
+| I04 | member1 | Member list has only own tickets of this form (6 or fewer, no member2) | pass | status 200; 22 waiting; can_decide=false |
+| I05 | member1 | No sender email in the member list | pass | none |
+| I06 | member1 | Tickets tab shows own tickets with no Accept or Reject button | pass | title shown=true, accept/reject buttons=0 |
+| I07 | member2 | Member2 does not see member1 tickets | pass | 0 of member1 tickets |
+| I08 | owner | Owner sees every ticket with the sender email | pass | status 200; row found=true; email=PRESENT |
+| I09 | guest | Guest gets a refusal on the tickets list | pass | status 403 {"error": "Guests have no inbox here yet"} |
+| I10 | guest | Guest Tickets tab address lands on the channel | pass | /chat/<id> |
+| I11 | guest | Guest cannot open the builder | pass | /chat/<id> |
+| I12 | guest | Guest cannot make a form (API) | pass | status 403 |
+| I13 | guest | Invited guest API: GET returns the form and POST makes a ticket with a code | FAIL | GET 404, POST 404 {"error": "Not found"} |
+| I14 | guest | Invited guest cannot read a members-only form | pass | status 404 |
+| I15 | admin | Admin creates a form | pass | status 200 |
+| I16 | admin | Admin edits a form | pass | status 200 |
+| I17 | admin | Admin cannot turn on the sender email in chat (owner only) | pass | status 403 |
+| I18 | member1 | Member cannot create a form | pass | status 403 |
+| I19 | member1 | Member cannot edit a form | pass | status 403 |
+| I18 | member2 | Member cannot create a form | pass | status 403 |
+| I19 | member2 | Member cannot edit a form | pass | status 403 |
+| I20 | admin | Settings Intake forms: what the role sees | info | New form button=true; text Intake forms Intake forms Members and guests file requests here. They land in the I |
+| I20 | member1 | Settings Intake forms: what the role sees | info | New form button=false; text Intake forms Intake forms Members and guests file requests here. They land in the  |
+| I21 | owner | Accept makes a task with priority Urgent | pass | accept 200; priority=urgent |
+| I22 | owner | The task has the form's milestone | pass | milestone same |
+| I23 | owner | The task holds no email and no assignee | pass | email in task=false; assignees=0 |
+| I24 | owner | Chat: one card per ticket (also after accept) | pass | cards per ticket code: 1,1,1,1,1; 6 ticket cards |
+| I25 | owner | Chat card shows the name and no email | pass | name shown=true, email in card=false |
+| I26 | owner | Tickets tab at 390 does not scroll sideways | pass | page 390 in 390; main overflow  |
+| I27 | owner | Builder list at 390 does not scroll sideways | pass | page 390 in 390 |
+| I29 | owner | Form names in the builder list are readable at 390 (width 60 px or more) | FAIL | 6 form names are narrower than 60 px |
+| I28 | owner | Builder open at 390 does not scroll sideways | pass | page 390 in 390; main overflow  |
+| I26 | member1 | Tickets tab at 390 does not scroll sideways | pass | page 390 in 390; main overflow  |
+
+### Findings
+
+| ID | Where | Sev | Missing link | Fix |
+| --- | --- | --- | --- | --- |
+| 242 | Invited guest API | high | `GET` and `POST /ai/guest/<token>/intake/<form>` always answer 404, even for an open guests form with a valid share link (I13). The route never reaches the intake code: `guest_route` in `service/circleai/api.py` (line 185) matches the path with `([\w-]+)(/replies)?`, which cannot match `<token>/intake/<form>`, so the branch on line 187 is dead. I14 passes only because every call is 404 | Change the pattern to `([\w-]+)(/replies|/intake/[\w-]+)?` and test GET and POST with a real link |
+| 243 | Intake forms list at 390 | low | In the builder list at 390 the form name column is squeezed to a few pixels or "U..." because the access label and the month count take the row, so forms cannot be told apart (picture `builder-list-390-owner.png`). The page itself does not scroll sideways | In `base/apps/web/src/features/circleai/intake/IntakeFormsCard.tsx` put the access, open state and count on a second line below 640 px and give the name the full first line |
+| 244 | Recorder notice (233, 239) | medium | After 2 uploads as admin, the admin inbox has a `proposals_waiting` notice for the first recording only (10:34 UTC), and the owner for the latest one only (14:34 UTC). Neither inbox shows both, and the admin recorder did not get a notice for the latest recording while no proposal was accepted. I cannot tell from outside whether notices are replaced, cleared when seen or sent to others only | Builder to check `service/circleai/inbox.py` which people get a notice per note, and that the recorder gets one per recording |
+
+### Answers to the 8 asks
+
+1. Member submits on an open form with severity Blocker and sees the code (REQ-31 in the run): pass. The 6th ticket from the same person in an hour shows "Too many tickets on this form. Try again in an hour." (pass). The limit is per person, member2 could still submit.
+2. Member sees only own tickets in Inbox Tickets, no Accept or Reject buttons, and no email anywhere in the list JSON: pass. Member2 does not see member1 tickets. The owner sees every ticket with the sender email (field `email` in the row).
+3. Guest: the tickets list answers 403 "Guests have no inbox here yet", the Tickets address and the builder address both land on the private channel, and the guest cannot make a form (403). Invited guest API: fails, see finding 242.
+4. Admin can create and edit a form, admin cannot turn on the sender email (403, owner only). Member1 and member2 get 403 on create and edit. Settings, Intake forms shows the New form button to admin and hides it from member1.
+5. Owner accepts: the task has priority urgent, the form's milestone, no email in the task, no assignee.
+6. Chat card: one card per ticket, 6 cards for 6 tickets, still 1 per ticket after accept, name shown, no email.
+7. At 390 the Tickets tab (owner, member1), the builder list and the open builder do not scroll sideways. Names in the list are unreadable, finding 243.
+8. Recorder notice: see finding 244. Not confirmed.
+
+Not tested again: speech and microphone recording, notices to named speakers, signed-out Share link page (needs a tab for it), file uploads.
+
+- 242: guest_route matched `([\w-]+)(/replies)?`, so `/ai/guest/<token>/intake/<form>` was always 404. The pattern now takes `/intake/<form>`. New HTTP test with a real share row: an open guests form loads and takes a ticket, a members-only form and a closed form are refused (it failed with 404 before the fix).
+- 243: on a phone the form list puts the name on its own line and access, open state and count on a second line. Not checked in a browser at 390 px, Neo should.
+
+## Notices decision 2026-12-17
+
+- Owner decision: always notify. The recorder and every owner and admin get the proposals_waiting notice even when they ran the naming themselves ("This is me"). `with_deciders` in `inbox.py` no longer drops the reader.

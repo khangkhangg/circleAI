@@ -39,15 +39,15 @@ export function IntakeFormsCard({ projectId }: { projectId: string }) {
       {list.length ? (
         <ul className="rounded-md border border-border">
           {list.map((form) => (
-            <li key={form.id} className={cn('flex min-h-row items-center gap-3 border-b border-border px-3 text-sm last:border-b-0', form.id === current?.id && 'bg-selected')}>
+            <li key={form.id} className={cn('flex min-h-row flex-wrap items-center gap-x-3 border-b border-border px-3 text-sm last:border-b-0', form.id === current?.id && 'bg-selected')}>
               {manage ? (
-                <button type="button" aria-current={form.id === current?.id} className="min-w-0 flex-1 truncate text-left font-medium" onClick={() => setPicked(form.id)}>{form.title}</button>
+                <button type="button" aria-current={form.id === current?.id} className="min-h-control min-w-0 basis-full truncate text-left font-medium sm:basis-0 sm:flex-1" onClick={() => setPicked(form.id)}>{form.title}</button>
               ) : (
-                <Link className="min-w-0 flex-1 truncate font-medium text-primary underline" to={form.link}>{form.title}</Link>
+                <Link className="min-h-control min-w-0 basis-full truncate font-medium text-primary underline sm:basis-0 sm:flex-1" to={form.link}>{form.title}</Link>
               )}
               <span className="text-muted-foreground">{form.access === 'guests' ? t('Invited guests') : t('Signed-in members')}</span>
               <span className="w-16 text-muted-foreground">{form.closed_at ? t('Closed') : t('Open')}</span>
-              <span className="w-28 text-right text-muted-foreground">{t('{n} this month', { n: form.month })}</span>
+              <span className="ml-auto text-right text-muted-foreground sm:w-28">{t('{n} this month', { n: form.month })}</span>
             </li>
           ))}
         </ul>

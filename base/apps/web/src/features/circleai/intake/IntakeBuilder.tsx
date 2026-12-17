@@ -56,7 +56,7 @@ export function IntakeBuilder({ form, milestones, channels, isOwner, busy, error
   const setField = (index: number, changes: Partial<Field>) => set({ fields: draft.fields.map((field, at) => (at === index ? { ...field, ...changes } : field)) });
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="flex flex-col gap-8">
       <form
         className="flex min-w-0 flex-col gap-4"
         onSubmit={(event) => {
@@ -117,12 +117,12 @@ export function IntakeBuilder({ form, milestones, channels, isOwner, busy, error
           ))}
           {draft.fields.map((field, index) => (
             <div key={field.id} className="flex flex-col gap-1 border-b border-border pb-2">
-              <div className="flex items-center gap-2">
-                <Input aria-label={t('Field label')} value={field.label} maxLength={120} onChange={(event) => setField(index, { label: event.target.value })} />
+              <div className="flex flex-wrap items-center gap-2">
+                <Input aria-label={t('Field label')} className="min-w-40 flex-1" value={field.label} maxLength={120} onChange={(event) => setField(index, { label: event.target.value })} />
                 <select aria-label={t('Field type')} className={`${selectClass} w-36 shrink-0`} value={field.type} onChange={(event) => setField(index, { type: event.target.value as FieldType })}>
                   {TYPES().map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
-                <label className="flex shrink-0 items-center gap-1 text-sm">
+                <label className="flex min-h-control shrink-0 items-center gap-1 rounded-md bg-hover px-2 text-xs">
                   <Checkbox checked={field.required} onCheckedChange={(on) => setField(index, { required: on === true })} />
                   {t('Required')}
                 </label>

@@ -182,7 +182,7 @@ class Handler(BaseHTTPRequestHandler):
         # a guest link is a key, so it stays out of the log
         self.requestline = f"{method} /ai/guest/- HTTP/1.1"
         try:
-            found = re.fullmatch(r"([\w-]+)(/replies)?", token)
+            found = re.fullmatch(r"([\w-]+)(/replies|/intake/[\w-]+)?", token)
             if found and found[2] and found[2] != "/replies":
                 self.send(200, self.guest_intake(method, found[1], found[2].removeprefix("/intake/")))
                 return
