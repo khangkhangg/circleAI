@@ -26,7 +26,7 @@ def finding(objectives, done, total, late, moves, finished=True, today=None):
     line = why(done, total, late, moves)
     return {"final": finished, "results": [
         {"objective": o["name"], "objective_id": o["id"], "id": k["id"], "name": k["name"], "unit": k["unit"], "verdict": verdict(k, today),
-         "actual": k.get("actual"), "target": k.get("target"), "due": k.get("due"), "why": line}
+         "actual": k.get("actual"), "target": k.get("target"), "due": k.get("due"), "checked_at": k["history"][0]["at"][:10] if k.get("history") else None, "why": line}
         for o in objectives for k in o["key_results"]]}
 
 

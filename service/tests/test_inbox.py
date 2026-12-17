@@ -40,9 +40,9 @@ class FakeOrbit(BaseHTTPRequestHandler):
         store = self.server.store
         store["calls"] = store.get("calls", []) + [url.path]
         # Orbit answers 401 when its database is busy, not only when nobody is signed in
-        if store.get("busy"):
+        if store.get("busy") and (method != "GET" or not store.get("writes_only")):
             store["busy"] -= 1
-            return self.send(store.get("busy_code", 401))
+            return self.send(store.get("busy_code", 401), store.get("busy_body"))
         if not who:
             return self.send(401)
         if url.path == "/api/v1/auth/me":
@@ -372,6 +372,13 @@ class Inbox(unittest.TestCase):
         self.orbit.update(busy=2, busy_code=503)
         with mock.patch("circleai.api.time.sleep"):
             self.assertEqual(self.call("GET", "/me")[0], 200)
+
+    def test_a_write_that_hit_a_locked_database_is_sent_again_once(self):
+        self.orbit["milestones"]["m1"] = {"id": "m1", "name": "Launch", "target_at": "2026-12-01T12:00:00.000Z", "version": 1}
+        for busy, outcome in ((1, 200), (2, 502)):  # a second lock is shown, not sent a third time
+            self.orbit.update(busy=busy, busy_code=500, busy_body={"error": "database is locked"}, writes_only=True)
+            with mock.patch("circleai.api.time.sleep"):
+                self.assertEqual(self.call("PUT", "/projects/p1/milestones/m1/date", {"date": "2027-01-05"})[0], outcome)
 
     def test_a_failed_or_dropped_read_of_the_base_app_is_asked_again(self):
         self.orbit.update(busy=1, busy_code=500)

@@ -7,9 +7,9 @@ export type Zoom = 'week' | 'month' | 'quarter'
 const ZOOM = 'circleai.timeline-zoom'
 
 /** The zoom someone picked stays when they come back from a task. */
-export function useZoom() {
-  const [zoom, setZoom] = useState<Zoom>(() => (localStorage.getItem(ZOOM) as Zoom | null) ?? 'month')
-  return [zoom, (next: Zoom) => { localStorage.setItem(ZOOM, next); setZoom(next) }] as const
+export function useZoom(key = ZOOM, first: Zoom = 'month') {
+  const [zoom, setZoom] = useState<Zoom>(() => (localStorage.getItem(key) as Zoom | null) ?? first)
+  return [zoom, (next: Zoom) => { localStorage.setItem(key, next); setZoom(next) }] as const
 }
 // pixels a day, and how far into the window today sits, as each board draws it
 export const SCALES = {

@@ -155,3 +155,28 @@ test('the scope row menu is hover-only and carries the row menu attribute', asyn
   open()
   expect((await screen.findByRole('button', { name: 'Actions for Billing' })).hasAttribute('data-row-menu')).toBe(true)
 })
+
+test('while the Undo POST is still open the row takes no action, and afterwards Delete uses the new id', async () => {
+  open()
+  const inner = globalThis.fetch
+  let release!: () => void
+  let hold: Promise<void> | undefined
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if ((init?.method ?? 'GET') === 'GET' && hold) await hold
+    if (init?.method === 'POST' && String(input).endsWith('/scope')) {
+      await gate
+      hold = new Promise<void>(() => undefined)
+    }
+    return inner(input, init)
+  }) as typeof fetch
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Billing' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect((screen.getByRole('button', { name: 'Actions for Billing' }) as HTMLButtonElement).disabled).toBe(true))
+  release()
+  await waitFor(() => expect((screen.getByRole('button', { name: 'Actions for Billing' }) as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Billing' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  await waitFor(() => expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.path)).toEqual(['scope/l1', 'scope/n2']))
+}, 60_000)

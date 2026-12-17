@@ -42,6 +42,24 @@ test('the name of the blocker of a late link sits left of its bar, so the line l
   expect(Number(label.getAttribute('x'))).toBeLessThan(Number(bar.getAttribute('x')))
 })
 
+test('an off-chart launch label never prints over a month name', () => {
+  const clashes: string[] = []
+  for (const today of ['2026-12-14', '2026-12-30', '2027-01-10', '2027-01-25', '2027-02-05']) for (const zoom of ['week', 'month'] as const) {
+    cleanup()
+    const box = draw([task('a', '2027-06-25T12:00:00Z')], { zoom, today })
+    const texts = [...box.querySelector('svg')!.querySelectorAll('text')].map((text) => {
+      const x = Number(text.getAttribute('x'))
+      const width = (text.textContent?.length ?? 0) * 8
+      const y = text.getAttribute('y')
+      return text.getAttribute('text-anchor') === 'end' ? { text: text.textContent, y, from: x - width, to: x } : { text: text.textContent, y, from: x, to: x + width }
+    })
+    const launch = texts.find((item) => item.text?.startsWith('Launch'))
+    if (!launch) continue
+    for (const item of texts) if (item !== launch && item.y === launch.y && item.text && item.text.length > 4 && !(item.to <= launch.from || item.from >= launch.to)) clashes.push(`${today} ${zoom} ${item.text} ${item.from}-${item.to} vs ${launch.from}-${launch.to}`)
+  }
+  expect(clashes).toEqual([])
+})
+
 test('no grid line runs through a header label', () => {
   const box = draw([task('a', '2026-12-20')], { zoom: 'quarter' })
   const header = box.querySelector('svg')!

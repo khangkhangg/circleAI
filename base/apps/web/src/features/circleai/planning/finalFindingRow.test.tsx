@@ -18,3 +18,13 @@ test('a result is one panel with its value of target, progress and date on one l
   expect(line.textContent).toContain('10')
   expect(line.textContent).toContain('Due')
 })
+
+test('the target row says when the last check-in was, and says nothing when there is none', async () => {
+  const withCheck: Finding = { ...finding, results: [{ ...finding.results[0], checked_at: '2026-12-12' }] }
+  const { unmount } = renderWithWorkspace(<FinalFinding finding={withCheck} projectId="p1" period="2026-Q4" />, { path: '/' })
+  expect(await screen.findByText(/Last check-in/)).toBeTruthy()
+  unmount()
+  renderWithWorkspace(<FinalFinding finding={{ ...finding, results: [{ ...finding.results[0], checked_at: null }] }} projectId="p1" period="2026-Q4" />, { path: '/' })
+  await screen.findByRole('progressbar')
+  expect(screen.queryByText(/Last check-in/)).toBeNull()
+})

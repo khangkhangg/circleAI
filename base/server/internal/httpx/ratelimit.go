@@ -269,7 +269,12 @@ func (l *rateLimiter) count(ctx context.Context, s subject, class endpointClass,
 	return l.countLocal(limitKey{s, class}, limit, minute)
 }
 
+// sharedWriteWait is how long the shared counter may wait for the write lock: a busy database is skipped, not waited for.
+const sharedWriteWait = 500 * time.Millisecond
+
 func (l *rateLimiter) countShared(ctx context.Context, bucket string, minute int64) (int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, sharedWriteWait)
+	defer cancel()
 	pool := l.shared.Pool()
 	if l.sweptMinute.Swap(minute) != minute {
 		if _, err := pool.ExecContext(ctx, "DELETE FROM rate_limit_windows WHERE window_minute < $1", minute); err != nil {

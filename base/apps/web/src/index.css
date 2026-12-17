@@ -739,7 +739,7 @@ html .bn-mobile-formatting-toolbar {
   --item-columns: minmax(0, 1fr) 160px 140px;
   --note-columns: 140px minmax(0,1fr) 200px 100px 180px;
   --group-columns: minmax(0, 1fr) 228px 140px 40px;
-  --milestone-columns: minmax(0, 1fr) 90px 170px 128px;
+  --milestone-columns: minmax(0, 1fr) 90px 200px 128px;
   --timeline-columns: minmax(0, 480px) minmax(384px, 1fr); --scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem); --scope-columns-bare: minmax(15rem, 1fr) minmax(0, 18rem);
 }
 /* Templates-1440 and -1024: a narrow list keeps the name and what it fills in */
@@ -890,8 +890,8 @@ html .bn-mobile-formatting-toolbar {
 }
 
 /* Vietnamese dates are longer, so the milestone date column is wider */
-html[lang='vi'] { --milestone-columns: minmax(0, 1fr) 132px 170px 128px; }
-html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 170px 128px; }
+html[lang='vi'] { --milestone-columns: minmax(0, 1fr) 132px 200px 128px; }
+html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px 128px; }
 @container work (width < 56rem) { html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 144px 128px; } }
 
 /* task side panel: slides 16px and fades in */

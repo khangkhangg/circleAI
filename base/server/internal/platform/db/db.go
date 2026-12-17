@@ -472,9 +472,9 @@ func IsTransientLockError(err error) bool {
 	return false
 }
 
-// BusyLevel is the log level for a best-effort write that failed: Debug when the database was only busy, Warn otherwise.
+// BusyLevel is the log level for a best-effort write that failed: Debug when the database was only busy (or the write ran out of its short wait), Warn otherwise.
 func BusyLevel(err error) slog.Level {
-	if IsTransientLockError(err) {
+	if IsTransientLockError(err) || errors.Is(err, context.DeadlineExceeded) {
 		return slog.LevelDebug
 	}
 	return slog.LevelWarn

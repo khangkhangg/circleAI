@@ -3,6 +3,11 @@ import { PageMentionChip } from '@/features/docs/editor/PageMentionChip'
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** The picker adds a space after a mention and typing adds another: one is enough. */
+export function trimMentionSpaces(text: string, members: readonly { name: string }[]) {
+  return members.reduce((out, member) => out.replace(new RegExp(`(@${escape(member.name)}) {2,}`, 'g'), '$1 '), text)
+}
+
 /** A posted comment: each `@Name` of a member shows as a mention chip, the rest stays text. */
 export function CommentText({ text, members }: { text: string; members: readonly { id: string; name: string }[] }) {
   const named = [...members].sort((a, b) => b.name.length - a.name.length)
@@ -14,7 +19,7 @@ export function CommentText({ text, members }: { text: string; members: readonly
     <>
       {parts.map((part, index) => {
         const member = index % 2 ? named.find((row) => row.name === part) : undefined
-        return <Fragment key={index}>{member ? <PageMentionChip userId={member.id} name={member.name} /> : part}</Fragment>
+        return <Fragment key={index}>{member ? <PageMentionChip userId={member.id} name={member.name} /> : index % 2 === 0 && index > 0 ? part.replace(/^ {2,}/, ' ') : part}</Fragment>
       })}
     </>
   )

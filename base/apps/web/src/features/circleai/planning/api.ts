@@ -16,7 +16,7 @@ export interface Objectives {
   can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string }[]; members: Named[]; objectives: Objective[]
 }
 
-export interface FindingResult { objective: string; objective_id: string; id: string; name: string; unit: string; verdict: 'met' | 'partly' | 'missed'; actual: number | null; target: number | null; due: string | null; why: string }
+export interface FindingResult { checked_at?: string | null; objective: string; objective_id: string; id: string; name: string; unit: string; verdict: 'met' | 'partly' | 'missed'; actual: number | null; target: number | null; due: string | null; why: string }
 export interface Finding { final: boolean; results: FindingResult[] }
 
 export interface ProjectFacts {

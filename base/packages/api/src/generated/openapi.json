@@ -122709,6 +122709,20 @@
             ],
             "description": "Set for task notifications."
           },
+          "task_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The title of the task, so the inbox shows it without a second read."
+          },
+          "comment_excerpt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The start of the comment, for a comment notification."
+          },
           "task_status_category": {
             "type": [
               "string",
@@ -125636,6 +125650,20 @@
                     "null"
                   ],
                   "description": "Set for task notifications."
+                },
+                "task_title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The title of the task, so the inbox shows it without a second read."
+                },
+                "comment_excerpt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The start of the comment, for a comment notification."
                 },
                 "task_status_category": {
                   "type": [

@@ -1,17 +1,29 @@
 import { afterEach } from 'bun:test'
 import { cleanup, configure } from '@testing-library/react'
 import { toast } from 'sonner'
+import { loadPageEditor } from '@/features/docs/editor/loadPageEditor'
 
 // pages that post a form or copy text leave nodes in the body (a readonly textarea, forms); drop them so the next test starts clean
+const widthWas = { configurable: true, writable: true, value: window.innerWidth }
+
 afterEach(() => {
   cleanup()
   toast.dismiss() // sonner keeps its toasts in a module store, so a toast would show again in the next file's Toaster
   document.body.replaceChildren()
+  // what one test leaves behind must not reach the next: a locked body, a stylesheet a popup added, a frozen window width
+  document.body.removeAttribute('style')
+  document.documentElement.removeAttribute('style')
+  for (const style of document.head.querySelectorAll('style')) if (!baseStyles.has(style)) style.remove()
+  Object.defineProperty(window, 'innerWidth', widthWas)
   // a test that navigates the window (an iframe page, a redirect) must not break relative URLs in the next file
   if (window.location.href !== 'http://localhost/') (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL('http://localhost/')
 })
 
 // findBy and waitFor give up after 1 s by default, which a late test in a full run can exceed
+// the rich editor chunk is about 1 MB: load it once here, so no test waits for it on a slow runner
+await loadPageEditor()
+const baseStyles = new Set(document.head.querySelectorAll('style'))
+
 configure({ asyncUtilTimeout: 4000 })
 
 /**

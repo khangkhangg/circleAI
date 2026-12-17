@@ -34,7 +34,7 @@ export function RoadmapPage() {
   const proposed = useProposed(work.workspace.id, projectId)
   const linksOff = useOff(work.workspace.id).includes('task_links')
   const [only, setOnlyState] = useState(search.get('linked') === '1')
-  const [zoom, setZoomState] = useZoom()
+  const [zoom, setZoomState] = useZoom('circleai.roadmap-zoom', 'quarter')
   // C52: the view choices live in the address, so a shared link opens the same chart
   const remember = (name: string, value: string | null) => setSearch((old) => { const next = new URLSearchParams(old); if (value) next.set(name, value); else next.delete(name); return next }, { replace: true })
   const setOnly = (next: boolean) => { setOnlyState(next); remember('linked', next ? '1' : null) }

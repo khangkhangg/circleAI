@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/netip"
 	"strings"
+	"time"
 
 	"github.com/coollabsio/orbit/server/internal/httpx"
 	"github.com/coollabsio/orbit/server/internal/platform/db"
@@ -25,6 +26,8 @@ const (
 	secureCookie = "__Host-orbit_session"
 	devCookie    = "orbit_session_dev"
 	// The idle expiry moves at most this often, so a busy session does not write on every request.
+	// A busy database skips the activity write after this long instead of holding the request.
+	activityWriteWait     = 500 * time.Millisecond
 	activityWriteInterval = 5 * 60 * 1000
 	idleLifetime          = 30 * 24 * 60 * 60 * 1000
 )

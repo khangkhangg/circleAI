@@ -21,6 +21,15 @@ export function useOptimisticRemove<T = never>() {
     else next.set(id, item)
     return next
   })
+  // rows whose recreating Undo has not answered yet: they have no new id, so they take no action
+  const [restoring, setRestoring] = useState<ReadonlySet<string>>(new Set())
+  const busy = (id: string, on: boolean) =>
+    setRestoring((old) => {
+      const next = new Set(old)
+      if (on) next.add(id)
+      else next.delete(id)
+      return next
+    })
   const mark = (id: string, on: boolean) => setHidden((old) => {
     const next = new Set(old)
     if (on) next.add(id)
@@ -52,9 +61,10 @@ export function useOptimisticRemove<T = never>() {
     })
     shown = undoToast(message, () => void (async () => {
       if (item !== undefined) ghost(id, item)
+      if (reid) busy(id, true)
       reinstate?.()
       await sent
-      if (failed) { ghost(id); return }
+      if (failed) { busy(id, false); ghost(id); return }
       try {
         const renewed = (made: unknown) => {
         const next = (made as { id?: unknown } | undefined)?.id
@@ -63,14 +73,16 @@ export function useOptimisticRemove<T = never>() {
         ghost(id)
         reinstate?.(next)
         newId = next
+        busy(id, false)
       }
       renewed(await restore(renewed))
         await queryClient.invalidateQueries({ queryKey: ['circleai'] })
       } catch (error) { toast.error(t('Could not undo. {n1}', { n1: plainFailure(error as Error) })) }
+      busy(id, false)
       ghost(id)
       if (newId) ghost(newId)
       mark(id, false)
     })())
   }
-  return { hidden, ghosts, remove }
+  return { hidden, ghosts, restoring, remove }
 }

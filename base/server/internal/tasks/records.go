@@ -221,6 +221,9 @@ type NotificationRecord struct {
 	TaskStatusName     *string           `json:"task_status_name"`
 	TaskStatusColor    *string           `json:"task_status_color"`
 	TaskStatusCategory *string           `json:"task_status_category"`
+	// The title of the task and the start of the comment, so the inbox shows them without a second read.
+	TaskTitle          *string           `json:"task_title"`
+	CommentExcerpt     *string           `json:"comment_excerpt"`
 	ReadAt             *timestamp.Millis `json:"read_at"`
 	CreatedAt          timestamp.Millis  `json:"created_at"`
 }

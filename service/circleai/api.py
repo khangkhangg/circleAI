@@ -1,5 +1,6 @@
 """HTTP API of the service. Sign-in belongs to the base app, so its session cookie is checked there."""
 import functools
+import io
 import json
 import mimetypes
 import os
@@ -611,12 +612,20 @@ class Handler(BaseHTTPRequestHandler):
         self.seen = getattr(self, "seen", {})
         if kept and path in self.seen:
             return self.seen[path]
+        again = False  # a write that found the database locked is sent once more, and only when sending it twice is safe
         for wait in (0.5, 1, 2, 4, None):
             try:
                 with urllib.request.urlopen(request, timeout=orbit_timeout(method)) as r:
                     text = r.read()
                 break
             except urllib.error.HTTPError as error:
+                if error.code == 500 and wait is not None and not again and (method in ("PUT", "DELETE") or (method == "PATCH" and isinstance(body, dict) and "expected_version" in body)):
+                    detail = error.read()
+                    error.fp = io.BytesIO(detail)  # shortcut: the body is read once here and put back for whoever shows the error
+                    if b"database is locked" in detail:
+                        again = True
+                        time.sleep(0.3)
+                        continue
                 # the base app also answers 401 when its database is busy, and then nothing was written
                 # 503 is its "could not check", repeated for reads only, as a write may be half done
                 if not (error.code == 401 or error.code in (500, 503) and method == "GET") or wait is None:

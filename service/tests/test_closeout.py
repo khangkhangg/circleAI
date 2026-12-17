@@ -17,6 +17,10 @@ class Closeout(unittest.TestCase):
         self.assertEqual([r["verdict"] for r in got], ["met", "partly", "missed", "missed"])
         self.assertEqual((got[0]["actual"], got[0]["target"], got[0]["due"]), (8, 10, "2026-12-31"))
 
+    def test_each_result_says_when_it_was_last_checked_in(self):
+        got = self.rows(kr("on_track", 50, history=[{"at": "2026-12-10T10:00:00Z", "value": 5}, {"at": "2026-12-01T10:00:00Z", "value": 3}]), kr("on_track", 0))
+        self.assertEqual([r["checked_at"] for r in got], ["2026-12-10", None])
+
     def test_the_why_line_comes_from_tasks_slips_and_date_moves(self):
         why = self.rows(kr("missed", 10))[0]["why"]
         self.assertEqual(why, "8 of 10 tasks done, 2 late, 1 date move")

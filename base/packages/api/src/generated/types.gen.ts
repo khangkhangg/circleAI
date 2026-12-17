@@ -6566,6 +6566,8 @@ export type NotificationRecord = {
      * Set for task notifications.
      */
     task_id?: string | null;
+    task_title?: string | null;
+    comment_excerpt?: string | null;
     task_status_category?: string | null;
     task_status_color?: string | null;
     /**
@@ -7757,6 +7759,8 @@ export type PageNotificationRecord = {
          * Set for task notifications.
          */
         task_id?: string | null;
+        task_title?: string | null;
+        comment_excerpt?: string | null;
         task_status_category?: string | null;
         task_status_color?: string | null;
         /**

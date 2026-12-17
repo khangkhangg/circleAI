@@ -20,7 +20,9 @@ const notificationColumns = "id, workspace_id, recipient_user_id, actor_user_id,
 	"chat_report_id, read_at, created_at, " +
 	"(SELECT s.name FROM tasks t JOIN task_statuses s ON s.id = t.status_id WHERE t.id = notifications.task_id) AS task_status_name, " +
 	"(SELECT s.color FROM tasks t JOIN task_statuses s ON s.id = t.status_id WHERE t.id = notifications.task_id) AS task_status_color, " +
-	"(SELECT s.category FROM tasks t JOIN task_statuses s ON s.id = t.status_id WHERE t.id = notifications.task_id) AS task_status_category"
+	"(SELECT s.category FROM tasks t JOIN task_statuses s ON s.id = t.status_id WHERE t.id = notifications.task_id) AS task_status_category, "+
+	"(SELECT t.title FROM tasks t WHERE t.id = notifications.task_id) AS task_title, "+
+	"(SELECT substr(c.body, 1, 280) FROM task_comments c WHERE c.id = notifications.comment_id) AS comment_excerpt"
 
 // reachableDMSQL is the SQL condition that a DM conversation `c` stays readable while no guest in it lost every
 // shared non-DM conversation with the other member.
@@ -146,7 +148,7 @@ func scanNotification(scan func(dest ...any) error) (NotificationRecord, error) 
 	if err := scan(&idText, &workspaceText, &recipientText, &actorText, &n.Kind, &task, &comment, &page, &thread,
 		&pageComment, &n.PageBlockID, &chat, &msg, &n.ImportSource, &importID, &n.ImportStatus, &n.GithubRepository,
 		&n.GithubPullNumber, &n.GithubActorLogin, &n.GithubReviewState, &report, &readAt, &createdAt,
-		&n.TaskStatusName, &n.TaskStatusColor, &n.TaskStatusCategory); err != nil {
+		&n.TaskStatusName, &n.TaskStatusColor, &n.TaskStatusCategory, &n.TaskTitle, &n.CommentExcerpt); err != nil {
 		return NotificationRecord{}, err
 	}
 	var err error

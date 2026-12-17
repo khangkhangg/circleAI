@@ -1,5 +1,56 @@
 # End-to-end tests with Playwright
 
+## Run on c6d2590 and 6f60438 (bundles index-CoT5t_z9.js, then index-BYduCUKu.js; the Pi was updated during the run)
+
+Pi at the end: load 0.93, temp 81 C. Builds seen: 2534b7c (zz-b8), c6d2590 (suite, Roadmap), 6f60438 (zz-b8 second run, Home facts, Work list). Full JSON: docs/build/shots-pi/2026-12-17-home9/home-rects.json and home-rects2.json. Pictures: shots-pi/2026-12-17-home8, 2026-12-17-roadmap.
+
+Suite on c6d2590: 3-work 2 pass. 7-batch2 7 pass 1 fail (share guest page). 4-home 6, 1-signin 1, 2-project-meeting 6 pass. 9i 13 pass 1 fail. 9m 2 pass 2 fail. 9n 10 pass 3 fail. Cold boot: first API 5.7 s, content 6.1 s (run 1), 7.5/8.1 and 7.5/8.0 (runs 2 and 3), entry index-CoT5t_z9.js 1,475,886 bytes, no compression.
+
+Open app faults:
+1. 9n Feature-default 91 still fails: DIV.bn-root bn-container and DIV.tiptap ProseMirror bn-editor are x 230, w 824, right 1054 at a 1024 viewport.
+2. 9m scope row: after Rename, Delete, Undo, Delete again, DELETE .../scope/<id> returns 404 and the page shows "Not found". Still open.
+3. 9i Inbox palette: with the text "PW f73 palette" the palette says "No results" and shows no "New task" row at all (the request was "New task" only). The select bar Labels list is empty for the test project now, so the PATCH 200 check could not run (data gap, no label in this project).
+4. Home feature rows do not share the milestone tracks (facts below).
+5. Roadmap (1440 and 1024): see the Roadmap table.
+
+Home facts at 1440 (Hotel PMS, build 6f60438). x, width, height are in px.
+
+| Element | Tag, key classes | x | w | h |
+| --- | --- | --- | --- | --- |
+| Section h2 (all six) | h2 text-lg font-semibold, 16px/600 | 370 | 63 to 85 | 26 |
+| Section header row | div flex min-h-8 gap-3 pb-2 (so h2 to first row = 8 px) | 370 | 960 | 34 |
+| Header objective chip | a (link) | 370 | | |
+| Objectives table "Serves" label | span w-30 shrink-0 text-muted-foreground | 382 | 120 | 20 |
+| Slipping row | button, grid grid-cols-(--milestone-columns) gap-2 | 370 | 920 | 32 |
+| Slipping name | span min-w-0 | 410 | 220 | 20 |
+| Slipping date | span text-right text-destructive | 886 | 90 | 20 |
+| Milestone wrapper | button min-w-0 flex-1 | 402 | 888 | 40 |
+| Milestone row | div grid grid-cols-(--milestone-columns) gap-2 | 402 | 888 | 40 |
+| Milestone chevron | button size-6 | 370 | 24 | 24 |
+| Milestone name | span cursor-text rounded-sm | 402 | 121 | 17 |
+| Milestone date | span text-right tabular-nums | 886 | 90 | 20 |
+| Milestone bar | span inline-flex | 984 | 80 | 8 |
+| Milestone count | a shrink-0 tabular-nums | 1076 | 57.4 | 20 |
+| Feature wrapper | div -mx-2 px-2 flex min-h-row border-b | 362 | 976 | 66 |
+| Feature row | button grid grid-cols-(--milestone-columns) gap-2 pl-12 pr-1 | 370 | 960 | 65 |
+| Feature name | span truncate | 442 | 139 | 20 |
+| Feature date | span truncate narrow-list:hidden | 886 | 90 | 20 |
+| Feature bar | span inline-flex | 1162 | 80 | 8 |
+| Feature count | span shrink-0 | 1162 | 48 | 20 |
+
+Reading: the milestone grid is 888 px wide (x 402) and the feature grid is 960 px wide (x 370, padding-left 48). The date track matches (x 886), but the feature bar and count land in the chip track (x 1162, stacked) while milestone bar is x 984 and count x 1076. Feature rows are 65 px, milestone rows 40 px. Slipping rows are 920 px wide against 960 for the others. The Slipping chip was not captured as a separate cell. Section gaps (box to box) are 32 px for all six sections. Primary blue is rgb(47, 86, 200). Links with that colour and no underline: "Add a check-in", "Move the target date", "Add a task that moves it", "Scope and changes". Muted links: "Open timeline", "All decisions", "All activity", "60 more", the header objective chip, and the top bar tabs (rgb(92, 92, 86)). No link is underlined at rest.
+
+Work list with the task panel open (build 6f60438): the Owner header IS hidden at both widths. The list element is `div.work-list` (container-type inline-size, container-name work): 740 px wide at a 1440 viewport and 828 px at 1528 (threshold 56rem = 896). The header span `span.narrow-list:hidden` has width 0 and its nearest container ancestor is that `work` list, with no container in between. A second element with class `work-list` and container name `work` exists inside the panel (`aside`, width 407), but it is not an ancestor of the list. Header grid with the panel at 1440: 44px 520px 128px (Name x 328, Due x 848). Closed at 1440: 48px 536px 140px 228px 180px (Owner x 868). So the Name column is 520 against 536 closed.
+
+Roadmap (1440 and 1024, build c6d2590 and 6f60438): no marker row of diamonds (legend only). First milestone (Discovery) is open with features and tasks, and the open state survives a reload. Not as asked: milestone bars are thin 6 to 8 px lines with a diamond (not 24 px bars with the count inside), the count text sits outside the bar ("Late, 16 of 36, due Sun 1 Nov"), blocked task names are outside bars, and the scale default is Months (Weeks, Months, Quarter buttons, Months selected). The "February 2027" and "Launch 25 May, off chart" header labels overlap.
+
+Layout shift (throttled, 2534b7c and 6f60438): Work, Notes, Docs and Chat 0.006 each. Source: the `div.flex.min-h-control.flex-col` sidebar row [0,500,259,32] to [0,0,0,0] at 139 to 148 s. It is still collapsing, not reserved.
+
+Home fill time (warm cache, 6f60438): Hotel first section 79 ms, all sections 5.4 to 6.6 s. Meridian first section 52 to 88 ms, all sections 2.6 to 9.6 s.
+
+Serves chip test: not exercised, the control changed ("Actions for <objective>" menu and "Add objective" button).
+
+
 ## Run on da5f894 (bundle index-BTdWpXqg.js, version line "CircleAI v0.6.0 · da5f894")
 
 Pi load was 26 at the start, 0.89 (78.8 C) before the last reruns.

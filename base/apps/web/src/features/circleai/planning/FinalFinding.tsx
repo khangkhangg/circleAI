@@ -56,7 +56,7 @@ export function FinalFinding({ finding, projectId, period, canEdit = false }: { 
           <p className="flex flex-wrap items-center gap-x-3 text-muted-foreground">
             {result.actual === null ? t('No value yet') : amount(result.actual, result.unit)}{result.target === null ? '' : ` / ${amount(result.target, result.unit)}`}
             {result.actual !== null && result.target ? <ProgressBar done={result.actual} total={result.target} plain count={false} className="w-20" /> : null}
-            {result.due ? ` ${t('Due {n1}', { n1: day(result.due) })}` : ''}
+            {result.due ? ` ${t('Due {n1}', { n1: day(result.due) })}` : ''}{result.checked_at ? ` · ${t('Last check-in {n1}', { n1: day(result.checked_at) })}` : ''}
           </p>
           <p className="text-muted-foreground">{result.why}</p>
           {result.verdict === 'met' ? null : (

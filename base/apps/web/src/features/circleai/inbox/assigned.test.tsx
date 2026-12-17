@@ -63,3 +63,9 @@ test('proposal notices show quietly at the top of To decide and are marked read 
   await waitFor(() => expect(calls.filter((call) => call.endsWith('/inbox/notices/read'))).toHaveLength(1))
   expect((await screen.findByRole('tab', { name: /To decide/ })).textContent).toContain('1')
 }, 30_000)
+
+test('a comment row quotes the excerpt under the title, and a server task_title wins over the lookup', async () => {
+  open([notice({ kind: 'task_commented', task_title: 'Pay the invoice', comment_excerpt: 'Please check the totals' })], [], '/inbox?tab=mentions')
+  expect(await screen.findByText('"Pay the invoice"')).toBeTruthy()
+  expect((await screen.findByText(/Please check the totals/)).textContent).toContain('\u201c')
+}, 30_000)

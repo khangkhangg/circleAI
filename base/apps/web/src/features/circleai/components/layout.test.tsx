@@ -59,7 +59,7 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 
 test('done milestone bars are black and the add button keeps clear of the count', () => {
   const lists = source('./lists.tsx')
-  expect(lists.match(/plain className="w-20/g)).toHaveLength(2)
+  expect(lists.match(/plain[^>]*className=\{BAR_WIDTH\}/g)).toHaveLength(2)
   expect(lists).toContain('className="ml-2" aria-label={t(\'Add to {name}\'')
 })
 

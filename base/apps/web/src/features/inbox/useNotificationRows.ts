@@ -27,7 +27,7 @@ export function useNotificationRows(notifications: NotificationRecord[]) {
   const titleById = useMemo(() => new Map((pageTree.data ?? []).map((page) => [page.id, page.title])), [pageTree.data])
   return {
     actor: (notification: NotificationRecord) => memberById.get(notification.actor_user_id),
-    taskTitle: (notification: NotificationRecord) => (notification as { task_title?: string | null }).task_title ?? (notification.task_id ? taskTitleById.get(notification.task_id) : undefined),
+    taskTitle: (notification: NotificationRecord) => notification.task_title ?? (notification.task_id ? taskTitleById.get(notification.task_id) : undefined),
     pageTitle: (notification: NotificationRecord) => (notification.page_id ? titleById.get(notification.page_id) : undefined),
     markRead: (notification: NotificationRecord) => {
       if (!notification.read_at) markRead.mutate(notification.id)

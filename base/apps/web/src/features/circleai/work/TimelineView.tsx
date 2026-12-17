@@ -142,7 +142,8 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   const launchOff = launchAt !== undefined && launchAt > left + view - 12
   // the launch label wins over a month name it would print on
   const narrow = view < 700
-  const launchText = launchOff ? left + view - (narrow ? 120 : 150) : (launchAt ?? Infinity) - 45
+  const launchLabel = launch ? `Launch ${dayMonth(launch)}${launchOff ? (narrow ? ', later' : ', off chart') : ''}` : ''
+  const launchText = launchOff ? left + view - 16 - launchLabel.length * 7 : (launchAt ?? Infinity) - 45
   const marks = groups.filter((group) => group.milestone?.target_at && x(group.milestone.target_at) >= left - 8 && x(group.milestone.target_at) <= left + view)
 
   const Grid = () => (
@@ -154,7 +155,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   )
   /** An arrow on a row that runs off the window. Pressing it brings the row in. */
   // a label needs 8 px a letter, and the grid lines keep clear of it
-  const shownTop = top.filter((item) => (Math.max(at(item.day), left) < launchText - 75 || at(item.day) > launchText + 130) && Math.max(at(item.day), left) + 16 + item.text.length * 8 < left + view)
+  const shownTop = top.filter((item) => (launchOff ? Math.max(at(item.day), left) + item.text.length * 8 + 16 < launchText : Math.max(at(item.day), left) < launchText - 75 || at(item.day) > launchText + 130) && Math.max(at(item.day), left) + 16 + item.text.length * 8 < left + view)
   const crossed = (day: number) => shownTop.some((item) => at(day) > Math.max(at(item.day), left) - 2 && at(day) < Math.max(at(item.day), left) + 12 + item.text.length * 8)
   const Off = ({ from, to }: { from: number; to: number }) => {
     // a chip, so the arrow stays clear of the bar under it

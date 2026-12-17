@@ -73,3 +73,9 @@ test('the create row sits in the Tasks group, and Switch to rows come only from 
   expect(source).not.toContain("heading: t('In project memory')")
   expect(source).toContain('icon: <QuoteIcon />, title: line.text')
 })
+
+test('on a page with no project, text that matches nothing still offers New task', async () => {
+  open()
+  fireEvent.change(await screen.findByLabelText('Search'), { target: { value: 'zzqx' } })
+  expect(await screen.findByRole('option', { name: /New task/ })).toBeTruthy()
+})

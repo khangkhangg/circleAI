@@ -36,3 +36,11 @@ test('zoom and the linked-only switch are restored from the address and written 
   await userEvent.click(only)
   await waitFor(() => expect(screen.getByTestId('where').textContent).not.toContain('linked'))
 })
+
+test('a first visit opens on Quarter, even when Work was left on Months', async () => {
+  localStorage.setItem('circleai.timeline-zoom', 'month')
+  open('')
+  const quarter = await screen.findByRole('button', { name: 'Quarter' })
+  expect(quarter.getAttribute('aria-pressed')).toBe('true')
+})
+

@@ -786,6 +786,8 @@ export const vi: Record<string, string> = {
   'Assigned': 'Được giao',
   'Nothing is assigned to you.': 'Chưa có việc nào giao cho bạn.',
   'Unread': 'Chưa đọc',
+  'Last check-in {n1}': 'Lần cập nhật gần nhất {n1}',
+  'Tasks other people assign to you show here.': 'Việc người khác giao cho bạn hiện ở đây.',
   'Could not undo. {n1}': 'Không hoàn tác được. {n1}',
   'View saved': 'Đã lưu chế độ xem',
   'View deleted': 'Đã xóa chế độ xem',

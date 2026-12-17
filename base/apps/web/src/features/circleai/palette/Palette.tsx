@@ -187,6 +187,10 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     if (tasksGroup) tasksGroup.items.unshift(create)
     else groups.push({ heading: t('Tasks'), items: [create] })
   }
+  // no project on the page: whatever is typed, "New task" is still offered, and opens the dialog with its project picker
+  if (!project && typed && workspace.role !== 'guest' && !groups.some((group) => group.items.some((item) => item.id === 'new-task'))) {
+    groups.push({ heading: t('Actions'), items: [{ id: 'new-task', icon: <PlusIcon />, title: t('New task'), keys: keyOf('task.create'), onSelect: run(onNewTask) }] })
+  }
   // D164: the ask row is last, so Enter never calls a model by position, unless the text ends in "?"
   if (member && typed && asks?.ai === 'on') {
     const row = { heading: t('Ask'), items: [{ id: 'ask', icon: <DocIcon />, title: t('Ask: {typed}', { typed }), meta: member.name, onSelect: run(() => navigate(`/projects/${member.id}/ask`, { state: { q: typed } })) }] }

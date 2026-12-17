@@ -5,9 +5,9 @@ const page = await read('./HomePage.tsx')
 const scope = await read('./ScopeSection.tsx')
 const lists = await read('../components/lists.tsx')
 
-test('the progress bar is 240 px wide, not the full page', () => {
-  expect(page).toContain('className="w-60"')
-  expect(page).not.toMatch(/ProgressBar done=\{done\.length\}[^>]*className="w-full"/)
+test('the progress bar fills the width under the count, with the launch date on the right of the count', () => {
+  expect(page).toMatch(/ProgressBar done=\{done\.length\}[^>]*fill className="w-full"/)
+  expect(page).toContain('justify-between gap-4')
 })
 
 test('feature rows use the milestone grid, so their columns line up with the milestone rows', async () => {
@@ -28,8 +28,9 @@ test('the scope table has no stray "Change" heading and its group labels are h3'
   expect(scope).toContain('<h3 className="text-sm font-medium text-muted-foreground">')
 })
 
-test('only the oldest overdue row keeps the red chip', () => {
-  expect(page).toMatch(/index === 0 \? <StatusBadge kind="overdue">/)
+test('every overdue row has the red pill and a blocked row has the Blocked pill', () => {
+  expect(page).toMatch(/days \? <StatusBadge kind="overdue">/)
+  expect(page).toContain('<StatusBadge kind="blocked" />')
 })
 
 test('the project name edits in place on the page heading', () => {
@@ -56,8 +57,10 @@ test('the milestone columns are defined on :root, so every row grid on Home has 
   expect(css).toMatch(/\.work-list\s*\{\s*container:\s*work \/ inline-size/)
   expect(css).toContain('@custom-variant narrow-list (@container work (width < 56rem))')
   const features = page.slice(page.indexOf('group.features.map'))
-  expect(features).toContain("cn(ROW_BLEED, 'flex min-h-row border-b")
-  expect(features).toContain("cn(ROW_GRID, CHILD_PAD, 'min-w-0 flex-1")
+  expect(features).toContain("cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b")
+  expect(features).toContain('<span aria-hidden className={SLOT} />')
+  expect(features).toContain('pl-4')
+  expect(features).toContain("cn(ROW_GRID, 'min-w-0 flex-1")
   expect(features).not.toContain('w-full border-b')
 })
 

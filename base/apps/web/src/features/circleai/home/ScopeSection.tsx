@@ -40,7 +40,7 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
     if (!next || next === line.title) return
     run(`scope/${line.id}`, 'PUT', { title: next })
   }
-  const remove = (line: ScopeLine) => removal.remove({
+  const remove = (line: ScopeLine) => removal.restoring.has(line.id) || removal.remove({
     id: line.id,
     item: line,
     reid: (row, id) => ({ ...row, id }),
@@ -97,7 +97,7 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
                   {cols.includes('bare') ? null : <span className="flex items-center gap-2">{into && feature ? (projectId ? <Link to={`/projects/${projectId}/work/${feature.task.id}`} onClick={(event) => event.stopPropagation()} className="hover:underline"><ProgressBar done={feature.done} total={feature.total} className="w-14" /></Link> : <ProgressBar done={feature.done} total={feature.total} className="w-14" />) : null}{into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>}
                   <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground max-md:col-span-full">{change ? <>{`${line.moved_to ? t('Moved to {moved_to},', { moved_to: line.moved_to }) : change.what} ${shortDay(change.at)}`}<span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{change.by_name}</span></> : null}</span>
                 </button>
-                {canEdit ? <RowMenu line={line} onOpen={() => onPick(line.id)} onRename={() => setEditing(line.id)} onMove={() => onPick(line.id)} onDelete={() => remove(line)} /> : null}
+                {canEdit ? <RowMenu line={line} disabled={removal.restoring.has(line.id)} onOpen={() => onPick(line.id)} onRename={() => setEditing(line.id)} onMove={() => onPick(line.id)} onDelete={() => remove(line)} /> : null}
                 </div>
                 )
               )
@@ -150,10 +150,10 @@ export function ScopePanel({ line, canEdit, action, onClose }: { line: ScopeLine
   )
 }
 
-function RowMenu({ line, onOpen, onRename, onMove, onDelete }: { line: ScopeLine; onOpen: () => void; onRename: () => void; onMove: () => void; onDelete: () => void }) {
+function RowMenu({ line, disabled, onOpen, onRename, onMove, onDelete }: { line: ScopeLine; disabled?: boolean; onOpen: () => void; onRename: () => void; onMove: () => void; onDelete: () => void }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Actions for {n1}', { n1: line.title })} className="mr-2 size-8 min-w-0 self-center p-0" data-row-menu />}><MoreIcon /></DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Actions for {n1}', { n1: line.title })} className="mr-2 size-8 min-w-0 self-center p-0" data-row-menu disabled={disabled} />}><MoreIcon /></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={onOpen}>{t('Open')}</DropdownMenuItem>
         <DropdownMenuItem onClick={onRename}>{t('Rename')}</DropdownMenuItem>

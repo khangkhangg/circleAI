@@ -310,7 +310,7 @@ function MentionPanel({ taskId, onClose }: { taskId: string; onClose: () => void
   )
 }
 
-function Mentions({ mentions, bar, empty }: { bar: ReactNode; mentions: NonNullable<ReturnType<typeof useNotifications>['data']>; empty: string }) {
+function Mentions({ mentions, bar, empty, help }: { bar: ReactNode; mentions: NonNullable<ReturnType<typeof useNotifications>['data']>; empty: string; help?: string }) {
   const rows = useNotificationRows(mentions)
   const [picked, setPicked] = useState<string | null>()
   const selected = picked === null ? undefined : mentions.find((item) => item.id === picked) ?? mentions.find((item) => item.task_id)
@@ -326,12 +326,13 @@ function Mentions({ mentions, bar, empty }: { bar: ReactNode; mentions: NonNulla
               className={cn('flex items-start gap-3 border-b border-border p-3 text-left', focusRing, selected?.id === mention.id ? 'bg-selected shadow-bar' : 'hover:bg-hover')}>
               <Avatar name={actor ?? 'Someone'} />
               {mention.read_at ? null : <span role="img" aria-label={t('Unread')} className="mt-2 size-2 shrink-0 rounded-full bg-primary" />}
-<span className="min-w-0 flex-1"><span className="block font-medium">{copy.title}</span><span className="block text-muted-foreground">{copy.body}</span></span>
+<span className="min-w-0 flex-1"><span className="block font-medium">{copy.title}</span><span className="block text-muted-foreground">{copy.body}</span>
+{mention.comment_excerpt && ['task_commented', 'comment_mentioned'].includes(mention.kind) ? <span className="block truncate text-sm text-muted-foreground">&ldquo;{mention.comment_excerpt}&rdquo;</span> : null}</span>
               <span className="shrink-0 text-sm text-muted-foreground">{shortDay(mention.created_at)}, {dayTime(mention.created_at)}</span>
             </button>
           )
         })}
-        {mentions.length ? null : <EmptyState title={empty} />}
+        {mentions.length ? null : <EmptyState title={empty} sentence={help} />}
       </div>
       {selected?.task_id ? <div className={cn('flex min-h-0', PANEL, !picked && 'max-panel:hidden')}><MentionPanel key={selected.task_id} taskId={selected.task_id} onClose={() => setPicked(null)} /></div> : null}
     </div>
@@ -359,7 +360,7 @@ export function InboxPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className="text-xl font-semibold md:text-2xl">{t('Inbox')}</h1></header>
-      {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : tab === 'assigned' ? <Mentions bar={bar} mentions={assigned} empty={t('Nothing is assigned to you.')} /> : <Mentions bar={bar} mentions={mentions} empty={t('Nobody has mentioned you.')} />}
+      {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : tab === 'assigned' ? <Mentions bar={bar} mentions={assigned} empty={t('Nothing is assigned to you.')} help={t('Tasks other people assign to you show here.')} /> : <Mentions bar={bar} mentions={mentions} empty={t('Nobody has mentioned you.')} />}
     </div>
   )
 }

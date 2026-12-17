@@ -1666,6 +1666,28 @@ Counts C61 to C72 for Home, tested this run (previous: pass 6, fail 3, not teste
 
 Left on the Pi: project "Neo project one" and the seed project "Neo home seed" (objective "Neo objective three" linked again, 2 key results, 2 milestones with features, tasks, scope lines). I made nothing new and touched nothing on Meridian or in the other Neo agent's data.
 
+### Mentions recheck at 6f60438 (Neo UX tester, 17 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 6f60438", bundle index-BYduCUKu.js. The Pi has one member (Maya Okafor, the test account) and the app skips notices to yourself, so delivery to a second person cannot be seen here. Neo cannot hover, resize, drag or touch and cannot save pictures. Pictures are cited by blob name from the tool-results folder (for example mcp-browseros-neo-blob-1797484212581-r5am81 for the posted task comment, mcp-browseros-neo-blob-1797484431430-ejnuek for Assigned, mcp-browseros-neo-blob-1797483941230-7bn2v7 for Mentions).
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 241 | C45 | r5am81 | low | Mention body text keeps two spaces after the name ("hi @Maya Okafor  please check"). The chip adds its own trailing space and the typed space follows it. Same in the sub-task comment. | Do not insert a trailing space after the chip when the user types one, or trim doubles. | Notion and Linear add one space only. |
+| 242 | C45 | 0eeiqx | medium | To decide shows 114 rows. None reads "N proposals from <meeting> need your review". Rows read "Name 3 speakers: <meeting>, 4 drafts wait" and "Give PW test voice 1 a task: ...". Meetings with proposals exist (PW test meetings), so the new proposal notice rows are not shown, or they are not made for these older meetings. | Show the grouped notice row per meeting, or say in the row which meeting the draft task came from. | Linear groups by source and shows the actor and time. |
+| 243 | C45 | ejnuek | low | I made myself owner of my own task (API confirms assignee_ids holds my id). Assigned still says "Nothing is assigned to you." and /notifications is empty. This is the self notice skip. It cannot be told apart from a broken Assigned tab with one member. | Test with a second member. Consider an empty text that says "Tasks others assign to you show here". | Linear also skips self assigns, its empty text says what the tab collects. |
+
+Results by question:
+
+| Q | Fixed | Evidence |
+| --- | --- | --- |
+| 1 (229) | yes | Task panel and sub-task panel: typing "@" opens a member list (Maya Okafor). Picking it puts "@Maya Okafor" in the box. After Comment the posted comment shows a blue chip (span data-slot page-mention with data-mention-user). The POST went to /tasks/<id>/comments (fetch hook saw it, body is not a plain string so I read it back from GET). body_json holds a node of type mention with props userId 01a2701e-10d7-7bee-9fa7-340525edda2d and name "Maya Okafor", for both the task (NEOHO-11) and the sub-task (NEOHO-13). |
+| 2 (231) | yes for the tabs and the empty text, not testable for a real notice | /inbox has the tabs To decide 114, Assigned, Mentions, Applied by AI 37. Assigned shows "Nothing is assigned to you." After I made a task mine, still empty and /notifications returned no items, so the app writes no self notice (243). |
+| 3 (235) | not testable | A task comment that mentions myself gave no row in Mentions ("Nobody has mentioned you."). That fits the self skip. The task title in the body line could not be seen with one member. Needs a second account. |
+| 4 | no row seen | No "N proposals from <meeting> need your review" row in To decide, see 242. |
+| 5 | | Linear Inbox shows actor, issue title and time on each row. I could only see the empty states, which are plain centred lines and read well, but no row layout could be judged. |
+
+Test data: tasks "UX test mentions task" (twice, my script made a duplicate) and sub-task "UX test mentions sub", all in "Neo home seed". All deleted from the task panel More menu. The task owner and both comments went with them. Seed content is intact. I touched nothing on Meridian or in the other Neo agent's data.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

@@ -8,7 +8,7 @@ import { HomePage } from './HomePage'
 
 const original = globalThis.fetch
 afterEach(() => {
-  none = false; cleanup(); toast.dismiss(); globalThis.fetch = original })
+  none = false; withFeature = false; cleanup(); toast.dismiss(); globalThis.fetch = original })
 
 const task = (n: number) => ({
   id: `t${n}`, title: `Late ${n}`, status_id: 'open', project_id: 'p1', parent_task_id: null, milestone_id: 'm1', assignee_ids: [],
@@ -16,6 +16,7 @@ const task = (n: number) => ({
 })
 
 let none = false
+let withFeature = false
 
 function open(deleteStatus = 200, gate?: Promise<void>, bulkGate?: Promise<void>) {
   const calls: { method: string; path: string; search: string; body: string }[] = []
@@ -32,6 +33,7 @@ function open(deleteStatus = 200, gate?: Promise<void>, bulkGate?: Promise<void>
     if (method === 'POST' && url.pathname.endsWith('/milestones')) return Response.json({ id: 'm9', name: 'Launch', target_at: '2030-12-31', project_id: 'p1', position: 1, version: 1 })
     if (method !== 'GET') return Response.json({ entries: [], items: [] })
     if (url.pathname.endsWith('/milestones')) return Response.json({ items: none ? [] : [{ id: 'm1', name: 'Launch', target_at: '2030-12-31', project_id: 'p1', position: 1, version: 1 }], next_cursor: null })
+    if (url.pathname.endsWith('/features')) return Response.json({ features: withFeature ? ['t1'] : [] })
     if (url.pathname.endsWith('/statuses')) return Response.json({ items: [{ id: 'open', name: 'Todo', category: 'unstarted' }] })
     if (url.pathname.endsWith('/tasks')) return Response.json({ items: [1, 2].map(task), next_cursor: null })
     return Response.json({ items: [{ id: 'p1', workspace_id: 'workspace-1', name: 'Atlas', key: 'ATL' }], next_cursor: null, scope: [], dates: [], can_edit: true, notes: [], waiting: [], proposals: [], projects: [], members: [], features: [], statuses: [] })
@@ -99,4 +101,20 @@ test('after Undo recreates a milestone with a new id, a second delete uses that 
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
   await waitFor(() => expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.path.split('/').at(-1))).toEqual(['m1', 'm9']))
   release()
+}, 20_000)
+
+test('a feature row has the same grid as its milestone row: four cells, a slot before it and a menu space after it', async () => {
+  withFeature = true
+  open()
+  const chevron = await screen.findByRole('button', { name: 'Open Launch' }).catch(() => null)
+  if (chevron) fireEvent.click(chevron)
+  const row = (await screen.findByText('Late 1')).closest('button')!
+  expect(row.children).toHaveLength(4)
+  expect(row.className).toContain('grid-cols-(--milestone-columns)')
+  expect(row.className).not.toMatch(/(^| )p[lrx]-/)
+  const wrapper = row.parentElement!
+  expect(wrapper.children).toHaveLength(3)
+  expect(wrapper.children[0].getAttribute('aria-hidden')).toBe('true')
+  const milestoneGrid = screen.getByText('Launch').closest('[class*="grid-cols-(--milestone-columns)"]')!
+  expect(milestoneGrid.className).toContain('gap-2')
 }, 20_000)

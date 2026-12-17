@@ -38,8 +38,8 @@ import { useNotes } from '../notes/api'
 import { rememberProject } from '../palette/lastProject'
 import { FinalFinding } from '../planning/FinalFinding'
 import { usePlanning, useSave, type Portfolio } from '../planning/api'
-import { MILESTONE_BAR_CELL, MILESTONE_CHIP_CELL, MILESTONE_DATE_CELL } from '../components/lists'
-import { CHILD_PAD, DATE_CELL, ROW_BLEED, ROW_GRID, SECTION_HEAD, SLOT } from './layout'
+import { BAR_WIDTH, MILESTONE_BAR_CELL, MILESTONE_CHIP_CELL, MILESTONE_DATE_CELL } from '../components/lists'
+import { DATE_CELL, ROW_BLEED, ROW_GRID, SECTION_HEAD, SLOT } from './layout'
 import { useOptimisticRemove } from './optimisticRemove'
 import { useRemoveMilestone } from './useRemoveMilestone'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
@@ -224,17 +224,27 @@ export function HomePage() {
             ]} />
           </div>
         {isOpen ? group.features.map((feature) => (
-          <div key={feature.task.id} className={cn(ROW_BLEED, 'flex min-h-row border-b border-border hover:bg-hover')}>
-<button type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, CHILD_PAD, 'min-w-0 flex-1 py-1 text-left')}>
-                  <span className="flex min-w-0 items-center gap-2 max-md:col-span-full"><LayersIcon /><span className="min-w-0 truncate">{feature.task.title}</span></span>
-                  <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason ?? undefined}>{feature.reason ?? null}</span>
-                  <span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
-              <span className={MILESTONE_BAR_CELL}><ProgressBar done={feature.done} total={feature.total} plain count={false} className="w-20" /><span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
+          <div key={feature.task.id} className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
+<span aria-hidden className={SLOT} />
+<button type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 py-1 text-left')}>
+<span className="flex min-w-0 items-center gap-2 pl-4 max-md:col-span-full"><LayersIcon /><span className="min-w-0 truncate">{feature.task.title}</span>{feature.reason ? <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason}>{feature.reason}</span> : null}</span>
+<span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
+              <span className={MILESTONE_BAR_CELL}><ProgressBar done={feature.done} total={feature.total} plain count={false} className={BAR_WIDTH} /><span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
                   <span className={MILESTONE_CHIP_CELL}>{feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
                 </button>
+<span aria-hidden className="size-8 shrink-0" />
 </div>
         )) : null}
-        {isOpen && alone.length && group.features.length ? <p className="flex min-h-row items-center justify-between border-b border-border pr-2 pl-10 text-muted-foreground"><span>{alone.length} {alone.length === 1 ? t('task') : t('tasks')} {t('with no feature')}</span><span className="tabular-nums">{alone.filter((task) => statusOf(task, work.statuses) === 'done').length} {t('of')} {alone.length}</span></p> : null}
+        {isOpen && alone.length && group.features.length ? <div className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border text-muted-foreground')}>
+<span aria-hidden className={SLOT} />
+<p className={cn(ROW_GRID, 'min-w-0 flex-1')}>
+<span className="min-w-0 truncate pl-4">{alone.length} {alone.length === 1 ? t('task') : t('tasks')} {t('with no feature')}</span>
+<span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
+<span className={cn(MILESTONE_BAR_CELL, 'tabular-nums')}>{alone.filter((task) => statusOf(task, work.statuses) === 'done').length} {t('of')} {alone.length}</span>
+<span className={MILESTONE_CHIP_CELL} />
+</p>
+<span aria-hidden className="size-8 shrink-0" />
+</div> : null}
       </div>
     )
   }
@@ -248,17 +258,21 @@ export function HomePage() {
             {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={closeShare} /> : null}
             <div className="flex flex-col gap-1">
               <div className="flex min-w-0 flex-1 flex-col gap-1">{record && home.data?.can_edit ? <ProjectName level="h1" name={record.name} onSave={(name) => renameProject.mutateAsync({ expected_version: record.version, key: record.key, color: record.color ?? '', name })} /> : <PageTitle>{work.project?.name ?? t('Project home')}</PageTitle>}</div>
-              {end ? <p className="text-sm text-muted-foreground"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
+              
             </div>
-<div className="flex flex-wrap items-center gap-x-6 gap-y-1">{loading ? <Bar className="h-5 w-60" /> : null}{tasks.length ? <p className="text-base font-semibold tabular-nums"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
+<div className="flex flex-wrap items-center gap-x-6 gap-y-1"><div className="flex w-full items-baseline justify-between gap-4">
+<span className="min-w-0">{loading ? <Bar className="h-5 w-60" /> : null}{tasks.length ? <p className="text-xl font-semibold tabular-nums"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}</span>
+{end ? <p className="shrink-0 text-sm text-muted-foreground"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
+</div>{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
               {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : facts?.serves.length ? <span className="text-muted-foreground">{t('No check-ins due')}</span> : null}
-            </p></div>{tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} className="w-60" /> : null}
+            </p></div>{tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} fill className="w-full" /> : null}
             
             
             
             {facts?.serves.length || (facts?.can_value && planning.data) ? <ServeChips add={facts?.can_value && planning.data ? <ObjectivePicker bare selected={pickedServes ?? facts.serves.map((item) => item.id)} options={objectiveOptions(planning.data, facts, me, period)} onChange={(ids) => {
-              if (pickedServes) return
+              // a click on a chosen option must not unlink it: unlinking is the chip's remove
+              if (pickedServes || ids.length < facts.serves.length) return
               setPickedServes(ids)
               save.mutateAsync({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } }).catch(() => undefined).finally(() => setPickedServes(undefined))
             }} /> : undefined} serves={pickedServes ? pickedServes.map((id) => facts.serves.find((item) => item.id === id) ?? { id, name: planning.data!.objectives.find((row) => row.id === id)?.name ?? '', key_results: [] }) : [...facts.serves.filter((item) => !serveRemoval.hidden.has(item.id)), ...serveRemoval.ghosts.values()]} period={period} onRemove={facts.can_value ? (id) => {
@@ -293,7 +307,7 @@ export function HomePage() {
         {!guest && late.rows.length ? (
             <section aria-label={t('Slipping')} className="flex flex-col">
               <div className={SECTION_HEAD}><SectionTitle>{t('Slipping')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{late} overdue, {blocked} blocked', { late: late.late, blocked: late.blocked })}</span></div>
-              {late.rows.slice(0, showAllLate ? undefined : shown).map((task, index) => {
+              {late.rows.slice(0, showAllLate ? undefined : shown).map((task) => {
                 const days = overdueDays(task, work.statuses, today)
                 const who = work.nameOf(task)
                 return (
@@ -302,7 +316,7 @@ export function HomePage() {
                   <span className="flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-full"><StatusButton status={statusOf(task, work.statuses)} /><span className="min-w-0">{task.title}</span>{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
                   <span className={cn(DATE_CELL, days ? 'text-destructive' : undefined)}>{shortDate(task.due_at)}</span>
                   <span className="min-w-0"><Person name={who} /></span>
-                  <span className={cn(MILESTONE_CHIP_CELL, 'min-w-0 truncate')}>{days ? (index === 0 ? <StatusBadge kind="overdue">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</StatusBadge> : <span className="text-sm text-destructive">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</span>) : null}</span>
+                  <span className={cn(MILESTONE_CHIP_CELL, 'min-w-0 truncate')}>{days ? <StatusBadge kind="overdue">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</StatusBadge> : task.blocked ? <StatusBadge kind="blocked" /> : null}</span>
                 </button>
 <ItemMenu name={task.title} items={[
 { label: t('Open'), onSelect: () => open(task.id) },

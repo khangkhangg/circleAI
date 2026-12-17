@@ -346,6 +346,14 @@ func TestCommentsAlsoNotifyTheTaskCreatorAndAssigneesOnce(t *testing.T) {
 		if commented(f.owner) != 1 || commented(f.member) != 0 {
 			t.Fatalf("assignee's comment: owner %d, author %d", commented(f.owner), commented(f.member))
 		}
+		// the inbox row carries the task title and the start of the comment
+		page, err := store.Notifications(ctx, f.ws, f.owner, false, nil, 10)
+		if err != nil || len(page.Items) != 1 {
+			t.Fatalf("notifications %v %v", page, err)
+		}
+		if got := page.Items[0]; got.TaskTitle == nil || *got.TaskTitle != "Child" || got.CommentExcerpt == nil || *got.CommentExcerpt != "from the assignee" {
+			t.Fatalf("task title %v, comment excerpt %v", got.TaskTitle, got.CommentExcerpt)
+		}
 		if _, err := store.CreateComment(ctx, f.ws, f.b, f.owner, nil, MarkdownContent("from the creator", nil), "r2", now); err != nil {
 			t.Fatal(err)
 		}
