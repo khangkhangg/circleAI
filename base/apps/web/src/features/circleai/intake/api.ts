@@ -1,0 +1,136 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { t } from '@/features/circleai/i18n';
+import { ai } from '../work/api';
+
+export type FieldType = 'text' | 'longtext' | 'dropdown' | 'checkbox' | 'number' | 'date' | 'email' | 'note';
+export interface Field {
+  id: string;
+  label: string;
+  type: FieldType;
+  required: boolean;
+  options: string[];
+}
+export type FormKind = 'bug' | 'change' | 'question';
+export interface Form {
+  id: string;
+  project_id: string;
+  milestone_id: string | null;
+  title: string;
+  intro: string;
+  kind: FormKind;
+  access: 'guests' | 'members';
+  post_to: string | null;
+  show_email: boolean;
+  limit_hour: number;
+  closed_at: string | null;
+  fields: Field[];
+  month: number;
+  link: string;
+}
+/** What the builder sends: a form without the numbers the service counts. */
+export type Draft = Pick<Form, 'title' | 'intro' | 'kind' | 'access' | 'milestone_id' | 'post_to' | 'show_email' | 'limit_hour' | 'fields'>;
+export interface Ticket {
+  id: string;
+  code: string;
+  title: string;
+  severity: string | null;
+  status: 'new' | 'accepted' | 'rejected' | 'duplicate';
+  kind: FormKind;
+  form: string;
+  from: string;
+  guest: boolean;
+  email?: string | null;
+  project_id: string;
+  task_id: string | null;
+  reply: string | null;
+  created_at: string;
+}
+export interface TicketDetail extends Ticket {
+  description: string;
+  answers: { label: string; value: string | number | boolean }[];
+  duplicate_of: string | null;
+}
+
+const SEVERITY = ['Low', 'Medium', 'High', 'Blocker'];
+const field = (id: string, label: string, type: FieldType, required = false, options: string[] = []): Field => ({ id, label, type, required, options });
+
+/** The fields a new form starts with. Title and description are always there, so they are not listed. */
+export const PRESETS: Record<FormKind, () => Field[]> = {
+  bug: () => [field('steps', t('Steps to reproduce'), 'longtext'), field('severity', t('Severity'), 'dropdown', true, SEVERITY)],
+  change: () => [field('why', t('Why it matters'), 'longtext'), field('needed_by', t('Needed by'), 'date')],
+  question: () => [],
+};
+
+export const emptyDraft = (kind: FormKind = 'bug'): Draft => ({
+  title: '',
+  intro: '',
+  kind,
+  access: 'guests',
+  milestone_id: null,
+  post_to: null,
+  show_email: false,
+  limit_hour: 5,
+  fields: PRESETS[kind](),
+});
+
+const key = (workspaceId: string, ...rest: string[]) => ['circleai', 'intake', workspaceId, ...rest];
+
+export function useForms(workspaceId: string, projectId: string) {
+  return useQuery({
+    queryKey: key(workspaceId, 'forms', projectId),
+    queryFn: () => ai<{ forms: Form[]; can_manage: boolean }>(`${workspaceId}/projects/${projectId}/intake`),
+    retry: false,
+  });
+}
+
+export function useForm(workspaceId: string, formId: string) {
+  return useQuery({ queryKey: key(workspaceId, 'form', formId), queryFn: () => ai<Form>(`${workspaceId}/intake/${formId}`), retry: false });
+}
+
+/** Makes a form when `id` is empty, else changes it. Closing and opening again go through here too. */
+export function useSaveForm(workspaceId: string, projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: Partial<Draft> & { closed?: boolean } }) =>
+      id ? ai<{ id?: string }>(`${workspaceId}/intake/${id}`, 'PATCH', body) : ai<{ id?: string }>(`${workspaceId}/projects/${projectId}/intake`, 'POST', body),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: key(workspaceId) }),
+  });
+}
+
+export function useSubmitTicket(workspaceId: string, formId: string) {
+  return useMutation({
+    mutationFn: (body: { title: string; description: string; answers: Record<string, string | number | boolean> }) =>
+      ai<{ id: string; code: string }>(`${workspaceId}/intake/${formId}/tickets`, 'POST', body),
+  });
+}
+
+export function useTickets(workspaceId: string) {
+  return useQuery({
+    queryKey: key(workspaceId, 'tickets'),
+    queryFn: () => ai<{ waiting: Ticket[]; decided: Ticket[]; can_decide: boolean }>(`${workspaceId}/intake/tickets`),
+    retry: false,
+    refetchInterval: 30_000,
+  });
+}
+
+export function useTicket(workspaceId: string, id: string | undefined) {
+  return useQuery({
+    queryKey: key(workspaceId, 'ticket', id ?? ''),
+    queryFn: () => ai<TicketDetail>(`${workspaceId}/intake/tickets/${id}`),
+    enabled: Boolean(id),
+    retry: false,
+  });
+}
+
+export function useDecideTicket(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, action, body = {} }: { id: string; action: 'accept' | 'reject' | 'duplicate'; body?: object }) =>
+      ai<{ ok?: true; task_id?: string }>(`${workspaceId}/intake/tickets/${id}/${action}`, 'POST', body),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: key(workspaceId) });
+      // an accepted ticket makes a task, which the task lists read
+      void queryClient.invalidateQueries({ queryKey: ['tasks'] });
+    },
+  });
+}

@@ -50,6 +50,7 @@ const MemoryPage = lazyPage(() => import('@/features/circleai/memory/MemoryPage'
 const ContextPage = lazyPage(() => import('@/features/circleai/context/ContextPage'), 'ContextPage')
 const DecisionsPage = lazyPage(() => import('@/features/circleai/decisions/DecisionsPage'), 'DecisionsPage')
 const GuestPage = lazyPage(() => import('@/features/circleai/guest/GuestPage'), 'GuestPage')
+const IntakeFormPage = lazyPage(() => import('@/features/circleai/intake/IntakeFormPage'), 'IntakeFormPage')
 const ActivityPage = lazyPage(() => import('@/features/circleai/activity/ActivityPage'), 'ActivityPage')
 const NewProjectPage = lazyPage(() => import('@/features/circleai/templates/NewProjectPage'), 'NewProjectPage')
 const WorkPage = lazyPage(() => import('@/features/circleai/work/WorkPage'), 'WorkPage')
@@ -212,6 +213,7 @@ export default function App() {
                 <Route path="decisions" element={<DecisionsPage />} />
                 <Route path="projects/:projectId/decisions" element={<DecisionsPage />} />
                 <Route path="projects/:projectId/memory" element={<MemoryPage />} />
+                <Route path="projects/:projectId/intake/:formId" element={<IntakeFormPage />} />
                 <Route path="projects/:projectId/ask" element={<AskPage />} />
                 <Route path="projects/:projectId/ask/:questionId" element={<AnswerPage />} />
                 <Route path="projects/:projectId/context" element={<ContextPage />} />

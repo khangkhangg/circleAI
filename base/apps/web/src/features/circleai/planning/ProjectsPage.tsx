@@ -57,8 +57,10 @@ export function ProjectsPage() {
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
   const archiveRemoval = useOptimisticRemove<ProjectFacts>()
+  // a row hidden in one view must still show in the other, where the server lists it
+  const viewKey = (row: ProjectFacts) => `${row.archived ? 'archived' : 'listed'}:${row.id}`
   const archiveProject = (row: ProjectFacts, archived: boolean) => void archiveRemoval.remove({
-    id: row.id,
+    id: viewKey(row),
     item: row,
     message: archived ? t('Archived') : t('Restored'),
     send: () => save.mutateAsync({ path: `projects/${row.id}/archive`, method: 'PATCH', body: { archived } }),
@@ -95,7 +97,7 @@ export function ProjectsPage() {
   }, [picked])
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   // Archive and Undo change the list at once; the server's list catches up after
-  const data = found.data && { ...found.data, projects: [...found.data.projects.filter((row) => !archiveRemoval.hidden.has(row.id)), ...archiveRemoval.ghosts.values()] }
+  const data = found.data && { ...found.data, projects: [...found.data.projects.filter((row) => !archiveRemoval.hidden.has(viewKey(row))), ...[...archiveRemoval.ghosts.values()].filter((row) => Boolean(row.archived) === archived)] }
   if (!data) return <PageLoading title={t('Projects')} />
 
   const rows = sortProjects(data.projects.filter((row) => (view === 'all' || (view === 'risk' ? row.state === 'at_risk' : !row.serves.length)) && matches(row, { objectives, people })), sort)

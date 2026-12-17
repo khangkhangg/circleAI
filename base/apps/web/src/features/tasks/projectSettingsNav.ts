@@ -4,7 +4,7 @@ import { showsTaskProperty } from '@orbit/api/taskProperties'
 import { Calendar, Category, Danger, DocumentText, Flag, Hierarchy, Link2, Lock, Setting2 as Settings, Tag, TaskSquare } from 'reicon-react'
 import { t, lazy } from '@/features/circleai/i18n'
 
-export type ProjectSettingsSection = 'general' | 'access' | 'statuses' | 'labels' | 'fields' | 'sub-issues' | 'milestones' | 'cycles' | 'docs' | 'github' | 'danger-zone'
+export type ProjectSettingsSection = 'general' | 'access' | 'statuses' | 'labels' | 'fields' | 'sub-issues' | 'intake' | 'milestones' | 'cycles' | 'docs' | 'github' | 'danger-zone'
 
 export interface ProjectSettingsGroup {
   label: string
@@ -34,6 +34,7 @@ const PROJECT_SETTINGS_GROUPS: ProjectSettingsGroup[] = lazy(() => ([
     label: t('Planning'),
     items: [
       { section: 'milestones', label: t('Milestones'), icon: Flag, property: 'milestone' },
+      { section: 'intake', label: t('Intake forms'), icon: DocumentText },
       { section: 'cycles', label: t('Cycles'), icon: Calendar, property: 'cycle' },
     ],
   },

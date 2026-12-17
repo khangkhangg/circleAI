@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import activity, ask, comments, context, decisions, home, inbox, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, templates
+from . import activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, templates
 from .db import connect
 from .extract import sample_extractor
 from .models import FakeTranscriber
@@ -171,6 +171,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)(?:/move)?|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
+        if re.fullmatch(r"(projects/[\w-]+/)?intake(/[\w-]+)*", path):
+            return self.intake_route(method, path, base, reader, user)
         if path == "inbox" or path == "inbox/notices/read" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
             return self.inbox_route(method, path, reader, user)
         return self.note_route(method, path, reader, user)
@@ -181,6 +183,9 @@ class Handler(BaseHTTPRequestHandler):
         self.requestline = f"{method} /ai/guest/- HTTP/1.1"
         try:
             found = re.fullmatch(r"([\w-]+)(/replies)?", token)
+            if found and found[2] and found[2] != "/replies":
+                self.send(200, self.guest_intake(method, found[1], found[2].removeprefix("/intake/")))
+                return
             if not found or method != ("POST" if found[2] else "GET"):
                 raise Refused(404, "Not found")
             if found[2]:
@@ -190,6 +195,43 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, shares.public(self.db(), found[1]))
         except Refused as error:
             self.send(error.status, {"error": error.message})
+
+    def guest_intake(self, method, token, form_id):
+        if method == "GET":
+            return intake.guest_form(self.db(), token, form_id)
+        if method != "POST":
+            raise Refused(404, "Not found")
+        return intake.guest_submit(self.db(), token, form_id, self.json_body(16 * 1024))
+
+    def intake_route(self, method, path, base, reader, user):
+        db, is_open = self.db(), functools.cache(self.project_open)
+        # a JSON body on every write, which a form on another site cannot send
+        body = self.json_body() if method in ("POST", "PATCH") else {}
+        match method, path.split("/"):
+            case "GET", ["projects", project_id, "intake"]:
+                return intake.listing(db, reader, project_id, is_open)
+            case "POST", ["projects", project_id, "intake"]:
+                return intake.add(db, reader, project_id, body, is_open, self.orbit, base)
+            case "GET", ["intake", "tickets"]:
+                return intake.listing_tickets(db, reader, is_open)
+            case "GET", ["intake", "tickets", found]:
+                return intake.one_ticket(db, reader, found, is_open)
+            case "POST", ["intake", "tickets", found, "accept"]:
+                return intake.accept(db, reader, found, is_open, self.orbit, base)
+            case "POST", ["intake", "tickets", found, "reject"]:
+                intake.reject(db, reader, found, body, is_open)
+            case "POST", ["intake", "tickets", found, "duplicate"]:
+                intake.duplicate(db, reader, found, body, is_open)
+            case "GET", ["intake", found]:
+                return intake.one(db, reader, found, is_open)
+            case "PATCH", ["intake", found]:
+                intake.change(db, reader, found, body, is_open, self.orbit, base)
+            case "POST", ["intake", found, "tickets"]:
+                name = user.get("name") or user.get("display_name") or "Someone"
+                return intake.submit(db, reader, found, body, is_open, self.orbit, base, name, user.get("email"))
+            case _:
+                raise Refused(404, "Not found")
+        return {"ok": True}
 
     def share_route(self, method, project_id, share_id, base, reader, user):
         db, name = self.db(), user.get("name") or user.get("display_name") or "Someone"

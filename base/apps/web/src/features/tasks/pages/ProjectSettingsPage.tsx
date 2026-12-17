@@ -18,6 +18,7 @@ import { useArchiveProject } from '@/features/circleai/planning/useArchiveProjec
 import { ProjectLabelsCard } from '@/features/tasks/components/ProjectLabelsCard'
 import { ProjectCyclesCard } from '@/features/tasks/components/ProjectCyclesCard'
 import { ProjectDocsCard } from '@/features/tasks/components/ProjectDocsCard'
+import { IntakeFormsCard } from '@/features/circleai/intake/IntakeFormsCard';
 import { ProjectMilestonesCard } from '@/features/tasks/components/ProjectMilestonesCard'
 import { ProjectFieldsCard } from '@/features/tasks/components/ProjectFieldsCard'
 import { TaskStatusIcon } from '@/features/tasks/components/TaskStatusIcon'
@@ -138,6 +139,10 @@ export function ProjectSettingsPage() {
             <div className="mx-auto flex w-full max-w-[800px] flex-col gap-6 px-10 pt-7 pb-12 max-[899px]:px-5">
               {page && MANAGED_SECTIONS.has(page.section) && !canManage ? <p className="text-sm text-muted-foreground">{t('You can view these settings. Changing them needs permission to manage this project.')}</p> : null}
               {section === 'general' ? <ProjectGeneralCard key={`${project.id}:${project.name}:${project.key}:${project.color}`} project={project} readOnly={!canManage} onPendingChange={setGeneralPending} /> : null}
+
+        {section === 'general' ? <SettingsCard title={t('Archive')} description={t('Archiving hides the project from Projects and Insights. Nothing is deleted, and you can restore it.')}>
+          <Button variant="outline" disabled={!canManage} onClick={() => { archive(project.id); navigate('/projects') }}>{t('Archive project')}</Button>
+        </SettingsCard> : null}
 
               {section === 'statuses' ? (
               <SettingsCard title={t('Statuses')} flush>
@@ -304,6 +309,7 @@ export function ProjectSettingsPage() {
 
               {section === 'fields' ? <ProjectFieldsCard projectId={project.id} readOnly={!canManage} /> : null}
               {section === 'milestones' ? <ProjectMilestonesCard projectId={project.id} /> : null}
+          {section === 'intake' ? <IntakeFormsCard projectId={project.id} /> : null}
 
               {section === 'cycles' ? <ProjectCyclesCard projectId={project.id} /> : null}
 
@@ -315,8 +321,7 @@ export function ProjectSettingsPage() {
 
               {section === 'danger-zone' ? (
               <SettingsCard title={t('Danger zone')} description={t('Deleting a project moves the project and all of its tasks to trash.')}>
-                <Button variant="outline" disabled={!canManage} onClick={() => { archive(project.id); navigate('/projects') }}>{t('Archive project')}</Button>
-          <Button variant="destructive" disabled={!canManage} onClick={() => setConfirmDelete(true)}>
+                <Button variant="destructive" disabled={!canManage} onClick={() => setConfirmDelete(true)}>
                   {t('Delete project')}
                 </Button>
                 {deleteProject.isError ? <p role="alert" className="text-destructive">{t('Project deletion failed.')} <Button variant="ghost" onClick={() => deleteProject.variables && deleteProject.mutate(deleteProject.variables, { onSuccess: () => navigate('/tasks') })}>{t('Retry')}</Button></p> : null}

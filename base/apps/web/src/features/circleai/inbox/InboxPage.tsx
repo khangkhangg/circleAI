@@ -27,13 +27,15 @@ import { useRailWhile } from '../shell/panelRail'
 import { useDecide, useInbox, useProposal, useReadProposalNotices, useTaskProof, type Edit, type Item } from './api'
 import { Decision } from './Decision'
 import { Proof } from './Proof'
+import { useTickets } from '../intake/api'
+import { TicketsTab } from '../intake/TicketsTab'
 import { Talk } from './Talk'
 import { acceptedText, dayTime, daysBetween, firstName, inPlace, restoreNote, saidAbout, sentence, shortDay } from './words'
 import { t, tn } from '@/features/circleai/i18n'
 import { undoEnded } from './undoEnded'
 import { plainFailure } from '../components/failure'
 
-const TABS = ['decide', 'assigned', 'mentions', 'applied'] as const
+const TABS = ['decide', 'assigned', 'mentions', 'tickets', 'applied'] as const
 const PRIMARY = 'inbox-accept'
 
 const groups = (items: Item[]) => [...Map.groupBy([...items].sort((a, b) => (b.note?.date ?? '').localeCompare(a.note?.date ?? '')), (item) => item.project_id).entries()]
@@ -357,12 +359,14 @@ export function InboxPage() {
   const inbox = useInbox(workspace.id).data
   const notices = useNotifications(workspace.id).data ?? []
   const mentions = notices.filter(isMention)
+  const tickets = useTickets(workspace.id);
   const assigned = notices.filter((item) => item.kind === 'task_assigned')
   const counted = (label: string, count: number) => (count ? `${label} ${count}` : label)
   const tabs = [
     { id: 'decide', label: counted('To decide', (inbox?.waiting.length ?? 0) + (inbox?.unnamed.length ?? 0) + (inbox?.proposal_notices?.length ?? 0)) },
     { id: 'assigned', label: counted(t('Assigned'), assigned.filter((item) => !item.read_at).length) },
     { id: 'mentions', label: counted('Mentions', mentions.filter((item) => !item.read_at).length) },
+    { id: 'tickets', label: counted(t('Tickets'), tickets.data?.waiting?.length ?? 0) },
     { id: 'applied', label: counted(t('Applied by AI'), inbox?.applied.length ?? 0) },
   ]
   // the tabs sit in the list's column, so that the side panel starts under the header
@@ -370,7 +374,7 @@ export function InboxPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className="text-xl font-semibold md:text-2xl">{t('Inbox')}</h1></header>
-      {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : tab === 'assigned' ? <Mentions bar={bar} mentions={assigned} empty={t('Nothing is assigned to you.')} help={t('Tasks other people assign to you show here.')} /> : <Mentions bar={bar} mentions={mentions} empty={t('Nobody has mentioned you.')} />}
+      {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'tickets' ? <TicketsTab bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : tab === 'assigned' ? <Mentions bar={bar} mentions={assigned} empty={t('Nothing is assigned to you.')} help={t('Tasks other people assign to you show here.')} /> : <Mentions bar={bar} mentions={mentions} empty={t('Nobody has mentioned you.')} />}
     </div>
   )
 }

@@ -56,3 +56,37 @@ test('an empty Archived view says there are no archived projects', async () => {
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
   expect(await screen.findByText('No archived projects')).toBeTruthy()
 })
+
+function showStateful() {
+  let archived = false
+  const calls: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (init?.method && init.method !== 'GET') {
+      archived = JSON.parse(String(init.body)).archived
+      calls.push(`${init.method} ${url.pathname} ${init.body}`)
+      return Response.json({ ok: true })
+    }
+    if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
+    if (/\/portfolio/.test(url.pathname)) {
+      const wanted = url.searchParams.get('archived') === '1'
+      const projects = archived === wanted ? [{ ...row, archived }] : []
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects, objectives: [], on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } })
+    }
+    return Response.json({ items: [], next_cursor: null, comments: [] })
+  }) as typeof fetch
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  return calls
+}
+
+test('a project archived from the list shows in the Archived view at once, and Undo works there', async () => {
+  const calls = showStateful()
+  const user = userEvent.setup()
+  await user.click((await screen.findAllByText('Meridian'))[0])
+  await user.click(await screen.findByRole('button', { name: 'Archive' }))
+  await user.click(await screen.findByRole('button', { name: 'Archived' }))
+  expect((await screen.findAllByText('Meridian')).length).toBeGreaterThan(0)
+  expect(screen.queryByText('No archived projects')).toBeNull()
+  await user.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(calls.at(-1)).toEndWith('{"archived":false}'))
+})

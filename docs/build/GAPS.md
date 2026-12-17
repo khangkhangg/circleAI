@@ -1949,6 +1949,35 @@ New findings (ids after 271):
 
 Cleaned up: "UX test archive" is archived again (74 projects). Projects cannot be deleted in the UI, so the project, its milestone, task and feature stay inside it, hidden. Nothing else created.
 
+### Neo recheck 17 (Neo UX tester, 17 Dec 2026)
+
+Build: CircleAI v0.6.0 b693f26, bundle index-BmSU1zmk.js (read from /settings after a hard reload). Neo cannot hover, resize, drag or touch. Pictures are blobs from the Neo session 904d3f8a.
+
+| ID | Result | Capture | What I saw |
+| --- | --- | --- | --- |
+| 272 | Pass | nhlijn | PW test 06:57 Home shows the At risk chip and "1 task overdue outside the current milestone", same as Projects. |
+| 273 | Pass | 7b11c7, fwb94s | List shows "Blocked by links: 3" (Meridian) and "2" (06:57) as small grey text. Timeline "9 late" is grey text rgb(92,92,86), no fill. |
+| 274 Archive in More | Pass | easbvz | Home More menu has Archive. |
+| 274 Archive in Project settings | Fail | t72hzs | Project settings General has Name, Tag, Color, Icon only. No danger zone, no Archive. |
+| 274 Row hides at once | Pass | 9fgkak | Row gone and toast in 277 ms (List panel Archive). Restore: 510 ms. |
+| 274 Toast with Undo | Pass | vz0x0h | "Archived" toast with Undo from Home More and from the List panel. Undo brought the project back (it is in the main list, Archived view empty). |
+| 274 Archived toggle in both views | Pass | roagva, fwb94s | Toggle shows in List and in Timeline. |
+| 275 | Pass | trguok | Empty Archived view says "No archived projects. A project you archive waits here until you restore it." |
+| 276 | Pass | b53f33 | New Business request feature: editor has 6 heading blocks (level 2): Problem, Users, Goals, Out of scope, Success measures, Open questions. No stray paragraphs. |
+| Meridian blue links | Pass | a2o5b1, ol9dwp | 5 blue links (2 header objectives, 2 Add a check-in, Scope and changes). Serves links are grey. |
+| Home rhythm | Pass | ol9dwp | Every h2 is 32 px below the block above. Objectives and value: title to first row 8 px, rows 40 px. Key result rows keep chip, "No value yet", blue "Add a check-in". Fill 3.5 s. |
+| Inbox | Pass | qsvgpf | One header per project, meetings as plain sub lines, 5 then "Show 5 more", proposal panel opens on the right. |
+
+New finding (id after 276):
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 277 | C45 | u2ualm | medium | After Archive in the List panel, the Archived view says "No archived projects" while the "Archived, Undo" toast is on screen. The project shows only after a reload. Seen twice. | Refresh the archived list after Archive and Restore. | Linear updates the archive view at once. |
+
+Not found fixed: Archive in Project settings (part of 274).
+
+Left on the Pi: "UX test archive" is archived (mine). Inside it: "UX test ms one", "UX test task", "UX test feature", and a Business request feature named "e197" (my typing slip, tab key text). Projects cannot be deleted in the UI.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -2623,3 +2652,43 @@ Not tested again: speech and microphone recording, notices to speakers named in 
 | R42 | Guest opens /settings |  |  |  |  | pass |
 | R42 | Guest opens /projects/<id>/work |  |  |  |  | pass |
 | R43 | Guest sidebar lists only chat items |  |  |  |  | pass |
+
+## Intake forms, step 1 (builder F, 17 Dec 2026)
+
+Built, from INTAKE-FORMS.md section 10, week 1 and 2 (signed-in and invited-guest forms, no public link):
+
+- [x] Service: `intake_forms` and `intake_tickets` (migration 20270103000000), `service/circleai/intake.py`, routes in `api.py`, audit wording in `privacy.py`, tests in `service/tests/test_intake.py`.
+- [x] Owners and admins make, edit and close forms. Fields: short text, long text, dropdown, checkbox, number, date, email, note. Title and description are fixed. Severity (a dropdown with the id `severity`) sets the task priority.
+- [x] Members and invited guests submit. Field checks, 5 tickets per hour per person per form (set per form, 1 to 60), one count-and-insert statement so parallel presses cannot pass it.
+- [x] Tickets wait in the Inbox, Tickets tab, with the keys J K 1 2 3. Accept makes the task through the base API (title, description, priority, milestone). Reject needs a reply. Duplicate links to another ticket and its task.
+- [x] Project settings, Intake forms: list, builder, live preview, copy link. Fill page at `/projects/:id/intake/:formId`. Vietnamese strings in `vi.ts`.
+- [x] Chat post: one card per ticket to the chosen channel, with the name and no email unless the owner turns on "Show the sender email in chat".
+- [x] Permissions: only owners and admins decide, a member reads only their own tickets, the submitter email is read only by owners and admins, tickets are scoped to the workspace and to projects the reader can open.
+
+Decisions:
+
+- Tickets are rows in their own table, not rows in `proposals`. That table needs a note and a transcript line for every row and checks its kind, so a `ticket` kind would mean rebuilding it with 4 tables pointing at it. The Inbox shows them in a Tickets tab beside To decide.
+- Public access has no value in the schema or the builder. Anonymous forms are off until the owner enables them per form (decision of 17 Dec).
+- The service has no project lead, so "lead, when the owner allows it" is owner and admin for now.
+- The chat card is posted once, as the person who sent the ticket. The base chat API posts as a bot only through an incoming webhook with a secret, and only the author may edit a message.
+
+Skipped, and why:
+
+- [ ] Public link, captcha, honeypot, email check, held and Spam tab (steps 2 and 3).
+- [ ] File attachments: the upload path takes recordings only, so a field of type file is not offered.
+- [ ] Email to the submitter (Resend) and the status page.
+- [ ] Chat: the card is not edited when the ticket moves, the Accept and Open in Inbox buttons, thread replies as internal comments, "Create a channel", and the default of the project's channel.
+- [ ] Invited guests have the API (`GET` and `POST /ai/guest/{token}/intake/{form}`) but no screen: the guest page does not list forms yet.
+- [ ] Merge, CSV export, delete a form, a lead who may create forms, 90-day retention of rejected tickets.
+
+Neo should test (Pi, not from html):
+
+1. Project settings, Intake forms as owner: New form, pick Bug report, name it, Save form. The row shows Open and 0 this month. Open the preview and Copy link.
+2. Add a dropdown field with choices, make it required, Save form, reload: the field is still there. Close form, then Open form.
+3. Pick a channel in "Post new tickets to", and as the owner tick "Show the sender email in chat". As a member the tick is not shown.
+4. As a member, open the form link, send it with severity Blocker. See the code REQ-n. Send 5 more within an hour: the 6th shows the wait message.
+5. As the owner, Inbox, Tickets tab: the count shows, the row appears under its project. Press J, K, 1 (accept). The task exists with priority Urgent and the form's milestone, and the submitter email is not in it.
+6. Reject needs a reply. Duplicate of... links to the first ticket.
+7. As a member, the Tickets tab lists only your own tickets, with no email and no buttons. A guest cannot read tickets (the tab shows a refusal).
+8. The chat channel got one card per ticket, with the name and no email.
+9. Phone width: the builder and the Tickets tab do not scroll sideways.
