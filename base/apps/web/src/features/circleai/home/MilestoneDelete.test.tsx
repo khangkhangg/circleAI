@@ -17,7 +17,7 @@ const task = (n: number) => ({
 
 let none = false
 
-function open(deleteStatus = 200, gate?: Promise<void>) {
+function open(deleteStatus = 200, gate?: Promise<void>, bulkGate?: Promise<void>) {
   const calls: { method: string; path: string; search: string; body: string }[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
@@ -28,6 +28,7 @@ function open(deleteStatus = 200, gate?: Promise<void>) {
       return deleteStatus === 200 ? Response.json({}) : Response.json({ error: 'The milestone changed' }, { status: deleteStatus })
     }
     if (method === 'POST' && gate) await gate
+    if (method === 'POST' && bulkGate && !url.pathname.endsWith('/milestones')) await bulkGate
     if (method === 'POST' && url.pathname.endsWith('/milestones')) return Response.json({ id: 'm9', name: 'Launch', target_at: '2030-12-31', project_id: 'p1', position: 1, version: 1 })
     if (method !== 'GET') return Response.json({ entries: [], items: [] })
     if (url.pathname.endsWith('/milestones')) return Response.json({ items: none ? [] : [{ id: 'm1', name: 'Launch', target_at: '2030-12-31', project_id: 'p1', position: 1, version: 1 }], next_cursor: null })
@@ -84,4 +85,18 @@ test('Enter in the Name box moves to the Date box, and Enter in the Date box sav
   expect(calls.some((call) => call.method === 'POST')).toBe(false)
   await userEvent.setup().type(date, 'dec 20{Enter}')
   await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.body.includes('Beta'))).toBe(true))
+}, 20_000)
+
+test('after Undo recreates a milestone with a new id, a second delete uses that id', async () => {
+  let release!: () => void
+  const calls = open(200, undefined, new Promise<void>((resolve) => { release = resolve }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Launch' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  fireEvent.click(await screen.findByText('Undo'))
+  await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.path.endsWith('/milestones'))).toBe(true))
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Launch' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  await waitFor(() => expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.path.split('/').at(-1))).toEqual(['m1', 'm9']))
+  release()
 }, 20_000)

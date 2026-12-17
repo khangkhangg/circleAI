@@ -1,5 +1,29 @@
 # End-to-end tests with Playwright
 
+## Run on da5f894 (bundle index-BTdWpXqg.js, version line "CircleAI v0.6.0 · da5f894")
+
+Pi load was 26 at the start, 0.89 (78.8 C) before the last reruns.
+
+Suite: 3-work 2 pass. 7-batch2 8 pass (no 500s now). 9i 12 pass 2 fail. 9m 2 pass 1 fail. 9n 10 pass 3 fail. zz probes 12 pass.
+
+9n UX 3 now follows the owner ruling (2 px RouteProgress bar allowed, fail if a bar is taller than 3 px or the 56 px project bar is missing in the first app frame). Result: pass (first skeleton 263 ms, bars taller than 3 px 0, 56 px bar present, route bar 2 px at 1691 ms).
+
+App faults still open:
+1. 9n Feature-default 91: at 1024 the BlockNote editor crosses the right edge by 30 px. `DIV.bn-root bn-container` and `DIV.tiptap ProseMirror bn-editor` are both x 230, w 824, right 1054. The h1 min-w-0 change did not fix it.
+2. 9i select bar Labels still lists labels of other projects (Booking form and confirmation, PW sim Backend ...). Picking one gives PATCH 422.
+3. 9i palette on the Inbox still reads "New task 'PW f73 palette' in PW test ..." (expected "New task" only).
+4. 9m scope row: Rename, Delete, Undo, then Delete again returns DELETE 404, and the page shows "Not found". After Undo the restored line keeps a stale id.
+5. Home feature rows: count sits under the bar (bar x 1183 w 78, count x 1182 w 48) while milestone rows have bar x 1012 w 80 and count x 1104 w 57. The At risk chip wraps to a second line, so feature rows are two lines (container 66 px for two rows). The date text "7 tasks over..." is x 906 against milestone date x 914.
+6. Home Slipping: the "Overdue N days" chip wraps to two lines in rows 2 to 5 and the first chip ends at x 1364, past the section right edge 1330.
+7. Home row menu opacity: milestone rest 0, hover 1, focus 1 (correct). Scope row rest 1 (always visible). Slipping rows have no "Actions for" button.
+
+Test faults fixed: 9m typed milestone date (the name opens rename, so click the date text in the row). 9n UX 3 spec. 9n Feature-default 91 now prints the element rects. Data gap: 9n Row 118 needs a key result with a check-in on the Objectives page. 9n cleanup fails only on console errors.
+
+Home measures, Hotel PMS (1440 / 1024 / 390): section titles 16px/600 in every section. Section gaps 32 px at all widths. Row heights: milestone 40, slipping 41, feature rows 66 for two, scope 39, decisions 41, objectives 40. Row title x: 1440 titles 370, Serves 382, Slipping names 410, milestone names 402 (chevron rows) and 410, feature names 442, scope lines 370, decisions and tasks 378 (type) and 470 (title). So there is not one x0 with fixed steps. At 390 every section starts at x 24, feature rows end at x 212 and the page right edge is 374 (inside 390). No horizontal scroll. Zero-milestone project (General): Serves, Scope and Final finding all present.
+
+Layout shift (throttled, same method): Work 0.006, Notes 0.006, Docs 0.006, Chat 0.006. Docs dropped from 0.044. The only source is the sidebar "New project" row [0,500,259,32] to 0 at about 140 to 148 s. Pictures: shots-pi/2026-12-17-home7/.
+
+
 ## Run on ac4dab4 (bundle index-D78kOkza.js, version line "CircleAI v0.6.0 · ac4dab4")
 
 Layout shift, throttled (limit 0.05): Work 0.006, Notes 0.006, Chat 0.006, Docs 0.044. The Activity bell move and the tab link moves are gone. The only source left in Work, Notes and Chat is the sidebar "New project" row, which collapses from [0,500,259,32] to 0 at about 140 s. Docs: BlockNote blocks ("Day 2", "Exit") move at 259 s (0.025 and 0.013). Pictures: shots-pi/canvas/live8/ac4dab4-shift-*.png.

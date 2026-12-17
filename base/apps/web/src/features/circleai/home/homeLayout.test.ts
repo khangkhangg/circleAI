@@ -39,3 +39,11 @@ test('row menus share one right inset, and since rows start at the same left edg
   expect(page).toContain("const SINCE_ROW = ROW_BLEED +")
   expect(page).not.toMatch(/SINCE_ROW = [^\n]*px-2/)
 })
+
+test('slipping rows have the shared Actions menu and the same tracks as milestone rows', () => {
+  const slipping = page.slice(page.indexOf("t('Slipping')"), page.indexOf("t('Milestones')"))
+  expect(slipping).toContain('<ItemMenu')
+  for (const label of ["t('Open')", "t('Open on Work')", "t('Copy link')"]) expect(slipping).toContain(label)
+  for (const cell of ['DATE_CELL', 'MILESTONE_CHIP_CELL', 'ROW_GRID', 'ROW_BLEED']) expect(slipping).toContain(cell)
+  expect(slipping).toContain("'min-w-0 truncate'")
+})

@@ -25,16 +25,23 @@ export function useRemoveMilestone(workspaceId: string, projectId: string, curre
     optimistic.remove({
       id: milestone.id,
       item: milestone,
-      reinstate: () => queryClient.setQueryData<Milestone[]>(queryKeys.milestones(workspaceId, projectId), (old) => old && !old.some((row) => row.id === milestone.id) ? [...old, milestone].sort((a, b) => a.position - b.position) : old),
+      reid: (row, id) => ({ ...row, id }),
+      reinstate: (newId) => queryClient.setQueryData<Milestone[]>(queryKeys.milestones(workspaceId, projectId), (old) => {
+        if (!old) return old
+        const back = { ...milestone, id: newId ?? milestone.id }
+        return [...old.filter((row) => row.id !== milestone.id && row.id !== back.id), back].sort((a, b) => a.position - b.position)
+      }),
       message: t('Deleted milestone "{n1}"', { n1: milestone.name }),
       send: () => del.mutateAsync(milestone).catch((failure) => { setError(failure as Error); throw failure }),
-      restore: async () => {
+      restore: async (renewed) => {
         try {
           const made = await create.mutateAsync({ name: milestone.name, description: milestone.description, target_at: milestone.target_at })
+          renewed(made)
           // the versions are read again now, because the delete changed the tasks
           const version = new Map(latest.current.map((task) => [task.id, task.version]))
           const items = ids.filter((id) => version.has(id)).map((id) => ({ id, expected_version: version.get(id)!, milestone_id: made.id }))
           for (let at = 0; at < items.length; at += MAX_BULK_TASK_UPDATES) await bulk.mutateAsync(items.slice(at, at + MAX_BULK_TASK_UPDATES))
+        return made
         } catch (failure) {
           setError(failure as Error)
           throw failure

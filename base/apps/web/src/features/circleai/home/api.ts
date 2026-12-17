@@ -11,7 +11,11 @@ export function useHome(workspaceId: string, projectId: string) {
 export function useHomeAction(workspaceId: string, projectId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body: object }) => ai(`${workspaceId}/projects/${projectId}/${path}`, method, body),
-    onSuccess: () => queryClient.invalidateQueries({ predicate: (query) => query.queryKey.includes('home') || query.queryKey.includes('milestones') }),
+    mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body: object; quick?: boolean }) => ai(`${workspaceId}/projects/${projectId}/${path}`, method, body),
+    // quick: the caller needs the answer now, not after the lists have refetched
+    onSuccess: (_data, { quick }) => {
+      const refetch = queryClient.invalidateQueries({ predicate: (query) => query.queryKey.includes('home') || query.queryKey.includes('milestones') })
+      return quick ? undefined : refetch
+    },
   })
 }

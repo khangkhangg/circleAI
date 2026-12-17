@@ -129,14 +129,15 @@ export function Sidebar({ role, workspace, user, projects, loading, activeProjec
             </div>
           )
         })}
-        {guest ? null : (
-          <div className="flex flex-col">
+        {/* the row keeps its height for everybody, so nothing under it moves if the role changes while the page loads */}
+        <div className="flex min-h-control flex-col">
+          {guest ? null : (
             <button type="button" onClick={onNewProject} className={row}>
               <PlusIcon />
               {t('New project')}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="min-h-4 flex-1" />

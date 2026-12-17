@@ -1,9 +1,13 @@
-import { afterEach, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { HomePage } from './HomePage'
 import { ValueSection } from '../planning/ValueSection'
+
+// Base UI waits for a closing menu's animations, and happy-dom's never finish: each Escape took 40 s. There are none here to wait for.
+beforeAll(() => { (globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = true })
+afterAll(() => { (globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = false })
 
 const original = globalThis.fetch
 afterEach(() => { cleanup(); globalThis.fetch = original })

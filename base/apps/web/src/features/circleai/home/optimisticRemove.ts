@@ -27,18 +27,22 @@ export function useOptimisticRemove<T = never>() {
     else next.delete(id)
     return next
   })
-  const remove = ({ id, item, message, send, restore, reinstate, quiet = false }: {
+  const remove = ({ id, item, message, send, restore, reinstate, reid, quiet = false }: {
     id: string
     item?: T
     message: string
     send: () => Promise<unknown>
-    restore: () => Promise<unknown>
+    /** Call renewed(answer) as soon as a recreating Undo has the new row, so the row never keeps the old id. */
+    restore: (renewed: (made: unknown) => void) => Promise<unknown>
     /** Puts the row back into the query cache at once, when Undo is clicked. */
-    reinstate?: () => void
+    reinstate?: (newId?: string) => void
+    /** Undo that recreates the row gives it a new id: how to put that id on the item. */
+    reid?: (item: T, id: string) => T
     quiet?: boolean
   }) => {
     mark(id, true)
     let failed = false
+    let newId: string | undefined
     let shown: string | number | undefined
     const sent = send().catch((error) => {
       failed = true
@@ -52,10 +56,19 @@ export function useOptimisticRemove<T = never>() {
       await sent
       if (failed) { ghost(id); return }
       try {
-        await restore()
+        const renewed = (made: unknown) => {
+        const next = (made as { id?: unknown } | undefined)?.id
+        if (newId || typeof next !== 'string' || next === id || item === undefined || !reid) return
+        ghost(next, reid(item, next))
+        ghost(id)
+        reinstate?.(next)
+        newId = next
+      }
+      renewed(await restore(renewed))
         await queryClient.invalidateQueries({ queryKey: ['circleai'] })
       } catch (error) { toast.error(t('Could not undo. {n1}', { n1: plainFailure(error as Error) })) }
       ghost(id)
+      if (newId) ghost(newId)
       mark(id, false)
     })())
   }

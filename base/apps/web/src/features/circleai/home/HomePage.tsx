@@ -289,12 +289,19 @@ export function HomePage() {
                 const days = overdueDays(task, work.statuses, today)
                 const who = work.nameOf(task)
                 return (
-                  <button key={task.id} type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, ROW_BLEED, 'min-h-row border-b border-border text-left hover:bg-hover')}>
+                  <div key={task.id} className={cn(ROW_BLEED, 'flex items-center gap-2 border-b border-border hover:bg-hover')}>
+<button type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, 'min-h-row min-w-0 flex-1 text-left')}>
                   <span className="flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-full"><StatusButton status={statusOf(task, work.statuses)} /><span className="min-w-0">{task.title}</span>{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
                   <span className={cn(DATE_CELL, days ? 'text-destructive' : undefined)}>{shortDate(task.due_at)}</span>
                   <span className="min-w-0"><Person name={who} /></span>
-                  <span className={MILESTONE_CHIP_CELL}>{days ? (index === 0 ? <StatusBadge kind="overdue">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</StatusBadge> : <span className="text-sm text-destructive">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</span>) : null}</span>
+                  <span className={cn(MILESTONE_CHIP_CELL, 'min-w-0 truncate')}>{days ? (index === 0 ? <StatusBadge kind="overdue">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</StatusBadge> : <span className="text-sm text-destructive">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</span>) : null}</span>
                 </button>
+<ItemMenu name={task.title} items={[
+{ label: t('Open'), onSelect: () => open(task.id) },
+{ label: t('Open on Work'), onSelect: () => open(task.id) },
+{ label: t('Copy link'), onSelect: copyLink(`/projects/${projectId}/work?task=${task.id}`) },
+]} />
+</div>
                 )
               })}
               {late.rows.length > shown ? <Button variant="ghost" className="self-start text-muted-foreground hover:text-foreground" aria-expanded={showAllLate} onClick={() => setShowAllLate(!showAllLate)}>{showAllLate ? t('Show fewer') : tn(late.rows.length - shown, '{n1} more', '{n1} more', { n1: late.rows.length - shown })}</Button> : null}

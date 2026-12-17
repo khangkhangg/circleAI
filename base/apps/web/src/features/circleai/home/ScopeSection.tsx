@@ -43,9 +43,10 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
   const remove = (line: ScopeLine) => removal.remove({
     id: line.id,
     item: line,
+    reid: (row, id) => ({ ...row, id }),
     message: t('Deleted "{n1}"', { n1: line.title }),
     send: () => action.mutateAsync({ path: `scope/${line.id}`, method: 'DELETE', body: undefined as unknown as object }),
-    restore: () => action.mutateAsync({ path: 'scope', method: 'POST', body: { title: line.title, in_scope: Boolean(line.in_scope) } }),
+    restore: () => action.mutateAsync({ path: 'scope', method: 'POST', body: { title: line.title, in_scope: Boolean(line.in_scope) }, quick: true }),
   })
   const add = async (titles: string[], inScope: boolean) => {
     const ids: string[] = []
@@ -152,7 +153,7 @@ export function ScopePanel({ line, canEdit, action, onClose }: { line: ScopeLine
 function RowMenu({ line, onOpen, onRename, onMove, onDelete }: { line: ScopeLine; onOpen: () => void; onRename: () => void; onMove: () => void; onDelete: () => void }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Actions for {n1}', { n1: line.title })} className="mr-2 size-8 min-w-0 self-center p-0" />}><MoreIcon /></DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Actions for {n1}', { n1: line.title })} className="mr-2 size-8 min-w-0 self-center p-0" data-row-menu />}><MoreIcon /></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={onOpen}>{t('Open')}</DropdownMenuItem>
         <DropdownMenuItem onClick={onRename}>{t('Rename')}</DropdownMenuItem>

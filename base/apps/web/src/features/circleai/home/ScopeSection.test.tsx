@@ -127,3 +127,31 @@ test('with no scope lines it says so once and offers the add row', async () => {
   expect(screen.queryByText('Nothing is in scope yet') === null).toBe(true)
   expect(screen.queryByText('Nothing is ruled out yet') === null).toBe(true)
 }, 60_000)
+
+test('after Undo recreates a line with a new id, a second delete uses that id', async () => {
+  open()
+  const inner = globalThis.fetch
+  let hold: Promise<void> | undefined
+  let release!: () => void
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if ((init?.method ?? 'GET') === 'GET' && hold) await hold
+    const answer = await inner(input, init)
+    if (init?.method === 'POST' && String(input).endsWith('/scope')) hold = new Promise<void>((resolve) => { release = resolve })
+    return answer
+  }) as typeof fetch
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Billing' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(calls.at(-1)).toEqual({ method: 'POST', path: 'scope', body: { title: 'Billing', in_scope: true } }))
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Billing' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  await waitFor(() => expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.path)).toEqual(['scope/l1', 'scope/n2']))
+  expect(screen.queryByRole('alert')).toBeNull()
+  release()
+}, 60_000)
+
+test('the scope row menu is hover-only and carries the row menu attribute', async () => {
+  open()
+  expect((await screen.findByRole('button', { name: 'Actions for Billing' })).hasAttribute('data-row-menu')).toBe(true)
+})

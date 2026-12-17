@@ -446,7 +446,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           <span className="text-muted-foreground">{t('Last open task due')} <span className="text-foreground">{shortDate(lastDue) || t('No date')}</span></span>
         </div>
       </div>
-      <div className={cn('grid grid-cols-1 items-start gap-6', !panel && 'xl:grid-cols-2')}>
+      <div className={cn('grid min-w-0 max-w-full flex-1 grid-cols-1 items-start gap-6', !panel && 'xl:grid-cols-2')}>
         <div className={cn('flex min-w-0 flex-col gap-6', !panel && 'xl:col-start-1 xl:row-start-1')}>
           <Section title={t('Breakdown')} meta={t('{n1} open', { n1: feature.total - feature.done })} action={guest || proposing || !prd.open ? undefined : <Button variant="outline" onClick={() => setProposing(true)}>{t('Propose tasks')}</Button>}>
             <div role="table" className="min-w-0">{feature.children.filter((item) => statusOf(item, work.statuses) !== 'done').map(featureRow)}</div>

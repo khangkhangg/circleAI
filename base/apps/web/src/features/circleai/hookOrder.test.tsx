@@ -25,7 +25,7 @@ import { WorkPage } from './work/WorkPage'
 const original = globalThis.fetch
 afterEach(() => { cleanup(); document.body.replaceChildren(); globalThis.fetch = original })
 
-type Mode = 'hold' | 500 | 'ok'
+type Mode = 'hold' | 403 | 'ok'
 let mode: Mode = 'hold'
 let late: RegExp | undefined // answers matching this stay held while the rest answer
 const held: (() => void)[] = []
@@ -66,7 +66,7 @@ function install() {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
     const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
     if (method !== 'GET') return Response.json({ ok: true })
-    const answer = () => mode === 500 ? Response.json({ error: 'no' }, { status: 500 }) : Response.json(bodies.find(([path]) => path.test(url.pathname))?.[1] ?? { items: [], next_cursor: null })
+    const answer = () => mode === 403 ? Response.json({ error: 'no' }, { status: 403 }) : Response.json(bodies.find(([path]) => path.test(url.pathname))?.[1] ?? { items: [], next_cursor: null })
     if (mode === 'hold' || late?.test(url.pathname)) return new Promise<Response>((resolve) => { held.push(() => resolve(answer())) })
     return answer()
   }) as unknown as typeof fetch
@@ -105,7 +105,7 @@ for (const page of pages) {
       for (let round = 0; round < 3; round += 1) { held.splice(0).forEach((release) => release()); await new Promise((resolve) => setTimeout(resolve, 30)) }
       const seen = () => screen.queryAllByText(page.rich).length > 0 || screen.queryAllByRole('button', { name: page.rich }).length > 0 || screen.queryAllByLabelText('Title').length > 0
       await waitFor(() => expect(seen()).toBe(true), { timeout: 15000 })
-      mode = 500
+      mode = 403
       await client.invalidateQueries()
       await waitFor(() => expect(client.isFetching()).toBe(0), { timeout: 15000 })
       mode = 'ok'
