@@ -36,7 +36,7 @@ import { plainFailure } from '../components/failure'
 const TABS = ['decide', 'assigned', 'mentions', 'applied'] as const
 const PRIMARY = 'inbox-accept'
 
-const groups = (items: Item[]) => [...Map.groupBy(items, (item) => item.project_id).entries()]
+const groups = (items: Item[]) => [...Map.groupBy([...items].sort((a, b) => (b.note?.date ?? '').localeCompare(a.note?.date ?? '')), (item) => item.project_id).entries()]
 
 function Group({ items, meta, children, before }: { items: Item[]; meta: string[]; children: ReactNode; before?: ReactNode }) {
   const { workspace } = useWorkspace()
@@ -54,7 +54,7 @@ function Group({ items, meta, children, before }: { items: Item[]; meta: string[
           <p className="text-sm text-muted-foreground">{[...(items[0].note ? [project, shortDay(items[0].note.date)] : []), ...meta].filter(Boolean).join(' · ')}</p>
         </div>
       ) : <GroupHeader wrap name={project ?? t('No project')} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />}
-      {open || phone ? <>{before}{Children.toArray(children).map((child, index) => <Fragment key={items[index]?.id ?? index}>{several && items[index]?.note && items[index].note!.id !== items[index - 1]?.note?.id ? <p className="px-3 pt-3 text-sm text-muted-foreground">{items[index].note!.title} · {shortDay(items[index].note!.date)}</p> : null}{child}</Fragment>)}</> : null}
+      {open || phone ? <>{before}{Children.toArray(children).map((child, index) => <Fragment key={items[index]?.id ?? index}>{several && items[index]?.note && items[index].note!.id !== items[index - 1]?.note?.id ? <p className="flex min-h-8 items-center justify-between gap-3 pl-8 pr-3 text-sm text-muted-foreground"><span className="truncate">{items[index].note!.title}</span><span className="shrink-0">{shortDay(items[index].note!.date)}</span></p> : null}{child}</Fragment>)}</> : null}
     </section>
   )
 }
@@ -136,6 +136,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const members = useTeamMembers(workspace.id).data ?? []
   const [picked, setPicked] = useState<string | null>()
   const [showDeclined, setShowDeclined] = useState(false)
+  const [moreNotes, setMoreNotes] = useState(false)
   const [live, setLive] = useState('')
   const still = useKept(inbox.data?.waiting ?? [])
   useRailWhile(Boolean(inbox.data?.waiting.length))
@@ -171,8 +172,10 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const undo = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'undo' }).then(() => still.keep({ ...item, state: 'undone' }), failed)
   const restore = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'restore' }).then(() => still.drop(item.id), failed)
 
-  const noteRows = (pid: string) => unnamed.filter((note) => (note.project_id ?? '') === pid).map((note) => (
-    <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
+  const noteRows = (pid: string) => unnamed.filter((note) => (note.project_id ?? '') === pid).map((note, index, all) => index === 5 && !moreNotes ? (
+    <button key="more" type="button" onClick={() => setMoreNotes(true)} className={cn('min-h-8 pl-8 pr-3 text-left text-sm text-muted-foreground hover:underline', focusRing)}>{t('Show {n} more', { n: all.length - 5 })}</button>
+  ) : index > 5 && !moreNotes ? null : (
+    <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('flex min-h-8 w-full items-center gap-3 truncate pl-8 pr-3 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}>
             {t('Name')} {note.voices} {t('speakers:')} {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}
           </button>
   ))

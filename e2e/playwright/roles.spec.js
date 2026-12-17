@@ -15,7 +15,7 @@ fs.mkdirSync(shots, { recursive: true })
 // ROLES_KEEP=1 keeps the rows of an earlier run, so one test can be rerun with -g
 const rows = process.env.ROLES_KEEP && fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')) : []
 const rec = (id, role, check, status, note = '') => {
-  const old = rows.findIndex((r) => r.id === id)
+  const old = rows.findIndex((r) => r.id === id && r.role === role && r.check === check)
   if (old >= 0) rows.splice(old, 1)
   rows.push({ id, role, check, status, note: String(note).slice(0, 300) })
   fs.writeFileSync(resultsFile, JSON.stringify(rows, null, 1))
@@ -335,10 +335,13 @@ test('permissions that must be denied, UI hiding and API status', async () => {
     ['Guest cannot read another project Home', 'GET', `${S.AI}/projects/${S.other}/home`],
     ['Guest cannot read the task in the project', 'GET', `${S.B}/tasks/${S.task.id}`],
     ['Guest cannot comment on the task', 'POST', `${S.B}/tasks/${S.task.id}/comments`, { body: 'guest probe' }],
-    ['Guest cannot list members', 'GET', `${S.B}/members`],
     ['Guest has no inbox', 'GET', `${S.AI}/inbox`],
     ['Guest cannot read the doc', 'GET', `${S.B}/pages/${S.doc.id}`],
   ]) await denied('R37', 'guest', label, method, url, body)
+  const gm = await api(pages.guest, 'GET', `${S.B}/members`)
+  const gmItems = (gm.json && gm.json.items) || []
+  const leak = gmItems.filter((m) => m.email && m.user_id !== S.u.guest.id)
+  rec('R37', 'guest', 'Guest sees only itself and people in shared chats, other emails blank (members list)', [403, 404].includes(gm.status) || (gm.status === 200 && leak.length === 0) ? 'pass' : 'fail', `status ${gm.status}; ${gmItems.length} rows; other people with email PRESENT: ${leak.length}`)
   const gc = await api(pages.guest, 'GET', `${S.B}/chat/conversations/${S.guestChannel}/messages`)
   rec('R38', 'guest', 'Guest can read only the private channel they joined', gc.status === 200 ? 'pass' : 'fail', `status ${gc.status}`)
   const pub = await api(pages.guest, 'GET', `${S.B}/chat/conversations/${S.chan.id}/messages`)

@@ -125,3 +125,24 @@ test('Objectives and value shows Serves with the shared link chips and has no to
   expect(value).not.toContain('border-t')
 })
 
+test('Objectives and value rows use the same bleed and a 24 px Details button as the Milestones section', async () => {
+  const value = await read('../planning/ValueSection.tsx')
+  expect(value).toContain("cn(ROW_BLEED, 'flex min-h-row items-center gap-3 border-b border-border')")
+  expect(value).toContain('size="xs" className="ml-auto px-0')
+  expect(value).not.toContain('px-3')
+})
+
+test('nothing inside a section header row is taller than 24 px, so every header is 32 px', async () => {
+  const files = [page, await read('./ScopeSection.tsx'), await read('../planning/FinalFinding.tsx'), await read('../planning/ValueSection.tsx')]
+  let heads = 0
+  for (const source of files) {
+    for (const match of source.matchAll(/<div className=\{(?:cn\()?SECTION_HEAD[^>]*>/g)) {
+      heads += 1
+      const inner = source.slice(match.index!, source.indexOf('</div>', match.index!))
+      expect(inner).not.toMatch(/(?<!touch:)(size-control|\bh-8\b|min-h-control|\bh-9\b|\bh-10\b|\bpy-2\b)/)
+      for (const button of inner.matchAll(/<Button[^>]*>/g)) expect(button[0]).toContain('size="xs"')
+    }
+  }
+  expect(heads).toBeGreaterThanOrEqual(7)
+})
+

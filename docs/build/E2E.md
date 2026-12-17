@@ -1,5 +1,9 @@
 # End-to-end tests with Playwright
 
+## Role recheck at f3e27ac (17 Dec 2026)
+
+`sh e2e/playwright/run.sh roles`: 79 pass, 0 fail, 1 not tested, 5 info. Findings 236 (comment 500), 237 (thread reply mention) and 240 (guest sidebar) are fixed. 238 is not a leak: the guest gets only itself and Maya with a blank email. 239: the owner gets a `proposals_waiting` notice after an uploaded recording, the recorder's notice was not confirmed because the spec acts on the proposals. Not tested: speech and microphone recording, notices to named speakers, signed-out Share link page. Table in `docs/build/GAPS.md`, section "Role recheck at f3e27ac". `2-project-meeting` passes 6 of 6 as admin.
+
 ## Role run at 1bbef7e (17 Dec 2026)
 
 New spec `e2e/playwright/roles.spec.js` walks owner, admin, member1 (project lead), member2 and guest through Home, Work, comments with @ mentions, Docs, Chat (channel, DM, thread reply), Inbox tabs, My tasks, Value and Why, and the denied actions by UI and by API status. Run it with `sh e2e/playwright/run.sh roles`. `sh e2e/playwright/run.sh role admin -g <test>` signs in as one role. The accounts come from `~/circleai-data/test-accounts.json` on the Pi and passwords are never printed. Result: 72 pass, 7 fail, 1 not tested, 5 info. Real faults: a comment that must notify someone returns 500 because the notifications kind CHECK lacks `task_commented` (finding 236), a thread reply mention reaches nobody (237), the guest can read the member list with emails (238), no proposal notice after a recording (239), the guest sidebar shows dead links (240). The workspace guest reaches only its private channel and every other address redirects there. Details and the table are in `docs/build/GAPS.md`, section "Role accounts and team flow at 1bbef7e". `2-project-meeting` passes 6 of 6 as admin, so the upload path works.

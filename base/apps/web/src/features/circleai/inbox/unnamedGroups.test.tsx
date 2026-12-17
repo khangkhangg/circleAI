@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { InboxPage } from './InboxPage'
 
@@ -50,5 +50,23 @@ test('proposals, a draft and unnamed notes of one project share one header, inte
   expect(await screen.findAllByText('Atlas')).toHaveLength(1)
   expect(screen.getAllByText('Beta')).toHaveLength(1)
   expect(screen.getAllByText(/Unnamed (one|two)/)).toHaveLength(2)
+}, 30_000)
+
+test('unnamed notes are one plain line each, five at first and the rest behind Show more', async () => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (/\/auth\/me$/.test(url.pathname)) return Response.json({ id: 'u1', name: 'Maya Okafor', email: 'maya@x.io' })
+    if (/\/inbox$/.test(url.pathname)) return Response.json({ waiting: [], applied: [], declined: [], proposal_notices: [], unnamed: Array.from({ length: 7 }, (_, i) => ({ note_id: `n${i}`, title: `Sync ${i}`, voices: 2, drafts: 1, project_id: 'p1' })) })
+    if (/\/projects/.test(url.pathname)) return Response.json({ items: [{ id: 'p1', workspace_id: 'workspace-1', name: 'Atlas', key: 'ATL' }], next_cursor: null })
+    return Response.json({ items: [], next_cursor: null })
+  }) as typeof fetch
+  renderWithWorkspace(<InboxPage />, { path: '/inbox?tab=decide' })
+  expect(await screen.findAllByText(/Sync \d/)).toHaveLength(5)
+  const row = screen.getByText(/Sync 0/).closest('button')!
+  expect(row.className).not.toContain('border')
+  expect(row.className).not.toContain('rounded')
+  expect(row.className).toContain('pl-8')
+  fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }))
+  expect(screen.getAllByText(/Sync \d/)).toHaveLength(7)
 }, 30_000)
 

@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { SectionTitle } from '../components/SectionTitle'
-import { SECTION_HEAD } from '../home/layout'
+import { ROW_BLEED, SECTION_HEAD } from '../home/layout'
+import { cn } from '@/lib/utils'
 import { ServeChips } from '../home/ServeChips'
 import type { ReactNode } from 'react'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -30,10 +31,10 @@ export function ValueSection({ projectId, onDetails }: { projectId: string; onDe
   const { data, row, period } = useValue(projectId)
   if (!data || !row) return null
   const money = row.money && !amountsHidden()
-  const line = (label: string, text: ReactNode) => <div className="flex min-h-row items-center gap-3 border-b border-border px-3"><dt className="w-30 shrink-0 text-muted-foreground">{t(label)}</dt><dd className="min-w-0 tabular-nums">{text}</dd></div>
+  const line = (label: string, text: ReactNode) => <div className={cn(ROW_BLEED, 'flex min-h-row items-center gap-3 border-b border-border')}><dt className="w-30 shrink-0 text-muted-foreground">{t(label)}</dt><dd className="min-w-0 tabular-nums">{text}</dd></div>
   return (
     <section aria-label={t('Objectives and value')} className="flex flex-col">
-      <div className={SECTION_HEAD}><SectionTitle>{t('Objectives and value')}</SectionTitle><Button variant="ghost" className="ml-auto h-auto px-0 text-muted-foreground hover:underline" onClick={onDetails}>{t('Details')}</Button></div>
+      <div className={SECTION_HEAD}><SectionTitle>{t('Objectives and value')}</SectionTitle><Button variant="ghost" size="xs" className="ml-auto px-0 text-muted-foreground hover:underline" onClick={onDetails}>{t('Details')}</Button></div>
       <dl>
         {line('Serves', row.serves.length ? <ServeChips serves={row.serves} period={period} /> : row.hidden_objective ? 'An objective not shown to you' : t('No objective'))}
         {money ? line('Value', [row.value === null ? null : amount(row.value, 'money'), row.cost === null ? null : t('Cost {n1}', { n1: amount(row.cost, 'money') }), row.roi === null ? null : t('Return {roi}% (planned)', { roi: row.roi }), t('Rank {rank} of {length}', { rank: row.rank, length: data.projects.length })].filter(Boolean).join(' · ')) : null}

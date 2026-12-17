@@ -1820,6 +1820,28 @@ Biggest remaining visual problem: the Roadmap. The duplicated feature row and th
 
 Left on the Pi: nothing new. "Neo project one" and "Neo home seed" are as before.
 
+### Home recheck 14 at f3e27ac (Neo UX tester, 17 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · f3e27ac", bundle index-CSiU2oCo.js. Pictures by blob name (Neo cannot save them): zm9wn3 (Inbox To decide), qp6iuv (Meridian Roadmap). Read only on Maya's data.
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 269 | C64 | none | medium | Objectives and value: gap before it still 36 (expected 32), title to first row still 12 (expected 8). Other sections are 32 and 8. Launch date still 20px. | Same numbers as the other sections. | Notion headings use one step. |
+| 270 | C47 | qp6iuv | medium | Meridian Roadmap, rows under M3 Booking flow in order: Verify test feature 3 (336, expanded), Verify test requirement A (348), Send the revised quote to the client (348), Verify test feature (336), Verify test feature 2 (336), Verify test feature 3 (336, collapsed), then loose tasks at 332 (Booking confirmation email, Error states for slot picker, Connect clinic calendar API, Fix the timezone bug in slot picker, Write SMS reminder copy, and more). The feature is still listed twice and tasks still use two indents. | List a feature once, one task indent. | Linear nests a project once. |
+| 271 | C45 | zm9wn3 | low | Inbox To decide: meetings are now small boxed chips that wrap in a block under one header (Hotel PMS has 10), not sub lines. The chip text is cut into a ragged block. | Show each meeting as a sub line. | Linear lists one line per item. |
+
+Fixed this run: Inbox To decide has ONE header per project. "PW sim Hotel PMS" appears 1 time (before: 5). The proposal notice row "4 proposals from PW test meeting 12-17 09:33 need your review" shows at the top. The count is 120 now.
+
+Home fill (3 reloads, ms from navigation start): reload 1 header, Slipping, scope 0.8 s, key results and Objectives 2.5 s. Reload 2 3.6 s and 5.0 s. Reload 3 2.0 s and 2.4 s. Other agents load the Pi at the same time, so slow reloads can come from them.
+
+Counts C61 to C72 for Home (previous: pass 7, fail 3, not tested 2):
+
+| Result | Count | Checks |
+| --- | --- | --- |
+| Pass | 7 | C61, C63, C65, C66, C67, C68, C70 |
+| Fail | 3 | C62 (launch 20px), C64 (Objectives 36 and 12), C69 ("..." at rest, not re-measured, seen in the picture) |
+| Not tested | 2 | C71, C72 |
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -2419,3 +2441,78 @@ Answers to the 7 open questions from the Mentions review (findings 229 to 235):
 | 239 | Recording | medium | After an uploaded recording with proposals, `proposal_notices` is empty for the recorder, admin and members (finding 233 still open) | `service/circleai/inbox.py` write a `proposal_waiting` notice to each owner when proposals become proposed |
 | 240 | Guest sidebar | low | The guest sidebar lists Inbox and My tasks, and each one only sends the guest back to the channel (R43). Every guest address lands on the channel, which is right | In `base/apps/web/src/features/shell` hide Inbox, My tasks and the project list for the guest role |
 | 241 | Guest sessions | low | One guest load of project Home showed "502 Bad Gateway" instead of the redirect, the rerun redirected correctly. Seen once under Pi load, not reproduced | Not judged, watch for it |
+
+## Role recheck at f3e27ac
+
+Rechecked on 17 Dec 2026 on the Pi (settings footer "CircleAI v0.6.0 · f3e27ac", bundle index-CSiU2oCo.js), same accounts, `sh e2e/playwright/run.sh roles` as one chain. Result: 79 pass, 0 fail, 1 not tested, 5 info. Pictures and rows: `docs/build/shots-pi/2026-12-17-roles/` (`results-recheck.json`).
+
+| Finding | Before | At f3e27ac |
+| --- | --- | --- |
+| 236 comment returns 500 | fail (R06, R06b, R07, R08, R27) | Fixed. The comment saves (201), member2 gets comment_mentioned with task title and quote, member1 gets task_commented, the author gets nothing, the Mentions tab shows title and quote |
+| 237 thread reply mention | fail (R23) | Fixed, the named member gets the inbox row |
+| 238 guest member list | fail (R37) | Not a leak. `GET /members` as the guest returns 200 with 2 rows: Role Guest (own email PRESENT) and Maya Okafor (role owner, email blank). No other person, no other email. My first check was wrong because it failed on any 200. R37 now passes when other people's emails are blank |
+| 239, 233 recording notice | open | Partly fixed. After an uploaded recording the owner's inbox has a `proposals_waiting` notice (4 proposals, note "PW test meeting"). The recorder (admin) shows none, but my spec accepts and declines the proposals, so it may have been cleared. Not confirmed for the recorder |
+| 240 guest sidebar | fail (R43) | Fixed, guest sidebar links are Unreads, Threads and the private channel only |
+
+Not tested again: speech and microphone recording, notices to speakers named in a recording, and the signed-out Share link guest page. R30 (project panel for the guest) is not tested because the guest has no Projects page.
+
+| Id | Check | owner | admin | member1 | member2 | guest |
+| --- | --- | --- | --- | --- | --- | --- |
+| R01 | Opens project Home | pass | pass | pass | pass | pass |
+| R02 | Create a task and assign it to another role (API, same call the row makes) |  | pass |  |  |  |
+| R03 | Assignee gets a task_assigned notice |  |  | pass |  |  |
+| R04 | Create a sub-task and assign it to member2 |  |  | pass |  |  |
+| R05 | Sub-task assignee gets a task_assigned notice |  |  |  | pass |  |
+| R06 | Comment box @ picker saves a real mention node, on a task owned by someone else |  | pass |  |  |  |
+| R06b | Assignee comments @member2 on own task: member2 gets comment_mentioned with task title and quote |  |  | pass |  |  |
+| R07 | Mentioned person gets comment_mentioned with task title and quote (finding 229, 235) |  |  |  | pass |  |
+| R08 | Task assignee (not typed) gets a comment notice (finding 230) |  |  | pass |  |  |
+| R09 | Author gets nothing from own comment |  | pass |  |  |  |
+| R10 | Mention by a project lead reaches an admin |  | pass |  |  |  |
+| R11 | Create a doc |  |  | pass |  |  |
+| R12 | Doc editor @ picker saves a mention |  |  | pass |  |  |
+| R13 | Doc mention reaches the mentioned person |  |  |  | pass |  |
+| R14 | Doc author gets nothing from own doc |  |  | pass |  |  |
+| R15 | Doc mention does not leak to a person not named |  | pass |  |  |  |
+| R16 | Second mention on the same doc inside 10 minutes is delivered (finding 234) |  | pass |  |  |  |
+| R17 | Create a public channel with 2 members |  | pass |  |  |  |
+| R18 | Chat composer @ picker writes a real mention |  | pass |  |  |  |
+| R19 | Channel mention reaches the mentioned person |  |  | pass |  |  |
+| R20 | Author gets nothing from own channel message |  | pass |  |  |  |
+| R21 | Channel mention does not reach a person not named |  |  |  | pass |  |
+| R22 | DM mention writes an inbox row (finding 232) |  |  |  | pass |  |
+| R23 | Thread reply mention reaches the person named (finding 232) |  | pass |  |  |  |
+| R24 | My tasks lists the assigned task |  |  | pass | pass |  |
+| R25 | Inbox has tabs To decide, Assigned, Mentions, Applied by AI |  |  | pass | pass |  |
+| R26 | Assigned tab shows the task with its title |  |  | pass | pass |  |
+| R27 | Mentions tab shows task title and the quote (finding 235) |  | pass |  | pass |  |
+| R28 | Assigned tab is empty for a person with nothing assigned |  | pass |  |  |  |
+| R29 | Value and Why: change is allowed (API 200) | pass | pass | pass |  |  |
+| R29 | Value and Why: change is refused (API 403/404) |  |  |  | pass | pass |
+| R30 | Project panel shows Value and Why controls only to this role | pass | pass | pass |  |  |
+| R30 | Project panel shows Value and Why controls only to others |  |  |  | pass |  |
+| R30 | Project panel opens |  |  |  |  | not tested |
+| R31 | Settings: what the role sees | info | info | info | info | info |
+| R32 | Cannot rename the workspace |  |  | pass | pass | pass |
+| R33 | Cannot invite people |  |  | pass | pass | pass |
+| R34 | Cannot read the workspace audit log |  |  | pass | pass | pass |
+| R35 | Cannot change a member role |  |  | pass | pass | pass |
+| R36 | Can read another open project (workspace-wide) |  | pass | pass | pass |  |
+| R37 | Guest cannot list projects |  |  |  |  | pass |
+| R37 | Guest cannot read the Roles test project Home |  |  |  |  | pass |
+| R37 | Guest cannot read another project Home |  |  |  |  | pass |
+| R37 | Guest cannot read the task in the project |  |  |  |  | pass |
+| R37 | Guest cannot comment on the task |  |  |  |  | pass |
+| R37 | Guest has no inbox |  |  |  |  | pass |
+| R37 | Guest cannot read the doc |  |  |  |  | pass |
+| R37 | Guest sees only itself and people in shared chats, other emails blank (members list) |  |  |  |  | pass |
+| R38 | Guest can read only the private channel they joined |  |  |  |  | pass |
+| R39 | Guest cannot read a public channel they did not join |  |  |  |  | pass |
+| R40 | A plain member cannot name the project lead |  |  |  | pass |  |
+| R41 | The project lead cannot hand the lead to someone else (owners and admins only name the lead) |  |  | pass |  |  |
+| R42 | Guest opens /inbox |  |  |  |  | pass |
+| R42 | Guest opens /tasks?view=mine |  |  |  |  | pass |
+| R42 | Guest opens /docs |  |  |  |  | pass |
+| R42 | Guest opens /settings |  |  |  |  | pass |
+| R42 | Guest opens /projects/<id>/work |  |  |  |  | pass |
+| R43 | Guest sidebar lists only chat items |  |  |  |  | pass |
