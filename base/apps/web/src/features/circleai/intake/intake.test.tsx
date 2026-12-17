@@ -140,13 +140,16 @@ test('each project header counts its own new tickets, the first ticket is open, 
   await waitFor(() => expect(document.getElementById('ticket-d')!.getAttribute('aria-current')).toBe('true'));
 });
 
-test('a field row is one compact line from 640 px up: a label that shrinks, a small type, a chip and a 24 px remove', () => {
-  renderWithWorkspace(<IntakeBuilder projectName="Portal" milestones={[]} channels={[]} isOwner busy={false} onSave={() => undefined} />);
+test('the builder column can shrink and a field row wraps instead of crushing its label', () => {
+  const { container } = renderWithWorkspace(<IntakeBuilder projectName="Portal" milestones={[]} channels={[]} isOwner busy={false} onSave={() => undefined} />);
+  // not browser-checked: a grid column and a fieldset grow to their content unless they may shrink
+  expect(container.firstElementChild!.className).toContain('xl:flex-row');
+  for (const fieldset of container.querySelectorAll('fieldset')) expect(fieldset.className).toContain('min-w-0');
   const label = screen.getAllByLabelText('Field label')[0];
-  const row = label.parentElement!;
-  expect(row.className).toContain('sm:flex-nowrap');
-  expect(label.className).toContain('w-0');
-  expect(label.className).toContain('flex-1');
+  expect(label.parentElement!.className).toContain('flex-wrap');
+  expect(label.parentElement!.className).not.toContain('flex-nowrap');
+  expect(label.className).toContain('min-w-32');
+  expect(label.className).toContain('min-h-10');
   expect(screen.getAllByLabelText('Field type')[0].className).toContain('w-28');
   expect(screen.getAllByRole('button', { name: /Remove field/ })[0].className).toContain('size-6');
 });

@@ -45,7 +45,8 @@ export function useSave(workspaceId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body?: object }) => ai<{ id?: string | number; ok?: boolean }>(`${workspaceId}/${path}`, method, method === 'DELETE' ? undefined : (body ?? {})),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['circleai', 'planning', workspaceId] }),
+    // not returned: mutate() callbacks (open the new panel) must not wait for the page refetch
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['circleai', 'planning', workspaceId] }),
     // stays on screen: a save can fail half a minute after the person looked away
     onError: (error) => toast.error(plainFailure(error), { duration: Infinity, closeButton: true }),
   })

@@ -2078,6 +2078,38 @@ New finding:
 
 Left on the Pi: forms "UX test Bug report" and "UX test Bug report two", both closed. Tickets REQ-62 (open), REQ-63 (open), REQ-64 (duplicate of REQ-62), 3 new cards in # design-team. No tasks made this time. Objectives and other agents' data untouched.
 
+### Neo recheck 21 (Pi on 48a09f5, bundle index-8UlH5Awo.js, 17 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 48a09f5". Neo cannot hover, resize or touch, and its drag did not reorder rows. Pictures are in `C:\Users\khang\.claude\projects\C--Projects-CircleAI\418769dc-be8e-4458-a02c-8dd5e0b9e065\tool-results\`, named mcp-browseros-neo-blob-<suffix>.jpg.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| 286 builder rows one line | Fail | 1797523769829-giy814 | Rows measure 32 px tall (about 40 wanted), one line each: label box, type select, Required chip, remove. But the label box is only 25 px wide and the Required chip and remove button sit under the Copy link strip, which overlaps the right half of the rows. Dropdown choices show on a second line (row 2 to 3 are 49 px apart). Drag not tested. |
+| 1 own Add check-in, Save does not send it | Pass | 1797524100235-aj21vk, 1797524125520-2p8cu3, 1797524185675-zyb016 | New key result panel has its own Add check-in button. Check-in 3 with a note gave one History line. Then Name and Target changed and Save gave no new History line. |
+| 2 new objective opens at once | Fail on timing | 1797524321184-7gnrt6 | Enter on "UX test r21 two": row in view after 3.8 s and panel open after 9.7 s on the Pi. Row is scrolled into view and panel opens, but it is not at once. |
+| 5 row buttons show on hover or focus | Pass (focus), hover Not tested | 1797524022760-gaptzo | Computed opacity of all 210 "+" and "..." buttons is 0 at rest and 1 after focus. Row hover fill not testable in Neo. |
+| 7 no repeated title above Name | Pass | 1797524070034-d1q04q, 1797524100235-aj21vk | Objective and key result panels start with the Objective or Key result label, then the Name field. No repeated title. |
+| 10 no target is not Missed | Pass | 1797524265542-h2jib7 | Close Q3 2026 dialog lists "Interviews held" as "No target" and "People hired" as Achieved. Opened and cancelled, no quarter closed. |
+| 11 Esc closes panel | Pass with a limit | 1797524022760-gaptzo | Esc did nothing while focus was on the page body. With focus in a panel field, Esc closed the panel. |
+| 12 Search projects box | Pass | 1797524070034-d1q04q | Box at the top of the Projects list. Typing "Neo" left 2 switches. |
+| 13 main landmark and skip link | Pass | 1797523793278-3ayczz | Objectives, Chat, Templates and Privacy each have exactly 1 main with id main. Tab from the top focuses "Skip to content", Enter puts focus on the main element. |
+| 3 "+" on objective | Fail on timing | 1797524100235-aj21vk | Key result row and panel took 12.4 s on the Pi. Name field was not focused (focus stayed on the "+" button). Builder E skipped this one. |
+| 278 nav entry | Pass | 1797523769829-giy814 | Intake forms in project settings left nav. |
+| 279 builder | Partly | 1797523769829-giy814 | See 286. |
+| 280 N new per project | Pass | 1797524464297-60lki5 | "6 new" and "44 new" group headings in Tickets. |
+| 281 duplicate list | Pass | run output | Duplicate of list holds my REQ tickets. |
+| 282 and 285 chat card | Pass | run output | New card for REQ-65 reads title, "REQ-65, High, UX test Bug report two", From, and a real link to /inbox?tab=tickets. No raw markdown. |
+| 283 chips and milestone | Pass | 1797524464297-60lki5 | Severity chip and M3 Booking flow shown. |
+| 284 first ticket selected, J and K | Pass | 1797524464297-60lki5 | REQ-65 selected on open. J moved to REQ-63, K back to REQ-65. |
+
+New finding:
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 287 | Speed | 1797524321184-7gnrt6 | Medium | New objective row appears after 3.8 s and the panel after 9.7 s, and "+" on an objective opens the key result panel after 12.4 s. Same Pi, so the wait is real. | Show the row and panel from the local cache first, save in the background. | Linear |
+
+Cleanup: my two UX test r21 objectives and the key result were deleted. Intake form two is closed again. Ticket REQ-65 is left open. Form one limit is 5 per hour.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

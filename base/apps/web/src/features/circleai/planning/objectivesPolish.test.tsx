@@ -16,13 +16,16 @@ const kr = (extra: object = {}) => ({
   expected: null, due: null, direction: 'up', history: [], owner, source: null, project_id: null, objective_id: 'o', can_type: true, ...extra,
 })
 
-function show(path: string, results = [kr()], ended = false) {
+function show(path: string, results = [kr()], ended = false, slow = false) {
   const calls: string[] = []
+  let posted = false
   const objectives: Array<Record<string, unknown>> = [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner, key_results: results }]
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
     if (init?.method && init.method !== 'GET') {
       calls.push(`${init.method} ${url.pathname} ${init.body ?? ''}`)
+      posted = true
+      if (/key-results$/.test(url.pathname)) return Response.json({ id: 'kr9' })
       if (/\/objectives$/.test(url.pathname)) {
         objectives.push({ id: 'o2', name: JSON.parse(String(init.body)).name, visible: 'everyone', on_track: 0, project_ids: [], owner, key_results: [] })
         return Response.json({ id: 'o2' })
@@ -33,6 +36,7 @@ function show(path: string, results = [kr()], ended = false) {
     if (/\/comments/.test(url.pathname)) return Response.json({ comments: [] })
     if (/\/portfolio/.test(url.pathname)) return Response.json({ projects: [] })
     if (/\/objectives$/.test(url.pathname)) {
+      if (slow && posted) await new Promise(() => {}) // the page refetch is slow on a busy Pi
       return Response.json({ period: '2026-Q4', ended, end: '2026-12-31', closed: false, can_edit: true, starts_in: 0, days_left: 0, gone: 100, objectives, projects: [{ id: 'p1', name: 'Alpha' }, { id: 'p2', name: 'Beta' }], members: [{ id: 'u', name: 'Hana' }] })
     }
     return Response.json({ ok: true })
@@ -101,4 +105,19 @@ test('the project switches list has a search box', async () => {
   await user.type(await screen.findByRole('searchbox', { name: 'Search projects' }), 'bet')
   expect(screen.queryByText('Alpha')).toBeNull()
   expect(screen.getByText('Beta')).toBeTruthy()
+})
+
+test('a new objective opens its panel before the slow page refetch answers', async () => {
+  show('/objectives?period=2026-Q4', [kr()], false, true)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'New objective' }))
+  await user.type(await screen.findByRole('textbox', { name: 'Objective name' }), 'Fresh{Enter}')
+  expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
+})
+
+test('the plus on an objective opens the new key result with its name focused, before the refetch answers', async () => {
+  show('/objectives?period=2026-Q4', [kr()], false, true)
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Add to Grow' }))
+  const field = await screen.findByRole('textbox', { name: 'Name' })
+  await waitFor(() => expect(document.activeElement).toBe(field))
 })

@@ -58,9 +58,9 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
   const setField = (index: number, changes: Partial<Field>) => set({ fields: draft.fields.map((field, at) => (at === index ? { ...field, ...changes } : field)) });
 
   return (
-    <div className="grid items-start gap-8 xl:grid-cols-2">
+    <div className="flex flex-col gap-8 xl:flex-row xl:items-start">
       <form
-        className="flex min-w-0 flex-col gap-4"
+        className="flex min-w-0 flex-col gap-4 xl:flex-1"
         onSubmit={(event) => {
           event.preventDefault();
           onSave(draft);
@@ -116,7 +116,7 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
             {t('Show the sender email in chat')}
           </label>
         ) : null}
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="text-sm text-muted-foreground">{t('Fields')}</legend>
           {fixedFields().map((field) => (
             <p key={field.id} className="flex min-h-row items-center gap-2 border-b border-border text-sm">
@@ -128,7 +128,7 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
           {draft.fields.map((field, index) => (
             <div
               key={field.id}
-              className="flex flex-col gap-1 border-b border-border pb-2"
+              className="flex min-w-0 flex-col gap-1 border-b border-border pb-2"
               draggable
               onDragStart={() => setDragged(index)}
               onDragOver={(event) => event.preventDefault()}
@@ -140,13 +140,13 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
                 setDragged(undefined);
               }}
             >
-              <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+              <div className="flex flex-wrap items-center gap-2">
                 <svg aria-hidden viewBox="0 0 8 14" className="h-3.5 w-2 shrink-0 cursor-grab fill-current text-muted-foreground">{[2, 7, 12].flatMap((y) => [1.5, 6.5].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1" />))}</svg>
-                <Input aria-label={t('Field label')} className="w-0 min-w-32 flex-1 sm:min-w-0" value={field.label} maxLength={120} onChange={(event) => setField(index, { label: event.target.value })} />
-                <select aria-label={t('Field type')} className={`${selectClass} w-28 shrink-0`} value={field.type} onChange={(event) => setField(index, { type: event.target.value as FieldType })}>
+                <Input aria-label={t('Field label')} className="min-h-10 min-w-32 flex-1 basis-32" value={field.label} maxLength={120} onChange={(event) => setField(index, { label: event.target.value })} />
+                <select aria-label={t('Field type')} className="min-h-10 w-28 shrink-0 rounded-md border border-control-edge bg-surface px-2 text-sm" value={field.type} onChange={(event) => setField(index, { type: event.target.value as FieldType })}>
                   {TYPES().map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
-                <label className="flex min-h-control shrink-0 items-center gap-1 rounded-md bg-hover px-2 text-xs">
+                <label className="flex h-10 shrink-0 items-center gap-1 rounded-md bg-hover px-2 text-xs">
                   <Checkbox checked={field.required} onCheckedChange={(on) => setField(index, { required: on === true })} />
                   {t('Required')}
                 </label>
@@ -164,7 +164,7 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
             {t('Add field')}
           </Button>
         </fieldset>
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="text-sm text-muted-foreground">{t('Abuse protection')}</legend>
           <Labeled label={t('Limit per person')}>
             <select className={selectClass} value={draft.limit_hour} onChange={(event) => set({ limit_hour: Number(event.target.value) })}>
@@ -178,7 +178,7 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
           {form && onToggleClosed ? <Button type="button" variant="outline" disabled={busy} onClick={onToggleClosed}>{form.closed_at ? t('Open form') : t('Close form')}</Button> : null}
         </div>
       </form>
-      <section aria-label={t('Preview')} className="flex min-w-0 flex-col gap-3">
+      <section aria-label={t('Preview')} className="flex min-w-0 flex-col gap-3 xl:w-90 xl:shrink-0">
         <h3 className="text-sm font-medium">{t('Preview')}</h3>
         <div className="flex flex-col gap-3 rounded-md border border-border p-6">
           <h4 className="text-xl font-semibold">{draft.title || t('Form name')}</h4>

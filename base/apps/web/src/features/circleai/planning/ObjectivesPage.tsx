@@ -61,6 +61,7 @@ export function ObjectivesPage() {
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
   const queryClient = useQueryClient()
+  const planningKey = ['circleai', 'planning', workspace.id, `objectives?period=${period}`]
   // Gap-9: a key result fed by a project at risk gets a quiet mark
   const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`).data
   const atRisk = new Set(portfolio?.projects?.filter((project) => project.state === 'at_risk').map((project) => project.id))
@@ -68,7 +69,7 @@ export function ObjectivesPage() {
   const [mine, setMine] = useState(false)
   const [closedRows, setClosedRows] = useState<string[]>([])
   const [expanded, setExpanded] = useState<string[]>([])
-  const [picked, setPicked] = useState<{ result?: string; objective?: string }>({ result: params.get('result') ?? undefined, objective: params.get('objective') ?? undefined })
+  const [picked, setPicked] = useState<{ result?: string; objective?: string; fresh?: boolean }>({ result: params.get('result') ?? undefined, objective: params.get('objective') ?? undefined })
   useEffect(() => { if (picked.objective) document.querySelector(`[data-objective="${picked.objective}"]`)?.scrollIntoView?.({ block: 'nearest' }) }, [picked.objective])
   const [typing, setTyping] = useState<string>()
   const [adding, setAdding] = useState(false)
@@ -148,7 +149,7 @@ export function ObjectivesPage() {
                   const name = String(new FormData(event.currentTarget).get('name'))
                   save.mutate({ path: 'objectives', body: { period, name } }, { onSuccess: (made) => {
           // show the new objective and open its panel now; the page's own refetch catches up after
-          queryClient.setQueryData<Objectives>(['circleai', 'planning', workspace.id, `objectives?period=${period}`], (old) => old && { ...old, objectives: [...old.objectives, { id: String(made.id), name, visible: 'everyone', on_track: 0, project_ids: [], owner: { id: me ?? '', name: old.members.find((member) => member.id === me)?.name ?? '' }, key_results: [] } as Objective] })
+          queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: [...old.objectives, { id: String(made.id), name, visible: 'everyone', on_track: 0, project_ids: [], owner: { id: me ?? '', name: old.members.find((member) => member.id === me)?.name ?? '' }, key_results: [] } as Objective] })
           setAdding(false)
           setPicked({ objective: String(made.id) })
         } })
@@ -178,7 +179,10 @@ export function ObjectivesPage() {
                       <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
                     </span>} /></h2></div>
                   <Avatar name={item.owner.name ?? 'Former member'} />
-                  {data.can_edit ? <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" aria-label={t('Add to {name}', { name: item.name })} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => setPicked({ result: String(made.id) }) })}><PlusIcon /></Button> : <span className="w-control" />}
+                  {data.can_edit ? <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" aria-label={t('Add to {name}', { name: item.name })} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => {
+                    queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((row) => row.id === item.id ? { ...row, key_results: [...row.key_results, { id: String(made.id), name: 'New key result', unit: 'number', how: 'typed', start: 0, target: null, actual: null, percent: null, expected: null, due: null, direction: 'up', history: [], owner: row.owner, source: null, project_id: null, milestone_id: null, objective_id: row.id, state: 'no_value', reason: null, can_type: true } as unknown as KeyResult] } : row) })
+                    setPicked({ result: String(made.id), fresh: true })
+                  } })}><PlusIcon /></Button> : <span className="w-control" />}
                   <More name={item.name} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit ? [
                     ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } })],
                     ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } })],
@@ -223,7 +227,7 @@ export function ObjectivesPage() {
       </div>
       {selected || objective ? (
         <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`} onKeyDown={(event) => { if (event.key === 'Escape') setPicked({}) }}>
-          {selected ? <ResultPanel key={selected.id} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
+          {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
             : <ObjectivePanel key={objective!.id} objective={objective!} data={data} onClose={() => setPicked({})} onDelete={() => del('objectives', objective!)} />}
         </div>
       ) : null}
@@ -280,15 +284,16 @@ function NoteField() {
   )
 }
 
-function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string) => void; onDelete: () => void }) {
+function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fresh?: boolean; result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string) => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
   const [round, setRound] = useState(0)
-  const focus = useSearchParams()[0].get('focus')
+  const focus = useSearchParams()[0].get('focus') ?? (fresh ? 'name' : null)
   // a link that says what it is for (a check-in, a new date) lands in that field
   useEffect(() => {
     if (!focus) return
     const field = document.querySelector<HTMLElement>(focus === 'due' ? '[data-focus="due"] input, [data-focus="due"] button' : focus === 'name' ? 'input[aria-label="Name"]' : 'input[name="value"]')
     field?.focus()
+    if (fresh && field instanceof HTMLInputElement) field.select()
     field?.scrollIntoView?.({ block: 'center' })
   }, [focus, result.id])
   const save = useSave(workspace.id)
