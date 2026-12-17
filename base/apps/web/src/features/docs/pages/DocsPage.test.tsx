@@ -449,7 +449,7 @@ test('the row menu duplicates a page without sub-pages; leaf rows offer no sub-p
   })
   const tree = await view.findByRole('tree', { name: 'Pages' })
   const row = await within(tree).findByText('Leaf')
-  fireEvent.click(within(row.closest('[data-page-id]') as HTMLElement).getByRole('button', { name: 'Page options' }))
+  fireEvent.click(within(row.closest('[data-page-id]') as HTMLElement).getByRole('button', { name: /^Page options/ }))
   expect(await view.findByRole('menuitem', { name: 'Duplicate' })).toBeTruthy()
   expect(view.queryByRole('menuitem', { name: 'Duplicate with sub-pages' })).toBeNull()
   await userEvent.click(view.getByRole('menuitem', { name: 'Duplicate' }))
@@ -865,7 +865,7 @@ test('"Move to trash" on a favorite row (not in the tree, not open) reads the ro
   })
   const section = await view.findByRole('group', { name: 'Favorites' })
   const favorite = await waitFor(() => section.querySelector('[data-page-id="r1"]') as HTMLElement)
-  fireEvent.click(within(favorite).getByRole('button', { name: 'Page options' }))
+  fireEvent.click(within(favorite).getByRole('button', { name: /^Page options/ }))
   await userEvent.click(await view.findByRole('menuitem', { name: 'Move to trash' }))
   await waitFor(() => expect(calls.some((call) => call.method === 'DELETE' && call.path === '/pages/r1')).toBeTrue())
   expect(calls.find((call) => call.method === 'DELETE' && call.path === '/pages/r1')?.search).toBe('?expected_version=1')
@@ -1012,4 +1012,39 @@ test('"Move to → Page or database…" lists databases and makes the page a row
   expect(calls.filter((call) => call.path === '/pages/plan/move').map((call) => call.body)).toEqual([
     { expected_version: 1, parent_id: 'db', position: 0 },
   ])
+})
+
+const treeWith = (call: Call) => {
+  const rows = [summary('a', null, 0, 'Doc A'), summary('b', null, 1, 'Doc B'), ...[1, 2, 3, 4].map((n) => summary(`b${n}`, 'b', n, `Sub ${n}`))]
+  if (call.method === 'GET' && call.path === '/pages') return Response.json({ items: rows })
+  if (call.method === 'GET' && call.path.startsWith('/pages/')) return Response.json(fullPage(call.path.slice(7), { title: call.path === '/pages/a' ? 'Doc A' : 'Doc B' }))
+  if (call.method === 'DELETE') return new Response(null, { status: 204 })
+}
+
+test('Move to trash from the page options trashes the open page, with no confirm when it has no sub-pages, and an Undo toast', async () => {
+  const { view, calls } = setup('/docs/a', treeWith, 'owner', { toasts: true })
+  await editorMounted(view)
+  // the tree menu was just used on another doc (B) and its confirm cancelled: B is the last target
+  await userEvent.click(await view.findByRole('button', { name: 'Page options for Doc B' }))
+  await userEvent.click(await view.findByRole('menuitem', { name: 'Move to trash' }))
+  await userEvent.click(within(await view.findByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+  expect(location(view)).toBe('/docs/a')
+  await userEvent.click(view.getByRole('button', { name: 'Page options' }))
+  await userEvent.click(await view.findByRole('menuitem', { name: 'Move to trash' }))
+  expect(view.queryByRole('dialog')).toBeNull()
+  await waitFor(() => expect(calls.some((call) => call.method === 'DELETE' && call.path === '/pages/a')).toBe(true))
+  expect(calls.some((call) => call.method === 'DELETE' && call.path === '/pages/b')).toBe(false)
+  expect(await view.findByText('Moved to trash')).toBeTruthy()
+})
+
+test('a page with sub-pages asks first, names itself and its sub-page count, and cancel trashes nothing', async () => {
+  const { view, calls } = setup('/docs/b', treeWith)
+  await editorMounted(view)
+  await userEvent.click(view.getByRole('button', { name: 'Page options' }))
+  await userEvent.click(await view.findByRole('menuitem', { name: 'Move to trash' }))
+  const dialog = await view.findByRole('dialog')
+  expect(dialog.textContent).toContain('Doc B')
+  expect(dialog.textContent).toContain('4 sub-pages')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
 })

@@ -135,7 +135,7 @@ def sees(reader, objective, unit=None):
 
 
 def objectives_of(db, reader, period):
-    found = rows(db, "SELECT * FROM objectives WHERE workspace_id = ? AND period = ? ORDER BY position", reader.workspace_id, period)
+    found = rows(db, "SELECT * FROM objectives WHERE workspace_id = ? AND period = ? AND deleted_at IS NULL ORDER BY position", reader.workspace_id, period)
     return [o for o in found if sees(reader, o)]
 
 
@@ -144,7 +144,7 @@ def measure(base, objective, kr, today):
     how, project_id = kr["how"], kr["project_id"]
     if how == "sum":
         quarters = rows(base.db, "SELECT k.*, o.visible, o.workspace_id, o.period FROM key_results k JOIN objectives o ON o.id = k.objective_id "
-                        "WHERE o.workspace_id = ? AND o.period LIKE ? AND k.unit = ? AND k.how != 'sum'",
+                        "WHERE o.workspace_id = ? AND o.period LIKE ? AND k.unit = ? AND k.how != 'sum' AND k.deleted_at IS NULL AND o.deleted_at IS NULL",
                         base.reader.workspace_id, objective["period"] + "-Q%", kr["unit"])
         values = [measure(base, q, q, today)[0] for q in quarters if sees(base.reader, q, q["unit"])]
         return sum(v for v in values if v is not None), kr["target"], "Sum of quarters", None
@@ -230,7 +230,7 @@ def view(base, period, today=None):
     closed = closing(db, reader.workspace_id, period)
     found = []
     for objective in objectives_of(db, reader, period):
-        krs = rows(db, "SELECT * FROM key_results WHERE objective_id = ? ORDER BY position", objective["id"])
+        krs = rows(db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL ORDER BY position", objective["id"])
         krs = [key_result(base, objective, kr, today, closed) for kr in krs if sees(reader, objective, kr["unit"])]
         serving = [r[0] for r in db.execute("SELECT project_id FROM serves_links WHERE objective_id = ?", (objective["id"],))]
         found.append({**{k: objective[k] for k in ("id", "name", "visible")}, "owner": base.person(objective["owner_id"]),
@@ -246,10 +246,10 @@ def view(base, period, today=None):
             "members": [{"id": i, "name": n} for i, n in base.members.items()], "objectives": found}
 
 
-def editable(db, reader, objective_id):
+def editable(db, reader, objective_id, deleted=False):
     if not is_admin(reader):
         raise Refused(403, "Only owners and admins change objectives")
-    found = rows(db, "SELECT * FROM objectives WHERE id = ? AND workspace_id = ?", objective_id, reader.workspace_id)
+    found = rows(db, "SELECT * FROM objectives WHERE id = ? AND workspace_id = ? AND deleted_at IS " + ("NOT NULL" if deleted else "NULL"), objective_id, reader.workspace_id)
     if not found:
         raise Refused(404, "Not found")
     if closing(db, reader.workspace_id, found[0]["period"]):
@@ -285,7 +285,7 @@ def add(db, reader, body):
         raise Refused(409, "This period is closed")
     visible = "admins" if body.get("visible") == "admins" else "everyone"
     made = str(uuid.uuid4())
-    db.execute("INSERT INTO objectives VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM objectives))",
+    db.execute("INSERT INTO objectives (id, workspace_id, period, name, visible, owner_id, position) VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM objectives))",
                (made, reader.workspace_id, period, name, visible, reader.user_id))
     audit(db, reader.workspace_id, reader.user_id, "objective.add", made)
     return {"id": made}
@@ -310,12 +310,15 @@ def change(base, objective_id, body):
 
 def remove(db, reader, objective_id):
     editable(db, reader, objective_id)
-    db.execute("DELETE FROM check_ins WHERE key_result_id IN (SELECT id FROM key_results WHERE objective_id = ?)", (objective_id,))
-    db.execute("DELETE FROM key_results WHERE objective_id = ?", (objective_id,))
-    db.execute("DELETE FROM serves_links WHERE objective_id = ?", (objective_id,))
-    db.execute("DELETE FROM planning_comments WHERE kind = 'objective' AND item_id = ?", (objective_id,))
-    db.execute("DELETE FROM objectives WHERE id = ?", (objective_id,))
+    db.execute("UPDATE objectives SET deleted_at = ? WHERE id = ?", (now(), objective_id))
     audit(db, reader.workspace_id, reader.user_id, "objective.delete", objective_id)
+
+
+def restore(db, reader, objective_id):
+    editable(db, reader, objective_id, deleted=True)
+    db.execute("UPDATE objectives SET deleted_at = NULL WHERE id = ?", (objective_id,))
+    audit(db, reader.workspace_id, reader.user_id, "objective.restore", objective_id)
+    return {"id": objective_id}
 
 
 def fields(base, kr, body):
@@ -367,7 +370,7 @@ def preset(base, objective_id, name):
 
 def find_key_result(db, reader, key_result_id):
     found = rows(db, "SELECT k.*, o.visible, o.workspace_id, o.period FROM key_results k JOIN objectives o ON o.id = k.objective_id "
-                 "WHERE k.id = ? AND o.workspace_id = ?", key_result_id, reader.workspace_id)
+                 "WHERE k.id = ? AND o.workspace_id = ? AND k.deleted_at IS NULL AND o.deleted_at IS NULL", key_result_id, reader.workspace_id)
     if not found or not sees(reader, found[0], found[0]["unit"]):
         raise Refused(404, "Not found")
     return found[0]
@@ -384,9 +387,20 @@ def change_key_result(base, key_result_id, body):
 
 def remove_key_result(db, reader, key_result_id):
     editable(db, reader, find_key_result(db, reader, key_result_id)["objective_id"])
-    db.execute("DELETE FROM check_ins WHERE key_result_id = ?", (key_result_id,))
-    db.execute("DELETE FROM key_results WHERE id = ?", (key_result_id,))
+    db.execute("UPDATE key_results SET deleted_at = ? WHERE id = ?", (now(), key_result_id))
     audit(db, reader.workspace_id, reader.user_id, "key_result.delete", key_result_id)
+
+
+def restore_key_result(db, reader, key_result_id):
+    """Undo of a delete: the key result comes back with its check-ins, because a delete only hides it."""
+    found = rows(db, "SELECT k.*, o.visible, o.workspace_id, o.period FROM key_results k JOIN objectives o ON o.id = k.objective_id "
+                 "WHERE k.id = ? AND o.workspace_id = ? AND k.deleted_at IS NOT NULL", key_result_id, reader.workspace_id)
+    if not found or not sees(reader, found[0], found[0]["unit"]):
+        raise Refused(404, "Not found")
+    editable(db, reader, found[0]["objective_id"])
+    db.execute("UPDATE key_results SET deleted_at = NULL WHERE id = ?", (key_result_id,))
+    audit(db, reader.workspace_id, reader.user_id, "key_result.restore", key_result_id)
+    return {"id": key_result_id}
 
 
 def check_in(db, reader, key_result_id, body, name):
@@ -426,7 +440,7 @@ def close(base, period, body, name, today=None):
         raise Refused(409, "This period is closed")
     values = body.get("values") if isinstance(body.get("values"), dict) else {}
     for objective in objectives_of(db, reader, period):
-        for kr in rows(db, "SELECT * FROM key_results WHERE objective_id = ?", objective["id"]):
+        for kr in rows(db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL", objective["id"]):
             actual, target, _, _ = measure(base, objective, kr, today)
             if kr["how"] == "typed" and kr["id"] in values:
                 typed = number(values[kr["id"]])
@@ -474,7 +488,7 @@ def move(db, reader, objective_id, direction):
 def move_key_result(db, reader, key_result_id, direction):
     kr = find_key_result(db, reader, key_result_id)
     objective = editable(db, reader, kr["objective_id"])
-    found = rows(db, "SELECT * FROM key_results WHERE objective_id = ? ORDER BY position", kr["objective_id"])
+    found = rows(db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL ORDER BY position", kr["objective_id"])
     swap(db, "key_results", kr, [k for k in found if sees(reader, objective, k["unit"])], direction)
     audit(db, reader.workspace_id, reader.user_id, "key_result.move", key_result_id)
 
@@ -496,7 +510,7 @@ def copy(db, reader, objective_id):
     objective = found[0]
     made = add(db, reader, {**objective, "period": next_period(objective["period"])})["id"]
     db.execute("UPDATE objectives SET owner_id = ? WHERE id = ?", (objective["owner_id"], made))
-    for kr in rows(db, "SELECT * FROM key_results WHERE objective_id = ? ORDER BY position", objective_id):
+    for kr in rows(db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL ORDER BY position", objective_id):
         db.execute(f"INSERT INTO key_results (id, objective_id, position, {', '.join(COLUMNS)}) VALUES (?, ?, "
                    f"(SELECT COALESCE(MAX(position), 0) + 1 FROM key_results), {', '.join('?' * len(COLUMNS))})",
                    (str(uuid.uuid4()), made, *(kr[c] for c in COLUMNS)))

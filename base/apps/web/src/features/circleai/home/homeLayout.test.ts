@@ -10,13 +10,14 @@ test('the progress bar is 240 px wide, not the full page', () => {
   expect(page).not.toMatch(/ProgressBar done=\{done\.length\}[^>]*className="w-full"/)
 })
 
-test('feature rows use the milestone grid, so their columns line up with the milestone rows', () => {
-  expect(page).toContain('grid-cols-(--milestone-columns)')
+test('feature rows use the milestone grid, so their columns line up with the milestone rows', async () => {
+  expect(page).toContain('ROW_GRID')
+  expect(await read('./layout.ts')).toContain('grid-cols-(--milestone-columns)')
 })
 
 test('counts and secondary links are plain text with an underline on hover only', () => {
   for (const source of [page, scope, lists]) expect(source).not.toMatch(/text-primary underline/)
-  expect(page).toContain('text-primary hover:underline')
+  expect(page).toContain('hover:underline')
 })
 
 test('the scope table has no stray "Change" heading and its group labels are h3', () => {

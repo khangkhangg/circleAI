@@ -38,7 +38,7 @@ class PlanningMore(unittest.TestCase):
             with self.assertRaises(Refused):
                 comments.listing(self.base(DANIEL), kind, item)
         objectives.remove(self.db, HANA, self.second)
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM planning_comments WHERE item_id = ?", (self.second,)).fetchone()[0], 0)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM planning_comments WHERE item_id = ?", (self.second,)).fetchone()[0], 1)  # kept so Undo restores them
 
     def test_a_result_with_no_target_offers_admins_to_set_it(self):
         objectives.add_key_result(self.base(), self.first, {"name": "Hired", "owner_id": "daniel"})

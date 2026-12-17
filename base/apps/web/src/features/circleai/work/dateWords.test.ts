@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { setLanguage } from '../i18n'
 import { parseDay, yearNote } from './dateWords'
 
 const today = new Date(2026, 11, 16) // Wed 16 Dec 2026
@@ -33,4 +34,22 @@ test('a date in another year says so, and next year says next year', () => {
   expect(yearNote('2027-12-01', today)).toBe('2027 (next year)')
   expect(yearNote('2028-01-05', today)).toBe('2028')
   expect(yearNote('2025-01-05', today)).toBe('2025')
+})
+
+test('a full date is read in words and numbers, with the month first in English and the day first in Vietnamese', () => {
+  for (const text of ['1 dec 2026', '1 December 2026', 'dec 1, 2026', 'Dec 1 2026', '12/1/2026']) expect(parseDay(text, today)).toBe('2026-12-01')
+  expect(parseDay('1/12/2026', today)).toBe('2026-01-12')
+  expect(parseDay('25/12/2026', today)).toBe('2026-12-25')
+  expect(parseDay('31 feb 2026', today)).toBeNull()
+})
+
+test('Vietnamese reads "1 tháng 12 2026" and day first numbers', () => {
+  setLanguage('vi')
+  try {
+    expect(parseDay('1 tháng 12 2026', today)).toBe('2026-12-01')
+    expect(parseDay('ngày 1 tháng 12 năm 2026', today)).toBe('2026-12-01')
+    expect(parseDay('1/12/2026', today)).toBe('2026-12-01')
+  } finally {
+    setLanguage('en')
+  }
 })

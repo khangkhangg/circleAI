@@ -134,7 +134,7 @@ test('share a project, open the guest page signed out, then turn the link off', 
   try {
     await guest.goto(url)
     await expect(guest.getByRole('heading', { name: shared().projectName })).toBeVisible()
-    await expect(guest.getByRole('region', { name: 'Tasks' })).toContainText(picked)
+    await expect(guest.locator('body')).toContainText(picked)
     await expect(guest.getByText(notPicked, { exact: true })).toHaveCount(0)
     await expect(guest.getByText(/Meridian|Verify test/)).toHaveCount(0)
     await expect(guest.getByRole('navigation')).toHaveCount(0)

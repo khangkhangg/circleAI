@@ -295,6 +295,8 @@ class Handler(BaseHTTPRequestHandler):
                 return objectives.add(db, reader, body)
             case ("PATCH", ["objectives", found]):
                 objectives.change(base(), found, body)
+            case ("POST", ["objectives", found, "restore"]):
+                return objectives.restore(db, reader, found)
             case ("DELETE", ["objectives", found]):
                 objectives.remove(db, reader, found)
             case ("POST", ["objectives", found, "key-results"]):
@@ -303,6 +305,8 @@ class Handler(BaseHTTPRequestHandler):
                 objectives.preset(base(), found, body.get("preset"))
             case ("PATCH", ["key-results", found]):
                 objectives.change_key_result(base(), found, body)
+            case ("POST", ["key-results", found, "restore"]):
+                return objectives.restore_key_result(db, reader, found)
             case ("DELETE", ["key-results", found]):
                 objectives.remove_key_result(db, reader, found)
             case ("POST", ["key-results", found, "check-ins"]):

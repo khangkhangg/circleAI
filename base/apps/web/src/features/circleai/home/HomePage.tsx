@@ -38,6 +38,7 @@ import { useNotes } from '../notes/api'
 import { rememberProject } from '../palette/lastProject'
 import { FinalFinding } from '../planning/FinalFinding'
 import { usePlanning, useSave, type Portfolio } from '../planning/api'
+import { CHILD_PAD, DATE_CELL, ROW_BLEED, ROW_GRID, SLOT } from './layout'
 import { useOptimisticRemove } from './optimisticRemove'
 import { useRemoveMilestone } from './useRemoveMilestone'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
@@ -76,7 +77,7 @@ export function HomePage() {
   const decided = useQuery({ queryKey: ['circleai', 'decisions', `${work.workspace.id}/projects/${projectId}/decisions`], queryFn: () => ai<{ decisions: { id: string; title: string; by: string; at: string }[] }>(`${work.workspace.id}/projects/${projectId}/decisions`), retry: false, enabled: Boolean(meeting) && known && !off.includes('decisions') }).data?.decisions ?? []
   const decide = useDecide(work.workspace.id)
   const create = useCreateMilestone(work.workspace.id, projectId)
-  const serveRemoval = useOptimisticRemove()
+  const serveRemoval = useOptimisticRemove<NonNullable<typeof facts>['serves'][number]>()
   const removeMilestone = useRemoveMilestone(work.workspace.id, projectId, work.all)
   const [picked, setPicked] = useState<{ milestone?: string; line?: string }>({})
   const [showDone, setShowDone] = useState(false)
@@ -165,33 +166,27 @@ export function HomePage() {
                 </button>
               ))}
               {off.includes('decisions') ? null : <Link to={`/projects/${projectId}/decisions`} className="p-2 text-primary hover:underline">{t('All decisions')}</Link>}
-            <Link to={`/projects/${projectId}/activity`} className="p-2 text-primary hover:underline">{t('All activity')}</Link>
+            <Link to={`/projects/${projectId}/activity`} className="p-2 text-muted-foreground hover:text-foreground hover:underline">{t('All activity')}</Link>
             </section>
           ) : null
-  if (!work.milestones.length) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
-        {home.data?.can_edit ? <HeaderActions>{share}</HeaderActions> : null}
-        {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={closeShare} /> : null}
-        <PageTitle>{work.project?.name ?? t('Project home')}</PageTitle>
-        <EmptyState title={t('Add the milestones of this project')} sentence={t('Type a name and a date for each stage. Features and tasks go under them, and progress shows here.')}
+  const emptyMilestones = (
+    <div className="flex flex-col gap-2">
+      <EmptyState title={t('Add the milestones of this project')} sentence={t('Type a name and a date for each stage. Features and tasks go under them, and progress shows here.')}
           action={guest || adding ? undefined : <Button onClick={() => setAdding(true)}>{t('Add milestone')}</Button>} />
         {adding ? (
           <div className="mx-auto flex flex-wrap items-start gap-2">
             <label className="flex flex-col gap-1">{t('Name')}<Input name="name" value={milestoneName} onChange={(event) => setMilestoneName(event.target.value)} autoFocus /></label>
             <div className="flex flex-col gap-1">{t('Date')}
-              <DateWords value={null} pending={create.isPending} action={t('Add milestone')}
+              <DateWords value={null} pending={create.isPending} optional action={t('Add milestone')}
                 onSave={(day) => { if (milestoneName.trim()) create.mutate({ name: milestoneName.trim(), target_at: dateFromInput(day) }, { onSuccess: () => { setAdding(false); setMilestoneName('') } }) }} />
             </div>
           </div>
         ) : null}
         {create.error ? <p role="alert" className="text-center text-destructive">{plainFailure(create.error)}</p> : null}
-        {sinceList}
-        {work.workspace.permissions.includes('members.manage') ? <Button variant="ghost" className="self-center" onClick={() => setInviting(true)}>{t('Invite people')}</Button> : null}
+      {work.workspace.permissions.includes('members.manage') ? <Button variant="ghost" className="self-center" onClick={() => setInviting(true)}>{t('Invite people')}</Button> : null}
         {inviting ? <InviteDialog onClose={() => setInviting(false)} /> : null}
-      </div>
-    )
-  }
+    </div>
+  )
 
   const row = (group: Group) => {
     const id = group.milestone!.id
@@ -201,10 +196,10 @@ export function HomePage() {
     const alone = group.tasks
     return (
       <div key={id}>
-        <div className="flex items-center border-b border-border hover:bg-hover">
-          <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? t('Close') : t('Open')} ${group.milestone!.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn('inline-flex size-control shrink-0 items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
+        <div className={cn(ROW_BLEED, 'flex items-center gap-2 border-b border-border hover:bg-hover')}>
+          <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? t('Close') : t('Open')} ${group.milestone!.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn(SLOT, 'inline-flex items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
           {(renaming === id ? (inner: ReactNode) => <div className="min-w-0 flex-1">{inner}</div> : (inner: ReactNode) => <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPicked({ milestone: id })}>{inner}</button>)(
-            <MilestoneRow className="border-0" countHref={`/projects/${projectId}/work?milestone=${group.milestone!.id}`} name={<InlineName milestone={group.milestone!} canEdit={Boolean(home.data?.can_edit)} editing={renaming === id} saved={savedName === id} onEdit={(on) => setRenaming(on ? id : null)} onSave={(name) => renameMilestone.mutate({ milestoneId: id, body: { name, expected_version: group.milestone!.version } }, { onSuccess: () => setSavedName(id) })} />} due={shortDate(group.milestone!.target_at) || t('No date')} done={group.done} total={group.total}
+            <MilestoneRow className="border-0 px-0" countHref={`/projects/${projectId}/work?milestone=${group.milestone!.id}`} name={<InlineName milestone={group.milestone!} canEdit={Boolean(home.data?.can_edit)} editing={renaming === id} saved={savedName === id} onEdit={(on) => setRenaming(on ? id : null)} onSave={(name) => renameMilestone.mutate({ milestoneId: id, body: { name, expected_version: group.milestone!.version } }, { onSuccess: () => setSavedName(id) })} />} due={shortDate(group.milestone!.target_at) || t('No date')} done={group.done} total={group.total}
               badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id}>{moved?.due ? <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{t('Proposed')} {shortDate(moved.due)}{moved.quote ? <span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{firstName(moved.quote.speaker)}, {clock(moved.quote.at)}</span> : null}</span> : null}</MilestoneRow>
 )}
         <ItemMenu name={group.milestone!.name} items={[
@@ -216,10 +211,11 @@ export function HomePage() {
             ]} />
           </div>
         {isOpen ? group.features.map((feature) => (
-          <button key={feature.task.id} type="button" onClick={() => open(feature.task.id)} className="grid min-h-row w-full grid-cols-(--milestone-columns) items-center gap-2 border-b border-border py-1 pr-10 pl-10 text-left hover:bg-hover">
-                  <span className="flex min-w-0 items-center gap-2"><LayersIcon /><span className="truncate">{feature.task.title}</span></span>
+          <button key={feature.task.id} type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, ROW_BLEED, CHILD_PAD, 'min-h-row w-full border-b border-border py-1 text-left hover:bg-hover')}>
+                  <span className="flex min-w-0 items-center gap-2 max-md:col-span-full"><LayersIcon /><span className="truncate">{feature.task.title}</span></span>
                   <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason ?? undefined}>{feature.reason ?? null}</span>
-                  <span><ProgressBar done={feature.done} total={feature.total} plain /></span>
+                  <span aria-hidden className="max-md:hidden" />
+              <span className="inline-flex min-w-0 flex-wrap items-center gap-x-3"><ProgressBar done={feature.done} total={feature.total} plain count={false} className="w-20" /><span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
                   <span>{feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
                 </button>
         )) : null}
@@ -236,7 +232,7 @@ export function HomePage() {
             {home.data?.can_edit ? <HeaderActions>{share}</HeaderActions> : null}
             {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={closeShare} /> : null}
             <div className="flex flex-col gap-1">
-              <div className="flex min-w-0 flex-col gap-1">{record && home.data?.can_edit ? <ProjectName level="h1" name={record.name} onSave={(name) => renameProject.mutateAsync({ expected_version: record.version, key: record.key, color: record.color ?? '', name })} /> : <PageTitle>{work.project?.name ?? t('Project home')}</PageTitle>}</div>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">{record && home.data?.can_edit ? <ProjectName level="h1" name={record.name} onSave={(name) => renameProject.mutateAsync({ expected_version: record.version, key: record.key, color: record.color ?? '', name })} /> : <PageTitle>{work.project?.name ?? t('Project home')}</PageTitle>}</div>
               {end ? <p className="text-sm text-muted-foreground"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
             </div>
 <div className="flex flex-wrap items-center gap-x-6 gap-y-1">{tasks.length ? <p className="text-base font-medium"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}{guest ? null : <p className="flex flex-wrap items-center gap-2"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
@@ -246,11 +242,11 @@ export function HomePage() {
             
             
             
-            {facts?.serves.length || (facts?.can_value && planning.data) ? <ServeChips add={facts?.can_value && planning.data ? <ObjectivePicker bare selected={facts.serves.map((item) => item.id)} options={objectiveOptions(planning.data, facts, me, period)} onChange={(ids) => save.mutate({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })} /> : undefined} serves={facts.serves.filter((item) => !serveRemoval.hidden.has(item.id))} period={period} onRemove={facts.can_value ? (id) => {
+            {facts?.serves.length || (facts?.can_value && planning.data) ? <ServeChips add={facts?.can_value && planning.data ? <ObjectivePicker bare selected={facts.serves.map((item) => item.id)} options={objectiveOptions(planning.data, facts, me, period)} onChange={(ids) => save.mutate({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })} /> : undefined} serves={[...facts.serves.filter((item) => !serveRemoval.hidden.has(item.id)), ...serveRemoval.ghosts.values()]} period={period} onRemove={facts.can_value ? (id) => {
             const ids = facts.serves.map((item) => item.id)
             const put = (next: string[]) => save.mutateAsync({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: next } })
             // useSave already toasts a failure
-            serveRemoval.remove({ id, message: t('Removed from Serves'), send: () => put(ids.filter((x) => x !== id)), restore: () => put(ids), quiet: true })
+            serveRemoval.remove({ id, item: facts.serves.find((one) => one.id === id), message: t('Removed from Serves'), send: () => put(ids.filter((x) => x !== id)), restore: () => put(ids), quiet: true })
           } : undefined} /> : null}
         {facts && !facts.serves.length && !facts.can_value ? <p className="text-sm text-muted-foreground">{t('This project serves no objective yet')}</p> : null}
           </section>
@@ -282,26 +278,28 @@ export function HomePage() {
                 const days = overdueDays(task, work.statuses, today)
                 const who = work.nameOf(task)
                 return (
-                  <button key={task.id} type="button" onClick={() => open(task.id)} className="flex min-h-row flex-wrap items-center gap-x-3 border-b border-border px-2 text-left hover:bg-hover">
-                    <StatusButton status={statusOf(task, work.statuses)} />
-                    <span className="flex min-w-40 flex-1 flex-wrap items-center gap-2">{task.title}{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
-                    <span className="w-40 max-md:w-auto"><Person name={who} /></span>
-                    <span className="flex w-56 flex-wrap items-center gap-2 tabular-nums narrow-list:w-auto"><span className={days ? 'text-destructive' : undefined}>{shortDate(task.due_at)}</span>{days ? (index === 0 ? <StatusBadge kind="overdue">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</StatusBadge> : <span className="text-sm text-destructive">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</span>) : null}</span>
-                  </button>
+                  <button key={task.id} type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, ROW_BLEED, 'min-h-row border-b border-border text-left hover:bg-hover')}>
+                  <span className="flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-full"><StatusButton status={statusOf(task, work.statuses)} /><span className="min-w-0">{task.title}</span>{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
+                  <span className={cn(DATE_CELL, days ? 'text-destructive' : undefined)}>{shortDate(task.due_at)}</span>
+                  <span className="min-w-0"><Person name={who} /></span>
+                  <span className="max-md:col-span-full max-md:empty:hidden">{days ? (index === 0 ? <StatusBadge kind="overdue">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</StatusBadge> : <span className="text-sm text-destructive">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</span>) : null}</span>
+                </button>
                 )
               })}
-              {late.rows.length > shown ? <Button variant="ghost" className="self-start text-primary" aria-expanded={showAllLate} onClick={() => setShowAllLate(!showAllLate)}>{showAllLate ? t('Show fewer') : tn(late.rows.length - shown, '{n1} more', '{n1} more', { n1: late.rows.length - shown })}</Button> : null}
+              {late.rows.length > shown ? <Button variant="ghost" className="self-start text-muted-foreground hover:text-foreground" aria-expanded={showAllLate} onClick={() => setShowAllLate(!showAllLate)}>{showAllLate ? t('Show fewer') : tn(late.rows.length - shown, '{n1} more', '{n1} more', { n1: late.rows.length - shown })}</Button> : null}
             </section>
           ) : null}
+        {work.milestones.length ? (
         <section aria-label={t('Milestones')} className="flex flex-col">
             <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Milestones')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
-              <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-primary hover:underline touch:inline-flex touch:min-h-control touch:items-center">{t('Open timeline')}</Link></div>
+              <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-muted-foreground hover:text-foreground hover:underline touch:inline-flex touch:min-h-control touch:items-center">{t('Open timeline')}</Link></div>
             {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">{t('Done {length}', { length: closed.length })}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone!.name).join(', ')}</span></button> : null}
             {showDone ? closed.map(row) : null}
             {milestones.filter((group) => !closed.includes(group)).map(row)}
           {removeMilestone.error ? <p role="alert" className="text-sm text-destructive">{t('The milestone could not be deleted.')} {plainFailure(removeMilestone.error)}</p> : null}
           {home.data?.can_edit ? <AddMilestone workspaceId={work.workspace.id} projectId={projectId} existing={work.milestones.map((item) => item.name)} /> : null}
           </section>
+      ) : emptyMilestones}
         <FinalFinding finding={facts?.finding} projectId={projectId} period={period} canEdit={home.data?.can_edit} />
           <ScopeSection projectId={projectId} home={home} action={action} features={groups.flatMap((group) => group.features)} onPick={(line) => setPicked({ line })} />
 

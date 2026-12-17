@@ -1,0 +1,12 @@
+<EmptyState title={t('Add the milestones of this project')} sentence={t('Type a name and a date for each stage. Features and tasks go under them, and progress shows here.')}
+          action={guest || adding ? undefined : <Button onClick={() => setAdding(true)}>{t('Add milestone')}</Button>} />
+        {adding ? (
+          <div className="mx-auto flex flex-wrap items-start gap-2">
+            <label className="flex flex-col gap-1">{t('Name')}<Input name="name" value={milestoneName} onChange={(event) => setMilestoneName(event.target.value)} autoFocus /></label>
+            <div className="flex flex-col gap-1">{t('Date')}
+              <DateWords value={null} pending={create.isPending} optional action={t('Add milestone')}
+                onSave={(day) => { if (milestoneName.trim()) create.mutate({ name: milestoneName.trim(), target_at: dateFromInput(day) }, { onSuccess: () => { setAdding(false); setMilestoneName('') } }) }} />
+            </div>
+          </div>
+        ) : null}
+        {create.error ? <p role="alert" className="text-center text-destructive">{plainFailure(create.error)}</p> : null}

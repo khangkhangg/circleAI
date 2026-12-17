@@ -1,6 +1,7 @@
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test } from 'bun:test'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster, toast } from 'sonner'
 import { plainFailure } from '../components/failure'
 import { useOptimisticRemove } from './optimisticRemove'
@@ -27,7 +28,7 @@ function setup() {
       </div>
     )
   }
-  render(<Probe />)
+  render(<QueryClientProvider client={new QueryClient()}><Probe /></QueryClientProvider>)
   return { calls, label, answer: () => answer }
 }
 
@@ -77,4 +78,28 @@ test('Undo while the delete later fails restores nothing twice', async () => {
   await act(async () => answer().reject(new Error('boom')))
   await waitFor(() => expect(screen.getByText('row A')).toBeTruthy())
   expect(calls).toEqual(['delete'])
+})
+
+test('after Undo the item shows again at once, before the restore has finished', async () => {
+  const calls: string[] = []
+  let finish!: () => void
+  function Ghosts() {
+    const { hidden, ghosts, remove } = useOptimisticRemove<string>()
+    const rows = [...['row Z'].filter(() => !hidden.has('z')), ...ghosts.values()]
+    return (
+      <div>
+        <Toaster />
+        {rows.map((row) => <p key={row}>{row}</p>)}
+        <button type="button" onClick={() => remove({ id: 'z', item: 'row Z', message: 'Deleted Z', send: async () => { calls.push('delete') }, restore: () => new Promise<void>((resolve) => { calls.push('restore'); finish = resolve }) })}>Delete Z</button>
+      </div>
+    )
+  }
+  render(<QueryClientProvider client={new QueryClient()}><Ghosts /></QueryClientProvider>)
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Delete Z' }))
+  expect(screen.queryByText('row Z')).toBeNull()
+  await user.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(calls).toEqual(['delete', 'restore']))
+  expect(screen.getByText('row Z')).toBeTruthy()
+  await act(async () => finish())
 })

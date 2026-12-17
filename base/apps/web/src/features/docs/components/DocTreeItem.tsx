@@ -158,7 +158,7 @@ export function DocTreeItem({
         </span>
         <TreeRowActions>
           <DropdownMenu>
-            <DropdownMenuTrigger render={<TreeIconButton tip="Page options" aria-label="Page options" />}>
+            <DropdownMenuTrigger render={<TreeIconButton tip="Page options" aria-label={`Page options for ${pageTitle(page)}`} />}>
               <Ellipsis className="size-[13px]" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-auto min-w-36">

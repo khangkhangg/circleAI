@@ -18,12 +18,13 @@ import { GroupHeader } from '../components/lists'
 import { KeyResultRow, PaceBar } from '../components/okr'
 import { SidePanel } from '../components/overlays'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
+import { useOptimisticRemove } from '../home/optimisticRemove'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives } from './api'
 import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
-import { amount, count, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
+import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
 
 // a result with no target has nothing to be on track for, so it gets no badge
@@ -66,11 +67,16 @@ export function ObjectivesPage() {
   const [typing, setTyping] = useState<string>()
   const [adding, setAdding] = useState(false)
   const [closing, setClosing] = useState(false)
-  const [removing, setRemoving] = useState<{ path: string; name: string }>()
+  const { remove, hidden } = useOptimisticRemove()
+  const del = (kind: 'objectives' | 'key-results', item: { id: string; name: string }) => {
+    const message = kind === 'objectives' ? t('Deleted objective "{n1}"', { n1: item.name }) : t('Deleted key result "{n1}"', { n1: item.name })
+    remove({ id: item.id, message, quiet: true, send: () => save.mutateAsync({ path: `${kind}/${item.id}`, method: 'DELETE' }), restore: () => save.mutateAsync({ path: `${kind}/${item.id}/restore` }) })
+    setPicked({})
+  }
   useRailWhile(Boolean(picked.result || picked.objective))
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   // the data can hold the same key result twice: show it once
-  const data = found.data && { ...found.data, objectives: found.data.objectives.map((objective) => ({ ...objective, key_results: uniqueResults(objective.key_results) })) }
+  const data = found.data && { ...found.data, objectives: found.data.objectives.filter((objective) => !hidden.has(objective.id)).map((objective) => ({ ...objective, key_results: uniqueResults(objective.key_results).filter((result) => !hidden.has(result.id)) })) }
   if (!data) return <PageLoading title={t('Objectives')} />
 
   const results = data.objectives.flatMap((objective) => objective.key_results)
@@ -148,7 +154,7 @@ export function ObjectivesPage() {
                     ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } })],
                     ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } })],
                     [t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })],
-                    ['Delete objective', () => setRemoving({ path: `objectives/${item.id}`, name: item.name })],
+                    ['Delete objective', () => del('objectives', item)],
                   ] as [string, () => void][] : data.closed && admin ? [[t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
                   </div>
                   {closedRows.includes(item.id) ? null : (expanded.includes(item.id) ? item.key_results.filter(shown) : item.key_results.filter(shown).slice(0, ROWS_SHOWN)).map((result) => (
@@ -166,7 +172,7 @@ export function ObjectivesPage() {
                       {data.can_edit ? <More name={result.name} items={[
                         ['Move up', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'up' } })],
                         ['Move down', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'down' } })],
-                        ['Delete key result', () => setRemoving({ path: `key-results/${result.id}`, name: result.name })],
+                        ['Delete key result', () => del('key-results', result)],
                       ]} /> : null}
                     </div>
                   ))}
@@ -188,20 +194,10 @@ export function ObjectivesPage() {
       </div>
       {selected || objective ? (
         <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
-          {selected ? <ResultPanel key={selected.id} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} onDelete={() => setRemoving({ path: `key-results/${selected.id}`, name: selected.name })} />
-            : <ObjectivePanel key={objective!.id} objective={objective!} data={data} onClose={() => setPicked({})} />}
+          {selected ? <ResultPanel key={selected.id} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
+            : <ObjectivePanel key={objective!.id} objective={objective!} data={data} onClose={() => setPicked({})} onDelete={() => del('objectives', objective!)} />}
         </div>
       ) : null}
-      <Dialog open={Boolean(removing)} onOpenChange={() => setRemoving(undefined)}>
-        <DialogContent>
-          <DialogTitle>{t('Delete {name}', { name: removing?.name })}</DialogTitle>
-          <p className="text-sm">{t('This deletes it with its values and check-ins.')}</p>
-          <div className="flex justify-end gap-2">
-            <Button autoFocus onClick={() => setRemoving(undefined)}>{t('Keep')}</Button>
-            <Button variant="destructive" onClick={() => removing && save.mutate({ path: removing.path, method: 'DELETE' }, { onSuccess: () => { setRemoving(undefined); setPicked({}) } })}>{t('Delete')}</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
       <Dialog open={closing} onOpenChange={setClosing}>
         <DialogContent className="sm:max-w-xl">
           <DialogTitle>{t('Close')} {periodName(period)}</DialogTitle>
@@ -330,12 +326,10 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete }: { result: K
   )
 }
 
-function ObjectivePanel({ objective, data, onClose }: { objective: Objective; data: Objectives; onClose: () => void }) {
+function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Objective; data: Objectives; onClose: () => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
-  const [deleting, setDeleting] = useState(false)
   const change = (body: object) => save.mutate({ path: `objectives/${objective.id}`, method: 'PATCH', body })
-  const checkIns = objective.key_results.reduce((sum, result) => sum + result.history.length, 0)
   return (
     <SidePanel label={t('Objective')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
       {data.can_edit
@@ -352,18 +346,8 @@ function ObjectivePanel({ objective, data, onClose }: { objective: Objective; da
           {project.name}
         </label>
       ))}
-      {data.can_edit ? <Button variant="ghost" className="self-start" onClick={() => setDeleting(true)}>{t('Delete objective')}</Button> : null}
+      {data.can_edit ? <Button variant="ghost" className="self-start" onClick={onDelete}>{t('Delete objective')}</Button> : null}
       <Comments key={objective.id} kind="objective" id={objective.id} />
-      <Dialog open={deleting} onOpenChange={setDeleting}>
-        <DialogContent>
-          <DialogTitle>{t('Delete {name}', { name: objective.name })}</DialogTitle>
-          <p className="text-sm">{t('This deletes')} {objective.name}{t(', its')} {count(objective.key_results.length, 'key result')} {t('and their')} {count(checkIns, 'check-in')}. {count(objective.project_ids.length, 'project')} {t('will no longer serve it.')}</p>
-          <div className="flex justify-end gap-2">
-            <Button autoFocus onClick={() => setDeleting(false)}>{t('Keep')}</Button>
-            <Button variant="destructive" onClick={() => save.mutate({ path: `objectives/${objective.id}`, method: 'DELETE' }, { onSuccess: onClose })}>{t('Delete')}</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </SidePanel>
   )
 }

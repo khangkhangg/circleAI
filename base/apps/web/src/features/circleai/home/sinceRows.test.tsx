@@ -30,3 +30,11 @@ test('Decision and Task done rows share one set of columns, one title x and one 
   expect(decision.querySelector('[role="img"]')).not.toBeNull()
   expect(task.querySelector('[role="img"]')).not.toBeNull()
 }, 60_000)
+
+test('with no milestone Home still shows Scope and the project title, and the empty state sits where Milestones was', async () => {
+  globalThis.fetch = (async () => Response.json({ items: [], next_cursor: null, scope: [], dates: [], can_edit: true, notes: [], waiting: [], proposals: [], projects: [] })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { role: 'owner', path: '/projects/p1/home' })
+  expect(await screen.findByText('Add the milestones of this project', {}, { timeout: 15000 })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Scope' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1 }).closest('div')!.className).toContain('flex-1')
+}, 60_000)

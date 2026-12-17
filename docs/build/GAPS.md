@@ -1542,6 +1542,45 @@ Counts of the 56 checks, tested this run only. Run 1 or earlier in brackets.
 
 Roadmap C52 (zoom in the URL) was not rechecked, and the earlier fail for C41, C44 and C45 was not rechecked either. Items left on the Pi: project "Neo project one" (milestone "Neo ms a", task "Neo task one", sub-task "Neo sub one") because a project cannot be deleted.
 
+### Home recheck 6 at ac4dab4
+
+Build read from /settings after a hard reload: "CircleAI v0.6.0 · ac4dab4", bundle `index-D78kOkza.js`. Neo only, project "Neo home seed" (my own). Neo cannot hover, resize, drag, touch or save pictures, so pictures are cited by blob name in `tool-results\mcp-browseros-neo-blob-...` and C69, C71 and C72 are not tested. In Neo `(hover: hover)` is false and `(pointer: fine)` is false, so the "..." buttons show on every row here. That is the touch rule, not a fail.
+
+Seeded: 3 milestones with dates (one past, Tue 1 Dec), 1 feature, 3 tasks (one overdue), a Serves objective, a key result with a check-in and a note, 2 in-scope lines and 1 out-of-scope line. Every block showed except "Since the last meeting", because that needs a recorded meeting (not seeded).
+
+Verdict by eye (picture blob `ivmocf`, `4cxbou`, `68mqd9`): Home is now closer to a Notion page than to seven grey tables. It has one column, plain 14 px section titles and no table borders. It is not yet a Linear property list. The header has a boxed Serves field, the rows do not line up, and there are 7 blue links in two screens. The page still reads as "stacked lists", not as one sheet.
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 171 | C66 (H13) | 4cxbou | high | Text starts at 5 different x in one column: titles, KR name and Serves 502.7, scope lines 510.7, milestone names 542.7, slipping row 554.7, feature name 566.7. | One leading slot of 24 px on every row (icon, chevron or empty) and `pl-0` for titles. Then two edges only: 502.7 and 526.7. | Notion keeps one text edge per block. |
+| 172 | C67 | 4cxbou | high | The feature row under a milestone has a 120 px bar, the milestone row has 80 px. Counts sit at x 1236.7 (milestone), 1276.7 (feature) and 1415.4 to 1454.7 ("1 task with no feature"). Three count positions. | Same 80 px bar and one count cell at x 1236.7 on parent and child. | Linear sub-issue rows reuse the parent grid. |
+| 173 | C68 | 68mqd9 | medium | Milestone dates start at x 1046.7 (right edge 1136.7). The Slipping date starts at x 1230.7 (right edge 1295). Digits are tabular. | Give Slipping rows the same date cell as milestone rows. | Linear date column has one x. |
+| 174 | C63 | 68mqd9 | high | 7 blue links in the first two screens: objective link, Add a check-in, Move the target date, Add a task that moves it, Open timeline, Scope and changes, Details. The right edge holds a column of 3 (Open timeline, Scope and changes, Details). | Make the 3 right links text colour, underline on hover. Keep one blue link. | Notion links are text colour until hover. |
+| 175 | C64 | 68mqd9 | medium | Gap between sections is 32 px everywhere except Scope to Objectives (38 px). Scope rows are 41 px, milestone and slipping rows 40 px. Title to first row is 8 px, but Objectives and value is 14 px. | Use one gap step and one row height. | Linear rows are one height. |
+| 176 | C61 | 4cxbou | low | The commit says "16 px section titles". Computed size is 14 px, weight 600, colour `--text`. Row text is 14 px weight 400. This passes the 14 px rule, but only weight separates title and row. The key result name is 13 px weight 500, smaller than the rows. | Use 16 px on titles as written, or keep 14 and correct the commit note. Make the KR name 14 px. | Notion section titles are larger than rows. |
+| 177 | C62 | ivmocf | medium | The h1 "Neo home seed" is 28 px and wraps in 2 lines (box 202 x 56) though the header row is 960 px wide and holds only a 185 px date text. The header is not one line. | Let the h1 take the free width (`flex-1`, `min-w-0`) and do not shrink to its first word. | Linear titles stay on one line. |
+| 178 | C43 | none (run text) | high | Undo after "Deleted key result" brings the key result back but drops its check-in. "2 of 10" became "No value yet / 10". Home also does not show the row again until a reload. | Restore the value and check-ins with the key result and refetch Home. | Linear Undo restores every field. |
+| 179 | C43 | none (run text) | medium | Delete shows the Undo toast at once (0 to 2 ms) for milestone, scope line, key result and Serves. The row comes back late: scope line after 2 s or more, Serves chip after 6 s or more. | Put the row back at once and fix it if the server answer differs. | Linear shows the row back at once. |
+| 180 | C25 | ivmocf | high | A reload of Home took 11 s. While it loads Home shows "Final finding: no key results to look back on yet. Add a key result" and no Serves row. That is a false empty text. | Show the skeleton until all data is in. Find why the page takes 11 s. | Notion shows a skeleton. |
+| 181 | C50 | 6rbin4 | medium | After the last milestone is deleted Home shows only "Add the milestones of this project". Serves, Scope lines and Final finding vanish, so scope lines can only be reached again by adding a milestone. In that box Enter in Name does nothing and gives no message while the date is empty. | Keep Serves and Scope on Home with zero milestones. Say "Add a date" in the box. | Linear keeps the property list with no issues. |
+| 182 | C43 | none (run text) | high | In a new doc "Neo doc template", Page options then Move to trash opened a confirm that names another doc: "Move PW sim Syllabus to the trash? Its 4 sub-pages move with it." I pressed Cancel. The tree menu on the same doc moved the right doc to trash with no confirm and an Undo toast. | Use the open doc id in the confirm. Use one path (confirm or Undo) for both menus. | Notion names the page it trashes. |
+| 183 | C44 | none (run text) | low | The scope line menu has Rename, Move out of scope and Delete, with no Open. A click on the text opens a panel, and Esc then does not close it. Objective delete uses a confirm without Undo while the other deletes use Undo. | Add Open to the menu. Close the panel on Esc. Use Undo for objectives. | Linear closes panels on Esc. |
+| 184 | C41 | 68mqd9 | medium | The milestone date box accepts "2026-12-01" and "dec 1" (becomes 2027, "next year"). It says "Not a date yet" for "1 dec 2026", "dec 1, 2026" and "12/1/2026". | Accept day month year in common forms and keep the year typed. | Linear parses typed dates with a year. |
+
+Checks that passed: "Add milestone" row shows the new row in 0 to 26 ms and keeps focus in the box. Inline rename opens with the text selected, Enter saves in 300 ms and Esc reverts. Row menus open on keyboard focus (Enter, then ArrowDown). The key result menu has Open, Edit, Update progress, Change status, Copy link, Delete. Update progress opens the objectives panel with the value box focused, and the save toast reads "Neo KR one is now 6 of 10 Undo" after about 3 s. Serves menu has Open, Copy link, Remove (Undo toast). Key result delete shows "Deleted key result Undo" at once.
+
+Template check (4): typing "/" in the task Description editor lists "Template..." as the last item. Enter opens a dialog with PRD, Bug report, User story, Meeting notes, Project brief, Decision record, Weekly update, Retro and Checklist. I chose Bug report and the text went in, focus stayed in the editor, and one Ctrl+Z removed it fully. In a Doc the slash menu has a "Templates" group with the same 9 items. Pressing Enter on the filter "Templ" picked PRD (first item) at once, and one Ctrl+Z removed it but left the typed text "/Templ". Pass, with a low note that the leftover text should go too.
+
+Counts C61 to C72 for Home, tested this run:
+
+| Result | Count | Checks |
+| --- | --- | --- |
+| Pass | 4 | C61 (14 px 600 rule), C62, C65, C70 |
+| Fail | 5 | C63, C64, C66, C67, C68 |
+| Not tested | 3 | C69, C71 (no hover), C72 (no resize) |
+
+H15 (Scope at narrow width) skipped as asked, Playwright does it. Items left on the Pi: project "Neo project one" (milestone "Neo ms a", task "Neo task one", sub-task "Neo sub one") and project "Neo home seed" (empty now) because a project cannot be deleted. The doc "Neo doc template" is in Trash. Deleted: all Neo milestones, tasks, feature, scope lines, key results and the objective "Neo objective seed".
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

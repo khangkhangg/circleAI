@@ -22,7 +22,7 @@ export function FinalFinding({ finding, projectId, period, canEdit = false }: { 
   const navigate = useNavigate()  // before the early return, so the hook count never changes
   const { workspace } = useWorkspace()
   const { remove, hidden } = useRemoveResult(workspace.id)
-  if (!finding?.results.length) return canEdit ? <p className="text-sm text-muted-foreground">{t('Final finding: no key results to look back on yet.')} <Link to={`/objectives?period=${period}`} className="text-primary underline">{t('Add a key result')}</Link></p> : null
+  if (!finding?.results.length) return canEdit && finding ? <p className="text-sm text-muted-foreground">{t('Final finding: no key results to look back on yet.')} <Link to={`/objectives?period=${period}`} className="text-primary underline">{t('Add a key result')}</Link></p> : null
   const results = uniqueResults(finding.results).filter((result) => !hidden.has(result.id))
   const shown = all ? results : results.slice(0, SHOWN)
   const today = todayIso()

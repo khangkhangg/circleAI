@@ -31,7 +31,7 @@ def goals(base, period, today):
     """The objectives of a period this reader may see, with their key results."""
     found = []
     for objective in objectives_of(base.db, base.reader, period):
-        krs = rows(base.db, "SELECT * FROM key_results WHERE objective_id = ? ORDER BY position", objective["id"])
+        krs = rows(base.db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL ORDER BY position", objective["id"])
         found.append({**objective, "key_results": [key_result(base, objective, kr, today, None) | {"owner_id": kr["owner_id"]}
                                                    for kr in krs if sees(base.reader, objective, kr["unit"])],
                       "project_ids": [r[0] for r in base.db.execute(
@@ -70,7 +70,7 @@ def project_rows(base, period, today):
         days = (date.fromisoformat(due) - today).days if due else None
         serves = [o for o in objectives if project["id"] in o["project_ids"]]
         linked = db.execute("SELECT 1 FROM serves_links s JOIN objectives o ON o.id = s.objective_id "
-                            "WHERE s.project_id = ? AND o.period = ?", (project["id"], period)).fetchone()
+                            "WHERE s.project_id = ? AND o.period = ? AND o.deleted_at IS NULL", (project["id"], period)).fetchone()
         lead_id = own.get("lead_id")
         money = is_admin(reader) or lead_id == reader.user_id  # D173
         value, cost = (own.get("value"), own.get("cost")) if money else (None, None)
@@ -264,7 +264,7 @@ def insights(base, period, today=None):
         row(improvements, f"quiet:{k['id']}", title, detail, k["owner"]["id"], "value", k["can_type"],
             result_id=k["id"], can_hide=is_admin(reader))
     for o in objectives:  # 7: no key result, or no target
-        if not o["key_results"] and not db.execute("SELECT 1 FROM key_results WHERE objective_id = ?", (o["id"],)).fetchone():
+        if not o["key_results"] and not db.execute("SELECT 1 FROM key_results WHERE objective_id = ? AND deleted_at IS NULL", (o["id"],)).fetchone():
             row(improvements, f"nokr:{o['id']}", f"{o['name']} has no key result", "Nothing measures it.", o["owner_id"],
                 objective_id=o["id"], can_hide=is_admin(reader))
     for o, k in unset:

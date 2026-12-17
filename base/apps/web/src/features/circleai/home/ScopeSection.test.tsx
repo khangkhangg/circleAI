@@ -107,5 +107,16 @@ test('the scope table gives the free width to the title, and a row holds two lin
   open()
   const row = (await screen.findByRole('button', { name: /^Billing/ })).closest('.grid')!
   expect(row.className).toContain('py-2')
-  expect(row.className).toContain('min-h-row')
+  expect(row.parentElement!.className).toContain('min-h-row')
+  expect(row.parentElement!.className).toContain('-mx-2')
+  expect(css).toMatch(/--scope-columns-bare: minmax\(0, 1fr\) auto;/)
+}, 60_000)
+
+test('the scope line menu opens the line, and Esc closes the line panel', async () => {
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Billing' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Open' }))
+  expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Close panel' })).toBeNull())
 }, 60_000)

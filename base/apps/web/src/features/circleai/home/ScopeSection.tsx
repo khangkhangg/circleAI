@@ -1,6 +1,6 @@
 import { plainFailure } from '../components/failure'
 import { SectionTitle } from '../components/SectionTitle'
-import { useState, type ClipboardEvent } from 'react'
+import { useEffect, useState, type ClipboardEvent } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -27,11 +27,11 @@ export function scopeCounts(lines: readonly ScopeLine[]) {
 /** One list in 2 groups, each line once, with its change beside it. */
 export function ScopeSection({ projectId, home, action, features, onPick }: { projectId?: string; home: ReturnType<typeof useHome>; action: ReturnType<typeof useHomeAction>; features: readonly Feature[]; onPick: (id: string) => void }) {
   const [editing, setEditing] = useState<string | null>(null)
-  const removal = useOptimisticRemove()
+  const removal = useOptimisticRemove<ScopeLine>()
   if (home.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void home.refetch()}>{t('Try again')}</Button>}>{t('Scope did not load.')}</Banner>
   if (!home.data) return <Skeleton rows={3} />
   const { scope: allLines, can_edit: canEdit } = home.data
-  const scope = allLines.filter((line) => !removal.hidden.has(line.id))
+  const scope = [...allLines.filter((line) => !removal.hidden.has(line.id)), ...[...removal.ghosts.values()].filter((line) => !allLines.some((one) => one.id === line.id && !removal.hidden.has(one.id)))]
   const run = (path: string, method: string, body?: object, onSuccess?: () => void) =>
     action.mutate({ path, method, body: body as object }, { onSuccess })
   const rename = (line: ScopeLine, title: string) => {
@@ -42,6 +42,7 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
   }
   const remove = (line: ScopeLine) => removal.remove({
     id: line.id,
+    item: line,
     message: t('Deleted "{n1}"', { n1: line.title }),
     send: () => action.mutateAsync({ path: `scope/${line.id}`, method: 'DELETE', body: undefined as unknown as object }),
     restore: () => action.mutateAsync({ path: 'scope', method: 'POST', body: { title: line.title, in_scope: Boolean(line.in_scope) } }),
@@ -65,14 +66,14 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
   const latest = scope.map((line) => ({ line, change: lastMove(line) })).filter((item) => item.change).sort((a, b) => b.change!.at.localeCompare(a.change!.at))[0]
   return (
     <section id="scope" aria-label={t('Scope')} className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-3"><SectionTitle>{t('Scope')}</SectionTitle><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary hover:underline">{t('Scope and changes')}</Link></div>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><SectionTitle>{t('Scope')}</SectionTitle><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground max-md:order-last max-md:basis-full">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}<Link to="scope" relative="path" className="ml-auto text-primary hover:underline">{t('Scope and changes')}</Link></div>
       {scope.length ? null : <p className="text-muted-foreground">{t('No scope lines yet')}</p>}
       {[1, 0].map((into) => {
         const lines = scope.filter((line) => line.in_scope === into)
       const cols = lines.some((line) => features.some((item) => item.task.title.toLowerCase() === line.title.toLowerCase())) ? 'grid-cols-(--scope-columns)' : 'grid-cols-(--scope-columns-bare)'
         return (
           <div key={into} className="flex flex-col">
-<div className="flex items-end gap-2 border-b border-border">
+<div className="-mx-2 flex items-end gap-2 border-b border-border">
   <div className={`grid min-w-0 flex-1 ${cols} items-end gap-x-3 px-2 py-1`}>
     <h3 className="text-sm font-medium text-muted-foreground">{into ? t('In scope') : t('Out of scope')} {lines.length}</h3>
     {into ? <><span className="text-xs text-muted-foreground">{lines.some((line) => features.some((item) => item.task.title.toLowerCase() === line.title.toLowerCase())) ? t('Tasks done') : null}</span></> : null}
@@ -85,17 +86,17 @@ export function ScopeSection({ projectId, home, action, features, onPick }: { pr
               const change = line.history.at(-1)
               return (
                 editing === line.id ? (
-            <form key={line.id} className="flex min-h-row items-center gap-2 border-b border-border px-2" onSubmit={(event) => { event.preventDefault(); rename(line, String(new FormData(event.currentTarget).get('title') ?? '')) }}>
+            <form key={line.id} className="-mx-2 flex min-h-row items-center gap-2 border-b border-border px-2" onSubmit={(event) => { event.preventDefault(); rename(line, String(new FormData(event.currentTarget).get('title') ?? '')) }}>
               <Input name="title" aria-label={t('Rename {n1}', { n1: line.title })} defaultValue={line.title} autoFocus maxLength={200} onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setEditing(null) } }} onBlur={() => setEditing(null)} />
             </form>
           ) : (
-          <div key={line.id} className="flex items-center border-b border-border">
-          <button type="button" onClick={() => onPick(line.id)} className={`grid min-h-row min-w-0 flex-1 ${cols} items-center gap-x-3 px-2 py-2 text-left hover:bg-hover`}>
+          <div key={line.id} className="-mx-2 flex min-h-row items-stretch border-b border-border">
+          <button type="button" onClick={() => onPick(line.id)} className={`grid min-w-0 flex-1 ${cols} items-center gap-x-3 px-2 py-2 text-left hover:bg-hover`}>
                   <span className={line.in_scope ? 'min-w-0' : 'min-w-0 text-muted-foreground'}>{line.title}</span>
                   {cols.includes('bare') ? null : <span className="flex items-center gap-2">{into && feature ? (projectId ? <Link to={`/projects/${projectId}/work/${feature.task.id}`} onClick={(event) => event.stopPropagation()} className="hover:underline"><ProgressBar done={feature.done} total={feature.total} className="w-14" /></Link> : <ProgressBar done={feature.done} total={feature.total} className="w-14" />) : null}{into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>}
                   <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground max-md:col-span-full">{change ? <>{`${line.moved_to ? t('Moved to {moved_to},', { moved_to: line.moved_to }) : change.what} ${shortDay(change.at)}`}<span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{change.by_name}</span></> : null}</span>
                 </button>
-                {canEdit ? <RowMenu line={line} onRename={() => setEditing(line.id)} onMove={() => onPick(line.id)} onDelete={() => remove(line)} /> : null}
+                {canEdit ? <RowMenu line={line} onOpen={() => onPick(line.id)} onRename={() => setEditing(line.id)} onMove={() => onPick(line.id)} onDelete={() => remove(line)} /> : null}
                 </div>
                 )
               )
@@ -114,6 +115,12 @@ export function ScopePanel({ line, canEdit, action, onClose }: { line: ScopeLine
   const [note, setNote] = useState('')
   const [movedTo, setMovedTo] = useState('')
   const into = line.in_scope ? 'out of' : 'into'
+  // Esc closes the panel, unless a menu or the move form has taken it
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
   return (
     <SidePanel label={t('Scope line')} className="w-full" onClose={onClose} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
       <h2 className="text-2xl font-semibold">{line.title}</h2>
@@ -142,11 +149,12 @@ export function ScopePanel({ line, canEdit, action, onClose }: { line: ScopeLine
   )
 }
 
-function RowMenu({ line, onRename, onMove, onDelete }: { line: ScopeLine; onRename: () => void; onMove: () => void; onDelete: () => void }) {
+function RowMenu({ line, onOpen, onRename, onMove, onDelete }: { line: ScopeLine; onOpen: () => void; onRename: () => void; onMove: () => void; onDelete: () => void }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Actions for {n1}', { n1: line.title })} className="size-8 min-w-0 p-0" />}><MoreIcon /></DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Actions for {n1}', { n1: line.title })} className="size-8 min-w-0 self-center p-0" />}><MoreIcon /></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={onOpen}>{t('Open')}</DropdownMenuItem>
         <DropdownMenuItem onClick={onRename}>{t('Rename')}</DropdownMenuItem>
         <DropdownMenuItem onClick={onMove}>{line.in_scope ? t('Move out of scope') : t('Move into scope')}</DropdownMenuItem>
         <DropdownMenuItem onClick={onDelete}>{t('Delete')}</DropdownMenuItem>

@@ -39,7 +39,7 @@ test('a plain progress bar stays black when it is done', () => {
 test('a Home feature row shares the milestone grid and truncates its name', () => {
   const page = readFileSync(new URL('../home/HomePage.tsx', import.meta.url), 'utf8')
   const row = page.slice(page.indexOf('key={feature.task.id}'))
-  expect(row.slice(0, 400)).toContain('grid-cols-(--milestone-columns)')
+  expect(row.slice(0, 400)).toContain('ROW_GRID')
   expect(row.slice(0, 700)).toContain('truncate')
 })
 

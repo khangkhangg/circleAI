@@ -402,12 +402,12 @@ test('the row menu adds and removes favorites', async () => {
     },
   })
   await view.findByRole('group', { name: 'Favorites' })
-  fireEvent.click(within(pageRow(view, 'notes')).getByRole('button', { name: 'Page options' }))
+  fireEvent.click(within(pageRow(view, 'notes')).getByRole('button', { name: /^Page options/ }))
   await userEvent.click(await view.findByRole('menuitem', { name: 'Add to favorites' }))
   await waitFor(() => expect(calls.some((call) => call.method === 'PUT' && call.path === '/pages/notes/favorite')).toBeTrue())
   expect(favoriteRow(view, 'notes')).toBeTruthy()
 
-  fireEvent.click(within(favoriteRow(view, 'roadmap')).getByRole('button', { name: 'Page options' }))
+  fireEvent.click(within(favoriteRow(view, 'roadmap')).getByRole('button', { name: /^Page options/ }))
   await userEvent.click(await view.findByRole('menuitem', { name: 'Remove from favorites' }))
   await waitFor(() => expect(calls.some((call) => call.method === 'DELETE' && call.path === '/pages/roadmap/favorite')).toBeTrue())
   await waitFor(() => expect(favoriteRow(view, 'roadmap')).toBeNull())

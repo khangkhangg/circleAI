@@ -9,7 +9,7 @@ def _check(base, kind, item_id):
         if kind == "project" and item_id in base.projects:
             return
         if kind == "objective":
-            found = rows(base.db, "SELECT * FROM objectives WHERE id = ? AND workspace_id = ?", item_id, reader.workspace_id)
+            found = rows(base.db, "SELECT * FROM objectives WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL", item_id, reader.workspace_id)
             if found and sees(reader, found[0]):
                 return
     raise Refused(404, "Not found")

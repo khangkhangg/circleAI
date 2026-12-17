@@ -12,13 +12,13 @@ const spell = (day: string, today: Date) => {
 }
 
 /** A date typed as words ("fri", "in 2 weeks", "dec 20", 2027-01-15) with the parsed day shown before Enter, and the date picker beside it. */
-export function DateWords({ value, onSave, onCancel, pending = false, today = new Date(), action = t('Change date') }: { value: string | null; onSave: (day: string) => void; onCancel?: () => void; pending?: boolean; today?: Date; action?: string }) {
+export function DateWords({ value, onSave, onCancel, pending = false, today = new Date(), action = t('Change date'), optional = false }: { value: string | null; onSave: (day: string) => void; onCancel?: () => void; pending?: boolean; today?: Date; action?: string; /** Enter or the button saves with no date when nothing was typed. */ optional?: boolean }) {
   const [words, setWords] = useState('')
   const [picked, setPicked] = useState(value?.slice(0, 10) ?? '')
   const typed = words.trim() ? parseDay(words, today) : null
   const day = typed ?? (words.trim() ? null : picked || null)
-  const save = () => { if (day) onSave(day) }
-  const hint = words.trim() ? (typed ? spell(typed, today) : t('Not a date yet')) : picked ? spell(picked, today) : ''
+  const save = () => { if (day) onSave(day); else if (optional && !words.trim()) onSave('') }
+  const hint = words.trim() ? (typed ? spell(typed, today) : t('Not a date yet')) : picked ? spell(picked, today) : optional ? t('No date: Enter adds it without one') : ''
   return (
     <div className="flex flex-wrap items-start gap-2">
       <div className="flex flex-col gap-1">
@@ -36,7 +36,7 @@ export function DateWords({ value, onSave, onCancel, pending = false, today = ne
         <p role="status" className="min-h-5 text-sm text-muted-foreground">{hint}</p>
       </div>
       <Input type="date" aria-label={t('Pick a date')} value={picked} onChange={(event) => { setPicked(event.target.value); setWords('') }} className="w-auto" />
-      <Button type="button" variant="outline" disabled={!day || pending} onClick={save}>{action}</Button>
+      <Button type="button" variant="outline" disabled={(!day && !(optional && !words.trim())) || pending} onClick={save}>{action}</Button>
     </div>
   )
 }

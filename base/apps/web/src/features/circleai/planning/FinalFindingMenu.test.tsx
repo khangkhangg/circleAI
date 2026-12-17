@@ -43,14 +43,14 @@ test('readers get only Open and Copy link', async () => {
   expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Open', 'Copy link'])
 })
 
-test('Delete removes the key result and the 10 s Undo makes it again with its last value', async () => {
+test('Delete removes the key result and the 10 s Undo restores it with its check-ins', async () => {
   const calls = show(true)
   await menu()
   await userEvent.setup().click(screen.getByRole('menuitem', { name: 'Delete' }))
   await waitFor(() => expect(calls).toContain('DELETE /ai/workspaces/workspace-1/key-results/k1'))
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Undo' }))
-  await waitFor(() => expect(calls).toContain('POST /ai/workspaces/workspace-1/objectives/o1/key-results'))
-  await waitFor(() => expect(calls).toContain('POST /ai/workspaces/workspace-1/key-results/k9/check-ins'))
+  await waitFor(() => expect(calls).toContain('POST /ai/workspaces/workspace-1/key-results/k1/restore'))
+  expect(calls.filter((call) => call.includes('/objectives/')).length).toBe(0)
 })
 
 test('Enter on the row opens it', () => {
@@ -70,5 +70,10 @@ test('an empty Final finding shows one line with the add action for editors and 
   expect(screen.getByText(/no key results to look back on/).closest('p')!.querySelector('a')!.getAttribute('href')).toBe('/objectives?period=2026-Q4')
   cleanup()
   const view = renderWithWorkspace(<FinalFinding finding={{ final: false, results: [] }} projectId="p1" period="2026-Q4" />, { path: '/' })
+  expect(view.container.textContent).toBe('')
+})
+
+test('while the facts are still loading there is no false empty line', () => {
+  const view = renderWithWorkspace(<FinalFinding finding={undefined} projectId="p1" period="2026-Q4" canEdit />, { path: '/' })
   expect(view.container.textContent).toBe('')
 })

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /** The one section heading: 16 px, semibold, in the text colour, so sections read as a level above their rows. Home, Roadmap, Scope and Context share it. */
-export const SECTION_TITLE = 'text-base font-semibold text-foreground'
+export const SECTION_TITLE = 'text-lg font-semibold text-foreground'
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className={SECTION_TITLE}>{children}</h2>

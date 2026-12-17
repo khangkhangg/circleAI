@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { DateWords } from './MilestoneEdit'
 import { HomePage } from './HomePage'
 
 const original = globalThis.fetch
@@ -97,4 +98,15 @@ test('the Home page scrolls with room for the bottom bar on a phone', async () =
   open(async () => Response.json({}))
   await box()
   expect(document.querySelector('.work-list')!.parentElement!.className).toContain('max-md:pb-24')
+})
+
+test('in the empty milestone box Enter with no date saves with no date, and without the option it waits for a date', () => {
+  const saved: string[] = []
+  render(<DateWords value={null} optional onSave={(day) => saved.push(day)} />)
+  fireEvent.keyDown(screen.getByLabelText('New date'), { key: 'Enter' })
+  expect(saved).toEqual([''])
+  cleanup()
+  render(<DateWords value={null} onSave={(day) => saved.push(day)} />)
+  fireEvent.keyDown(screen.getByLabelText('New date'), { key: 'Enter' })
+  expect(saved).toEqual([''])
 })
