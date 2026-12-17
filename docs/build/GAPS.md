@@ -1612,6 +1612,34 @@ Counts C61 to C72 for Home, tested this run:
 
 Left on the Pi: project "Neo project one" (milestone "Neo ms a", task "Neo task one", sub-task "Neo sub one") and the filled project "Neo home seed" (3 milestones, 3 features, 3 tasks, 1 out-of-scope line). I deleted the Serves objective with its key results and the in-scope line in cleanup, so the seed has no Serves or key results now. The doc "Neo doc trash" is in Trash.
 
+### Home recheck 8 at b8ee192
+
+Build read from /settings after a hard reload: "CircleAI v0.6.0 · b8ee192", bundle `index-C6TqMxrA.js`. Numbers 193 to 223 were already used by other agents, so my findings start at 224. Neo only. Neo cannot hover, resize, drag, touch or save pictures (pictures cited by blob name), so C69, C71 and C72 are not tested.
+
+Seed "Neo home seed" re-filled: Serves objective "Neo objective three" with 2 key results and a check-in each (3 of 10, 5 of 20) and a note, milestones with features (one overdue task, Sat 5 Dec), 1 in-scope and 2 out-of-scope lines.
+
+Verdict (blob `mjlj86`, `hqlggf`): Home is now a Notion document with a Linear-style header row. It has plain 16 px titles, a 20 px one-line header, a quiet Serves line, 2 blue links and Actions menus on every row. It is not a full Linear property list yet, because the feature rows do not sit on the milestone grid. The single biggest remaining visual problem is the feature row under each milestone. Its bar and count sit at x 1278.7 (milestone bar x 1116.7, count x 1208.7), the count wraps under the bar, and "1 task with no feature" puts its count at x 1415.4. This one row type breaks the clean columns of the page.
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 224 | C67 | mjlj86 | high | Feature rows are off the milestone grid. Bar x 1278.7 against 1116.7, count x 1278.7 against 1208.7, and the count wraps under the bar. "1 task with no feature" has its count at x 1415.4. Three count x values. | Put feature bar and count in the milestone bar and count cells, on one line. | Linear sub-issue rows reuse the parent columns. |
+| 225 | C66 | mjlj86 | high | Text starts at 5 x values: titles, KR names, scope lines and objective 502.7, Serves 514.7, milestone names 534.7, Slipping rows 542.7, feature names 574.7. Expected x0, x0+32 and x0+48 (502.7, 534.7, 550.7). Only milestones match. | Slipping and feature rows to x0+48 and Serves to x0. | Notion keeps one text edge per level. |
+| 226 | C64 | mjlj86 | low | Section gaps are 32, 32, 32 and 34 (Scope to Objectives and value). Slipping and milestone rows are 41 px, scope rows 40 px. Objectives title to first row is 12 px, the others 8 px. | One gap step and one row height. | Linear keeps one rhythm. |
+| 227 | C43 | none (run text) | medium | Picking an objective in Serves shows nothing for 5 s, then the chip appears. During that time the option already reads "selected", so a second click turns the link off again (I did this once). | Show the chip at once and disable the option while saving. | Linear shows the property at once. |
+| 228 | C25 | none (run text) | medium | Home paints the header and first section at 1.1 s. Slipping, Milestones and Scope paint at 2.8 s. Final finding and Objectives and value paint at 5.3 s on one reload and 10.1 s on another (all sections). Finding 191 is better but not fixed. | Find the slow key result call and paint a skeleton for those two sections. | Notion paints blocks as data comes in. |
+
+Checked and passed: (1) Undo shows at once and the row is back within the limit for every item. Scope line 16 to 19 ms, milestone 18 ms, key result 11 ms (check-in kept: "3 / 10" stays), Serves chip 12 ms, objective 63 ms (both key results come back with "3 of 10" and "5 of 20"). Findings 178 and 190 are fixed. A second Delete after Undo works for scope line, milestone and key result, with only "Deleted ... Undo" in the toast and no "Not found". Scope line rename takes 337 ms and the milestone rename works. (2) Slipping rows have an Actions menu with Open, Open on Work and Copy link. Slipping date now starts at x 1018.7, the same as the milestone dates, and the menu buttons are all at x 1430.7. (5) 2 blue links remain: "Scope and changes" and "Details" (was 9). (4) First section 1.1 s, all sections 5.3 to 10.1 s (see 228). No false "no key results" text on reload.
+
+Counts C61 to C72 for Home, tested this run:
+
+| Result | Count | Checks |
+| --- | --- | --- |
+| Pass | 6 | C61, C62, C63, C65, C68, C70 |
+| Fail | 3 | C64, C66, C67 |
+| Not tested | 3 | C69, C71, C72 |
+
+Left on the Pi: project "Neo project one" and the filled seed project "Neo home seed" with its objective "Neo objective three" (2 key results), 2 milestones with features, tasks, 1 in-scope and 1 out-of-scope line. The doc "Neo doc trash" from the last run is still in Trash.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

@@ -279,7 +279,7 @@ class Handler(BaseHTTPRequestHandler):
         if reader.role == "guest":
             raise Refused(403, "You cannot see this page.")
         db, name = self.db(), user.get("name") or user.get("display_name") or "Someone"
-        base = functools.partial(objectives.Base, db, reader, self.orbit, self.base)
+        base = functools.cache(functools.partial(objectives.Base, db, reader, self.orbit, self.base))  # one Base per request, so its projects, members and work are read once
         # a JSON body on every POST and PATCH, which a form on another site cannot send
         body = self.json_body() if method in ("POST", "PATCH") else {}
         parts = path.split("/")
@@ -323,7 +323,7 @@ class Handler(BaseHTTPRequestHandler):
             case ("POST", ["periods", period, "reopen"]):
                 objectives.reopen(db, reader, period)
             case ("GET", ["portfolio"]):
-                return portfolio.portfolio(base(), self.query.get("period"))
+                return portfolio.portfolio(base(), self.query.get("period"), only=self.query.get("project"))
             case ("GET", ["insights"]):
                 return portfolio.insights(base(), self.query.get("period"))
             case ("POST", ["insights", "hide"]):

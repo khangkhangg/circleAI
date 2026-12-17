@@ -10,7 +10,7 @@ import { t } from '@/features/circleai/i18n'
 function useValue(projectId: string) {
   const { workspace } = useWorkspace()
   const period = currentPeriod(new Date())
-  const data = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`, workspace.role !== 'guest').data
+  const data = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}&project=${projectId}`, workspace.role !== 'guest').data
   return { period, data, row: data?.projects.find((project) => project.id === projectId) }
 }
 

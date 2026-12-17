@@ -53,12 +53,14 @@ def milestone_line(base, project_id, milestone, tasks, today):
             "total": len(own), "state": state, "proposed": proposed[0] if proposed else None}
 
 
-def project_rows(base, period, today):
+def project_rows(base, period, today, only=None):
     db, reader = base.db, base.reader
     start, end = period_range(period)
     kept, objectives = stored(base), goals(base, period, today)
     found = []
     for project in ranked(base, kept):
+        if only and project["id"] != only:  # one project's page reads only that project from the base app
+            continue
         tasks, milestones = base.work(project["id"])
         own = kept.get(project["id"], {})
         due = max((m["target_at"][:10] for m in milestones if m.get("target_at")), default=None)
@@ -104,12 +106,12 @@ def project_rows(base, period, today):
     return found, objectives
 
 
-def portfolio(base, period, today=None):
+def portfolio(base, period, today=None, only=None):
     today = today or date.today()
     if base.reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
-    found, objectives = project_rows(base, period, today)
+    found, objectives = project_rows(base, period, today, only)
     passed, total = gone(period, today)
     valued = [r for r in found if r["value"] is not None and r["cost"] is not None]
     value, cost = sum(r["value"] for r in valued), sum(r["cost"] for r in valued)

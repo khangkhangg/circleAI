@@ -30,6 +30,7 @@ test('Home asks for the portfolio once, not again when a later part mounts', asy
   await screen.findByText('Scope', {}, { timeout: 5000 })
   await settle()
   expect(calls.filter((call) => call.includes('/portfolio'))).toHaveLength(1)
+  expect(calls.find((call) => call.includes('/portfolio'))).toContain('&project=p1') // the service then reads only this project
 }, 20_000)
 
 test('the task list is read in pages of 100, so 300 tasks need 3 requests and not 6', async () => {

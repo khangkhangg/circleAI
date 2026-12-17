@@ -39,7 +39,7 @@ import { rememberProject } from '../palette/lastProject'
 import { FinalFinding } from '../planning/FinalFinding'
 import { usePlanning, useSave, type Portfolio } from '../planning/api'
 import { MILESTONE_BAR_CELL, MILESTONE_CHIP_CELL, MILESTONE_DATE_CELL } from '../components/lists'
-import { CHILD_PAD, DATE_CELL, ROW_BLEED, ROW_GRID, SLOT } from './layout'
+import { CHILD_PAD, DATE_CELL, ROW_BLEED, ROW_GRID, SECTION_HEAD, SLOT } from './layout'
 import { useOptimisticRemove } from './optimisticRemove'
 import { useRemoveMilestone } from './useRemoveMilestone'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
@@ -101,6 +101,8 @@ export function HomePage() {
   const shareButton = useRef<HTMLButtonElement>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
   const addForm = useRef<HTMLDivElement>(null)
+  // the objectives just picked, shown at once until the save and the refetch are done
+  const [pickedServes, setPickedServes] = useState<string[]>()
   // Enter in the name box moves on to the date box, like Tab
   const moveToDate = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return
@@ -110,7 +112,7 @@ export function HomePage() {
   const period = currentPeriod(new Date())
   const record = useProjects(work.workspace.id).data?.find((item) => item.id === projectId)
   const renameProject = useUpdateProject(work.workspace.id, projectId)
-  const planning = usePlanning<Portfolio>(work.workspace.id, `portfolio?period=${period}`)
+  const planning = usePlanning<Portfolio>(work.workspace.id, `portfolio?period=${period}&project=${projectId}`)
   const save = useSave(work.workspace.id)
   const me = useCurrentUser().data?.id
   const facts = planning.data?.projects.find((item) => item.id === projectId)
@@ -164,7 +166,7 @@ export function HomePage() {
 
   const sinceList = meeting && (since.length || decisions.length) ? (
             <section aria-label={t('Since the last meeting')} className="flex flex-col">
-              <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Since the last meeting')}</SectionTitle><span className="text-sm text-muted-foreground">{t('Since')} {shortDate(meeting.created_at)}</span></div>
+              <div className={SECTION_HEAD}><SectionTitle>{t('Since the last meeting')}</SectionTitle><span className="text-sm text-muted-foreground">{t('Since')} {shortDate(meeting.created_at)}</span></div>
               {/* shortcut: the base app keeps no completion time, so the last change of a done task stands for it */}
             {decisions.slice(0, 5).map((item) => (
               <Link key={item.id} to={`/projects/${projectId}/decisions`} className={SINCE_ROW}>
@@ -207,10 +209,10 @@ export function HomePage() {
     const alone = group.tasks
     return (
       <div key={id}>
-        <div className={cn(ROW_BLEED, 'flex items-center gap-2 border-b border-border hover:bg-hover')}>
+        <div className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
           <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? t('Close') : t('Open')} ${group.milestone!.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn(SLOT, 'inline-flex items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
           {(renaming === id ? (inner: ReactNode) => <div className="min-w-0 flex-1">{inner}</div> : (inner: ReactNode) => <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPicked({ milestone: id })}>{inner}</button>)(
-            <MilestoneRow className="border-0 px-0" countHref={`/projects/${projectId}/work?milestone=${group.milestone!.id}`} name={<InlineName milestone={group.milestone!} canEdit={Boolean(home.data?.can_edit)} editing={renaming === id} saved={savedName === id} onEdit={(on) => setRenaming(on ? id : null)} onSave={(name) => renameMilestone.mutate({ milestoneId: id, body: { name, expected_version: group.milestone!.version } }, { onSuccess: () => setSavedName(id) })} />} due={shortDate(group.milestone!.target_at) || t('No date')} done={group.done} total={group.total}
+            <MilestoneRow className="min-h-0 border-0 px-0" countHref={`/projects/${projectId}/work?milestone=${group.milestone!.id}`} name={<InlineName milestone={group.milestone!} canEdit={Boolean(home.data?.can_edit)} editing={renaming === id} saved={savedName === id} onEdit={(on) => setRenaming(on ? id : null)} onSave={(name) => renameMilestone.mutate({ milestoneId: id, body: { name, expected_version: group.milestone!.version } }, { onSuccess: () => setSavedName(id) })} />} due={shortDate(group.milestone!.target_at) || t('No date')} done={group.done} total={group.total}
               badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id}>{moved?.due ? <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{t('Proposed')} {shortDate(moved.due)}{moved.quote ? <span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{firstName(moved.quote.speaker)}, {clock(moved.quote.at)}</span> : null}</span> : null}</MilestoneRow>
 )}
         <ItemMenu name={group.milestone!.name} items={[
@@ -222,8 +224,8 @@ export function HomePage() {
             ]} />
           </div>
         {isOpen ? group.features.map((feature) => (
-          <div key={feature.task.id} className={cn(ROW_BLEED, 'flex border-b border-border hover:bg-hover')}>
-<button type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, CHILD_PAD, 'min-h-row min-w-0 flex-1 py-1 text-left')}>
+          <div key={feature.task.id} className={cn(ROW_BLEED, 'flex min-h-row border-b border-border hover:bg-hover')}>
+<button type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, CHILD_PAD, 'min-w-0 flex-1 py-1 text-left')}>
                   <span className="flex min-w-0 items-center gap-2 max-md:col-span-full"><LayersIcon /><span className="min-w-0 truncate">{feature.task.title}</span></span>
                   <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason ?? undefined}>{feature.reason ?? null}</span>
                   <span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
@@ -255,7 +257,11 @@ export function HomePage() {
             
             
             
-            {facts?.serves.length || (facts?.can_value && planning.data) ? <ServeChips add={facts?.can_value && planning.data ? <ObjectivePicker bare selected={facts.serves.map((item) => item.id)} options={objectiveOptions(planning.data, facts, me, period)} onChange={(ids) => save.mutate({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })} /> : undefined} serves={[...facts.serves.filter((item) => !serveRemoval.hidden.has(item.id)), ...serveRemoval.ghosts.values()]} period={period} onRemove={facts.can_value ? (id) => {
+            {facts?.serves.length || (facts?.can_value && planning.data) ? <ServeChips add={facts?.can_value && planning.data ? <ObjectivePicker bare selected={pickedServes ?? facts.serves.map((item) => item.id)} options={objectiveOptions(planning.data, facts, me, period)} onChange={(ids) => {
+              if (pickedServes) return
+              setPickedServes(ids)
+              save.mutateAsync({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } }).catch(() => undefined).finally(() => setPickedServes(undefined))
+            }} /> : undefined} serves={pickedServes ? pickedServes.map((id) => facts.serves.find((item) => item.id === id) ?? { id, name: planning.data!.objectives.find((row) => row.id === id)?.name ?? '', key_results: [] }) : [...facts.serves.filter((item) => !serveRemoval.hidden.has(item.id)), ...serveRemoval.ghosts.values()]} period={period} onRemove={facts.can_value ? (id) => {
             const ids = facts.serves.map((item) => item.id)
             const put = (next: string[]) => save.mutateAsync({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: next } })
             // useSave already toasts a failure
@@ -265,10 +271,10 @@ export function HomePage() {
           </section>
       {first ? (
             <section aria-label={t('Needs a decision')} className="flex flex-col">
-              <div className="flex items-baseline gap-3 border-b border-border pb-2"><SectionTitle>{t('Needs a decision')}</SectionTitle>
+              <div className={cn(SECTION_HEAD, 'border-b border-border')}><SectionTitle>{t('Needs a decision')}</SectionTitle>
                 {waiting.length > 1 ? <Link to="/inbox" className={cn('ml-auto', link)}>{waiting.length - 1} {t('more to decide')}</Link> : null}
               </div>
-              <div className="flex flex-wrap items-center gap-3 border-b border-border px-3 py-3">
+              <div className={cn(ROW_BLEED, 'flex flex-wrap items-center gap-3 border-b border-border py-3')}>
                 <div className="flex min-w-0 flex-1 basis-80 flex-col items-start gap-1">
                   <p className="flex flex-wrap items-center gap-2 font-medium">{sentence(first)}<StatusBadge kind="proposed" /></p>
           {first.quote ? <QuoteChip who={firstName(first.quote.speaker)} at={clock(first.quote.at)} text={first.quote.text} onClick={() => navigate('/inbox')} /> : null}
@@ -286,13 +292,13 @@ export function HomePage() {
           ) : null}
         {!guest && late.rows.length ? (
             <section aria-label={t('Slipping')} className="flex flex-col">
-              <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Slipping')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{late} overdue, {blocked} blocked', { late: late.late, blocked: late.blocked })}</span></div>
+              <div className={SECTION_HEAD}><SectionTitle>{t('Slipping')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{late} overdue, {blocked} blocked', { late: late.late, blocked: late.blocked })}</span></div>
               {late.rows.slice(0, showAllLate ? undefined : shown).map((task, index) => {
                 const days = overdueDays(task, work.statuses, today)
                 const who = work.nameOf(task)
                 return (
-                  <div key={task.id} className={cn(ROW_BLEED, 'flex items-center gap-2 border-b border-border hover:bg-hover')}>
-<button type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, 'min-h-row min-w-0 flex-1 text-left')}>
+                  <div key={task.id} className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
+<button type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 text-left')}>
                   <span className="flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-full"><StatusButton status={statusOf(task, work.statuses)} /><span className="min-w-0">{task.title}</span>{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
                   <span className={cn(DATE_CELL, days ? 'text-destructive' : undefined)}>{shortDate(task.due_at)}</span>
                   <span className="min-w-0"><Person name={who} /></span>
@@ -313,7 +319,7 @@ export function HomePage() {
           <section aria-label={t('Milestones')} aria-busy="true" data-testid="milestones-loading" className="flex flex-col gap-2"><SectionTitle>{t('Milestones')}</SectionTitle><Bar className="h-10 w-full" /><Bar className="h-10 w-full" /></section>
         ) : allMilestones.length ? (
         <section aria-label={t('Milestones')} className="flex flex-col">
-            <div className="flex items-baseline gap-3 pb-2"><SectionTitle>{t('Milestones')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
+            <div className={SECTION_HEAD}><SectionTitle>{t('Milestones')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
               <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-muted-foreground hover:text-foreground hover:underline touch:inline-flex touch:min-h-control touch:items-center">{t('Open timeline')}</Link></div>
             {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">{t('Done {length}', { length: closed.length })}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone!.name).join(', ')}</span></button> : null}
             {showDone ? closed.map(row) : null}

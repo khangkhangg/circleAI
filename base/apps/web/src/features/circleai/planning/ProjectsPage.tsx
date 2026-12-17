@@ -282,7 +282,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose }: { ro
       </div>
       <Button variant="ghost" className="self-start" aria-expanded={details} onClick={() => setDetails(!details)}>{t('Details')}</Button>
       {details ? <>{row.feeds.length ? <Row label="Feeds">{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</Row> : null}
-      <Row label="Rank">{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</Row>
+      {data.projects.length > 1 ? <Row label="Rank">{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</Row> : null}
       {typed('why', 'Why it matters')}
       {row.money && !hidden ? (
         <>

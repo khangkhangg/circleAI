@@ -21,7 +21,7 @@ export function useLinks(workspaceId: string, tasks: readonly TaskRecord[], stat
 
 /** The date a meeting proposed for each milestone, by name. The server leaves out what this person may not read. */
 export function useProposed(workspaceId: string, projectId: string): Record<string, string> {
-  const found = usePlanning<Portfolio>(workspaceId, `portfolio?period=${currentPeriod(new Date())}`, Boolean(projectId)).data
+  const found = usePlanning<Portfolio>(workspaceId, `portfolio?period=${currentPeriod(new Date())}&project=${projectId}`, Boolean(projectId)).data
   const project = found?.projects?.find((item) => item.id === projectId)
   return Object.fromEntries(project?.milestones.flatMap((item) => (item.proposed ? [[item.name, item.proposed]] : [])) ?? [])
 }

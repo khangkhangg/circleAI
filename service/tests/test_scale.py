@@ -5,6 +5,7 @@ import re
 import threading
 import time
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 from collections import Counter
@@ -17,6 +18,7 @@ from tests.test_permissions import MAYA, OPEN
 
 DELAY = 0.02
 TASKS = 300
+PROJECTS = ["p1"]
 PAGES = 20
 
 
@@ -43,7 +45,7 @@ class Base(BaseHTTPRequestHandler):
         if path.endswith("/members"):
             return self.reply(200, {"items": [{"user_id": "maya", "display_name": "Maya", "role": "owner"}], "next_cursor": None})
         if path.endswith("/projects"):
-            return self.reply(200, {"items": [{"id": "p1", "name": "Hotel"}], "next_cursor": None})
+            return self.reply(200, {"items": [{"id": p, "name": "Hotel"} for p in PROJECTS], "next_cursor": None})
         if path.endswith("/statuses"):
             return self.reply(200, {"items": [{"id": "s1", "name": "Todo", "category": "unstarted"}, {"id": "s2", "name": "Done", "category": "completed"}]})
         if path.endswith("/milestones"):
@@ -140,15 +142,29 @@ class Scale(unittest.TestCase):
         self.within("export", "/export", 6, 1.0, "POST", {})
 
     def test_what_home_asks_the_service_on_mount_stays_within_a_call_budget(self):
-        """Home reads these six once each (the web side no longer asks for the portfolio twice)."""
-        total = 0
-        for name, path in (("home", "/projects/p1/home"), ("inbox", "/inbox"), ("notes", "/notes?project=p1"), ("portfolio", "/portfolio?period=2026-Q4"),
-                           ("project features", "/projects/p1/features"), ("workspace features", "/features")):
-            status, seconds, calls = self.measure(name, path)
-            self.assertEqual(status, 200, name)
-            total += calls
-        print(f"SCALE home mount total: {total} base-app calls", flush=True)
-        self.assertLessEqual(total, 23)  # was 32 while the web side asked for the portfolio twice
+        """Home reads these six once each, and its portfolio read names the project, so a workspace of 4 projects costs no more than 1."""
+        def mount(portfolio):
+            total = 0
+            for name, path in (("home", "/projects/p1/home"), ("inbox", "/inbox"), ("notes", "/notes?project=p1"), ("portfolio", portfolio),
+                               ("project features", "/projects/p1/features"), ("workspace features", "/features")):
+                status, seconds, calls = self.measure(name, path)
+                self.assertEqual(status, 200, name)
+                total += calls
+            return total
+        with mock.patch(f"{__name__}.PROJECTS", ["p1", "p2", "p3", "p4"]):
+            whole, one = mount("/portfolio?period=2026-Q4"), mount("/portfolio?period=2026-Q4&project=p1")
+        print(f"SCALE home mount, 4 projects: {whole} base-app calls for the whole portfolio, {one} for the project's own", flush=True)
+        self.assertLessEqual(one, 23)
+
+    def test_one_project_page_reads_only_that_project_from_the_base_app(self):
+        with mock.patch(f"{__name__}.PROJECTS", ["p1", "p2", "p3", "p4"]):
+            _, _, whole = self.measure("portfolio, 4 projects", "/portfolio?period=2026-Q4")
+            status, _, one = self.measure("portfolio, project p1", "/portfolio?period=2026-Q4&project=p1")
+            self.assertEqual(status, 200)
+            self.assertGreater(whole, 20)
+            self.assertLessEqual(one, 10)
+            body = json.loads(self.fetch("/portfolio?period=2026-Q4&project=p1")[3])
+            self.assertEqual([row["id"] for row in body["projects"]], ["p1"])
 
     def test_the_ask_search_reads_300_comments_and_20_docs_in_parallel_and_then_from_its_cache(self):
         self.within("ask search, first", "/projects/p1/search?q=gateway", TASKS + PAGES + 15, 2.5)

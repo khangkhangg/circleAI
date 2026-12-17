@@ -56,7 +56,15 @@ test('the milestone columns are defined on :root, so every row grid on Home has 
   expect(css).toMatch(/\.work-list\s*\{\s*container:\s*work \/ inline-size/)
   expect(css).toContain('@custom-variant narrow-list (@container work (width < 56rem))')
   const features = page.slice(page.indexOf('group.features.map'))
-  expect(features).toContain("cn(ROW_BLEED, 'flex border-b")
-  expect(features).toContain("cn(ROW_GRID, CHILD_PAD, 'min-h-row min-w-0 flex-1")
+  expect(features).toContain("cn(ROW_BLEED, 'flex min-h-row border-b")
+  expect(features).toContain("cn(ROW_GRID, CHILD_PAD, 'min-w-0 flex-1")
   expect(features).not.toContain('w-full border-b')
+})
+
+test('every section has one header line and every row is 40 px with its border inside', () => {
+  expect(page.split('SECTION_HEAD').length - 1).toBeGreaterThanOrEqual(5)
+  expect(page).not.toContain('items-baseline gap-3')
+  expect(page).not.toContain('px-3 py-3')
+  expect(page).not.toMatch(/cn\(ROW_GRID, [^)]*min-h-row/)
+  expect(page.split("'flex min-h-row").length - 1).toBeGreaterThanOrEqual(3)
 })
