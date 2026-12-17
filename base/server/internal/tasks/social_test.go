@@ -329,3 +329,35 @@ func TestWorkedOnIsACalendarDate(t *testing.T) {
 		}
 	}
 }
+
+func TestCommentsAlsoNotifyTheTaskCreatorAndAssigneesOnce(t *testing.T) {
+	testdb.EachBackend(t, func(t *testing.T, database *db.Database) {
+		f := setup(t, database)
+		ctx, store := context.Background(), NewStore(database)
+		now := timestamp.Now()
+		commented := func(user id.ID) int64 {
+			return countRows(t, database, "SELECT COUNT(*) FROM notifications WHERE recipient_user_id = $1 "+
+				"AND kind = 'task_commented' AND task_id = $2", user, f.b)
+		}
+		// f.b was created by the owner and is assigned to the member
+		if _, err := store.CreateComment(ctx, f.ws, f.b, f.member, nil, MarkdownContent("from the assignee", nil), "r1", now); err != nil {
+			t.Fatal(err)
+		}
+		if commented(f.owner) != 1 || commented(f.member) != 0 {
+			t.Fatalf("assignee's comment: owner %d, author %d", commented(f.owner), commented(f.member))
+		}
+		if _, err := store.CreateComment(ctx, f.ws, f.b, f.owner, nil, MarkdownContent("from the creator", nil), "r2", now); err != nil {
+			t.Fatal(err)
+		}
+		if commented(f.member) != 1 || commented(f.owner) != 1 {
+			t.Fatalf("creator's comment: assignee %d, author %d", commented(f.member), commented(f.owner))
+		}
+		// a member the comment names hears of it as a mention only, not twice
+		if _, err := store.CreateComment(ctx, f.ws, f.b, f.owner, nil, BlocksContent(mentionBlocks(t, f.member)), "r3", now); err != nil {
+			t.Fatal(err)
+		}
+		if commented(f.member) != 1 {
+			t.Fatalf("named assignee got %d task_commented notices, want the earlier one only", commented(f.member))
+		}
+	})
+}

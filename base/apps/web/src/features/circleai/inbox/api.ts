@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ai } from '../work/api'
 
@@ -14,11 +15,24 @@ export interface Item {
 }
 export interface ProposalComment { id: number; author: string; guest?: boolean; body: string; created_at: string }
 export interface Lines { lines: { seq: number; at: number; speaker: string; text: string; quoted: boolean }[]; comments?: ProposalComment[] }
-export interface Inbox { waiting: Item[]; applied: Item[]; declined: Item[]; unnamed: { note_id: string; title: string; voices: number; drafts: number }[] }
+/** Proposals from a recording that wait for this person's review. */
+export interface ProposalNotice { kind: 'proposals_waiting'; note_id: string; title: string; count: number; at: string }
+
+export interface Inbox { waiting: Item[]; applied: Item[]; declined: Item[]; unnamed: { note_id: string; title: string; voices: number; drafts: number }[]; proposal_notices?: ProposalNotice[] }
 export interface Edit { title?: string; due?: string; person_id?: string; owner_name?: string; reason?: string; project_id?: string }
 
 export function useInbox(workspaceId: string, applied = false, enabled = true) {
   return useQuery({ queryKey: ['circleai', 'inbox', workspaceId, applied], queryFn: () => ai<Inbox>(`${workspaceId}/inbox${applied ? '?tab=applied' : ''}`), enabled, retry: false, refetchInterval: 30_000 })
+}
+
+/** Opening To decide reads the proposal notices, once per visit; the rows stay until the next refresh. */
+export function useReadProposalNotices(workspaceId: string, any: boolean) {
+  const sent = useRef(false)
+  useEffect(() => {
+    if (!any || sent.current) return
+    sent.current = true
+    void ai(`${workspaceId}/inbox/notices/read`, 'POST').catch(() => undefined)
+  }, [any, workspaceId])
 }
 
 export function useProposal(workspaceId: string, id: string | undefined) {

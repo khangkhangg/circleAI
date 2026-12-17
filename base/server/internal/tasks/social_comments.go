@@ -221,6 +221,15 @@ func (s *Store) insertCommentInTx(ctx context.Context, tx *sql.Tx, workspaceID, 
 			TaskID: taskID, CommentID: &commentID, Recipients: mentioned}, now); err != nil {
 			return CommentRecord{}, err
 		}
+		// The task's creator and assignees hear of the comment too, once each and not twice when it names them.
+		others, err := commentRecipients(ctx, tx, workspaceID, actorID, taskID, mentioned)
+		if err != nil {
+			return CommentRecord{}, err
+		}
+		if err := notifyUsers(ctx, tx, workspaceID, actorID, NotificationRequest{Kind: "task_commented",
+			TaskID: taskID, CommentID: &commentID, Recipients: others}, now); err != nil {
+			return CommentRecord{}, err
+		}
 	}
 	if err := s.recordWrite(ctx, tx, workspaceID, actorID, "comment.created", "comment", commentID, requestID, nil, now); err != nil {
 		return CommentRecord{}, err
@@ -473,3 +482,23 @@ func socialLimit(limit int) int { return min(max(limit, 1), 100) }
 
 // millisText is a cursor's int64 sort value of a time.
 func socialMillisText(value timestamp.Millis) string { return strconv.FormatInt(value.Int64(), 10) }
+
+// commentRecipients are the creator and the assignees of a task who are still active members, without the author and without the members a comment already names.
+func commentRecipients(ctx context.Context, tx *sql.Tx, workspaceID, actorID, taskID id.ID, mentioned []id.ID) ([]id.ID, error) {
+	people, err := queryIDs(ctx, tx, "SELECT creator_id FROM tasks WHERE id = $1 AND creator_id IS NOT NULL "+
+		"UNION SELECT user_id FROM task_assignees WHERE task_id = $1", taskID)
+	if err != nil {
+		return nil, err
+	}
+	named := make(map[id.ID]bool, len(mentioned))
+	for _, userID := range mentioned {
+		named[userID] = true
+	}
+	recipients := []id.ID{}
+	for _, userID := range people {
+		if !named[userID] {
+			recipients = append(recipients, userID)
+		}
+	}
+	return mentionable(ctx, tx, workspaceID, recipients, actorID)
+}

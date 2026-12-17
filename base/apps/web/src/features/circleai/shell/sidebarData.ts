@@ -28,5 +28,5 @@ export function useSidebarData(workspaceId: string, userId: string, projectIds: 
     const teamspace = teamspaces.find((item) => item.project_id === id)
     return [id, teamspace ? docTree(pages, teamspace.id) : []]
   }))
-  return { inbox: waiting ? waiting.waiting.length + waiting.unnamed.length : 0, unread, myTasks: open.length, docs }
+  return { inbox: waiting ? waiting.waiting.length + waiting.unnamed.length + (waiting.proposal_notices?.length ?? 0) : 0, unread, myTasks: open.length, docs }
 }

@@ -106,6 +106,8 @@ func inboxNotice(r inboxRow) (Kind, Notice, bool) {
 	switch r.kind {
 	case "task_assigned":
 		kind, title, body = TaskAssigned, r.actor+" assigned you a task", subject(r.taskTitle)
+	case "task_commented":
+		kind, title, body = Mentions, r.actor+" commented on your task", subject(r.taskTitle)
 	case "comment_mentioned":
 		kind, title, body = Mentions, r.actor+" mentioned you in a comment", subject(r.taskTitle)
 	case "description_mentioned":

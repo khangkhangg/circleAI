@@ -29,6 +29,8 @@ import { activityChangeText } from '@/features/tasks/tasksLib'
 import { AiBadge, Avatar, Breadcrumb, ProgressBar, StatusBadge } from '../components/labels'
 import { plainFailure } from '../components/failure'
 import { CommentLine, StatusButton } from '../components/lists'
+import { CommentText } from './CommentText'
+import { linkMentions } from '@/features/docs/editor/content'
 import { AddSubtask, SubtaskRow } from '../components/work'
 import { PanelCrumb, type Link } from './PanelCrumb'
 import { DescriptionField } from './DescriptionField'
@@ -136,8 +138,8 @@ export function Comments({ task, workspaceId, nameOf, events, attach, members = 
   }
   const when = ago
   const lines = [
-    ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <CommentLine key={comment.id} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)} onReply={() => reply(comment.author_service_account_name ?? nameOf(comment.author_id))}>{comment.body}</CommentLine> })),
-    ...guests.map((comment, at) => ({ at: comment.at, line: <CommentLine key={`guest-${at}`} author={comment.guest ? t('{name} (guest)', { name: comment.author }) : comment.author} at={when(comment.at)}>{comment.body}</CommentLine> })),
+    ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <CommentLine key={comment.id} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)} onReply={() => reply(comment.author_service_account_name ?? nameOf(comment.author_id))}>{<CommentText text={comment.body} members={members} />}</CommentLine> })),
+    ...guests.map((comment, at) => ({ at: comment.at, line: <CommentLine key={`guest-${at}`} author={comment.guest ? t('{name} (guest)', { name: comment.author }) : comment.author} at={when(comment.at)}>{<CommentText text={comment.body} members={members} />}</CommentLine> })),
     ...(events ?? []).map((event) => ({ at: event.at, line: <p key={event.id} className="text-sm text-muted-foreground">{event.text} · {when(event.at)}</p> })),
   ].sort((a, b) => a.at.localeCompare(b.at))
   return (
@@ -147,7 +149,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach, members = 
         event.preventDefault()
         const form = event.currentTarget
         const text = String(new FormData(form).get('comment') ?? '').trim()
-        if (text) send.mutate({ bodyJson: [{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }] }, { onSuccess: () => { form.reset(); setDraft('') } })
+        if (text) send.mutate({ bodyJson: linkMentions([{ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] }], members) as unknown[] }, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
         <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label>{emoji ? <div className="flex gap-1">{['\u{1F44D}', '\u{1F389}', '\u2705', '\u{1F440}', '\u2764\uFE0F'].map((mark) => <Button key={mark} type="button" variant="ghost" onClick={() => put((text) => text + mark)}>{mark}</Button>)}</div> : null}
           {mention ? <ul role="listbox" aria-label={t('Mention')} className="rounded-md border border-border bg-surface p-1 shadow-float">{mention.map((member) => <li key={member.id}><button type="button" role="option" className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm hover:bg-hover" onClick={() => put((text) => text.replace(/@[^\s@]*$/, `@${member.name} `))}><Avatar name={member.name} />{member.name}</button></li>)}</ul> : null}<div className="flex w-full items-start gap-2">{myName ? <Avatar name={myName} /> : null}<Textarea ref={input} rows={1} id="comment-box" onKeyDown={(event) => {

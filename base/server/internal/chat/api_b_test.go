@@ -540,10 +540,10 @@ func TestA2AMentionInAChannelMakesAnInboxItemThatReadingTheChannelClears(t *test
 		message := owner.send(general, fmt.Sprintf("<@%s> and <@%s>", ada.id, owner.id))["id"].(string)
 		a2Equal(t, "inbox after a mention", inbox(), []string{ada.id.String() + " false"})
 
-		// A thread reply and a direct message never go to the inbox.
-		owner.send(general, fmt.Sprintf("<@%s> in a thread", bob.id), map[string]any{"thread_root_id": message})
+		// A thread reply and a direct message that name nobody go to no inbox.
+		owner.send(general, "in a thread", map[string]any{"thread_root_id": message})
 		dm := owner.dm(bob)
-		owner.send(dm, fmt.Sprintf("<@%s> hi", bob.id))
+		owner.send(dm, "hi")
 		a2Equal(t, "inbox after a reply and a DM", len(inbox()), 1)
 
 		// Reading the channel in chat reads the inbox item.
@@ -1017,5 +1017,26 @@ func TestA2ADmWithAGuestIsGoneOnceTheyShareNoChannel(t *testing.T) {
 			t.Fatal("the member does not list the DM again")
 		}
 		member.send(dm, "Welcome back")
+	})
+}
+
+func TestA2AMentionInAThreadReplyOrADirectMessageMakesAnInboxItem(t *testing.T) {
+	eachBackend(t, func(t *testing.T, database *db.Database) {
+		w, owner := newWorld(t, database)
+		bob := w.join("bob", "member")
+		general := a2General(owner)
+		items := func() int64 {
+			return a2Scalar(t, database, "SELECT COUNT(*) FROM notifications WHERE kind = 'chat_mentioned' AND recipient_user_id = $1", bob.id.String())
+		}
+		message := owner.send(general, "start")["id"].(string)
+		owner.send(general, "in a thread", map[string]any{"thread_root_id": message})
+		a2Equal(t, "a reply that names nobody", items(), int64(0))
+		owner.send(general, fmt.Sprintf("<@%s> in a thread", bob.id), map[string]any{"thread_root_id": message})
+		a2Equal(t, "a reply that names bob", items(), int64(1))
+		owner.send(owner.dm(bob), fmt.Sprintf("<@%s> hi", bob.id))
+		a2Equal(t, "a direct message that names bob", items(), int64(2))
+		// @channel means nothing in a direct message
+		owner.send(owner.dm(bob), "<!channel> hi")
+		a2Equal(t, "@channel in a direct message", items(), int64(2))
 	})
 }

@@ -24,7 +24,7 @@ import { useWork } from '../work/useWork'
 import { PANEL, shortDate, statusOf } from '../work/work'
 import { useWidthBelow } from '../shell/ShellFrame'
 import { useRailWhile } from '../shell/panelRail'
-import { useDecide, useInbox, useProposal, useTaskProof, type Edit, type Item } from './api'
+import { useDecide, useInbox, useProposal, useReadProposalNotices, useTaskProof, type Edit, type Item } from './api'
 import { Decision } from './Decision'
 import { Proof } from './Proof'
 import { Talk } from './Talk'
@@ -33,7 +33,7 @@ import { t, tn } from '@/features/circleai/i18n'
 import { undoEnded } from './undoEnded'
 import { plainFailure } from '../components/failure'
 
-const TABS = ['decide', 'mentions', 'applied'] as const
+const TABS = ['decide', 'assigned', 'mentions', 'applied'] as const
 const PRIMARY = 'inbox-accept'
 
 const groups = (items: Item[]) => [...Map.groupBy(items, (item) => `${item.project_id}/${item.note?.id ?? item.private}`).entries()]
@@ -127,6 +127,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const navigate = useNavigate()
   const phone = useWidthBelow(768)
   const inbox = useInbox(workspace.id)
+  useReadProposalNotices(workspace.id, Boolean(inbox.data?.proposal_notices?.length))
   const decide = useDecide(workspace.id)
   const members = useTeamMembers(workspace.id).data ?? []
   const [picked, setPicked] = useState<string | null>()
@@ -137,6 +138,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   if (!inbox.data && inbox.isError) return <LoadError retry={() => void inbox.refetch()} />
   if (!inbox.data) return <Skeleton rows={3} />
   const { unnamed } = inbox.data
+  const notices = inbox.data.proposal_notices ?? []
   const declined = inbox.data.declined.filter((item) => !still.kept[item.id])
   const { rows, kept } = still
   const open = rows.filter((item) => !kept[item.id])
@@ -171,7 +173,12 @@ function ToDecide({ bar }: { bar: ReactNode }) {
         {bar}
         <p aria-live="polite" className="sr-only">{live}</p>
         {[...rows, ...declined].some((item) => item.sample) ? <Banner tone="warning">{t('Sample proposals. No language model is installed on this server, so these are not taken from your recording.')}</Banner> : null}
-        {unnamed.map((note) => (
+        {notices.map((notice) => (
+        <button key={`notice-${notice.note_id}`} type="button" onClick={() => navigate(`/notes/${notice.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}>
+          {tn(notice.count, '{count} proposal from {title} needs your review', '{count} proposals from {title} need your review', { title: notice.title })}
+        </button>
+      ))}
+      {unnamed.map((note) => (
           <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left font-medium hover:bg-hover', focusRing)}>
             {t('Name')} {note.voices} {t('speakers:')} {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}
           </button>
@@ -208,7 +215,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
             </Group>
           )
         })}
-        {!rows.length && !unnamed.length ? <div className="pt-6"><EmptyState title={t('Nothing needs your decision.')} /></div> : null}
+        {!rows.length && !unnamed.length && !notices.length ? <div className="pt-6"><EmptyState title={t('Nothing needs your decision.')} /></div> : null}
         {declined.length ? (
           <section className="flex flex-col">
             <Button variant="ghost" className="self-start" aria-expanded={showDeclined} onClick={() => setShowDeclined(!showDeclined)}>{t('Declined {length} · Restore for 30 days', { length: declined.length })}</Button>
@@ -303,7 +310,7 @@ function MentionPanel({ taskId, onClose }: { taskId: string; onClose: () => void
   )
 }
 
-function Mentions({ mentions, bar }: { bar: ReactNode; mentions: NonNullable<ReturnType<typeof useNotifications>['data']> }) {
+function Mentions({ mentions, bar, empty }: { bar: ReactNode; mentions: NonNullable<ReturnType<typeof useNotifications>['data']>; empty: string }) {
   const rows = useNotificationRows(mentions)
   const [picked, setPicked] = useState<string | null>()
   const selected = picked === null ? undefined : mentions.find((item) => item.id === picked) ?? mentions.find((item) => item.task_id)
@@ -313,17 +320,18 @@ function Mentions({ mentions, bar }: { bar: ReactNode; mentions: NonNullable<Ret
         {bar}
         {mentions.map((mention) => {
           const actor = rows.actor(mention)?.name
-          const copy = notificationCopy(mention, rows.pageTitle(mention), actor)
+          const copy = notificationCopy(mention, rows.pageTitle(mention), actor, rows.taskTitle(mention))
           return (
             <button key={mention.id} type="button" aria-current={selected?.id === mention.id} onClick={() => { if (!mention.task_id) { rows.open(mention); return } rows.markRead(mention); setPicked(mention.id) }}
               className={cn('flex items-start gap-3 border-b border-border p-3 text-left', focusRing, selected?.id === mention.id ? 'bg-selected shadow-bar' : 'hover:bg-hover')}>
               <Avatar name={actor ?? 'Someone'} />
-              <span className="min-w-0 flex-1"><span className="block font-medium">{copy.title}</span><span className="block text-muted-foreground">{copy.body}</span></span>
+              {mention.read_at ? null : <span role="img" aria-label={t('Unread')} className="mt-2 size-2 shrink-0 rounded-full bg-primary" />}
+<span className="min-w-0 flex-1"><span className="block font-medium">{copy.title}</span><span className="block text-muted-foreground">{copy.body}</span></span>
               <span className="shrink-0 text-sm text-muted-foreground">{shortDay(mention.created_at)}, {dayTime(mention.created_at)}</span>
             </button>
           )
         })}
-        {mentions.length ? null : <EmptyState title={t('Nobody has mentioned you.')} />}
+        {mentions.length ? null : <EmptyState title={empty} />}
       </div>
       {selected?.task_id ? <div className={cn('flex min-h-0', PANEL, !picked && 'max-panel:hidden')}><MentionPanel key={selected.task_id} taskId={selected.task_id} onClose={() => setPicked(null)} /></div> : null}
     </div>
@@ -336,10 +344,13 @@ export function InboxPage() {
   const [params, setParams] = useSearchParams()
   const tab = TABS.find((item) => item === params.get('tab')) ?? 'decide'
   const inbox = useInbox(workspace.id).data
-  const mentions = (useNotifications(workspace.id).data ?? []).filter(isMention)
+  const notices = useNotifications(workspace.id).data ?? []
+  const mentions = notices.filter(isMention)
+  const assigned = notices.filter((item) => item.kind === 'task_assigned')
   const counted = (label: string, count: number) => (count ? `${label} ${count}` : label)
   const tabs = [
-    { id: 'decide', label: counted('To decide', (inbox?.waiting.length ?? 0) + (inbox?.unnamed.length ?? 0)) },
+    { id: 'decide', label: counted('To decide', (inbox?.waiting.length ?? 0) + (inbox?.unnamed.length ?? 0) + (inbox?.proposal_notices?.length ?? 0)) },
+    { id: 'assigned', label: counted(t('Assigned'), assigned.filter((item) => !item.read_at).length) },
     { id: 'mentions', label: counted('Mentions', mentions.filter((item) => !item.read_at).length) },
     { id: 'applied', label: counted(t('Applied by AI'), inbox?.applied.length ?? 0) },
   ]
@@ -348,7 +359,7 @@ export function InboxPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className="text-xl font-semibold md:text-2xl">{t('Inbox')}</h1></header>
-      {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : <Mentions bar={bar} mentions={mentions} />}
+      {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : tab === 'assigned' ? <Mentions bar={bar} mentions={assigned} empty={t('Nothing is assigned to you.')} /> : <Mentions bar={bar} mentions={mentions} empty={t('Nobody has mentioned you.')} />}
     </div>
   )
 }

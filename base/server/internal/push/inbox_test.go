@@ -110,6 +110,27 @@ func TestInboxNotificationsArePushedOnce(t *testing.T) {
 	})
 }
 
+func TestACommentOnYourTaskIsPushedWithTheTaskTitle(t *testing.T) {
+	eachBackend(t, func(t *testing.T, database *db.Database) {
+		f := newFixture(t, database)
+		ctx := context.Background()
+		ada, adaTok := f.member("ada")
+		f.subscribe(adaTok, "https://web.push.apple.com/ada")
+		task := f.task("Ship the parser", false)
+		f.notification(ada, "task_commented", &task)
+		if _, err := f.push.PushInbox(ctx); err != nil {
+			t.Fatal(err)
+		}
+		sent := f.sender.take()
+		if len(sent) != 1 {
+			t.Fatalf("sent %v", sent)
+		}
+		if payload := sent[0].payload; payload["title"] != "Owner commented on your task" || payload["body"] != "Ship the parser" {
+			t.Fatalf("payload %v", payload)
+		}
+	})
+}
+
 func TestGithubNoticesArePushedWithALinkToThePullRequestAndCanBeTurnedOff(t *testing.T) {
 	eachBackend(t, func(t *testing.T, database *db.Database) {
 		f := newFixture(t, database)

@@ -21,7 +21,7 @@ import (
 // the page, they can see the page (a teamspace page: any active member; a private page: only its owner), they are
 // not the editor, and they got no page mention notification for this page in the last 10 minutes.
 
-// MentionDedupeWindowMillis: a recipient gets at most one page mention notification per page in this window.
+// MentionDedupeWindowMillis: a recipient gets at most one page mention notification per block of a page in this window.
 const MentionDedupeWindowMillis = 10 * 60 * 1_000
 
 // Block ids are BlockNote's (UUIDs or short strings); longer ones are not kept as anchors.
@@ -138,13 +138,17 @@ func NotifyNewMentions(ctx context.Context, tx *sql.Tx, pageID id.ID, before, af
 		if ownerID != nil && *ownerID != recipient {
 			continue
 		}
+		block := "" // the same person is told again of a mention in another block of the page
+		if mention.BlockID != nil {
+			block = *mention.BlockID
+		}
 		var allowed db.Flag
 		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM memberships JOIN users ON users.id = memberships.user_id "+
 			"WHERE memberships.workspace_id = $1 AND memberships.user_id = $2 "+
 			"AND memberships.role <> 'guest' AND users.suspended_at IS NULL) "+
 			"AND NOT EXISTS(SELECT 1 FROM notifications WHERE kind = 'page_mentioned' "+
-			"AND page_id = $3 AND recipient_user_id = $4 AND created_at > $5)",
-			workspaceID, recipient, pageID, recipient, now.Int64()-MentionDedupeWindowMillis).Scan(&allowed); err != nil {
+			"AND page_id = $3 AND recipient_user_id = $4 AND created_at > $5 AND COALESCE(page_block_id, '') = $6)",
+			workspaceID, recipient, pageID, recipient, now.Int64()-MentionDedupeWindowMillis, block).Scan(&allowed); err != nil {
 			return nil, err
 		}
 		if !allowed {

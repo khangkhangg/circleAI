@@ -5,6 +5,8 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useMembers } from '@/features/workspaces/api'
 import { usePageTree } from '@/features/docs/api/pages'
 import { notificationPull, notificationTarget, useMarkNotificationRead } from '@/features/inbox/api'
+import { useCurrentUser } from '@/features/auth/api'
+import { useTasks } from '@/features/tasks/api/tasks'
 import { useOpenPull } from '@/features/pulls/components/PullLink'
 
 /** What a row needs to show and open notifications: the actors, the page titles and the read mutation, loaded once for the list. */
@@ -18,9 +20,14 @@ export function useNotificationRows(notifications: NotificationRecord[]) {
   const markRead = useMarkNotificationRead(workspace.id)
   // one lookup for each row, not a search through every member and page
   const memberById = useMemo(() => new Map((members.data ?? []).map((member) => [member.id, member])), [members.data])
+  // the tasks of this person name their notices; a server `task_title` wins when it comes
+  const me = useCurrentUser().data?.id
+  const mine = useTasks(workspace.id, { assignee_id: me }, { exhaustive: true, enabled: Boolean(me) && notifications.some((notification) => notification.task_id) })
+  const taskTitleById = useMemo(() => new Map((mine.data?.pages.flatMap((page) => page.items) ?? []).map((task) => [task.id, task.title])), [mine.data])
   const titleById = useMemo(() => new Map((pageTree.data ?? []).map((page) => [page.id, page.title])), [pageTree.data])
   return {
     actor: (notification: NotificationRecord) => memberById.get(notification.actor_user_id),
+    taskTitle: (notification: NotificationRecord) => (notification as { task_title?: string | null }).task_title ?? (notification.task_id ? taskTitleById.get(notification.task_id) : undefined),
     pageTitle: (notification: NotificationRecord) => (notification.page_id ? titleById.get(notification.page_id) : undefined),
     markRead: (notification: NotificationRecord) => {
       if (!notification.read_at) markRead.mutate(notification.id)

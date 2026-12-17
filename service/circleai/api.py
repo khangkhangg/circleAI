@@ -170,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)(?:/move)?|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
-        if path == "inbox" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
+        if path == "inbox" or path == "inbox/notices/read" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
             return self.inbox_route(method, path, reader, user)
         return self.note_route(method, path, reader, user)
 
@@ -455,6 +455,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def inbox_route(self, method, path, reader, user):
         db, is_open = self.db(), functools.cache(self.project_open)
+        if method == "POST" and path == "inbox/notices/read":
+            return inbox.read_notices(db, reader)
         if method == "GET" and path == "inbox":
             return inbox.listing(db, reader, is_open, self.orbit, self.query.get("tab") == "applied")
         if method == "GET" and (match := re.fullmatch(r"tasks/([\w-]+)/proof", path)):

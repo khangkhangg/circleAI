@@ -1,6 +1,7 @@
 """Proposals made from a recording: who may decide, what reaches Orbit, undo and restore."""
 import json
 import re
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import urllib.error
 import urllib.parse
@@ -140,6 +141,8 @@ def listing(db, reader, project_open, orbit, check_applied=False):
         raise Refused(403, "Guests have no inbox here yet")
     oldest = (datetime.now(timezone.utc) - timedelta(days=RESTORE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     lists = {"waiting": [], "applied": [], "declined": []}
+    lists["proposal_notices"] = [{"kind": "proposals_waiting", "note_id": n["note_id"], "title": n["title"], "count": n["count"], "at": n["created_at"]} for n in rows(
+        db, "SELECT * FROM proposal_notices WHERE user_id = ? AND workspace_id = ? AND read_at IS NULL ORDER BY created_at DESC", reader.user_id, reader.workspace_id)]
     found = rows(db, SELECT + "WHERE n.workspace_id = ? AND p.state != 'draft' ORDER BY p.created_at DESC, f.seq", reader.workspace_id)
     ahead = {}
     if check_applied:
@@ -301,6 +304,7 @@ def activate(db, reader, note_id, orbit, project_open, only=None):
 
     `only` is the voice of "This is me", which applies that speaker's own items and leaves the rest as drafts (D23).
     """
+    landed = Counter()  # proposals that reach each person, to tell them once
     for row in rows(db, SELECT + "WHERE p.note_id = ? AND p.state = 'draft'", note_id):
         if row["held"]:
             return
@@ -325,6 +329,23 @@ def activate(db, reader, note_id, orbit, project_open, only=None):
             except (Refused, OSError):
                 pass  # accepting reports the missing name
         move(db, row["id"], ("draft",), "proposed", None)
+        if person and person != reader.user_id:
+            landed[person] += 1
+    notify(db, reader, note_id, landed)
+
+
+def notify(db, reader, note_id, landed):
+    """One notice per person: how many proposals from this recording wait for them. More that land later add to an unread one."""
+    title = rows(db, "SELECT title FROM notes WHERE id = ?", note_id)[0]["title"]
+    for person, count in landed.items():
+        db.execute("INSERT INTO proposal_notices (user_id, note_id, workspace_id, title, count, created_at) VALUES (?, ?, ?, ?, ?, ?) "
+                   "ON CONFLICT (user_id, note_id) DO UPDATE SET count = CASE WHEN read_at IS NULL THEN count + excluded.count ELSE excluded.count END, "
+                   "created_at = excluded.created_at, read_at = NULL", (person, note_id, reader.workspace_id, title, count, now()))
+
+
+def read_notices(db, reader):
+    done = db.execute("UPDATE proposal_notices SET read_at = ? WHERE user_id = ? AND workspace_id = ? AND read_at IS NULL", (now(), reader.user_id, reader.workspace_id))
+    return {"read": done.rowcount}
 
 
 def accept(db, reader, proposal_id, body, project_open, orbit):

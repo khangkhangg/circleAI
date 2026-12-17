@@ -24,12 +24,22 @@ test('the roadmap has no row of milestone diamonds above the months', () => {
   expect(header.textContent).not.toContain('Milestone m')
 })
 
-test('a milestone is a heavy 24 px dark bar with its count in white inside', () => {
+test('a milestone is a thin 6 px line with a filled diamond at its end, as on the board', () => {
   const box = draw()
-  const bars = [...box.querySelectorAll('rect.fill-foreground')].filter((bar) => bar.getAttribute('height') === '24')
-  expect(bars.length).toBe(3)
-  expect(box.querySelector('rect.fill-surface\\/25')).not.toBeNull()
-  expect(box.textContent).toContain('2 of 2')
+  expect(box.querySelectorAll('rect[height="6"].fill-foreground').length).toBeGreaterThan(0)
+  expect(box.querySelectorAll('path.fill-foreground').length).toBeGreaterThan(0)
+  expect(box.querySelector('rect.fill-surface\\/25')).toBeNull()
+})
+
+test('an open feature has a 6 px line with its progress filled, and its tasks are nested under it', () => {
+  const box = draw()
+  const rows = [...box.querySelectorAll('[class*="h-8"][class*="border-b"]')]
+  const at = (text: string) => rows.findIndex((row) => row.textContent?.includes(text))
+  expect(at('Feature f2')).toBeGreaterThan(at('Milestone m2'))
+  // each row is a name cell and a chart cell, so the next row is 2 on
+  expect(at('Task b')).toBe(at('Feature f2') + 2)
+  const featureRow = rows[at('Feature f2')]!
+  expect(featureRow.querySelectorAll('rect[height="6"]').length).toBeGreaterThan(0)
 })
 
 test('only the first milestone that is not done opens, with its features and their tasks under it', () => {

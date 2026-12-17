@@ -301,7 +301,7 @@ func (a *Authorized) visibleTargets(ctx context.Context, targets []target) ([]bo
 	for _, t := range targets {
 		visible := false
 		switch t.kind {
-		case "task_assigned", "comment_mentioned", "description_mentioned":
+		case "task_assigned", "task_commented", "comment_mentioned", "description_mentioned":
 			if t.taskID != nil {
 				project, ok := taskProjects[*t.taskID]
 				visible = ok && a.approved(project)

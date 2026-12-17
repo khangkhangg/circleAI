@@ -1220,16 +1220,14 @@ func markReadTo(ctx context.Context, q db.Querier, conversationID, userID id.ID,
 	return marked > 0, err
 }
 
-// notifyMentions makes inbox notifications for a message in the main list of a channel: for the members it
+// notifyMentions makes inbox notifications for a message: for the members it
 // mentions, and with @channel for every member who has not muted the channel (@here: of those, the members who
 // are online). Returns who was notified.
 func notifyMentions(ctx context.Context, q db.Querier, a *accessInfo, message *MessageRecord, mentioned, online []id.ID) ([]id.ID, error) {
 	c := a.conversation
-	if c.Kind == KindDm || message.ThreadRootID != nil {
-		return []id.ID{}, nil
-	}
 	recipients := slices.Clone(mentioned)
-	if message.Mentions.Channel || message.Mentions.Here {
+	// @channel and @here reach nobody in a DM or a thread reply, but the members such a message names get a notice
+	if (message.Mentions.Channel || message.Mentions.Here) && c.Kind != KindDm && message.ThreadRootID == nil {
 		listening, err := scanIDs(ctx, q,
 			"SELECT user_id FROM chat_members WHERE conversation_id = $1 AND user_id <> $2 AND notify <> 'muted'",
 			c.ID, message.AuthorID)

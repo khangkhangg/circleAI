@@ -180,16 +180,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     return <Label {...room} mid={mid} ground={ground}>{lean && room.to - room.from < need ? lean(room.to - room.from) : content}</Label>
   }
 
-  /** C: the roadmap draws a milestone as a heavy dark bar, its progress a lighter fill, and its count in white inside. */
-const Heavy = ({ from, to, mid, share, label }: { from: number; to: number; mid: number; share: number; label: string }) => (
-  <>
-    <rect x={from} y={mid - 12} width={Math.max(0, to - from)} height={24} rx={4} className="fill-foreground" />
-    {share > 0 ? <rect x={from} y={mid - 12} width={Math.max(0, (to - from) * share)} height={24} rx={4} className="fill-surface/25" /> : null}
-    <Label from={from + 8} to={to - 8} mid={mid} ground="text-surface"><title>{label}</title>{label}</Label>
-  </>
-)
-
-/** The state of a milestone or feature in one word, for the row text. */
+  /** The state of a milestone or feature in one word, for the row text. */
 const stateWord = (done: number, total: number, blocked: boolean, late: boolean) => total > 0 && done >= total ? t('Done') : blocked ? t('At risk') : late ? t('Late') : t('On track')
 
 /** The bar of a milestone or a feature: the done part black, the rest pale. */
@@ -226,7 +217,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
     const end = nextAt === undefined ? to : Math.max(to, nextAt)
     return (
       <>
-        {roadmap ? <Heavy from={from} to={to} mid={mid} share={group.total ? group.done / group.total : 0} label={count} /> : <Summary from={from} to={to} share={group.total ? group.done / group.total : 0} diamond={Boolean(group.milestone?.target_at)} />}
+        <Summary from={from} to={to} share={group.total ? group.done / group.total : 0} diamond={Boolean(group.milestone?.target_at)} />
         {nextAt === undefined ? null : <Diamond x={nextAt} mid={mid} hollow />}
         {beside(from, end + 8, text.length * 6.5, <span className="truncate text-muted-foreground">{text}</span>, 'bg-sunken')}
         <Off from={from} to={end} />

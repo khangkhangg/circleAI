@@ -1640,6 +1640,32 @@ Counts C61 to C72 for Home, tested this run:
 
 Left on the Pi: project "Neo project one" and the filled seed project "Neo home seed" with its objective "Neo objective three" (2 key results), 2 milestones with features, tasks, 1 in-scope and 1 out-of-scope line. The doc "Neo doc trash" from the last run is still in Trash.
 
+### Home recheck 9 at c6d2590
+
+Build read from /settings (footer line "CircleAI v0.6.0 · c6d2590", bundle `index-CoT5t_z9.js`). Highest finding id before mine was 235, so I start at 236. Own session "claude/ux-tester-home". Measured on "Neo home seed" and, read only, on Meridian patient portal (no clicks, nothing changed there). Neo cannot hover, resize, drag, touch or save pictures (pictures cited by blob name), so C69, C71 and C72 are not tested.
+
+Verdict (blobs `3hl997`, `u5nc2f`): Home is a Notion document with plain 16 px titles, a quiet header and a Needs a decision card that sits on the same left edge as the titles. It is still not a Linear property list, because the columns of the row lists do not line up with each other. The single biggest remaining visual problem is the feature row under each milestone. Its bar and count sit at x 1294.7 (milestone bar x 1116.7, milestone count x 1208.7), so a feature's progress lands in the status-chip column and the milestone bar column is empty on that row.
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 236 | C66 | 3hl997 | high | Text x against the expected list. Titles 502.7 (ok), Needs card 502.7 (ok), Since rows 502.7 (ok), milestones 534.7 = x0+32 (ok). Serves label 514.7 (x0+12, expected x0), Slipping rows 542.7 (x0+40, expected x0), feature names 574.7 (x0+72, expected x0+48). Same values as the last build. | Serves label and Slipping rows to x0. Feature rows to x0+48. | Notion keeps one text edge per level. |
+| 237 | C67 | 3hl997 | high | Milestone row bar x 1116.7 (80 px), count x 1208.7, chip x 1294.7, date x 1018.7. Feature row bar x 1294.7, count x 1294.7 (wraps under the bar). Slipping chip x 1294.7. Dates are on one x for milestone and Slipping (fixed). Bars and counts are not. "1 task with no feature" puts its count at x 1415.4. | Put feature bar at x 1116.7 and count at x 1208.7, chip column empty. | Linear child rows reuse the parent columns. |
+| 238 | C63 | 3hl997 | high | Blue links are back to 8: 3 links under each of 2 key results ("Add a check-in", "Move the target date", "Add a task that moves it"), plus "Scope and changes" and "Details". Meridian shows the same 8. The last build had 2. | Text colour at rest, underline on hover, or move to the key result menu. | Notion links are text colour until hover. |
+| 239 | C64 | 3hl997 | low | Section gaps are 32 everywhere except the gap before Objectives and value, which is 34 (Seed: Scope to Objectives, Meridian: Since to Objectives). Objectives title to first row is 12 px, expected 8. Milestone rows are 41 px, Slipping and scope rows 40 px. The Needs card is 66 px (card, not a row). | Same gap step and row height. | Linear keeps one rhythm. |
+| 240 | C43 | u5nc2f | medium | Serves picker: the chip now shows at once (2 ms) and is still there after a reload. A second click on the same option removes the link (the option works as a toggle), so a double click removes it. In 2 of 4 tries my first click on a not linked objective did nothing, because the option already read "selected" in the page tree. | Ignore a second click on a linked option, or show a clear checkbox state. | Linear pickers show the checked state before the click. |
+
+Checked: (3) chip at once and kept after reload, but the second click removes it (240). (4) Three reloads of seed Home, all from navigation start: reload 1 first section and Milestones 1.1 s, Scope 1.4 s, Slipping 1.4 s, Final finding and Objectives 3.4 s. Reload 2 all sections at 2.5 s. Reload 3 all sections at 2.5 s. Before: 1.1, 2.8, 5.3 to 10.1 s. No false "no key results" text. (2) Row heights: Slipping 40, scope 40, Serves row 40, milestone 41. Gaps 32 except 34 before Objectives and value, title to first row 8 except Objectives 12.
+
+Counts C61 to C72 for Home, tested this run (previous: pass 6, fail 3, not tested 3):
+
+| Result | Count | Checks |
+| --- | --- | --- |
+| Pass | 5 | C61, C62, C65, C68, C70 |
+| Fail | 4 | C63 (new fail), C64, C66, C67 |
+| Not tested | 3 | C69, C71, C72 |
+
+Left on the Pi: project "Neo project one" and the seed project "Neo home seed" (objective "Neo objective three" linked again, 2 key results, 2 milestones with features, tasks, scope lines). I made nothing new and touched nothing on Meridian or in the other Neo agent's data.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -1952,3 +1978,71 @@ Neo, Maya Okafor, Settings footer reads "CircleAI v0.6.0 · b8ee192". Only what 
 | Roadmap | board-Roadmap-default-1440 | Opens on Quarter, the board on Months (owner decision). A marker row of milestone diamonds with cut-off names sits above the month bar, the board has none. Milestone bars are thin outlined lines, the board's are heavy black bars with a diamond. Feature rows show only a bar and a status sentence ("Late, 0 of 2, 1 overdue, due Fri 18 Dec"); features are collapsed, and the board shows them open with their tasks indented underneath. Blocked tasks use a red bar with the label outside; the board puts the label inside the bar. The title line has no "and 22 Dec is proposed" part (no proposal in data). |
 
 Counts: match 1 (task panel header), differs 8 (header, Slipping, feature rows, links, scope table, Work list Owner column, Roadmap, plus Home final finding row styling counted with links), no board 2 (final finding, empty states), not checked 1 (empty states).
+
+## Canvas recheck 6 at 2534b7c
+
+Pi footer on /settings reads "CircleAI v0.6.0 - 2534b7c". Checked in Neo at 1528 px as Maya Okafor on Meridian. Nothing created, nothing to clean up.
+
+Match:
+- Home action links (Add a check-in, Move the target date, Add a task that moves it) are blue again. Navigation links (Open timeline, 10 more to decide) stay muted, as the coordinator described.
+- Home feature rows now sit under M3 on the milestone grid: progress bars end at the same right track as the status chip column, as on board-Home-default-1440.
+- Roadmap: marker row above the milestones is gone. M3 opens first with its features and tasks. Milestone bars are heavy black bars with the count inside ("18 of 33"). The blocked task "Connect ..." keeps its red chip with the Overdue and Waiting labels beside it.
+
+Still differs (board-Home-default-1440):
+- Header: small "45 of 92 tasks done (49%)" line with a bar about 210 px wide. Board has a large 20 px count on the left, "Launch 12 Feb 2027" on the right and a full-width bar.
+- Feature rows: bars about 70 px wide (board about 120 px), the count sits under the bar (board: right of the bar), and the At risk chip wraps to a second line under the feature name (board: inline after the name).
+- Slipping: only the first row has the red "Overdue 17 days" pill. Other rows show plain red text. Board shows a pill on each overdue row and a Blocked pill on blocked rows.
+- Needs a decision, Scope table, Since the last meeting: unchanged from recheck 5 (data dependent, no Tasks done bars in Scope).
+
+Work list with the panel open (no board; compare with list without panel):
+- Owner column is still shown. Header "Owner" sits at x about 606 and the Name column is no wider than without the panel. Not fixed.
+
+Still differs (board-Roadmap-default-1440):
+- Default zoom is Quarter. Board shows Months (owner decision, unchanged).
+- Milestone bars are solid black blocks. Board draws a thin line with a diamond at the end.
+- Only M3 is open. M1, M2, M4, M5 are collapsed (board: all open).
+- Under M3 the four features are listed first, then all tasks as one flat list. Board nests each task under its feature. Features show "Late, 0 of 2" text and no progress bar.
+- Blocking table below the chart is not visible. The Milestones list follows the legend instead.
+
+Counts: match 3, differs 7, no board 1, not checked 0
+
+
+## Mentions and inbox review at c6d2590
+
+Checked on 17 Dec 2026 on the Pi through `http://localhost:5275` (settings footer reads "CircleAI v0.6.0 · c6d2590"), signed in as the test account Maya Okafor. Pictures are in `docs/build/shots-pi/2026-12-17-mentions/`, made with Playwright (Neo has no typing into the picker here, so I used the test runner for the clicks). Code was read first, then the live steps ran.
+
+Limit that shapes everything: the Pi has 1 user, 1 member and 0 notification rows (read-only SQLite check). Nobody else can be tagged, and the app skips notices to yourself (`tasks/shared.go:98`, `pages/mentions.go:154`). So delivery to a second person was not seen live. What the tagged person would get is read from the code and from the 0-row result. I cannot log in as another member, and I did not invite anyone.
+
+### The 5 questions
+
+| # | Question | Answer | Evidence |
+| --- | --- | --- | --- |
+| 1 | A comment on a task or subtask tags the document and its owner into the Chat thread, and shows in the tagged member's Inbox | No | There is no Chat thread per task or doc (no task or page id on chat conversations). The server writes `comment_mentioned` only to people named by a `mention` node (`tasks/social_comments.go:220`, `tasks/shared.go:155`). The CircleAI comment box sends plain text, so nobody is named (`circleai/work/ItemPage.tsx:150`). Live: posted body was `{"type":"text","text":"hello @Maya Okafor"}` for the task and the subtask, shown as plain text in `flow1-subtask-sent.png`. The task owner gets nothing either |
+| 2 | A doc with an @mention, edited later to add a second mention, shows in the tagged member's Inbox | Partly | Code only. `pages/mentions.go:104` writes `page_mentioned` to each newly named member, on create (`pages/store.go:182`), update (`store.go:427`) and version restore (`versions.go:298`). The doc owner and any Chat thread get nothing. The same person is skipped for 10 minutes on the same page (`mentions.go:25`). The Inbox Mentions tab opens `/docs/<id>?block=` (`inbox/api.ts:154`). Not tested live: the doc editor was not driven, and a self mention writes no row |
+| 3 | A Chat message tags a member | Partly | Channel main list: yes, `chat_mentioned` opens `/chat/<id>?m=` (`chat/messages.go:1226` to 1250). Direct messages and thread replies: no inbox row, the function returns at `messages.go:1228`. The doc owner is not involved. Live: the picker lists the member and puts a blue chip in the box (`flow3-chat-picker.png`, `flow3-chat-sent.png`). I did not press send, and a self mention writes no row |
+| 4 | A task or subtask is assigned or @mentioned, and shows in My tasks and the Inbox | Assign: Partly. @mention: No | Assigned: `task_assigned` is written (`tasks/core_write.go:138`, `:802`), and My tasks lists it. Live: the assigned task and the assigned subtask both showed in My tasks (`flow4-my-tasks.png`, count 273 to 275). The Inbox has 3 tabs (To decide, Mentions, Applied) and Mentions keeps only mention kinds (`inbox/api.ts:181`), so an assignment never shows there. @mention: My tasks keeps only tasks whose assignee is you (`work/views.ts:11`), so no. Live: unassigned test tasks were not listed. Inbox: no, see 229 |
+| 5 | A recording is transcribed and the people named or assigned are told | No | `service/circleai` has no notice code at all. Accepted items become tasks through Orbit with the accepter's cookie, so the assignee gets `task_assigned` only when someone else accepted it, and that does not show in the Inbox. Other speakers' lines stay drafts until names are confirmed, then wait in the person's "To decide" tab (`inbox.py:299` to 309, `owner_of` at `:86`) with no ping. Not tested live: no microphone. Read from `service/tests/test_inbox.py` (names, only own items apply alone) |
+
+### Findings
+
+| ID | Where | Sev | Missing link | Fix |
+| --- | --- | --- | --- | --- |
+| 229 | Task and subtask comment box | high | The @ list inserts the words "@Maya Okafor" as text, and the server looks for a `mention` node, so no mention is ever saved and nobody is notified | In `base/apps/web/src/features/circleai/work/ItemPage.tsx:150` send a `{type:'mention',props:{userId,name}}` node for each picked member in `bodyJson` |
+| 230 | Comments on a task or doc | high | The task owner, assignee or doc owner is not told about a new comment unless they are typed. Linear tells the assignee and Notion tells the page owner | In `base/server/internal/tasks/social_comments.go:220` add the task's assignees to `Recipients` with a new kind `task_commented`, and add its text in `inbox/api.ts` `notificationCopy` |
+| 231 | Inbox page | high | A task assigned to you by someone else is written as `task_assigned` but the Inbox has no tab that lists it | In `base/apps/web/src/features/circleai/inbox/InboxPage.tsx:339` let the Mentions tab also keep `task_assigned`, and rename the tab "Mentions and assigned" |
+| 232 | Chat | medium | A mention in a direct message or a thread reply writes no inbox row, and a person who is not in the channel is dropped without a word | In `base/server/internal/chat/messages.go:1228` keep the early return only for `@channel` and `@here`, and write `chat_mentioned` for named members |
+| 233 | Recording | high | Nothing tells the people named or given tasks when a recording is turned into proposals. The only sign is the Inbox count | In `service/circleai/inbox.py:75` when proposals become `proposed`, ask Orbit to write a `proposal_waiting` notice to each owner, and list it in the Inbox |
+| 234 | Docs | low | A second mention of the same person on the same page inside 10 minutes writes nothing | In `base/server/internal/pages/mentions.go:25` keep the window per block, not per page |
+| 235 | Mentions tab copy | low | The task mention row reads "Someone mentioned you in a task comment" with no task title | In `inbox/api.ts:218` add the task title to the body line |
+
+Counts: 5 questions answered (1 Partly yes for chat, 1 No for comments, 1 No for recording, 2 Partly), 7 findings (4 high, 1 medium, 2 low).
+
+### Could not test, owner must decide
+
+- Delivery to a second person: the Pi has 1 member. The owner must add a second test member (an owner decision, I invited nobody) so the Inbox and My tasks of that person can be read.
+- Recording by microphone and a live meeting with 2 speakers.
+- Doc editor mention (flow 2) and a sent Chat message. Both only picked the member, nothing was saved for them.
+- The header bell was not opened, so whether it lists `task_assigned` is unknown.
+- Owner decision: should a comment tell the task owner without an @ (finding 230), and should an assignment live in Mentions or in its own tab (231).
+
+Test data: 4 tasks named `UX test 2026-12-17 mentions ...` in `PW seed project` were deleted at the end. No doc and no Chat message were made.

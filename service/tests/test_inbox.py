@@ -158,6 +158,23 @@ class Inbox(unittest.TestCase):
         self.assertEqual([(item["state"], item["decided_by"], item["can_undo"]) for item in applied],
                          [("applied", None, True)] * 2)
 
+    def test_people_a_recording_gives_proposals_get_one_notice_each_and_can_clear_it(self):
+        note_id = self.upload()
+        self.name(note_id)
+        waiting = self.lists()["waiting"]
+        told = 0
+        for person in ("priya", "daniel"):
+            notices = self.lists(who=person)["proposal_notices"]
+            mine = [item for item in waiting if (item["owner"] or {}).get("person_id") == person]
+            self.assertEqual([(n["kind"], n["note_id"], n["title"], n["count"]) for n in notices], [("proposals_waiting", note_id, "Weekly sync", len(mine))] if mine else [])
+            told += len(notices)
+        self.assertGreater(told, 0)
+        self.assertEqual(self.lists()["proposal_notices"], [])  # the person who recorded it is not told about their own recording
+        daniel_before = self.lists(who="daniel")["proposal_notices"]
+        self.assertEqual(self.call("POST", "/inbox/notices/read", {}, who="priya")[0], 200)
+        self.assertEqual(self.lists(who="priya")["proposal_notices"], [])
+        self.assertEqual(self.lists(who="daniel")["proposal_notices"], daniel_before)
+
     def test_a_feature_lists_the_meetings_behind_its_tasks_to_readers_only(self):
         self.name(self.upload())
         self.orbit["tasks"]["f1"] = {"id": "f1", "project_id": "p1", "version": 1}

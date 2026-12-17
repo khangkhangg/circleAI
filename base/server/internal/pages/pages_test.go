@@ -602,6 +602,24 @@ func TestMentionsNotifyNewlyMentionedMembersOnce(t *testing.T) {
 	})
 }
 
+func TestAMentionMovedToAnotherBlockNotifiesAgainInsideTheWindow(t *testing.T) {
+	run(t, func(t *testing.T, f *fixture) {
+		mention := func(block string) string {
+			return `[{"id":"` + block + `","type":"paragraph","props":{},"content":[{"type":"mention","props":{"userId":"` + f.memberID.String() +
+				`","name":"Member"}}],"children":[]}]`
+		}
+		page := f.owner.must(201, "POST", f.base, `{"title":"Hi"}`)
+		f.owner.must(200, "PATCH", f.page(page), `{"expected_version":0,"content":`+mention("m1")+`}`)
+		f.owner.must(200, "PATCH", f.page(page), `{"expected_version":1,"content":`+paragraph("x")+`}`)
+		f.owner.must(200, "PATCH", f.page(page), `{"expected_version":2,"content":`+mention("m2")+`}`)
+		var count int
+		if err := f.database.Pool().QueryRow("SELECT COUNT(*) FROM notifications "+
+			"WHERE kind = 'page_mentioned' AND recipient_user_id = $1", f.memberID).Scan(&count); err != nil || count != 2 {
+			t.Fatalf("notifications %d %v, want one per block", count, err)
+		}
+	})
+}
+
 func TestPagesAreIsolatedBetweenWorkspaces(t *testing.T) {
 	run(t, func(t *testing.T, f *fixture) {
 		page := f.owner.must(201, "POST", f.base, `{"title":"Here"}`)

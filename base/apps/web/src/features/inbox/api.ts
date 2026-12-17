@@ -179,12 +179,13 @@ export function notificationTaskStatus(notification: NotificationRecord) {
 
 /** Mentions in task comments and descriptions, page comments, page bodies and chat. */
 export function isMention(notification: NotificationRecord): boolean {
-  return ['comment_mentioned', 'description_mentioned', 'page_comment_mentioned', 'page_mentioned', 'chat_mentioned'].includes(
+  return ['comment_mentioned', 'task_commented', 'description_mentioned', 'page_comment_mentioned', 'page_mentioned', 'chat_mentioned'].includes(
     notification.kind,
   )
 }
 
-export function notificationCopy(notification: NotificationRecord, pageTitle?: string, actorName?: string): { title: string; body: string } {
+export function notificationCopy(notification: NotificationRecord, pageTitle?: string, actorName?: string, taskTitle?: string): { title: string; body: string } {
+  const onTask = taskTitle ? ` on "${taskTitle}"` : ''
   if (notification.kind.startsWith('github_')) {
     // the GitHub login: who acted may have no Orbit account
     const who = notification.github_actor_login ?? 'Someone'
@@ -215,11 +216,15 @@ export function notificationCopy(notification: NotificationRecord, pageTitle?: s
     const page = pageTitle === undefined ? 'a page' : `“${pageTitle.trim() || 'Untitled'}”`
     return { title: 'You were mentioned in a comment', body: `Someone mentioned you in a comment on ${page}.` }
   }
+  if (notification.kind === 'task_commented') {
+    return { title: `${actorName ?? 'Someone'} commented on a task`, body: taskTitle ? `"${taskTitle}"` : 'Open the task to read the comment.' }
+  }
   if (notification.kind === 'comment_mentioned') {
-    return { title: 'You were mentioned', body: 'Someone mentioned you in a task comment.' }
+    return { title: 'You were mentioned', body: taskTitle ? `Someone mentioned you in a comment${onTask}.` : 'Someone mentioned you in a task comment.' }
   }
   if (notification.kind === 'description_mentioned') {
-    return { title: 'You were mentioned', body: 'Someone mentioned you in a task description.' }
+    return { title: 'You were mentioned', body: taskTitle ? `Someone mentioned you in the description${onTask}.` : 'Someone mentioned you in a task description.' }
   }
-  return { title: 'You were assigned a task', body: 'A task was assigned to you.' }
+  const by = actorName ? `${actorName} assigned you ` : 'You were assigned '
+  return { title: 'You were assigned a task', body: taskTitle ? `${by}"${taskTitle}".` : actorName ? `${actorName} assigned a task to you.` : 'A task was assigned to you.' }
 }
