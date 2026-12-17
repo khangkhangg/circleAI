@@ -262,11 +262,11 @@ export function HomePage() {
 <div className="flex flex-wrap items-center gap-x-6 gap-y-1"><div className="flex w-full items-baseline justify-between gap-4">
 <span className="min-w-0">{loading ? <Bar className="h-5 w-60" /> : null}{tasks.length ? <p className="text-xl font-semibold tabular-nums"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}</span>
 {end ? <p className="shrink-0 text-xl font-semibold"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
-</div>{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><StatusBadge kind={state.atRisk ? 'at-risk' : 'on-track'} />{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
+</div>{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{state.atRisk ? <StatusBadge kind="at-risk" /> : null}{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
 {facts?.other_late ? <span className="text-muted-foreground">{t('{n1} more late outside this milestone', { n1: facts.other_late })}</span> : null}
               {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : facts?.serves.length ? <span className="text-muted-foreground">{t('No check-ins due')}</span> : null}
-            </p></div>{tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} fill className="w-full" /> : null}
+            </p></div>{tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} fill plain className="w-full" /> : null}
             
             
             
@@ -290,7 +290,7 @@ export function HomePage() {
               </div>
               <div className={cn(ROW_BLEED, 'flex flex-wrap items-center gap-3 border-b border-border py-3')}>
                 <div className="flex min-w-0 flex-1 basis-80 flex-col items-start gap-1">
-                  <p className="flex flex-wrap items-center gap-2 font-medium">{sentence(first)}<StatusBadge kind="proposed" /></p>
+                  <p className="flex flex-wrap items-center gap-2 font-medium">{sentence(first)}</p>
           {first.quote ? <QuoteChip who={firstName(first.quote.speaker)} at={clock(first.quote.at)} text={first.quote.text} onClick={() => navigate('/inbox')} /> : null}
                 </div>
                 <div className="flex items-center gap-2">
@@ -313,7 +313,7 @@ export function HomePage() {
                 return (
                   <div key={task.id} className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
 <button type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 text-left')}>
-                  <span className="flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-full"><StatusButton status={statusOf(task, work.statuses)} /><span className="min-w-0">{task.title}</span>{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-full"><StatusButton status={statusOf(task, work.statuses)} className={SLOT} /><span className="min-w-0">{task.title}</span>{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
                   <span className={cn(DATE_CELL, days ? 'text-destructive' : undefined)}>{shortDate(task.due_at)}</span>
                   <span className="min-w-0"><Person name={who} /></span>
                   <span className={cn(MILESTONE_CHIP_CELL, 'min-w-0 truncate')}>{days ? <StatusBadge kind="overdue">{t('Overdue')} {days} {days === 1 ? t('day') : t('days')}</StatusBadge> : task.blocked ? <StatusBadge kind="blocked" /> : null}</span>
@@ -330,7 +330,7 @@ export function HomePage() {
             </section>
           ) : null}
         {loading ? (
-          <section aria-label={t('Milestones')} aria-busy="true" data-testid="milestones-loading" className="flex flex-col gap-2"><SectionTitle>{t('Milestones')}</SectionTitle><Bar className="h-10 w-full" /><Bar className="h-10 w-full" /></section>
+          <section aria-label={t('Milestones')} aria-busy="true" data-testid="milestones-loading" className="flex flex-col gap-2"><SectionTitle>{t('Milestones')}</SectionTitle><div className="flex min-h-row items-center"><Bar className={cn('h-2', BAR_WIDTH)} /></div><div className="flex min-h-row items-center"><Bar className={cn('h-2', BAR_WIDTH)} /></div></section>
         ) : allMilestones.length ? (
         <section aria-label={t('Milestones')} className="flex flex-col">
             <div className={SECTION_HEAD}><SectionTitle>{t('Milestones')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>

@@ -6,7 +6,7 @@ const scope = await read('./ScopeSection.tsx')
 const lists = await read('../components/lists.tsx')
 
 test('the progress bar fills the width under the count, with the launch date on the right of the count', () => {
-  expect(page).toMatch(/ProgressBar done=\{done\.length\}[^>]*fill className="w-full"/)
+  expect(page).toMatch(/ProgressBar done=\{done\.length\}[^>]*fill plain className="w-full"/)
   expect(page).toContain('justify-between gap-4')
 })
 
@@ -94,4 +94,19 @@ test('a key result is one row on the row height with its actions in the menu', a
   const finding = await read('../planning/FinalFinding.tsx')
   expect(finding).toContain('min-h-row')
   expect(finding).toContain('group-hover:opacity-100')
+})
+
+test('the Slipping status control takes the 24 px slot so names sit 32 px in, like milestone names', () => {
+  expect(page).toContain('<StatusButton status={statusOf(task, work.statuses)} className={SLOT} />')
+})
+
+test('header, milestone, feature and key result bars share one 8 px bar, and the loading skeleton has the same size', () => {
+  expect(page).toContain('count={false} fill plain className="w-full"')
+  expect(page).toContain("<Bar className={cn('h-2', BAR_WIDTH)} />")
+  expect(page).not.toContain('h-10 w-full')
+})
+
+test('Home shows no On track chip in the header and no Proposed chip under Needs a decision', () => {
+  expect(page).not.toContain("state.atRisk ? 'at-risk' : 'on-track'")
+  expect(page).not.toContain('<StatusBadge kind="proposed" />')
 })
