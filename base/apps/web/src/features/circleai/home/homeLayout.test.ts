@@ -110,3 +110,12 @@ test('Home shows no On track chip in the header and keeps the Proposed chip unde
   expect(page).not.toContain("state.atRisk ? 'at-risk' : 'on-track'")
   expect(page).toContain('<StatusBadge kind="proposed" />')
 })
+
+test('the section title is 24 px high so every header stays 32 px with its 8 px padding', async () => {
+  expect(await read('../components/SectionTitle.tsx')).toContain('text-lg leading-6 font-semibold')
+  expect(await read('./layout.ts')).toContain("SECTION_HEAD = 'flex min-h-8 items-center gap-3 pb-2'")
+  for (const source of [page, await read('./ScopeSection.tsx'), await read('../planning/FinalFinding.tsx'), await read('../planning/ValueSection.tsx')]) {
+    expect(source).not.toMatch(/SECTION_HEAD[^\n]*(size-control|h-8|h-10|min-h-control)/)
+  }
+})
+

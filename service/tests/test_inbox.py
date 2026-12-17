@@ -147,7 +147,7 @@ class Inbox(unittest.TestCase):
     def test_nothing_is_a_proposal_before_names_and_only_own_items_apply_alone(self):
         note_id = self.upload()
         self.assertEqual(self.lists()["waiting"], [])
-        self.assertEqual(self.lists()["unnamed"], [{"note_id": note_id, "title": "Weekly sync", "voices": 3, "drafts": 4}])
+        self.assertEqual(self.lists()["unnamed"], [{"note_id": note_id, "title": "Weekly sync", "voices": 3, "drafts": 4, "project_id": "p1"}])
         self.assertEqual(self.orbit["tasks"], {})
         self.name(note_id)
         self.assertEqual(self.titles(), ["Fix the login bug", "Send the revised quote to the client"])

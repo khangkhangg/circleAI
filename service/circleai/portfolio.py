@@ -90,7 +90,7 @@ def project_rows(base, period, today, only=None):
         row = {"id": project["id"], "name": project["name"], "rank": len(found) + 1, "done": done, "total": len(tasks),
                "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
-               "serves": [{"id": o["id"], "name": o["name"], "key_results": [{"id": k["id"], "name": k["name"], "state": k["state"], "percent": k["percent"],
+               "serves": [{"id": o["id"], "name": o["name"], "state": "at_risk" if any(k["state"] == "at_risk" for k in o["key_results"]) else "on_track", "key_results": [{"id": k["id"], "name": k["name"], "state": k["state"], "percent": k["percent"],
                                                     "actual": k.get("actual"), "due": (k.get("due") or "")[:10] or None} for k in o["key_results"]]} for o in serves], "hidden_objective": bool(linked) and not serves,
                "feeds": [k["name"] for o in objectives for k in o["key_results"] if k["project_id"] == project["id"]],
                "money": money, "value": value, "cost": cost, "why": own.get("why") if money else None,

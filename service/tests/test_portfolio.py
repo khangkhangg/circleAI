@@ -197,3 +197,10 @@ class Portfolio(unittest.TestCase):
             self.db.execute("INSERT INTO proposals (id, note_id, kind, title, due, state, own) VALUES (?, 'n1', ?, 'M', '2026-12-22', ?, 0)", (qid, kind, state))
         row = portfolio.portfolio(base, "2026-Q4", DEC3)["projects"][0]
         self.assertEqual((row["feeds_at_risk"], row["proposals_waiting"]), (1, 2))
+
+    def test_a_served_objective_carries_its_own_state(self):
+        made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Income", "visible": "everyone"})["id"]
+        portfolio.set_serves(self.base(), "p1", {"period": "2026-Q4", "objective_ids": [made]})
+        self.assertEqual(next(r for r in self.rows() if r["id"] == "p1")["serves"][0]["state"], "on_track")
+        objectives.add_key_result(self.base(), made, {"name": "Late", "unit": "number", "how": "milestone", "project_id": "p1", "milestone_id": "m", "target": None})
+        self.assertEqual(next(r for r in self.rows() if r["id"] == "p1")["serves"][0]["state"], "at_risk")

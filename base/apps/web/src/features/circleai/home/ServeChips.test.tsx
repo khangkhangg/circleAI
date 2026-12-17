@@ -26,3 +26,15 @@ test('a served objective has a menu to open, copy and remove it', async () => {
   fireEvent.click(screen.getByRole('menuitem', { name: 'Remove' }))
   expect(remove).toHaveBeenCalledWith('o1')
 })
+
+test('the serves state decides the At risk chip, and key results are the fallback only when it is missing', () => {
+  const lateResult = { ...result, state: 'missed' as const }
+  renderWithWorkspace(<ServeChips serves={[
+    { id: 'a', name: 'Risky one', state: 'at_risk', key_results: [result] },
+    { id: 'b', name: 'Calm one', state: 'on_track', key_results: [lateResult] },
+  ]} period="2026-Q4" />, { path: '/' })
+  expect(screen.getAllByText('At risk')).toHaveLength(1)
+  expect(screen.getByText('Risky one').closest('li')!.textContent).toContain('At risk')
+  expect(screen.getByText('Calm one').closest('li')!.textContent).not.toContain('At risk')
+})
+

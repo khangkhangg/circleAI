@@ -14,7 +14,7 @@ export function ServeChips({ serves, period, onRemove, add }: { serves: ProjectF
   return (
     <ul className="flex flex-wrap items-center gap-2">
       {serves.map((item) => {
-        const late = item.key_results.some((row) => ['missed', 'at_risk'].includes(keyResultStatus(row, today)))
+        const late = item.state ? item.state === 'at_risk' : item.key_results.some((row) => ['missed', 'at_risk'].includes(keyResultStatus(row, today)))
         return (
           <li key={item.id} className="flex items-center gap-1 text-sm">
             <Link to={link(item.id)} className="text-primary underline underline-offset-2">{item.name}</Link>

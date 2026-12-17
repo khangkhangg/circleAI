@@ -169,7 +169,7 @@ def listing(db, reader, project_open, orbit, check_applied=False):
             if row["state"] == "undone" or row["decided_at"] >= oldest:
                 lists["declined"].append(seen)
     lists["unnamed"] = [
-        {"note_id": row["id"], "title": row["title"], "voices": row["voices"], "drafts": row["drafts"]}
+        {"note_id": row["id"], "title": row["title"], "voices": row["voices"], "drafts": row["drafts"], "project_id": row["project_id"]}
         for row in rows(db, "SELECT n.*, COUNT(p.id) AS drafts, (SELECT COUNT(DISTINCT speaker) FROM transcript_lines t "
                         "WHERE t.note_id = n.id) AS voices FROM notes n JOIN proposals p ON p.note_id = n.id "
                         "WHERE n.workspace_id = ? AND n.names_confirmed = 0 AND p.state = 'draft' GROUP BY n.id",
