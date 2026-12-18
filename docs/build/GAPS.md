@@ -2261,6 +2261,40 @@ New findings:
 
 Cleanup: my key result, objectives, speed objective and team are deleted. The milestone link is removed. "UX test task" and "Decide" had owner and due date cleared again. Intake form two is closed. Ticket REQ-70 is left open. I did not edit any other agent's objectives or teams.
 
+### Neo recheck 27 (Pi on d487a1d, bundle index-D7GGv6pg.js, 18 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · d487a1d". Pictures are in the tool-results folder named in recheck 21, file mcp-browseros-neo-blob-<suffix>.jpg. Neo cannot hover, resize, touch or drag. Compared with board-Okr-alignment-1440.jpg.
+
+I made a mistake in this run. To rename my new key result I clicked the first "New key result" text on the Objectives page, and that was the third key result of "PW test objective 1797340477667" (a Playwright objective), not mine. I renamed it, set Target 10, added a check-in of 3 with At risk, and linked it to my milestone. I then unlinked it, renamed it back to "New key result" and left Start 0 and Target 10, which matches what a new key result gets (a sibling reads 0 and 10). The check-in of 3 (At risk, note "UX test r27 note") cannot be removed from the page, so that key result still shows 3 of 10 and At risk and has one history line. Someone should reset it or delete it.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| A 293 Year lists the year | Pass | 1797566524198-g29mjp | Year 2026 lists Q3 and Q4 objectives. Each row starts its sub-line with the quarter, for example "Q3 2026. Company, 2 key results". The Q3 row comes first. |
+| A 293 Month note | Pass | 1797566431462-e42yvj | Month Dec 2026 shows "Objectives are set by quarter. Showing Q4 2026." and lists the Q4 rows. |
+| A 293 empty Year | Pass | 1797566466365-02861w | Year 2025 shows "No objectives for 2025" and "Objectives are set by quarter. Pick Quarter." |
+| A 293 empty Month | Pass | run output | Month Jan 2027 shows "No objectives for Jan 2027" and the same Pick Quarter line. |
+| A match to board | Partly | 1797566524198-g29mjp | Toggles, period box and Tree, Table match. The "Not aligned to a company objective" section was not checked. |
+| B 294 row time, five tries | Pass | run output | From before the Enter press to the row in view: 522, 397, 325, 1108 and 1149 ms. The last two include about 1 s of Neo press delay, because the POST itself started 1081 and 1110 ms after my timer. So the row shows at once, before the server answers. |
+| B 294 Pi POST time | Pass | run output | POST /objectives answered in 71 ms and 107 ms (status 200). The slow call is the next GET /objectives?period= at 2.2 to 2.8 s, and the comments call at 0.2 to 0.4 s. The server cost of create is small. |
+| B 294 slow POST, row and panel | Partly | run output | With a test delay of 6 s on the POST in my own tab, the row showed 76 ms after Enter but the panel opened only at 6.4 s, after the answer. Clicking the row at once opened the panel with the right name (race3). |
+| B 294 edit Name before POST answers | Not tested | none | Each Neo call takes 1 to 3 s, so I could not type before even a 6 s delayed answer, and in the real case the POST answers in about 100 ms. The edit landing on the right objective is unproven. |
+| C 295 Esc from the Name box, objective panel | Pass | run output | Opened with More, Details, clicked the Name box (focus on INPUT), Esc closed the panel. |
+| C 295 Esc from the Name box, key result panel | Pass | 1797567027505-u5bl3d | "+" on my objective focused the new key result Name, Esc closed the panel. |
+| C 295 Esc with focus on the More button | Fail | run output | After More, Details the focus stays on the More button and Esc does nothing. That is the case I hit in recheck 26. Steps: Objectives page, More for an objective, Details, press Esc without clicking inside the panel (296). |
+| D Level change speed | Pass | run output | Level to Team showed Level=Team and Team=my team after 64 ms. |
+| D teams card | Pass | run output | Added "UX test r27 team", row shown, deleted at the end. |
+| D Moves chip | Pass | 1797567316337-azlbex | Linked a key result to my milestone, band read "Moves 1 key result" with "Owner says: At risk", Remove link gave "Moves no key results". The key result was the wrong one, see the note above. |
+| D check-in confidence | Pass | run output | Value 3 with At risk gave "3. UX test r27 note (At risk)" in History. |
+| D intake | Pass | run output | Opened form two, sent "UX test r27 ticket", got REQ-71, closed the form again. |
+
+New findings:
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 296 | Keyboard | run output | Low | After Details the panel opens but focus stays on the row's More button, so Esc does not close it. | Move focus into the panel on open, or close on Esc from anywhere. | Notion |
+
+Cleanup: my objectives (speed 1 to 7, race to race5), my own key result and my team are deleted. The milestone link is removed. Intake form two is closed and REQ-71 is left open. The PW key result is restored except for its check-in.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

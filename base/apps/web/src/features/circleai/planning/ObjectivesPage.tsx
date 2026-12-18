@@ -235,7 +235,8 @@ export function ObjectivesPage() {
         </div>
       </div>
       {selected || objective ? (
-        <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`} onKeyDown={(event) => { if (event.key === 'Escape') setPicked({}) }}>
+        <div data-panel className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
+          <EscapeCloses onClose={() => setPicked({})} />
           {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
             : <ObjectivePanel key={objective!.id} objective={objective!} data={data} onClose={() => setPicked({})} onDelete={() => del('objectives', objective!)} />}
         </div>
@@ -275,6 +276,19 @@ function CloseRow({ result }: { result: KeyResult }) {
       <span className="w-20 text-muted-foreground">{result.target === null ? t('No target') : reached ? t('Achieved') : t('Missed')}</span>
     </div>
   )
+}
+
+/** Esc closes the open panel wherever focus is, unless a menu or dialog is open and takes the key itself. */
+function EscapeCloses({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => {
+      const typing = event.target instanceof HTMLElement && event.target.matches('input,textarea,[contenteditable]') && !event.target.closest('[data-panel]') // an edit outside the panel cancels itself
+      if (event.key === 'Escape' && !typing && !event.defaultPrevented && !document.querySelector('[role="listbox"],[role="menu"],[role="dialog"]')) onClose()
+    }
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  })
+  return null
 }
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{t(label)}</span><span className="min-w-0 flex-1">{children}</span></div>

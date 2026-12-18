@@ -100,6 +100,12 @@ class Base:
         return self.cache[project_id]
 
     def risk(self, project_id, today, milestone_id=None):
+        key = ("risk", project_id, today, milestone_id)
+        if key not in self.cache:
+            self.cache[key] = self._risk(project_id, today, milestone_id)
+        return self.cache[key]
+
+    def _risk(self, project_id, today, milestone_id=None):
         """D33 and D89: the reason a project or a milestone is at risk, or None."""
         tasks, milestones = self.work(project_id)
         first = next((m for m in milestones if any(t.get("milestone_id") == m["id"] and not t["done"] for t in tasks)), None)
@@ -174,6 +180,15 @@ def sees(reader, objective, unit=None):
     return can_read(reader, Item(objective["workspace_id"], kind))
 
 
+def many(db, sql, ids):
+    """Rows for a list of ids in one query; the {} in the sql stands for the placeholders."""
+    if not ids:
+        return []
+    cursor = db.execute(sql.format(",".join("?" * len(ids))), tuple(ids))
+    names = [c[0] for c in cursor.description]
+    return [dict(zip(names, row)) for row in cursor.fetchall()]
+
+
 def quarter_of(month):
     return f"{month[:4]}-Q{(int(month[5:]) - 1) // 3 + 1}"
 
@@ -194,7 +209,7 @@ def objectives_of(db, reader, period):
     return [o for o in found if sees(reader, o)]
 
 
-def measure(base, objective, kr, today):
+def measure(base, objective, kr, today, history=None):
     """(actual, target, source words, source state reason)."""
     how, project_id = kr["how"], kr["project_id"]
     if how == "sum":
@@ -204,8 +219,9 @@ def measure(base, objective, kr, today):
         values = [measure(base, q, q, today)[0] for q in quarters if sees(base.reader, q, q["unit"])]
         return sum(v for v in values if v is not None), kr["target"], "Sum of quarters", None
     if how == "typed":
-        last = base.db.execute("SELECT value FROM check_ins WHERE key_result_id = ? ORDER BY id DESC LIMIT 1", (kr["id"],)).fetchone()
-        return (last[0] if last else None), kr["target"], None, None
+        if history is None:
+            history = rows(base.db, "SELECT value FROM check_ins WHERE key_result_id = ? ORDER BY id DESC LIMIT 1", kr["id"])
+        return (history[0]["value"] if history else None), kr["target"], None, None
     if not project_id:
         return None, None, "Pick the project", None
     if project_id not in base.projects:  # D210: not even its name or its counts
@@ -262,8 +278,8 @@ def check_ins_due(db, reader, today=None):
     return found
 
 
-def key_result(base, objective, kr, today, closed):
-    actual, target, source, reason = measure(base, objective, kr, today)
+def key_result(base, objective, kr, today, closed, history=None):
+    actual, target, source, reason = measure(base, objective, kr, today, history)
     if closed and kr["result"]:
         actual = kr["final"]
     start, unit = kr["start"], kr["unit"]
@@ -293,7 +309,8 @@ def key_result(base, objective, kr, today, closed):
         state = "at_risk" if behind and passed >= 14 else "on_track"  # D176
         if state == "at_risk":
             why = f"{amount(actual, unit)} of {amount(target, unit)}. {amount(expected, unit)} was expected by today."
-    history = rows(base.db, "SELECT id, value, note, by_name, at, by_id, confidence FROM check_ins WHERE key_result_id = ? ORDER BY id DESC", kr["id"])
+    if history is None:
+        history = rows(base.db, "SELECT id, value, note, by_name, at, by_id, confidence FROM check_ins WHERE key_result_id = ? ORDER BY id DESC", kr["id"])
     mine = kr["owner_id"] == base.reader.user_id
     return {**{k: kr[k] for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start", "due")}, "direction": "down" if target is not None and kr["start"] > target else "up", "target": target,
             "actual": actual, "percent": percent, "expected": expected, "state": state, "reason": why, "source": source,
@@ -366,10 +383,19 @@ def view(base, period, today=None):
     closed = closing(db, reader.workspace_id, period)
     links = rows(db, "SELECT * FROM moves_links WHERE workspace_id = ?", reader.workspace_id)
     found = []
-    for objective in shown(db, reader, period):
-        krs = rows(db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL ORDER BY position", objective["id"])
-        krs = [key_result(base, objective, kr, today, closed) for kr in krs if sees(reader, objective, kr["unit"])]
-        serving = [r[0] for r in db.execute("SELECT project_id FROM serves_links WHERE objective_id = ?", (objective["id"],))]
+    listed = shown(db, reader, period)
+    # one query each for every objective's key results, histories and projects, not one per row
+    ids = [o["id"] for o in listed]
+    by_objective, serves, histories = {}, {}, {}
+    for kr in many(db, "SELECT * FROM key_results WHERE deleted_at IS NULL AND objective_id IN ({}) ORDER BY position", ids):
+        by_objective.setdefault(kr["objective_id"], []).append(kr)
+    for link in many(db, "SELECT objective_id, project_id FROM serves_links WHERE objective_id IN ({})", ids):
+        serves.setdefault(link["objective_id"], []).append(link["project_id"])
+    for item in many(db, "SELECT id, key_result_id, value, note, by_name, at, by_id, confidence FROM check_ins WHERE key_result_id IN ({}) ORDER BY id DESC", [kr["id"] for krs in by_objective.values() for kr in krs]):
+        histories.setdefault(item.pop("key_result_id"), []).append(item)
+    for objective in listed:
+        krs = [key_result(base, objective, kr, today, closed, histories.get(kr["id"], [])) for kr in by_objective.get(objective["id"], []) if sees(reader, objective, kr["unit"])]
+        serving = serves.get(objective["id"], [])
         found.append({**{k: objective[k] for k in ("id", "name", "visible", "period", "level", "team_id", "parent_id")}, "owner": base.person(objective["owner_id"]),
                       "project_ids": [p for p in serving if p in base.projects], "key_results": [{**r, "moves": moved(base, links, r["id"])} for r in krs],
                       "on_track": sum(1 for k in krs if k["state"] in ("on_track", "done", "achieved"))})

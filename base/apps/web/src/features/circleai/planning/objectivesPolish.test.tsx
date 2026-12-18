@@ -95,6 +95,16 @@ test('Escape closes the key result panel when focus is in the Name box', async (
   await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull())
 })
 
+for (const [what, open] of [['key result', '&result=kr1'], ['objective', '&objective=o']] as const) {
+  test(`Escape closes the ${what} panel when focus is outside it, as after More and Details`, async () => {
+    show(`/objectives?period=2026-Q4${open}`)
+    await screen.findByRole('button', { name: 'Close panel' })
+    // the row's More menu is not used here, because happy-dom never finishes its closing animation
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close panel' })).toBeNull())
+  })
+}
+
 test('the panel does not repeat the name as a title when the field is there', async () => {
   show(panel)
   await screen.findByLabelText('New value')

@@ -199,6 +199,31 @@ class Objectives(unittest.TestCase):
         self.assertEqual(caught.exception.message, "An objective cannot be its own parent")
 
 
+    def seed(self, objectives_count=60, results=150):
+        for n in range(objectives_count):
+            made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": f"Goal {n}", "visible": "everyone", "level": "company" if n < 10 else "team" if n < 40 else "person", **({"team_id": self.team} if 10 <= n < 40 else {}), **({"parent_id": f"{n % 10}"} if False else {})})["id"]
+            for k in range(results // objectives_count + (1 if n < results % objectives_count else 0)):
+                kr = objectives.add_key_result(self.base(), made, {"name": f"R{n}.{k}", "unit": "number", "target": 10, "owner_id": "daniel", **({"how": "milestone", "project_id": "p1", "milestone_id": "m3"} if k == 1 else {})})["id"]
+                if k != 1:
+                    objectives.check_in(self.db, DANIEL, kr, {"value": 5, "note": "x", "confidence": "on_track"}, "Daniel Reyes")
+                if k == 2:
+                    objectives.move_link(self.base(), HANA, {"kind": "milestone", "project_id": "p1", "ref_id": "m3", "key_result_id": kr})
+
+    def test_the_page_runs_a_few_queries_however_many_objectives_there_are(self):
+        self.team = teams.add(self.db, HANA, {"hana": "Hana", "daniel": "Daniel"}, {"name": "Product", "member_ids": ["hana"]})["id"]
+        self.seed()
+        seen = []
+        self.db.set_trace_callback(seen.append)
+        asked = []
+        found = objectives.view(objectives.Base(self.db, HANA, lambda path, *a, **k: asked.append(path) or orbit(path, *a, **k), "/b"), "2026-Q4", DEC3)
+        self.db.set_trace_callback(None)
+        self.assertEqual((len(found["objectives"]), sum(len(o["key_results"]) for o in found["objectives"])), (60, 150))
+        selects = [s for s in seen if s.lstrip().upper().startswith("SELECT")]
+        print("QUERIES", len(seen), len(selects), "ORBIT", len(asked))
+        self.assertLessEqual(len(seen), 15, "the page runs a query per key result or per objective")
+        self.assertLessEqual(len(asked), 8, "the page asks the base app once per project, not per key result")
+
+
 class PeriodTest(unittest.TestCase):
     def test_a_month_is_a_period(self):
         from datetime import date
