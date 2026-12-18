@@ -36,6 +36,8 @@ def period_range(period):
     year, _, part = str(period).partition("-Q")
     try:
         year, quarter = int(year), int(part) if part else 0
+        if _ and quarter not in (1, 2, 3, 4):
+            raise ValueError(part)
         if not quarter:
             return date(year, 1, 1), date(year, 12, 31)
         end = date(year + (quarter == 4), quarter * 3 % 12 + 1, 1) - timedelta(1)
@@ -170,6 +172,21 @@ def sees(reader, objective, unit=None):
     """D173 and D174: a hidden objective and a money key result are for owners and admins."""
     kind = "admin_planning" if objective["visible"] == "admins" or unit == "money" else "planning"
     return can_read(reader, Item(objective["workspace_id"], kind))
+
+
+def quarter_of(month):
+    return f"{month[:4]}-Q{(int(month[5:]) - 1) // 3 + 1}"
+
+
+def shown(db, reader, period):
+    """What a page for this period lists: a year also lists its quarters, a month lists the quarter that holds it."""
+    if re.fullmatch(r"\d{4}", str(period)):
+        found = rows(db, "SELECT * FROM objectives WHERE workspace_id = ? AND (period = ? OR period LIKE ?) AND deleted_at IS NULL ORDER BY period, position", reader.workspace_id, period, period + "-Q%")
+        return [o for o in found if sees(reader, o)]
+    if re.fullmatch(r"\d{4}-\d\d", str(period)):
+        found = rows(db, "SELECT * FROM objectives WHERE workspace_id = ? AND period IN (?, ?) AND deleted_at IS NULL ORDER BY position", reader.workspace_id, period, quarter_of(period))
+        return [o for o in found if sees(reader, o)]
+    return objectives_of(db, reader, period)
 
 
 def objectives_of(db, reader, period):
@@ -349,11 +366,11 @@ def view(base, period, today=None):
     closed = closing(db, reader.workspace_id, period)
     links = rows(db, "SELECT * FROM moves_links WHERE workspace_id = ?", reader.workspace_id)
     found = []
-    for objective in objectives_of(db, reader, period):
+    for objective in shown(db, reader, period):
         krs = rows(db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL ORDER BY position", objective["id"])
         krs = [key_result(base, objective, kr, today, closed) for kr in krs if sees(reader, objective, kr["unit"])]
         serving = [r[0] for r in db.execute("SELECT project_id FROM serves_links WHERE objective_id = ?", (objective["id"],))]
-        found.append({**{k: objective[k] for k in ("id", "name", "visible", "level", "team_id", "parent_id")}, "owner": base.person(objective["owner_id"]),
+        found.append({**{k: objective[k] for k in ("id", "name", "visible", "period", "level", "team_id", "parent_id")}, "owner": base.person(objective["owner_id"]),
                       "project_ids": [p for p in serving if p in base.projects], "key_results": [{**r, "moves": moved(base, links, r["id"])} for r in krs],
                       "on_track": sum(1 for k in krs if k["state"] in ("on_track", "done", "achieved"))})
     passed, total = gone(period, today)
@@ -363,7 +380,8 @@ def view(base, period, today=None):
             "can_reopen": bool(closed and is_admin(reader) and
                                (today - date.fromisoformat(closed["at"][:10])).days <= REOPEN_DAYS),
             "projects": [{"id": p["id"], "name": p["name"]} for p in base.projects.values()],
-            "members": [{"id": i, "name": n} for i, n in base.members.items()], "objectives": scored(found), "teams": teams.listing(db, reader)}
+            "members": [{"id": i, "name": n} for i, n in base.members.items()], "within": quarter_of(period) if re.fullmatch(r"\d{4}-\d\d", str(period)) else None,
+            "objectives": scored(found), "teams": teams.listing(db, reader)}
 
 
 LEVELS = ("company", "team", "person")
@@ -378,6 +396,8 @@ def placement(db, reader, body, objective=None):
     team_id = (team_id or None) if level == "team" else None
     if team_id and not rows(db, "SELECT 1 FROM teams WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL", team_id, reader.workspace_id):
         raise Refused(404, "Not found")
+    if parent_id and here["id"] == parent_id:
+        raise Refused(400, "An objective cannot be its own parent")
     parent_id = (parent_id or None) if level != "company" else None
     if parent_id:
         parent = rows(db, "SELECT level, period FROM objectives WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL", parent_id, reader.workspace_id)

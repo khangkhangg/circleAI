@@ -4,8 +4,10 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ObjectivesPage } from './ObjectivesPage'
 
+let holdPost = false
 const original = globalThis.fetch
 afterEach(() => {
+  holdPost = false
   cleanup()
   globalThis.fetch = original
 })
@@ -27,6 +29,7 @@ function show(path: string, results = [kr()], ended = false, slow = false) {
       posted = true
       if (/key-results$/.test(url.pathname)) return Response.json({ id: 'kr9' })
       if (/\/objectives$/.test(url.pathname)) {
+        if (holdPost) await new Promise(() => {}) // the save is slow on a busy Pi
         objectives.push({ id: 'o2', name: JSON.parse(String(init.body)).name, visible: 'everyone', on_track: 0, project_ids: [], owner, key_results: [] })
         return Response.json({ id: 'o2' })
       }
@@ -76,6 +79,22 @@ test('Escape closes the key result panel', async () => {
   await waitFor(() => expect(screen.queryByLabelText('New value')).toBeNull())
 })
 
+test('Escape closes the objective panel when focus is in the Name box', async () => {
+  show('/objectives?period=2026-Q4&objective=o')
+  const name = await screen.findByLabelText('Name')
+  name.focus()
+  fireEvent.keyDown(name, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByLabelText('Name')).toBeNull())
+})
+
+test('Escape closes the key result panel when focus is in the Name box', async () => {
+  show(panel)
+  const name = await screen.findByRole('textbox', { name: 'Name' })
+  name.focus()
+  fireEvent.keyDown(name, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull())
+})
+
 test('the panel does not repeat the name as a title when the field is there', async () => {
   show(panel)
   await screen.findByLabelText('New value')
@@ -105,6 +124,15 @@ test('the project switches list has a search box', async () => {
   await user.type(await screen.findByRole('searchbox', { name: 'Search projects' }), 'bet')
   expect(screen.queryByText('Alpha')).toBeNull()
   expect(screen.getByText('Beta')).toBeTruthy()
+})
+
+test('a new objective row shows at once, before the slow save answers', async () => {
+  show('/objectives?period=2026-Q4', [kr()], false)
+  holdPost = true
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'New objective' }))
+  await user.type(await screen.findByRole('textbox', { name: 'Objective name' }), 'Fresh{Enter}')
+  expect(await screen.findByText('Fresh')).toBeTruthy()
 })
 
 test('a new objective opens its panel before the slow page refetch answers', async () => {

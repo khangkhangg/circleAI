@@ -2221,6 +2221,46 @@ New findings:
 
 Cleanup: my team objective, company objective (Q4 and the Q1 2027 copy) and key result are deleted, the link on my milestone is removed, and my team is deleted. Intake form two is closed. Ticket REQ-69 is left open. I did not edit any other agent's objectives or teams.
 
+### Neo recheck 26 (Pi on 771aab8, bundle index-Cqr7GkhF.js, 18 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 771aab8", script index-Cqr7GkhF.js. Test data: team "UX test r26 team", objectives "UX test r26 company objective" and "UX test r26 team objective", key result "UX test r26 KR one", plus tasks in my own project "UX test archive". Other agents' teams and objectives were not touched. Pictures are in the tool-results folder named in recheck 21, file mcp-browseros-neo-blob-<suffix>.jpg. Neo cannot hover, resize, touch or drag, so only the 1715 px page was tested. Compared with board-Okr-alignment-1440.jpg and board-Okr-my-okrs-1440.jpg.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| A 290 company objective with a child set to Team | Pass | 1797563435079-s8vrzb | Toast reads "Move its child objectives first". The Level stayed Company. No "Changed by someone else". |
+| A 290 delete team that has objectives | Pass | 1797563456095-m92pr7 | Toast reads "Move this team's objectives first". The team row stayed. |
+| B 291 Level change, click to visible | Pass | run output | Level to Person 119 ms, back to Team 105 ms. The Team row (my team) appeared in the same tick. The first Level to Team change was not timed because my timer missed it. |
+| B 291 Parent change, click to visible | Pass | run output | Parent to my company objective showed in the box after 120 ms. It was still set after a reload. |
+| B 291 Team change | Not tested | none | Only one team of mine existed. I did not switch to another agent's team. |
+| C Quarter toggle | Pass | 1797563767755-p4jv35 | Q4 2026 lists 47 objectives with Level chip, score, state, people. My team objective sits indented under my company objective. |
+| C Table toggle names the parent | Pass | 1797563816186-59gqse | My team objective row reads "UX test r26 company objective. UX test r26 team, 1 key result" with chip Team, 30%, At risk. |
+| C Tree toggle | Pass | 1797563767755-p4jv35 | Tree is the default and lists the same rows, child indented. |
+| C Month toggle | Fail | run output | Dec 2026 loads with no error but says "No objectives for Dec 2026" while 47 Q4 objectives exist (293). |
+| C Year toggle | Fail | 1797563842411-pebaz3 | 2026 loads with no error but says "No objectives for 2026" (293). |
+| C match to board | Partly | 1797563767755-p4jv35 | Month, Quarter, Year, period box and Tree, Table are there. I did not check the "Not aligned to a company objective" section on the board. |
+| D level chip, Objectives rows | Pass | 1797563421184-j39st0 | Company and Team chips under each objective name. |
+| D level chip, Alignment rows | Pass | 1797563767755-p4jv35 | Company chip on every row, Team on mine. |
+| D level chip, My OKRs rows | Pass | 1797563649359-a3w6vl | Company chip with the objective name on each key result row. A Team chip on a team key result was not checked. |
+| E Tasks of mine that move a key result | Pass | 1797563729122-a6g4w5 | After I made "UX test task" (due 11 Dec) and "Decide" (due 4 Dec) mine under my linked milestone, the list shows Decide first with "Overdue 14 days", then UX test task "Overdue 7 days". Sorted by due date. Colour rgb(180, 35, 24). Each line reads "Moves UX test r26 KR one". |
+| E not shown when nothing linked | Not tested | none | Not checked. |
+| F teams card | Pass | 1797563456095-m92pr7 | Added "UX test r26 team", row with name box, "0 members" and Delete team. Deleted at the end. |
+| F Moves chip | Pass | 1797564054426-j83qxs | Linked my key result to my milestone (picker group "Q4 2026, UX test r26 team"). The band read "Moves 1 key result" with "Owner says: At risk". Remove link brought "Moves no key results". |
+| F check-in confidence | Pass | run output | Value 3 with At risk gave "3. UX test r26 note (At risk)" in History. |
+| F new objective speed | Fail | run output | Row appeared in the list 2.0 s after Enter (recheck 25 had 0.9 s). The name box and panel were there at once. Pi was loaded (294). |
+| F Esc in the new objective box | Pass | run output | Esc closed the box and made nothing. |
+| F Esc on the objective panel | Fail | 1797563976172-vxtinj | Esc reached the page but the panel stayed open with focus in the Name box, and again after blurring (295). Close panel works. |
+| F intake | Pass | 1797564231300-3qfzef | Opened form two, sent "UX test r26 ticket" and got REQ-70. It showed in Inbox tickets. Closed the form again. The J, K, builder row, M3 and chat card items were not rechecked. |
+
+New findings:
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 293 | Match to board | 1797563842411-pebaz3 | Medium | Alignment Month and Year show "No objectives" because objectives live in quarters, even though 47 Q4 2026 objectives exist in that month and year. The toggles look broken. | Roll quarter objectives up into the month and year they fall in, or hide the toggles that cannot show anything. | Linear |
+| 294 | Speed | run output | Low | A new objective row took 2.0 s to show after Enter on the Pi (0.9 s last time). | Show the row at once and save in the background. | Linear |
+| 295 | Keyboard | 1797563976172-vxtinj | Low | Esc does not close the objective panel from the Name box. Recheck 25 saw it close with focus in the search box. | Close the panel on Esc from any field, or record the rule. | Notion |
+
+Cleanup: my key result, objectives, speed objective and team are deleted. The milestone link is removed. "UX test task" and "Decide" had owner and due date cleared again. Intake form two is closed. Ticket REQ-70 is left open. I did not edit any other agent's objectives or teams.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -3246,3 +3286,27 @@ Build index-B2vZY_r9.js (commit 421ba19, OKR step 3 slice A) on the Pi, through 
 **C. Key result with no target and no value yet counts as 0 in the mean.** Its state is `no_value`, not `no_target`, so a team with one key result at 100% and one with no target scores 50. It is left out only after it gets a value (state `no_target`). Row T49 shows it. This may be by design ("no value counts 0"), so I left it as info.
 
 Not tested: the picker group label, adding a person to a team in the Settings card by clicking (the API does it), changing an objective level in the panel by clicking, and teams in a closed period.
+
+
+## Roles recheck at 771aab8 (18 Dec 2026)
+
+Build index-Cqr7GkhF.js (commit 771aab8, OKR step 3 slice B plus fixes) on the Pi, through the tunnel. `sh e2e/playwright/run.sh zz-align` (new `zz-align.spec.js`, untracked): 82 pass, 0 fail, 2 info. Pictures and rows in `docs/build/shots-pi/2026-12-18-align/`. Data named `UX test align ...`: a team, objectives for a quarter, a month and a year, key results, 2 milestones, 60 tasks and a private project. The spec deletes all of it and archives the private project. A first version left the finished task behind because its version had moved, and I removed those 3 by hand and fixed the spec. Nothing is left.
+
+| Id | Check | Result |
+|---|---|---|
+| A01 | Level, Team and Parent select right edges are inside the panel and the screen at 1440, 1024 and 390 (finding A of 421ba19 is fixed) | Pass |
+| A10, A11 | Level change with children: 409 `Move its child objectives first`. Team delete with objectives: 409 `Move this team's objectives first` | Pass |
+| A13, A14 | In the page the refused level change shows "Move its child objectives first" in a toast and the level stays Company (level-refused-1440.png) | Pass |
+| A20 to A23 | Period accepts a month (2026-12), a year (2026) and a quarter. Bad values (2026-13, abcd, 2026-Q5, 0000, 99999, empty, 2026-1, 2026-12-01, a null byte, an SQL string, 400 characters) all give 400, never 500. Month runs day 1 to the last day, year 1 Jan to 31 Dec | Pass |
+| A20 (2026-Q0) | Quarter 0 is accepted and read as the whole year | Info |
+| A12 | Parent that is the objective itself gives 400, not 500 | Pass |
+| A12b | That 400 says only "That cannot be saved", no reason | Info |
+| A49 to A53 | Objectives can be made for a month and for a year. Alignment in Month, Quarter, Year, each as Tree and Table, at 1440, 1024 and 390: no sideways scroll, tab bar links do not overlap. The Month and Table toggles change the address | Pass |
+| A52 | My OKRs with tasks at 1440, 1024 and 390: no sideways scroll | Pass |
+| A30 to A35 | Member sees only the 2 open tasks assigned to them under the linked milestone. Not the other member's, not the unassigned, not the finished one. The overdue one says "Overdue 8 days" | Pass |
+| A36, A37 | Other member sees none of the first member's tasks and sees their own | Pass |
+| A38, A39 | Guest gets 403 on the data and no My OKRs page | Pass |
+| A40 to A43 | A member cannot be assigned a task in a private project (422), so no task of theirs can be there. The owner sees the private task under the key result. The member's data and My OKRs do not hold it | Pass |
+| A44, A45 | Milestone with 55 tasks: the API lists 50 and still says total 55. My OKRs shows 50 rows | Pass |
+
+Not tested: Alignment with a team in more than one period at once, the "instant level change" before the server answers (I only checked the end state), and sub-tasks of features under a link.

@@ -15,11 +15,12 @@ export interface KeyResult {
 export interface Team { id: string; name: string; member_ids: string[] }
 
 export interface Objective {
+  period?: string
   level: 'company' | 'team' | 'person'; team_id: string | null; parent_id: string | null; score: number | null; state: 'at_risk' | 'on_track' | null; people: number
   id: string; name: string; visible: 'everyone' | 'admins'; owner: Named; project_ids: string[]; key_results: KeyResult[]; on_track: number }
 export interface Objectives {
   period: string; start: string; end: string; days_left: number; starts_in: number; gone: number; ended: boolean; closed: { by_name: string; at: string } | null
-  can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string }[]; members: Named[]; objectives: Objective[]; teams: Team[]
+  can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string }[]; members: Named[]; objectives: Objective[]; teams: Team[]; within?: string | null
 }
 
 export interface FindingResult { checked_at?: string | null; objective: string; objective_id: string; id: string; name: string; unit: string; verdict: 'met' | 'partly' | 'missed'; actual: number | null; target: number | null; due: string | null; why: string }

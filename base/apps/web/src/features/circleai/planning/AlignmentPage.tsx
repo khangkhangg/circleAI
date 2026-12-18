@@ -22,7 +22,7 @@ export function AlignmentPage() {
   const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`)
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('Alignment')} />
-  const { objectives, teams, gone } = found.data
+  const { objectives, teams, gone, within } = found.data
   const ids = new Set(objectives.map((item) => item.id))
   const below = (id: string | null) => objectives.filter((item) => (item.parent_id ?? null) === id)
   const roots = objectives.filter((item) => item.level === 'company' && !item.parent_id)
@@ -32,7 +32,7 @@ export function AlignmentPage() {
       <Link to={`/objectives?objective=${item.id}&period=${period}`} className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 hover:bg-hover" style={{ paddingLeft: `${depth * 2}rem` }}>
         <span className="flex min-w-0 flex-1 basis-64 flex-col">
           <span className="font-semibold wrap-break-word">{item.name}</span>
-          <span className="text-xs text-muted-foreground">{table && item.parent_id ? `${objectives.find((other) => other.id === item.parent_id)?.name}. ` : ''}{levelName(item, teams)}, {tn(item.key_results.length, '{count} key result', '{count} key results')}</span>
+          <span className="text-xs text-muted-foreground">{scale === 'year' && item.period ? `${periodName(item.period)}. ` : ''}{table && item.parent_id ? `${objectives.find((other) => other.id === item.parent_id)?.name}. ` : ''}{levelName(item, teams)}, {tn(item.key_results.length, '{count} key result', '{count} key results')}</span>
         </span>
         <span className="w-20 shrink-0"><LevelChip level={item.level} /></span>
         {item.score === null ? <span className="w-28 text-xs text-muted-foreground">{t('No value yet')}</span> : <span className="w-28"><PaceBar percent={item.score} pace={gone} /></span>}
@@ -54,7 +54,8 @@ export function AlignmentPage() {
           <Choose label={t('Period')} value={period} onChange={(next) => go({ period: next })} options={periodsFor(scale, new Date()).map((item): [string, string] => [item, periodName(item)])} />
           <ViewSwitch label={t('Layout')} value={table ? 'table' : 'tree'} onChange={(next) => setParams({ period, ...(next === 'table' ? { view: 'table' } : {}) })} views={[{ id: 'tree', label: t('Tree') }, { id: 'table', label: t('Table') }]} />
         </div>
-        {objectives.length === 0 ? <EmptyState title={t('No objectives for {n1}', { n1: periodName(period) })} sentence={t('An objective says what you want to reach. Its key results are the numbers that show it.')} /> : null}
+        {objectives.length === 0 ? <EmptyState title={t('No objectives for {n1}', { n1: periodName(period) })} sentence={scale === 'quarter' ? t('An objective says what you want to reach. Its key results are the numbers that show it.') : t('Objectives are set by quarter. Pick Quarter.')} /> : null}
+        {within && objectives.length ? <p className="text-sm text-muted-foreground">{t('Objectives are set by quarter. Showing {period}.', { period: periodName(within) })}</p> : null}
         <div>{(table ? objectives : roots).map((item) => row(item, 0))}</div>
         {!table && loose.length ? <section><h2 className="text-sm text-muted-foreground">{t('Not aligned to a company objective')}</h2>{loose.map((item) => row(item, 0))}</section> : null}
       </div>

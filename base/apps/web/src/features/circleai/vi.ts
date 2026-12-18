@@ -3432,4 +3432,6 @@ export const vi: Record<string, string> = {
   'Table': 'Bảng',
   'Tasks of mine that move a key result': 'Việc của tôi đóng góp cho kết quả chính',
   'Tree': 'Cây',
+  'Objectives are set by quarter. Pick Quarter.': 'Mục tiêu được đặt theo quý. Hãy chọn Quý.',
+  'Objectives are set by quarter. Showing {period}.': 'Mục tiêu được đặt theo quý. Đang hiện {period}.',
 }

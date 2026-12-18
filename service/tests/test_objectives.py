@@ -179,12 +179,33 @@ class Objectives(unittest.TestCase):
             objectives.change(self.base(), company, {"level": "person"})
         self.assertIsNone(objectives.view(self.base(), "2026-Q4", DEC3)["objectives"][0]["parent_id"])
 
+    def test_a_year_lists_its_quarters_and_a_month_lists_its_quarter(self):
+        self.make(objective="Q4 goal")
+        objectives.add(self.db, HANA, {"period": "2026-Q1", "name": "Q1 goal", "visible": "everyone"})
+        objectives.add(self.db, HANA, {"period": "2027-Q1", "name": "Next year", "visible": "everyone"})
+        names = lambda period: sorted(o["name"] for o in objectives.view(self.base(), period, DEC3)["objectives"])
+        self.assertEqual(names("2026"), ["Q1 goal", "Q4 goal"])
+        self.assertEqual(names("2026-12"), ["Q4 goal"])
+        self.assertEqual(names("2026-02"), ["Q1 goal"])
+        self.assertEqual(objectives.view(self.base(), "2026-12", DEC3)["within"], "2026-Q4")
+        self.assertIsNone(objectives.view(self.base(), "2026-Q4", DEC3)["within"])
+        self.assertEqual({o["period"] for o in objectives.view(self.base(), "2026", DEC3)["objectives"]}, {"2026-Q1", "2026-Q4"})
+
+
+    def test_an_objective_cannot_be_its_own_parent(self):
+        company = self.make(objective="Top")[0]
+        with self.assertRaises(objectives.Refused) as caught:
+            objectives.change(self.base(), company, {"parent_id": company})
+        self.assertEqual(caught.exception.message, "An objective cannot be its own parent")
+
+
 class PeriodTest(unittest.TestCase):
     def test_a_month_is_a_period(self):
         from datetime import date
         self.assertEqual(objectives.period_range("2026-12"), (date(2026, 12, 1), date(2026, 12, 31)))
         self.assertEqual(objectives.period_range("2026-02"), (date(2026, 2, 1), date(2026, 2, 28)))
         self.assertEqual(objectives.period_range("2026-Q4")[0], date(2026, 10, 1))
-        with self.assertRaises(objectives.Refused):
-            objectives.period_range("2026-13")
-
+        for bad in ("2026-13", "2026-Q0", "2026-Q5", "2026-Q"):
+            with self.assertRaises(objectives.Refused, msg=bad):
+                objectives.period_range(bad)
+        self.assertEqual(objectives.period_range("2026")[1].month, 12)

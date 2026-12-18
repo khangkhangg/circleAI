@@ -150,12 +150,18 @@ export function ObjectivesPage() {
                 <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={(event) => {
                   event.preventDefault()
                   const name = String(new FormData(event.currentTarget).get('name'))
-                  save.mutate({ path: 'objectives', body: { period, name } }, { onSuccess: (made) => {
-          // show the new objective and open its panel now; the page's own refetch catches up after
-          queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: [...old.objectives, { id: String(made.id), name, visible: 'everyone', on_track: 0, project_ids: [], owner: { id: me ?? '', name: old.members.find((member) => member.id === me)?.name ?? '' }, key_results: [], level: 'company', team_id: null, parent_id: null, score: null, state: null, people: 1 } as Objective] })
-          setAdding(false)
-          setPicked({ objective: String(made.id) })
-        } })
+                  const pending = `pending-${Date.now()}`
+            const rowFor = (id: string, members: Objectives['members']) => ({ id, name, visible: 'everyone', on_track: 0, project_ids: [], owner: { id: me ?? '', name: members.find((member) => member.id === me)?.name ?? '' }, key_results: [], level: 'company', team_id: null, parent_id: null, score: null, state: null, people: 1 }) as Objective
+            // the row shows now, before the save answers, and takes its real id after
+            queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: [...old.objectives, rowFor(pending, old.members)] })
+            setAdding(false)
+            save.mutate({ path: 'objectives', body: { period, name } }, {
+              onSuccess: (made) => {
+                queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((row) => (row.id === pending ? rowFor(String(made.id), old.members) : row)) })
+                setPicked({ objective: String(made.id) })
+              },
+              onError: () => queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.filter((row) => row.id !== pending) }),
+            })
                 }}>
                   <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">{t('Objective name')}<Input name="name" required autoFocus onKeyDown={(event) => { if (event.key === 'Escape') setAdding(false) }} /></label>
                   <Button type="submit" disabled={save.isPending}>{t('Add')}</Button>
