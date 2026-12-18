@@ -35,7 +35,7 @@ const rowBase = 'grid min-h-row items-center border-b border-border'
 export const rowState = (selected?: boolean) => cn(rowBase, selected ? 'bg-selected shadow-bar' : 'hover:bg-hover')
 
 /** C9: a closed group shows a right chevron. With `grid` it has the milestone's date, progress and add. */
-export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total, onAdd, grid, wrap, heading = true }: { heading?: boolean; name: string; icon?: ReactNode; meta?: ReactNode; open: boolean; onToggle?: () => void; due?: string; done?: number; total?: number; onAdd?: () => void; grid?: string; wrap?: boolean }) {
+export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total, onAdd, grid, wrap, heading = true, after }: { after?: ReactNode; heading?: boolean; name: string; icon?: ReactNode; meta?: ReactNode; open: boolean; onToggle?: () => void; due?: string; done?: number; total?: number; onAdd?: () => void; grid?: string; wrap?: boolean }) {
   const toggle = (
     <button type="button" aria-expanded={open} onClick={onToggle} className={cn('flex min-w-0 gap-3 rounded-md px-2 text-left', wrap ? 'items-start py-1' : 'items-center', focusRing)}>
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}{icon}{wrap ? <span className="min-w-0"><span className="font-semibold">{name}</span>{meta ? <span className="text-muted-foreground"> {meta}</span> : null}</span> : <><span className={cn('font-semibold', !wrap && 'truncate')}>{name}</span>{meta ? <span className={cn('text-muted-foreground', !wrap && 'truncate')}>{meta}</span> : null}</>}
@@ -44,14 +44,14 @@ export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total
   // the group name is a heading that holds the toggle; callers that already sit in a heading pass heading={false}
   const title = heading ? <h3 className="contents">{toggle}</h3> : toggle
   if (!grid) return (
-    <div className={cn(rowBase, 'flex px-1 hover:bg-hover')}>
-      {title}
+    <div className={cn(rowBase, 'group flex px-1 hover:bg-hover')}>
+      {title}{after}
       {onAdd ? <Button variant="ghost" size="icon" className="ml-auto" aria-label={t('Add to {name}', { name })} onClick={onAdd}><PlusIcon /></Button> : null}
     </div>
   )
   return (
-    <div className={cn(rowBase, 'hover:bg-hover', grid)}>
-      <span className="flex min-w-0 px-1 max-md:col-span-full">{title}</span>
+    <div className={cn(rowBase, 'group hover:bg-hover', grid)}>
+      <span className="flex min-w-0 px-1 max-md:col-span-full">{title}{after}</span>
       <span className="tabular-nums">{due}</span>
       <span className="font-semibold">{total === undefined ? null : <ProgressBar done={done ?? 0} total={total} plain className="w-20 narrow-list:hidden" />}</span>
       {onAdd ? <Button variant="ghost" size="icon" className="ml-2" aria-label={t('Add to {name}', { name })} onClick={onAdd}><PlusIcon /></Button> : <span />}

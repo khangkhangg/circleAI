@@ -2110,6 +2110,25 @@ New finding:
 
 Cleanup: my two UX test r21 objectives and the key result were deleted. Intake form two is closed again. Ticket REQ-65 is left open. Form one limit is 5 per hour.
 
+### Neo recheck 22 (Pi on 1cff595, bundle index-BJ9deVL8.js, 18 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 1cff595". Page 1715 px wide. Neo cannot hover or drag. Pictures are in the tool-results folder named in recheck 21, file mcp-browseros-neo-blob-<suffix>.jpg.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| A 286 builder rows | Pass | 1797527514872-eb7i69 | Rows are 1 line and 40 px tall. Label box 457 px wide. Required chip at x 1136 to 1223 and remove button ends at x 1263, so both sit inside the form column (535 to 1263). Preview is 360 px wide at x 1295, beside the form, and the Copy link strip is under the preview. No sideways scroll. Dropdown rows have a second line for choices. Compared with board-Intake-builder-1440.jpg: one-line rows and preview beside the form match. Drag Not tested. |
+| B new objective | Pass | 1797527560492-gwahqb | Enter to row in view and panel open: 1.9 s measured from before the key press, all three in the same page tick, so the page itself shows it at once. Before: 3.8 s and 9.7 s. |
+| C "+" on objective | Pass | 1797527581773-p6ptkv | Row 55 ms, panel 143 ms. Name field focused with its text selected (selection 0 to 14) at 143 ms. Before: 12.4 s. |
+| D check-in button | Pass | 1797527627180-ntm43y | Own Add check-in gave 1 History line with the note. Then Target 10 and Save gave no extra check-in, Target saved. |
+| D Esc | Pass | 1797527627180-ntm43y, 1797527772973-4fjgy3 | Esc closes the key result panel and the objective panel. |
+| D project search | Pass | 1797527772973-4fjgy3 | Typing "Neo" left 2 switches. |
+| D one main landmark | Pass | run output | Objectives, Chat, Templates and Privacy each have 1 main with id main. |
+| D intake 278 to 285 | Pass | 1797527897294-eb7sjj | Nav entry, "7 new" and "44 new" group headings, new ticket REQ-66 selected first, J to REQ-65 and K back, M3 Booking flow milestone and High chip, duplicate list, chat card with title, REQ-66, From and a real link to /inbox?tab=tickets, no raw markdown. |
+
+No new findings. 287 (speed) now Pass for B and C.
+
+Cleanup: UX test r22 objective and its key result deleted. Intake form two closed again. Ticket REQ-66 left open. Form one limit is 5 per hour.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

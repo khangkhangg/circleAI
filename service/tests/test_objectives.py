@@ -4,6 +4,7 @@ from datetime import date
 from circleai import objectives
 from circleai.db import connect
 from circleai.notes import Refused
+from circleai.work import mark
 from circleai.readers import Reader
 
 HANA, DANIEL = Reader("hana", "w1", "owner"), Reader("daniel", "w1", "member")
@@ -12,7 +13,7 @@ DEC3 = date(2026, 12, 3)  # 64 of 92 days of Q4
 
 
 def task(n, status="open", **more):
-    return {"id": f"t{n}", "status_id": status, "milestone_id": "m3", "updated_at": "2026-12-01", **more}
+    return {"id": f"t{n}", "title": f"Task {n}", "status_id": status, "milestone_id": "m3", "updated_at": "2026-12-01", **more}
 
 
 def orbit(path, method="GET", body=None):
@@ -116,3 +117,22 @@ class Objectives(unittest.TestCase):
         self.assertEqual((found["objectives"][0]["key_results"][0]["state"], found["can_edit"]), ("missed", False))
         with self.assertRaises(Refused):
             objectives.reopen(self.db, HANA, "2026-Q4", date(2027, 3, 1))
+
+    def test_a_member_links_work_to_a_key_result_and_the_view_counts_it(self):
+        _, kr = self.make(unit="number", target=10)
+        link = lambda kind, ref, to=kr, who=DANIEL: objectives.move_link(
+            self.base(who), who, {"kind": kind, "ref_id": ref, "project_id": "p1", "key_result_id": to})
+        link("milestone", "m3")
+        link("project", "p1")
+        link("project", "p1", None)
+        mark(self.db, "w1", "t1", "p1", "hana")
+        link("feature", "t1")
+        found = self.view(DANIEL)["objectives"][0]["key_results"][0]["moves"]
+        self.assertEqual([(m["kind"], m["name"], m["done"], m["total"]) for m in found], [("feature", "Task 1", 1, 1), ("milestone", "M3 Booking flow", 2, 4)])
+        with self.assertRaises(Refused):
+            link("milestone", "nope")
+        with self.assertRaises(Refused):
+            link("milestone", "m3", who=GUEST)
+        objectives.close(self.base(), "2026-Q4", {}, "Hana Kimura", date(2027, 1, 4))
+        with self.assertRaises(Refused):
+            link("project", "p1")

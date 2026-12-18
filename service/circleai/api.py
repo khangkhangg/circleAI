@@ -167,7 +167,7 @@ class Handler(BaseHTTPRequestHandler):
             return "export.zip", data
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/activity", path)):
             return activity.feed(self.db(), reader, match[1], self.project_open, self.orbit)
-        if re.match(r"(comments|objectives|key-results|check-ins|periods|portfolio|insights)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
+        if re.match(r"(comments|objectives|key-results|check-ins|moves|periods|portfolio|insights)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)(?:/move)?|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
@@ -361,6 +361,8 @@ class Handler(BaseHTTPRequestHandler):
                 return objectives.check_in(db, reader, found, body, name)
             case ("DELETE", ["check-ins", found]):
                 objectives.undo_check_in(db, reader, found)
+            case ("POST", ["moves"]):
+                return objectives.move_link(base(), reader, body)
             case ("POST", ["periods", period, "close"]):
                 objectives.close(base(), period, body, name)
             case ("POST", ["periods", period, "reopen"]):

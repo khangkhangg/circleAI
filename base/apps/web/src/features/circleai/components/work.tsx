@@ -21,9 +21,9 @@ export function Person({ name, className }: { name?: string; className?: string 
 export interface FeatureData { name: string; owner?: string; done: number; total: number; badge?: BadgeKind; blocked?: number; reason?: string }
 
 /** C46: a tree row with a chevron, the reason when at risk, and a progress bar. The due cell stays empty. */
-export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, className, grid = 'grid-cols-(--task-columns)', dueCell }: { feature: FeatureData; open: boolean; onToggle?: () => void; onOpen?: () => void; onAdd?: () => void; selected?: boolean; className?: string; grid?: string; dueCell?: boolean }) {
+export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, className, grid = 'grid-cols-(--task-columns)', dueCell, moves }: { moves?: ReactNode; feature: FeatureData; open: boolean; onToggle?: () => void; onOpen?: () => void; onAdd?: () => void; selected?: boolean; className?: string; grid?: string; dueCell?: boolean }) {
   return (
-    <div role="row" tabIndex={-1} onClick={onOpen} className={cn(rowState(selected), grid, onOpen && 'cursor-pointer', className)}>
+    <div role="row" tabIndex={-1} onClick={onOpen} className={cn('group', rowState(selected), grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex justify-center">
         <button type="button" data-fold aria-expanded={open} aria-label={`${open ? t('Collapse') : t('Expand')} ${feature.name}`} onClick={(event) => { event.stopPropagation(); onToggle?.() }} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
       </span>
@@ -31,7 +31,7 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
         <DocIcon />
         <button type="button" className={cn('truncate rounded-sm text-left font-medium max-md:whitespace-normal', focusRing, feature.badge === 'done' && 'text-muted-foreground')}>{feature.name}</button>
         {feature.blocked ? <StatusBadge kind="blocked">{t('Blocked {blocked}', { blocked: feature.blocked })}</StatusBadge> : feature.badge ? <StatusBadge kind={feature.badge} /> : null}
-        {feature.reason ? <span className="truncate text-sm text-muted-foreground">{feature.reason}</span> : null}
+        {feature.reason ? <span className="truncate text-sm text-muted-foreground">{feature.reason}</span> : null}{moves}
       </span>
       <span className="min-w-0 max-md:hidden narrow-list:hidden">{owner(feature.owner)}</span>
       {dueCell ? <span className="max-md:hidden" /> : null}

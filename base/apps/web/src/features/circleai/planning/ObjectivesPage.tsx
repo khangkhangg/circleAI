@@ -29,7 +29,7 @@ import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods }
 import { t, lazy } from '@/features/circleai/i18n'
 
 // a result with no target has nothing to be on track for, so it gets no badge
-const BADGE: Partial<Record<KeyResult['state'], [BadgeKind, string]>> = lazy(() => ({
+export const BADGE: Partial<Record<KeyResult['state'], [BadgeKind, string]>> = lazy(() => ({
   not_started: ['not-started', t('Not started')], no_value: ['todo', 'No value yet'], done: ['done', t('Done')],
   on_track: ['on-track', t('On track')], at_risk: ['at-risk', t('At risk')], achieved: ['done', 'Achieved'], missed: ['declined', 'Missed'],
 }))
@@ -323,6 +323,14 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
           <Button type="submit">{t('Add check-in')}</Button>
         </form>
       ) : null}
+      <h3 className="text-lg font-semibold">{t('Work that moves this')}</h3>
+      {result.moves?.length ? result.moves.map((move) => (
+        <Link key={`${move.kind}${move.ref_id}`} to={move.kind === 'project' ? `/projects/${move.project_id}/work` : `/projects/${move.project_id}/work?${move.kind === 'milestone' ? 'milestone' : 'task'}=${move.ref_id}`} className="flex min-h-control items-center gap-3 text-sm hover:bg-hover">
+          <span className="w-20 shrink-0 text-muted-foreground">{{ project: t('Project'), milestone: t('Milestone'), feature: t('Feature') }[move.kind]}</span>
+          <span className="min-w-0 flex-1 truncate">{move.name}</span>
+          <span className="shrink-0 tabular-nums text-muted-foreground">{t('{done} of {total}', { done: move.done, total: move.total })}</span>
+        </Link>
+      )) : <p className="text-sm text-muted-foreground">{t('Nothing linked yet. Link a project, milestone or feature on the Work page.')}</p>}
       {data.can_edit ? (
         <form className="flex flex-col gap-1" onSubmit={(event) => {
           event.preventDefault()

@@ -63,6 +63,7 @@ class Base:
         self.projects = {p["id"]: p for p in projects.result()}
         self.members = {m["user_id"]: m["display_name"] for m in members if m["role"].lower() != "guest"}
         self.cache = {}
+        self.feature_names = {}
 
     def person(self, user_id):
         return {"id": user_id, "name": self.members.get(user_id)}
@@ -77,6 +78,7 @@ class Base:
                 found = list(paged(self.orbit, f"{self.base}/tasks?project_id={project_id}"))
             statuses = {s["id"]: s for s in statuses_read.result()["items"]}
             marked = set(features(self.db, self.reader.workspace_id, project_id))
+            self.feature_names.update({t["id"]: t.get("title") for t in found if t["id"] in marked})
             tasks = []
             for task in under_features(found, marked):
                 status = statuses.get(task.get("status_id"), {})
@@ -251,19 +253,72 @@ def closing(db, workspace_id, period):
     return found[0] if found else None
 
 
+def moved(base, links, key_result_id):
+    """The work linked to a key result that this reader can open, with done and total counted like a counted key result."""
+    found = []
+    for link in links:
+        project_id = link["project_id"]
+        if link["key_result_id"] != key_result_id or project_id not in base.projects:
+            continue
+        tasks, milestones = base.work(project_id)
+        kind, ref = link["kind"], link["ref_id"]
+        if kind == "project":
+            name, own = base.projects[project_id]["name"], tasks
+        elif kind == "milestone":
+            name = next((m["name"] for m in milestones if m["id"] == ref), None)
+            own = [t for t in tasks if t.get("milestone_id") == ref]
+        else:
+            name = base.feature_names.get(ref)
+            # shortcut: direct children only, not sub-tasks of sub-tasks; replace if the web counts deeper
+            own = [t for t in tasks if t.get("parent_task_id") == ref]
+        if name:
+            found.append({"kind": kind, "ref_id": ref, "project_id": project_id, "name": name,
+                          "done": sum(1 for t in own if t["done"]), "total": len(own)})
+    return found
+
+
+def move_link(base, reader, body):
+    """Point a project, milestone or feature at one key result; no key_result_id takes the link away."""
+    db = base.db
+    if reader.role == "guest":
+        raise Refused(403, "You cannot see this page.")
+    kind, project_id, ref = body.get("kind"), str(body.get("project_id")), str(body.get("ref_id"))
+    if kind not in ("project", "milestone", "feature") or project_id not in base.projects:
+        raise Refused(404, "Not found")
+    if kind == "project":
+        ref = project_id
+    elif kind == "milestone":
+        known = [m["id"] for m in base.work(project_id)[1]]
+    else:
+        known = features(db, reader.workspace_id, project_id)
+    if kind != "project" and ref not in known:
+        raise Refused(404, "Not found")
+    target = body.get("key_result_id")
+    if target:
+        kr = find_key_result(db, reader, str(target))
+        if closing(db, reader.workspace_id, kr["period"]):
+            raise Refused(409, "This period is closed")
+    db.execute("DELETE FROM moves_links WHERE workspace_id = ? AND kind = ? AND ref_id = ?", (reader.workspace_id, kind, ref))
+    if target:
+        db.execute("INSERT INTO moves_links VALUES (?, ?, ?, ?, ?)", (reader.workspace_id, kind, ref, project_id, kr["id"]))
+    audit(db, reader.workspace_id, reader.user_id, "key_result.moves", ref)
+    return {"id": ref}
+
+
 def view(base, period, today=None):
     today, reader, db = today or date.today(), base.reader, base.db
     if reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
     closed = closing(db, reader.workspace_id, period)
+    links = rows(db, "SELECT * FROM moves_links WHERE workspace_id = ?", reader.workspace_id)
     found = []
     for objective in objectives_of(db, reader, period):
         krs = rows(db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL ORDER BY position", objective["id"])
         krs = [key_result(base, objective, kr, today, closed) for kr in krs if sees(reader, objective, kr["unit"])]
         serving = [r[0] for r in db.execute("SELECT project_id FROM serves_links WHERE objective_id = ?", (objective["id"],))]
         found.append({**{k: objective[k] for k in ("id", "name", "visible")}, "owner": base.person(objective["owner_id"]),
-                      "project_ids": [p for p in serving if p in base.projects], "key_results": krs,
+                      "project_ids": [p for p in serving if p in base.projects], "key_results": [{**r, "moves": moved(base, links, r["id"])} for r in krs],
                       "on_track": sum(1 for k in krs if k["state"] in ("on_track", "done", "achieved"))})
     passed, total = gone(period, today)
     return {"period": period, "start": start.isoformat(), "end": end.isoformat(), "days_left": total - passed,

@@ -35,7 +35,9 @@ import { linkChips } from './links'
 import { useLinks, useProposed } from './useLinks'
 import { descendantCounts, nestRows, useFolded, type NestedRow } from './nest'
 import { currentPeriod } from '../planning/words'
-import { usePlanning, type Objectives } from '../planning/api'
+import { useQueryClient } from '@tanstack/react-query'
+import { usePlanning, useSave, type Move, type Objectives } from '../planning/api'
+import { MovesBand, MovesChip, type MoveResult } from './MovesChip'
 import { StatusMenu, useWork } from './useWork'
 import { useUndoRemove } from './removeUndo'
 import { countLine } from './counts'
@@ -84,7 +86,24 @@ export function WorkPage() {
   const [params, setParams] = useSearchParams()
   // tasks carry no key result link, so the chip only says where the person came from
   const resultId = params.get('result')
-  const resultName = usePlanning<Objectives>(work.workspace.id, `objectives?period=${currentPeriod(new Date())}`, !!resultId).data?.objectives.flatMap((item) => item.key_results).find((item) => item.id === resultId)?.name
+  const planningKey = ['circleai', 'planning', work.workspace.id, `objectives?period=${currentPeriod(new Date())}`]
+  const objectives = usePlanning<Objectives>(work.workspace.id, planningKey[3] as string, work.workspace.role !== 'guest').data
+  const results: MoveResult[] = objectives?.objectives?.flatMap((item) => item.key_results.map((result) => ({ ...result, group: item.name }))) ?? []
+  const resultName = results.find((item) => item.id === resultId)?.name
+  const saveLink = useSave(work.workspace.id)
+  const queryClient = useQueryClient()
+  const movedBy = (kind: Move['kind'], id: string) => results.find((result) => result.moves?.some((move) => move.kind === kind && move.ref_id === id && move.project_id === projectId))
+  // the chip changes at once; the page's own refetch after the save catches up
+  const link = (kind: Move['kind'], id: string, name: string, to: string | null) => {
+    queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((item) => ({ ...item, key_results: item.key_results.map((result) => {
+      const rest = (result.moves ?? []).filter((move) => !(move.kind === kind && move.ref_id === id))
+      return { ...result, moves: result.id === to ? [...rest, { kind, ref_id: id, project_id: projectId, name, done: 0, total: 0 }] : rest }
+    }) })) })
+    saveLink.mutate({ path: 'moves', body: { kind, ref_id: id, project_id: projectId, key_result_id: to } })
+  }
+  const chip = (kind: Move['kind'], id: string, name: string, empty?: string) => work.workspace.role === 'guest' ? undefined : (
+    <MovesChip label={name} empty={empty} current={movedBy(kind, id)} results={results} onPick={(to) => link(kind, id, name, to)} />
+  )
   // C52: the filters and the completed window live in the URL, so a reload or a shared link shows the same list
   const filter: Partial<Record<Field, string>> = Object.fromEntries(Object.keys(FIELDS).flatMap((key) => (params.get(key) ? [[key, params.get(key)!]] : [])))
   const setFilter = (next: Partial<Record<Field, string>> | ((old: Partial<Record<Field, string>>) => Partial<Record<Field, string>>)) => setParams((old) => {
@@ -310,7 +329,7 @@ export function WorkPage() {
           const parts = [group.features.length ? count(group.features.length, 'feature') : '', group.tasks.length ? count(group.tasks.length, 'task') : '', group.blocked ? t('{blocked} blocked', { blocked: group.blocked }) : ''].filter(Boolean).join(', ')
           return (
             <div key={id} role="rowgroup">
-              <GroupHeader grid="grid-cols-(--group-columns)" name={group.milestone?.name ?? t('No milestone')} meta={parts} open={groupOpen} onToggle={() => toggle(id)}
+              <GroupHeader grid="grid-cols-(--group-columns)" name={group.milestone?.name ?? t('No milestone')} meta={parts} after={group.milestone ? chip('milestone', group.milestone.id, group.milestone.name) : undefined} open={groupOpen} onToggle={() => toggle(id)}
                 due={shortDate(group.milestone?.target_at)} done={group.done} total={group.total} onAdd={guest ? undefined : () => { setAdding(id); if (!groupOpen) toggle(id) }} />
               {fromHeader && group === current ? headerRow : null}
               {groupOpen ? (
@@ -319,7 +338,7 @@ export function WorkPage() {
                     const isOpen = filtered || open(feature.task.id, feature.badge === 'at-risk')
                     return (
                       <div key={feature.task.id}>
-                        <FeatureRow dueCell grid={WORK_GRID} open={isOpen} onToggle={() => toggle(feature.task.id)} onOpen={() => openTask(feature.task)}
+                        <FeatureRow dueCell moves={chip('feature', feature.task.id, feature.task.title)} grid={WORK_GRID} open={isOpen} onToggle={() => toggle(feature.task.id)} onOpen={() => openTask(feature.task)}
                           onAdd={guest ? undefined : () => { setAdding(feature.task.id); if (!isOpen) toggle(feature.task.id) }}
                           feature={{ name: feature.task.title, owner: shows(t('Owner')) ? work.nameOf(feature.task) : undefined, done: feature.done, total: feature.total, badge: feature.badge === 'not-started' || feature.badge === 'started' ? undefined : feature.badge, reason: feature.reason }} />
                         {isOpen ? nestRows(feature.children.filter(listed), work.all, folded, feature.task.id).map((item) => row(item, true)) : null}
@@ -355,6 +374,11 @@ export function WorkPage() {
         {milestoneId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('Milestone: {name}', { name: milestoneName ?? '...' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear milestone')} onClick={() => setParams((old) => { old.delete('milestone'); return old })}><CloseIcon /></Button></div> : null}
           {hiddenLine ? <p className="flex items-center gap-1 text-sm text-muted-foreground"><span>{hiddenLine}</span><Button variant="ghost" size="sm" onClick={() => setCompleted('all')}>{t('Show all')}</Button></p> : null}
         {resultId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('For key result: {name}', { name: resultName ?? '…' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear key result')} onClick={() => setParams((old) => { old.delete('result'); return old })}><CloseIcon /></Button></div> : null}
+      {work.workspace.role === 'guest' || results.length === 0 ? null : <MovesBand
+        results={results.filter((result) => result.moves?.some((move) => move.project_id === projectId))}
+        gone={objectives?.gone ?? 0}
+        linkProject={chip('project', projectId, work.project?.name ?? '', t('Link project'))}
+      />}
       {missing ? null : <div className="flex flex-wrap items-center gap-2 py-2">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />

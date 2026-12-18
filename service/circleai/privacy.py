@@ -26,6 +26,7 @@ WORDS = {
     "objective.add": "Added an objective", "objective.change": "Changed an objective", "objective.delete": "Deleted an objective",
     "objective.move": "Moved an objective", "period.close": "Closed a period", "period.reopen": "Reopened a period",
     "key_result.add": "Added a key result", "key_result.change": "Changed a key result", "key_result.delete": "Deleted a key result", "key_result.restore": "Restored a key result",
+    "key_result.moves": "Linked work to a key result",
     "objective.restore": "Restored an objective",
     "key_result.move": "Moved a key result", "key_result.check_in": "Set the value of a key result",
     "key_result.undo": "Undid a key result value", "project.rank": "Changed the rank of a project",
