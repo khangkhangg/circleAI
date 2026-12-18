@@ -12,6 +12,8 @@ from .work import audit, features, under_features
 
 UNITS, HOWS = ("number", "percent", "money", "done"), ("typed", "project", "milestone", "on_time", "sum")
 REOPEN_DAYS, QUIET_DAYS = 14, 14
+NUDGE_DAYS = 7  # the weekly check-in: a typed key result with none for this long is quiet
+CONFIDENCE = ("on_track", "at_risk", "off_track")
 PRESETS = {  # D188: name, unit, how, target
     "deliver": [("Tasks done in a milestone", "number", "milestone", None), ("Tasks done in a project", "number", "project", None)],
     "income": [("Invoiced", "money", "typed", None), ("New clients signed", "number", "typed", None)],
@@ -210,6 +212,34 @@ def amount(value, unit):
     return f"${text}" if unit == "money" else f"{text}%" if unit == "percent" else text
 
 
+def follow_up(objective, kr, history, state, closed, today):
+    """What the owner said about the number, whether that disagrees with the rule, and how long it has been quiet."""
+    said = history[0]["confidence"] if history else None
+    start, end = period_range(objective["period"])
+    since = date.fromisoformat(history[0]["at"][:10]) if history else start
+    days = (today - since).days
+    open_typed = kr["how"] == "typed" and kr["target"] is not None and not closed and start < today <= end
+    return {"confidence": said,
+            "gap": said is not None and state in ("on_track", "at_risk") and (said == "on_track") != (state == "on_track"),
+            "quiet_days": days if open_typed and days >= NUDGE_DAYS else None}
+
+
+def check_ins_due(db, reader, today=None):
+    """The weekly nudge: typed key results this person owns with no check-in for NUDGE_DAYS."""
+    today, found = today or date.today(), []
+    for k in rows(db, "SELECT k.id, k.name, k.target, o.period FROM key_results k JOIN objectives o ON o.id = k.objective_id "
+                      "WHERE o.workspace_id = ? AND k.owner_id = ? AND k.how = 'typed' AND k.deleted_at IS NULL AND o.deleted_at IS NULL",
+                  reader.workspace_id, reader.user_id):
+        start, end = period_range(k["period"])
+        if k["target"] is None or not start < today <= end or closing(db, reader.workspace_id, k["period"]):
+            continue
+        last = db.execute("SELECT MAX(at) FROM check_ins WHERE key_result_id = ?", (k["id"],)).fetchone()[0]
+        days = (today - (date.fromisoformat(last[:10]) if last else start)).days
+        if days >= NUDGE_DAYS:
+            found.append({"id": k["id"], "name": k["name"], "days": days})
+    return found
+
+
 def key_result(base, objective, kr, today, closed):
     actual, target, source, reason = measure(base, objective, kr, today)
     if closed and kr["result"]:
@@ -241,11 +271,11 @@ def key_result(base, objective, kr, today, closed):
         state = "at_risk" if behind and passed >= 14 else "on_track"  # D176
         if state == "at_risk":
             why = f"{amount(actual, unit)} of {amount(target, unit)}. {amount(expected, unit)} was expected by today."
-    history = rows(base.db, "SELECT id, value, note, by_name, at, by_id FROM check_ins WHERE key_result_id = ? ORDER BY id DESC", kr["id"])
+    history = rows(base.db, "SELECT id, value, note, by_name, at, by_id, confidence FROM check_ins WHERE key_result_id = ? ORDER BY id DESC", kr["id"])
     mine = kr["owner_id"] == base.reader.user_id
     return {**{k: kr[k] for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start", "due")}, "direction": "down" if target is not None and kr["start"] > target else "up", "target": target,
             "actual": actual, "percent": percent, "expected": expected, "state": state, "reason": why, "source": source,
-            "owner": base.person(kr["owner_id"]), "can_type": mine and kr["how"] == "typed" and not closed, "history": history}
+            "owner": base.person(kr["owner_id"]), "can_type": mine and kr["how"] == "typed" and not closed, "history": history, **follow_up(objective, kr, history, state, closed, today)}
 
 
 def closing(db, workspace_id, period):
@@ -496,8 +526,11 @@ def check_in(db, reader, key_result_id, body, name):
     value = number(body.get("value"))
     if value is None:
         raise Refused(400, "Type a number")
-    made = db.execute("INSERT INTO check_ins (key_result_id, value, note, by_id, by_name, at) VALUES (?, ?, ?, ?, ?, ?)",
-                      (key_result_id, value, str(body.get("note") or "").strip()[:500] or None, reader.user_id, name, now()))
+    confidence = body.get("confidence") or None
+    if confidence not in (None, *CONFIDENCE):
+        raise Refused(400, "That cannot be saved")
+    made = db.execute("INSERT INTO check_ins (key_result_id, value, note, by_id, by_name, at, confidence) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                      (key_result_id, value, str(body.get("note") or "").strip()[:500] or None, reader.user_id, name, now(), confidence))
     audit(db, reader.workspace_id, reader.user_id, "key_result.check_in", key_result_id)
     return {"id": made.lastrowid}
 

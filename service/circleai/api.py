@@ -505,7 +505,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and path == "inbox/notices/read":
             return inbox.read_notices(db, reader)
         if method == "GET" and path == "inbox":
-            return inbox.listing(db, reader, is_open, self.orbit, self.query.get("tab") == "applied")
+            return {**inbox.listing(db, reader, is_open, self.orbit, self.query.get("tab") == "applied"), "check_ins_due": objectives.check_ins_due(db, reader)}
         if method == "GET" and (match := re.fullmatch(r"tasks/([\w-]+)/proof", path)):
             # of_task refuses first when the reader cannot open the task
             return {**inbox.of_task(db, reader, match[1], is_open, self.orbit),

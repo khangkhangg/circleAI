@@ -5,10 +5,11 @@ import { Link } from 'react-router'
 import { PaceBar } from '../components/okr'
 import { StatusBadge } from '../components/labels'
 import { BADGE } from '../planning/ObjectivesPage'
+import { followNote } from '../planning/confidence'
 import { keyResultStatus, todayIso } from '../planning/keyResultStatus'
 import type { KeyResult } from '../planning/api'
 import { amount } from '../planning/words'
-import { TargetIcon } from '../shell/icons'
+import { CloseIcon, TargetIcon } from '../shell/icons'
 
 export type MoveResult = KeyResult & { group: string }
 
@@ -33,6 +34,7 @@ export function MovesChip({ label, current, results, onPick, empty }: {
       emptyText={t('No match')}
       options={results.map((result) => ({ value: result.id, label: result.name, group: result.group }))}
       selected={current ? [current.id] : []}
+      footer={current ? (close) => <button type="button" className="flex min-h-control items-center gap-2 border-t border-border px-3 text-sm text-muted-foreground hover:bg-hover" onClick={() => { onPick(null); close() }}><CloseIcon className="size-3" />{t('Remove link')}</button> : undefined}
       onSelect={(id) => onPick(id === current?.id ? null : id)}
     />
   )
@@ -54,6 +56,7 @@ export function MovesBand({ results, gone, linkProject }: { results: MoveResult[
             <span className="w-40 tabular-nums text-muted-foreground">{result.actual === null ? t('No value yet') : amount(result.actual, result.unit)}{result.target === null ? '' : ` ${t('of {target}', { target: amount(result.target, result.unit) })}`}</span>
             {result.percent === null ? null : <PaceBar percent={result.percent} pace={gone} />}
             {badge ? <StatusBadge kind={badge[0]}>{badge[1]}</StatusBadge> : null}
+            {followNote(result) ? <span className="text-xs text-muted-foreground">{followNote(result)}</span> : null}
             <Link to={`/objectives?result=${result.id}&focus=value`} className="ml-auto text-primary underline">{t('Check in')}</Link>
           </div>
         )

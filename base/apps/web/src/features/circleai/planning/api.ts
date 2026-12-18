@@ -4,13 +4,13 @@ import { ai } from '../work/api'
 import { plainFailure } from '../components/failure'
 
 export interface Named { id: string; name: string | null }
-export interface CheckIn { id: number; value: number; note: string | null; by_name: string; at: string }
+export interface CheckIn { confidence?: 'on_track' | 'at_risk' | 'off_track' | null; id: number; value: number; note: string | null; by_name: string; at: string }
 export interface Move { kind: 'project' | 'milestone' | 'feature'; ref_id: string; project_id: string; name: string; done: number; total: number }
 
 export interface KeyResult {
   id: string; name: string; unit: 'number' | 'percent' | 'money' | 'done'; how: 'typed' | 'project' | 'milestone' | 'on_time' | 'sum'
   project_id: string | null; milestone_id: string | null; start: number; due?: string | null; direction?: 'up' | 'down'; target: number | null; actual: number | null; percent: number | null; expected: number | null
-  state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed' | 'no_target'; reason: string | null; source: string | null; owner: Named; can_type: boolean; history: CheckIn[]; moves: Move[]
+  state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed' | 'no_target'; reason: string | null; source: string | null; owner: Named; can_type: boolean; history: CheckIn[]; moves: Move[]; confidence?: CheckIn['confidence']; gap?: boolean; quiet_days?: number | null
 }
 export interface Objective { id: string; name: string; visible: 'everyone' | 'admins'; owner: Named; project_ids: string[]; key_results: KeyResult[]; on_track: number }
 export interface Objectives {

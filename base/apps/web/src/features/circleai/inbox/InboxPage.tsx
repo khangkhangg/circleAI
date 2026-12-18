@@ -146,6 +146,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   if (!inbox.data) return <Skeleton rows={3} />
   const { unnamed } = inbox.data
   const notices = inbox.data.proposal_notices ?? []
+  const due = inbox.data.check_ins_due ?? []
   const declined = inbox.data.declined.filter((item) => !still.kept[item.id])
   const { rows, kept } = still
   const open = rows.filter((item) => !kept[item.id])
@@ -194,7 +195,12 @@ function ToDecide({ bar }: { bar: ReactNode }) {
           {tn(notice.count, '{count} proposal from {title} needs your review', '{count} proposals from {title} need your review', { title: notice.title })}
         </button>
       ))}
-      {unnamedOnly.map((pid) => <section key={`u${pid}`}><h2 className="px-3 pt-3 font-semibold">{projects?.find((item) => item.id === pid)?.name ?? t('No project')}</h2>{noteRows(pid)}</section>)}
+      {due.map((item) => (
+          <button key={`due-${item.id}`} type="button" onClick={() => navigate(`/objectives?result=${item.id}&focus=value`)} className="min-h-row rounded-md border border-border px-3 text-left text-sm text-muted-foreground hover:bg-hover">
+            {t('Time to check in on {name}', { name: item.name })} · {tn(item.days, 'No check-in for {count} day', 'No check-in for {count} days')}
+          </button>
+        ))}
+        {unnamedOnly.map((pid) => <section key={`u${pid}`}><h2 className="px-3 pt-3 font-semibold">{projects?.find((item) => item.id === pid)?.name ?? t('No project')}</h2>{noteRows(pid)}</section>)}
       {groups(rows).sort(([, a], [, b]) => (projects?.find((item) => item.id === a[0].project_id)?.name ?? '').localeCompare(projects?.find((item) => item.id === b[0].project_id)?.name ?? '')).map(([key, items]) => {
           const today = new Date().toLocaleDateString('en-CA')
           const age = items[0].note ? daysBetween(items[0].note.date, today) : 0
@@ -227,7 +233,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
             </Group>
           )
         })}
-        {!rows.length && !unnamed.length && !notices.length ? <div className="pt-6"><EmptyState title={t('Nothing needs your decision.')} /></div> : null}
+        {!rows.length && !unnamed.length && !notices.length && !due.length ? <div className="pt-6"><EmptyState title={t('Nothing needs your decision.')} /></div> : null}
         {declined.length ? (
           <section className="flex flex-col">
             <Button variant="ghost" className="self-start" aria-expanded={showDeclined} onClick={() => setShowDeclined(!showDeclined)}>{t('Declined {length} · Restore for 30 days', { length: declined.length })}</Button>
@@ -363,7 +369,7 @@ export function InboxPage() {
   const assigned = notices.filter((item) => item.kind === 'task_assigned')
   const counted = (label: string, count: number) => (count ? `${label} ${count}` : label)
   const tabs = [
-    { id: 'decide', label: counted('To decide', (inbox?.waiting.length ?? 0) + (inbox?.unnamed.length ?? 0) + (inbox?.proposal_notices?.length ?? 0)) },
+    { id: 'decide', label: counted('To decide', (inbox?.waiting.length ?? 0) + (inbox?.unnamed.length ?? 0) + (inbox?.proposal_notices?.length ?? 0) + (inbox?.check_ins_due?.length ?? 0)) },
     { id: 'assigned', label: counted(t('Assigned'), assigned.filter((item) => !item.read_at).length) },
     { id: 'mentions', label: counted('Mentions', mentions.filter((item) => !item.read_at).length) },
     { id: 'tickets', label: counted(t('Tickets'), tickets.data?.waiting?.length ?? 0) },

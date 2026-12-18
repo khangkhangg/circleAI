@@ -23,6 +23,14 @@ test('a linked item shows its key result, and picking it again unlinks', () => {
   expect(onPick).toHaveBeenCalledWith(null)
 })
 
+test('a linked item has a Remove link row at the bottom of the picker', () => {
+  const onPick = mock((_id: string | null) => {})
+  render(<MovesChip label="M3" results={results} current={results[0]} onPick={onPick} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Moves Bookings made online' }))
+  fireEvent.click(screen.getByText('Remove link'))
+  expect(onPick).toHaveBeenCalledWith(null)
+})
+
 // happy-dom never finishes the closing animation, so the picker would wait for it
 beforeAll(() => { (globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = true })
 afterAll(() => { (globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = false })

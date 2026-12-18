@@ -2129,6 +2129,36 @@ No new findings. 287 (speed) now Pass for B and C.
 
 Cleanup: UX test r22 objective and its key result deleted. Intake form two closed again. Ticket REQ-66 left open. Form one limit is 5 per hour.
 
+### Neo recheck 23 (Pi on 45d7fb2, bundle index-CloA-dYQ.js, 18 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 45d7fb2". Test data: objective "UX test r23 objective" with key results "UX test r23 KR one" and "KR two" (target 10), linked to milestone "UX test ms one" and feature "UX test feature" in my own project "UX test archive". Neo cannot hover or drag, so the hidden chip on unlinked rows is Not tested by hover. Pictures are in the tool-results folder named in recheck 21, file mcp-browseros-neo-blob-<suffix>.jpg.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| A link milestone and feature, search, one KR per item | Pass | 1797555202147-979pbj, 1797555225724-gkm48h, 1797555239100-lx4yow, 1797555382049-5i84wk | The "Link ... to a key result" button opens a picker with a Find box. Typing "r23" left my 2 key results. Picking KR one set the milestone chip to "UX test r23 KR one". Linking the feature to KR two worked. Picking another key result for an item that already has one replaced the link (feature went from one KR to KR two, the old one lost it), so one key result per item holds. |
+| A chip shows its key result | Pass | 1797555239100-lx4yow | Chip beside the milestone name reads "UX test r23 KR one". Chip beside the feature reads the key result it moves. |
+| A remove the link | Pass with a note | 1797555516802-minn6n | Picking the already linked key result in the picker removes the link. Band dropped from 2 to 1 and the row went back to the "Link key result" button. There is no Remove entry, so you must know to pick it again (288). |
+| A hidden chip on unlinked rows | Not tested for hover | 1797555182615-mpzlpu | At rest the "Link ..." buttons have computed opacity 0 on unlinked rows. Hover not testable. |
+| B band at the top | Pass | 1797555239100-lx4yow, 1797555382049-5i84wk | "Moves 2 key results" lists each key result with its value ("No value yet of 10"), state, and a Check in link. With nothing linked it reads "Moves no key results" with a Link project button. Board shows done and total per key result and a "Change links" button, this build shows value of target and "Link project" instead. |
+| B hides when the period has none | Not tested | none | Needs a period with no key results, and Work always uses the current quarter, which has 128 or more. |
+| B Check in link opens the key result panel | Pass | 1797555409198-m4w9v1 | Link goes to /objectives?result=<id>&focus=value. Panel opens with the New value box focused. |
+| C section Work that moves this | Pass | 1797555409198-m4w9v1, 1797555432107-c9dp9f, 1797555576142-lujnhq | KR one panel lists "Milestone UX test ms one 0 of 7", KR two panel lists "Feature UX test feature 0 of 3". Both match the Work page (0 of 7 and 0 of 3 sub-tasks). After unlinking, the panel reads "Nothing linked yet. Link a project, milestone or feature on the Work page." The panel has no "Add work" button as on the board (289). |
+| D closed period refuses a link change | Not tested | none | Closing a quarter was not possible without touching other agents' key results. Q3 2026 is the only ended quarter and holds "Verify test old objective". Q1 2027 and the year periods have not ended. |
+| E new objective speed | Pass | run output | Enter to row in view and panel open in 2.2 s measured from before the key press, all in the same page tick. Earlier 3.8 s and 9.7 s. |
+| E "+" on objective | Pass | run output | Name field focused with "New key result" text for both key results I added. |
+| E Esc | Pass | run output | Esc closed the key result panel with focus in a field, twice. |
+| E check-in button | Pass | 1797555576142-lujnhq | Value 4 with a note "UX test r23 note" gave 1 History line. |
+| E intake 278 to 285 | Pass | 1797555715518-zi209x | Nav entry present, builder rows 457 by 40 px, "8 new" and "44 new" headings, new ticket REQ-67 selected first, J to REQ-66 and K back, M3 milestone and High chip, duplicate list, chat card with title, REQ-67, From and a real link to /inbox?tab=tickets, no raw markdown. |
+
+New findings:
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 288 | Discoverability | 1797555516802-minn6n | Low | The key result picker has no Remove or No key result entry. To remove a link you must pick the linked key result again, and nothing says so. | Add a "No key result" row at the top, or a hint line. | Linear |
+| 289 | Match to board | 1797555409198-m4w9v1 | Low | Picker groups by objective only (board groups by Company and Team and ends with "Add a key result" and "New work for a key result"). Key result panel has no "Add work" button or chips with remove, only a read only list. | Add the board's footer rows and an Add work control, or record the cut. | Linear |
+
+Cleanup: UX test r23 objective and both key results deleted (links gone with them, no links left on my milestone or feature). A link I made by mistake from my feature to another agent's "Neo KR one" was replaced at once by my own KR two, then removed. Intake form two is closed again. Ticket REQ-67 left open.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -3074,3 +3104,27 @@ Code that contradicts a principle: `base/apps/web/src/features/circleai/planning
 
 - Built: 1 own "Add check-in" button (field Save no longer sends it), 2 new objective shows and opens its panel from the cache, 5 row buttons show on hover and focus with a row fill, 7 no repeated title for editors, 10 close leaves a no-target result open ("No target"), 11 Esc closes the panel, 12 project search, 13 one main landmark with id main.
 - Skipped: 3 (the 12 s wait is the Pi write, not a client refetch), 4 and 6 (390 px and shared column grid need a layout design), 8, 9 (needs the Pi log to find the 404), 14 and 15 (design decisions), date field in the check-in form (needs a service field).
+
+
+## Roles recheck at 45d7fb2 (18 Dec 2026)
+
+Build index-CloA-dYQ.js (commit 45d7fb2, OKR step 1, Moves link) on the Pi, through the tunnel. `sh e2e/playwright/run.sh zz-moves` (new `zz-moves.spec.js`, untracked): 33 pass, 0 fail, 0 info. Pictures and rows in `docs/build/shots-pi/2026-12-18-moves/`. Data named `UX test moves ...`: one objective with 2 key results, one milestone and one feature in Roles test 2026-12-17, one private project with a milestone. The spec deletes its objective, milestone and feature at the end and archives the private project (archived projects cannot be deleted).
+
+| Id | Check | Result |
+|---|---|---|
+| M01 | Member, unlinked milestone row: chip has opacity 0 at rest and 1 on hover | Pass |
+| M02 | Chip shows on keyboard focus (opacity 1, focus ring in work-chip-focus-1440.png) | Pass |
+| M03, M04 | Member (circleai.member1) links a milestone and a feature to a key result, API shows both rows | Pass |
+| M03b | Chip changes at once to the key result name | Pass |
+| M05 | Band "Moves 2 key results" at the top of Work, at 1440, 1024 and 390 | Pass |
+| M08 | Key result panel lists the linked milestone under "Work that moves this" | Pass |
+| M09, M10 | Member does not see the private project work, not in the panel and not in the API rows | Pass |
+| M11, M12 | Owner does see it in the API and in the panel (kr-panel-owner-1440.png), so it is hidden by access | Pass |
+| M13 | Member linking work of a project they cannot open gets 404 | Pass |
+| M14, M15, M16 | Guest POST /ai/moves and unlink both give 403, nothing changed | Pass |
+| M17, M18 | Guest has no Work page (goes to Chat), no band, no chip, no linked work in the objectives data | Pass |
+| M19, M20 | Member unlinks the milestone and the feature by picking the current key result again | Pass |
+| M21 | Unlinking left the owner link of the private milestone alone | Pass |
+| M06, M07 | No sideways scroll on Work and on the key result panel at 1440, 1024 and 390 | Pass |
+
+Notes. The first run of the spec took the 390 px panel picture while the page was still loading, so the width check had measured the loading skeleton. The spec now waits for "Work that moves this" and for the band before it measures. At 390 the "Link key result" chip is always visible, since there is no hover on touch. Not tested: the mobile app MoveSheet (`base/apps/mobile`), the Moves link from Project (header chip "Link project") beyond seeing it in the band, a closed period (409), and sub-tasks of features (the code counts direct children only).

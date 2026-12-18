@@ -1,5 +1,9 @@
 # End-to-end tests with Playwright
 
+## Roles recheck at 45d7fb2 (18 Dec 2026)
+
+`sh e2e/playwright/run.sh zz-moves` (new `zz-moves.spec.js`): 33 pass, 0 fail. Member links and unlinks a milestone and a feature, the chip shows on hover and focus, guest is refused (403), work of a private project stays hidden from the member, no sideways scroll at 1440, 1024 and 390. Section "Roles recheck at 45d7fb2" in `docs/build/GAPS.md`.
+
 ## Roles recheck at 8a8a47d (17 Dec 2026)
 
 `sh e2e/playwright/run.sh intake`: 35 pass, 0 fail, 2 info. Findings 242 (invited guest intake API), 243 (builder list at 390) and 244 (recorder and owner notices, 2 per 2 recordings) are fixed. Section "Roles recheck at 8a8a47d" in `docs/build/GAPS.md`.

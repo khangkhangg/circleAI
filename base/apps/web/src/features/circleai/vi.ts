@@ -3386,4 +3386,12 @@ export const vi: Record<string, string> = {
   'Nothing linked yet. Link a project, milestone or feature on the Work page.': 'Chưa gắn gì. Hãy gắn dự án, cột mốc hoặc tính năng trong trang Công việc.',
   'Link key result': 'Gắn kết quả chính',
   'Find a key result': 'Tìm một kết quả chính',
+  'Off track': 'Lệch tiến độ',
+  'Owner says: {word}': 'Chủ sở hữu nói: {word}',
+  'Differs from the numbers': 'Khác với số liệu',
+  'No check-in for {count} day': 'Chưa cập nhật {count} ngày',
+  'No check-in for {count} days': 'Chưa cập nhật {count} ngày',
+  'How sure are you?': 'Bạn chắc đến đâu?',
+  'Time to check in on {name}': 'Đến lúc cập nhật {name}',
+  'Remove link': 'Gỡ liên kết',
 }

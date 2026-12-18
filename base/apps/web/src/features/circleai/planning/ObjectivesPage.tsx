@@ -14,7 +14,8 @@ import { Switch } from '@/components/ui/switch'
 import { useProjectsMilestones } from '@/features/tasks/api/milestones'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useCurrentUser } from '@/features/auth/api'
-import { Avatar, StatusBadge, type BadgeKind } from '../components/labels'
+import { Avatar, StatusBadge, ViewSwitch, type BadgeKind } from '../components/labels'
+import { CONFIDENCE, followNote } from './confidence'
 import { GroupHeader } from '../components/lists'
 import { KeyResultRow, PaceBar } from '../components/okr'
 import { SidePanel } from '../components/overlays'
@@ -111,7 +112,7 @@ export function ObjectivesPage() {
   const selected = results.find((result) => result.id === picked.result)
   const objective = data.objectives.find((item) => item.id === picked.objective)
 
-  const checkIn = (result: KeyResult, value: string, note?: string) => save.mutate({ path: `key-results/${result.id}/check-ins`, body: { value: value.replace(/[$,%\s]/g, ''), note } }, {
+  const checkIn = (result: KeyResult, value: string, note?: string, confidence?: string) => save.mutate({ path: `key-results/${result.id}/check-ins`, body: { value: value.replace(/[$,%\s]/g, ''), note, confidence: confidence || undefined } }, {
     onSuccess: (made) => {
       setTyping(undefined)
       toast(`${result.name} is now ${value}${result.target === null ? '' : ` of ${amount(result.target, result.unit)}`}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `check-ins/${made.id}`, method: 'DELETE' }) } })
@@ -196,7 +197,7 @@ export function ObjectivesPage() {
                       actual={unsourced(result) ? t('Pick source') : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
                       percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[keyResultStatus(result, todayIso())]?.[0]} badgeText={BADGE[keyResultStatus(result, todayIso())]?.[1]}
-                      source={unsourced(result) ? t('No source yet') : result.how !== 'typed' && result.project_id ? <><Link to={`/projects/${result.project_id}/home`} className="text-primary underline">{setBy(result)}</Link>{atRisk.has(result.project_id) ? <span className="text-xs text-muted-foreground">{' '}{t('Project at risk')}</span> : null}</> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? t('Counted. Asks for the project{word}.', { word: (result.how === 'milestone' ? t(', then the milestone') : '') }) : result.reason ?? undefined}
+                      source={unsourced(result) ? t('No source yet') : result.how !== 'typed' && result.project_id ? <><Link to={`/projects/${result.project_id}/home`} className="text-primary underline">{setBy(result)}</Link>{atRisk.has(result.project_id) ? <span className="text-xs text-muted-foreground">{' '}{t('Project at risk')}</span> : null}</> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? t('Counted. Asks for the project{word}.', { word: (result.how === 'milestone' ? t(', then the milestone') : '') }) : [result.reason, followNote(result)].filter(Boolean).join(' · ') || undefined}
                       editing={typing === result.id} selected={picked.result === result.id}
                       onEdit={result.can_type ? () => setTyping(result.id) : unsourced(result) && data.can_edit ? () => setPicked({ result: result.id }) : undefined}
                       onSave={(value) => checkIn(result, value)} onCancel={() => setTyping(undefined)}
@@ -284,9 +285,10 @@ function NoteField() {
   )
 }
 
-function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fresh?: boolean; result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string) => void; onDelete: () => void }) {
+function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fresh?: boolean; result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string, confidence?: string) => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
   const [round, setRound] = useState(0)
+  const [confidence, setConfidence] = useState('')
   const focus = useSearchParams()[0].get('focus') ?? (fresh ? 'name' : null)
   // a link that says what it is for (a check-in, a new date) lands in that field
   useEffect(() => {
@@ -311,16 +313,18 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
       {result.expected === null ? null : <p className="text-sm text-muted-foreground">{t('Pace today:')} {data.gone}{t('%. Expected by today:')} {amount(result.expected, result.unit)}.</p>}
       {result.how === 'typed' ? null : <p className="text-sm">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
       {result.can_type ? (
-        <form id="check-in-form" className="flex flex-wrap items-end gap-2" onSubmit={(event: FormEvent<HTMLFormElement>) => {
+        <form id="check-in-form" className="flex flex-col gap-3" onSubmit={(event: FormEvent<HTMLFormElement>) => {
           event.preventDefault()
           const form = new FormData(event.currentTarget)
-          onCheckIn(result, String(form.get('value')), String(form.get('note')))
+          onCheckIn(result, String(form.get('value')), String(form.get('note')), confidence)
           event.currentTarget.reset()
             setRound((n) => n + 1)
+          setConfidence('')
         }}>
           <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input name="value" required inputMode="decimal" className="w-28" /></label>
+          <div className="flex flex-col gap-1 text-sm">{t('How sure are you?')}<ViewSwitch label={t('How sure are you?')} value={confidence} onChange={setConfidence} views={(['on_track', 'at_risk', 'off_track'] as const).map((id) => ({ id, label: CONFIDENCE[id] }))} /></div>
           <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">{t('Note, optional')}<NoteField key={round} /></div>
-          <Button type="submit">{t('Add check-in')}</Button>
+          <Button type="submit" className="self-start">{t('Add check-in')}</Button>
         </form>
       ) : null}
       <h3 className="text-lg font-semibold">{t('Work that moves this')}</h3>
@@ -361,7 +365,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
         </div>
       )}
       {result.history.length ? <h3 className="text-lg font-semibold">{t('History')}</h3> : null}
-      {result.history.map((entry) => <p key={entry.id} className="text-sm">{day(entry.at)}, {entry.by_name}: {amount(entry.value, result.unit)}{entry.note ? `. ${entry.note}` : ''}</p>)}
+      {result.history.map((entry) => <p key={entry.id} className="text-sm">{day(entry.at)}, {entry.by_name}: {amount(entry.value, result.unit)}{entry.note ? `. ${entry.note}` : ''}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>)}
     </SidePanel>
   )
 }

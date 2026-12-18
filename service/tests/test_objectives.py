@@ -136,3 +136,20 @@ class Objectives(unittest.TestCase):
         objectives.close(self.base(), "2026-Q4", {}, "Hana Kimura", date(2027, 1, 4))
         with self.assertRaises(Refused):
             link("project", "p1")
+
+    def test_a_check_in_keeps_the_owners_confidence_and_flags_a_gap_with_the_rule(self):
+        _, kr = self.make(unit="number", target=10)
+        with self.assertRaises(Refused):
+            objectives.check_in(self.db, HANA, kr, {"value": 1, "confidence": "great"}, "Hana Kimura")
+        objectives.check_in(self.db, HANA, kr, {"value": 9, "confidence": "off_track"}, "Hana Kimura")
+        found = self.view()["objectives"][0]["key_results"][0]
+        self.assertEqual((found["confidence"], found["history"][0]["confidence"], found["state"], found["gap"]), ("off_track", "off_track", "on_track", True))
+
+    def test_a_typed_key_result_with_no_check_in_for_a_week_is_quiet_and_nudges_its_owner(self):
+        _, kr = self.make(unit="number", target=10)
+        self.assertEqual(self.view()["objectives"][0]["key_results"][0]["quiet_days"], 63)
+        self.assertEqual([d["days"] for d in objectives.check_ins_due(self.db, HANA, DEC3)], [63])
+        self.assertEqual(objectives.check_ins_due(self.db, DANIEL, DEC3), [])
+        self.db.execute("INSERT INTO check_ins (key_result_id, value, by_id, by_name, at) VALUES (?, 1, 'hana', 'Hana', '2026-11-30T09:00:00Z')", (kr,))
+        self.assertIsNone(self.view()["objectives"][0]["key_results"][0]["quiet_days"])
+        self.assertEqual(objectives.check_ins_due(self.db, HANA, DEC3), [])
