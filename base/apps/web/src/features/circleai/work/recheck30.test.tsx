@@ -158,3 +158,33 @@ test('308 the progress count has a fixed width and aligns right', async () => {
   const view = render(<ProgressBar done={3} total={43} />)
   expect(view.getByText('3 of 43').className).toContain('w-16 text-right')
 })
+
+test('a quick add line that fails stays on screen with Retry, and the others are saved once', async () => {
+  const user = userEvent.setup()
+  mode = 'ok'
+  tasks = [task({ id: 'a', title: 'First' })]
+  work('?new=task')
+  await screen.findByText('First')
+  const sent: string[] = []
+  const inner = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
+    const url = new URL(input instanceof Request ? input.url : String(input), 'http://x')
+    if (method === 'POST' && /\/tasks$/.test(url.pathname)) {
+      const title = JSON.parse(input instanceof Request ? await input.clone().text() : String(init?.body)).title
+      sent.push(title)
+      if (title === 'two' && sent.filter((item) => item === 'two').length === 1) return Response.json({ error: 'busy' }, { status: 500 })
+    }
+    return inner(input, init)
+  }) as typeof fetch
+  const field = await screen.findByRole('textbox', { name: 'New task' })
+  for (const name of ['one', 'two', 'three']) {
+    await user.clear(field)
+    await user.type(field, `${name}{Enter}`)
+  }
+  await waitFor(() => expect(sent).toEqual(['one', 'two', 'three']))
+  const lost = await screen.findByRole('button', { name: 'Retry "two"' })
+  await user.click(lost)
+  await waitFor(() => expect(sent).toEqual(['one', 'two', 'three', 'two']))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry "two"' })).toBeNull())
+})

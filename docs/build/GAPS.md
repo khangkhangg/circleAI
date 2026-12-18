@@ -2470,6 +2470,31 @@ Load times on build 7c351f4 (Pi busy with the Playwright agent). First load afte
 | 317 | C25 | neo-1797588793423-0kvrvt | Low | A red bar "Your changes were not saved ... Try again" appeared once behind the shortcut sheet, after the fast add of 36 tasks. It was gone later. All 60 tasks exist. | Check which of the parallel saves failed and retry them. | Linear retries quietly |
 | 318 | C60 | neo-1797589433255-qts3rn | Low | /check-in does not focus the first New value box on open, and keeps typed text after saving. | Focus the first box and clear the form after "Added". | Linear forms reset |
 
+### Neo recheck 32 (build bb08270, 18 Dec 2026)
+
+Tool: Neo only, live Pi, session "neo ux recheck 31" (page 181). Build read on `/settings` after a reload: "CircleAI v0.6.0 · bb08270", bundle `index-Du-0j9G1.js`. Pictures are in `docs/build/shots-pi/2026-12-18-neo/` as `neo-<blob id>.jpg`.
+
+Data made, all named Neo and all deleted by me: project "UX test 2026-12-18 Neo four" (72 tasks, in trash), objectives "UX test 2026-12-18 Neo objective four" and "UX test 2026-12-18 Neo child d" with their key results. Nothing of other agents was touched.
+
+Counts: 8 of 8 rechecks pass. Intake public link stays Not tested (no email on the Pi).
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| 310 task order after fast typing | Pass | none | 36 lines typed in one go, then 36 more with the New task button. All 72 rows are in order, also after a reload. |
+| 317 red bar after fast add | Pass | none | A watcher on the page saw no "Your changes ..." bar and no toast during either batch. One sample each, so it is not proof the race is gone. |
+| 311 one New task button, C key | Pass | none | Empty Work has one New task button (header). C and the button open the same add row with the box focused. |
+| 312 /check-in Esc | Pass | neo-1797592084297-3zw4gs | Esc leaves for My OKRs. |
+| 318 /check-in focus and reset | Pass | none | First New value box is focused on open. After saving, the value box is empty and the card shows "Added", "1 of 40 added". I could not read the confidence button state reliably. |
+| 313 Tag in key result edit | Pass | neo-1797591876211-u43bph | Tag list None, Committed, Stretch. The "Committed" chip shows beside the key result name. |
+| 313 Risk reason in objective panel | Pass | neo-1797592031158-xt7mbg | Field "Risk reason" with hint "Why a child at risk is fine". Alignment shows: Children score 0.10. Maya: "UX test Neo reason d" (neo-1797592048935-jl4p6n). |
+| 314 History line | Pass | none | "Fri 18 Dec, entered by Maya Okafor for Role Member One: 3. UX test Neo owner note d (On track)". |
+| 316 quiet days on a new key result | Pass | none | The key result made today shows no "No check-in for N days" line. Older seeded ones still show 78 days. |
+| Intake public link | Not tested | none | Email is not set up on the Pi. Not run. |
+
+Load times, Pi with no test batch running (I cannot see other agents). Page load of Objectives 2269 and 2222 ms, Alignment 2231 and 2278 ms. The objectives call took 1453 to 2128 ms, 9.3 KB gzipped (59.6 KB raw). The first sample right after the build was 2494 and 1988 ms. Recheck 29 had 507 to 960 ms warm, so the call is still slower than then. Cause unknown: more objectives now, about 55 key results.
+
+No new findings.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -3632,3 +3657,29 @@ Specs: `sh e2e/playwright/run.sh zz-full` (rerun, now with F43 and F44 as real c
 
 - F70 at 390 on Objectives, Objective team and Key result check-in: an owner name span ends at x 401 on a 390 screen, but the page does not scroll. Seen in the earlier run too.
 - H12 is kept as info so the picture is looked at, the text has no bullet.
+
+## Build bb08270 on the Pi: no waits, entered by, Tag, risk reason, quiet days, quick add (18 Dec 2026)
+
+Started after Neo finished its timing. I took the 12 s waits out of both specs. zz-full 103 pass, 0 fail, 5 info (3 are load times of 5.5 to 6.0 s for Alignment, 2 are the 390 name span). zz-full2 70 pass, 2 fail, 3 info (last run, after I fixed two test faults). Pictures and rows are in `docs/build/shots-pi/2026-12-18-full3/`.
+
+### Pass
+
+- A key result with a milestone and a project made seconds before is saved at once, status 200 (J01). The 404 for about 10 s is gone. zz-full builds its 6 key results with no wait.
+- An objective is deleted right after its key results, both key results 200 and the objective 200 (J02). No refusal.
+- History line: after the owner checks in for a member, the panel reads "entered by Maya Okafor for Role Member One" (J10, picture `panel-history-entered-by-1440.png`).
+- Tag row with a Tag choice is in the key result edit (J11, picture `panel-tag-1440.png`).
+- Risk reason: the objective panel of an objective with children shows the field. A reason typed there is saved and shows again after a reload (J20 to J22, picture `panel-risk-reason-1440.png`).
+- Quiet days: new key results made today are not listed in the inbox check-ins due (J30, due list had none of mine).
+- Quick add keeps the order: 36 tasks typed one after the other were saved in typed order (K02 order check) and the list shows them in order (K03, `quick-add-list-1440.png`).
+- Clean up: nothing of mine is left (no objective, key result, team, task or milestone). Neo's data is untouched.
+
+### Fail or bug found
+
+1. Quick add lost one task in my spec: I typed 36 tasks and got 35, "Quick 02" never existed (K01, 2 of 2 runs in zz-full2). The order of the other 35 was right. I could not repeat it in 5 separate probes (12 and 36 tasks, fast, paced, with and without a wait, in empty projects), where all tasks were saved. So it depends on something in that page or project (a project with a milestone, after other pages were opened). Not found yet.
+
+### Info
+
+- J12: I chose Committed in the Tag list of the panel (the picture shows Committed) but the API still read no tag. My test did not press a Save button, so I log it as not tested.
+- Alignment loads in 6.0 s at 1440 and 5.5 s at 1024 inside the run (F71, goal 5 s). Alone it was 3.5 s on the second load (H22).
+- Not tested, as before: the public Intake link switched on (email is not set up on the Pi).
+- Test faults I fixed: the check-in page test at 1440 looked at the page before it finished loading (it waited for the title, now it waits for the key result).

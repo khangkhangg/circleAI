@@ -35,6 +35,7 @@ export function useWork(projectId: string) {
   const mark = useMarkFeature(workspace.id)
   const remove = useDeleteTask(workspace.id)
   const [addError, setAddError] = useState<string>()
+  const [lost, setLost] = useState<Parameters<typeof addNow>[]>([])
   const [waiting, setWaiting] = useState<string>()
   const statusList: TaskStatusDef[] = statuses.data ?? []
   const all: TaskRecord[] = tasks.data?.pages.flatMap((page) => page.items) ?? []
@@ -99,9 +100,17 @@ export function useWork(projectId: string) {
   // C310: quick adds run one after another, so the server stores them in the order typed
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   function add(...args: Parameters<typeof addNow>) {
-    const run = queue.current.then(() => addNow(...args))
+    const run = queue.current.then(() => addNow(...args)).then((made) => {
+      // C317: a line that did not save stays listed until it is retried, so the next add cannot hide it
+      if (!made) setLost((old) => [...old, args])
+      return made
+    })
     queue.current = run.catch(() => {})
     return run
+  }
+  const retry = (item: Parameters<typeof addNow>) => {
+    setLost((old) => old.filter((line) => line !== item))
+    void add(...item)
   }
 
   return {
@@ -124,6 +133,8 @@ export function useWork(projectId: string) {
     patch,
     add,
     addError,
+    lost,
+    retry,
     adding: waiting ?? (create.isPending || mark.isPending ? create.variables?.title : undefined),
     mark,
   }
