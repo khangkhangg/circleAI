@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useCurrentUser } from '@/features/auth/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -11,6 +11,7 @@ import { CloseIcon } from '../shell/icons'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { usePlanning, useSave, type KeyResult, type Objectives } from './api'
 import { CONFIDENCE } from './confidence'
+import { popupOpen } from './popups'
 import { todayIso } from './keyResultStatus'
 import { amount, currentPeriod, day, periodName } from './words'
 
@@ -21,6 +22,8 @@ function CheckInForm({ result, start, added, shown, onAdded }: { result: KeyResu
   const [confidence, setConfidence] = useState('')
   const [value, setValue] = useState('')
   const [ignored, setIgnored] = useState(false)
+  const first = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (shown) first.current?.focus() }, [shown])
   const suggestion = ignored || added ? null : result.suggestion
   const today = todayIso()
   const last = result.history?.[0]
@@ -29,10 +32,11 @@ function CheckInForm({ result, start, added, shown, onAdded }: { result: KeyResu
       className={cn('flex flex-col gap-3 rounded-lg border border-border p-4 max-md:flex-1 max-md:border-0 max-md:p-0', !shown && 'max-md:hidden')}
       onSubmit={(event) => {
         event.preventDefault()
-        const form = new FormData(event.currentTarget)
+        const element = event.currentTarget
+        const form = new FormData(element)
         const typed = value.replace(/[$,%\s]/g, '')
         if (!typed) return
-        save.mutate({ path: `key-results/${result.id}/check-ins`, body: { value: typed, date: form.get('date'), note: form.get('note'), confidence: confidence || undefined } }, { onSuccess: onAdded })
+        save.mutate({ path: `key-results/${result.id}/check-ins`, body: { value: typed, date: form.get('date'), note: form.get('note'), confidence: confidence || undefined } }, { onSuccess: () => { element.reset(); setValue(''); setConfidence(''); onAdded() } })
       }}
     >
       <div className="flex flex-wrap items-baseline gap-x-3">
@@ -41,7 +45,7 @@ function CheckInForm({ result, start, added, shown, onAdded }: { result: KeyResu
         {added ? <span className="ml-auto text-sm text-ok">{t('Added')}</span> : null}
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input name="value" inputMode="decimal" className="w-32" value={value} onChange={(event) => setValue(event.target.value)} required /></label>
+        <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input ref={first} name="value" inputMode="decimal" className="w-32" value={value} onChange={(event) => setValue(event.target.value)} required /></label>
         <label className="flex flex-col gap-1 text-sm">{t('Date')}<Input name="date" type="date" min={start} max={today} defaultValue={today} className="w-44" /></label>
       </div>
       <div className="flex flex-col gap-1 text-sm">{t('How sure are you?')}<ViewSwitch label={t('How sure are you?')} value={confidence} onChange={setConfidence} views={(['on_track', 'at_risk', 'off_track'] as const).map((id) => ({ id, label: CONFIDENCE[id] }))} /></div>
@@ -69,11 +73,16 @@ export function CheckInPage() {
   const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`)
   const [added, setAdded] = useState<string[]>([])
   const [current, setCurrent] = useState(0)
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape' && !popupOpen()) void navigate('/my-okrs') }
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [navigate])
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('Check-in')} />
   const mine = found.data.objectives.flatMap((objective) => objective.key_results).filter((result) => result.owner.id === me?.id && result.can_type)
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:fixed max-md:inset-0 max-md:z-50 max-md:bg-background" onKeyDown={(event) => { if (event.key === 'Escape') void navigate('/my-okrs') }}>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:fixed max-md:inset-0 max-md:z-50 max-md:bg-background">
       <header className="flex min-h-header flex-wrap items-center gap-3 border-b border-border px-6">
         <Link to="/my-okrs" className="text-sm text-muted-foreground hover:underline">{t('My OKRs')}</Link>
         <h1 className="text-base font-semibold">{t('Check-in')}</h1>

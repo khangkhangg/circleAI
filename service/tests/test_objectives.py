@@ -152,6 +152,7 @@ class Objectives(unittest.TestCase):
 
     def test_a_typed_key_result_with_no_check_in_for_a_week_is_quiet_and_nudges_its_owner(self):
         _, kr = self.make(unit="number", target=10)
+        self.db.execute("UPDATE key_results SET created_at = '2026-10-01T09:00:00Z' WHERE id = ?", (kr,))
         self.assertEqual(self.view()["objectives"][0]["key_results"][0]["quiet_days"], 63)
         self.assertEqual([d["days"] for d in objectives.check_ins_due(self.db, HANA, DEC3)], [63])
         self.assertEqual(objectives.check_ins_due(self.db, DANIEL, DEC3), [])
@@ -246,6 +247,14 @@ class Objectives(unittest.TestCase):
             with self.assertRaises(Refused, msg=bad):
                 objectives.check_in(self.db, HANA, kr, {"value": 4, "date": bad}, "Hana Kimura", DEC3)
 
+    def test_quiet_days_count_from_the_day_a_key_result_was_made_when_it_has_no_check_in(self):
+        _, kr = self.make()
+        quiet = lambda today: self.view(today=today)["objectives"][0]["key_results"][0]["quiet_days"]
+        self.assertIsNone(quiet(date.today()), "made today, so not quiet")
+        self.db.execute("UPDATE key_results SET created_at = ? WHERE id = ?", ("2026-12-01T09:00:00Z", kr))
+        self.assertEqual(quiet(date(2026, 12, 10)), 9)
+        self.assertEqual(objectives.check_ins_due(self.db, HANA, date(2026, 12, 10)), [{"id": kr, "name": "Invoiced in Q4", "days": 9}])
+
     def test_a_key_result_can_be_tagged_committed_or_stretch(self):
         _, kr = self.make(tag="stretch")
         self.assertEqual(self.view()["objectives"][0]["key_results"][0]["tag"], "stretch")
@@ -297,10 +306,14 @@ class PageCost(unittest.TestCase):
     def setUp(self):
         self.db = connect(":memory:")
         self.calls = []
+        self.milestones = [{"id": "m3", "name": "M3", "target_at": "2026-12-18"}]
+        self.later = []
+        self.krs = []
         for n, project in enumerate(self.PROJECTS):
             made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": f"Goal {project}", "visible": "everyone"})["id"]
             kr = objectives.add_key_result(self.base(), made, {"name": f"R {project}", "unit": "number", "target": 10, "owner_id": "daniel", "how": "milestone", "project_id": project, "milestone_id": "m3"})["id"]
             objectives.move_link(self.base(), HANA, {"kind": "project", "project_id": project, "ref_id": project, "key_result_id": kr})
+        self.krs.append(kr)
         self.calls.clear()
 
     def orbit(self, path, method="GET", body=None):
@@ -308,13 +321,13 @@ class PageCost(unittest.TestCase):
         base_path = path.split("?")[0]
         query = dict(part.split("=") for part in path.split("?")[1].split("&")) if "?" in path else {}
         if base_path == "/b/projects":
-            return {"items": [{"id": p, "name": p} for p in self.PROJECTS], "next_cursor": None}
+            return {"items": [{"id": p, "name": p} for p in self.PROJECTS + self.later], "next_cursor": None}
         if base_path == "/b/members":
             return {"items": [{"user_id": "hana", "display_name": "Hana", "role": "owner"}, {"user_id": "daniel", "display_name": "Daniel", "role": "member"}], "next_cursor": None}
         if base_path.endswith("/statuses"):
             return {"items": [{"id": "open", "category": "unstarted"}, {"id": "done", "category": "completed"}], "next_cursor": None}
         if base_path.endswith("/milestones"):
-            return {"items": [{"id": "m3", "name": "M3", "target_at": "2026-12-18"}], "next_cursor": None}
+            return {"items": self.milestones, "next_cursor": None}
         start = int(query.get("cursor", "0"))
         found = [task(n, "done" if n % 2 else "open", assignee_ids=["hana"]) for n in range(start, min(start + 100, 350))]
         return {"items": found, "next_cursor": str(start + 100) if start + 100 < 350 else None}
@@ -345,22 +358,57 @@ class PageCost(unittest.TestCase):
         objectives.view(self.base(ttl=0), "2026-Q4", DEC3)
         self.assertGreater(len(self.calls), before, "no cache when the time to live is 0")
 
+    def mine_in_copy(self):
+        return [k for k in objectives.FETCHED if k[:2] == ("w1", "hana")]
+
+    def test_a_milestone_made_after_the_copy_was_taken_can_be_linked_at_once(self):
+        objectives.FETCHED.clear()
+        objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
+        self.assertTrue(self.mine_in_copy())
+        self.milestones.append({"id": "m9", "name": "M9", "target_at": "2026-12-19"})
+        made = objectives.move_link(self.base(ttl=60), HANA, {"kind": "milestone", "project_id": "p1", "ref_id": "m9", "key_result_id": self.krs[0]})
+        self.assertEqual(made, {"id": "m9"})
+        with self.assertRaises(Refused):
+            objectives.move_link(self.base(ttl=60), HANA, {"kind": "milestone", "project_id": "p1", "ref_id": "nope", "key_result_id": self.krs[0]})
+
+    def test_a_project_made_after_the_copy_was_taken_can_be_linked_at_once(self):
+        objectives.FETCHED.clear()
+        objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
+        self.later.append("p9")
+        made = objectives.move_link(self.base(ttl=60), HANA, {"kind": "project", "project_id": "p9", "ref_id": "p9", "key_result_id": self.krs[0]})
+        self.assertEqual(made, {"id": "p9"})
+
+    def test_a_write_through_our_routes_drops_the_persons_copy(self):
+        objectives.FETCHED.clear()
+        objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
+        objective = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "New", "visible": "everyone"})["id"]
+        objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
+        self.assertTrue(self.mine_in_copy())
+        objectives.add_key_result(self.base(ttl=60), objective, {"name": "K", "unit": "number", "target": 5})
+        self.assertFalse(self.mine_in_copy(), "create key result")
+        objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
+        objectives.move_link(self.base(ttl=60), HANA, {"kind": "project", "project_id": "p1", "ref_id": "p1", "key_result_id": self.krs[0]})
+        self.assertFalse(self.mine_in_copy(), "link")
+        objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
+        objectives.remove(self.db, HANA, objective)
+        self.assertFalse(self.mine_in_copy(), "delete")
+
     def test_pages_asking_at_the_same_moment_share_one_read_of_the_base_app(self):
-        # the Objectives page asks for objectives, insights and portfolio together: a cold start must not read each project three times
+        # the Objectives page asks for objectives, insights and portfolio together: a cold start must not read each list three times
         objectives.FETCHED.clear()
         real, calls = self.orbit, self.calls
         def slow(path, method="GET", body=None):
             time.sleep(0.05)
             return real(path, method, body)
         self.orbit = slow
-        threads = [threading.Thread(target=lambda: objectives.view(self.base(ttl=60), "2026-Q4", DEC3)) for _ in range(3)]
+        threads = [threading.Thread(target=lambda: self.base(ttl=60).read("/b/projects")) for _ in range(3)]
         [one.start() for one in threads]
         [one.join() for one in threads]
-        alone = len(calls)
+        together = len(calls)
         objectives.FETCHED.clear()
         calls.clear()
-        objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
-        self.assertEqual(alone, len(calls), "three at once read what one reads")
+        self.base(ttl=60).read("/b/projects")
+        self.assertEqual(together, len(calls), "three at once read what one reads")
 
     def test_the_history_in_the_page_is_short(self):
         made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Long", "visible": "everyone"})["id"]

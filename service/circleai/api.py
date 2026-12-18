@@ -30,7 +30,7 @@ from .work import ai_tasks, features, mark, unmark
 SAMPLE = Path(__file__).parent.parent / "sample" / "meeting.json"
 
 
-BASE_COPY_SECONDS = 15  # a planning page may reuse what the base app said to the same person a moment ago
+BASE_COPY_SECONDS = 3  # a planning page may reuse what the base app said to the same person a moment ago
 ORBIT_TIMEOUT = 10  # seconds a call to the base app may take, so a slow base app answers 504 and is never waited on for a minute
 ORBIT_WRITE_TIMEOUT = 25  # a write may wait the base app's 5 s database lock plus its retries
 

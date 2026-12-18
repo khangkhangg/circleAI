@@ -328,7 +328,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
     field?.scrollIntoView?.({ block: 'center' })
   }, [focus, result.id])
   const save = useSave(workspace.id)
-  const [draft, setDraft] = useState({ name: result.name, unit: result.unit as string, how: result.how as string, project_id: result.project_id ?? '', milestone_id: result.milestone_id ?? '', due: result.due ?? '', start: String(result.start), target: String(result.target ?? ''), owner_id: result.owner.id })
+  const [draft, setDraft] = useState({ name: result.name, unit: result.unit as string, how: result.how as string, tag: result.tag ?? '', project_id: result.project_id ?? '', milestone_id: result.milestone_id ?? '', due: result.due ?? '', start: String(result.start), target: String(result.target ?? ''), owner_id: result.owner.id })
   const [initial] = useState(() => JSON.stringify(draft))
   const dirty = JSON.stringify(draft) !== initial
   const milestones = useProjectsMilestones(workspace.id, draft.how === 'milestone' && draft.project_id ? [draft.project_id] : [])
@@ -367,7 +367,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
       {data.can_edit ? (
         <form className="flex flex-col gap-1" onSubmit={(event) => {
           event.preventDefault()
-          const body = { ...draft, project_id: draft.project_id || null, due: draft.due || null, milestone_id: draft.milestone_id || null, target: draft.target || null }
+          const body = { ...draft, tag: draft.tag || null, project_id: draft.project_id || null, due: draft.due || null, milestone_id: draft.milestone_id || null, target: draft.target || null }
     if (dirty) save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body })
         }}>
           <Row label={t('Name')}><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
@@ -379,6 +379,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
           <Row label="How it is set"><Choose label={t('How it is set')} value={draft.how} onChange={set('how')} options={data.period.includes('-Q') ? HOWS.filter(([id]) => id !== 'sum') : HOWS} /></Row>
           {counted ? <Row label="Project"><Choose label={t('Project')} value={draft.project_id} onChange={set('project_id')} options={[['', 'Pick the project'], ...data.projects.map((project): [string, string] => [project.id, project.name])]} /></Row> : null}
           {draft.how === 'milestone' && draft.project_id ? <Row label={t('Milestone')}><Choose label={t('Milestone')} value={draft.milestone_id} onChange={set('milestone_id')} options={[['', 'Pick the milestone'], ...milestones.map((milestone): [string, string] => [milestone.id, milestone.name])]} /></Row> : null}
+          <Row label={t('Tag')}><Choose label={t('Tag')} value={draft.tag} onChange={set('tag')} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} /></Row>
           <Row label={t('Owner')}><Choose label={t('Owner')} value={draft.owner_id} onChange={set('owner_id')} options={data.members.map((member) => [member.id, member.name ?? ''])} /></Row>
           <div className="flex gap-2">
             <Button type="submit" disabled={save.isPending}>{t('Save')}</Button>
@@ -395,7 +396,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
         </div>
       )}
       {history.length ? <h3 className="text-lg font-semibold">{t('History')}</h3> : null}
-      {history.map((entry) => <p key={entry.id} className="text-sm">{day(entry.at)}, {entry.by_name}: {amount(entry.value, result.unit)}{entry.note ? `. ${entry.note}` : ''}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>)}
+      {history.map((entry) => <p key={entry.id} className="text-sm">{day(entry.at)}, {entry.by_id && entry.by_id !== result.owner.id ? t('entered by {by} for {owner}', { by: entry.by_name, owner: result.owner.name ?? '' }) : entry.by_name}: {amount(entry.value, result.unit)}{entry.note ? `. ${entry.note}` : ''}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>)}
     </SidePanel>
   )
 }
@@ -423,7 +424,7 @@ function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Obj
           <Row label={t('Level')}><Choose label={t('Level')} value={objective.level ?? 'company'} onChange={(level) => change({ level, team_id: level === 'team' ? (data.teams ?? [])[0]?.id : null, parent_id: null })} options={LEVELS.filter((level) => level !== 'team' || (data.teams ?? []).length > 0 || objective.level === 'team').map((level): [string, string] => [level, LEVEL_NAME[level]])} /></Row>
           {objective.level === 'team' ? <Row label={t('Team')}><Choose label={t('Team')} value={objective.team_id ?? ''} onChange={(team_id) => change({ team_id })} options={(data.teams ?? []).map((team): [string, string] => [team.id, team.name])} /></Row> : null}
           {objective.level && objective.level !== 'company' ? <Row label={t('Parent')}><Choose label={t('Parent')} value={objective.parent_id ?? ''} onChange={(id) => change({ parent_id: id || null })} options={[['', t('No parent')], ...data.objectives.filter((other) => other.id !== objective.id && LEVELS.indexOf(other.level) < LEVELS.indexOf(objective.level)).map((other): [string, string] => [other.id, other.name])]} /></Row> : null}
-          {data.objectives.some((other) => other.parent_id === objective.id) ? <Row label={t('Risk reason')}><Input aria-label={t('Risk reason')} placeholder={t('Why a child at risk is fine')} defaultValue={objective.risk_reason ?? ''} onBlur={(event) => { if (event.target.value !== (objective.risk_reason ?? '')) change({ risk_reason: event.target.value }) }} /></Row> : null}
+          <Row label={t('Risk reason')}><Input aria-label={t('Risk reason')} placeholder={t('Why a child at risk is fine')} defaultValue={objective.risk_reason ?? ''} onBlur={(event) => { if (event.target.value !== (objective.risk_reason ?? '')) change({ risk_reason: event.target.value }) }} /></Row>
         </>
       ) : <Row label={t('Level')}>{levelName(objective, (data.teams ?? []))}</Row>}
       <h3 className="text-lg font-semibold">{t('Projects')}</h3>

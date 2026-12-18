@@ -4,7 +4,7 @@ import { ai } from '../work/api'
 import { plainFailure } from '../components/failure'
 
 export interface Named { id: string; name: string | null }
-export interface CheckIn { confidence?: 'on_track' | 'at_risk' | 'off_track' | null; id: number; value: number; note: string | null; by_name: string; at: string }
+export interface CheckIn { confidence?: 'on_track' | 'at_risk' | 'off_track' | null; id: number; value: number; note: string | null; by_name: string; by_id?: string | null; at: string }
 export interface Move { kind: 'project' | 'milestone' | 'feature'; ref_id: string; project_id: string; name: string; done: number; total: number; tasks?: { id: string; title: string | null; due: string | null; done: boolean; assignee_ids: string[] }[] }
 
 export interface KeyResult {
@@ -47,7 +47,7 @@ export interface Insight {
 export interface InsightList { problems: Insight[]; improvements: Insight[]; due: Insight[] }
 
 export function usePlanning<T>(workspaceId: string, path: string, enabled = true) {
-  return useQuery({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: false, staleTime: 30_000 })
+  return useQuery({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: false, staleTime: 5_000 })
 }
 
 export function useSave(workspaceId: string) {

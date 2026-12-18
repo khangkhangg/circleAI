@@ -91,14 +91,13 @@ function named(el: HTMLElement) {
   return Boolean(el.closest('label')?.textContent?.trim()) || el.getAttribute('type') === 'hidden'
 }
 
-test('work list: nothing yet says one sentence and offers one working action', async () => {
+test('work list: nothing yet says one sentence and the C key opens the add row', async () => {
   mode = 'ok'
   tasks = []
   work()
   expect(await screen.findByRole('heading', { name: 'No work yet' }, { timeout: 15000 })).toBeTruthy()
-  const action = await screen.findByRole('button', { name: /Add|New task/ })
-  fireEvent.click(action)
-  await waitFor(() => expect(document.querySelector('[role="dialog"], input, textarea')).not.toBeNull())
+  fireEvent.keyDown(document.body, { key: 'c', code: 'KeyC' })
+  expect(await screen.findByRole('textbox', { name: 'New task' }, { timeout: 15000 })).toBeTruthy()
 }, 60_000)
 
 test('work board: an empty column says No tasks and offers New task in it', async () => {

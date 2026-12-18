@@ -168,3 +168,17 @@ test('the plus on an objective opens the new key result with its name focused, b
   const field = await screen.findByRole('textbox', { name: 'Name' })
   await waitFor(() => expect(document.activeElement).toBe(field))
 })
+
+test('the owner sees a Tag field in the key result panel and a Risk reason field in an objective panel without children', async () => {
+  show(panel)
+  expect(await screen.findByLabelText('Tag')).not.toBeNull()
+  cleanup()
+  show('/objectives?period=2026-Q4&objective=o')
+  expect(await screen.findByLabelText('Risk reason')).not.toBeNull()
+})
+
+test('a check-in typed by someone other than the owner says who entered it and for whom', async () => {
+  show(panel, [kr({ history: [{ id: 1, value: 3, note: null, by_name: 'Boss', by_id: 'x', at: '2026-12-10T09:00:00Z' }, { id: 2, value: 2, note: null, by_name: 'Hana', by_id: 'u', at: '2026-12-09T09:00:00Z' }] })])
+  expect(await screen.findByText(/entered by Boss for Hana: 3/)).not.toBeNull()
+  expect(screen.getByText(/Hana: 2/).textContent).not.toContain('entered by')
+})

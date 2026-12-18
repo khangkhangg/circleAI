@@ -55,7 +55,7 @@ export function useWork(projectId: string) {
     return result
   }
 
-  async function add(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false, template?: Template) {
+  async function addNow(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false, template?: Template) {
     // the server needs a status: the first not-started one, else the first there is
     const pick = (list: readonly TaskStatusDef[]) => list.find((item) => item.category === 'unstarted') ?? list[0]
     let status = pick(statusList)
@@ -94,6 +94,14 @@ export function useWork(projectId: string) {
       // a failed answer can still have written the task, so load the list again
       void tasks.refetch()
     }
+  }
+
+  // C310: quick adds run one after another, so the server stores them in the order typed
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  function add(...args: Parameters<typeof addNow>) {
+    const run = queue.current.then(() => addNow(...args))
+    queue.current = run.catch(() => {})
+    return run
   }
 
   return {

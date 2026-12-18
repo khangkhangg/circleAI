@@ -3492,4 +3492,5 @@ export const vi: Record<string, string> = {
   '{count} objective has no check-in for 14 days. It shows as Quiet.': '{count} mục tiêu không có cập nhật trong 14 ngày. Mục tiêu này hiện là Im lặng.',
   '{count} objectives have no check-in for 14 days. They show as Quiet.': '{count} mục tiêu không có cập nhật trong 14 ngày. Các mục tiêu này hiện là Im lặng.',
   '{n1} tasks linked, {n2} done': '{n1} việc đã liên kết, {n2} xong',
+  'entered by {by} for {owner}': 'do {by} nhập cho {owner}',
 }

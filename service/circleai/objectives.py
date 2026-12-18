@@ -71,6 +71,13 @@ LOADING = {}
 FETCHED = {}  # what the base app said, by workspace, person and path, for a few seconds
 
 
+def forget(reader):
+    """Drop this person's copy of the base app, after a write that goes through our routes."""
+    with LOADING_LOCK:
+        for key in [k for k in FETCHED if k[:2] == (reader.workspace_id, reader.user_id)]:
+            FETCHED.pop(key, None)
+
+
 class Base:
     """What the base app lets this reader see, read once per request."""
 
@@ -128,6 +135,18 @@ class Base:
                 with LOADING_LOCK:
                     LOADING.pop(key, None)
                 mine.set()
+
+    def refresh(self):
+        """A lookup by id missed: read the person's projects and members again, once, before answering Not found."""
+        forget(self.reader)
+        self.raw.clear()
+        self.cache.clear()
+        self.projects = {p["id"]: p for p in self.read(f"{self.base}/projects")}
+
+    def knows(self, project_id):
+        if project_id not in self.projects:
+            self.refresh()
+        return project_id in self.projects
 
     def fetch(self, project_id):
         """The base app's side of a project's work: its tasks, statuses and milestones. It touches no database, so it can run on a thread."""
@@ -317,11 +336,17 @@ def amount(value, unit):
     return f"${text}" if unit == "money" else f"{text}%" if unit == "percent" else text
 
 
+def born(kr, start):
+    """A key result with no check-in is quiet from the day it was made, not from the start of its period."""
+    made = date.fromisoformat(kr["created_at"][:10]) if kr["created_at"] else start
+    return max(start, made)
+
+
 def follow_up(objective, kr, history, state, closed, today):
     """What the owner said about the number, whether that disagrees with the rule, and how long it has been quiet."""
     said = history[0]["confidence"] if history else None
     start, end = period_range(objective["period"])
-    since = date.fromisoformat(history[0]["at"][:10]) if history else start
+    since = date.fromisoformat(history[0]["at"][:10]) if history else born(kr, start)
     days = (today - since).days
     open_typed = kr["how"] == "typed" and kr["target"] is not None and not closed and start < today <= end
     return {"confidence": said,
@@ -332,14 +357,14 @@ def follow_up(objective, kr, history, state, closed, today):
 def check_ins_due(db, reader, today=None):
     """The weekly nudge: typed key results this person owns with no check-in for NUDGE_DAYS."""
     today, found = today or date.today(), []
-    for k in rows(db, "SELECT k.id, k.name, k.target, o.period FROM key_results k JOIN objectives o ON o.id = k.objective_id "
+    for k in rows(db, "SELECT k.id, k.name, k.target, k.created_at, o.period FROM key_results k JOIN objectives o ON o.id = k.objective_id "
                       "WHERE o.workspace_id = ? AND k.owner_id = ? AND k.how = 'typed' AND k.deleted_at IS NULL AND o.deleted_at IS NULL",
                   reader.workspace_id, reader.user_id):
         start, end = period_range(k["period"])
         if k["target"] is None or not start < today <= end or closing(db, reader.workspace_id, k["period"]):
             continue
         last = db.execute("SELECT MAX(at) FROM check_ins WHERE key_result_id = ?", (k["id"],)).fetchone()[0]
-        days = (today - (date.fromisoformat(last[:10]) if last else start)).days
+        days = (today - (date.fromisoformat(last[:10]) if last else born(k, start))).days
         if days >= NUDGE_DAYS:
             found.append({"id": k["id"], "name": k["name"], "days": days})
     return found
@@ -420,7 +445,7 @@ def move_link(base, reader, body):
     if reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     kind, project_id, ref = body.get("kind"), str(body.get("project_id")), str(body.get("ref_id"))
-    if kind not in ("project", "milestone", "feature") or project_id not in base.projects:
+    if kind not in ("project", "milestone", "feature") or not base.knows(project_id):
         raise Refused(404, "Not found")
     if kind == "project":
         ref = project_id
@@ -429,7 +454,10 @@ def move_link(base, reader, body):
     else:
         known = features(db, reader.workspace_id, project_id)
     if kind != "project" and ref not in known:
-        raise Refused(404, "Not found")
+        base.refresh()
+        known = [m["id"] for m in base.work(project_id)[1]] if kind == "milestone" else features(db, reader.workspace_id, project_id)
+        if ref not in known:
+            raise Refused(404, "Not found")
     target = body.get("key_result_id")
     if target:
         kr = find_key_result(db, reader, str(target))
@@ -439,6 +467,7 @@ def move_link(base, reader, body):
     if target:
         db.execute("INSERT INTO moves_links VALUES (?, ?, ?, ?, ?)", (reader.workspace_id, kind, ref, project_id, kr["id"]))
     audit(db, reader.workspace_id, reader.user_id, "key_result.moves", ref)
+    forget(reader)
     return {"id": ref}
 
 
@@ -610,6 +639,7 @@ def remove(db, reader, objective_id):
     editable(db, reader, objective_id)
     db.execute("UPDATE objectives SET deleted_at = ? WHERE id = ?", (now(), objective_id))
     audit(db, reader.workspace_id, reader.user_id, "objective.delete", objective_id)
+    forget(reader)
 
 
 def restore(db, reader, objective_id):
@@ -629,7 +659,7 @@ def fields(base, kr, body):
     if merged["how"] == "typed" and merged["target"] == merged["start"] and merged["unit"] != "done":
         if not (merged["start"] == 0 and "start" not in body):  # "Open bugs" with target 0 gets its start next
             raise Refused(400, "The target must differ from the start.")
-    if merged["project_id"] and merged["project_id"] != kr["project_id"] and merged["project_id"] not in base.projects:
+    if merged["project_id"] and merged["project_id"] != kr["project_id"] and not base.knows(merged["project_id"]):
         raise Refused(404, "Not found")
     if merged.get("due"):
         try:
@@ -656,7 +686,9 @@ def add_key_result(base, objective_id, body):
     db.execute(f"INSERT INTO key_results (id, objective_id, position, {', '.join(COLUMNS)}) VALUES (?, ?, "
                f"(SELECT COALESCE(MAX(position), 0) + 1 FROM key_results), {', '.join('?' * len(COLUMNS))})",
                (made, objective_id, *(kr[c] for c in COLUMNS)))
+    db.execute("UPDATE key_results SET created_at = ? WHERE id = ?", (now(), made))
     audit(db, reader.workspace_id, reader.user_id, "key_result.add", made)
+    forget(reader)
     return {"id": made}
 
 
@@ -707,6 +739,7 @@ def remove_key_result(db, reader, key_result_id):
     editable(db, reader, find_key_result(db, reader, key_result_id)["objective_id"])
     db.execute("UPDATE key_results SET deleted_at = ? WHERE id = ?", (now(), key_result_id))
     audit(db, reader.workspace_id, reader.user_id, "key_result.delete", key_result_id)
+    forget(reader)
 
 
 def restore_key_result(db, reader, key_result_id):

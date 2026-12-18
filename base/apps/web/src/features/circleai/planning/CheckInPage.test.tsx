@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import userEvent from '@testing-library/user-event'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { CheckInPage } from './CheckInPage'
 
@@ -51,4 +52,24 @@ test('a suggestion from a meeting fills the value only when used, and the narrow
   expect(forms[1]!.className).toContain('max-md:hidden')
   await user.click(screen.getByRole('button', { name: 'Ignore' }))
   expect(screen.queryByRole('button', { name: 'Use 33' })).toBeNull()
+})
+
+test('the first box has focus, a save empties the form, and Esc leaves for My OKRs', async () => {
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (init?.method && init.method !== 'GET') return Response.json({ id: 1 })
+    if (/\/auth\/me$/.test(url.pathname)) return Response.json({ id: 'u', display_name: 'u', email: 'u@example.com' })
+    if (/\/objectives$/.test(url.pathname)) return Response.json({ period: '2026-Q4', start: '2026-10-01', end: '2026-12-31', can_edit: true, gone: 50, objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', owner: { id: 'u', name: 'u' }, project_ids: [], on_track: 0, level: 'company', key_results: [result('a', 'u')] }], projects: [], members: [], teams: [] })
+    return Response.json({})
+  }) as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/check-in" element={<CheckInPage />} /><Route path="/my-okrs" element={<p>Back at My OKRs</p>} /></Routes>, { path: '/check-in' })
+  const user = userEvent.setup()
+  const box = (await screen.findByLabelText('New value')) as HTMLInputElement
+  await waitFor(() => expect(document.activeElement).toBe(box))
+  await user.type(box, '4')
+  await user.click(screen.getByRole('button', { name: 'On track' }))
+  await user.click(screen.getByRole('button', { name: 'Add check-in' }))
+  await waitFor(() => expect(box.value).toBe(''))
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(await screen.findByText('Back at My OKRs')).not.toBeNull()
 })

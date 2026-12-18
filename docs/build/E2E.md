@@ -1,5 +1,7 @@
 # End-to-end tests with Playwright
 
+**18 Dec 2026, build 7c351f4:** `sh e2e/playwright/run.sh zz-full` 105 pass, 0 fail, 3 info. `sh e2e/playwright/run.sh zz-full2` 61 pass, 0 fail, 2 info: owner and admin check in for a member, tag, parent risk reason, My year, /check-in at 3 widths, Lots due date, Moves box, cold loads, public Intake link off. Public link on is not tested because email is not set up on the Pi. New milestone gives 404 on a key result for about 10 s. Pictures in docs/build/shots-pi/2026-12-18-full2.
+
 ## Full multi-role scenario (18 Dec 2026)
 
 `sh e2e/playwright/run.sh zz-full` (new `zz-full.spec.js`): 94 pass, 0 fail, 14 info. Owner builds a company and a team objective with key results, links and check-ins, plus a 60 task project. Admin, members and guest see, edit and refuse as expected. No sideways scroll at 1440, 1024 and 390, 60 tasks load in about 1.4 s. Owner and admin check-in for others still gives 403 (info, being built). Also deleted 27 old "PW test objective" rows. Section "Full multi-role scenario" in `docs/build/GAPS.md`.

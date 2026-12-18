@@ -288,7 +288,7 @@ export function WorkPage() {
     if (work.loading) return <ListSkeleton bar="py-2" />
     if (!work.all.length && fromHeader) return null // the header row is the add row
     if (!work.all.length && adding !== 'empty') {
-      return <EmptyState art hint={guest ? undefined : t('Press C to create a task.')} title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} action={guest ? undefined : <Button variant="outline" onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
+      return <EmptyState art hint={guest ? undefined : t('Press C to create a task.')} title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} />
     }
     if (view === 'board') {
       return (

@@ -59,12 +59,45 @@ test('301 Esc clears the selection', async () => {
   await waitFor(() => expect(screen.queryByText('1 selected')).toBeNull())
 })
 
-test('302 an empty Work page has one primary New task button', async () => {
+test('302 and 311 an empty Work page has no centre New task button, the header one stays', async () => {
   mode = 'ok'
   tasks = []
   work()
-  const button = await screen.findByRole('button', { name: 'New task' })
-  expect(button.className).not.toContain('bg-primary')
+  await screen.findByText('No work yet')
+  expect(screen.queryByRole('button', { name: 'New task' })).toBeNull()
+  await userEvent.setup().keyboard('c')
+  expect(await screen.findByRole('textbox', { name: 'New task' }, { timeout: 3000 })).toBeTruthy()
+})
+
+test('310 quick adds reach the server one after another, in the order typed', async () => {
+  const user = userEvent.setup()
+  mode = 'ok'
+  tasks = [task({ id: 'a', title: 'First' })]
+  work('?new=task')
+  await screen.findByText('First')
+  const open: string[] = []
+  let running = 0
+  let most = 0
+  const inner = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
+    const body = input instanceof Request ? await input.clone().text() : String(init?.body ?? '')
+    if (method === 'POST' && /\/tasks$/.test(new URL(input instanceof Request ? input.url : String(input), 'http://x').pathname)) {
+      open.push(JSON.parse(body).title)
+      running += 1
+      most = Math.max(most, running)
+      await new Promise((r) => setTimeout(r, 300))
+      running -= 1
+    }
+    return inner(input, init)
+  }) as typeof fetch
+  const field = await screen.findByRole('textbox', { name: 'New task' })
+  for (const name of ['one', 'two', 'three']) {
+    await user.clear(field)
+    await user.type(field, `${name}{Enter}`)
+  }
+  await waitFor(() => expect(open).toEqual(['one', 'two', 'three']))
+  expect(most).toBe(1)
 })
 
 test('304 row menu buttons name the task', async () => {

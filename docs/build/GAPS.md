@@ -2424,6 +2424,52 @@ Check-in on the key result showed in History in 748 ms. The Moves band updated t
 | 308 | C68 | neo-1797585607223-nh4lzn | Low | Progress counts do not share a right edge (9 px). | Give the count a fixed width and right align it. | Linear aligns numbers |
 | 309 | C24 | neo-1797585258442-9kcad4 | Low | Project Home says "Final finding: no key results to look back on yet" with no goal set. Wording is odd. | Say "No key result linked yet" with the link. | Notion plain empty text |
 
+### Neo recheck 31 (build 7c351f4, 18 Dec 2026)
+
+Tool: Neo only, live Pi, session "neo ux recheck 31". Build read on `/settings` after a reload: "CircleAI v0.6.0 · 7c351f4", bundle `index-BIh37QMc.js`. Pictures are in `docs/build/shots-pi/2026-12-18-neo/` as `neo-<blob id>.jpg`. The coordinator numbered the earlier findings 301 to 308 in a different order. The rows below use the ids in "Neo recheck 30".
+
+Data made, all named Neo and all deleted by me: projects "UX test 2026-12-18 Neo two" (60 tasks, 1 milestone, 1 private intake form) and "UX test 2026-12-18 Neo three" (empty), objectives "UX test 2026-12-18 Neo objective two" and "UX test 2026-12-18 Neo child" with their key results. Both projects are in trash. Nothing of other agents was touched. On the /check-in page I saved one check-in, on my own key result only.
+
+Recheck of the earlier findings: 6 pass, 1 part, 0 fail.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| 304 row menu names | Pass | neo-1797588661307-av3f02 | Buttons read "Actions for UX test Neo b task 1" and so on. |
+| 301 "?" sheet | Pass | neo-1797588793423-0kvrvt | Sheet lists J, K, O, X, Ctrl Z, C, G keys with a search box. Neo's "?" key press has no Shift flag and did nothing, so I sent the key with Shift by script. A real keyboard is likely fine. |
+| 301 Esc clears selection | Pass | neo-1797588725719-4mify8 | J, X selected one task, Esc cleared it. |
+| 302 one New task button | Part | neo-1797588869104-1mjehz | Empty Work still has two. The centre one is now a quiet outline, the header one stays primary. |
+| 303 Ctrl+Z after delete | Pass | none | Deleted task 60 came back at once, count stayed 60. |
+| 305 "Show N more" | Pass | neo-1797588725719-4mify8 | 60 tasks show 25 rows and "Show 35 more". One click shows all 60. |
+| 307 toolbar role | Pass | none | role="toolbar" named "View" found. |
+| 308 progress alignment | Pass | none | "0 of 0" and "0 of 60" both end at x 1667. |
+
+New features as owner.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| Owner check-in for a member's key result | Pass | neo-1797589048274-ipxhtg | Key result owned by Role Member One. Owner Maya saved value 3, On track, note. History shows it in 2.5 s or less. |
+| Committed or stretch Tag chip | Not tested | neo-1797589048274-ipxhtg | No Tag field in the key result panel, the objective panel or the row menu (Move up, Move down, Delete). No chip on Objectives, Alignment or My OKRs. |
+| Risk reason on a parent objective | Not tested | neo-1797589391226-3p2ktm | Parent at 20% At risk with a failing child, but no reason line on Alignment or Objectives. |
+| My OKRs "My year" card | Pass | neo-1797589414101-2jffqb | Four bars for Q1 to Q4 (Q3 100%, Q4 30%), beside "Where I help". |
+| /check-in page | Part | neo-1797589458343-8zbwxo | Lists my key results with value, date, confidence, note. Saving shows "Added" and "1 of 44 added". Esc did not leave the page though the text says it closes. The typed value and At risk stay after saving. First box is not focused on open. |
+| Alignment Children score | Pass | neo-1797589391226-3p2ktm | "Children score 0.20." under the parent, the child row is indented, "5 objectives have no check-in for 14 days" line shows. |
+| Alignment New objective button | Pass | neo-1797589162579-zrgy1g | Blue button top right goes to `/objectives?new=1`, an Objective name row opens with focus, Enter creates and opens the panel. |
+| Intake public link | Not tested | neo-1797589549741-p4ugtx | Ticking the Public link and saving gives "Set up email in Settings first, so senders can confirm their address", with a Settings link. Email is not set up on the Pi, and I may not change settings or send mail, so steps 2 to 7 of the Neo list were not run. I saved the form private ("Invited guests"). |
+
+Load times on build 7c351f4 (Pi busy with the Playwright agent). First load after navigation to content: Objectives 4975 ms, Alignment 4020 ms. Second go: page load 2978 ms and 2728 ms. The objectives call is 9.6 KB over the wire (62 KB raw), 2014 ms on the Objectives page and 403 ms on Alignment. Gzip is on.
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 310 | C01 | neo-1797588823224-ig1jju | Med | After typing 36 task lines fast, the list shows tasks 27 to 44 out of order (31, 30, 28, 34, 35, 32 ...). | Order by a counter set when the row is added. | Linear keeps the order you typed |
+| 311 | C23 | neo-1797588869104-1mjehz | Low | Empty Work still shows two New task buttons. | Keep the centre one only, or drop it. | Linear shows one |
+| 312 | C08 | neo-1797589458343-8zbwxo | Low | On /check-in, Esc does not leave the page though the text says it does. | Make Esc go back to My OKRs. | Linear Esc goes back |
+| 313 | C42 | neo-1797589048274-ipxhtg | Med | No Tag (committed or stretch) field and no Risk reason anywhere in the owner's UI. | Show them in the key result and objective panels, or say where they live. | Notion shows properties in the panel |
+| 314 | C42 | neo-1797589048274-ipxhtg | Low | History says "Maya Okafor: 3" with no sign that she entered it for Role Member One. | Add "for Role Member One". | Linear shows who acted for whom |
+| 315 | C02 | none | Info | Objectives first load 4975 ms and Alignment 4020 ms. Recheck 29 had 2.2 s cold. | Compare when the Pi is idle. Read the objectives call in parts. | Linear loads a view at once |
+| 316 | C24 | neo-1797589008567-m1tyqh | Low | A key result made today shows "No check-in for 78 days". | Count from the start of the key result. | Notion no false age |
+| 317 | C25 | neo-1797588793423-0kvrvt | Low | A red bar "Your changes were not saved ... Try again" appeared once behind the shortcut sheet, after the fast add of 36 tasks. It was gone later. All 60 tasks exist. | Check which of the parallel saves failed and retry them. | Linear retries quietly |
+| 318 | C60 | neo-1797589433255-qts3rn | Low | /check-in does not focus the first New value box on open, and keeps typed text after saving. | Focus the first box and clear the form after "Added". | Linear forms reset |
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -3552,3 +3598,37 @@ Build on the Pi at the time: commit 704725e (the Objectives speed fix and the Al
 Not tested: speech and microphone, file uploads, the check-in "Use 33" suggestion from a recording (not built live), checks by people with a named speaker, and Insights.
 
 **Clean-up:** the spec deletes its tasks, milestones, key results, objectives and team, and archives both projects (4 archived projects from the two runs I made). I checked that no task, milestone, objective, team or key result of mine is left. Left alone, because they are Neo's and not mine: project "UX test 2026-12-18 Neo" with 43 tasks, and objective "UX test 2026-12-18 Neo objective".
+
+## Build 7c351f4 on the Pi: rerun, owner check-in, tag, risk reason, My year, Check-in page, public Intake link (18 Dec 2026)
+
+Specs: `sh e2e/playwright/run.sh zz-full` (rerun, now with F43 and F44 as real checks) and `sh e2e/playwright/run.sh zz-full2` (new). Pictures and rows are in `docs/build/shots-pi/2026-12-18-full2/` (`results.json` is zz-full2, `results-zz-full-rerun.json` is the rerun). Result: zz-full 105 pass, 0 fail, 3 info. zz-full2 61 pass, 0 fail, 2 info.
+
+### Pass
+
+- Owner and admin check in for a member's key result and get 200 (G02, G03, F43, F44). Member2 gets 403 (G04, F41). Guest gets 403 (G05). The owner of the key result still checks in (G06).
+- A check-in dated in the future or before the period gets 400 (G07, G08).
+- Tag: owner sets committed and stretch, the tag reads back, null clears it, an unknown tag gets 400, member2 and guest get 403 (G10 to G16).
+- Parent risk reason: a child with an at risk key result is at risk. With a reason on the parent, the parent is no longer flagged, the child stays at risk, and the reason reads back. Member2 gets 403 (G20 to G25).
+- My year: 4 quarters, this quarter has a score, a member reads it, guest gets 403, a bad year gets 400 (G30 to G34).
+- `/check-in` page at 1440, 1024 and 390: shows my key result and the form, no sideways scroll (H1, H2). A check-in sent from the page shows Added (H3). At 390 it is a full screen sheet with the Add check-in button at the bottom (H3b, picture `checkin-390.png`). Guest gets no form.
+- My OKRs at the three widths shows the My year card, no sideways scroll, and a Check in link (H6 to H8).
+- Lots list at 390: the due date reads "Mon 14 Dec", with no stray bullet (picture `lots-list-390.png`). The earlier bullet bug is fixed.
+- Moves box with no key results linked is hidden on Work (H11, picture `work-no-links-1440.png`).
+- Cold load (fresh sign in, first page): Alignment and the objective panel both under 5 s (H20, H21). A second Alignment load is about 3 s (H22).
+- Intake link off: the form has no public link, the public API gives 404 for it and for its challenge and send routes, the public page says "This form does not exist" (I01, I02, I10 to I13, I20, picture `public-form-missing-390.png`). A made up status token gives 404. The status page at 390 and the missing page at 390 have no sideways scroll (I21, I22, picture `status-page-390.png`).
+- Cleanup check: no objective, key result, team, task or milestone of mine is left.
+
+### Fail or bug found
+
+1. A new milestone (or project) is not found by key result create for about 10 s. `POST /objectives/{id}/key-results` with `how: milestone` and a milestone made seconds earlier gives 404 "Not found" (3 tries 3 s apart, then 200 at about 12 s). Cause looks like the shared base read kept for a few seconds in `service/circleai/objectives.py` (`LOADING`, `FETCHED`). A person who makes a milestone and links it at once hits it. My spec now waits 12 s.
+2. Same cache hides in cleanup: deleting an objective right after deleting its key results was refused until the copy expired, so my first zz-full run left an objective, a team and 6 key results behind. I removed them by hand and the spec now waits 12 s before deleting objectives. Check that a person deleting key results and then the objective sees the right state.
+3. Once, a cold page load of a Lots list showed "CircleAI is unavailable, The server could not verify this session" with a Retry button. It did not repeat in 3 later runs, so I log it as seen once.
+
+### Not tested
+
+- The public link with the link on: ALTCHA solve, honeypot, the 6th send in an hour giving 429, a real status page and the ticket email. Turning the link on gives 400 "set up email in Settings first" (I03), because email is not set up on the Pi (`ready: false`) and I may not change settings or send email. To test it, set up an email account on the Pi, or tell me to use a test mail key, then I run the rest (the checks are listed in `intake_public` tests: `service/tests/test_intake_public.py`).
+
+### Info
+
+- F70 at 390 on Objectives, Objective team and Key result check-in: an owner name span ends at x 401 on a 390 screen, but the page does not scroll. Seen in the earlier run too.
+- H12 is kept as info so the picture is looked at, the text has no bullet.
