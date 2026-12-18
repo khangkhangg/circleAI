@@ -63,3 +63,28 @@ class Api(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Compression(unittest.TestCase):
+    def sent(self, accept):
+        import gzip
+        import io
+        from circleai import api
+
+        class Stub:
+            headers = {"Accept-Encoding": accept}
+            wfile = io.BytesIO()
+            sent = {}
+            send_response = lambda self, status: None
+            send_header = lambda self, name, value: self.sent.__setitem__(name, value)
+            end_headers = lambda self: None
+        stub = Stub()
+        api.Handler.send(stub, 200, {"words": "planning " * 500})
+        return stub.sent, gzip.decompress(stub.wfile.getvalue()) if "Content-Encoding" in stub.sent else stub.wfile.getvalue()
+
+    def test_a_big_answer_is_compressed_only_for_a_client_that_accepts_it(self):
+        sent, body = self.sent("gzip, br")
+        self.assertEqual(sent["Content-Encoding"], "gzip")
+        self.assertIn(b"planning", body)
+        sent, body = self.sent("")
+        self.assertNotIn("Content-Encoding", sent)

@@ -105,6 +105,15 @@ for (const [what, open] of [['key result', '&result=kr1'], ['objective', '&objec
   })
 }
 
+test('Escape still closes the objective panel after the Level was changed in it', async () => {
+  show('/objectives?period=2026-Q4&objective=o')
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('combobox', { name: 'Level' }))
+  await user.click(await screen.findByRole('option', { name: 'Person' }))
+  fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByLabelText('Name')).toBeNull())
+})
+
 test('the panel does not repeat the name as a title when the field is there', async () => {
   show(panel)
   await screen.findByLabelText('New value')

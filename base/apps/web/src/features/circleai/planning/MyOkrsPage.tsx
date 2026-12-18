@@ -17,7 +17,7 @@ export function MyOkrsPage() {
   const { workspace } = useWorkspace()
   const me = useCurrentUser().data
   const period = currentPeriod(new Date())
-  const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`)
+  const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}&tasks=1`)
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('My OKRs')} />
   const { objectives, gone } = found.data

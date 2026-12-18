@@ -1,5 +1,10 @@
 """Objectives and key results. Every number and state here is a rule, and no model writes any of them (D76)."""
+import json
 import math
+import os
+import sys
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 import re
 import uuid
@@ -61,18 +66,68 @@ def paged(orbit, path):
         cursor = page.get("next_cursor") and "&cursor=" + quote(page["next_cursor"])
 
 
+FETCHED = {}  # what the base app said, by workspace, person and path, for a few seconds
+
+
 class Base:
     """What the base app lets this reader see, read once per request."""
 
-    def __init__(self, db, reader, orbit, base):
-        self.db, self.reader, self.orbit, self.base = db, reader, orbit, base
-        with ThreadPoolExecutor(1) as pool:  # the two reads are independent, so they go out together
-            projects = pool.submit(lambda: list(paged(orbit, f"{base}/projects")))
-            members = list(paged(orbit, f"{base}/members"))
+    def __init__(self, db, reader, orbit, base, ttl=0):
+        self.db, self.reader, self.base, self.ttl = db, reader, base, ttl
+        self.spent, self.raw, self.lock = {}, {}, threading.Lock()  # spent: what the base app cost this request, by kind
+        self.orbit = self.timed(orbit)
+        with ThreadPoolExecutor(1) as pool:
+            # the two reads are independent, so they go out together
+            projects = pool.submit(self.read, f"{base}/projects")
+            members = self.read(f"{base}/members")
         self.projects = {p["id"]: p for p in projects.result()}
         self.members = {m["user_id"]: m["display_name"] for m in members if m["role"].lower() != "guest"}
         self.cache = {}
         self.feature_names = {}
+
+    def timed(self, orbit):
+        def call(path, *args, **kwargs):
+            started = time.perf_counter()
+            try:
+                return orbit(path, *args, **kwargs)
+            finally:
+                kind = next((k for k in ("tasks", "statuses", "milestones", "members", "projects") if k in path.split("?")[0].rsplit("/", 1)[-1]), "other")
+                with self.lock:
+                    count, seconds = self.spent.get(kind, (0, 0.0))
+                    self.spent[kind] = (count + 1, seconds + time.perf_counter() - started)
+        return call
+
+    def read(self, path, once=False):
+        """Every page of a list from the base app. With a time to live, the same person in the same workspace reuses a copy for a few seconds."""
+        key = (self.reader.workspace_id, self.reader.user_id, path)
+        now = time.monotonic()
+        hit = FETCHED.get(key) if self.ttl else None
+        if hit and now - hit[0] < self.ttl:
+            return hit[1]
+        found = self.orbit(path)["items"] if once else list(paged(self.orbit, path))  # once: a short list that is one page
+        if self.ttl:
+            if len(FETCHED) > 300:
+                for old in [k for k, (at, _) in FETCHED.items() if now - at >= self.ttl]:
+                    FETCHED.pop(old, None)
+            FETCHED[key] = (now, found)
+        return found
+
+    def fetch(self, project_id):
+        """The base app's side of a project's work: its tasks, statuses and milestones. It touches no database, so it can run on a thread."""
+        path = f"{self.base}/projects/{project_id}"
+        with ThreadPoolExecutor(2) as pool:
+            # statuses and milestones do not depend on the task pages
+            statuses = pool.submit(self.read, f"{path}/statuses", True)
+            milestones = pool.submit(self.read, f"{path}/milestones", True)
+            found = self.read(f"{self.base}/tasks?project_id={project_id}")
+            return found, {s["id"]: s for s in statuses.result()}, milestones.result()
+
+    def prefetch(self, project_ids):
+        """Reads the projects' work from the base app side by side, so the page waits for the slowest one and not for all of them."""
+        wanted = [p for p in project_ids if p in self.projects and p not in self.cache and p not in self.raw]
+        if len(wanted) > 1:
+            with ThreadPoolExecutor(min(len(wanted), 6)) as pool:
+                self.raw.update(zip(wanted, pool.map(self.fetch, wanted)))
 
     def person(self, user_id):
         return {"id": user_id, "name": self.members.get(user_id)}
@@ -80,12 +135,7 @@ class Base:
     def work(self, project_id):
         """The counted tasks (not feature containers, D102 revised 2) and the milestones of a project."""
         if project_id not in self.cache:
-            path = f"{self.base}/projects/{project_id}"
-            with ThreadPoolExecutor(2) as pool:  # statuses and milestones do not depend on the task pages
-                statuses_read = pool.submit(self.orbit, f"{path}/statuses")
-                milestones_read = pool.submit(self.orbit, f"{path}/milestones")
-                found = list(paged(self.orbit, f"{self.base}/tasks?project_id={project_id}"))
-            statuses = {s["id"]: s for s in statuses_read.result()["items"]}
+            found, statuses, milestones_read = self.raw.pop(project_id, None) or self.fetch(project_id)
             marked = set(features(self.db, self.reader.workspace_id, project_id))
             self.feature_names.update({t["id"]: t.get("title") for t in found if t["id"] in marked})
             tasks = []
@@ -95,7 +145,7 @@ class Base:
                     continue
                 done = status.get("category") == "completed"
                 tasks.append({**task, "done": done, "is_blocked": not done and status.get("name") == "Blocked"})
-            milestones = sorted(milestones_read.result()["items"], key=lambda m: m.get("position", 0))
+            milestones = sorted(milestones_read, key=lambda m: m.get("position", 0))
             self.cache[project_id] = (tasks, milestones)
         return self.cache[project_id]
 
@@ -314,7 +364,7 @@ def key_result(base, objective, kr, today, closed, history=None):
     mine = kr["owner_id"] == base.reader.user_id
     return {**{k: kr[k] for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start", "due")}, "direction": "down" if target is not None and kr["start"] > target else "up", "target": target,
             "actual": actual, "percent": percent, "expected": expected, "state": state, "reason": why, "source": source,
-            "owner": base.person(kr["owner_id"]), "can_type": mine and kr["how"] == "typed" and not closed, "history": history, **follow_up(objective, kr, history, state, closed, today)}
+            "owner": base.person(kr["owner_id"]), "can_type": mine and kr["how"] == "typed" and not closed, "history": history[:2], "history_count": len(history), **follow_up(objective, kr, history, state, closed, today)}
 
 
 def closing(db, workspace_id, period):
@@ -322,7 +372,7 @@ def closing(db, workspace_id, period):
     return found[0] if found else None
 
 
-def moved(base, links, key_result_id):
+def moved(base, links, key_result_id, with_tasks=False):
     """The work linked to a key result that this reader can open, with done and total counted like a counted key result."""
     found = []
     for link in links:
@@ -343,7 +393,7 @@ def moved(base, links, key_result_id):
         if name:
             found.append({"kind": kind, "ref_id": ref, "project_id": project_id, "name": name,
                           "done": sum(1 for t in own if t["done"]), "total": len(own),
-                      "tasks": [{"id": t["id"], "title": t.get("title"), "due": (t.get("due_at") or "")[:10] or None, "done": bool(t["done"]), "assignee_ids": t.get("assignee_ids") or []} for t in own[:50]]})
+                      **({"tasks": [{"id": t["id"], "title": t.get("title"), "due": (t.get("due_at") or "")[:10] or None, "done": bool(t["done"]), "assignee_ids": t.get("assignee_ids") or []} for t in own[:50]]} if with_tasks else {})})
     return found
 
 
@@ -375,7 +425,8 @@ def move_link(base, reader, body):
     return {"id": ref}
 
 
-def view(base, period, today=None):
+def view(base, period, today=None, with_tasks=False):
+    started = time.perf_counter()
     today, reader, db = today or date.today(), base.reader, base.db
     if reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
@@ -393,14 +444,19 @@ def view(base, period, today=None):
         serves.setdefault(link["objective_id"], []).append(link["project_id"])
     for item in many(db, "SELECT id, key_result_id, value, note, by_name, at, by_id, confidence FROM check_ins WHERE key_result_id IN ({}) ORDER BY id DESC", [kr["id"] for krs in by_objective.values() for kr in krs]):
         histories.setdefault(item.pop("key_result_id"), []).append(item)
+    after_sql = time.perf_counter()
+    # the projects the page counts work in, read from the base app side by side
+    base.prefetch({link["project_id"] for link in links if link["key_result_id"] in {kr["id"] for krs in by_objective.values() for kr in krs}}
+                  | {kr["project_id"] for krs in by_objective.values() for kr in krs if kr["project_id"] and kr["how"] in ("on_time", "milestone")})
+    after_base = time.perf_counter()
     for objective in listed:
         krs = [key_result(base, objective, kr, today, closed, histories.get(kr["id"], [])) for kr in by_objective.get(objective["id"], []) if sees(reader, objective, kr["unit"])]
         serving = serves.get(objective["id"], [])
         found.append({**{k: objective[k] for k in ("id", "name", "visible", "period", "level", "team_id", "parent_id")}, "owner": base.person(objective["owner_id"]),
-                      "project_ids": [p for p in serving if p in base.projects], "key_results": [{**r, "moves": moved(base, links, r["id"])} for r in krs],
+                      "project_ids": [p for p in serving if p in base.projects], "key_results": [{**r, "moves": moved(base, links, r["id"], with_tasks)} for r in krs],
                       "on_track": sum(1 for k in krs if k["state"] in ("on_track", "done", "achieved"))})
     passed, total = gone(period, today)
-    return {"period": period, "start": start.isoformat(), "end": end.isoformat(), "days_left": total - passed,
+    result = {"period": period, "start": start.isoformat(), "end": end.isoformat(), "days_left": total - passed,
             "starts_in": max((start - today).days, 0), "gone": round(passed * 100 / total), "ended": today > end,
             "closed": closed, "can_edit": is_admin(reader) and not closed,
             "can_reopen": bool(closed and is_admin(reader) and
@@ -408,6 +464,13 @@ def view(base, period, today=None):
             "projects": [{"id": p["id"], "name": p["name"]} for p in base.projects.values()],
             "members": [{"id": i, "name": n} for i, n in base.members.items()], "within": quarter_of(period) if re.fullmatch(r"\d{4}-\d\d", str(period)) else None,
             "objectives": scored(found), "teams": teams.listing(db, reader)}
+    if os.environ.get("CIRCLEAI_TIMING"):
+        # one line per page: where the milliseconds went, for finding what is slow on a real server
+        ms = lambda seconds: round(seconds * 1000)
+        sys.stderr.write(json.dumps({"page": "objectives", "period": period, "objectives": len(found), "key_results": sum(len(o["key_results"]) for o in found),
+                                     "sqlite_ms": ms(after_sql - started), "base_app_ms": ms(after_base - after_sql), "build_ms": ms(time.perf_counter() - after_base),
+                                     "base_calls": {k: [c, ms(s)] for k, (c, s) in base.spent.items()}, "bytes": len(json.dumps(result))}) + "\n")
+    return result
 
 
 LEVELS = ("company", "team", "person")
@@ -590,6 +653,12 @@ def find_key_result(db, reader, key_result_id):
     if not found or not sees(reader, found[0], found[0]["unit"]):
         raise Refused(404, "Not found")
     return found[0]
+
+
+def history(db, reader, key_result_id):
+    """The check-ins of one key result, newest first. The page carries only the last two, so this is read when the panel opens."""
+    kr = find_key_result(db, reader, key_result_id)
+    return {"history": rows(db, "SELECT id, value, note, by_name, at, by_id, confidence FROM check_ins WHERE key_result_id = ? ORDER BY id DESC LIMIT 100", kr["id"])}
 
 
 def change_key_result(base, key_result_id, body):

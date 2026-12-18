@@ -129,8 +129,9 @@ class Objectives(unittest.TestCase):
         link("feature", "t1")
         found = self.view(DANIEL)["objectives"][0]["key_results"][0]["moves"]
         self.assertEqual([(m["kind"], m["name"], m["done"], m["total"]) for m in found], [("feature", "Task 1", 1, 1), ("milestone", "M3 Booking flow", 2, 4)])
-        self.assertEqual(sorted(t["done"] for t in found[1]["tasks"]), [False, False, True, True])
-        self.assertEqual(found[1]["tasks"][0]["assignee_ids"], [])
+        wide = objectives.view(self.base(DANIEL), "2026-Q4", DEC3, with_tasks=True)["objectives"][0]["key_results"][0]["moves"]
+        self.assertEqual(sorted(t["done"] for t in wide[1]["tasks"]), [False, False, True, True])
+        self.assertEqual(wide[1]["tasks"][0]["assignee_ids"], [])
         with self.assertRaises(Refused):
             link("milestone", "nope")
         with self.assertRaises(Refused):
@@ -234,3 +235,72 @@ class PeriodTest(unittest.TestCase):
             with self.assertRaises(objectives.Refused, msg=bad):
                 objectives.period_range(bad)
         self.assertEqual(objectives.period_range("2026")[1].month, 12)
+
+
+class PageCost(unittest.TestCase):
+    """The page pays for each call to the base app, so these count calls, not seconds."""
+
+    PROJECTS = [f"p{n}" for n in range(1, 7)]
+
+    def setUp(self):
+        self.db = connect(":memory:")
+        self.calls = []
+        for n, project in enumerate(self.PROJECTS):
+            made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": f"Goal {project}", "visible": "everyone"})["id"]
+            kr = objectives.add_key_result(self.base(), made, {"name": f"R {project}", "unit": "number", "target": 10, "owner_id": "daniel", "how": "milestone", "project_id": project, "milestone_id": "m3"})["id"]
+            objectives.move_link(self.base(), HANA, {"kind": "project", "project_id": project, "ref_id": project, "key_result_id": kr})
+        self.calls.clear()
+
+    def orbit(self, path, method="GET", body=None):
+        self.calls.append(path)
+        base_path = path.split("?")[0]
+        query = dict(part.split("=") for part in path.split("?")[1].split("&")) if "?" in path else {}
+        if base_path == "/b/projects":
+            return {"items": [{"id": p, "name": p} for p in self.PROJECTS], "next_cursor": None}
+        if base_path == "/b/members":
+            return {"items": [{"user_id": "hana", "display_name": "Hana", "role": "owner"}, {"user_id": "daniel", "display_name": "Daniel", "role": "member"}], "next_cursor": None}
+        if base_path.endswith("/statuses"):
+            return {"items": [{"id": "open", "category": "unstarted"}, {"id": "done", "category": "completed"}], "next_cursor": None}
+        if base_path.endswith("/milestones"):
+            return {"items": [{"id": "m3", "name": "M3", "target_at": "2026-12-18"}], "next_cursor": None}
+        start = int(query.get("cursor", "0"))
+        found = [task(n, "done" if n % 2 else "open", assignee_ids=["hana"]) for n in range(start, min(start + 100, 350))]
+        return {"items": found, "next_cursor": str(start + 100) if start + 100 < 350 else None}
+
+    def base(self, reader=HANA, ttl=0):
+        return objectives.Base(self.db, reader, self.orbit, "/b", ttl=ttl)
+
+    def asked(self, kind):
+        return [c for c in self.calls if kind in c]
+
+    def test_each_project_is_read_once_with_its_pages_and_the_payload_stays_small(self):
+        found = objectives.view(self.base(), "2026-Q4", DEC3)
+        self.assertEqual(len(self.asked("/tasks?")), 4 * len(self.PROJECTS))
+        self.assertEqual(len(self.asked("/statuses")), len(self.PROJECTS))
+        moves = [m for o in found["objectives"] for kr in o["key_results"] for m in kr["moves"]]
+        self.assertTrue(moves and all("tasks" not in m for m in moves), "the list page does not need the task list of each link")
+        with_tasks = objectives.view(self.base(), "2026-Q4", DEC3, with_tasks=True)
+        self.assertTrue(all(len(m["tasks"]) == 50 for o in with_tasks["objectives"] for kr in o["key_results"] for m in kr["moves"]))
+
+    def test_a_short_cache_serves_the_same_person_and_never_another(self):
+        objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
+        first = len(self.calls)
+        objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
+        self.assertEqual(len(self.calls), first, "the second page read nothing new")
+        objectives.view(self.base(DANIEL, ttl=60), "2026-Q4", DEC3)
+        self.assertGreater(len(self.calls), first, "another person never reads the first person's copy")
+        before = len(self.calls)
+        objectives.view(self.base(ttl=0), "2026-Q4", DEC3)
+        self.assertGreater(len(self.calls), before, "no cache when the time to live is 0")
+
+    def test_the_history_in_the_page_is_short(self):
+        made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Long", "visible": "everyone"})["id"]
+        kr = objectives.add_key_result(self.base(), made, {"name": "N", "unit": "number", "target": 10, "owner_id": "daniel"})["id"]
+        for n in range(30):
+            objectives.check_in(self.db, DANIEL, kr, {"value": n, "note": "x"}, "Daniel Reyes")
+        found = [k for o in objectives.view(self.base(), "2026-Q4", DEC3)["objectives"] for k in o["key_results"] if k["id"] == kr][0]
+        self.assertEqual((len(found["history"]), found["history_count"], found["actual"]), (2, 30, 29))
+        self.assertEqual(len(objectives.history(self.db, DANIEL, kr)["history"]), 30)
+        with self.assertRaises(Refused):
+            objectives.history(self.db, GUEST, kr)
+

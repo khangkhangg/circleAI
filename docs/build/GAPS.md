@@ -2295,6 +2295,36 @@ New findings:
 
 Cleanup: my objectives (speed 1 to 7, race to race5), my own key result and my team are deleted. The milestone link is removed. Intake form two is closed and REQ-71 is left open. The PW key result is restored except for its check-in.
 
+### Neo recheck 28 (Pi on 21b379b, bundle index-BBf7f47I.js, 18 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 21b379b". Pictures are in the tool-results folder named in recheck 21, file mcp-browseros-neo-blob-<suffix>.jpg. Neo cannot hover, resize, touch or drag. I only edited objects named "UX test r28". Before each key result edit I read the name in the panel. The Playwright key result I changed in recheck 27 still pulls "PW test objective 1797340477667" to 10% At risk on Alignment because of its leftover check-in.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| A load, GET /objectives?period= five times | Fail | run output | 2723, 2402, 2278, 3173 and 3723 ms. Body is 102 KB, sent uncompressed (encoded size equals decoded size), for 126 key results. Not faster than the 2.2 to 2.8 s before. |
+| A page load to rows in view | Fail | 1797569671702-j0r356 | From a fresh page load: 4556, 4825, 5055, 4485 and 6416 ms (297). |
+| B 296 Esc after More, Details (focus on More) | Pass | 1797569765303-sjb579 | Opened with a real click on More for "UX test r28 obj 1", then Details. Focus stayed on the More button. Esc closed the panel. |
+| B 296 key result panel from a row, Esc | Pass | 1797569824713-qpyyb2 | Clicked the row button "UX test r28 KR one". The panel showed that name with focus on the row. Esc closed it. |
+| C Esc in the Name box, fresh panel | Pass | run output | On obj 1 and on obj 3 (opened fresh), click in Name, Esc closed the panel. |
+| C Esc in the Name box after a Level change | Fail | run output | Steps: open Details on an objective, change Level from Company to Team, click the Name box (focus INPUT), press Esc. The panel stayed open, also on a second Esc. Close the panel and reopen it and Esc works (298). |
+| C new objective row speed | Pass | run output | Row in view 67, 51 and 71 ms after Enter (from the key press). |
+| C level change | Pass | run output | Level to Team showed Team = my team after 77 ms. |
+| C teams card | Pass | 1797569855531-p24ick | Added "UX test r28 team" with "0 members" and Delete team. Deleted at the end. |
+| C Moves chip | Pass | 1797570065253-hdmegw | Picker found only my key result (one match, group "Q4 2026, Company"). Band read "Moves 1 key result" with "Owner says: At risk". Remove link gave "Moves no key results". |
+| C check-in confidence | Pass | run output | Value 3 with At risk gave "3. UX test r28 note (At risk)". |
+| C Alignment Year | Pass | run output | Year 2026 lists 47 rows each with a quarter sub-line, and mine is among them. |
+| C Alignment Month | Pass | 1797570122664-1d1lk8 | Dec 2026 shows "Objectives are set by quarter. Showing Q4 2026." and lists the Q4 rows. |
+| C intake | Pass | run output | Opened form two, sent "UX test r28 ticket" and got REQ-72. Closed the form again. |
+
+New findings:
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 297 | Speed | run output | Medium | The objectives list call takes 2.3 to 3.7 s and the page shows rows only after 4.5 to 6.4 s. The reply is 102 KB with no compression. | Compress the reply, or send fewer fields, or load rows in pages. | Linear |
+| 298 | Keyboard | run output | Low | After a Level change inside an open panel, Esc in the Name box does nothing until the panel is reopened. | Keep the Esc handler after a combobox changes. | Notion |
+
+Cleanup: my three objectives, my key result and my team are deleted and the milestone link is removed. Intake form two is closed and REQ-72 is left open.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

@@ -28,6 +28,7 @@ import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
 import { LEVELS, LEVEL_NAME, levelName } from './levels'
 import { LevelChip } from './LevelChip'
+import { popupOpen } from './popups'
 import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
 
@@ -283,7 +284,7 @@ function EscapeCloses({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && event.target.matches('input,textarea,[contenteditable]') && !event.target.closest('[data-panel]') // an edit outside the panel cancels itself
-      if (event.key === 'Escape' && !typing && !event.defaultPrevented && !document.querySelector('[role="listbox"],[role="menu"],[role="dialog"]')) onClose()
+      if (event.key === 'Escape' && !typing && !event.defaultPrevented && !popupOpen()) onClose()
     }
     document.addEventListener('keydown', close)
     return () => document.removeEventListener('keydown', close)
@@ -309,6 +310,9 @@ function NoteField() {
 
 function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fresh?: boolean; result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string, confidence?: string) => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
+  // the page carries the last two check-ins, the whole list is read when the panel opens
+  const fullHistory = usePlanning<{ history: KeyResult['history'] }>(workspace.id, `key-results/${result.id}/history`)
+  const history = fullHistory.data?.history ?? result.history
   const [round, setRound] = useState(0)
   const [confidence, setConfidence] = useState('')
   const focus = useSearchParams()[0].get('focus') ?? (fresh ? 'name' : null)
@@ -386,8 +390,8 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
           <Row label={t('Owner')}>{result.owner.name}</Row>
         </div>
       )}
-      {result.history.length ? <h3 className="text-lg font-semibold">{t('History')}</h3> : null}
-      {result.history.map((entry) => <p key={entry.id} className="text-sm">{day(entry.at)}, {entry.by_name}: {amount(entry.value, result.unit)}{entry.note ? `. ${entry.note}` : ''}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>)}
+      {history.length ? <h3 className="text-lg font-semibold">{t('History')}</h3> : null}
+      {history.map((entry) => <p key={entry.id} className="text-sm">{day(entry.at)}, {entry.by_name}: {amount(entry.value, result.unit)}{entry.note ? `. ${entry.note}` : ''}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>)}
     </SidePanel>
   )
 }

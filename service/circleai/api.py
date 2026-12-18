@@ -1,5 +1,6 @@
 """HTTP API of the service. Sign-in belongs to the base app, so its session cookie is checked there."""
 import functools
+import gzip
 import io
 import json
 import mimetypes
@@ -28,6 +29,7 @@ from .work import ai_tasks, features, mark, unmark
 SAMPLE = Path(__file__).parent.parent / "sample" / "meeting.json"
 
 
+BASE_COPY_SECONDS = 15  # a planning page may reuse what the base app said to the same person a moment ago
 ORBIT_TIMEOUT = 10  # seconds a call to the base app may take, so a slow base app answers 504 and is never waited on for a minute
 ORBIT_WRITE_TIMEOUT = 25  # a write may wait the base app's 5 s database lock plus its retries
 
@@ -322,7 +324,7 @@ class Handler(BaseHTTPRequestHandler):
         if reader.role == "guest":
             raise Refused(403, "You cannot see this page.")
         db, name = self.db(), user.get("name") or user.get("display_name") or "Someone"
-        base = functools.cache(functools.partial(objectives.Base, db, reader, self.orbit, self.base))  # one Base per request, so its projects, members and work are read once
+        base = functools.cache(functools.partial(objectives.Base, db, reader, self.orbit, self.base, ttl=BASE_COPY_SECONDS))  # one Base per request, so its projects, members and work are read once
         # a JSON body on every POST and PATCH, which a form on another site cannot send
         body = self.json_body() if method in ("POST", "PATCH") else {}
         parts = path.split("/")
@@ -338,7 +340,7 @@ class Handler(BaseHTTPRequestHandler):
             case ("POST", ["key-results", found, "move"]):
                 objectives.move_key_result(db, reader, found, body.get("direction"))
             case ("GET", ["objectives"]):
-                return objectives.view(base(), self.query.get("period"))
+                return objectives.view(base(), self.query.get("period"), with_tasks=bool(self.query.get("tasks")))
             case ("POST", ["objectives"]):
                 return objectives.add(db, reader, body)
             case ("PATCH", ["objectives", found]):
@@ -351,6 +353,8 @@ class Handler(BaseHTTPRequestHandler):
                 return objectives.add_key_result(base(), found, body)
             case ("POST", ["objectives", found, "preset"]):
                 objectives.preset(base(), found, body.get("preset"))
+            case ("GET", ["key-results", found, "history"]):
+                return objectives.history(db, reader, found)
             case ("PATCH", ["key-results", found]):
                 objectives.change_key_result(base(), found, body)
             case ("POST", ["key-results", found, "restore"]):
@@ -737,6 +741,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def send(self, status, body, headers={}):
         data = json.dumps(body).encode()
+        if len(data) > 1024 and "gzip" in self.headers.get("Accept-Encoding", ""):
+            data, headers = gzip.compress(data, 3), {**headers, "Content-Encoding": "gzip", "Vary": "Accept-Encoding"}  # a planning page is 100 KB of repeated words
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
