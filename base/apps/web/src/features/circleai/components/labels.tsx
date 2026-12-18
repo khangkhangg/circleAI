@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, KeyboardEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { cn } from 'cn'
 import { Switch } from '@/components/ui/switch'
@@ -40,7 +40,7 @@ export function ProgressBar({ done, total, className = 'w-30', count = true, fil
       <span role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total} className={cn('block h-2 overflow-hidden rounded-full border border-control-edge bg-hover', className)}>
         <svg className="block size-full" preserveAspectRatio="none" viewBox="0 0 100 1"><rect height="1" width={total ? (done / total) * 100 : 0} className={total > 0 && done >= total && !plain ? 'fill-ok' : 'fill-foreground'} /></svg>
       </span>
-      {count ? <span className="tabular-nums whitespace-nowrap">{t('{done} of {total}', { done, total })}</span> : null}
+      {count ? <span className="w-16 text-right tabular-nums whitespace-nowrap">{t('{done} of {total}', { done, total })}</span> : null}
     </span>
   )
 }
@@ -72,9 +72,19 @@ export function FilterChips({ chips, value, onChange, mine, onMine }: { chips: C
   )
 }
 
+/** Left and Right move focus between the buttons of a toolbar. */
+export function moveInBar(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+  const items = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled)')]
+  const at = items.indexOf(document.activeElement as HTMLElement)
+  if (at < 0) return
+  event.preventDefault()
+  items[(at + (event.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length].focus()
+}
+
 export function ViewSwitch({ views, value, onChange, label = 'View' }: { views: Choice[]; value: string; onChange?: (id: string) => void; label?: string }) {
   return (
-    <div role="group" aria-label={t(label)} className="inline-flex">
+    <div role="toolbar" aria-label={t(label)} onKeyDown={moveInBar} className="inline-flex">
       {views.map((view) => (
         <button key={view.id} type="button" aria-pressed={view.id === value} onClick={() => onChange?.(view.id)} className={cn('h-control border border-l-0 border-control-edge px-4 text-sm font-medium first:rounded-l-md first:border-l last:rounded-r-md', focusRing, view.id === value ? 'bg-hover' : 'bg-surface hover:bg-hover', view.className)}>{t(view.label)}</button>
       ))}

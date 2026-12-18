@@ -368,7 +368,7 @@ test('the select bar offers Labels and Delete next to Status and Owner', async (
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes>, { path: '/projects/p1/work' })
   fireEvent.click(await screen.findByRole('button', { name: 'Select' }))
   fireEvent.click(await screen.findByRole('checkbox', { name: /Select Fix it/ }))
-  const bar = await screen.findByRole('toolbar')
+  const bar = await screen.findByRole('toolbar', { name: 'Selection' })
   for (const name of ['Status', 'Owner', 'Due', 'Priority', 'Labels', 'Milestone', 'Delete']) expect(within(bar).getByRole('button', { name: new RegExp(name) })).toBeTruthy()
 })
 
@@ -421,7 +421,7 @@ test('below 1100 px the task panel floats over the list instead of squeezing it'
 test('a row has a real actions button that shows on hover, on keyboard focus and on touch', async () => {
   answer([[/\/statuses/, { items: [{ id: 'open', name: 'Todo', category: 'unstarted' }, { id: 'done', name: 'Done', category: 'completed' }] }], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
   renderWithWorkspace(<ShortcutProvider><Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes></ShortcutProvider>, { path: '/projects/p1/work' })
-  const button = await screen.findByRole('button', { name: 'Row actions' })
+  const button = await screen.findByRole('button', { name: /^Actions for/  })
   const shell = button.parentElement!.className
   for (const name of ['group-hover/row:opacity-100', 'group-focus-within/row:opacity-100', 'touch:opacity-100']) expect(shell).toContain(name)
 })

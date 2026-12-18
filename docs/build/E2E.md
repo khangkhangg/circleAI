@@ -1,5 +1,9 @@
 # End-to-end tests with Playwright
 
+## Full multi-role scenario (18 Dec 2026)
+
+`sh e2e/playwright/run.sh zz-full` (new `zz-full.spec.js`): 94 pass, 0 fail, 14 info. Owner builds a company and a team objective with key results, links and check-ins, plus a 60 task project. Admin, members and guest see, edit and refuse as expected. No sideways scroll at 1440, 1024 and 390, 60 tasks load in about 1.4 s. Owner and admin check-in for others still gives 403 (info, being built). Also deleted 27 old "PW test objective" rows. Section "Full multi-role scenario" in `docs/build/GAPS.md`.
+
 ## Roles recheck at 771aab8 (18 Dec 2026)
 
 `sh e2e/playwright/run.sh zz-align` (new `zz-align.spec.js`): 82 pass, 0 fail, 2 info. Panel selects now inside the panel at 1440, 1024 and 390, 409 refusals carry a readable reason, period accepts month, quarter and year and bad values give 400, Alignment in all scales and layouts has no sideways scroll, My OKRs tasks are mine only, hidden for private projects and capped at 50. Section "Roles recheck at 771aab8" in `docs/build/GAPS.md`.

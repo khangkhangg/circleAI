@@ -15,3 +15,8 @@ test('an overdue row shows the words in red text, not a chip, so a column of the
     expect(word.className).not.toMatch(/\bbg-|\bborder\b|rounded/)
   }
 })
+
+test('a row with a menu keeps room on touch screens so the menu button does not cover the due date', () => {
+  render(<TaskRow cursor={false} task={task} onOpen={() => {}} onStatus={() => {}} selected={false} ticked={undefined} onTick={() => {}} rowId="t" actions={[['Open', () => {}]]} />)
+  expect(screen.getByRole('row').className).toContain('touch:pr-10')
+})

@@ -76,7 +76,7 @@ export function ObjectivesPage() {
   const [picked, setPicked] = useState<{ result?: string; objective?: string; fresh?: boolean }>({ result: params.get('result') ?? undefined, objective: params.get('objective') ?? undefined })
   useEffect(() => { if (picked.objective) document.querySelector(`[data-objective="${picked.objective}"]`)?.scrollIntoView?.({ block: 'nearest' }) }, [picked.objective])
   const [typing, setTyping] = useState<string>()
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState(params.get('new') === '1')
   const [closing, setClosing] = useState(false)
   const { remove, hidden, ghosts } = useOptimisticRemove<Objective>()
   const resultRemoval = useOptimisticRemove<{ result: KeyResult; objectiveId: string }>()
@@ -202,7 +202,7 @@ export function ObjectivesPage() {
                   </div>
                   {closedRows.includes(item.id) ? null : (expanded.includes(item.id) ? item.key_results.filter(shown) : item.key_results.filter(shown).slice(0, ROWS_SHOWN)).map((result) => (
                     <div key={result.id} className="group flex items-center gap-2 border-b border-border hover:bg-sunken">
-                    <KeyResultRow className="min-w-0 flex-1 border-b-0" name={result.name}
+                    <KeyResultRow className="min-w-0 flex-1 border-b-0" name={result.name} tag={result.tag ? TAG[result.tag] : undefined}
                       actual={unsourced(result) ? t('Pick source') : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
                       percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[keyResultStatus(result, todayIso())]?.[0]} badgeText={BADGE[keyResultStatus(result, todayIso())]?.[1]}
@@ -291,6 +291,9 @@ function EscapeCloses({ onClose }: { onClose: () => void }) {
   })
   return null
 }
+
+/** The goal kind a team may put on a key result. The tag is shown as it is, never turned into a hidden scale. */
+const TAG: Record<'committed' | 'stretch', string> = lazy(() => ({ committed: t('Committed'), stretch: t('Stretch') }))
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{t(label)}</span><span className="min-w-0 flex-1">{children}</span></div>
 
@@ -388,6 +391,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
           <Row label="Target">{result.target === null ? t('Not set') : amount(result.target, result.unit)}</Row>
           <Row label="How it is set">{HOWS.find(([id]) => id === result.how)![1]}</Row>
           <Row label={t('Owner')}>{result.owner.name}</Row>
+      <Row label={t('Tag')}>{data.can_edit ? <Choose label={t('Tag')} value={result.tag ?? ''} onChange={(tag) => save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body: { tag: tag || null } })} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} /> : result.tag ? TAG[result.tag] : t('None')}</Row>
         </div>
       )}
       {history.length ? <h3 className="text-lg font-semibold">{t('History')}</h3> : null}
@@ -419,6 +423,7 @@ function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Obj
           <Row label={t('Level')}><Choose label={t('Level')} value={objective.level ?? 'company'} onChange={(level) => change({ level, team_id: level === 'team' ? (data.teams ?? [])[0]?.id : null, parent_id: null })} options={LEVELS.filter((level) => level !== 'team' || (data.teams ?? []).length > 0 || objective.level === 'team').map((level): [string, string] => [level, LEVEL_NAME[level]])} /></Row>
           {objective.level === 'team' ? <Row label={t('Team')}><Choose label={t('Team')} value={objective.team_id ?? ''} onChange={(team_id) => change({ team_id })} options={(data.teams ?? []).map((team): [string, string] => [team.id, team.name])} /></Row> : null}
           {objective.level && objective.level !== 'company' ? <Row label={t('Parent')}><Choose label={t('Parent')} value={objective.parent_id ?? ''} onChange={(id) => change({ parent_id: id || null })} options={[['', t('No parent')], ...data.objectives.filter((other) => other.id !== objective.id && LEVELS.indexOf(other.level) < LEVELS.indexOf(objective.level)).map((other): [string, string] => [other.id, other.name])]} /></Row> : null}
+          {data.objectives.some((other) => other.parent_id === objective.id) ? <Row label={t('Risk reason')}><Input aria-label={t('Risk reason')} placeholder={t('Why a child at risk is fine')} defaultValue={objective.risk_reason ?? ''} onBlur={(event) => { if (event.target.value !== (objective.risk_reason ?? '')) change({ risk_reason: event.target.value }) }} /></Row> : null}
         </>
       ) : <Row label={t('Level')}>{levelName(objective, (data.teams ?? []))}</Row>}
       <h3 className="text-lg font-semibold">{t('Projects')}</h3>

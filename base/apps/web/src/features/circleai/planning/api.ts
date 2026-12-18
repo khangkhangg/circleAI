@@ -10,12 +10,14 @@ export interface Move { kind: 'project' | 'milestone' | 'feature'; ref_id: strin
 export interface KeyResult {
   id: string; name: string; unit: 'number' | 'percent' | 'money' | 'done'; how: 'typed' | 'project' | 'milestone' | 'on_time' | 'sum'
   project_id: string | null; milestone_id: string | null; start: number; due?: string | null; direction?: 'up' | 'down'; target: number | null; actual: number | null; percent: number | null; expected: number | null
-  state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed' | 'no_target'; reason: string | null; source: string | null; owner: Named; can_type: boolean; history: CheckIn[]; moves: Move[]; confidence?: CheckIn['confidence']; gap?: boolean; quiet_days?: number | null
+  state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed' | 'no_target'; reason: string | null; source: string | null; owner: Named; can_type: boolean; tag?: 'committed' | 'stretch' | null; suggestion?: { value: number; by: string; at: string; quote: string } | null; history: CheckIn[]; moves: Move[]; confidence?: CheckIn['confidence']; gap?: boolean; quiet_days?: number | null
 }
 export interface Team { id: string; name: string; member_ids: string[] }
 
+export interface MyYear { year: string; quarters: { period: string; score: number | null; objectives: number }[] }
+
 export interface Objective {
-  period?: string
+  period?: string; risk_reason?: string | null
   level: 'company' | 'team' | 'person'; team_id: string | null; parent_id: string | null; score: number | null; state: 'at_risk' | 'on_track' | null; people: number
   id: string; name: string; visible: 'everyone' | 'admins'; owner: Named; project_ids: string[]; key_results: KeyResult[]; on_track: number }
 export interface Objectives {

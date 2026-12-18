@@ -50,12 +50,15 @@ const MemoryPage = lazyPage(() => import('@/features/circleai/memory/MemoryPage'
 const ContextPage = lazyPage(() => import('@/features/circleai/context/ContextPage'), 'ContextPage')
 const DecisionsPage = lazyPage(() => import('@/features/circleai/decisions/DecisionsPage'), 'DecisionsPage')
 const GuestPage = lazyPage(() => import('@/features/circleai/guest/GuestPage'), 'GuestPage')
+const PublicFormPage = lazyPage(() => import('@/features/circleai/intake/PublicFormPage'), 'PublicFormPage');
+const PublicStatusPage = lazyPage(() => import('@/features/circleai/intake/PublicStatusPage'), 'PublicStatusPage');
 const IntakeFormPage = lazyPage(() => import('@/features/circleai/intake/IntakeFormPage'), 'IntakeFormPage')
 const ActivityPage = lazyPage(() => import('@/features/circleai/activity/ActivityPage'), 'ActivityPage')
 const NewProjectPage = lazyPage(() => import('@/features/circleai/templates/NewProjectPage'), 'NewProjectPage')
 const WorkPage = lazyPage(() => import('@/features/circleai/work/WorkPage'), 'WorkPage')
 const ObjectivesPage = lazyPage(() => import('@/features/circleai/planning/ObjectivesPage'), 'ObjectivesPage')
 const AlignmentPage = lazyPage(() => import('@/features/circleai/planning/AlignmentPage'), 'AlignmentPage')
+const CheckInPage = lazyPage(() => import('@/features/circleai/planning/CheckInPage'), 'CheckInPage')
 const MyOkrsPage = lazyPage(() => import('@/features/circleai/planning/MyOkrsPage'), 'MyOkrsPage')
 const RoadmapPage = lazyPage(() => import('@/features/circleai/roadmap/RoadmapPage'), 'RoadmapPage')
 const ProjectsPage = lazyPage(() => import('@/features/circleai/planning/ProjectsPage'), 'ProjectsPage')
@@ -175,6 +178,8 @@ export default function App() {
         {Preview ? <Route path="preview/*" element={<Suspense><Preview /></Suspense>} /> : null}
         {/* a guest link needs no sign-in, and works for a signed-in person too */}
         <Route path="guest/:token" element={<GuestPage />} />
+        <Route path="f/:slug" element={<PublicFormPage />} />
+        <Route path="intake/status/:token" element={<PublicStatusPage />} />
         <Route element={<GuestGate />}>
           <Route path="setup" element={<SetupPage />} />
           <Route path="login" element={<LoginPage />} />
@@ -201,6 +206,7 @@ export default function App() {
                 <Route path="objectives" element={<ObjectivesPage />} />
           <Route path="alignment" element={<AlignmentPage />} />
           <Route path="my-okrs" element={<MyOkrsPage />} />
+          <Route path="check-in" element={<CheckInPage />} />
                 <Route path="projects" element={<ProjectsPage />} />
                 <Route path="projects/:projectId" element={<Navigate to="home" replace />} />
                 <Route path="insights" element={<InsightsPage />} />

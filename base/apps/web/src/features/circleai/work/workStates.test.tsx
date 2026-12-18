@@ -128,7 +128,7 @@ test('work list: the page has one h1, rows and chips show a focus ring, and the 
   const row = (await screen.findByText('Old', {}, { timeout: 15000 })).closest('[role="row"]') as HTMLElement
   expect(screen.getAllByRole('heading', { level: 1 }).length).toBe(1)
   expect(row.className).toContain('focus-visible')
-  const trigger = within(row).getByRole('button', { name: 'Row actions' })
+  const trigger = within(row).getByRole('button', { name: /^Actions for/  })
   trigger.focus()
   await user.keyboard('{Enter}')
   const item = await screen.findByRole('menuitem', { name: /^Open/ }, { timeout: 15000 })

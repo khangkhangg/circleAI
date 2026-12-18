@@ -40,7 +40,7 @@ import { usePlanning, useSave, type Move, type Objectives } from '../planning/ap
 import { levelName } from '../planning/levels'
 import { MovesBand, MovesChip, type MoveResult } from './MovesChip'
 import { StatusMenu, useWork } from './useWork'
-import { useUndoRemove } from './removeUndo'
+import { undoLastRemove, useUndoRemove } from './removeUndo'
 import { countLine } from './counts'
 import { DateWords } from '../home/MilestoneEdit'
 import { useSavedViews, viewQuery } from './savedViews'
@@ -76,6 +76,9 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
 
 /** Work-list-1440: milestones, their features and the tasks that stand alone. */
 const VERB_KEYS: Record<string, CommandId> = lazy(() => ({ [t('Status')]: 'task.setStatus', [t('Owner')]: 'task.setAssignee', [t('Priority')]: 'task.setPriority', [t('Labels')]: 'task.setLabels', [t('Due')]: 'task.setDueDate' } as Record<string, CommandId>))
+
+/** C305: rows a group shows before its n more button. */
+const ROW_CAP = 25
 
 export function WorkPage() {
   const { projectId = '' } = useParams()
@@ -175,6 +178,7 @@ export function WorkPage() {
   useCommand('list.upArrow', onCursor ? () => moveCursor(-1) : null)
   useCommand('list.select', onCursor && cursor ? () => { setSelecting(true); tick(cursor) } : null)
   const openCursor = onCursor && cursor ? () => { const task = work.all.find((item) => item.id === cursor); if (task) openTask(task) } : null
+  useCommand('list.undo', undoLastRemove)
   useCommand('list.open', openCursor)
   useCommand('list.openEnter', openCursor)
   const openTask = (task: TaskRecord) => setParams((old) => { old.set('task', task.id); return old })
@@ -190,7 +194,9 @@ export function WorkPage() {
   const me = useCurrentUser().data?.id ?? ''
   const preset = (params.get('show') ?? 'all') as View
   const [selecting, setSelecting] = useState(false)
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
+  useCommand('list.clearSelection', selecting || ticked.size ? () => { setSelecting(false); setTicked(new Set()) } : null)
   const bulk = useBulkTasks(work.workspace.id)
   const filtered = Object.keys(filter).length > 0 || preset !== 'all'
   const matches = (task: TaskRecord) => matchesFilter(task, filter, work.aiIds, work.statuses, today) && inView(task, preset, me, work.statuses, today)
@@ -282,7 +288,7 @@ export function WorkPage() {
     if (work.loading) return <ListSkeleton bar="py-2" />
     if (!work.all.length && fromHeader) return null // the header row is the add row
     if (!work.all.length && adding !== 'empty') {
-      return <EmptyState art hint={guest ? undefined : t('Press C to create a task.')} title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} action={guest ? undefined : <Button onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
+      return <EmptyState art hint={guest ? undefined : t('Press C to create a task.')} title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} action={guest ? undefined : <Button variant="outline" onClick={() => setAdding('empty')}>{t('New task')}</Button>} />
     }
     if (view === 'board') {
       return (
@@ -347,7 +353,8 @@ export function WorkPage() {
                       </div>
                     )
                   })}
-                  {nestRows(alone, work.all, folded).map((item) => row(item, false))}
+                  {nestRows(alone, work.all, folded).slice(0, expanded.has(id) ? undefined : ROW_CAP).map((item) => row(item, false))}
+                {!expanded.has(id) && nestRows(alone, work.all, folded).length > ROW_CAP ? <Button variant="ghost" onClick={() => setExpanded((old) => new Set(old).add(id))}>{t('Show {n1} more', { n1: nestRows(alone, work.all, folded).length - ROW_CAP })}</Button> : null}
                   {empty && !filtered && adding !== id ? (
                 <div className="flex min-h-row items-center gap-3 border-b border-border px-3 text-sm text-muted-foreground">
                   <span>{t('No tasks in this milestone')}</span>
@@ -375,7 +382,7 @@ export function WorkPage() {
         {milestoneId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('Milestone: {name}', { name: milestoneName ?? '...' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear milestone')} onClick={() => setParams((old) => { old.delete('milestone'); return old })}><CloseIcon /></Button></div> : null}
           {hiddenLine ? <p className="flex items-center gap-1 text-sm text-muted-foreground"><span>{hiddenLine}</span><Button variant="ghost" size="sm" onClick={() => setCompleted('all')}>{t('Show all')}</Button></p> : null}
         {resultId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('For key result: {name}', { name: resultName ?? '…' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear key result')} onClick={() => setParams((old) => { old.delete('result'); return old })}><CloseIcon /></Button></div> : null}
-      {work.workspace.role === 'guest' || results.length === 0 ? null : <MovesBand
+      {work.workspace.role === 'guest' || !results.some((result) => result.moves?.some((move) => move.project_id === projectId)) ? null : <MovesBand
         results={results.filter((result) => result.moves?.some((move) => move.project_id === projectId))}
         gone={objectives?.gone ?? 0}
         linkProject={chip('project', projectId, work.project?.name ?? '', t('Link project'))}

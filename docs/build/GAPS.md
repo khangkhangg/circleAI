@@ -2325,6 +2325,105 @@ New findings:
 
 Cleanup: my three objectives, my key result and my team are deleted and the milestone link is removed. Intake form two is closed and REQ-72 is left open.
 
+### Neo recheck 29 (Pi on 704725e, bundle index-RjzgCryJ.js, 18 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 704725e". Pictures are in the tool-results folder named in recheck 21, file mcp-browseros-neo-blob-<suffix>.jpg. Neo cannot hover, resize, touch or drag. I only edited objects named "UX test r29" and read the name in the panel before each edit. Cold means the first load after more than 20 s idle, warm means a load a few seconds after another. I got fewer than five of each, because each Neo run is slow.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| A response is gzip | Pass | run output | content-encoding is gzip. Encoded size 12,338 bytes, decoded 101,329 bytes (before: 102 KB sent as is). |
+| A GET /objectives?period=, cold | Partly | 1797572446380-6tsj5z | 2219, 2242 and 2369 ms (three samples). Before it was 2.3 to 3.7 s, so only a little better. Rows in view 5635, 3319 and 5987 ms from page open. |
+| A GET, second load within 15 s | Pass | run output | 626, 960, 507 and 510 ms (four samples). Rows in view 2269, 1950, 2223 and 2396 ms. |
+| A server cost | Not tested | none | Not split further. The cold call stays near 2.2 s, so most of it is on the server and not in transfer (299). |
+| B History full list on open | Pass | 1797572614139-4sih71 | Key result with three check-ins. After a reload the panel showed all three (5, 4, 2) 176 ms after the click. |
+| B new check-in appears at once | Pass | run output | New line in History after 762 and 632 ms. |
+| C Objectives count after a task change | Partly | run output | I set the milestone task "UX test task" to Done on the Work page. My key result (Tasks done in a milestone, "0 of 7") read "1 of 7" on the first read at 8 s. I never saw the old count, so the stale window is shorter than 8 s here. |
+| D My OKRs Tasks of mine | Pass | 1797572870321-q4vt82 | Lists "UX test task, Moves UX test r29 KR one, Overdue 7 days" in red. Needs the Moves link, a source of "Tasks done in a milestone" alone does not list it. |
+| E 298 Esc after a Level change | Pass | run output | Details, Level Company to Team, click Name (focus on my objective name), Esc closed the panel. |
+| F Esc after More, Details | Pass | run output | Focus on More, Esc closed the panel. |
+| F new objective row speed | Pass | run output | Row in view 77 and 75 ms after Enter. Three other tries were lost to a timeout. |
+| F teams card | Pass | run output | Added "UX test r29 team", deleted at the end. |
+| F Moves chip | Pass | 1797572870321-q4vt82 | Picker found one match (group "Q4 2026, Company"). Band read "Moves 1 key result". Remove link gave "Moves no key results". |
+| F check-in confidence | Pass | 1797572614139-4sih71 | History lines end "(On track)" and "(At risk)". |
+| F Alignment Year and Month | Pass | 1797573170587-sbrqgx | Year 2026 lists 50 rows with quarter sub-lines and mine. Month Dec 2026 shows "Objectives are set by quarter. Showing Q4 2026." |
+| F intake | Pass | run output | Sent "UX test r29 ticket" and got REQ-73. Form two closed again. |
+
+New findings:
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 299 | Speed | 1797572446380-6tsj5z | Medium | The first objectives load after a short idle still takes about 2.2 to 2.4 s on the server and 3.3 to 6 s to show rows, while later loads take 0.5 to 1 s. Gzip fixed the size, not the cold cost. | Find the slow part of the first query (cache fill) and warm it, or show rows from the first rows sooner. | Linear |
+
+Cleanup: my six objectives, key result and team are deleted. The task owner and due date are cleared and the milestone link is removed. Intake form two is closed and REQ-73 is left open. The Playwright key result from recheck 27 still has its check-in (Alignment shows 10% At risk for "PW test objective 1797340477667").
+
+### Neo recheck 30 (full UX pass, 18 Dec 2026)
+
+Tool: Neo only, live Pi at localhost:5275, session "neo ux full 30". Account Maya Okafor (owner). Build commit not re-read on `/settings` this job (last known 704725e). Neo cannot hover, resize, touch or drag, so those checks are Not tested. Pictures are in `docs/build/shots-pi/2026-12-18-neo/`, named `neo-<blob id>.jpg`.
+
+Data made (all mine, all named Neo): project "UX test 2026-12-18 Neo" with 45 tasks by quick add (two deleted by me, one probe added), milestone "UX test Neo M1", objective "UX test 2026-12-18 Neo objective" with key result "UX test 2026-12-18 Neo KR one" (target 10, check-in 4, At risk, note), link from the milestone to that key result. Clean up: link removed, key result and objective deleted, project moved to trash with its 44 tasks. Nothing of other agents was touched.
+
+Counts of 40: Pass 14, Fail 9, Not tested 17.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| C01 write shows first, failure toast | Not tested | neo-1797585558181-adao25 | Rows show in 28 to 85 ms. My fetch override did not break the save, so the failure toast was not seen. |
+| C02 loading shell at 150 ms | Not tested | none | Not measured. |
+| C03 durations | Pass | none | Only 0.12 s and 0.2 s found. |
+| C04 layout shift | Pass | none | CLS 0.0447, limit 0.05. |
+| C05 C key and New task button | Pass | neo-1797585607223-nh4lzn | Both open the same inline add row with the box focused. Not a dialog. |
+| C06 command palette | Fail | neo-1797584688590-hqb2em | Opens in 149 ms, limit 100. Groups and keys are shown. |
+| C07 property keys | Not tested | neo-1797585013023-6os2tk | S opens the status list in the panel and the row menu shows P, A, L, Shift D. Others not pressed. |
+| C08 Esc, J, K, X, "?" | Fail | neo-1797584765674-8b6d5q | J, K and X work. "?" shows no list. Esc does not clear the selection. |
+| C09 quick create | Pass | neo-1797584489775-x688xf | Five Enters gave rows in 28, 30, 28, 56 and 85 ms. |
+| C10 create more | Not tested | none | No toggle found in the add row. |
+| C11 paste 10 lines | Not tested | none | Real paste is not possible in Neo. Typed lines with Enter work. |
+| C12 panel header | Pass | neo-1797585013023-6os2tk | Breadcrumb, Copy link, "1 of 43", Close at 32 px. Touch size not tested. |
+| C13 panel order | Not tested | neo-1797585013023-6os2tk | Order looks like the board. Title size and label width not measured. |
+| C14 comment box | Pass | neo-1797585013023-6os2tk | Box 365 px wide. Mod+Enter not tested. |
+| C15 pickers no sideways scroll | Not tested | none | Not measured. |
+| C17 one count | Not tested | none | Not compared across screens. |
+| C23 empty list | Fail | neo-1797584453108-tzi3be | Empty Work shows two New task buttons at once. |
+| C24 empty areas | Pass | none | Roadmap, Notes, Decisions and Context each have their own sentence. |
+| C25 error and Retry | Not tested | none | Fetch override had no effect, so no failure was shown. |
+| C26 page title | Pass | none | h1 20 px, weight 600. |
+| C27 type scale | Pass | none | 11, 12, 13, 14, 20 px only. |
+| C28 spacing | Not tested | none | Not measured. |
+| C31 focus ring | Pass | neo-1797585192719-qq72ck | A blue ring is visible on the focused "..." button. The computed outline read none, so 2 px was not confirmed. |
+| C32 names, toolbar | Fail | none | No unnamed control (0 found). No role="toolbar" anywhere. |
+| C41 inline edit | Not tested | none | Not run. |
+| C42 add flow | Pass | neo-1797585281062-rkk3mh | Milestone and key result added, box focused, Enter saves. |
+| C43 delete with Undo | Fail | neo-1797584821391-5o9gro | Toast with Undo stays about 12 s. Ctrl+Z does not restore the task. |
+| C44 row menu | Pass | neo-1797584849760-jlnwn8 | "Row actions" 32 px, items show keys. |
+| C45 numbers are links | Not tested | none | Not run. |
+| C47 repeated link names | Fail | none | Every row has a "Row actions" button with the same name and no task name. |
+| C48 lists capped | Fail | neo-1797585013023-6os2tk | All 43 rows are shown, no "n more". |
+| C49 no empty columns | Fail | neo-1797585013023-6os2tk | Owner and Due are empty in every row of the list. |
+| C52 view in URL | Pass | neo-1797585458125-q13exa | Timeline view gives `?view=timeline` and survives reload. |
+| C60 opens ready to type | Pass | neo-1797585258442-9kcad4 | New project, Add milestone and the add row all open focused. |
+| C61 heading ladder | Not tested | none | Not measured. |
+| C62 first viewport | Not tested | none | Not judged. |
+| C63 one accent | Not tested | none | Count query was not reliable. |
+| C64 vertical rhythm | Not tested | none | Not measured. |
+| C66 left edge | Not tested | none | Not measured. |
+| C68 number alignment | Fail | neo-1797585607223-nh4lzn | Progress counts end at x 1633 ("0 of 1") and 1642 ("0 of 43"), 9 px apart. |
+
+Board comparison. Task panel against `board-Tasks-table-panel-1440.jpg`: Status, Owner, Due and Start grid matches in shape. Mine adds Copy link and "1 of 43" in the header and the Owner and Due columns are empty. Work link against `board-Okr-work-link-1440.jpg`: the board band says "Moves 2 key results Q4 2026" with a "Change links" button and a Moves column. Mine says "Moves 1 key result" with "Link project" and a chip beside the milestone name, no period label. Other screens have no board: not judged. Views checked with pictures: List, Board (neo-1797585441853-4rqsm9), Timeline (neo-1797585458125-q13exa), Roadmap empty.
+
+Check-in on the key result showed in History in 748 ms. The Moves band updated to 4 of 10, 40%, At risk after the link (neo-1797585341686-gv05xs).
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 300 | C06 | neo-1797584688590-hqb2em | Low | Command palette opens in 149 ms, limit 100. | Mount the dialog at once and load the list after. | Linear opens at once |
+| 301 | C08 | neo-1797584765674-8b6d5q | Med | "?" shows no shortcut list. Esc does not clear a selection. | Add a "?" sheet. Let Esc clear the selection. | Linear "?" lists keys |
+| 302 | C23 | neo-1797584453108-tzi3be | Med | Empty Work shows two primary New task buttons. | Hide the centre button, or make the header one quiet. | Linear shows one |
+| 303 | C43 | neo-1797584821391-5o9gro | Med | Ctrl+Z does not undo a delete, only the toast button does. | Wire Ctrl+Z to the last undo. | Linear and Notion undo with Ctrl+Z |
+| 304 | C47 | none | Med | All rows share the button name "Row actions". | Name it "Actions for <task name>". | Notion names row menus |
+| 305 | C48 | neo-1797585013023-6os2tk | Low | A group of 43 tasks shows every row. | Cap at a set number with "n more", or page it. | Linear groups collapse |
+| 306 | C49 | neo-1797585013023-6os2tk | Low | Owner and Due columns stay empty when no task has them. | Hide an empty column. | Linear hides empty fields |
+| 307 | C32 | none | Low | No role="toolbar" on the view and bulk bars. | Add role and arrow key move. | Linear bars use arrows |
+| 308 | C68 | neo-1797585607223-nh4lzn | Low | Progress counts do not share a right edge (9 px). | Give the count a fixed width and right align it. | Linear aligns numbers |
+| 309 | C24 | neo-1797585258442-9kcad4 | Low | Project Home says "Final finding: no key results to look back on yet" with no goal set. Wording is odd. | Say "No key result linked yet" with the link. | Notion plain empty text |
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -3374,3 +3473,82 @@ Build index-Cqr7GkhF.js (commit 771aab8, OKR step 3 slice B plus fixes) on the P
 | A44, A45 | Milestone with 55 tasks: the API lists 50 and still says total 55. My OKRs shows 50 rows | Pass |
 
 Not tested: Alignment with a team in more than one period at once, the "instant level change" before the server answers (I only checked the end state), and sub-tasks of features under a link.
+
+## Intake forms, step 2: public link, ALTCHA, status page
+
+Built (service tests first, 11 in `service/tests/test_intake_public.py`, web tests in `intake/public.test.tsx` and `intake.test.tsx`):
+
+- Public link per form, off by default. The owner turns it on in the builder (Public link). Turning it on needs email set up in Settings, so senders can confirm. The link is `/f/<long random slug>`; New link kills the old one. Closed form shows a closed page. Admins and members never see the link, only the owner and admins who set the form up.
+- ALTCHA, made and checked in `service/circleai/altcha.py` (no third party call, no new package). The service signs a challenge with HMAC (key kept in the database, or `CIRCLEAI_ALTCHA_KEY`). The browser finds the number in `intake/altcha.ts`. The server checks the hash, the signature, the expiry (10 minutes) and that the answer was not used before. A mistake in the form does not burn the answer.
+- Public routes need no sign-in: `GET/POST /ai/public/intake/<slug>`, `/<slug>/challenge`, `GET /ai/public/intake/ticket/<token>`, `POST .../confirm`, `POST .../note`. The slug and token stay out of the access log. Additive edits only in `api.py`.
+- Limits: the form's own per-address limit (default 5 an hour, by hashed address) and 20 a day per public form, both in the same statement that inserts, so parallel sends cannot pass. 429 says to try later. Addresses are hashed, and wiped after 30 days by the hourly job in `retention.py`.
+- Honeypot field and a failed captcha show the normal thank-you with a made-up code and store nothing.
+- The ticket is held until the sender confirms the email (link in the mail). Held tickets do not show in the Inbox, the Tickets tab or the chat.
+- Status page `/intake/status/<token>`: code, status, steps (Received, Email confirmed, Accepted), the team's replies, and Add a note (10 a day). No internal comments exist in the model, so none can leak. The token is not stored, only its hash.
+- Email to the sender (Resend, through the existing `mail.py`): received, accepted and closed, each with the status link. Accept can take a reply; Reject sends its reply.
+- Vietnamese strings in `vi.ts`.
+
+Decisions:
+
+- The page loads only the title, intro and fields. No project, milestone or member data.
+- A public ticket is always a guest; no chat card is posted for it (the chat card shows the Inbox link, which a stranger cannot reach), see Skipped.
+- Email is required on public forms.
+
+Skipped, and why:
+
+- File attachments on the public form (the upload path takes recordings only).
+- Spam tab, "Held as spam" list and the 30-day spam deletion (step 3). Today robots are dropped, not stored.
+- Email "done" when the task is finished (needs a hook in the task status, base app).
+- Chat card for confirmed public tickets.
+- Reply box for the team in the triage panel (the service stores replies; the panel shows the reject reply only through the status page). Replies show in `one_ticket`.
+- The proxy must pass `/ai/public/` and the SPA must serve `/f/` and `/intake/status/`; I did not touch nginx or Caddy. The proxy must also set `X-Forwarded-For` (last value is used as the visitor address). Without it the limit counts the proxy address.
+- 90-day answer deletion (privacy line promises it; the job is not built).
+
+Neo test list (after deploy):
+
+1. Builder: tick Public link, save, copy the link. Off form: the link gives 404 page.
+2. Open the link signed out: form shows, "Verified, you are not a robot" appears, send needs an email.
+3. Send. Thank-you shows a code. Inbox Tickets tab shows nothing yet. Open the mail link, press Confirm my email: the ticket appears.
+4. Accept it with a reply: the status page shows the reply and "Accepted, in progress". Add a note.
+5. Send 6 times in an hour: the 6th gives the 429 message.
+6. New link: the old link shows the missing page. Close the form: the closed page.
+7. At 390 px the form and the status page have no sideways scroll.
+
+
+## Full multi-role scenario on the Pi (18 Dec 2026)
+
+Build on the Pi at the time: commit 704725e (the Objectives speed fix and the Alignment year and month fix, newer than 771aab8). `sh e2e/playwright/run.sh zz-full` (new `zz-full.spec.js`, untracked): 94 pass, 0 fail, 14 info. Pictures and rows in `docs/build/shots-pi/2026-12-18-full/` (40 pictures, `results.json`). Nothing deployed.
+
+**First, the clean-up the owner approved.** I deleted all 27 objectives named "PW test objective ..." (with their key results) from my own old Playwright runs, in every quarter and year from 2024 to 2028. None is left. That includes the one Neo touched.
+
+**What the spec builds as owner.** Project "UX test 2026-12-18 Objectives" (2 milestones, 1 feature, 6 tasks), a team, a company objective, a team objective below it, 3 key results on each (typed, counted from a milestone, typed with another target), 3 links (a milestone, a feature, the project) and 5 check-ins with confidence. Project "UX test 2026-12-18 Lots" with 60 tasks over 4 statuses, 3 milestones, 4 assignees plus none, 5 priorities and due dates from 8 days ago to 21 days ahead (made in about 45 s).
+
+| Group | What I checked | Result |
+|---|---|---|
+| Build | Owner makes the projects, objectives, key results, links, check-ins. Score and state appear on both objectives. 60 tasks, all 4 statuses, task list API returns 60 | Pass |
+| See | Admin, member1 and member2 each see both projects, all 60 tasks, both objectives with 3 key results and the check-in note and confidence in the history | Pass |
+| Refuse | Member cannot create or rename an objective, make a team or delete an objective (403 each). Member2 cannot check in on member1's key result (403). Confidence "fine" gives 400. Check-in on a key result counted from a milestone is refused | Pass |
+| Edit | Admin renames an objective and back, creates an objective, makes and deletes a team. Member checks in on own key result, creates a task, links and unlinks work | Pass |
+| Guest | 403 on objectives, teams, portfolio, check-in and linking. Guest sees none of the test projects and cannot list or create tasks. Guest Home is the one private channel, Objectives and My OKRs are not reachable | Pass |
+| Buttons | Admin sees New objective, member does not | Pass |
+| Owner and admin check in for others (being built) | Both get 403 today (F43, F44) | Info |
+| Sideways scroll | Home, Lots list, Objectives, objective panel, key result panel, Alignment, My OKRs (two members), Objectives project Work, guest Home at 1440, 1024 and 390: the page never scrolls sideways. At 390 three pages (Objectives, objective panel, key result panel) have one element box wider than the screen, the owner name "Maya Okafor" in a row (right edge 401 on 390), but the text wraps inside the screen. I report it as info | Pass, 3 info |
+| Performance, 60 tasks | Lots list loads in 1.4 s at 1440, 2.4 s at 1024 and 1.4 s at 390. Board opens in 0.4 s and timeline in 0.6 s at every width. About 1400 DOM nodes at 1440 and 700 at 390 (the narrow list holds fewer). No lag found | Pass |
+| Slow pages | Alignment loaded in 7.1 s (1440), 9 s (1024) and 7 s (390) in the run, Objective panel 7.0 s and key result panel 5.7 s at 1440. The same Alignment page took 1.3 s when I opened it again alone, and the Objectives data call took 2.7 s cold and 0.6 s warm. So the first load of the objectives data is slow on the Pi and the repeat is fast | Info |
+
+**Findings**
+1. **Lots list at 390: the due date is overprinted.** In the narrow list the due date column ("Sun 13 Dec") is drawn over a stray bullet glyph and the "Dec" is cut, so dates read like "Sun 13•Dec" (lots-list-390.png). Dates are on rows with an assignee or overdue label. This is a visual defect, not a scroll.
+2. **First load of Objectives data is slow (2.7 s cold, up to 7 s inside a full run with 60 task data).** The Alignment, objective panel and key result panel wait for the same call.
+3. **The Work page of a project with no linked key results shows a "Moves no key results" box with Link project.** It is visible on both test projects. The earlier behaviour was to hide it. It takes 60 px at the top of Work. If it is meant, fine, otherwise it is noise.
+4. **My unlink test in F51 removed the owner's link as well.** Unlinking a milestone (key_result_id null) removes the single link of that milestone whoever made it, so a member's unlink wipes a link set by the owner. That matches the rule "one key result per item", so this is by design, but the key result panel then says "Nothing linked yet" (kr-checkin-1440.png).
+
+**Compared with the boards in `docs/build/shots-pi/canvas/boards`** (I opened okr-alignment, okr-my-okrs, okr-checkin-390 and okr-objective-detail at their sizes next to the live pictures):
+- Alignment: Month, Quarter, Year, period and Tree, Table switches match. The score, state, people count and avatar columns match. Missing live: a second line with "Children score 0.88 and 0.50" and the owner's reason, a "New objective" button, and the closing line "2 objectives have no check-in for 14 days. They show as Quiet". The live page also lists every company objective from old tests, so my own rows are far down.
+- My OKRs: the key result rows (level chip, objective, bar, percent, state) and the "Tasks of mine that move a key result" list match. Missing live: the yellow "Check in on ..." card is there only when a check-in is due (it showed in earlier runs), the "Where I help" card has only 2 lines (the board has "Contributing to 2 team objectives", "tasks linked, 4 done"), and there is no "My year" bar chart. Task rows have no round check mark.
+- Check-in at 390: the board is a full-screen sheet "Check in 1 of 3" with a Value and a Date field, a suggestion "Use 33 / Ignore" from a recording, and the Add check-in button fixed at the bottom. Live is the key result panel with a New value field only (no date), a note field and the button inline below the form. Confidence buttons and the note field match.
+- Objective detail: the board is a page with breadcrumb "Objectives > Q4 2026 > Company", a key result table with Now and Progress and a key result panel with the check-in form, "Work that moves this" chips with a remove cross and "Add work", and a History table. Live opens the objective as a side panel with Level, Team and Parent rows and a project toggle list, and the key result as a second panel. The structure is different. The live panel does show History and Work that moves this.
+- Lots (no board for it): list, board and timeline are clean at all three widths.
+
+Not tested: speech and microphone, file uploads, the check-in "Use 33" suggestion from a recording (not built live), checks by people with a named speaker, and Insights.
+
+**Clean-up:** the spec deletes its tasks, milestones, key results, objectives and team, and archives both projects (4 archived projects from the two runs I made). I checked that no task, milestone, objective, team or key result of mine is left. Left alone, because they are Neo's and not mine: project "UX test 2026-12-18 Neo" with 43 tasks, and objective "UX test 2026-12-18 Neo objective".

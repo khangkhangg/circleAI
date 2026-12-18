@@ -84,6 +84,8 @@ def run_hourly(db_path, files):
     while True:
         try:
             sweep(db, files)
+            # the address of a sender is kept 30 days, for the abuse limits only
+            db.execute("UPDATE intake_tickets SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND created_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-30 days')")
         except Exception as error:  # 1 bad recording must not end deletion for good
             print(f"Audio deletion failed: {error}", file=sys.stderr)
             if db.in_transaction:

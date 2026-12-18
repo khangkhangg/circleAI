@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { renderWithWorkspace } from '@/test/renderWithWorkspace';
-import { PRESETS, emptyDraft, type Draft, type Ticket } from './api';
+import { PRESETS, emptyDraft, type Draft, type Form, type Ticket } from './api';
 import { answersOf } from './answers';
 import { IntakeBuilder } from './IntakeBuilder';
 import { IntakeFormPage } from './IntakeFormPage';
@@ -152,4 +152,19 @@ test('the builder column can shrink and a field row wraps instead of crushing it
   expect(label.className).toContain('min-h-10');
   expect(screen.getAllByLabelText('Field type')[0].className).toContain('w-28');
   expect(screen.getAllByRole('button', { name: /Remove field/ })[0].className).toContain('size-6');
+});
+
+test('the public link is off by default, only the owner sees the switch, and its link can be renewed', () => {
+  const saved: Draft[] = [];
+  const props = { projectName: 'Portal', milestones: [], channels: [], busy: false, onSave: (draft: Draft) => saved.push(draft) };
+  expect(emptyDraft('bug').public).toBe(false);
+  renderWithWorkspace(<IntakeBuilder {...props} isOwner={false} />);
+  expect(screen.queryByText('Anyone with the link can send a ticket')).toBeNull();
+  cleanup();
+  const form = { ...emptyDraft('bug'), id: 'f1', title: 'Bug report', month: 0, link: '/x', closed_at: null, public: true, public_link: '/f/abc' } as unknown as Form;
+  renderWithWorkspace(<IntakeBuilder {...props} isOwner form={form} />);
+  expect(screen.getByText('/f/abc')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'New link' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save form' }));
+  expect(saved[0]).toMatchObject({ public: true, regenerate_link: true });
 });

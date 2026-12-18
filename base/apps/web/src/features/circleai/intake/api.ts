@@ -1,3 +1,4 @@
+import type { Challenge } from './altcha'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '@/features/circleai/i18n';
 import { ai } from '../work/api';
@@ -23,12 +24,15 @@ export interface Form {
   show_email: boolean;
   limit_hour: number;
   closed_at: string | null;
+  public: boolean;
+  /** Only the people who set the form up get it. */
+  public_link: string | null;
   fields: Field[];
   month: number;
   link: string;
 }
 /** What the builder sends: a form without the numbers the service counts. */
-export type Draft = Pick<Form, 'title' | 'intro' | 'kind' | 'access' | 'milestone_id' | 'post_to' | 'show_email' | 'limit_hour' | 'fields'>;
+export type Draft = Pick<Form, 'title' | 'intro' | 'kind' | 'access' | 'milestone_id' | 'post_to' | 'show_email' | 'limit_hour' | 'fields' | 'public'> & { regenerate_link?: boolean };
 export interface Ticket {
   id: string;
   code: string;
@@ -71,7 +75,7 @@ export const emptyDraft = (kind: FormKind = 'bug'): Draft => ({
   milestone_id: null,
   post_to: null,
   show_email: false,
-  limit_hour: 5,
+  limit_hour: 5, public: false,
   fields: PRESETS[kind](),
 });
 
@@ -136,3 +140,26 @@ export function useDecideTicket(workspaceId: string) {
     },
   });
 }
+
+/** The public link: no sign-in, so plain fetch to the service's public route. */
+const pub = async <T,>(path: string, body?: unknown): Promise<T> => {
+  const response = await fetch(`/ai/public/intake/${path}`, body === undefined ? undefined
+    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw Object.assign(new Error(data.error ?? 'Something went wrong'), { status: response.status })
+  return data as T
+}
+
+export interface PublicForm { title: string; intro: string; fields: Field[]; closed: boolean }
+export interface PublicStatus {
+  code: string; title: string; form: string; sent_at: string; verified_at: string | null
+  status: Ticket['status']; decided_at: string | null; can_note: boolean
+  replies: { author: string; body: string; at: string; mine: boolean }[]
+}
+
+export const publicForm = (slug: string) => pub<PublicForm>(slug)
+export const publicStatus = (token: string) => pub<PublicStatus>(`ticket/${token}`)
+export const publicChallenge = (slug: string) => pub<Challenge>(`${slug}/challenge`)
+export const publicSend = (slug: string, body: unknown) => pub<{ code: string }>(slug, body)
+export const publicConfirm = (token: string) => pub<PublicStatus>(`ticket/${token}/confirm`, {})
+export const publicNote = (token: string, text: string) => pub<{ ok: true }>(`ticket/${token}/note`, { body: text })

@@ -66,6 +66,8 @@ def paged(orbit, path):
         cursor = page.get("next_cursor") and "&cursor=" + quote(page["next_cursor"])
 
 
+LOADING_LOCK = threading.Lock()
+LOADING = {}
 FETCHED = {}  # what the base app said, by workspace, person and path, for a few seconds
 
 
@@ -98,19 +100,34 @@ class Base:
         return call
 
     def read(self, path, once=False):
-        """Every page of a list from the base app. With a time to live, the same person in the same workspace reuses a copy for a few seconds."""
+        """Every page of a list from the base app. With a time to live, the same person in the same workspace reuses a copy for a few seconds, and pages asking at the same moment wait for one read."""
+        if not self.ttl:
+            return list(self.orbit(path)["items"]) if once else list(paged(self.orbit, path))
         key = (self.reader.workspace_id, self.reader.user_id, path)
-        now = time.monotonic()
-        hit = FETCHED.get(key) if self.ttl else None
-        if hit and now - hit[0] < self.ttl:
-            return hit[1]
-        found = self.orbit(path)["items"] if once else list(paged(self.orbit, path))  # once: a short list that is one page
-        if self.ttl:
-            if len(FETCHED) > 300:
-                for old in [k for k, (at, _) in FETCHED.items() if now - at >= self.ttl]:
-                    FETCHED.pop(old, None)
-            FETCHED[key] = (now, found)
-        return found
+        while True:
+            with LOADING_LOCK:
+                hit = FETCHED.get(key)
+                if hit and time.monotonic() - hit[0] < self.ttl:
+                    return hit[1]
+                other = LOADING.get(key)
+                if other is None:
+                    LOADING[key] = mine = threading.Event()
+            if other is not None:
+                other.wait(30)  # shortcut: a read that takes over 30 s is read again, when the base app is that slow
+                continue
+            try:
+                found = list(self.orbit(path)["items"]) if once else list(paged(self.orbit, path))
+                with LOADING_LOCK:
+                    now = time.monotonic()
+                    if len(FETCHED) > 300:
+                        for old in [k for k, (at, _) in FETCHED.items() if now - at >= self.ttl]:
+                            FETCHED.pop(old, None)
+                    FETCHED[key] = (now, found)
+                return found
+            finally:
+                with LOADING_LOCK:
+                    LOADING.pop(key, None)
+                mine.set()
 
     def fetch(self, project_id):
         """The base app's side of a project's work: its tasks, statuses and milestones. It touches no database, so it can run on a thread."""
@@ -362,9 +379,9 @@ def key_result(base, objective, kr, today, closed, history=None):
     if history is None:
         history = rows(base.db, "SELECT id, value, note, by_name, at, by_id, confidence FROM check_ins WHERE key_result_id = ? ORDER BY id DESC", kr["id"])
     mine = kr["owner_id"] == base.reader.user_id
-    return {**{k: kr[k] for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start", "due")}, "direction": "down" if target is not None and kr["start"] > target else "up", "target": target,
+    return {**{k: kr[k] for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start", "due", "tag")}, "direction": "down" if target is not None and kr["start"] > target else "up", "target": target,
             "actual": actual, "percent": percent, "expected": expected, "state": state, "reason": why, "source": source,
-            "owner": base.person(kr["owner_id"]), "can_type": mine and kr["how"] == "typed" and not closed, "history": history[:2], "history_count": len(history), **follow_up(objective, kr, history, state, closed, today)}
+            "owner": base.person(kr["owner_id"]), "can_type": (mine or is_admin(base.reader)) and kr["how"] == "typed" and not closed, "history": history[:2], "history_count": len(history), **follow_up(objective, kr, history, state, closed, today)}
 
 
 def closing(db, workspace_id, period):
@@ -452,7 +469,7 @@ def view(base, period, today=None, with_tasks=False):
     for objective in listed:
         krs = [key_result(base, objective, kr, today, closed, histories.get(kr["id"], [])) for kr in by_objective.get(objective["id"], []) if sees(reader, objective, kr["unit"])]
         serving = serves.get(objective["id"], [])
-        found.append({**{k: objective[k] for k in ("id", "name", "visible", "period", "level", "team_id", "parent_id")}, "owner": base.person(objective["owner_id"]),
+        found.append({**{k: objective[k] for k in ("id", "name", "visible", "period", "level", "team_id", "parent_id", "risk_reason")}, "owner": base.person(objective["owner_id"]),
                       "project_ids": [p for p in serving if p in base.projects], "key_results": [{**r, "moves": moved(base, links, r["id"], with_tasks)} for r in krs],
                       "on_track": sum(1 for k in krs if k["state"] in ("on_track", "done", "achieved"))})
     passed, total = gone(period, today)
@@ -511,7 +528,7 @@ def scored(found):
         own = [min(r["percent"], 100) if r["percent"] is not None else 0 for r in o["key_results"] if r["state"] != "no_target"]
         parts = [b[0] for b in below if b[0] is not None] if below else own
         score = round(sum(parts) / len(parts)) if parts else None
-        risk = any(r["state"] == "at_risk" for r in o["key_results"]) or any(b[1] == "at_risk" for b in below)
+        risk = any(r["state"] == "at_risk" for r in o["key_results"]) or (not o["risk_reason"] and any(b[1] == "at_risk" for b in below))
         people = {o["owner"]["id"]} | {r["owner"]["id"] for r in o["key_results"] if r["owner"]["id"]}
         for b in below:
             people |= b[2]
@@ -577,8 +594,10 @@ def change(base, objective_id, body):
     if visible not in ("everyone", "admins") or ("owner_id" in body and owner not in base.members):
         raise Refused(400, "That cannot be saved")
     level, team_id, parent_id = placement(db, reader, body, objective)
-    db.execute("UPDATE objectives SET name = ?, visible = ?, owner_id = ?, level = ?, team_id = ?, parent_id = ? WHERE id = ?",
-               (name, visible, owner, level, team_id, parent_id, objective_id))
+    # a reason from the owner keeps a child at risk from flagging this objective; its own key results still count
+    reason = text(body["risk_reason"], "", 300) if body.get("risk_reason") else None if "risk_reason" in body else objective["risk_reason"]
+    db.execute("UPDATE objectives SET name = ?, visible = ?, owner_id = ?, level = ?, team_id = ?, parent_id = ?, risk_reason = ? WHERE id = ?",
+               (name, visible, owner, level, team_id, parent_id, reason, objective_id))
     if isinstance(body.get("project_ids"), list):
         for project_id in base.projects:  # links to projects this reader cannot open stay
             db.execute("DELETE FROM serves_links WHERE objective_id = ? AND project_id = ?", (objective_id, project_id))
@@ -604,7 +623,8 @@ def fields(base, kr, body):
     merged = {**kr, **{k: body[k] for k in kr if k in body}}
     merged["name"] = text(merged["name"], "Give the key result a name")
     merged["start"], merged["target"] = number(merged["start"]) or 0.0, number(merged["target"])
-    if merged["unit"] not in UNITS or merged["how"] not in HOWS:
+    merged["tag"] = merged.get("tag") or None
+    if merged["unit"] not in UNITS or merged["how"] not in HOWS or merged["tag"] not in (None, "committed", "stretch"):
         raise Refused(400, "That cannot be saved")
     if merged["how"] == "typed" and merged["target"] == merged["start"] and merged["unit"] != "done":
         if not (merged["start"] == 0 and "start" not in body):  # "Open bugs" with target 0 gets its start next
@@ -623,18 +643,18 @@ def fields(base, kr, body):
     return merged
 
 
-COLUMNS = ("name", "unit", "how", "project_id", "milestone_id", "start", "target", "owner_id", "due")
+COLUMNS = ("name", "unit", "how", "project_id", "milestone_id", "start", "target", "owner_id", "due", "tag")
 
 
 def add_key_result(base, objective_id, body):
     db, reader = base.db, base.reader
     editable(db, reader, objective_id)
     empty = {"name": None, "unit": "number", "how": "typed", "project_id": None, "milestone_id": None,
-             "start": 0.0, "target": None, "owner_id": reader.user_id, "due": None}
+             "start": 0.0, "target": None, "owner_id": reader.user_id, "due": None, "tag": None}
     kr = fields(base, empty, body)
     made = str(uuid.uuid4())
     db.execute(f"INSERT INTO key_results (id, objective_id, position, {', '.join(COLUMNS)}) VALUES (?, ?, "
-               "(SELECT COALESCE(MAX(position), 0) + 1 FROM key_results), ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               f"(SELECT COALESCE(MAX(position), 0) + 1 FROM key_results), {', '.join('?' * len(COLUMNS))})",
                (made, objective_id, *(kr[c] for c in COLUMNS)))
     audit(db, reader.workspace_id, reader.user_id, "key_result.add", made)
     return {"id": made}
@@ -653,6 +673,19 @@ def find_key_result(db, reader, key_result_id):
     if not found or not sees(reader, found[0], found[0]["unit"]):
         raise Refused(404, "Not found")
     return found[0]
+
+
+def my_year(base, year, today=None):
+    """The score of the objectives I own, quarter by quarter, for the My year card."""
+    if base.reader.role == "guest":
+        raise Refused(403, "You cannot see this page.")
+    if not re.fullmatch(r"\d{4}", str(year)):
+        raise Refused(400, "No such period")
+    quarters = []
+    for q in (1, 2, 3, 4):
+        found = [o for o in view(base, f"{year}-Q{q}", today)["objectives"] if o["owner"]["id"] == base.reader.user_id and o["score"] is not None]
+        quarters.append({"period": f"{year}-Q{q}", "score": round(sum(o["score"] for o in found) / len(found)) if found else None, "objectives": len(found)})
+    return {"year": str(year), "quarters": quarters}
 
 
 def history(db, reader, key_result_id):
@@ -688,10 +721,10 @@ def restore_key_result(db, reader, key_result_id):
     return {"id": key_result_id}
 
 
-def check_in(db, reader, key_result_id, body, name):
+def check_in(db, reader, key_result_id, body, name, today=None):
     kr = find_key_result(db, reader, key_result_id)
-    if kr["owner_id"] != reader.user_id or kr["how"] != "typed":
-        raise Refused(403, "Only the owner of a typed key result types its value")
+    if (kr["owner_id"] != reader.user_id and not is_admin(reader)) or kr["how"] != "typed":
+        raise Refused(403, "Only the owner of a typed key result, or an owner or admin, types its value")
     if closing(db, reader.workspace_id, kr["period"]):
         raise Refused(409, "This period is closed")
     value = number(body.get("value"))
@@ -700,8 +733,19 @@ def check_in(db, reader, key_result_id, body, name):
     confidence = body.get("confidence") or None
     if confidence not in (None, *CONFIDENCE):
         raise Refused(400, "That cannot be saved")
+    at = now()
+    if body.get("date"):
+        # a check-in may be dated back inside its period, never ahead of today
+        start, end = period_range(kr["period"])
+        try:
+            given = date.fromisoformat(str(body["date"])[:10])
+        except ValueError:
+            raise Refused(400, "That date cannot be read") from None
+        if given > (today or date.today()) or not start <= given <= end:
+            raise Refused(400, "Pick a date from this period that is not ahead of today")
+        at = f"{given.isoformat()}T12:00:00Z"
     made = db.execute("INSERT INTO check_ins (key_result_id, value, note, by_id, by_name, at, confidence) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                      (key_result_id, value, str(body.get("note") or "").strip()[:500] or None, reader.user_id, name, now(), confidence))
+                      (key_result_id, value, str(body.get("note") or "").strip()[:500] or None, reader.user_id, name, at, confidence))
     audit(db, reader.workspace_id, reader.user_id, "key_result.check_in", key_result_id)
     return {"id": made.lastrowid}
 

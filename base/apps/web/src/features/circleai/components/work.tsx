@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { focusRing } from '../shell/Sidebar'
 import { CalendarIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DocIcon, DoneIcon, MoreIcon, PlusIcon, UndoIcon } from '../shell/icons'
-import { AiBadge, Avatar, MenuButton, ProgressBar, StatusBadge, type BadgeKind } from './labels'
+import { AiBadge, Avatar, MenuButton, ProgressBar, StatusBadge, moveInBar, type BadgeKind } from './labels'
 import { rowState, StatusButton, type TaskStatus } from './lists'
 import { t } from '@/features/circleai/i18n'
 
@@ -204,7 +204,7 @@ export function TimelineBar({ from, width, late, done, grips }: { from: number; 
 /** C54: pinned to the bottom centre of the list while rows are selected. */
 export function SelectionBar({ count, actions, onClear, ordering, focus, extras }: { count: number; actions: [string, ((() => void) | [string, () => void][])?][]; onClear?: () => void; ordering?: boolean; focus?: string; extras?: Record<string, ReactNode> }) {
   return (
-    <div role="toolbar" aria-label={t('Selection')} className="flex w-fit items-center gap-1 rounded-lg border border-border bg-surface p-1 pl-3 shadow-float">
+    <div role="toolbar" aria-label={t('Selection')} onKeyDown={moveInBar} className="flex w-fit items-center gap-1 rounded-lg border border-border bg-surface p-1 pl-3 shadow-float">
       <span className="mr-2 font-medium">{t('{count} selected', { count })}</span>
       {ordering ? <><Button variant="ghost" size="icon" aria-label={t('Move up')}>&uarr;</Button><Button variant="ghost" size="icon" aria-label={t('Move down')}>&darr;</Button></> : null}
       {actions.map(([label, run]) => {

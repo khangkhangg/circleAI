@@ -13,6 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from datetime import date
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -42,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
     timeout = 60  # seconds: a client that stops sending or reading is dropped
     def log_message(self, format, *args):
         # a guest link is a key, so it stays out of every log line, whatever the method
-        hide = lambda text: re.sub(r"(guest/)[^\s\"'?#]+", r"\1-", text)
+        hide = lambda text: re.sub(r"(guest/|public/intake/)[^\s\"'?#]+", r"\1-", text)
         self.requestline = hide(getattr(self, "requestline", ""))  # newer Pythons log it directly
         super().log_message("%s", hide(format % args))
 
@@ -67,6 +68,8 @@ class Handler(BaseHTTPRequestHandler):
         url = urllib.parse.urlsplit(self.path)
         if url.path.startswith("/ai/guest/"):
             return self.guest_route(method, url.path.removeprefix("/ai/guest/"))
+        if url.path.startswith("/ai/public/intake/"):
+            return self.public_intake(method, url.path.removeprefix("/ai/public/intake/"))
         self.query = dict(urllib.parse.parse_qsl(url.query))
         route = re.fullmatch(r"/ai/workspaces/([\w-]+)/(.+)", url.path)
         try:
@@ -169,7 +172,7 @@ class Handler(BaseHTTPRequestHandler):
             return "export.zip", data
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/activity", path)):
             return activity.feed(self.db(), reader, match[1], self.project_open, self.orbit)
-        if re.match(r"(comments|objectives|key-results|check-ins|moves|teams|periods|portfolio|insights)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
+        if re.match(r"(comments|objectives|key-results|check-ins|moves|teams|periods|portfolio|insights|my-year)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)(?:/move)?|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
@@ -198,6 +201,31 @@ class Handler(BaseHTTPRequestHandler):
         except Refused as error:
             self.send(error.status, {"error": error.message})
 
+    def public_intake(self, method, path):
+        """The public link of an intake form: no sign-in, and the link or the status token is a key, so it stays out of the log."""
+        self.requestline = f"{method} /ai/public/intake/- HTTP/1.1"
+        # the service answers only the proxy in front of it, which adds the visitor's address at the end
+        ip = (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[-1].strip()
+        try:
+            match method, path.split("/"):
+                case "GET", ["ticket", token]:
+                    result = intake.status(self.db(), token)
+                case "POST", ["ticket", token, "confirm"]:
+                    result = intake.confirm(self.db(), token)
+                case "POST", ["ticket", token, "note"]:
+                    result = intake.note(self.db(), token, self.json_body(8 * 1024))
+                case "GET", [slug]:
+                    result = intake.public_form(self.db(), slug)
+                case "GET", [slug, "challenge"]:
+                    result = intake.public_challenge(self.db(), slug)
+                case "POST", [slug]:
+                    result = intake.public_submit(self.db(), slug, self.json_body(32 * 1024), ip, self.later)
+                case _:
+                    raise Refused(404, "Not found")
+            self.send(200, result)
+        except Refused as error:
+            self.send(error.status, {"error": error.message})
+
     def guest_intake(self, method, token, form_id):
         if method == "GET":
             return intake.guest_form(self.db(), token, form_id)
@@ -219,9 +247,9 @@ class Handler(BaseHTTPRequestHandler):
             case "GET", ["intake", "tickets", found]:
                 return intake.one_ticket(db, reader, found, is_open)
             case "POST", ["intake", "tickets", found, "accept"]:
-                return intake.accept(db, reader, found, is_open, self.orbit, base)
+                return intake.accept(db, reader, found, is_open, self.orbit, base, body.get("reply"), user.get("name") or user.get("display_name") or "The team", self.later)
             case "POST", ["intake", "tickets", found, "reject"]:
-                intake.reject(db, reader, found, body, is_open)
+                intake.reject(db, reader, found, body, is_open, user.get("name") or user.get("display_name") or "The team", self.later)
             case "POST", ["intake", "tickets", found, "duplicate"]:
                 intake.duplicate(db, reader, found, body, is_open)
             case "GET", ["intake", found]:
@@ -353,6 +381,8 @@ class Handler(BaseHTTPRequestHandler):
                 return objectives.add_key_result(base(), found, body)
             case ("POST", ["objectives", found, "preset"]):
                 objectives.preset(base(), found, body.get("preset"))
+            case ("GET", ["my-year"]):
+                return objectives.my_year(base(), self.query.get("year") or str(date.today().year))
             case ("GET", ["key-results", found, "history"]):
                 return objectives.history(db, reader, found)
             case ("PATCH", ["key-results", found]):

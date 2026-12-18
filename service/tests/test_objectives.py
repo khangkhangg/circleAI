@@ -1,3 +1,5 @@
+import threading
+import time
 import unittest
 from datetime import date
 
@@ -225,6 +227,56 @@ class Objectives(unittest.TestCase):
         self.assertLessEqual(len(asked), 8, "the page asks the base app once per project, not per key result")
 
 
+    def test_an_owner_or_admin_checks_in_for_any_typed_result_and_a_member_only_for_their_own(self):
+        _, kr = self.make(owner_id="daniel", unit="number", target=10)
+        eve = Reader("eve", "w1", "member")
+        objectives.check_in(self.db, HANA, kr, {"value": 3}, "Hana Kimura")
+        with self.assertRaises(Refused):
+            objectives.check_in(self.db, eve, kr, {"value": 4}, "Eve")
+        with self.assertRaises(Refused):
+            objectives.check_in(self.db, GUEST, kr, {"value": 4}, "Lukas")
+        self.assertEqual([k["can_type"] for k in self.view(HANA)["objectives"][0]["key_results"]], [True])
+        self.assertEqual([k["can_type"] for k in self.view(DANIEL)["objectives"][0]["key_results"]], [True])
+
+    def test_a_check_in_can_carry_a_date_inside_the_period_and_not_in_the_future(self):
+        _, kr = self.make()
+        objectives.check_in(self.db, HANA, kr, {"value": 3, "date": "2026-11-30"}, "Hana Kimura", DEC3)
+        self.assertEqual(self.view()["objectives"][0]["key_results"][0]["history"][0]["at"][:10], "2026-11-30")
+        for bad in ("2026-12-04", "2026-09-30", "soon"):
+            with self.assertRaises(Refused, msg=bad):
+                objectives.check_in(self.db, HANA, kr, {"value": 4, "date": bad}, "Hana Kimura", DEC3)
+
+    def test_a_key_result_can_be_tagged_committed_or_stretch(self):
+        _, kr = self.make(tag="stretch")
+        self.assertEqual(self.view()["objectives"][0]["key_results"][0]["tag"], "stretch")
+        objectives.change_key_result(self.base(), kr, {"tag": None})
+        self.assertIsNone(self.view()["objectives"][0]["key_results"][0]["tag"])
+        with self.assertRaises(Refused):
+            objectives.change_key_result(self.base(), kr, {"tag": "wish"})
+
+    def test_a_reason_on_a_parent_stops_a_child_at_risk_from_flagging_it(self):
+        company, _ = self.make(objective="Parent", unit="number", target=10)
+        child = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Child", "visible": "everyone", "level": "person", "parent_id": company})["id"]
+        kr = objectives.add_key_result(self.base(), child, {"name": "Late", "unit": "number", "target": 10, "owner_id": "hana"})["id"]
+        objectives.check_in(self.db, HANA, kr, {"value": 1}, "Hana Kimura")
+        late = date(2026, 12, 20)
+        states = lambda: {o["name"]: o["state"] for o in objectives.view(self.base(), "2026-Q4", late)["objectives"]}
+        self.assertEqual(states()["Parent"], "at_risk")
+        objectives.change(self.base(), company, {"risk_reason": "Child is a stretch, we are fine"})
+        self.assertEqual(states(), {"Parent": "on_track", "Child": "at_risk"})
+        self.assertEqual(self.view(today=late)["objectives"][0]["risk_reason"], "Child is a stretch, we are fine")
+
+    def test_my_year_scores_my_objectives_by_quarter(self):
+        _, kr = self.make(unit="number", target=10)
+        objectives.check_in(self.db, HANA, kr, {"value": 5}, "Hana Kimura")
+        mine = objectives.my_year(self.base(), "2026", DEC3)
+        self.assertEqual([q["period"] for q in mine["quarters"]], ["2026-Q1", "2026-Q2", "2026-Q3", "2026-Q4"])
+        self.assertEqual([q["score"] for q in mine["quarters"]], [None, None, None, 50])
+        self.assertEqual(objectives.my_year(self.base(DANIEL), "2026", DEC3)["quarters"][3]["score"], None)
+        with self.assertRaises(Refused):
+            objectives.my_year(self.base(GUEST), "2026", DEC3)
+
+
 class PeriodTest(unittest.TestCase):
     def test_a_month_is_a_period(self):
         from datetime import date
@@ -292,6 +344,23 @@ class PageCost(unittest.TestCase):
         before = len(self.calls)
         objectives.view(self.base(ttl=0), "2026-Q4", DEC3)
         self.assertGreater(len(self.calls), before, "no cache when the time to live is 0")
+
+    def test_pages_asking_at_the_same_moment_share_one_read_of_the_base_app(self):
+        # the Objectives page asks for objectives, insights and portfolio together: a cold start must not read each project three times
+        objectives.FETCHED.clear()
+        real, calls = self.orbit, self.calls
+        def slow(path, method="GET", body=None):
+            time.sleep(0.05)
+            return real(path, method, body)
+        self.orbit = slow
+        threads = [threading.Thread(target=lambda: objectives.view(self.base(ttl=60), "2026-Q4", DEC3)) for _ in range(3)]
+        [one.start() for one in threads]
+        [one.join() for one in threads]
+        alone = len(calls)
+        objectives.FETCHED.clear()
+        calls.clear()
+        objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
+        self.assertEqual(alone, len(calls), "three at once read what one reads")
 
     def test_the_history_in_the_page_is_short(self):
         made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Long", "visible": "everyone"})["id"]

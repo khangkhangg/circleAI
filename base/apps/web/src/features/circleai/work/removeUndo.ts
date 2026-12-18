@@ -6,11 +6,19 @@ import { queryKeys } from '@/api/queryKeys'
 import { t, tn } from '@/features/circleai/i18n'
 import { undoToast } from '../home/undoToast'
 
+let last: (() => void) | undefined
+
+/** C303: Ctrl+Z does what the Undo button of the last delete toast does. */
+export function undoLastRemove() {
+  last?.()
+}
+
 /** C43: a delete is at once, with 8 seconds to Undo. Undo restores from the trash, which brings the sub-tasks back too. */
 export function useUndoRemove(workspaceId: string) {
   const queryClient = useQueryClient()
-  return (ids: string[], title: string) =>
-    undoToast(ids.length === 1 ? t('Deleted "{title}"', { title }) : tn(ids.length, 'Deleted {count} task', 'Deleted {count} tasks'), async () => {
+  return (ids: string[], title: string) => {
+    const run = async () => {
+      last = undefined
       try {
         for (const taskId of ids) {
           const { data } = await getTrashedTask({ client: apiClient, path: { workspace_id: workspaceId, task_id: taskId }, throwOnError: true })
@@ -21,5 +29,8 @@ export function useUndoRemove(workspaceId: string) {
       }
       void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all(workspaceId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.taskTrash(workspaceId) })
-    })
+    }
+    const id = undoToast(ids.length === 1 ? t('Deleted "{title}"', { title }) : tn(ids.length, 'Deleted {count} task', 'Deleted {count} tasks'), () => void run())
+    last = () => { toast.dismiss(id); void run() }
+  }
 }

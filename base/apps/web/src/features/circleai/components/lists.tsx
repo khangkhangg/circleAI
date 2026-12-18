@@ -101,7 +101,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
   const [at, setAt] = useState<{ x: number; y: number }>()
   const rightClick = actions?.length ? (event: MouseEvent) => { event.preventDefault(); setAt({ x: event.clientX, y: event.clientY }) } : undefined
   return (
-    <div role="row" onContextMenu={rightClick} data-task-id={rowId} title={t('Move with J and K, open with O')} data-cursor={cursor ? '' : undefined} tabIndex={rowId ? -1 : undefined} aria-selected={selected || undefined} onClick={onOpen} className={cn(rowState(selected || ticked), cursor && 'bg-selected shadow-focus', 'group/row relative outline-none focus-visible:shadow-focus', grid, onOpen && 'cursor-pointer', className)}>
+    <div role="row" onContextMenu={rightClick} data-task-id={rowId} title={t('Move with J and K, open with O')} data-cursor={cursor ? '' : undefined} tabIndex={rowId ? -1 : undefined} aria-selected={selected || undefined} onClick={onOpen} className={cn(rowState(selected || ticked), cursor && 'bg-selected shadow-focus', 'group/row relative outline-none focus-visible:shadow-focus', actions?.length && 'touch:pr-10', grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex items-center justify-center">
         {ticked === undefined ? null : <Checkbox title={t('Shortcut: {key}', { key: 'X' })} aria-label={t('Select {title}', { title: task.title })} checked={ticked} onCheckedChange={onTick} onClick={(event) => event.stopPropagation()} />}
         {leading ?? <StatusButton status={task.status} onClick={onStatus} />}
@@ -130,7 +130,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
       {actions?.length ? (
         <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100" onClick={(event) => event.stopPropagation()}>
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('Row actions')} className="touch:size-11" />}><MoreIcon /></DropdownMenuTrigger>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('Actions for {n1}', { n1: task.title })} className="touch:size-11" />}><MoreIcon /></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <RowMenuItems actions={actions} />
             </DropdownMenuContent>

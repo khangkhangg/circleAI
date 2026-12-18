@@ -56,6 +56,7 @@ const REGISTRY = [
   { id: 'list.extendDown', title: 'Extend the selection down', group: 'List', keys: 'Shift+J', context: 'task-list', repeat: true },
   { id: 'list.extendUp', title: 'Extend the selection up', group: 'List', keys: 'Shift+K', context: 'task-list', repeat: true },
   { id: 'list.selectAll', title: 'Select all tasks', group: 'List', keys: 'Mod+A', context: 'task-list' },
+  { id: 'list.undo', title: 'Undo the last delete', group: 'List', keys: 'Mod+Z', context: 'task-list' },
   { id: 'list.clearSelection', title: 'Clear the selection', group: 'List', keys: 'Escape', context: 'task-list', fixed: true },
   { id: 'view.filter', title: 'Filter', group: 'List', keys: 'F', context: 'task-list' },
   { id: 'view.display', title: 'Display options', group: 'List', keys: 'Shift+V', context: 'task-list' },

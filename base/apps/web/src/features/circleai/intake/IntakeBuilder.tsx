@@ -29,7 +29,7 @@ const TYPES = (): [FieldType, string][] => [
 
 const toDraft = (form: Form): Draft => ({
   title: form.title, intro: form.intro, kind: form.kind, access: form.access, milestone_id: form.milestone_id,
-  post_to: form.post_to, show_email: form.show_email, limit_hour: form.limit_hour, fields: form.fields,
+  post_to: form.post_to, show_email: form.show_email, limit_hour: form.limit_hour, public: form.public, fields: form.fields,
 });
 
 const Labeled = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -53,6 +53,7 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
 }) {
   const [draft, setDraft] = useState<Draft>(() => (form ? toDraft(form) : emptyDraft()));
   const [copied, setCopied] = useState(false);
+  const [publicCopied, setPublicCopied] = useState(false);
   const [dragged, setDragged] = useState<number>();
   const set = (changes: Partial<Draft>) => setDraft((old) => ({ ...old, ...changes }));
   const setField = (index: number, changes: Partial<Field>) => set({ fields: draft.fields.map((field, at) => (at === index ? { ...field, ...changes } : field)) });
@@ -164,6 +165,41 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
             {t('Add field')}
           </Button>
         </fieldset>
+        {isOwner ? (
+          <fieldset className="flex min-w-0 flex-col gap-2">
+            <legend className="text-sm text-muted-foreground">{t('Public link')}</legend>
+            <label className="flex min-h-control items-center gap-2 text-sm">
+              <Checkbox checked={draft.public} onCheckedChange={(on) => set({ public: on === true })} />
+              {t('Anyone with the link can send a ticket')}
+            </label>
+            <span className="text-xs text-muted-foreground">
+              {t('Off until you turn it on. Senders confirm their email and pass a captcha that runs in their browser.')}
+            </span>
+            {form?.public_link && draft.public ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-md bg-hover px-3 py-2 text-sm">
+                <span className="min-w-0 flex-1 truncate">{form.public_link}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    void navigator.clipboard.writeText(`${window.location.origin}${form.public_link}`).then(
+                      () => setPublicCopied(true),
+                      () => setPublicCopied(false),
+                    )
+                  }
+                >
+                  {publicCopied ? t('Link copied') : t('Copy link')}
+                </Button>
+                <Button type="button" variant="outline" onClick={() => set({ regenerate_link: true })}>
+                  {t('New link')}
+                </Button>
+              </div>
+            ) : null}
+            {draft.regenerate_link ? (
+              <span className="text-xs text-muted-foreground">{t('The old link stops working when you save.')}</span>
+            ) : null}
+          </fieldset>
+        ) : null}
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="text-sm text-muted-foreground">{t('Abuse protection')}</legend>
           <Labeled label={t('Limit per person')}>
