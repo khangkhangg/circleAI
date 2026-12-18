@@ -8,9 +8,9 @@ import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { PageHeader } from './common'
 import { usePlanning, type Objectives } from './api'
 import { BADGE } from './ObjectivesPage'
-import { levelName } from './levels'
+import { LevelChip } from './LevelChip'
 import { keyResultStatus, todayIso } from './keyResultStatus'
-import { currentPeriod, periodName } from './words'
+import { currentPeriod, day, periodName } from './words'
 
 /** My-OKRs-1440: the key results that are mine, the one that needs a check-in first, and where I help. */
 export function MyOkrsPage() {
@@ -20,9 +20,12 @@ export function MyOkrsPage() {
   const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`)
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('My OKRs')} />
-  const { objectives, teams, gone } = found.data
+  const { objectives, gone } = found.data
   const mine = objectives.flatMap((objective) => objective.key_results.filter((result) => result.owner.id === me?.id).map((result) => ({ result, objective })))
   const due = mine.find(({ result }) => result.quiet_days != null)
+  const today = todayIso()
+  const tasks = objectives.flatMap((objective) => objective.key_results.flatMap((result) => (result.moves ?? []).flatMap((move) => (move.tasks ?? []).filter((task) => !task.done && task.assignee_ids.includes(me?.id ?? '')).map((task) => ({ task, result })))))
+    .sort((a, b) => (a.task.due ?? '9').localeCompare(b.task.due ?? '9'))
   const owned = objectives.filter((objective) => objective.owner.id === me?.id)
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -38,13 +41,25 @@ export function MyOkrsPage() {
             </div>
           ) : null}
           {mine.length === 0 ? <EmptyState title={t('No key results are yours yet')} sentence={t('A key result shows here when you are its owner.')} /> : null}
+          {tasks.length ? (
+            <section className="flex flex-col">
+              <h2 className="text-base font-semibold">{t('Tasks of mine that move a key result')}</h2>
+              {tasks.map(({ task, result }) => (
+                <div key={`${task.id}-${result.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 text-sm">
+                  <span className="min-w-0 flex-1 basis-64"><span className="wrap-break-word font-medium">{task.title}</span><br /><span className="text-xs text-muted-foreground">{t('Moves {name}', { name: result.name })}</span></span>
+                  {task.due ? <span className={task.due < today ? 'text-destructive' : 'text-muted-foreground'}>{task.due < today ? tn(Math.round((Date.parse(today) - Date.parse(task.due)) / 86400000), 'Overdue {count} day', 'Overdue {count} days') : day(task.due)}</span> : null}
+                </div>
+              ))}
+            </section>
+          ) : null}
+          <h2 className="text-base font-semibold">{t('Key results of mine')}</h2>
           {mine.map(({ result, objective }) => {
             const badge = BADGE[keyResultStatus(result, todayIso())]
             return (
               <Link key={result.id} to={`/objectives?result=${result.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 hover:bg-hover">
                 <span className="flex min-w-0 flex-1 basis-64 flex-col">
                   <span className="font-medium wrap-break-word">{result.name}</span>
-                  <span className="text-xs text-muted-foreground"><span className="rounded-md bg-sunken px-2">{levelName(objective, teams)}</span> {objective.name}</span>
+                  <span className="text-xs text-muted-foreground"><LevelChip level={objective.level} /> {objective.name}</span>
                 </span>
                 {result.percent === null ? null : <PaceBar percent={result.percent} pace={gone} />}
                 {badge ? <StatusBadge kind={badge[0]}>{badge[1]}</StatusBadge> : null}

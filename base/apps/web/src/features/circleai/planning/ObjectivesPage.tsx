@@ -27,6 +27,7 @@ import { usePlanning, useSave, type InsightList, type KeyResult, type Objective,
 import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
 import { LEVELS, LEVEL_NAME, levelName } from './levels'
+import { LevelChip } from './LevelChip'
 import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
 
@@ -175,7 +176,7 @@ export function ObjectivesPage() {
                   <div className="min-w-0 flex-1 *:border-b-0"><h2 className="contents"><GroupHeader heading={false} name={item.name} open={!closedRows.includes(item.id)} wrap
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
                     icon={<TargetIcon />}
-                    meta={<span className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                    meta={<span className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted-foreground"><LevelChip level={item.level} />
                       {item.visible === 'admins' ? <StatusBadge kind="private">{t('Owners and admins')}</StatusBadge> : null}
                       <span>{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : t('No key results yet')}</span>
                       <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
@@ -375,7 +376,12 @@ function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Obj
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
   const [search, setSearch] = useState('')
-  const change = (body: object) => save.mutate({ path: `objectives/${objective.id}`, method: 'PATCH', body })
+  const queryClient = useQueryClient()
+  const change = (body: object) => {
+    // the new level or parent shows at once, and the refetch after the save puts the old one back if it was refused
+    queryClient.setQueryData<Objectives>(['circleai', 'planning', workspace.id, `objectives?period=${data.period}`], (old) => old && { ...old, objectives: old.objectives.map((row) => (row.id === objective.id ? { ...row, ...body } : row)) })
+    save.mutate({ path: `objectives/${objective.id}`, method: 'PATCH', body })
+  }
   return (
     <SidePanel label={t('Objective')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
       {data.can_edit
@@ -388,7 +394,7 @@ function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Obj
         <>
           <Row label={t('Level')}><Choose label={t('Level')} value={objective.level ?? 'company'} onChange={(level) => change({ level, team_id: level === 'team' ? (data.teams ?? [])[0]?.id : null, parent_id: null })} options={LEVELS.filter((level) => level !== 'team' || (data.teams ?? []).length > 0 || objective.level === 'team').map((level): [string, string] => [level, LEVEL_NAME[level]])} /></Row>
           {objective.level === 'team' ? <Row label={t('Team')}><Choose label={t('Team')} value={objective.team_id ?? ''} onChange={(team_id) => change({ team_id })} options={(data.teams ?? []).map((team): [string, string] => [team.id, team.name])} /></Row> : null}
-          {objective.level && objective.level !== 'company' ? <Row label={t('Parent')}><Choose label={t('Parent')} className="max-w-64" value={objective.parent_id ?? ''} onChange={(id) => change({ parent_id: id || null })} options={[['', t('No parent')], ...data.objectives.filter((other) => other.id !== objective.id && LEVELS.indexOf(other.level) < LEVELS.indexOf(objective.level)).map((other): [string, string] => [other.id, other.name])]} /></Row> : null}
+          {objective.level && objective.level !== 'company' ? <Row label={t('Parent')}><Choose label={t('Parent')} value={objective.parent_id ?? ''} onChange={(id) => change({ parent_id: id || null })} options={[['', t('No parent')], ...data.objectives.filter((other) => other.id !== objective.id && LEVELS.indexOf(other.level) < LEVELS.indexOf(objective.level)).map((other): [string, string] => [other.id, other.name])]} /></Row> : null}
         </>
       ) : <Row label={t('Level')}>{levelName(objective, (data.teams ?? []))}</Row>}
       <h3 className="text-lg font-semibold">{t('Projects')}</h3>

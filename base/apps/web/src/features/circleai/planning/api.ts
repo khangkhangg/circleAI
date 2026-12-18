@@ -5,7 +5,7 @@ import { plainFailure } from '../components/failure'
 
 export interface Named { id: string; name: string | null }
 export interface CheckIn { confidence?: 'on_track' | 'at_risk' | 'off_track' | null; id: number; value: number; note: string | null; by_name: string; at: string }
-export interface Move { kind: 'project' | 'milestone' | 'feature'; ref_id: string; project_id: string; name: string; done: number; total: number }
+export interface Move { kind: 'project' | 'milestone' | 'feature'; ref_id: string; project_id: string; name: string; done: number; total: number; tasks?: { id: string; title: string | null; due: string | null; done: boolean; assignee_ids: string[] }[] }
 
 export interface KeyResult {
   id: string; name: string; unit: 'number' | 'percent' | 'money' | 'done'; how: 'typed' | 'project' | 'milestone' | 'on_time' | 'sum'

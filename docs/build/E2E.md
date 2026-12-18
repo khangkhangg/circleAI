@@ -1,5 +1,9 @@
 # End-to-end tests with Playwright
 
+## Roles recheck at 421ba19 (18 Dec 2026)
+
+`sh e2e/playwright/run.sh zz-teams` (new `zz-teams.spec.js`): 76 pass, 4 fail, 3 info. Team rights, guest limits, level and parent rules, team delete rules, score roll-up, My OKRs and layout all pass. The 4 fails are one finding: the Team and Parent selects in the objective panel run past the panel at 1024 and 390. Section "Roles recheck at 421ba19" in `docs/build/GAPS.md`.
+
 ## Roles recheck at d0aef19 (18 Dec 2026)
 
 `sh e2e/playwright/run.sh zz-checkin` (new `zz-checkin.spec.js`): 47 pass, 0 fail. Bad confidence gives 400, member checks in with each confidence, History, row and API show it, gap is true both ways, guest and non-owners are refused, Inbox nudge only for the key result owner, no sideways scroll at 1440, 1024 and 390, note field 200 px or wider, Remove link reachable by touch at 390. Section "Roles recheck at d0aef19" in `docs/build/GAPS.md`.

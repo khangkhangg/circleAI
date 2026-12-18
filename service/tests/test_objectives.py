@@ -129,6 +129,8 @@ class Objectives(unittest.TestCase):
         link("feature", "t1")
         found = self.view(DANIEL)["objectives"][0]["key_results"][0]["moves"]
         self.assertEqual([(m["kind"], m["name"], m["done"], m["total"]) for m in found], [("feature", "Task 1", 1, 1), ("milestone", "M3 Booking flow", 2, 4)])
+        self.assertEqual(sorted(t["done"] for t in found[1]["tasks"]), [False, False, True, True])
+        self.assertEqual(found[1]["tasks"][0]["assignee_ids"], [])
         with self.assertRaises(Refused):
             link("milestone", "nope")
         with self.assertRaises(Refused):
@@ -176,3 +178,13 @@ class Objectives(unittest.TestCase):
         with self.assertRaises(Refused):
             objectives.change(self.base(), company, {"level": "person"})
         self.assertIsNone(objectives.view(self.base(), "2026-Q4", DEC3)["objectives"][0]["parent_id"])
+
+class PeriodTest(unittest.TestCase):
+    def test_a_month_is_a_period(self):
+        from datetime import date
+        self.assertEqual(objectives.period_range("2026-12"), (date(2026, 12, 1), date(2026, 12, 31)))
+        self.assertEqual(objectives.period_range("2026-02"), (date(2026, 2, 1), date(2026, 2, 28)))
+        self.assertEqual(objectives.period_range("2026-Q4")[0], date(2026, 10, 1))
+        with self.assertRaises(objectives.Refused):
+            objectives.period_range("2026-13")
+

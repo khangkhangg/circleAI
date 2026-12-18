@@ -3,7 +3,16 @@ import { locale, t, tn } from '@/features/circleai/i18n'
 
 export const day = (value: string, year = false) => new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }).replace(',', '')
 
-export const periodName = (period: string) => period.includes('-Q') ? `${period.slice(5)} ${period.slice(0, 4)}` : period
+export const periodName = (period: string) => /^\d{4}-\d\d$/.test(period)
+  ? new Date(`${period}-01T12:00:00`).toLocaleDateString(locale(), { month: 'short', year: 'numeric' })
+  : period.includes('-Q') ? `${period.slice(5)} ${period.slice(0, 4)}` : period
+
+export type Scale = 'month' | 'quarter' | 'year'
+export const scaleOf = (period: string): Scale => /^\d{4}-\d\d$/.test(period) ? 'month' : period.includes('-Q') ? 'quarter' : 'year'
+const month = (today: Date, step: number) => { const at = new Date(today.getFullYear(), today.getMonth() + step, 1); return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}` }
+/** The period of one scale that holds today, and the few around it to pick from. */
+export const periodOf = (scale: Scale, today: Date) => scale === 'month' ? month(today, 0) : scale === 'year' ? String(today.getFullYear()) : currentPeriod(today)
+export const periodsFor = (scale: Scale, today: Date) => scale === 'month' ? [-1, 0, 1].map((step) => month(today, step)) : scale === 'year' ? [-1, 0, 1].map((step) => String(today.getFullYear() + step)) : periods(today)
 
 /** The quarter before, this one, the next one, this year and the next. */
 export function periods(today: Date) {

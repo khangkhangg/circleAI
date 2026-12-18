@@ -2183,6 +2183,44 @@ No new findings.
 
 Cleanup: UX test r24 objective and its key result deleted. The link to my milestone was removed in F. Intake form two is closed again. Ticket REQ-68 left open. I did not link to or edit any other agent's key result.
 
+### Neo recheck 25 (Pi on 421ba19, bundle index-B2vZY_r9.js, 18 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · 421ba19". Test data: team "UX test r25 team", objectives "UX test r25 company objective" and "UX test r25 team objective" with key result "UX test r25 KR one". Another agent was testing teams at the same time (objectives "UX test teams ..." and teams "UX test teams ...") and I did not touch those. Compared with board-Okr-alignment-1440.jpg and board-Okr-my-okrs-1440.jpg. Pictures are in the tool-results folder named in recheck 21, file mcp-browseros-neo-blob-<suffix>.jpg. Neo cannot resize, so only the 1715 px page was tested.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| A Teams card add | Pass | 1797560228354-qx2cks | Settings, Members has a Teams card with "No teams yet" and a New team name box. Adding "UX test r25 team" showed a row with name box, "0 members" button and Delete team. |
+| A rename on blur | Pass | 1797560270360-ccd6ho | Added " renamed", clicked away, reloaded the page and the name was kept. |
+| A add a member | Pass | 1797560270360-ccd6ho | "0 members" opens a searchable list of the 5 members with check boxes. Ticking Maya Okafor gave "1 member". |
+| A delete | Pass | 1797561187266-8k0qq2 | After my objectives were gone, Delete team removed my team at once. Other agents' teams stayed. |
+| B Level, Team, Parent controls | Pass | 1797560323993-f8ko2e, 1797560446259-l1w3f9 | Objective panel has Level (Company, Team, Person). Choosing Team adds Team (defaults to my team) and Parent (default "No parent"). Parent list holds the 48 Q4 objectives and not the objective itself. Setting Parent to my company objective stuck after a reload. Level and Parent saves took about 4 s with the control showing the old value meanwhile (291). |
+| B parent in another period | Pass | run output | I copied my company objective to Q1 2027. The Parent list on the Q4 team objective held only the Q4 one, so a parent in another period cannot be picked. |
+| B parent not above the child, clear message | Fail | 1797560640383-6qjk3y | Changing my company objective (which has a child) to Level Team was refused, but the only message was "Changed by someone else. Reload the page." Same after a reload. Not a clear message (290). |
+| B level change clears parent | Pass | run output | Setting the team objective to Company removed its Parent row and the parent was cleared. Setting Team again showed "No parent". |
+| B existing objectives read as company | Pass | 1797561450269-jn6bz5 | "Verify test objective" shows Level Company with no Team or Parent rows. |
+| C Alignment tree | Pass | 1797560959444-mh6fv2 | /alignment lists objectives with a Level chip, score, state and people. My team objective sits indented under my company objective. |
+| C score rolls up | Pass | 1797560959444-mh6fv2 | My child at 30% At risk made the parent 30% At risk. The other agent's company objective at 95% has children at 100% and 90%, which is the mean. |
+| C match to board | Partly | 1797560948394-3v508j | No Month, Quarter, Year or Tree, Table switches, only a period box. No "Not aligned to a company objective" count line was checked beyond a heading at the end. |
+| D My OKRs page | Pass with gaps | 1797560975194-26zn4y, 1797560984223-0btkqy | Page lists key results with Level and objective chips, a Check in banner (for a key result with no check-in for 78 days) and "Where I help" with "Owner of 55 objectives" and "133 key results of mine". My key result shows with my team name and objective. Board also has "Contributing to team objectives", "tasks linked", "Tasks of mine that move a key result" and "My year". None of those are here (292). |
+| E Moves picker group labels | Pass | 1797561017034-09ncg4 | Groups read "Q4 2026, Company" and "Q4 2026, UX test r25 team renamed". A team key result shows the objective name beside it. |
+| F delete team with objectives | Fail | 1797561096106-1oigzd | Delete team on my team with objectives was refused (the row stayed) but the only message was "Changed by someone else. Reload the page." instead of a readable reason (290). |
+| G six tabs | Pass at 1715 px | run output | Projects, Objectives, Alignment, My OKRs, Insights, Decisions sit at x 284 to 785 on one row, 55 px tall, with 15 px or more between tabs, no overlap and no sideways scroll. Narrow width Not tested because Neo cannot resize. |
+| H Moves chip | Pass | 1797561032672-noflwq | Linked my key result to my milestone. Chip, band with "Owner says: At risk", then Remove link worked. |
+| H check-in confidence | Pass | run output | Value 3 with At risk gave "3. UX test r25 note (At risk)" in History. |
+| H new objective speed | Pass | run output | Row and panel appeared 0.9 s after Enter, in the same page tick. |
+| H Esc | Pass | run output | Esc closed the objective panel with focus in the search box. |
+| H intake 278 to 285 | Pass | 1797561312623-7tmpxk | REQ-69 selected first, J to REQ-68 and K back, builder rows 457 by 40 px, "10 new" and "44 new" headings, M3 chip and High chip, duplicate list, chat card with real link and no raw markdown. |
+
+New findings:
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 290 | Error text | 1797560640383-6qjk3y, 1797561096106-1oigzd | Medium | Refusals from the server (a company objective with a child cannot become a team objective, a team with objectives cannot be deleted) both show "Changed by someone else. Reload the page." That reads as an edit clash, and reloading does not help. | Show the reason, for example "This objective has children, move them first" and "This team still has objectives, move or delete them first". | Linear |
+| 291 | Feedback | 1797560446259-l1w3f9 | Low | Level and Parent saves take about 4 s on the Pi and the control keeps its old value until the save ends, so it looks like the click did nothing. | Show the new value at once and roll back on error. | Linear |
+| 292 | Match to board | 1797560975194-26zn4y | Low | My OKRs lacks "Where I help" lines for team objectives and linked tasks, "Tasks of mine that move a key result" and "My year". Alignment lacks the Month, Quarter, Year and Tree, Table switches. | Add them or record the cut. | Linear |
+
+Cleanup: my team objective, company objective (Q4 and the Q1 2027 copy) and key result are deleted, the link on my milestone is removed, and my team is deleted. Intake form two is closed. Ticket REQ-69 is left open. I did not edit any other agent's objectives or teams.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -3173,3 +3211,38 @@ Build index-Ci4PrDy1.js (commit d0aef19, OKR step 2, weekly check-in) on the Pi,
 | K40, K41, K42 | Moves picker at 390 with touch: Remove link row is shown, fully on screen, not covered, at least 40 px high. A tap unlinks the milestone | Pass |
 
 Not tested: the check-in nudge after exactly 7 days (the key results have been quiet 78 days since the quarter began, so the 7 day edge is not walked), a closed period (409), key results that count by project or milestone (only typed ones can check in), and the Insights page. The spec expects 403 for a workspace owner who is not the key result owner. If the owner should be able to check in for others, that check needs a change.
+
+
+## Roles recheck at 421ba19 (18 Dec 2026)
+
+Build index-B2vZY_r9.js (commit 421ba19, OKR step 3 slice A) on the Pi, through the tunnel. `sh e2e/playwright/run.sh zz-teams` (new `zz-teams.spec.js`, untracked): 76 pass, 4 fail, 3 info. The 4 fails are 2 findings, both in the objective panel (A below). Pictures and rows in `docs/build/shots-pi/2026-12-18-teams/`. Data named `UX test teams ...`: 3 teams, 1 company objective, 3 team objectives, 1 person objective, 3 key results. The spec deletes all of it at the end and I checked nothing is left.
+
+| Id | Check | Result |
+|---|---|---|
+| T01 to T09 | Member and guest get 403 on create, rename and delete of a team. Empty name gives 400 | Pass |
+| T03, T04, T10, T11 | Admin and owner create teams, admin renames one, members can read the list with member ids | Pass |
+| T14, T15 | Guest gets 403 on objectives, portfolio, insights and on creating an objective | Pass |
+| T16 | Guest does not get /alignment or /my-okrs (goes to Chat) | Pass |
+| T12, T13 | Guest GET teams | Info, see B |
+| T20 to T22 | Company, team and person objectives are made, with level, team_id and parent_id in the data | Pass |
+| T23, T25, T36 | Team under team, person under person and a parent of the same level when editing: all 400 | Pass |
+| T26 to T33 | Missing parent, parent as number, team missing, team missing id, team as number, unknown level, level as list: all 4xx, no 500. Parent as an empty object is taken as no parent (200) | Pass |
+| T34 | Parent from another period gives 400 | Pass |
+| T35 | Moving an objective below its own children gives 409 | Pass |
+| T24, T24b | Company objective given a parent: 200, and the parent is dropped | Pass |
+| T40, T41 | Team with objectives: delete gives 409 and the team stays | Pass |
+| T42, T43 | Team without objectives: admin deletes it, it leaves the list, deleting again gives 404 | Pass |
+| T50 to T54, T56, T57 | Roll-up: key result with no target but a value is left out (team one scores 100). Team two 10 and at risk. Company is the mean (55) and At risk because one child is at risk. After team two reaches 90 the company is 95 and on track. Another member sees the same | Pass |
+| T55 | Alignment page shows company, teams and person nested, with score and badge (alignment-atrisk-1440.png) | Pass |
+| T60 to T63 | Member sees My OKRs with only their own key result. Another member sees none of them. Owner sees own, not the member's | Pass |
+| T70, T71 | Alignment, My OKRs and Settings Teams card: no sideways scroll at 1440, 1024, 390. Tab bar links do not overlap. No tab bar at 390, the pages use the bottom bar | Pass |
+| T70, T72 (objective panel) | Level, Team and Parent rows at 1440 | Pass |
+| T70, T72 (objective panel) | Level, Team and Parent rows at 1024 and 390 | Fail, see A |
+
+**A. Team and Parent selects run past the objective panel at 1024 and at 390.** At 1024 the Team select is 279 px wide and ends at x 1044 on a 1024 px screen, so the right edge is cut off. The Parent select ends at 1021, only just inside. At 390 the Team select ends at x 420 and the Parent select at 397 on a 390 px screen, so the team and parent names are cut (objective-panel-390.png, objective-panel-1024.png). The selects are about 256 to 279 px wide and do not shrink to the panel. Fix: give the Team and Parent triggers `max-w-full` or `min-w-0` with truncated text, so they stay inside the panel.
+
+**B. Guest GET /teams answers 403, not "only the teams the guest is in".** `teams.listing` has code for that, but the route is in the planning list in `api.py`, so a guest never reaches it. Nothing leaks, so I rate it as safe. The brief and the code disagree, so one of them should change. Also, an admin cannot put the guest in a team: POST with the guest id in `member_ids` gives 400, so the guest rule cannot be walked.
+
+**C. Key result with no target and no value yet counts as 0 in the mean.** Its state is `no_value`, not `no_target`, so a team with one key result at 100% and one with no target scores 50. It is left out only after it gets a value (state `no_target`). Row T49 shows it. This may be by design ("no value counts 0"), so I left it as info.
+
+Not tested: the picker group label, adding a person to a team in the Settings card by clicking (the API does it), changing an objective level in the panel by clicking, and teams in a closed period.

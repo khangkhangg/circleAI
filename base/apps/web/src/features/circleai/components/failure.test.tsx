@@ -10,6 +10,11 @@ test('a lost connection and a server failure are told in plain words', () => {
   expect(plainFailure(Object.assign(new Error('The name is taken.'), { problem: {} }))).toBe('The name is taken.')
 })
 
+test('a refusal from the service shows its own reason and a real version conflict keeps the stale-edit text', () => {
+  expect(plainFailure(Object.assign(new Error('Move this team\'s objectives first'), { status: 409 }))).toBe('Move this team\'s objectives first')
+  expect(plainFailure(Object.assign(new Error('conflict'), { status: 409, problem: {} }))).toBe('Changed by someone else. Reload the page.')
+})
+
 test('the failure toast has a Retry button that runs the save again', () => {
   const error = spyOn(toast, 'error').mockImplementation((() => 1) as never)
   let runs = 0

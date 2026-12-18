@@ -3425,4 +3425,11 @@ export const vi: Record<string, string> = {
   '{count} members': '{count} thành viên',
   '{count} people': '{count} người',
   '{count} person': '{count} người',
+  'Key results of mine': 'Kết quả chính của tôi',
+  'Overdue {count} day': 'Quá hạn {count} ngày',
+  'Overdue {count} days': 'Quá hạn {count} ngày',
+  'Period length': 'Độ dài kỳ',
+  'Table': 'Bảng',
+  'Tasks of mine that move a key result': 'Việc của tôi đóng góp cho kết quả chính',
+  'Tree': 'Cây',
 }

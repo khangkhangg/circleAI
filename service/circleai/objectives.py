@@ -29,6 +29,10 @@ def now():
 
 
 def period_range(period):
+    month = re.fullmatch(r"(\d{4})-(0[1-9]|1[0-2])", str(period))
+    if month:
+        year, number = int(month[1]), int(month[2])
+        return date(year, number, 1), (date(year + number // 12, number % 12 + 1, 1) - timedelta(days=1))
     year, _, part = str(period).partition("-Q")
     try:
         year, quarter = int(year), int(part) if part else 0
@@ -304,7 +308,8 @@ def moved(base, links, key_result_id):
             own = [t for t in tasks if t.get("parent_task_id") == ref]
         if name:
             found.append({"kind": kind, "ref_id": ref, "project_id": project_id, "name": name,
-                          "done": sum(1 for t in own if t["done"]), "total": len(own)})
+                          "done": sum(1 for t in own if t["done"]), "total": len(own),
+                      "tasks": [{"id": t["id"], "title": t.get("title"), "due": (t.get("due_at") or "")[:10] or None, "done": bool(t["done"]), "assignee_ids": t.get("assignee_ids") or []} for t in own[:50]]})
     return found
 
 
