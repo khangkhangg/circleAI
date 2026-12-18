@@ -11,7 +11,7 @@ import type { KeyResult } from '../planning/api'
 import { amount } from '../planning/words'
 import { CloseIcon, TargetIcon } from '../shell/icons'
 
-export type MoveResult = KeyResult & { group: string }
+export type MoveResult = KeyResult & { group: string; objective?: string }
 
 /** The key result a project, milestone or feature moves: a chip that opens a searchable list. Picking the current one unlinks it. */
 export function MovesChip({ label, current, results, onPick, empty }: {
@@ -32,7 +32,7 @@ export function MovesChip({ label, current, results, onPick, empty }: {
       label={t('Key results')}
       placeholder={t('Find a key result')}
       emptyText={t('No match')}
-      options={results.map((result) => ({ value: result.id, label: result.name, group: result.group }))}
+      options={results.map((result) => ({ value: result.id, label: result.name, group: result.group, keywords: result.objective ? [result.objective] : [], hint: result.objective }))}
       selected={current ? [current.id] : []}
       footer={current ? (close) => <button type="button" className="flex min-h-control items-center gap-2 border-t border-border px-3 text-sm text-muted-foreground hover:bg-hover" onClick={() => { onPick(null); close() }}><CloseIcon className="size-3" />{t('Remove link')}</button> : undefined}
       onSelect={(id) => onPick(id === current?.id ? null : id)}

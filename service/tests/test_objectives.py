@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 
-from circleai import objectives
+from circleai import objectives, teams
 from circleai.db import connect
 from circleai.notes import Refused
 from circleai.work import mark
@@ -153,3 +153,26 @@ class Objectives(unittest.TestCase):
         self.db.execute("INSERT INTO check_ins (key_result_id, value, by_id, by_name, at) VALUES (?, 1, 'hana', 'Hana', '2026-11-30T09:00:00Z')", (kr,))
         self.assertIsNone(self.view()["objectives"][0]["key_results"][0]["quiet_days"])
         self.assertEqual(objectives.check_ins_due(self.db, HANA, DEC3), [])
+
+    def test_levels_parents_and_the_rolled_up_score(self):
+        company, _ = self.make(objective="Make booking easy", unit="number", target=10)
+        self.assertEqual([(o["level"], o["parent_id"]) for o in self.view()["objectives"]], [("company", None)])
+        team = teams.add(self.db, HANA, {"hana": "Hana", "daniel": "Daniel"}, {"name": "Product", "member_ids": ["hana"]})["id"]
+        add = lambda body: objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "child", **body})["id"]
+        child = add({"level": "team", "team_id": team, "parent_id": company})
+        person = add({"level": "person", "parent_id": child})
+        for where, value in ((child, 9), (person, 3)):
+            kr = objectives.add_key_result(self.base(), where, {"name": "k", "unit": "number", "target": 10})["id"]
+            objectives.check_in(self.db, HANA, kr, {"value": value}, "Hana Kimura")
+        found = {o["id"]: o for o in self.view()["objectives"]}
+        self.assertEqual((found[person]["score"], found[child]["score"], found[company]["score"]), (30, 30, 30))
+        self.assertEqual((found[company]["state"], found[child]["people"]), ("at_risk", 1))
+        for bad in ({"level": "team"}, {"level": "team", "team_id": team, "parent_id": child}, {"level": "company", "parent_id": child}, {"level": "person", "parent_id": "nope"}):
+            if bad.get("level") == "company":
+                self.assertIsNone(objectives.placement(self.db, HANA, {**bad, "period": "2026-Q4"})[2])
+            else:
+                with self.assertRaises(Refused):
+                    add(bad)
+        with self.assertRaises(Refused):
+            objectives.change(self.base(), company, {"level": "person"})
+        self.assertIsNone(objectives.view(self.base(), "2026-Q4", DEC3)["objectives"][0]["parent_id"])

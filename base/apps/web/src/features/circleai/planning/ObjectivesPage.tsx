@@ -26,6 +26,7 @@ import { PANEL } from '../work/work'
 import { usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
 import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
+import { LEVELS, LEVEL_NAME, levelName } from './levels'
 import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
 
@@ -150,7 +151,7 @@ export function ObjectivesPage() {
                   const name = String(new FormData(event.currentTarget).get('name'))
                   save.mutate({ path: 'objectives', body: { period, name } }, { onSuccess: (made) => {
           // show the new objective and open its panel now; the page's own refetch catches up after
-          queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: [...old.objectives, { id: String(made.id), name, visible: 'everyone', on_track: 0, project_ids: [], owner: { id: me ?? '', name: old.members.find((member) => member.id === me)?.name ?? '' }, key_results: [] } as Objective] })
+          queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: [...old.objectives, { id: String(made.id), name, visible: 'everyone', on_track: 0, project_ids: [], owner: { id: me ?? '', name: old.members.find((member) => member.id === me)?.name ?? '' }, key_results: [], level: 'company', team_id: null, parent_id: null, score: null, state: null, people: 1 } as Objective] })
           setAdding(false)
           setPicked({ objective: String(made.id) })
         } })
@@ -383,6 +384,13 @@ function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Obj
       <Row label="Period">{periodName(data.period)}</Row>
       <Row label={t('Owner')}>{data.can_edit ? <Choose label={t('Owner')} value={objective.owner.id} onChange={(owner_id) => change({ owner_id })} options={data.members.map((member) => [member.id, member.name ?? ''])} /> : objective.owner.name}</Row>
       <Row label="Visible to">{data.can_edit ? <Choose label={t('Visible to')} value={objective.visible} onChange={(visible) => change({ visible })} options={VISIBLE} /> : VISIBLE.find(([id]) => id === objective.visible)![1]}</Row>
+      {data.can_edit ? (
+        <>
+          <Row label={t('Level')}><Choose label={t('Level')} value={objective.level ?? 'company'} onChange={(level) => change({ level, team_id: level === 'team' ? (data.teams ?? [])[0]?.id : null, parent_id: null })} options={LEVELS.filter((level) => level !== 'team' || (data.teams ?? []).length > 0 || objective.level === 'team').map((level): [string, string] => [level, LEVEL_NAME[level]])} /></Row>
+          {objective.level === 'team' ? <Row label={t('Team')}><Choose label={t('Team')} value={objective.team_id ?? ''} onChange={(team_id) => change({ team_id })} options={(data.teams ?? []).map((team): [string, string] => [team.id, team.name])} /></Row> : null}
+          {objective.level && objective.level !== 'company' ? <Row label={t('Parent')}><Choose label={t('Parent')} className="max-w-64" value={objective.parent_id ?? ''} onChange={(id) => change({ parent_id: id || null })} options={[['', t('No parent')], ...data.objectives.filter((other) => other.id !== objective.id && LEVELS.indexOf(other.level) < LEVELS.indexOf(objective.level)).map((other): [string, string] => [other.id, other.name])]} /></Row> : null}
+        </>
+      ) : <Row label={t('Level')}>{levelName(objective, (data.teams ?? []))}</Row>}
       <h3 className="text-lg font-semibold">{t('Projects')}</h3>
       <Input type="search" aria-label={t('Search projects')} placeholder={t('Search projects')} value={search} onChange={(event) => setSearch(event.target.value)} />
       {data.projects.filter((project) => project.name.toLowerCase().includes(search.trim().toLowerCase())).map((project) => (

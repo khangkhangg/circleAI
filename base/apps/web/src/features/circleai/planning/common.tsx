@@ -16,14 +16,14 @@ export function Choose({ label, value, options, onChange, className, icon }: { l
 }
 
 /** C10a: the workspace pages and the 1 primary button. */
-export function PageHeader({ page, insights, action }: { page: 'projects' | 'objectives' | 'insights' | 'decisions'; insights?: number; action?: ReactNode }) {
+export function PageHeader({ page, insights, action }: { page: 'projects' | 'objectives' | 'alignment' | 'my-okrs' | 'insights' | 'decisions'; insights?: number; action?: ReactNode }) {
   const off = useOff(useContext(WorkspaceContext)?.workspace.id ?? '')
-  const pages = [['projects', t('Projects')], ['objectives', 'Objectives'], ['insights', insights ? t('Insights {insights}', { insights }) : 'Insights'], ...(off.includes('decisions') ? [] : [['decisions', t('Decisions')] as const])] as const
+  const pages = [['projects', t('Projects')], ['objectives', 'Objectives'], ['alignment', t('Alignment')], ['my-okrs', t('My OKRs')], ['insights', insights ? t('Insights {insights}', { insights }) : 'Insights'], ...(off.includes('decisions') ? [] : [['decisions', t('Decisions')] as const])] as const
   return (
     <header className="flex min-h-header flex-wrap items-center gap-4 border-b border-border px-6">
-      <nav aria-label={t('Workspace pages')} className="flex items-stretch gap-4 self-stretch">
+      <nav aria-label={t('Workspace pages')} className="flex min-w-0 items-stretch gap-4 self-stretch overflow-x-auto">
         {pages.map(([id, label]) => (
-          <Link key={id} to={`/${id}`} aria-current={id === page ? 'page' : undefined} className={cn('inline-flex min-h-control items-center border-b-2 px-1 text-base font-medium', id === page ? 'border-foreground' : 'border-transparent text-muted-foreground')}>{t(label)}</Link>
+          <Link key={id} to={`/${id}`} aria-current={id === page ? 'page' : undefined} className={cn('inline-flex min-h-control shrink-0 items-center whitespace-nowrap border-b-2 px-1 text-base font-medium', id === page ? 'border-foreground' : 'border-transparent text-muted-foreground')}>{t(label)}</Link>
         ))}
       </nav>
       <span className="ml-auto flex gap-2">{action}</span>

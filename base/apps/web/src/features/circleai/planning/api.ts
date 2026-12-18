@@ -12,10 +12,14 @@ export interface KeyResult {
   project_id: string | null; milestone_id: string | null; start: number; due?: string | null; direction?: 'up' | 'down'; target: number | null; actual: number | null; percent: number | null; expected: number | null
   state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed' | 'no_target'; reason: string | null; source: string | null; owner: Named; can_type: boolean; history: CheckIn[]; moves: Move[]; confidence?: CheckIn['confidence']; gap?: boolean; quiet_days?: number | null
 }
-export interface Objective { id: string; name: string; visible: 'everyone' | 'admins'; owner: Named; project_ids: string[]; key_results: KeyResult[]; on_track: number }
+export interface Team { id: string; name: string; member_ids: string[] }
+
+export interface Objective {
+  level: 'company' | 'team' | 'person'; team_id: string | null; parent_id: string | null; score: number | null; state: 'at_risk' | 'on_track' | null; people: number
+  id: string; name: string; visible: 'everyone' | 'admins'; owner: Named; project_ids: string[]; key_results: KeyResult[]; on_track: number }
 export interface Objectives {
   period: string; start: string; end: string; days_left: number; starts_in: number; gone: number; ended: boolean; closed: { by_name: string; at: string } | null
-  can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string }[]; members: Named[]; objectives: Objective[]
+  can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string }[]; members: Named[]; objectives: Objective[]; teams: Team[]
 }
 
 export interface FindingResult { checked_at?: string | null; objective: string; objective_id: string; id: string; name: string; unit: string; verdict: 'met' | 'partly' | 'missed'; actual: number | null; target: number | null; due: string | null; why: string }

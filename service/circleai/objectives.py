@@ -6,6 +6,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
+from . import teams
 from .notes import Refused, rows
 from .readers import Item, can_read
 from .work import audit, features, under_features
@@ -347,7 +348,7 @@ def view(base, period, today=None):
         krs = rows(db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL ORDER BY position", objective["id"])
         krs = [key_result(base, objective, kr, today, closed) for kr in krs if sees(reader, objective, kr["unit"])]
         serving = [r[0] for r in db.execute("SELECT project_id FROM serves_links WHERE objective_id = ?", (objective["id"],))]
-        found.append({**{k: objective[k] for k in ("id", "name", "visible")}, "owner": base.person(objective["owner_id"]),
+        found.append({**{k: objective[k] for k in ("id", "name", "visible", "level", "team_id", "parent_id")}, "owner": base.person(objective["owner_id"]),
                       "project_ids": [p for p in serving if p in base.projects], "key_results": [{**r, "moves": moved(base, links, r["id"])} for r in krs],
                       "on_track": sum(1 for k in krs if k["state"] in ("on_track", "done", "achieved"))})
     passed, total = gone(period, today)
@@ -357,7 +358,53 @@ def view(base, period, today=None):
             "can_reopen": bool(closed and is_admin(reader) and
                                (today - date.fromisoformat(closed["at"][:10])).days <= REOPEN_DAYS),
             "projects": [{"id": p["id"], "name": p["name"]} for p in base.projects.values()],
-            "members": [{"id": i, "name": n} for i, n in base.members.items()], "objectives": found}
+            "members": [{"id": i, "name": n} for i, n in base.members.items()], "objectives": scored(found), "teams": teams.listing(db, reader)}
+
+
+LEVELS = ("company", "team", "person")
+
+
+def placement(db, reader, body, objective=None):
+    """Where an objective sits: a company one has no parent, a team one names its team, and a parent is one level up in the same period."""
+    here = objective or {"level": "company", "team_id": None, "parent_id": None, "period": body["period"], "id": None}
+    level, team_id, parent_id = (body.get(k, here[k]) for k in ("level", "team_id", "parent_id"))
+    if level not in LEVELS or (level == "team" and not team_id):
+        raise Refused(400, "That cannot be saved")
+    team_id = (team_id or None) if level == "team" else None
+    if team_id and not rows(db, "SELECT 1 FROM teams WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL", team_id, reader.workspace_id):
+        raise Refused(404, "Not found")
+    parent_id = (parent_id or None) if level != "company" else None
+    if parent_id:
+        parent = rows(db, "SELECT level, period FROM objectives WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL", parent_id, reader.workspace_id)
+        if not parent or parent[0]["period"] != here["period"] or LEVELS.index(parent[0]["level"]) >= LEVELS.index(level):
+            raise Refused(400, "That cannot be saved")
+    if here["id"] and any(LEVELS.index(k["level"]) <= LEVELS.index(level) for k in rows(db, "SELECT level FROM objectives WHERE parent_id = ? AND deleted_at IS NULL", here["id"])):
+        raise Refused(409, "Move its child objectives first")
+    return level, team_id, parent_id
+
+
+def scored(found):
+    """Roll-up rules 4 and 5: an objective scores the mean of its key results (no value counts 0, no target is left out), a parent the mean of its
+    children, and one child at risk puts the parent at risk."""
+    kids, done = {}, {}
+    for o in found:
+        kids.setdefault(o["parent_id"], []).append(o)
+
+    def walk(o):
+        if o["id"] in done:
+            return done[o["id"]]
+        below = [walk(k) for k in kids.get(o["id"], [])]
+        own = [min(r["percent"], 100) if r["percent"] is not None else 0 for r in o["key_results"] if r["state"] != "no_target"]
+        parts = [b[0] for b in below if b[0] is not None] if below else own
+        score = round(sum(parts) / len(parts)) if parts else None
+        risk = any(r["state"] == "at_risk" for r in o["key_results"]) or any(b[1] == "at_risk" for b in below)
+        people = {o["owner"]["id"]} | {r["owner"]["id"] for r in o["key_results"] if r["owner"]["id"]}
+        for b in below:
+            people |= b[2]
+        done[o["id"]] = score, "at_risk" if risk else "on_track" if score is not None else None, people
+        return done[o["id"]]
+
+    return [{**o, "score": walk(o)[0], "state": walk(o)[1], "people": len(walk(o)[2])} for o in found]
 
 
 def editable(db, reader, objective_id, deleted=False):
@@ -399,8 +446,10 @@ def add(db, reader, body):
         raise Refused(409, "This period is closed")
     visible = "admins" if body.get("visible") == "admins" else "everyone"
     made = str(uuid.uuid4())
-    db.execute("INSERT INTO objectives (id, workspace_id, period, name, visible, owner_id, position) VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM objectives))",
-               (made, reader.workspace_id, period, name, visible, reader.user_id))
+    level, team_id, parent_id = placement(db, reader, {**body, "period": period})
+    db.execute("INSERT INTO objectives (id, workspace_id, period, name, visible, owner_id, level, team_id, parent_id, position) "
+               "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM objectives))",
+               (made, reader.workspace_id, period, name, visible, reader.user_id, level, team_id, parent_id))
     audit(db, reader.workspace_id, reader.user_id, "objective.add", made)
     return {"id": made}
 
@@ -413,7 +462,9 @@ def change(base, objective_id, body):
     owner = body.get("owner_id", objective["owner_id"])
     if visible not in ("everyone", "admins") or ("owner_id" in body and owner not in base.members):
         raise Refused(400, "That cannot be saved")
-    db.execute("UPDATE objectives SET name = ?, visible = ?, owner_id = ? WHERE id = ?", (name, visible, owner, objective_id))
+    level, team_id, parent_id = placement(db, reader, body, objective)
+    db.execute("UPDATE objectives SET name = ?, visible = ?, owner_id = ?, level = ?, team_id = ?, parent_id = ? WHERE id = ?",
+               (name, visible, owner, level, team_id, parent_id, objective_id))
     if isinstance(body.get("project_ids"), list):
         for project_id in base.projects:  # links to projects this reader cannot open stay
             db.execute("DELETE FROM serves_links WHERE objective_id = ? AND project_id = ?", (objective_id, project_id))
@@ -627,7 +678,7 @@ def copy(db, reader, objective_id):
     if not found:
         raise Refused(404, "Not found")
     objective = found[0]
-    made = add(db, reader, {**objective, "period": next_period(objective["period"])})["id"]
+    made = add(db, reader, {**objective, "period": next_period(objective["period"]), "parent_id": None})["id"]
     db.execute("UPDATE objectives SET owner_id = ? WHERE id = ?", (objective["owner_id"], made))
     for kr in rows(db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL ORDER BY position", objective_id):
         db.execute(f"INSERT INTO key_results (id, objective_id, position, {', '.join(COLUMNS)}) VALUES (?, ?, "

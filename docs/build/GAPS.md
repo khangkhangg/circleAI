@@ -2159,6 +2159,30 @@ New findings:
 
 Cleanup: UX test r23 objective and both key results deleted (links gone with them, no links left on my milestone or feature). A link I made by mistake from my feature to another agent's "Neo KR one" was replaced at once by my own KR two, then removed. Intake form two is closed again. Ticket REQ-67 left open.
 
+### Neo recheck 24 (Pi on d0aef19, bundle index-Ci4PrDy1.js, 18 Dec 2026)
+
+Build read from the /settings footer after a hard reload: "CircleAI v0.6.0 · d0aef19". Test data: objective "UX test r24 objective" with key result "UX test r24 KR one" (target 10). Compared with board-Okr-checkin-1440.jpg and board-Okr-checkin-390.jpg (I tested the 1715 px page only, Neo cannot resize). Pictures are in the tool-results folder named in recheck 21, file mcp-browseros-neo-blob-<suffix>.jpg.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| A one column check-in form | Pass | 1797557528053-s5mwou | Value box, "How sure are you?" with On track, At risk, Off track, then the note, then Add check-in, one under the other. Note box fills the panel width (about 405 px) and is 3 lines tall, not squeezed. No Date field (board has one). |
+| A At risk check-in adds a History line | Pass | 1797557566418-d38vpp | Value 5 with At risk and a note gave "Fri 18 Dec, Maya Okafor: 5. UX test r24 note (At risk)", ending with the confidence. |
+| A row line shows it | Pass | 1797557640441-4q5zjs | The row line under the key result reads "Owner says: ..." with the confidence. |
+| B behind but On track | Pass | 1797557595195-7j917p | Value 4 of 10 with On track (8 expected) gave "4 of 10. 8 was expected by today. Owner says: On track Differs from the numbers" in the row line. |
+| B ahead but Off track | Pass | 1797557640441-4q5zjs | Value 9 of 10 with Off track gave "Owner says: Off track Differs from the numbers" under a green On track state. |
+| C quiet days | Not tested | none | None of my key results can be 7 days quiet, and I did not edit dates. The Objectives list shows no "Quiet" text. The Inbox rows in D show the quiet rule firing for key results with no check-in for 78 days. |
+| D Inbox rows | Pass | 1797557661074-txpinq, 1797557681114-xkd430 | To decide shows rows "Time to check in on <name> - No check-in for 78 days". Sidebar badge and To decide tab both read 146. Clicking "1 pilot hotel live by week 36" opened /objectives?result=<id>&focus=value with its panel and the New value box focused. Core PMS and OTA rows appear twice in the list (duplicate key results by other agents, not checked). |
+| E Work band confidence line | Pass | 1797557727341-swkog9 | After linking my key result to my milestone the band reads "UX test r24 KR one, 9 of 10, 90%, On track, Owner says: Off track - Differs from the numbers, Check in". Check in goes to /objectives?result=<id>&focus=value. |
+| F Remove link row | Pass | 1797557741735-ln1na7 | Picker for a linked item has "Remove link" as the bottom row and a check mark on the linked key result. Clicking it dropped the band to "Moves no key results" and the milestone went back to "Link key result". The row does not show when nothing is linked. 288 is fixed. |
+| G Moves chip | Pass | 1797557727341-swkog9 | Chip "UX test r24 KR one" on the milestone. |
+| G new objective speed | Pass | run output | Enter to row in view and panel open in 1.4 s measured from before the key press, all in the same page tick. |
+| G Esc | Pass | run output | Esc closed the key result panel with focus in a field. |
+| G intake 278 to 285 | Pass | 1797557906036-g4aag7 | Nav entry, builder rows 457 by 40 px, "9 new" and "44 new" headings, REQ-68 selected first, J to REQ-67 and K back, M3 milestone and High chip, duplicate list, chat card with title, REQ-68, From and a real link to /inbox?tab=tickets, no raw markdown. |
+
+No new findings.
+
+Cleanup: UX test r24 objective and its key result deleted. The link to my milestone was removed in F. Intake form two is closed again. Ticket REQ-68 left open. I did not link to or edit any other agent's key result.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -3128,3 +3152,24 @@ Build index-CloA-dYQ.js (commit 45d7fb2, OKR step 1, Moves link) on the Pi, thro
 | M06, M07 | No sideways scroll on Work and on the key result panel at 1440, 1024 and 390 | Pass |
 
 Notes. The first run of the spec took the 390 px panel picture while the page was still loading, so the width check had measured the loading skeleton. The spec now waits for "Work that moves this" and for the band before it measures. At 390 the "Link key result" chip is always visible, since there is no hover on touch. Not tested: the mobile app MoveSheet (`base/apps/mobile`), the Moves link from Project (header chip "Link project") beyond seeing it in the band, a closed period (409), and sub-tasks of features (the code counts direct children only).
+
+
+## Roles recheck at d0aef19 (18 Dec 2026)
+
+Build index-Ci4PrDy1.js (commit d0aef19, OKR step 2, weekly check-in) on the Pi, through the tunnel. `sh e2e/playwright/run.sh zz-checkin` (new `zz-checkin.spec.js`, untracked): 47 pass, 0 fail, 0 info. Pictures and rows in `docs/build/shots-pi/2026-12-18-checkin/`. Data named `UX test checkin ...`: one objective with 2 typed key results owned by Role Member One, one milestone linked and unlinked. The spec deletes all of it at the end and I checked that nothing is left. The check-in rule is that only the key result owner may check in, so the member checks are run as that owner.
+
+| Id | Check | Result |
+|---|---|---|
+| K06, K07 | API refuses confidence "great", "ON_TRACK" and "off track" with 400, nothing is saved | Pass |
+| K10, K11 | Member adds a check-in with On track, At risk and Off track through the form. API stores the value, the confidence and the new state | Pass |
+| K12, K13 | Panel History line shows the note and "(On track)", "(At risk)", "(Off track)". The key result row says "Owner says: ..." | Pass |
+| K11, K14, K16, K17 | Gap: said on track with numbers at risk gives true. Said at risk with numbers on track gives true. Said off track with numbers at risk gives false. On track with numbers on track gives false | Pass |
+| K18 | Another member sees the same confidence and gap | Pass |
+| K20, K21, K22, K23 | Guest 403. Member who is not the owner 403 and sees no form. Workspace owner who is not the key result owner also gets 403. Refused tries added nothing | Pass |
+| K01, K05 | Inbox check_ins_due lists both key results for their owner (78 days quiet), and the Inbox page shows "Time to check in on ..." | Pass |
+| K02, K03, K04 | check_ins_due has nothing for another member, nothing for the workspace owner, and the guest gets no Inbox listing (403) | Pass |
+| K19 | After a check-in the key result leaves check_ins_due | Pass |
+| K30 to K33 | Check-in form, key result panel and Objectives list: no sideways scroll at 1440, 1024 and 390. Note field is 407 px wide at 1440, 367 px at 1024 and 357 px at 390, inside the screen | Pass |
+| K40, K41, K42 | Moves picker at 390 with touch: Remove link row is shown, fully on screen, not covered, at least 40 px high. A tap unlinks the milestone | Pass |
+
+Not tested: the check-in nudge after exactly 7 days (the key results have been quiet 78 days since the quarter began, so the 7 day edge is not walked), a closed period (409), key results that count by project or milestone (only typed ones can check in), and the Insights page. The spec expects 403 for a workspace owner who is not the key result owner. If the owner should be able to check in for others, that check needs a change.

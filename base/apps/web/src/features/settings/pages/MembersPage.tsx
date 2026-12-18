@@ -24,6 +24,7 @@ import { useCan } from '@/features/workspaces/permissions'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import type { User } from '@/features/workspaces/models'
 import { SettingsCard } from '@/components/common/SettingsCard'
+import { TeamsCard } from '@/features/settings/components/TeamsCard'
 import { FieldGrid, RequiredMark } from '@/features/settings/components/SettingsParts'
 import { useSlowPending } from '@/lib/useDebouncedValue'
 import { ProfileTrigger } from '@/components/common/ProfileTrigger'
@@ -429,6 +430,7 @@ export function MembersPage() {
         </SettingsCard>
       ) : null}
       {revokeInvitation.isError ? <p role="alert" className="text-destructive">{t('Invitation revocation failed.')} <Button variant="ghost" onClick={() => revokeInvitation.variables && revokeInvitation.mutate(revokeInvitation.variables)}>{t('Retry')}</Button></p> : null}
+      {canManage ? <TeamsCard /> : null}
     </>
   )
 }

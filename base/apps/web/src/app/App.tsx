@@ -55,6 +55,8 @@ const ActivityPage = lazyPage(() => import('@/features/circleai/activity/Activit
 const NewProjectPage = lazyPage(() => import('@/features/circleai/templates/NewProjectPage'), 'NewProjectPage')
 const WorkPage = lazyPage(() => import('@/features/circleai/work/WorkPage'), 'WorkPage')
 const ObjectivesPage = lazyPage(() => import('@/features/circleai/planning/ObjectivesPage'), 'ObjectivesPage')
+const AlignmentPage = lazyPage(() => import('@/features/circleai/planning/AlignmentPage'), 'AlignmentPage')
+const MyOkrsPage = lazyPage(() => import('@/features/circleai/planning/MyOkrsPage'), 'MyOkrsPage')
 const RoadmapPage = lazyPage(() => import('@/features/circleai/roadmap/RoadmapPage'), 'RoadmapPage')
 const ProjectsPage = lazyPage(() => import('@/features/circleai/planning/ProjectsPage'), 'ProjectsPage')
 const InsightsPage = lazyPage(() => import('@/features/circleai/planning/InsightsPage'), 'InsightsPage')
@@ -197,6 +199,8 @@ export default function App() {
                 <Route path="inbox/:proposalId" element={<ProposalPage />} />
                 <Route path="projects/new" element={<NewProjectPage />} />
                 <Route path="objectives" element={<ObjectivesPage />} />
+          <Route path="alignment" element={<AlignmentPage />} />
+          <Route path="my-okrs" element={<MyOkrsPage />} />
                 <Route path="projects" element={<ProjectsPage />} />
                 <Route path="projects/:projectId" element={<Navigate to="home" replace />} />
                 <Route path="insights" element={<InsightsPage />} />

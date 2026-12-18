@@ -34,9 +34,10 @@ import { useZoom } from './timeline'
 import { linkChips } from './links'
 import { useLinks, useProposed } from './useLinks'
 import { descendantCounts, nestRows, useFolded, type NestedRow } from './nest'
-import { currentPeriod } from '../planning/words'
+import { currentPeriod, periodName } from '../planning/words'
 import { useQueryClient } from '@tanstack/react-query'
 import { usePlanning, useSave, type Move, type Objectives } from '../planning/api'
+import { levelName } from '../planning/levels'
 import { MovesBand, MovesChip, type MoveResult } from './MovesChip'
 import { StatusMenu, useWork } from './useWork'
 import { useUndoRemove } from './removeUndo'
@@ -88,7 +89,7 @@ export function WorkPage() {
   const resultId = params.get('result')
   const planningKey = ['circleai', 'planning', work.workspace.id, `objectives?period=${currentPeriod(new Date())}`]
   const objectives = usePlanning<Objectives>(work.workspace.id, planningKey[3] as string, work.workspace.role !== 'guest').data
-  const results: MoveResult[] = objectives?.objectives?.flatMap((item) => item.key_results.map((result) => ({ ...result, group: item.name }))) ?? []
+  const results: MoveResult[] = objectives?.objectives?.flatMap((item) => item.key_results.map((result) => ({ ...result, group: `${periodName(objectives?.period ?? '')}, ${levelName(item, objectives?.teams)}`, objective: item.name }))) ?? []
   const resultName = results.find((item) => item.id === resultId)?.name
   const saveLink = useSave(work.workspace.id)
   const queryClient = useQueryClient()
