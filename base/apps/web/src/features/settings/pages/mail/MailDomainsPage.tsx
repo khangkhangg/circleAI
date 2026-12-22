@@ -204,7 +204,7 @@ function DomainCard({
     }
     const timer = setTimeout(() => {
       setChecking(null)
-      if (!checking.quiet) toast('The DNS has not answered yet. CircleAI checks again on its next run.')
+      if (!checking.quiet) toast(t('The DNS has not answered yet. CircleAI checks again on its next run.'))
     }, Math.max(0, checking.until - Date.now()))
     return () => clearTimeout(timer)
   }, [checking, waiting, queryClient, workspaceId])
@@ -267,7 +267,7 @@ function DomainCard({
     rotate.mutate(domain.id, {
       onSuccess: () => {
         setToggled((value) => ({ ...value, send: true }))
-        toast('New DKIM key made. Publish its record under Send mail.')
+        toast(t('New DKIM key made. Publish its record under Send mail.'))
       },
       onError: (error) => toast.error(mailProblem(error, t('The new key could not be made.'))),
     })
@@ -275,7 +275,7 @@ function DomainCard({
 
   function copyZoneFile() {
     writeClipboard(zoneFile(domain)).then(
-      () => toast('Zone file copied. Paste it into the import of your DNS panel.'),
+      () => toast(t('Zone file copied. Paste it into the import of your DNS panel.')),
       () => toast.error(t('Could not copy the zone file.')),
     )
   }
@@ -304,7 +304,7 @@ function DomainCard({
     send: domain.send_route
       ? routeNote ? <StepNote>{routeNote}</StepNote> : null
       : <StepNote>{t('No send route: this domain cannot send. Pick one in Send through below, or ask your server admin for a default route.')}</StepNote>,
-    inbox: spf ? <StepNote>{t('The SPF record includes')} <code className="font-mono">{spf}</code> for {routeLabel(domain.send_route?.kind ?? '')}.</StepNote> : null,
+    inbox: spf ? <StepNote>{t('The SPF record includes')} <code className="font-mono">{spf}</code> {t('for')} {routeLabel(domain.send_route?.kind ?? '')}.</StepNote> : null,
   }
   const blocked: Partial<Record<StepKey, ReactNode>> = {
     receive: (
@@ -452,7 +452,7 @@ function StepDots({ steps }: { steps: SetupStep[] }) {
   const done = steps.filter((step) => step.state === 'done').length
   return (
     <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
-      <span className="tabular-nums">{done} of {steps.length} steps</span>
+      <span className="tabular-nums">{t('{n1} of {n2} steps', { n1: done, n2: steps.length })}</span>
       <span aria-hidden className="flex gap-1">
         {steps.map((step) => (
           <span
@@ -469,7 +469,7 @@ function StepDots({ steps }: { steps: SetupStep[] }) {
 }
 
 function statusText(domain: MailDomain): string {
-  const checked = domain.checked_at ? t('Checked {n1}.', { n1: since(domain.checked_at) }) : 'Not checked yet.'
+  const checked = domain.checked_at ? t('Checked {n1}.', { n1: since(domain.checked_at) }) : t('Not checked yet.')
   switch (domain.status) {
     case 'pending':
       return checked
@@ -478,6 +478,6 @@ function statusText(domain: MailDomain): string {
     case 'suspended':
       return t('Still receives mail during the grace period. {n1}', { n1: checked })
     case 'disabled':
-      return 'Mail for this domain is refused.'
+      return t('Mail for this domain is refused.')
   }
 }

@@ -3,7 +3,7 @@ import type { Limits, MailDnsRecordKind, MailDomain, MailProviderKind, MailProvi
 import { ApiProblem } from '@orbit/api/problem'
 import { fullDate, relativeTime, timeOfDay } from '@/lib/format'
 import { writeClipboard } from '@/lib/clipboard'
-import { t } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 
 /** The server's words for a refused mail request (its `detail` names the reason), else `fallback`. */
 export function mailProblem(error: unknown, fallback: string): string {
@@ -17,7 +17,7 @@ export const isMailDisabled = (error: unknown) => error instanceof ApiProblem &&
 export function copyText(text: string, what: string) {
   void writeClipboard(text).then(
     () => toast(t('{n1} copied', { n1: what })),
-    () => toast.error('Could not copy to the clipboard.'),
+    () => toast.error(t('Could not copy to the clipboard.')),
   )
 }
 
@@ -68,18 +68,18 @@ export const DIRECT = 'direct'
 /** "Directly (MX to this server)", then each provider the workspace may use. */
 export function routeOptions(providers: MailProviderView[]) {
   return [
-    { value: DIRECT, label: 'Directly (MX to this server)' },
+    { value: DIRECT, label: t('Directly (MX to this server)') },
     ...providers.map((provider) => ({ value: provider.id, label: `${provider.name} (${PROVIDER_LABELS[provider.kind]})` })),
   ]
 }
 
-export const KIND_LABELS: Record<MailDnsRecordKind, string> = {
-  verify: 'Verification',
-  mx: 'Mail server',
+export const KIND_LABELS: Record<MailDnsRecordKind, string> = lazy(() => ({
+  verify: t('Verification'),
+  mx: t('Mail server'),
   dkim: 'DKIM',
   spf: 'SPF',
   dmarc: 'DMARC',
-}
+}))
 
 /** Mail reaches the workspace only with these; SPF and DMARC are for reputation. */
 export const REQUIRED: ReadonlySet<MailDnsRecordKind> = new Set(['verify', 'mx'])
@@ -97,11 +97,11 @@ export interface DomainHealth {
 export function domainHealth(domain: Pick<MailDomain, 'status' | 'records'> & { dkim_rotating?: boolean }): DomainHealth {
   switch (domain.status) {
     case 'pending':
-      return { label: 'Pending', variant: 'outline', hint: 'Publish the verification record, then click Check now.' }
+      return { label: t('Pending'), variant: 'outline', hint: t('Publish the verification record, then click Check now.') }
     case 'suspended':
-      return { label: 'Suspended', variant: 'destructive', hint: 'The verification record is gone. Mail is accepted only during the grace period.' }
+      return { label: t('Suspended'), variant: 'destructive', hint: t('The verification record is gone. Mail is accepted only during the grace period.') }
     case 'disabled':
-      return { label: 'Disabled', variant: 'outline', hint: 'Mail for this domain is refused.' }
+      return { label: t('Disabled'), variant: 'outline', hint: t('Mail for this domain is refused.') }
     case 'verified': {
       // during a rotation the DKIM record shown is the new key's: the old one still signs
       const bad = domain.records.filter((record) => (record.status.status === 'missing' || record.status.status === 'wrong') && !(record.kind === 'dkim' && domain.dkim_rotating))
@@ -109,15 +109,15 @@ export function domainHealth(domain: Pick<MailDomain, 'status' | 'records'> & { 
       const required = names((kind) => REQUIRED.has(kind))
       const sending = names((kind) => SEND_REQUIRED.has(kind))
       const recommended = names((kind) => !REQUIRED.has(kind) && !SEND_REQUIRED.has(kind))
-      if (required.length > 0) return { label: 'Action needed', variant: 'destructive', hint: t('Missing or wrong: {n1}. Mail cannot arrive without it.', { n1: required.join(', ') }) }
+      if (required.length > 0) return { label: t('Action needed'), variant: 'destructive', hint: t('Missing or wrong: {n1}. Mail cannot arrive without it.', { n1: required.join(', ') }) }
       if (sending.length > 0 || recommended.length > 0) {
         const parts = [
           sending.length > 0 ? t('Mail cannot be sent until {n1} is in place.', { n1: sending.join(', ') }) : null,
           recommended.length > 0 ? t('Recommended records missing or wrong: {n1}.', { n1: recommended.join(', ') }) : null,
         ].filter(Boolean)
-        return { label: 'Incomplete', variant: 'outline', hint: t('Verified. {n1}', { n1: parts.join(' ') }) }
+        return { label: t('Incomplete'), variant: 'outline', hint: t('Verified. {n1}', { n1: parts.join(' ') }) }
       }
-      return { label: 'Healthy', variant: 'secondary', hint: 'Verified, and all DNS records are in place.' }
+      return { label: t('Healthy'), variant: 'secondary', hint: t('Verified, and all DNS records are in place.') }
     }
   }
 }
@@ -130,8 +130,8 @@ export type SendRouteKind = (typeof SEND_ROUTE_KINDS)[number]
 
 export const isSendRouteKind = (kind: string): kind is SendRouteKind => (SEND_ROUTE_KINDS as readonly string[]).includes(kind)
 
-export const ROUTE_LABELS: Record<SendRouteKind, string> = {
-  direct: 'Directly from this server',
+export const ROUTE_LABELS: Record<SendRouteKind, string> = lazy(() => ({
+  direct: t('Directly from this server'),
   smtp: 'SMTP relay',
   postshiba: 'PostShiba',
   postmark: 'Postmark',
@@ -139,7 +139,7 @@ export const ROUTE_LABELS: Record<SendRouteKind, string> = {
   mailgun: 'Mailgun',
   ses: 'Amazon SES',
   cloudflare: 'Cloudflare Email Sending (Beta)',
-}
+}))
 
 /** A route kind's label; an unknown kind (a newer server) shows as it is. */
 export const routeLabel = (kind: string) => (isSendRouteKind(kind) ? ROUTE_LABELS[kind] : kind)
@@ -172,7 +172,7 @@ const SPF_FIELD = setting('spf', 'SPF entry', {
   placeholder: 'include:spf.example.com',
   help: 'What the domain’s SPF record must allow for this route: an include, IP addresses (ip4:…), or a whole v=spf1 record.',
 })
-const LATER_SECRET = 'Add the webhook with the Events URL above, then paste its signing secret here. You can also leave it empty and paste it later with Edit: until then, CircleAI does not track bounces and complaints.'
+const laterSecret = () => t('Add the webhook with the Events URL above, then paste its signing secret here. You can also leave it empty and paste it later with Edit: until then, CircleAI does not track bounces and complaints.')
 const SMTP_PORT = setting('port', 'Port', { input: 'number', placeholder: '587', help: 'Empty: 465 with TLS, 587 with STARTTLS, 25 without TLS.' })
 
 /** The inputs each kind needs (the server's `RouteSecrets` and `RouteSettings`); `direct` needs none. */
@@ -186,15 +186,15 @@ export function routeFields(kind: SendRouteKind): FieldSpec[] {
         setting('security', 'Security', {
           input: 'select',
           options: [
-            { value: 'starttls', label: 'STARTTLS (port 587)' },
-            { value: 'tls', label: 'TLS (port 465)' },
-            { value: 'none', label: 'None (private network only)' },
+            { value: 'starttls', label: t('STARTTLS (port 587)') },
+            { value: 'tls', label: t('TLS (port 465)') },
+            { value: 'none', label: t('None (private network only)') },
           ],
           defaultValue: 'starttls',
-          help: 'Without TLS, only a route of the server admin to a private address is allowed.',
+          help: t('Without TLS, only a route of the server admin to a private address is allowed.'),
         }),
         SMTP_PORT,
-        secret('username', 'User name', 'Leave both empty for a relay without login.', false),
+        secret('username', t('User name'), t('Leave both empty for a relay without login.'), false),
         secret('password', 'Password', undefined, false),
         SPF_FIELD,
       ]
@@ -205,18 +205,18 @@ export function routeFields(kind: SendRouteKind): FieldSpec[] {
         { ...SMTP_PORT, defaultValue: '587', help: 'PostShiba takes STARTTLS on port 587 only.' },
         secret('smtp_username', 'SMTP user name'),
         secret('smtp_password', 'SMTP password'),
-        secret('webhook_secret', 'Events webhook secret', t('{n1} The signing secret of the events webhook you add for CircleAI (not the inbox one).', { n1: LATER_SECRET }), false),
+        secret('webhook_secret', t('Events webhook secret'), t('{n1} The signing secret of the events webhook you add for CircleAI (not the inbox one).', { n1: laterSecret() }), false),
         SPF_FIELD,
       ]
     case 'postmark':
       return [
-        secret('server_token', 'Server API token', 'Postmark → Servers → your server → API Tokens.'),
-        setting('stream', 'Message stream', { placeholder: 'outbound', defaultValue: 'outbound', help: 'Empty: outbound, the default transactional stream.' }),
+        secret('server_token', t('Server API token'), t('Postmark → Servers → your server → API Tokens.')),
+        setting('stream', t('Message stream'), { placeholder: 'outbound', defaultValue: 'outbound', help: 'Empty: outbound, the default transactional stream.' }),
       ]
     case 'resend':
       return [
         secret('api_key', 'API key', 'Resend → API keys → Create. Sending access is enough; Full access also works.'),
-        secret('webhook_secret', 'Webhook signing secret', t('{n1} Resend → Webhooks → add a webhook for email.delivered, email.bounced, email.complained and email.delivery_delayed with that URL. Its signing secret starts with whsec_.', { n1: LATER_SECRET }), false),
+        secret('webhook_secret', t('Webhook signing secret'), t('{n1} Resend → Webhooks → add a webhook for email.delivered, email.bounced, email.complained and email.delivery_delayed with that URL. Its signing secret starts with whsec_.', { n1: laterSecret() }), false),
       ]
     case 'mailgun':
       return [
@@ -236,17 +236,17 @@ export function routeFields(kind: SendRouteKind): FieldSpec[] {
     case 'ses':
       return [
         setting('region', 'AWS region', { required: true, placeholder: 'us-east-1' }),
-        secret('access_key_id', 'Access key ID', 'An access key of an IAM user whose policy allows ses:SendEmail and ses:SendRawEmail (AWS advises both).'),
-        secret('secret_access_key', 'Secret access key'),
+        secret('access_key_id', t('Access key ID'), t('An access key of an IAM user whose policy allows ses:SendEmail and ses:SendRawEmail (AWS advises both).')),
+        secret('secret_access_key', t('Secret access key')),
         setting('topic_arn', 'SNS topic ARN', {
           placeholder: 'arn:aws:sns:…',
-          help: 'The topic your configuration set publishes bounces, complaints and deliveries to. Without it, CircleAI refuses SES events.',
+          help: t('The topic your configuration set publishes bounces, complaints and deliveries to. Without it, CircleAI refuses SES events.'),
         }),
       ]
     case 'cloudflare':
       return [
-        setting('account_id', 'Account ID', { required: true, help: 'The 32-character ID in the Cloudflare dashboard URL.' }),
-        secret('api_token', 'API token', 'My Profile → API Tokens → Create token, with the account permission Email Sending: Edit.'),
+        setting('account_id', t('Account ID'), { required: true, help: t('The 32-character ID in the Cloudflare dashboard URL.') }),
+        secret('api_token', 'API token', t('My Profile → API Tokens → Create token, with the account permission Email Sending: Edit.')),
         SPF_FIELD,
       ]
   }
@@ -378,11 +378,11 @@ export function generatedSecrets(kind: SendRouteKind): string[] {
   return []
 }
 
-export const SECRET_LABELS: Record<string, string> = {
-  webhook_user: 'Webhook user name',
-  webhook_password: 'Webhook password',
-  event_secret: 'Event secret',
-}
+export const SECRET_LABELS: Record<string, string> = lazy(() => ({
+  webhook_user: t('Webhook user name'),
+  webhook_password: t('Webhook password'),
+  event_secret: t('Event secret'),
+}))
 
 /** The size limit of a sent message (bytes, encoded) when the route sets none (spec §5.9). */
 export function defaultMaxBytes(kind: SendRouteKind): number {
@@ -441,35 +441,35 @@ export function routeSetupSteps(kind: SendRouteKind, eventSecretFromProvider = f
       return [
         'Publish the SPF record on each domain’s records page (Settings → Mail → Domains).',
         'Ask your hosting provider to set the PTR record of this server’s sending address to the mail hostname.',
-        'Bounces come back by mail to this server.',
+        t('Bounces come back by mail to this server.'),
       ]
     case 'smtp':
       return [
         'Enter the relay’s SPF entry on the route, so each domain’s SPF record allows it.',
-        'Bounces come back by mail, so the domains must receive their mail through CircleAI.',
+        t('Bounces come back by mail, so the domains must receive their mail through CircleAI.'),
       ]
     case 'postshiba':
       return [
-        'In PostShiba → Webhooks, add an endpoint with the URL above, for the event types delivered, deferred, bounce, dropped and spamreport.',
+        t('In PostShiba → Webhooks, add an endpoint with the URL above, for the event types delivered, deferred, bounce, dropped and spamreport.'),
         'Edit the route and paste its signing secret (it is not the inbox webhook’s secret).',
         'Publish the records PostShiba shows for each domain: the return path CNAME (rp.<domain>) and its DKIM.',
       ]
     case 'postmark':
       return [
         'In Postmark, open the server’s message stream → Webhooks, and add a webhook with the URL above (it holds the user name and password).',
-        'Select Bounce, Spam complaint and Delivery.',
-        'Publish the DKIM and Return-Path records Postmark shows for each domain.',
+        t('Select Bounce, Spam complaint and Delivery.'),
+        t('Publish the DKIM and Return-Path records Postmark shows for each domain.'),
       ]
     case 'resend':
       return [
-        'In Resend → Webhooks, add an endpoint with the URL above, for email.bounced, email.complained and email.delivered.',
+        t('In Resend → Webhooks, add an endpoint with the URL above, for email.bounced, email.complained and email.delivered.'),
         'Edit the route and paste its signing secret (whsec_…).',
         'Verify each domain at Resend: publish its DKIM and send.<domain> records.',
       ]
     case 'mailgun':
       return [
-        'In Mailgun → Sending → Webhooks, add the URL above for Permanent failure, Temporary failure, Spam complaints and Delivered.',
-        'Verify each domain at Mailgun: publish the DKIM records it shows.',
+        t('In Mailgun → Sending → Webhooks, add the URL above for Permanent failure, Temporary failure, Spam complaints and Delivered.'),
+        t('Verify each domain at Mailgun: publish the DKIM records it shows.'),
       ]
     case 'ses':
       return [
@@ -501,7 +501,7 @@ export function routeRecordsNote(kind: SendRouteKind, domain: string): string | 
     case 'direct':
       return null
     case 'smtp':
-      return 'Also publish the records your relay asks for, if any.'
+      return t('Also publish the records your relay asks for, if any.')
     case 'postshiba':
       return t('Also publish the return path CNAME (rp.{n1}) and the DKIM record PostShiba shows for {n2}.', { n1: domain, n2: domain })
     case 'postmark':
@@ -569,12 +569,12 @@ export function localInputValue(iso: string | null | undefined, timeZone: string
 
 /** The limits of a tier as rows: what a member and the workspace may send. */
 export function limitRows(limits: Limits | null): { label: string; value: string }[] {
-  if (!limits) return [{ label: 'Limits', value: 'None' }]
+  if (!limits) return [{ label: t('Limits'), value: 'None' }]
   const number = (value: number) => value.toLocaleString('en-US')
   return [
-    { label: 'Each member', value: `${number(limits.per_user_hour)} an hour, ${number(limits.per_user_day)} a day` },
-    { label: 'The workspace', value: `${number(limits.per_ws_hour)} an hour, ${number(limits.per_ws_day)} a day` },
-    { label: 'Recipients of one message', value: number(limits.max_recipients) },
+    { label: t('Each member'), value: `${number(limits.per_user_hour)} an hour, ${number(limits.per_user_day)} a day` },
+    { label: t('The workspace'), value: `${number(limits.per_ws_hour)} an hour, ${number(limits.per_ws_day)} a day` },
+    { label: t('Recipients of one message'), value: number(limits.max_recipients) },
   ]
 }
 

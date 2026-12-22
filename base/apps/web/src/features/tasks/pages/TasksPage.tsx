@@ -371,7 +371,7 @@ function WorkspaceTasksPage() {
 
   useCreateTaskDefaults({ defaults: newTaskDefaults, onOpenTask: (task) => openTask(task.id) })
   const openNewTask = useOpenNewTask()
-  const newTaskTitle = useShortcutTitle('task.create', 'New task')
+  const newTaskTitle = useShortcutTitle('task.create', t('New task'))
 
   const activeProject = projects.find((project) => project.id === projectFilter)
   // the user's own conditions (a preset page's chip is not one): only then can they be cleared or saved as a view.
@@ -381,9 +381,9 @@ function WorkspaceTasksPage() {
   const clearFilters = () => {
     const previous = viewState.state.filter
     viewState.setFilter(emptyFilter())
-    toast('Filters cleared', { duration: UNDO_TOAST_DURATION, action: { label: t('Undo'), onClick: () => viewState.setFilter(previous) } })
+    toast(t('Filters cleared'), { duration: UNDO_TOAST_DURATION, action: { label: t('Undo'), onClick: () => viewState.setFilter(previous) } })
   }
-  const viewTitle = preset ? PRESET_TITLE[preset] : 'All tasks'
+  const viewTitle = preset ? t(PRESET_TITLE[preset]) : t('All tasks')
 
   if (viewUnavailable) {
     // a 404 is a deleted view or someone else's personal view; any other error keeps the generic boundary

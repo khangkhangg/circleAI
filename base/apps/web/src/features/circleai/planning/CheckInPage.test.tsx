@@ -73,3 +73,15 @@ test('the first box has focus, a save empties the form, and Esc leaves for My OK
   fireEvent.keyDown(document.body, { key: 'Escape' })
   expect(await screen.findByText('Back at My OKRs')).not.toBeNull()
 })
+
+test('the title line shows the last value and the target, and the note is a tall box', async () => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (/\/auth\/me$/.test(url.pathname)) return Response.json({ id: 'u', display_name: 'u', email: 'u@example.com' })
+    if (/\/objectives$/.test(url.pathname)) return Response.json({ period: '2026-Q4', start: '2026-10-01', end: '2026-12-31', can_edit: true, gone: 50, objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', owner: { id: 'u', name: 'u' }, project_ids: [], on_track: 0, level: 'company', key_results: [result('a', 'u')] }], projects: [], members: [], teams: [] })
+    return Response.json({})
+  }) as typeof fetch
+  renderWithWorkspace(<CheckInPage />, { path: '/check-in' })
+  expect(await screen.findByText(/Last 3 on .*\. Target 10\./)).not.toBeNull()
+  expect(document.querySelector('textarea[name="note"]')).not.toBeNull()
+})

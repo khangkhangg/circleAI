@@ -117,7 +117,7 @@ export const PRIORITY_ORDER: TaskPriority[] = ['urgent', 'high', 'medium', 'low'
 
 /** Text of a due-date button: a range, one date with its time, or the prompt to set one. */
 export function dueDateLabel(value: string | null, startValue?: string | null) {
-  if (!value) return 'Set due date'
+  if (!value) return t('Set due date')
   if (startValue) {
     const format = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
     return `${format.format(new Date(startValue))} – ${format.format(new Date(value))}`

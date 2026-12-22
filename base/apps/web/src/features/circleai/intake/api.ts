@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '@/features/circleai/i18n';
 import { ai } from '../work/api';
 
-export type FieldType = 'text' | 'longtext' | 'dropdown' | 'checkbox' | 'number' | 'date' | 'email' | 'note';
+export type FieldType = 'text' | 'longtext' | 'dropdown' | 'checkbox' | 'number' | 'date' | 'email' | 'note' | 'file';
 export interface Field {
   id: string;
   label: string;
@@ -55,6 +55,7 @@ export interface TicketDetail extends Ticket {
   answers: { label: string; value: string | number | boolean }[];
   duplicate_of: string | null;
   duplicate_of_id: string | null;
+  files: { id: string; name: string; size: number }[];
 }
 
 const SEVERITY = ['Low', 'Medium', 'High', 'Blocker'];
@@ -103,9 +104,17 @@ export function useSaveForm(workspaceId: string, projectId: string) {
   });
 }
 
+export function useDeleteForm(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => ai<{ deleted_tickets: number }>(`${workspaceId}/intake/${id}`, 'DELETE'),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: key(workspaceId) }),
+  });
+}
+
 export function useSubmitTicket(workspaceId: string, formId: string) {
   return useMutation({
-    mutationFn: (body: { title: string; description: string; answers: Record<string, string | number | boolean> }) =>
+    mutationFn: (body: { title: string; description: string; answers: Record<string, string | number | boolean>; files?: string[] }) =>
       ai<{ id: string; code: string }>(`${workspaceId}/intake/${formId}/tickets`, 'POST', body),
   });
 }
@@ -154,6 +163,7 @@ export interface PublicForm { title: string; intro: string; fields: Field[]; clo
 export interface PublicStatus {
   code: string; title: string; form: string; sent_at: string; verified_at: string | null
   status: Ticket['status']; decided_at: string | null; can_note: boolean
+  twin: { code: string; status: Ticket['status'] } | null
   replies: { author: string; body: string; at: string; mine: boolean }[]
 }
 

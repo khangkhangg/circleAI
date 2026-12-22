@@ -66,7 +66,7 @@ function ThisDevice() {
   const turnOn = () =>
     enable.mutate(undefined, {
       onSuccess: (result) => {
-        if (result === 'dismissed') toast('Notifications stay off until you allow them.')
+        if (result === 'dismissed') toast(t('Notifications stay off until you allow them.'))
       },
       onError: () => toast.error(t('Could not turn on notifications. Try again.')),
     })

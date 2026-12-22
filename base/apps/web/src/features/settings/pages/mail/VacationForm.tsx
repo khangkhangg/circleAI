@@ -91,7 +91,7 @@ function VacationFields({ mailboxId, mailboxName, saved }: { mailboxId: string; 
         },
       },
       {
-        onSuccess: (next) => toast(next.enabled ? 'Vacation reply saved' : 'Vacation reply is off'),
+        onSuccess: (next) => toast(next.enabled ? t('Vacation reply saved') : t('Vacation reply is off')),
         onError: (error) => toast.error(mailProblem(error, t('The vacation reply could not be saved.'))),
       },
     )

@@ -82,11 +82,11 @@ export function moveInBar(event: KeyboardEvent<HTMLElement>) {
   items[(at + (event.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length].focus()
 }
 
-export function ViewSwitch({ views, value, onChange, label = 'View' }: { views: Choice[]; value: string; onChange?: (id: string) => void; label?: string }) {
+export function ViewSwitch({ views, value, onChange, label = 'View', fill = false }: { views: Choice[]; value: string; onChange?: (id: string) => void; label?: string; fill?: boolean }) {
   return (
-    <div role="toolbar" aria-label={t(label)} onKeyDown={moveInBar} className="inline-flex">
+    <div role="toolbar" aria-label={t(label)} onKeyDown={moveInBar} className={cn('inline-flex', fill && 'max-md:flex max-md:w-full')}>
       {views.map((view) => (
-        <button key={view.id} type="button" aria-pressed={view.id === value} onClick={() => onChange?.(view.id)} className={cn('h-control border border-l-0 border-control-edge px-4 text-sm font-medium first:rounded-l-md first:border-l last:rounded-r-md', focusRing, view.id === value ? 'bg-hover' : 'bg-surface hover:bg-hover', view.className)}>{t(view.label)}</button>
+        <button key={view.id} type="button" aria-pressed={view.id === value} onClick={() => onChange?.(view.id)} className={cn('h-control border border-l-0 border-control-edge px-4 text-sm font-medium first:rounded-l-md first:border-l last:rounded-r-md', fill && 'max-md:flex-1', focusRing, view.id === value ? 'bg-hover' : 'bg-surface hover:bg-hover', view.className)}>{t(view.label)}</button>
       ))}
     </div>
   )

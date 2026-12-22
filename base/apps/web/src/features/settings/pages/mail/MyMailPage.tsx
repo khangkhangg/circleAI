@@ -58,7 +58,7 @@ function SignaturesCard() {
                     <span className="truncate text-[0.8125rem] font-medium text-foreground">
                       {address.display_name} <span className="font-mono text-xs font-normal text-muted-foreground">&lt;{address.address}&gt;</span>
                     </span>
-                    <span className="truncate text-xs text-muted-foreground">{preview || 'No signature'}</span>
+                    <span className="truncate text-xs text-muted-foreground">{preview || t('No signature')}</span>
                   </div>
                   <Button type="button" variant="outline" size="sm" aria-label={t('{n1} signature for {n2}', { n1: saved.trim() ? t('Change') : t('Set'), n2: address.address })} onClick={() => setEditing({ address, saved })}>
                     {saved.trim() ? t('Change') : t('Set signature')}
@@ -82,7 +82,7 @@ function SignatureForm({ address, saved, onClose }: { address: MailFromAddress; 
     event.preventDefault()
     if (save.isPending) return
     save.mutate({ addressId: address.address_id, bodyHtml: html.current }, {
-      onSuccess: () => { toast(html.current.trim() ? 'Signature saved' : 'Signature removed'); onClose() },
+      onSuccess: () => { toast(html.current.trim() ? t('Signature saved') : t('Signature removed')); onClose() },
     })
   }
 

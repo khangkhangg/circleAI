@@ -65,7 +65,7 @@ export function ReportsPage() {
                 </span>
               </span>
               <p className="m-0 max-h-40 overflow-y-auto rounded-md bg-muted/50 px-3 py-2 text-[0.8125rem] wrap-anywhere whitespace-pre-wrap text-foreground">
-                {decodeMentions(report.body, members, conversations) || 'No text'}
+                {decodeMentions(report.body, members, conversations) || t('No text')}
               </p>
               {report.note ? <p className="m-0 text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground">{t('Note:')} {report.note}</p> : null}
             </div>

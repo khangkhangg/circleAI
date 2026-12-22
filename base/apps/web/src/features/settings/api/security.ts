@@ -13,6 +13,7 @@ import {
   startPasskeyRegistration,
 } from '@orbit/api/generated/sdk.gen'
 import { createPasskey } from '@/features/auth/passkey'
+import { t } from '@/features/circleai/i18n'
 
 /**
  * The current password a security change asks for again. `null` for an account without one: the server then wants a
@@ -100,7 +101,7 @@ export function useAddPasskey() {
     mutationFn: async ({ name, password, beforePrompt }: { name: string; password: CurrentPassword; beforePrompt: () => Promise<void> }) => {
       const { data: challenge } = await startPasskeyRegistration({ client: apiClient, body: { password }, throwOnError: true })
       await beforePrompt()
-      const credential = await createPasskey(required(challenge, 'Passkey challenge was empty.').options)
+      const credential = await createPasskey(required(challenge, t('Passkey challenge was empty.')).options)
       const { data } = await finishPasskeyRegistration({
         client: apiClient,
         body: { challenge_token: challenge.challenge_token, name, credential },

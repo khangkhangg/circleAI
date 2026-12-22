@@ -22,8 +22,8 @@ type CycleValues = { name: string | null; starts_at?: string; ends_at?: string }
 
 /** What went wrong, in words: overlapping dates and a missing next cycle are the usual answers. */
 function cycleError(error: Error | null, fallback: string): string {
-  if (error instanceof ApiProblem && error.code === 'cycle_overlap') return 'These dates overlap another cycle of the project.'
-  if (error instanceof ApiProblem && error.code === 'validation_failed') return 'The last day must not be before the first day.'
+  if (error instanceof ApiProblem && error.code === 'cycle_overlap') return t('These dates overlap another cycle of the project.')
+  if (error instanceof ApiProblem && error.code === 'validation_failed') return t('The last day must not be before the first day.')
   return fallback
 }
 
@@ -90,7 +90,7 @@ export function ProjectCyclesCard({ projectId }: { projectId: string }) {
           {/* keyed by the last cycle, so the form suggests the following dates once one is created */}
           <CycleForm key={`${lastCycle?.id ?? 'none'}:${lastCycle?.ends_at ?? ''}`} span={next} submitLabel="Create cycle" pending={createCycle.isPending} onSubmit={async (values) => { await createCycle.mutateAsync({ ...next, ...values }) }} />
         </SettingsRow>
-        {createCycle.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{cycleError(createCycle.error, 'The cycle could not be created.')}</SettingsRow> : null}
+        {createCycle.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{cycleError(createCycle.error, t('The cycle could not be created.'))}</SettingsRow> : null}
         {cycles.isPending ? <SettingsRow><LoadingText>{t('Loading cycles…')}</LoadingText></SettingsRow> : null}
         {cycles.isError ? <SettingsRow role="alert">{t('Cycles could not be loaded.')}</SettingsRow> : null}
         {cycles.isSuccess && list.length === 0 ? <SettingsRow>{t('No cycles yet.')}</SettingsRow> : null}

@@ -61,16 +61,26 @@ function Panel({ id, all, canDecide, onClose, onOpen }: { id: string; all: Ticke
           </dl>
           <p className="whitespace-pre-wrap text-sm">{data.description}</p>
           {data.answers.map((answer) => <p key={answer.label} className="text-sm"><span className="text-muted-foreground">{answer.label}: </span>{String(answer.value)}</p>)}
-          {data.reply ? <p className="rounded-md bg-hover p-3 text-sm">{t('Reply: {reply}', { reply: data.reply })}</p> : null}
+          {data.files?.length ? (
+          <ul className="flex flex-col gap-1 text-sm">
+            {data.files.map((file) => (
+              <li key={file.id}>
+                <a className="text-primary underline" download href={`/ai/workspaces/${workspace.id}/intake/tickets/${id}/files/${file.id}`}>{file.name}</a>
+                <span className="text-xs text-muted-foreground"> {Math.ceil(file.size / 1024)} KB</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {data.reply ? <p className="rounded-md bg-hover p-3 text-sm">{t('Reply: {reply}', { reply: data.reply })}</p> : null}
           {data.duplicate_of && data.duplicate_of_id ? <Button variant="link" className="self-start px-0" onClick={() => onOpen(data.duplicate_of_id!)}>{t('Duplicate of {code}', { code: data.duplicate_of })}</Button> : null}
           {canDecide && data.status === 'new' ? (
             <>
               <label className="flex flex-col gap-1 text-sm">
                 {t('Reply to {name}', { name: data.from })}
-                <Textarea id="ticket-reply" value={reply} maxLength={500} placeholder={t('Required to reject.')} onChange={(event) => setReply(event.target.value)} />
+                <Textarea id="ticket-reply" value={reply} maxLength={500} placeholder={t('Sent to the sender. Required to reject.')} onChange={(event) => setReply(event.target.value)} />
               </label>
               <div className="flex flex-wrap gap-2">
-                <Button id="ticket-accept" disabled={decide.isPending} onClick={() => run('accept')}>{t('Accept as task')}</Button>
+                <Button id="ticket-accept" disabled={decide.isPending} onClick={() => run('accept', { reply })}>{t('Accept as task')}</Button>
                 <Button variant="outline" disabled={decide.isPending || !reply.trim()} onClick={() => run('reject', { reply })}>{t('Reject with reply')}</Button>
                 <select id="ticket-duplicate" aria-label={t('Duplicate of')} className={`${selectClass} w-auto`} value="" disabled={decide.isPending} onChange={(event) => event.target.value && run('duplicate', { of: event.target.value })}>
                   <option value="">{t('Duplicate of...')}</option>
@@ -135,6 +145,9 @@ function Loaded({ bar, data }: { bar: ReactNode; data: NonNullable<ReturnType<ty
     <div className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         {bar}
+        {canDecide ? (
+          <a className="px-3 pt-2 text-sm text-primary underline" download href={`/ai/workspaces/${workspace.id}/intake/export`}>{t('Export CSV')}</a>
+        ) : null}
         {all.length ? (
           <>
             {group(waiting, (n) => t('{n} new', { n }))}

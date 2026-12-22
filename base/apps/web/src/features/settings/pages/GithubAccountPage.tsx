@@ -10,14 +10,14 @@ import { ConnectGithubPrompt } from '@/features/github/components/ConnectGithubP
 import { RowIcon, SettingsRow } from '@/features/settings/components/SettingsParts'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { loadFailed } from '@/lib/connection'
-import { t } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 
-const RESULTS: Record<FinishResult, { ok: boolean; text: string }> = {
-  connected: { ok: true, text: 'GitHub connected' },
-  failed: { ok: false, text: 'Could not connect GitHub. Try again.' },
-  taken: { ok: false, text: 'This GitHub account is already connected to another CircleAI user.' },
-  mismatch: { ok: false, text: 'Another member started this GitHub connection. Connect from your own Account settings.' },
-}
+const RESULTS: Record<FinishResult, { ok: boolean; text: string }> = lazy(() => ({
+  connected: { ok: true, text: t('GitHub connected') },
+  failed: { ok: false, text: t('Could not connect GitHub. Try again.') },
+  taken: { ok: false, text: t('This GitHub account is already connected to another CircleAI user.') },
+  mismatch: { ok: false, text: t('Another member started this GitHub connection. Connect from your own Account settings.') },
+}))
 
 function showResult(result: FinishResult) {
   const shown = RESULTS[result]

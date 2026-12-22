@@ -227,7 +227,7 @@ export function SendRouteForm({
     if (!confirmed) return
     update.mutate({ routeId: route.id, body: { clear_login: true } }, {
       // a failure shows under the form, as for Save
-      onSuccess: () => { toast('Login removed'); onClose() },
+      onSuccess: () => { toast(t('Login removed')); onClose() },
     })
   }
 

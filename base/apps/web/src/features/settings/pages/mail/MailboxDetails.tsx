@@ -47,7 +47,7 @@ export function MailboxDetails({ mailbox, domains, members }: { mailbox: MailMai
     event.preventDefault()
     const trimmed = name.trim()
     if (!trimmed || trimmed === mailbox.name) return
-    rename.mutate({ mailboxId: mailbox.id, name: trimmed }, { onSuccess: () => toast('Sender name saved'), onError: failed('The sender name could not be saved.') })
+    rename.mutate({ mailboxId: mailbox.id, name: trimmed }, { onSuccess: () => toast(t('Sender name saved')), onError: failed(t('The sender name could not be saved.')) })
   }
 
   async function removeAlias(address: MailboxAddress) {
@@ -57,7 +57,7 @@ export function MailboxDetails({ mailbox, domains, members }: { mailbox: MailMai
       confirmLabel: t('Remove'),
       danger: true,
     })
-    if (confirmed) removeAddress.mutate({ mailboxId: mailbox.id, addressId: address.id }, { onError: failed('The alias could not be removed.') })
+    if (confirmed) removeAddress.mutate({ mailboxId: mailbox.id, addressId: address.id }, { onError: failed(t('The alias could not be removed.')) })
   }
 
   /** `MemberPicker` reports the whole new list; one person changes at a time. */
@@ -67,8 +67,8 @@ export function MailboxDetails({ mailbox, domains, members }: { mailbox: MailMai
     const membershipOf = (userId: string) => members.find((member) => member.id === userId)?.membershipId
     const addedMembership = added ? membershipOf(added) : undefined
     const removedMembership = removed ? membershipOf(removed) : undefined
-    if (addedMembership) addMember.mutate({ mailboxId: mailbox.id, membershipId: addedMembership }, { onError: failed('The member could not be added.') })
-    if (removedMembership) removeMember.mutate({ mailboxId: mailbox.id, membershipId: removedMembership }, { onError: failed('The member could not be removed.') })
+    if (addedMembership) addMember.mutate({ mailboxId: mailbox.id, membershipId: addedMembership }, { onError: failed(t('The member could not be added.')) })
+    if (removedMembership) removeMember.mutate({ mailboxId: mailbox.id, membershipId: removedMembership }, { onError: failed(t('The member could not be removed.')) })
   }
 
   async function deleteMailbox() {
@@ -78,7 +78,7 @@ export function MailboxDetails({ mailbox, domains, members }: { mailbox: MailMai
       confirmLabel: t('Delete'),
       danger: true,
     })
-    if (confirmed) remove.mutate(mailbox.id, { onSuccess: () => toast(t('{n1} deleted', { n1: mailbox.name })), onError: failed('The mailbox could not be deleted.') })
+    if (confirmed) remove.mutate(mailbox.id, { onSuccess: () => toast(t('{n1} deleted', { n1: mailbox.name })), onError: failed(t('The mailbox could not be deleted.')) })
   }
 
   return (
@@ -174,7 +174,7 @@ function AddressRow({ mailboxId, mailboxName, address, removing, onRemove }: {
     if (!changed) return
     update.mutate(
       { mailboxId, addressId: address.id, senderName: senderName.trim() || null },
-      { onSuccess: () => toast('Sender name saved'), onError: failed('The sender name could not be saved.') },
+      { onSuccess: () => toast(t('Sender name saved')), onError: failed(t('The sender name could not be saved.')) },
     )
   }
 
@@ -227,7 +227,7 @@ function AliasDialog({ mailbox, domains, onClose }: { mailbox: MailMailbox; doma
     if (!localPart || !domainId) return
     addAlias.mutate(
       { mailboxId: mailbox.id, local_part: localPart, domain_id: domainId, sender_name: senderName.trim() || null },
-      { onSuccess: () => { toast('Alias added'); onClose() } },
+      { onSuccess: () => { toast(t('Alias added')); onClose() } },
     )
   }
 

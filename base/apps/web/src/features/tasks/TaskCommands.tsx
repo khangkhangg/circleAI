@@ -97,8 +97,8 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
   useCommand('task.setEstimate', showsTaskProperty(workspace, 'estimate') ? open('estimate') : null, { available })
   useCommand('task.moveToProject', open('project'), { available: () => available() && projects.length > 1 })
   useCommand('task.assignMe', () => mutate(assignUpdates(targets(), currentUserId)), { available })
-  useCommand('task.copyId', () => copy(targets()[0].identifier, 'Copied task ID'), { available: single })
-  useCommand('task.copyLink', () => copy(`${window.location.origin}${taskPath(targets()[0])}`, 'Copied task link'), { available: single })
+  useCommand('task.copyId', () => copy(targets()[0].identifier, t('Copied task ID')), { available: single })
+  useCommand('task.copyLink', () => copy(`${window.location.origin}${taskPath(targets()[0])}`, t('Copied task link')), { available: single })
   // the open task has its own trash action, which also closes the page
   useCommand('task.trash', openTaskId ? null : async () => {
     if (await trashTasks(targets())) setSelected([])
@@ -196,7 +196,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
             <>
               <CommandItem value="No cycle" data-checked={menuTasks.every((task) => !task.cycleId)} onSelect={() => choose(cycleUpdates(menuTasks, null))}>{t('No cycle')}</CommandItem>
               {cycleGroups.open.map(cycleItem)}
-              {cycleGroups.past.length > 0 ? <CommandGroup heading="Past cycles">{cycleGroups.past.map(cycleItem)}</CommandGroup> : null}
+              {cycleGroups.past.length > 0 ? <CommandGroup heading={t('Past cycles')}>{cycleGroups.past.map(cycleItem)}</CommandGroup> : null}
             </>
           ) : null}
           {menu.field === 'estimate' ? (

@@ -15,9 +15,9 @@ import { useCan } from '@/features/workspaces/permissions'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { MailManagersOnly } from './MailDomainsPage'
 import { mailProblem, since } from './mailSettingsLib'
-import { t } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 
-const REASON_LABELS: Record<string, string> = { hard_bounce: 'Bounced', complaint: 'Complained', manual: 'Added by hand' }
+const REASON_LABELS: Record<string, string> = lazy(() => ({ hard_bounce: t('Bounced'), complaint: t('Complained'), manual: t('Added by hand') }))
 
 /** Settings → Mail → Suppressions: addresses Orbit no longer sends to, with search, **Add** and **Remove**. */
 export function MailSuppressionsPage() {

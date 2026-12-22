@@ -126,7 +126,7 @@ export function StickersPage() {
               <Button variant="ghost" type="button" aria-label={t('Delete {n1}', { n1: entry.name })} disabled={deleteSticker.isPending} onClick={() => void remove(entry)}>{t('Delete')}</Button>
             </SettingsRow>
           ))}
-          {deleteSticker.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{serverProblem(deleteSticker.error, 'The sticker could not be deleted.')}</SettingsRow> : null}
+          {deleteSticker.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{serverProblem(deleteSticker.error, t('The sticker could not be deleted.'))}</SettingsRow> : null}
         </div>
       </SettingsCard>
     )}

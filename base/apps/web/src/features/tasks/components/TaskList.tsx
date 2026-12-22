@@ -526,7 +526,7 @@ function BulkBar({
         aria-label={t('Selected tasks')}
       >
         <div className="flex h-8 shrink-0 items-center rounded-lg bg-primary/12 pl-3 text-primary dark:bg-primary/25 dark:text-primary-foreground">
-          <span className="text-xs font-semibold whitespace-nowrap tabular-nums">{tasks.length} selected</span>
+          <span className="text-xs font-semibold whitespace-nowrap tabular-nums">{t('{n1} selected', { n1: tasks.length })}</span>
           <Tip label={t('Clear selection (Esc)')}>
             <Button
               variant="ghost"

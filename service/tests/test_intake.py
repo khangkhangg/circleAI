@@ -186,6 +186,33 @@ class Routes(unittest.TestCase):
         self.assertEqual(self.call("GET", "intake/tickets", None, "lukas")[0], 403)
 
 
+    def test_a_reply_typed_with_accept_is_kept(self):
+        made = self.call("POST", "projects/p1/intake", {"title": "Bug", "fields": FIELDS})[1]["id"]
+        sent = self.call("POST", f"intake/{made}/tickets", {"title": "T", "description": "D", "answers": {"severity": "High"}}, "daniel")[1]
+        self.assertEqual(self.call("POST", f"intake/tickets/{sent['id']}/accept", {"reply": "On it"})[0], 200)
+        self.assertEqual(self.call("GET", f"intake/tickets/{sent['id']}")[1]["replies"][0]["body"], "On it")
+
+    def test_files_csv_and_delete_over_http(self):
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 9
+        made = self.call("POST", "projects/p1/intake", {"title": "Bug", "fields": FIELDS + [{"id": "shot", "label": "Shot", "type": "file"}]})[1]["id"]
+        request = urllib.request.Request(f"{self.url}/ai/workspaces/w1/intake/{made}/files", method="POST", data=png,
+                                         headers={"Cookie": "session=daniel", "Origin": "http://app.test", "X-File-Name": "a%20b.png"})
+        with urllib.request.urlopen(request) as response:
+            file = json.load(response)
+        self.assertEqual(file["name"], "a b.png")
+        sent = self.call("POST", f"intake/{made}/tickets", {"title": "T", "description": "D", "answers": {"severity": "High"}, "files": [file["id"]]}, "daniel")[1]
+        download = urllib.request.Request(f"{self.url}/ai/workspaces/w1/intake/tickets/{sent['id']}/files/{file['id']}",
+                                          headers={"Cookie": "session=maya", "Origin": "http://app.test"})
+        with urllib.request.urlopen(download) as response:
+            self.assertEqual((response.read(), response.headers["Content-Disposition"], response.headers["X-Content-Type-Options"]),
+                             (png, 'attachment; filename="a b.png"', "nosniff"))
+        export = urllib.request.Request(f"{self.url}/ai/workspaces/w1/intake/export", headers={"Cookie": "session=maya", "Origin": "http://app.test"})
+        with urllib.request.urlopen(export) as response:
+            self.assertIn("REQ-1", response.read().decode())
+        self.assertEqual(self.call("GET", "intake/export", None, "daniel")[0], 403)
+        self.assertEqual(self.call("DELETE", f"intake/{made}", None, "maya")[1], {"deleted_tickets": 1})
+        self.assertEqual(self.call("GET", f"intake/tickets/{sent['id']}")[0], 404)
+
 class GuestRoutes(unittest.TestCase):
     """A real guest link over HTTP: the route has to reach the intake code."""
 
@@ -216,6 +243,13 @@ class GuestRoutes(unittest.TestCase):
         except urllib.error.HTTPError as error:
             return error.code, json.load(error)
 
+    def list(self):
+        try:
+            with urllib.request.urlopen(f"{self.url}/ai/guest/tok/intake") as response:
+                return response.status, json.load(response)
+        except urllib.error.HTTPError as error:
+            return error.code, json.load(error)
+
     def test_a_guest_files_a_ticket_through_the_link(self):
         self.assertEqual(self.call(self.open)[1]["title"], "Bug")
         status, sent = self.call(self.open, "POST", {"title": "T", "description": "D", "answers": {"severity": "Low"}})
@@ -225,6 +259,17 @@ class GuestRoutes(unittest.TestCase):
         self.assertEqual(self.call(self.closed)[1]["closed_at"] is not None, True)
         self.assertEqual(self.call(self.closed, "POST", {"title": "T", "description": "D"})[0], 403)
 
+
+    def test_the_guest_list_and_a_guest_upload(self):
+        shown = self.list()
+        self.assertEqual([form["title"] for form in shown[1]["forms"]], ["Bug"])  # not the members-only one, not the closed one
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 9
+        plain = self.call(self.open, "POST", {"title": "T", "description": "D", "answers": {"severity": "Low"}, "files": ["nope"]})
+        self.assertEqual(plain[0], 400)
+        request = urllib.request.Request(f"{self.url}/ai/guest/tok/intake/{self.open}/files", method="POST", data=png, headers={"X-File-Name": "a.png"})
+        with self.assertRaises(urllib.error.HTTPError) as error:  # this form has no file field
+            urllib.request.urlopen(request)
+        self.assertEqual(error.exception.code, 400)
 
 if __name__ == "__main__":
     unittest.main()

@@ -33,6 +33,7 @@ export const MoreIcon = icon(<><circle cx="5" cy="12" r="1" fill="currentColor" 
 export const UndoIcon = icon(<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6" />)
 export const WarnIcon = icon(<path d="M12 4l9 16H3zM12 10v4M12 17h.01" />)
 export const CheckIcon = icon(<path d="M5 12l5 5 9-10" />)
+export const ClockIcon = icon(<path d="M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4l2 2" />)
 export const TodoIcon = icon(<circle cx="12" cy="12" r="8" />)
 export const ProgressIcon = icon(<><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></>)
 export const BlockedIcon = icon(<><circle cx="12" cy="12" r="8" /><path d="M8 12h8" /></>)

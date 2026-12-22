@@ -47,7 +47,7 @@ export function TimeEntryDialog({ task, users, currentUserId, entry, onClose }: 
   const [userId, setUserId] = useState(entry?.user_id ?? currentUserId)
   const ids = { duration: useId(), date: useId(), note: useId(), billable: useId() }
   const minutes = parseDuration(duration)
-  const durationError = durationTouched && minutes === null ? 'Enter a time such as 1h 30m, up to 24h.' : null
+  const durationError = durationTouched && minutes === null ? t('Enter a time such as 1h 30m, up to 24h.') : null
   const pending = createEntry.isPending || updateEntry.isPending
   const failure = createEntry.error ?? updateEntry.error
   const person = members.find((member) => member.id === userId)
@@ -94,7 +94,7 @@ export function TimeEntryDialog({ task, users, currentUserId, entry, onClose }: 
             <SearchPicker
               label={t('Person')}
               placeholder={t('Log time for…')}
-              emptyText="No people match"
+              emptyText={t('No people match')}
               options={members.map(personOption)}
               selected={[userId]}
               onSelect={setUserId}

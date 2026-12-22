@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { startingMarkdown, titleFor } from '@/features/docs/templates/pendingTemplate'
+import { setUpMatrix } from '@/features/docs/templates/matrix'
+import { t } from '@/features/circleai/i18n'
 import { TemplateChips } from '@/features/docs/templates/TemplatePicker'
 import type { DocTemplate } from '@/features/docs/templates/templates'
 import { Spinner } from '@/components/ui/spinner'
@@ -99,11 +101,11 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
 
   const createFirstPage = (template?: DocTemplate) => {
     createPage.mutate(
-      template ? { title: titleFor(template) } : {},
+      template ? { title: titleFor(template), ...(template.database ? { kind: 'database' as const } : {}) } : {},
       {
         onSuccess: (created) => {
           if (template) startingMarkdown(created.id, template.markdown)
-          navigate(`/docs/${created.id}`)
+          void (template?.database ? setUpMatrix(workspace.id, created.id).catch(() => toast.error(t('The matrix columns could not be added. Try again.'))) : Promise.resolve()).then(() => navigate(`/docs/${created.id}`))
         },
         onError: (error) => {
           if (!isPaymentRequired(error)) toast.error('Could not create the page. Try again.')

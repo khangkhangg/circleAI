@@ -8,13 +8,13 @@ import { useSendRoutes, type ProviderScope } from '@/features/mail/api/queries'
 import { CopyButton } from './MailDomainRecords'
 import { RouteCreatedModal } from './MailSendingPage'
 import { ProviderSendRouteForm } from './SendRouteForm'
-import { t } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 
-const SECRET_LABELS: Record<string, string> = {
-  signing_secret: 'Signing secret',
-  basic_user: 'User name',
-  basic_password: 'Password',
-}
+const SECRET_LABELS: Record<string, string> = lazy(() => ({
+  signing_secret: t('Signing secret'),
+  basic_user: t('User name'),
+  basic_password: t('Password'),
+}))
 
 /** One value to paste at the provider, with a copy button. */
 function CopyRow({ label, value }: { label: string; value: string }) {

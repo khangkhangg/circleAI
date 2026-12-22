@@ -15,9 +15,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { t } from '@/features/circleai/i18n'
 
-const BASE_HELP =
-  'Due date: a fixed calendar, such as every Monday. Completing late skips the missed dates. Completion date: the next due date counts from the day you complete the task, such as 3 days after.'
-
 /**
  * The repeat rule of a task, edited as a draft: Save sends it, Stop repeating removes it. Weekdays show only for a
  * weekly rule counted from the due date, the one rule they apply to.
@@ -90,7 +87,7 @@ export function RecurrenceEditor({ value, onSave, onStop }: {
       ) : null}
       <div className="flex flex-col gap-1.5">
         <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-          {t('Next date from')} <InfoTip text={BASE_HELP} size={12} />
+          {t('Next date from')} <InfoTip text={t('Due date: a fixed calendar, such as every Monday. Completing late skips the missed dates. Completion date: the next due date counts from the day you complete the task, such as 3 days after.')} size={12} />
         </span>
         <ToggleGroup
           aria-label={t('Next date from')}

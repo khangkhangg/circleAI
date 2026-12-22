@@ -37,7 +37,6 @@ import { writeClipboard } from '@/lib/clipboard'
 import { t } from '@/features/circleai/i18n'
 
 const ROOT = '/settings/import/orbit'
-const TITLE = 'Import from CircleAI'
 
 const linkClass = 'text-primary underline underline-offset-2'
 
@@ -110,7 +109,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 
   return (
     <>
-      <SettingsCard title={TITLE} description={t('Copy projects, pages and chats from another CircleAI instance into this workspace. Nobody is notified.')}>
+      <SettingsCard title={t('Import from CircleAI')} description={t('Copy projects, pages and chats from another CircleAI instance into this workspace. Nobody is notified.')}>
         <div className="flex flex-col gap-4 text-sm">
           <p className="text-muted-foreground">
             {t('On the other instance, open')} <span className="font-medium text-foreground">{t('Settings → API & MCP')}</span> {t('and create a token with')} <span className="font-medium text-foreground">{t('Workspace export')}</span> {t('(owners and administrators: the whole workspace) or')} <span className="font-medium text-foreground">{t('Personal export')}</span> {t('(any member: your private pages, channels and direct messages). CircleAI keeps the token encrypted only until the export is downloaded.')}
@@ -228,9 +227,9 @@ function useCancel(workspaceId: string, item: OrbitImport) {
   const cancel = useCancelOrbitImport(workspaceId)
   const request = async (started: boolean) => {
     const confirmed = await confirmAction({
-      title: started ? 'Cancel the import?' : 'Cancel this import?',
+      title: started ? t('Cancel the import?') : t('Cancel this import?'),
       description: started
-        ? 'What was already imported stays. The import stops before the next item.'
+        ? t('What was already imported stays. The import stops before the next item.')
         : 'CircleAI deletes the token and the export. You can start a new import at any time.',
       confirmLabel: t('Cancel import'),
       cancelLabel: t('Keep going'),
@@ -247,7 +246,7 @@ function WaitingStep({ workspaceId, item }: { workspaceId: string; item: OrbitIm
   const cancel = useCancel(workspaceId, item)
   const { headline, text } = orbitImportPhaseText(item)
   return (
-    <SettingsCard title={TITLE}>
+    <SettingsCard title={t('Import from CircleAI')}>
       <div className="flex flex-col items-center gap-3 py-12 text-center" role="status" aria-live="polite">
         <Spinner className="size-6 text-muted-foreground" />
         <p className="text-sm font-medium text-foreground">{headline}</p>
@@ -448,7 +447,7 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Orbit
   const cancel = useCancel(workspaceId, item)
   const { done, total, failed } = item.progress
   return (
-    <SettingsCard title={TITLE}>
+    <SettingsCard title={t('Import from CircleAI')}>
       <section className="flex flex-col gap-4" role="status" aria-live="polite">
         <div className="flex items-center gap-2">
           <Spinner className="size-4 text-muted-foreground" />
@@ -459,7 +458,7 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Orbit
           <span>
             {done} of {total} {t('items imported')}
           </span>
-          {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
+          {failed > 0 ? <span className="text-destructive">{t('{n1} failed', { n1: failed })}</span> : null}
           <span className="flex-1" />
           <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
             {t('Cancel import')}
@@ -473,7 +472,7 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Orbit
 
 function copyImportLink() {
   void writeClipboard(`${window.location.origin}${ROOT}`).then(
-    () => toast('Link copied'),
+    () => toast(t('Link copied')),
     () => toast.error(t('Could not copy the link.')),
   )
 }
@@ -482,9 +481,9 @@ function copyImportLink() {
 function ResultStep({ item }: { item: OrbitImport }) {
   const report = item.report
   const headline =
-    item.status === 'completed' ? 'Import complete' : item.status === 'failed' ? 'Import failed' : item.status === 'cancelled' ? 'Import cancelled' : 'Import expired'
+    item.status === 'completed' ? t('Import complete') : item.status === 'failed' ? t('Import failed') : item.status === 'cancelled' ? t('Import cancelled') : t('Import expired')
   return (
-    <SettingsCard title={TITLE}>
+    <SettingsCard title={t('Import from CircleAI')}>
       <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-3">
           <div className="flex items-center gap-2">

@@ -22,7 +22,7 @@ export function ProjectPicker({ task, projects, className }: { task: Pick<Task, 
         label={t('Move to project')}
         tip="Move to project"
         placeholder={t('Move to project…')}
-        emptyText="No projects match"
+        emptyText={t('No projects match')}
         options={projects.map(projectOption)}
         selected={[task.projectId]}
         onSelect={(id) => {

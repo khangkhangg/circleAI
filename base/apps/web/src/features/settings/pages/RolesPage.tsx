@@ -70,7 +70,7 @@ export function RolesPage() {
   async function remove(role: WorkspaceRoleRecord) {
     const description = role.member_count > 0 ? t('{n1} with this role become ordinary members.', { n1: memberCount(role.member_count) }) : undefined
     if (!await confirmAction({ title: t('Delete {n1}?', { n1: role.name }), description, confirmLabel: t('Delete'), danger: true })) return
-    deleteRole.mutate(role.id, { onError: (error) => toast.error(failure(error, 'The role could not be deleted.')) })
+    deleteRole.mutate(role.id, { onError: (error) => toast.error(failure(error, t('The role could not be deleted.'))) })
   }
 
   return <>
@@ -123,7 +123,7 @@ function ProjectAccessCard({ workspaceId, projectScoped, projects }: { workspace
 
   async function requestRevoke(grant: MemberProjectGrant) {
     if (!await confirmAction({ title: t('Revoke {n1}\'s access to {n2}?', { n1: grant.display_name, n2: grant.project_name }), description: t('They keep what their role allows.'), confirmLabel: t('Revoke'), danger: true })) return
-    revoke.mutate({ projectId: grant.project_id, userId: grant.user_id }, { onError: (error) => toast.error(failure(error, 'The access could not be revoked.')) })
+    revoke.mutate({ projectId: grant.project_id, userId: grant.user_id }, { onError: (error) => toast.error(failure(error, t('The access could not be revoked.'))) })
   }
 
   const ready = Boolean(projectScoped && projects && grants.data)
@@ -137,7 +137,7 @@ function ProjectAccessCard({ workspaceId, projectScoped, projects }: { workspace
     >
       <div className="flex flex-col divide-y">
         {grants.isPending ? <SettingsRow><LoadingText>{t('Loading project access…')}</LoadingText></SettingsRow> : null}
-        {grants.isError ? <SettingsRow role="alert">{failure(grants.error, 'Project access could not be loaded.')} <Button variant="ghost" onClick={() => void grants.refetch()}>{t('Retry')}</Button></SettingsRow> : null}
+        {grants.isError ? <SettingsRow role="alert">{failure(grants.error, t('Project access could not be loaded.'))} <Button variant="ghost" onClick={() => void grants.refetch()}>{t('Retry')}</Button></SettingsRow> : null}
         {grants.data?.length === 0 ? <SettingsRow className="text-muted-foreground">{t('No member holds a permission in a single project.')}</SettingsRow> : null}
         {grants.data?.map((grant) => <SettingsRow key={`${grant.project_id}:${grant.user_id}`} data-project-access-row className="flex-nowrap">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -195,7 +195,7 @@ function ProjectGrantDialog({ workspaceId, grant, grants, projectScoped, project
       await save.mutateAsync({ project_id: projectId, user_id: userId, permissions: projectScoped.filter((permission) => permissions.includes(permission)) })
       onClose()
     } catch (caught) {
-      setError(failure(caught, 'The access could not be saved.'))
+      setError(failure(caught, t('The access could not be saved.')))
     }
   }
 
@@ -268,7 +268,7 @@ function RoleDialog({ workspaceId, role, grantable, projectScoped, projects, onC
       else await createRole.mutateAsync({ name: trimmed, permissions: ordered, project_grants: projectGrants })
       onClose()
     } catch (caught) {
-      setError(failure(caught, role ? 'The role could not be saved.' : 'The role could not be created.'))
+      setError(failure(caught, role ? t('The role could not be saved.') : t('The role could not be created.')))
     }
   }
 

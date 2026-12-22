@@ -29,7 +29,7 @@ export function AssigneePicker({ task, users, size = 18, max = 2, align = 'end',
   align?: 'start' | 'end'
   className?: string
 }) {
-  const save = useTaskPickerUpdate(task, 'Assignee update failed.')
+  const save = useTaskPickerUpdate(task, t('Assignee update failed.'))
   const assignees = users.filter((user) => task.assigneeIds.includes(user.id))
   return (
     <div className={cn('flex shrink-0', className)} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>

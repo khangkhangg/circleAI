@@ -22,6 +22,7 @@ import { ProjectSettingsRail } from '@/features/tasks/components/ProjectSettings
 import { IntakeFormsCard } from '@/features/circleai/intake/IntakeFormsCard';
 import { ProjectMilestonesCard } from '@/features/tasks/components/ProjectMilestonesCard'
 import { ProjectFieldsCard } from '@/features/tasks/components/ProjectFieldsCard'
+import { QualityKitCard } from '@/features/tasks/components/QualityKitCard'
 import { TaskStatusIcon } from '@/features/tasks/components/TaskStatusIcon'
 import { CATEGORY_LABEL, CATEGORY_ORDER, PROJECT_COLORS, STATUS_COLORS, defaultStatusOf, projectStatuses } from '@/features/tasks/taskMeta'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -309,7 +310,7 @@ export function ProjectSettingsPage() {
 
               {section === 'labels' ? <ProjectLabelsCard projectId={project.id} readOnly={!canManage} /> : null}
 
-              {section === 'fields' ? <ProjectFieldsCard projectId={project.id} readOnly={!canManage} /> : null}
+              {section === 'fields' ? <><ProjectFieldsCard projectId={project.id} readOnly={!canManage} /><QualityKitCard projectId={project.id} readOnly={!canManage} /></> : null}
               {section === 'milestones' ? <ProjectMilestonesCard projectId={project.id} /> : null}
           {section === 'intake' ? <IntakeFormsCard projectId={project.id} /> : null}
 
@@ -486,13 +487,13 @@ function ProjectIconField({ project, readOnly }: { project: Project; readOnly: b
     try {
       image = await avatarImage(file)
     } catch {
-      setReadError('This image could not be read. Use a PNG, JPEG or WebP file.')
+      setReadError(t('This image could not be read. Use a PNG, JPEG or WebP file.'))
       return
     }
     setIcon.mutate(image)
   }
 
-  const error = readError ?? (setIcon.isError ? (setIcon.error instanceof ApiProblem ? setIcon.error.detail : 'The icon could not be saved.') : null)
+  const error = readError ?? (setIcon.isError ? (setIcon.error instanceof ApiProblem ? setIcon.error.detail : t('The icon could not be saved.')) : null)
   return (
     <div className="flex flex-col gap-2 pt-1.5">
       <div className="flex flex-wrap items-center gap-3">

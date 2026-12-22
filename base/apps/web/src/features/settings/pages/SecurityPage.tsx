@@ -294,7 +294,7 @@ function PasskeysCard() {
   const add = useAddPasskey()
   const [adding, setAdding] = useState(false)
   // Closing the browser prompt is a choice, not a failure.
-  const addError = !adding && add.isError && !isPasskeyCancel(add.error) ? problemDetail(add.error, 'The passkey could not be added.') : null
+  const addError = !adding && add.isError && !isPasskeyCancel(add.error) ? problemDetail(add.error, t('The passkey could not be added.')) : null
 
   function addPasskey(name: string, password: string | null) {
     add.mutate({
@@ -321,7 +321,7 @@ function PasskeysCard() {
     })
     if (!confirmed) return
     remove.mutate(passkey.id, {
-      onError: (error) => toast.error(problemDetail(error, 'The passkey could not be removed.')),
+      onError: (error) => toast.error(problemDetail(error, t('The passkey could not be removed.'))),
     })
   }
 
@@ -458,10 +458,10 @@ function ConnectedAccountsCard() {
   return (
     <SettingsCard title={t('Connected accounts')} description={t('Sign in to CircleAI with an account you already have.')} flush>
       <div className="flex flex-col divide-y">
-        {disconnect.isError ? <SettingsRow role="alert" className="text-[0.8125rem] text-destructive">{problemDetail(disconnect.error, 'The account could not be disconnected.')}</SettingsRow> : null}
+        {disconnect.isError ? <SettingsRow role="alert" className="text-[0.8125rem] text-destructive">{problemDetail(disconnect.error, t('The account could not be disconnected.'))}</SettingsRow> : null}
         {connect.error instanceof ApiProblem && connect.error.code === 'reauthentication_required'
           ? <SettingsRow><ConfirmWithProvider returnTo={SECURITY_PATH} /></SettingsRow>
-          : connect.isError ? <SettingsRow role="alert" className="text-[0.8125rem] text-destructive">{problemDetail(connect.error, 'The connection could not start.')}</SettingsRow> : null}
+          : connect.isError ? <SettingsRow role="alert" className="text-[0.8125rem] text-destructive">{problemDetail(connect.error, t('The connection could not start.'))}</SettingsRow> : null}
         {accounts.isError ? <SettingsRow role="alert">{t('Connected accounts could not be loaded.')} <Button variant="ghost" onClick={() => void accounts.refetch()}>{t('Retry')}</Button></SettingsRow> : null}
         {providers.map((provider) => {
           const account = connected.find((item) => item.provider === provider)

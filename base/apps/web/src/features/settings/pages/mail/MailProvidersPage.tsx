@@ -175,8 +175,8 @@ function ProviderRow({
       title: t('Make a new secret for {n1}?', { n1: provider.name }),
       description:
         provider.kind === 'cloudflare'
-          ? 'The old signing secret stops working now. Mail is refused until you set the new one on the Worker.'
-          : 'The old credentials stop working now. Mail is refused until you set the new webhook URL in Postmark.',
+          ? t('The old signing secret stops working now. Mail is refused until you set the new one on the Worker.')
+          : t('The old credentials stop working now. Mail is refused until you set the new webhook URL in Postmark.'),
       confirmLabel: t('Make new secret'),
       danger: true,
     })

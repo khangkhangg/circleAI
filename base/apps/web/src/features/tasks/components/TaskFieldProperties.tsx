@@ -56,7 +56,7 @@ function TimeProperty({ workspaceId, taskId, readOnly, onLogTime }: { workspaceI
         <p className="flex items-center gap-1.5 text-[0.8125rem] tabular-nums" aria-label={t('Time logged')}>
           <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
           {formatDuration(time.total_minutes)}
-          {time.sub_issues_minutes > 0 ? <span className="text-xs text-muted-foreground">+{formatDuration(time.sub_issues_minutes)} sub-issues</span> : null}
+          {time.sub_issues_minutes > 0 ? <span className="text-xs text-muted-foreground">+{formatDuration(time.sub_issues_minutes)} {t('sub-issues')}</span> : null}
         </p>
       ) : null}
       <PropertyButton type="button" className="text-muted-foreground" disabled={readOnly} onClick={onLogTime}>

@@ -9,7 +9,7 @@ import { t } from '@/features/circleai/i18n'
 
 /** Priority glyph that opens a menu to change the priority in place (list rows, board cards, timeline and sub-issue rows). */
 export function PriorityPicker({ task, align = 'left', className }: { task: Pick<Task, 'id' | 'version' | 'priority'>; align?: 'left' | 'right'; className?: string }) {
-  const save = useTaskPickerUpdate(task, 'Priority update failed.')
+  const save = useTaskPickerUpdate(task, t('Priority update failed.'))
   return (
     <div className={className} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <DropdownMenu modal={false}>

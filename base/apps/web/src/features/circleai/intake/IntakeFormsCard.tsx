@@ -10,7 +10,7 @@ import { plainFailure } from '../components/failure';
 import { EmptyState, LoadFailure, Skeleton } from '../components/states';
 import { PlusIcon } from '../shell/icons';
 import { cn } from 'cn';
-import { useForms, useSaveForm } from './api';
+import { useDeleteForm, useForms, useSaveForm } from './api';
 import { IntakeBuilder } from './IntakeBuilder';
 
 /** Intake-builder-1440: Project settings, Intake forms. */
@@ -18,6 +18,7 @@ export function IntakeFormsCard({ projectId }: { projectId: string }) {
   const { workspace } = useWorkspace();
   const forms = useForms(workspace.id, projectId);
   const save = useSaveForm(workspace.id, projectId);
+  const remove = useDeleteForm(workspace.id);
   const projects = useProjects(workspace.id).data ?? [];
   const milestones = useMilestones(workspace.id, projectId).data ?? [];
   const channels = (useConversations().data ?? []).filter((item) => item.kind !== 'dm' && !item.archived).map((item) => ({ id: item.id, name: item.name, private: item.kind === 'private' }));
@@ -68,6 +69,7 @@ export function IntakeFormsCard({ projectId }: { projectId: string }) {
           error={save.error ? plainFailure(save.error) : undefined}
           onSave={(draft) => save.mutate({ id: creating ? undefined : current?.id, body: draft }, { onSuccess: (made) => setPicked(made.id ?? current?.id) })}
           onToggleClosed={current ? () => save.mutate({ id: current.id, body: { closed: !current.closed_at } }) : undefined}
+          onDelete={current ? () => remove.mutate(current.id, { onSuccess: () => setPicked(undefined) }) : undefined}
         />
       ) : null}
     </section>

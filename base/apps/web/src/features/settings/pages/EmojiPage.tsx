@@ -132,7 +132,7 @@ export function EmojiPage() {
               <Button variant="ghost" type="button" aria-label={t('Delete :{n1}:', { n1: entry.name })} disabled={deleteEmoji.isPending} onClick={() => void remove(entry)}>{t('Delete')}</Button>
             </SettingsRow>
           ))}
-          {deleteEmoji.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{serverProblem(deleteEmoji.error, 'The emoji could not be deleted.')}</SettingsRow> : null}
+          {deleteEmoji.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{serverProblem(deleteEmoji.error, t('The emoji could not be deleted.'))}</SettingsRow> : null}
         </div>
       </SettingsCard>
     )}

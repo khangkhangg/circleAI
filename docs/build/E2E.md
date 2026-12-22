@@ -1,5 +1,9 @@
 # End-to-end tests with Playwright
 
+**19 Dec 2026, build 0c6f37a, Intake public link:** link on, ALTCHA solve, honeypot, 6th send 429, held ticket, confirm, note, accept with reply, status page, New link, closed form and 390 px all pass (6 mails to delivered@resend.dev). Status link in the mail points to localhost. Pictures in docs/build/shots-pi/2026-12-19-intake-public.
+
+**18 Dec 2026, build 0c6f37a:** zz-full2 74 pass, 1 fail, 3 info. Quick add of 36 lines, 5 rounds: rounds 1 to 4 saved all 36, round 5 got 429 on lines 24 to 36 and each failed line stayed on screen with a banner and Retry. Tag Committed saved with the form Save is read back. Pictures in docs/build/shots-pi/2026-12-18-full4.
+
 **18 Dec 2026, build bb08270:** zz-full 103 pass, 0 fail, 5 info. zz-full2 70 pass, 2 fail, 3 info (no more waits: new milestone and delete order work; entered by, Tag, risk reason, quiet days and quick add order pass). Quick add lost 1 of 36 tasks in the spec, not in 5 probes. Pictures in docs/build/shots-pi/2026-12-18-full3.
 
 **18 Dec 2026, build 7c351f4:** `sh e2e/playwright/run.sh zz-full` 105 pass, 0 fail, 3 info. `sh e2e/playwright/run.sh zz-full2` 61 pass, 0 fail, 2 info: owner and admin check in for a member, tag, parent risk reason, My year, /check-in at 3 widths, Lots due date, Moves box, cold loads, public Intake link off. Public link on is not tested because email is not set up on the Pi. New milestone gives 404 on a key result for about 10 s. Pictures in docs/build/shots-pi/2026-12-18-full2.

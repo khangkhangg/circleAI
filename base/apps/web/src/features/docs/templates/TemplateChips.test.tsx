@@ -20,3 +20,13 @@ test('More templates opens a searchable list and Enter picks the match', async (
   fireEvent.keyDown(search, { key: 'Enter' })
   expect(onPick.mock.calls[0][0].id).toBe('retro')
 })
+
+test('a long description cannot squeeze the template name into one letter per line', async () => {
+  render(<TemplateChips onPick={mock()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'More templates' }))
+  const name = (await screen.findAllByText('PRD')).find((node) => node.title === 'PRD')!
+  const hint = name.nextElementSibling as HTMLElement
+  expect(hint.className).toContain('truncate')
+  expect(hint.className).toContain('max-w-2/5')
+  expect(name.className).toContain('min-w-0')
+})

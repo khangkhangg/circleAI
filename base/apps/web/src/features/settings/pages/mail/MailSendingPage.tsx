@@ -86,7 +86,7 @@ export function PolicyRows({ policy }: { policy: MailSendPolicy }) {
       <SettingsRow className="flex-nowrap">
         <span className="min-w-0 flex-1 text-[0.8125rem] font-medium text-foreground">{t('Sent')}</span>
         <span className="text-[0.8125rem] text-muted-foreground">
-          {policy.use_hour.toLocaleString('en-US')} {t('in the last hour,')} {policy.use_day.toLocaleString('en-US')} today
+          {policy.use_hour.toLocaleString('en-US')} {t('in the last hour,')} {policy.use_day.toLocaleString('en-US')} {t('today')}
         </span>
       </SettingsRow>
       <SettingsRow className="flex-nowrap">
@@ -95,7 +95,7 @@ export function PolicyRows({ policy }: { policy: MailSendPolicy }) {
           <InfoTip text="Sending through a shared route pauses when, over at least 100 of its recipients in 7 days, more than 5 % bounce hard or more than 0.3 % complain." />
         </span>
         <span className="text-[0.8125rem] text-muted-foreground">
-          {count(policy.recipients_7d, 'recipient', 'recipients')} · {percent(policy.hard_bounce_rate_7d)} {t('bounced ·')} {percent(policy.complaint_rate_7d)} complained
+          {count(policy.recipients_7d, 'recipient', 'recipients')} · {percent(policy.hard_bounce_rate_7d)} {t('bounced ·')} {percent(policy.complaint_rate_7d)} {t('complained')}
         </span>
       </SettingsRow>
     </div>
@@ -175,7 +175,7 @@ function SendRouteRow({ scope, route, hostname, onEdit }: { scope: ProviderScope
   const canSetDefault = own && scope === 'instance' && route.scope === 'instance'
   function saveDefault(routeId: string | null) {
     setDefault.mutate(routeId, {
-      onSuccess: () => toast(routeId ? t('{n1} is the default route', { n1: route.name }) : 'No default route'),
+      onSuccess: () => toast(routeId ? t('{n1} is the default route', { n1: route.name }) : t('No default route')),
       onError: (error) => toast.error(mailProblem(error, t('The default route could not be saved.'))),
     })
   }

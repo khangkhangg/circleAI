@@ -13,3 +13,13 @@ test('a business request feature starts with the 6 BRD headings as real heading 
     '## Problem\n\n## Users\n\n## Goals\n\n## Out of scope\n\n## Success measures\n\n## Open questions',
   )
 })
+
+test('the Bug template has six headings, three sub-tasks, the Bug label and a Severity value', () => {
+  const bug = TASK_TEMPLATES.find((template) => template.name === 'Bug')!
+  expect(bug.headings).toEqual(['What happens', 'What should happen', 'Steps to see it', 'Environment', 'Found in build', 'Severity'])
+  expect(bug.tasks).toEqual(['Reproduce it', 'Fix it', 'Test the fix'])
+  expect(bug.labels).toEqual(['Bug'])
+  expect(bug.values).toEqual({ Severity: 'Sev3' })
+  expect(templateFields(bug, '2026-12-04', { Bug: 'l1' }).label_ids).toEqual(['l1'])
+  expect(templateFields(bug, '2026-12-04', {}).label_ids).toBeUndefined()
+})

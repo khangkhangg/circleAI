@@ -53,9 +53,9 @@ export function BulkPersonalDialog({ domains, onClose }: { domains: MailDomain[]
     const repeated = seen.has(row.localPart)
     seen.add(row.localPart)
     const problem = !LOCAL_PART.test(row.localPart)
-      ? 'Not a valid address'
+      ? t('Not a valid address')
       : repeated
-        ? 'Used above'
+        ? t('Used above')
         : refused[row.membership_id] === row.localPart
           ? 'Taken'
           : !row.edited && row.conflict

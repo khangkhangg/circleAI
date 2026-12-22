@@ -4,6 +4,10 @@ export interface Template {
   fills: string
   headings?: string[]
   tasks?: string[]
+  /** Labels a task made from it gets, by name. A project without the label skips it. */
+  labels?: string[]
+  /** Field values it sets, by field name and option name. A project without the field skips it. */
+  values?: Record<string, string>
   /** Working days after the task is made. */
   dueDays?: number
   outline?: string
@@ -19,7 +23,7 @@ export const FEATURE_TEMPLATES: Template[] = [
 ]
 
 export const TASK_TEMPLATES: Template[] = [
-  { name: 'Bug', fills: '3 headings, 3 sub-tasks', headings: ['What happens', 'What should happen', 'Steps to see it'], tasks: ['Reproduce it', 'Fix it', 'Test the fix'] },
+  { name: 'Bug', fills: '6 headings, 3 sub-tasks, Bug label', headings: ['What happens', 'What should happen', 'Steps to see it', 'Environment', 'Found in build', 'Severity'], tasks: ['Reproduce it', 'Fix it', 'Test the fix'], labels: ['Bug'], values: { Severity: 'Sev3' } },
   { name: 'Review', fills: '2 headings, 3 sub-tasks', headings: ['What to review', 'Review against'], tasks: ['Read it', 'Write comments', 'Confirm the changes'] },
   { name: 'Client request', fills: '3 headings, 2 sub-tasks, due 2 working days after', headings: ['Who asked', 'What they asked for', 'What we promised and by when'], tasks: ['Reply to the client', 'Decide if scope changes'], dueDays: 2 },
   { name: 'Evidence request', fills: '3 headings, 3 sub-tasks', headings: ['What is needed', 'Who holds it', 'Where it will be stored'], tasks: ['Ask the holder', 'Check the evidence', 'File it'] },
@@ -71,9 +75,10 @@ export function dueAfter(today: string, days: number) {
 }
 
 /** What a picked template adds to the new task: its headings, and a date if it sets one. */
-export function templateFields(template: Template, today: string) {
+export function templateFields(template: Template, today: string, labelIds?: Record<string, string>) {
   return {
     ...(template.headings ? { description: template.headings.map((heading) => `## ${heading}`).join('\n\n') } : {}),
+    ...(labelIds && template.labels?.some((name) => labelIds[name]) ? { label_ids: template.labels.flatMap((name) => (labelIds[name] ? [labelIds[name]] : [])) } : {}),
     ...(template.dueDays ? { due_at: `${dueAfter(today, template.dueDays)}T12:00:00.000Z` } : {}),
   }
 }

@@ -135,7 +135,7 @@ function RecentImports({ imports }: { imports: AsanaImport[] | undefined }) {
             <span className="min-w-0 flex-1 truncate text-foreground">{item.asana_user_name || 'Asana'}</span>
             {item.progress.total > 0 ? (
               <span className="shrink-0 text-xs text-muted-foreground">
-                {item.progress.done} of {item.progress.total} tasks
+                {t('{n1} of {n2} tasks', { n1: item.progress.done, n2: item.progress.total })}
               </span>
             ) : null}
             <Badge variant={statusVariant(item.status)}>{IMPORT_STATUS_LABELS[item.status]}</Badge>
@@ -153,9 +153,9 @@ function useCancel(workspaceId: string, item: AsanaImport) {
   const cancel = useCancelAsanaImport(workspaceId)
   const request = async (started: boolean) => {
     const confirmed = await confirmAction({
-      title: started ? 'Cancel the import?' : 'Cancel this import?',
+      title: started ? t('Cancel the import?') : t('Cancel this import?'),
       description: started
-        ? 'Projects and tasks already imported stay. The import stops before the next task.'
+        ? t('Projects and tasks already imported stay. The import stops before the next task.')
         : 'CircleAI deletes the Asana token. You can start a new import at any time.',
       confirmLabel: t('Cancel import'),
       cancelLabel: t('Keep going'),
@@ -191,7 +191,7 @@ function ScanningStep({ workspaceId, item }: { workspaceId: string; item: AsanaI
 function groupByTeam(projects: AsanaImportProject[]): { team: string; projects: AsanaImportProject[] }[] {
   const groups = new Map<string, AsanaImportProject[]>()
   for (const project of projects) {
-    const team = project.team_name ?? 'No team'
+    const team = project.team_name ?? t('No team')
     groups.set(team, [...(groups.get(team) ?? []), project])
   }
   return [...groups].map(([team, list]) => ({ team, projects: list }))
@@ -398,7 +398,7 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Asana
             <span>
               {done} of {total} {t('tasks imported')}
             </span>
-            {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
+            {failed > 0 ? <span className="text-destructive">{t('{n1} failed', { n1: failed })}</span> : null}
             <span className="flex-1" />
             <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
               {t('Cancel import')}
@@ -420,12 +420,12 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
   const report = item.report
   const headline =
     item.status === 'completed'
-      ? 'Import complete'
+      ? t('Import complete')
       : item.status === 'failed'
-        ? 'Import failed'
+        ? t('Import failed')
         : item.status === 'cancelled'
-          ? 'Import cancelled'
-          : 'Import expired'
+          ? t('Import cancelled')
+          : t('Import expired')
   const notes: string[] = []
   if (report) {
     if (report.dependencies_linked > 0) notes.push(t('{n1} dependencies became “blocked by” relations.', { n1: report.dependencies_linked }))
@@ -473,7 +473,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: AsanaImp
                       className="flex h-9 items-center gap-2 px-1 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
                     >
                       <span className="mx-[3px] size-2 shrink-0 rounded-[2px]" style={{ background: project?.color }} />
-                      <span className="truncate">{project?.name ?? 'Imported project'}</span>
+                      <span className="truncate">{project?.name ?? t('Imported project')}</span>
                     </Link>
                   </li>
                 )

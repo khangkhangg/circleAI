@@ -1,9 +1,8 @@
 import { Link, useSearchParams } from 'react-router'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { locale, t, tn } from '@/features/circleai/i18n'
-import { Button } from '@/components/ui/button'
 import { Avatar, StatusBadge, ViewSwitch } from '../components/labels'
-import { CalendarIcon, PlusIcon } from '../shell/icons'
+import { CalendarIcon } from '../shell/icons'
 import { PaceBar } from '../components/okr'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { Choose, PageHeader } from './common'
@@ -39,12 +38,14 @@ export function AlignmentPage() {
     return <span className="text-xs text-muted-foreground">{scores.length ? t('Children score {scores}.', { scores: new Intl.ListFormat(locale(), { type: 'conjunction' }).format(scores) }) : ''}{reason}</span>
   }
   const quiet = objectives.filter((item) => item.key_results.some((result) => (result.quiet_days ?? 0) >= QUIET_DAYS)).length
+  // Alignment-1440: who the objective belongs to, as the board words it: Company, "Product team", or the owner's first name
+  const whose = (item: Objective) => item.level === 'person' ? (item.owner.name ?? '').split(' ')[0] : item.level === 'team' ? t('{name} team', { name: levelName(item, teams) }) : levelName(item, teams)
   const row = (item: Objective, depth: number): React.ReactNode => (
     <div key={item.id}>
       <Link to={`/objectives?objective=${item.id}&period=${period}`} className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 hover:bg-hover" style={{ paddingLeft: `${depth * 2}rem` }}>
         <span className="flex min-w-0 flex-1 basis-64 flex-col">
           <span className="font-semibold wrap-break-word">{item.name}</span>
-          <span className="text-xs text-muted-foreground">{scale === 'year' && item.period ? `${periodName(item.period)}. ` : ''}{table && item.parent_id ? `${objectives.find((other) => other.id === item.parent_id)?.name}. ` : ''}{levelName(item, teams)}, {tn(item.key_results.length, '{count} key result', '{count} key results')}</span>
+          <span className="text-xs text-muted-foreground">{scale === 'year' && item.period ? `${periodName(item.period)}. ` : ''}{table && item.parent_id ? `${objectives.find((other) => other.id === item.parent_id)?.name}. ` : ''}{whose(item)}, {tn(item.key_results.length, '{count} key result', '{count} key results')}{item.project_ids?.length ? `, ${tn(item.project_ids.length, '{count} project', '{count} projects')}` : ''}</span>
             {childLine(item)}
         </span>
         <span className="w-20 shrink-0"><LevelChip level={item.level} /></span>
@@ -58,10 +59,10 @@ export function AlignmentPage() {
   )
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PageHeader page="alignment" action={<Button render={<Link to="/objectives?new=1" />} nativeButton={false}><PlusIcon />{t('New objective')}</Button>} />
+      <PageHeader page="alignment" />
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
         <h1 className="text-xl font-semibold">{t('Alignment, {period}', { period: periodName(period) })}</h1>
-        <p className="text-sm text-muted-foreground">{t('Who contributes to which objective. A parent score is the average of its children. One child at risk makes the parent At risk.')}</p>
+        <p className="text-sm text-muted-foreground">{t('Who contributes to which objective. A parent score is the average of its children. One child at risk makes the parent At risk unless the owner writes a reason.')}</p>
         <div className="flex flex-wrap items-center gap-3">
           <ViewSwitch label={t('Period length')} value={scale} onChange={(next) => go({ period: periodOf(next as Scale, new Date()) })} views={[{ id: 'month', label: t('Month') }, { id: 'quarter', label: t('Quarter') }, { id: 'year', label: t('Year') }]} />
           <Choose label={t('Period')} value={period} onChange={(next) => go({ period: next })} options={periodsFor(scale, new Date()).map((item): [string, string] => [item, periodName(item)])} />

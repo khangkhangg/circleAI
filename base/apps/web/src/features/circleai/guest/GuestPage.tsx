@@ -72,6 +72,26 @@ function Tasks({ tasks, send }: { tasks: Task[]; send: Send }) {
   ))
 }
 
+/** The open forms of the shared project: the guest may file a ticket in them. */
+function GuestForms({ token }: { token: string }) {
+  const forms = useQuery({
+    queryKey: ['circleai', 'guest', token, 'intake'],
+    queryFn: async () => (await (await fetch(`/ai/guest/${token}/intake`)).json()) as { forms?: { id: string; title: string }[] },
+    retry: false,
+  });
+  if (!forms.data?.forms?.length) return null;
+  return (
+    <section aria-label={t('Forms')} className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">{t('Forms')}</h2>
+      {forms.data.forms.map((form) => (
+        <Link key={form.id} to={`intake/${form.id}`} className="min-h-control flex items-center border-b border-border text-primary underline">
+          {form.title}
+        </Link>
+      ))}
+    </section>
+  );
+}
+
 /** Home-guest-1024 with no sign-in: what a lead shared, read only (D11, D91). */
 export function GuestPage() {
   const { token = '' } = useParams()
@@ -129,6 +149,7 @@ export function GuestPage() {
           {page.waiting.map((item) => <Waiting key={item.id} item={item} by={page.by} send={send} />)}
         </section>
       ) : null}
+      <GuestForms token={token} />
       {page.features?.length ? (
         <section aria-label={t('Features')}>
           <h2 className="text-lg font-semibold">{t('Features')}</h2>

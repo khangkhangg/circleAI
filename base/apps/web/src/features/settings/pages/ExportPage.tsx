@@ -12,19 +12,17 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { formatSize } from '@/lib/attachmentLib'
 import { t } from '@/features/circleai/i18n'
 
-const TITLE = 'Export workspace'
-
 /** A ZIP of the whole workspace (tasks, pages, chat and files) to download and keep. */
 export function ExportPage() {
   const { workspace } = useWorkspace()
   const canExport = useCan('workspace.export')
   const exports = useWorkspaceExports(workspace.id, canExport)
   const start = useStartWorkspaceExport(workspace.id)
-  if (!canExport) return <SettingsCard title={TITLE}><p className="m-0 text-muted-foreground">{t('Only workspace owners and administrators can export the workspace.')}</p></SettingsCard>
+  if (!canExport) return <SettingsCard title={t('Export workspace')}><p className="m-0 text-muted-foreground">{t('Only workspace owners and administrators can export the workspace.')}</p></SettingsCard>
   const active = exports.data?.some(isActiveExport) ?? false
   return (
     <SettingsCard
-      title={TITLE}
+      title={t('Export workspace')}
       description={t('Download everything in this workspace as one ZIP file: tasks with comments, pages as Markdown, chat and all attached files. It includes your private pages and the private channels and direct messages you are in, so only you see and download your exports. Each download is kept for 7 days.')}
       actions={
         <Button

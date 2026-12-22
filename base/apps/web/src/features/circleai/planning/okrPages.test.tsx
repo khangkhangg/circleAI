@@ -45,3 +45,14 @@ test('My OKRs has a Where I help card with three lines and a bar for each quarte
   expect(screen.getByText('2 tasks linked, 1 done')).not.toBeNull()
   expect(await screen.findByText('43%')).not.toBeNull()
 })
+
+test('My OKRs has a New objective button and a clock on the check-in card, and Alignment names who owns each objective', async () => {
+  serve([objective('p', 'person', null, 43, [result('1', { quiet_days: 9 })], { project_ids: ['a', 'b'] })])
+  renderWithWorkspace(<MyOkrsPage />, { path: '/my-okrs' })
+  expect((await screen.findByText('New objective')).closest('a')?.getAttribute('href')).toBe('/objectives?new=1')
+  expect(document.querySelector('[aria-hidden] path[d^="M12 4a8"]')).not.toBeNull()
+  cleanup()
+  renderWithWorkspace(<AlignmentPage />, { path: '/alignment' })
+  expect(await screen.findByText('Maya, 1 key result, 2 projects')).not.toBeNull()
+  expect(screen.getByText(/unless the owner writes a reason/)).not.toBeNull()
+})

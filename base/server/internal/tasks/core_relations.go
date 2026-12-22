@@ -305,6 +305,8 @@ const (
 	RelationBlocks    TaskRelationType = "blocks"
 	RelationRelated   TaskRelationType = "related"
 	RelationDuplicate TaskRelationType = "duplicate"
+	RelationTests     TaskRelationType = "tests"
+	RelationCauses    TaskRelationType = "causes"
 )
 
 type TaskRelationDirection string
@@ -322,6 +324,10 @@ const (
 	NewRelationBlocks    NewTaskRelationType = "blocks"
 	NewRelationBlockedBy NewTaskRelationType = "blocked_by"
 	NewRelationRelated   NewTaskRelationType = "related"
+	NewRelationTests     NewTaskRelationType = "tests"
+	NewRelationTestedBy  NewTaskRelationType = "tested_by"
+	NewRelationCausedBy  NewTaskRelationType = "caused_by"
+	NewRelationCauses    NewTaskRelationType = "causes"
 )
 
 // UnmarshalJSON accepts the snake_case variants only.
@@ -331,7 +337,8 @@ func (t *NewTaskRelationType) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	switch kind := NewTaskRelationType(value); kind {
-	case NewRelationBlocks, NewRelationBlockedBy, NewRelationRelated:
+	case NewRelationBlocks, NewRelationBlockedBy, NewRelationRelated, NewRelationTests, NewRelationTestedBy,
+		NewRelationCausedBy, NewRelationCauses:
 		*t = kind
 		return nil
 	}
@@ -392,7 +399,7 @@ func scanRelations(rows *sql.Rows, viewerID id.ID) ([]TaskRelationRecord, error)
 			return nil, err
 		}
 		switch kind := TaskRelationType(relationType); kind {
-		case RelationBlocks, RelationRelated, RelationDuplicate:
+		case RelationBlocks, RelationRelated, RelationDuplicate, RelationTests, RelationCauses:
 			r.Type = kind
 		default:
 			return nil, ErrConflict
@@ -487,6 +494,16 @@ func (s *Store) AddTaskRelation(ctx context.Context, workspaceID, taskID, actorI
 	switch kind {
 	case NewRelationBlockedBy:
 		source, target = otherID, taskID
+	case NewRelationTests:
+		relationType = RelationTests
+	case NewRelationTestedBy:
+		source, target = otherID, taskID
+		relationType = RelationTests
+	case NewRelationCausedBy:
+		source, target = otherID, taskID
+		relationType = RelationCauses
+	case NewRelationCauses:
+		relationType = RelationCauses
 	case NewRelationRelated:
 		relationType = RelationRelated
 		if taskID.String() >= otherID.String() {
@@ -581,10 +598,7 @@ func (s *Store) RemoveTaskRelation(ctx context.Context, workspaceID, taskID, rel
 		if _, err := tx.ExecContext(ctx, "DELETE FROM task_relations WHERE id = $1", relationID); err != nil {
 			return err
 		}
-		relationType := string(RelationRelated)
-		if relation.Type == RelationBlocks {
-			relationType = string(RelationBlocks)
-		}
+		relationType := string(relation.Type)
 		if err := recordRelationAudit(ctx, tx, workspaceID, relationActor{UserID: actorID}, "task.relation_removed",
 			relationType, source, target, requestID, now); err != nil {
 			return err

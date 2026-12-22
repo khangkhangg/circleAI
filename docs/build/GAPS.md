@@ -2495,6 +2495,90 @@ Load times, Pi with no test batch running (I cannot see other agents). Page load
 
 No new findings.
 
+### Neo public intake form (build 0c6f37a, 19 Dec 2026)
+
+Tool: Neo only, live Pi, session "neo public intake". Build read on `/settings`: "CircleAI v0.6.0 · 0c6f37a". Pictures are in `docs/build/shots-pi/2026-12-19-neo-public/` as `neo-<blob id>.jpg`. Width 1715 px.
+
+Signed-out view: Neo has no private window, so I opened the same site on the other host name `http://127.0.0.1:5275`. It has no cookies (document.cookie empty), so it is a signed-out visitor. The owner side used `http://localhost:5275`. Mail text was read through the mail account's sent list (read only).
+
+Made by me, all deleted: project "Neo public 2026-12-19 project" (with its 1 task, in trash) holding form "Neo public 2026-12-19" (Public link on, later closed), tickets REQ-79 (accepted) and REQ-80 (rejected). Mails sent: 4 of 8 (We received REQ-79, REQ-79 was accepted, We received REQ-80, and the REQ-80 close mail was not read). Submitter address only delivered@resend.dev.
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| Public link on | Pass | neo-1797642595699-2kmotl | Email now set up. Ticking Public link and Save shows `/f/<slug>` with Copy link and New link. |
+| Form layout and labels | Pass | neo-1797642613172-4z902q | One 528 px column centred, H1 20/600, labels 13 px, hint 12 px, button 32 px high. Title, Description, Severity, Your email marked with *. Every field has a real label. No sideways scroll. |
+| ALTCHA widget | Part | neo-1797642613172-4z902q | Shows "Verified, you are not a robot" by itself with no click. It was there within 1.6 s on the first load and after 5.3 s on the second. I did not catch the text shown while waiting. |
+| Required fields | Part | neo-1797642641427-gzrdi9 | Empty Send shows the browser's own bubble "Please fill out this field." on Title only, one field at a time. |
+| Submit and thank-you | Pass | neo-1797642672227-imoje9 | "Thank you. Report REQ-79 is received. Check your email to confirm your address, then follow the status link in that mail." |
+| Confirm email step | Pass | neo-1797642717070-j6wo5i | The mail has one link. The status page shows "Waiting for the team" and a "Confirm my email" button. Before confirm, the ticket was not in the owner's Inbox. After confirm it appeared at once. |
+| Status page, timeline | Pass | neo-1797642736513-8590bz | Received, Email confirmed with date, Accepted as a task. Steps have no marker, only grey versus dark text. |
+| Add a note | Pass | neo-1797642759280-9g919m | A note shows under Replies as "You, Sat 19 Dec" in 3.7 s and the box clears. |
+| Accept, status after | Part | neo-1797642839141-b9gdj5 | Status changes to "Accepted, in progress" with a dated step and the accepted mail arrives. The reply I typed on Accept is in neither the mail nor the page. |
+| Reject with reply | Pass | neo-1797642983738-hoh9dh | "Closed, not taken on", step "Decided", reply shown with the owner's name. Note box is gone. |
+| Closed form | Pass | neo-1797643044866-qwn949 | "This form is closed. It is not taking reports right now." with a small lock icon. |
+| Bad form link | Pass | none | "This form does not exist. The link may be wrong, or the owner turned it off." |
+| Bad status link | Pass | neo-1797643036861-5m9lky | "This page does not exist. The link may be wrong. Use the one in your email." |
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 319 | C41 | neo-1797642641427-gzrdi9 | Low | Required errors are the browser bubble, one field at a time, with no text under the field. | Show a short line under each empty required field. | Linear forms mark every field |
+| 320 | C60 | none | Low | The tab title is "CircleAI" on the form, thank-you, status, closed and bad-link pages. | Use the form name or the ticket number. | Notion titles the page |
+| 321 | C42 | neo-1797642839141-b9gdj5 | Med | A reply typed next to "Accept as task" does not reach the sender (not in the mail, not on the status page). Reject keeps it. The panel says only that reject needs a reply. | Send the reply with Accept, or hide the box until Reject is chosen. | Linear sends what you typed |
+| 322 | C41 | neo-1797642736513-8590bz | Low | The note box has no visible label or hint. An empty Send does nothing and says nothing. | Add the label "Add a note" and a short message on empty Send. | Notion shows a hint |
+| 323 | C66 | neo-1797642672227-imoje9 | Low | The thank-you text is centred in a narrow 215 px block at the top while the form and status pages are left aligned in 528 px. It does not give the form name or a status link. | Left align it in the same column. | Notion keeps one column |
+| 324 | C02 | none | Info | The ALTCHA check took 1.6 s once and 5.3 s once. | Show "Checking..." while it runs and keep Send off until done. | Not applicable |
+| 325 | C62 | neo-1797643036861-5m9lky | Low | Closed form has a lock icon, the bad links do not. None has a link out. | One icon rule and a "Back" link. | Linear error pages link home |
+| 326 | C24 | neo-1797642983738-hoh9dh | Info | A reply on the status page shows the owner's full name "Maya Okafor". A sender who left the name empty shows as "Anonymous" to the team. | Decide if staff names should show to outside senders. | Linear shows a team name |
+
+Not tested: 390 px width and hover (Neo cannot resize or hover), a wrong email format, a wrong or expired ALTCHA, the 429 limit (needs 6 sends in an hour, over my mail limit), the honeypot, the look of the HTML mail (I read the plain text only), spam handling, file upload, screen reader use and a real private window. The mail links point at localhost:5275, which is known.
+
+Invented values: form "Neo public 2026-12-19", project "Neo public 2026-12-19 project", titles "Neo public test one" and "Neo public test two", bodies "Neo public test body" and "Neo public body two", sender name "Neo tester", notes "Neo public note one", "Neo team reply one" and "Neo reject reason two", severity Medium and Low. All are my own and the project is in trash.
+
+### Canvas check, OKR boards 22 Dec (build 0c6f37a)
+
+Tool: Neo only, live Pi at localhost:5275, width 1715 px. Boards were opened from the local files `design-debate/project/Okr-*.dc.html` in a Neo tab and captured. Pictures are in `docs/build/shots-pi/2026-12-22-canvas/` as `neo-<blob id>.jpg`. Board pictures: check-in page `neo-1797904735017-pzkf5y`, sheet 390 `neo-1797904757706-voc2f4`, my OKRs year `neo-1797904757708-0sn90e`, alignment `neo-1797904757709-332q6o`, key result edit `neo-1797904757708-cc1ssm`, objective reason `neo-1797904757709-zwmxrl`. The three boards built from mock screenshots (key result edit, objective reason, History line) were judged hardest.
+
+Data made, all named Neo and deleted by me: objective "UX test 2026-12-22 Neo objective" with key results "... KR stretch" (Tag Stretch, owner Role Member One, check-in 13 entered by me for him) and "... KR committed", child objective "UX test 2026-12-22 Neo child" (Person, parent set, key result, Off track check-in), and a Risk reason "Waiting on UX test Neo data". No mail sent.
+
+| Board | Live capture | Result |
+|---|---|---|
+| Okr-checkin-page-1440 | neo-1797905038338-kovyjb | Part. Layout, wording, cards, Last week card and counter match. Differences in 327 and 328. |
+| Okr-checkin-sheet-390 | none | Not checked. Neo cannot resize and the page cannot be framed (blocked). |
+| Okr-my-okrs-year-1440 | neo-1797904992439-tayxi6 | Part. Check-in card, Where I help and My year card match. Differences in 329 to 331. |
+| Okr-alignment-live-1440 | neo-1797904971456-qpwy3m | Part. Columns, Children score line and Quiet line match. Differences in 332 to 335. |
+| Okr-key-result-edit-1440 | neo-1797904935590-job829, neo-1797904956872-jxdyb3 | Part. Tag chip, Tag field, History line match. Differences in 336 to 338. |
+| Okr-objective-reason-1440 | neo-1797904901607-l3t2xl, neo-1797904921653-im3itc | Part. Field order and bottom order match. Difference in 339 and 340. |
+
+Matches worth saying: the History line reads exactly as on the board ("Tue 22 Dec, entered by Maya Okafor for Role Member One: 13 (On track)"). The Tag chip ("Stretch", "Committed") shows beside the key result name. The Risk reason shows on Alignment as `Children score 0.10. Maya: "Waiting on UX test Neo data"`, same form as the board. Order Delete objective, Comment, Comment button matches.
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 327 | C17 | neo-1797905038338-kovyjb | Low | Check-in "Last week" card has no "Q4 2026" footer line, and shows plain numbers where the board shows units (31%, 4.2 min). Units were not tested because my key results use Number. | Add the footer. Check units with a Percent key result. | Linear shows the cycle |
+| 328 | C66 | neo-1797905038338-kovyjb | Low | On /check-in no sidebar item is lit. The board lights Objectives. | Mark Objectives as current. | Linear lights the parent |
+| 329 | C05 | neo-1797904992439-tayxi6 | Med | My OKRs has no "New objective" button. The board shows it top right, and Alignment has it. | Add the button. | Linear keeps one create button |
+| 330 | C62 | neo-1797904992439-tayxi6 | Low | The check-in card on My OKRs has no clock icon. The board has one. | Add the icon or drop it from the board. | Notion uses small icons |
+| 331 | C24 | neo-1797904992439-tayxi6 | Info | The board has "Tasks of mine that move a key result". The live page shows none, but my account has 0 linked tasks, so I could not see it with data. | Retest with a linked task. | Not applicable |
+| 332 | C24 | neo-1797904971456-qpwy3m | Low | Alignment intro reads "...One child at risk makes the parent At risk." The board adds "unless the owner writes a reason." | Use the board wording, now the reason exists. | Notion explains the rule |
+| 333 | C62 | neo-1797904971456-qpwy3m | Med | The second line shows the level word ("Person, 1 key result") not the owner or team and project counts of the board ("Product team, 2 key results, 2 projects", "Lena, 1 key result"). | Show team or person name, and the project count. | Linear shows owner |
+| 334 | C24 | neo-1797904971456-qpwy3m | Info | The board has a group "Not aligned to a company objective" for personal goals. Live has no such heading, and I did not make an objective without a parent. | Retest with a parentless person objective. | Not applicable |
+| 335 | C61 | neo-1797904971456-qpwy3m | Info | The board nests three levels. I tested two. The Children score with two children ("0.88 and 0.50") was not tested. | Retest with two children. | Not applicable |
+| 336 | C13 | neo-1797904935590-job829 | Med | Key result panel has no name heading at the top, which the board has in bold. The pace line reads "Pace today: 90%. Expected by today: 36." and mixes a percent with a plain number. The board reads "36%. Expected by today: 36%." Live also adds a bar and "13 of 40. 36 was expected by today." | Show the name. Use one unit in the pace line. | Linear shows the title first |
+| 337 | C13 | neo-1797904956872-jxdyb3 | Med | The Edit block is not the board's five fields. Live has Name, Start, Target, Due date, Unit, How it is set, Tag, Owner and no "Edit" heading. Tag sits after "How it is set", the board puts it before Unit. A Note box and a "Work that moves this" block sit above it. | Decide: update the board, or hide Start, Due date and How it is set behind "More". | Notion groups rare fields |
+| 338 | C42 | neo-1797904956872-jxdyb3 | Info | Check-in then Edit then Save then Delete then History matches the board order, but the live panel needs a scroll of about 1000 px to reach History. | Fine as is, or move History up. | Linear shows history near the top |
+| 339 | C24 | neo-1797904901607-l3t2xl | Med | The Risk reason field has no help text. The board shows "Keeps a child at risk from making this objective At risk. Its own key results still count." The live hint is only the placeholder "Why a child at risk is fine", which vanishes when typing. | Add the help line under the field. | Notion shows a hint line |
+| 340 | C48 | neo-1797904921653-im3itc | Low | The objective panel lists every project as a toggle (about 80 here). The board shows only the linked one. | Show linked projects and a search to add. | Linear lists linked items |
+| 341 | C62 | neo-1797904971456-qpwy3m | Low | Tag chip wraps below a long key result name in the Objectives list. The board keeps it on the name line. | Allow more width or keep the chip inline. | Notion keeps tags inline |
+| 342 | C13 | Playwright 390 check, pw-checkin-390.png | Low | Check-in sheet at 390 has no intro line on the board, the live sheet has two lines ("Weekly check-in, Tue 22 Dec. 39 key results are yours..."). | Drop the intro or move it to the first screen only. | Linear has no intro |
+| 343 | C24 | Playwright 390 check, pw-checkin-390.png | Low | The key result title block: board has a second line "Last 31% on Wed 16 Dec. Target 40%.", live has "No check-in yet" beside the name and no target. | Add the target to the live line. | Linear shows target |
+| 344 | C62 | Playwright 390 check, pw-checkin-390.png | Low | Confidence buttons: board is a full width bar with At risk chosen, live is a narrow group at the left with none chosen. | Make the group full width at 390. | Notion segmented control is full width |
+| 345 | C13 | Playwright 390 check, pw-checkin-390.png | Low | Note: board is a tall box (about 4 lines), live is a one line input. | Use the tall note box. | Notion note is tall |
+| 346 | C13 | Playwright 390 check, pw-checkin-390.png | Med | The live "Last week" card lists all key results and runs under the fixed Add check-in button, so the end of the list is hidden. The board has no such card here, it shows the "Use 33" suggestion card. | Cap the card or add bottom padding so the last row clears the button. | Linear lists stop above the bar |
+| 347 | Info | Playwright 390 check, pw-checkin-390.png | Info | Matches: header "My OKRs  Check-in 1 of N" with close X, New value and Date fields, On track / At risk / Off track, Add check-in button fixed at the bottom with the same blue. No sideways scroll (page 0 px, 0 elements over 390). | None | |
+
+Not checked: (now checked by Playwright, rows 342 to 347) the 390 px check-in sheet (Neo cannot resize, framing the page is blocked, and a Playwright picture needs a new spec I may not add), hover and focus states, units on the check-in page, tasks section on My OKRs, parentless personal objectives, three level nesting, two children score text, the mock-built boards beyond the screens above, and the canvas page itself (I used the local board files).
+
+Invented values: objective "UX test 2026-12-22 Neo objective", child "UX test 2026-12-22 Neo child", key results "UX test 2026-12-22 Neo KR stretch", "... KR committed", "... KR child", targets 40, 3 and 10, check-ins 13 and 1, Risk reason "Waiting on UX test Neo data". All deleted.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).
@@ -3192,11 +3276,11 @@ Decisions:
 Skipped, and why:
 
 - [ ] Public link, captcha, honeypot, email check, held and Spam tab (steps 2 and 3).
-- [ ] File attachments: the upload path takes recordings only, so a field of type file is not offered.
+- [x] File attachments: the upload path takes recordings only, so a field of type file is not offered.
 - [ ] Email to the submitter (Resend) and the status page.
 - [ ] Chat: the card is not edited when the ticket moves, the Accept and Open in Inbox buttons, thread replies as internal comments, "Create a channel", and the default of the project's channel.
-- [ ] Invited guests have the API (`GET` and `POST /ai/guest/{token}/intake/{form}`) but no screen: the guest page does not list forms yet.
-- [ ] Merge, CSV export, delete a form, a lead who may create forms, 90-day retention of rejected tickets.
+- [x] Invited guests have the API (`GET` and `POST /ai/guest/{token}/intake/{form}`) but no screen: the guest page does not list forms yet.
+- [x] Merge, CSV export, delete a form, a lead who may create forms, 90-day retention of rejected tickets.
 
 Neo should test (Pi, not from html):
 
@@ -3683,3 +3767,207 @@ Started after Neo finished its timing. I took the 12 s waits out of both specs. 
 - Alignment loads in 6.0 s at 1440 and 5.5 s at 1024 inside the run (F71, goal 5 s). Alone it was 3.5 s on the second load (H22).
 - Not tested, as before: the public Intake link switched on (email is not set up on the Pi).
 - Test faults I fixed: the check-in page test at 1440 looked at the page before it finished loading (it waited for the title, now it waits for the key result).
+
+## Build 0c6f37a on the Pi: quick add 36 lines five times, Tag save (18 Dec 2026)
+
+Spec: `sh e2e/playwright/run.sh zz-full2` (the quick add test now runs 5 rounds of 36 lines in the same setup that lost "Quick 02", and records every `POST /tasks` status, the banner and console errors). Result: 74 pass, 1 fail, 3 info. Pictures and rows are in `docs/build/shots-pi/2026-12-18-full4/`.
+
+### Quick add
+
+- Rounds 1 to 4: 36 lines typed, 36 POST /tasks all 2xx, 36 tasks saved in typed order, no banner, no console errors. "Quick 02" did not go missing in any round.
+- Round 5: 36 POST /tasks, 23 saved. Lines 24 to 36 (13 lines) got status 429, body `{"type":"https://docs.orbit.dev/problems/rate_limit_exceeded","title":"Rate limit exceeded","status":429,"code":"rate_limit_exceeded"}`. Only the failing lines 24 to 36 are missing, in typed order.
+- The new banner works (picture `quick-add-round5.png`): each failed line stays on screen as `"<title>" was not added.` with a Retry button, the first one adds "Too many requests were made to this endpoint class" and a Request ID, and the bottom shows "Your changes are safe" with Try again. No failed line is lost without a message. Console errors in the page: none.
+- The 429 came after about 167 task creates in a few minutes (4 rounds of 36 plus 23). A person cannot type that fast, so this is the rate limit and not a bug. The earlier loss of "Quick 02" (35 of 36, before this build) had no status recorded, so its cause is still unknown. It did not come back in 4 clean rounds.
+- Test fault: my banner text read in the spec came back empty although the picture shows 13 banners, so the pass or fail of the round comes from the saved count and POST statuses.
+
+### Tag save
+
+- Pick Committed in the key result edit, press the form's Save, read the API: tag is `committed` (K20, pass). The earlier "tag null" (J12) was because Save had not been pressed. J12 stays info in the spec for that reason.
+
+### Clean up
+
+Nothing of mine is left (no objective, key result, team, task, milestone). Archived projects stay.
+
+## Intake public link on the Pi, build 0c6f37a (19 Dec 2026)
+
+Email is set up now. Every submitter address was `delivered@resend.dev`. Total mails sent: 6 (5 "We received" mails and 1 for the accept reply), all shown as delivered in Resend. I did not read the key. I read the two status links from the delivered mails. Scripts ran from scratchpad (API plus Playwright at 390). Rows and pictures: `docs/build/shots-pi/2026-12-19-intake-public/`.
+
+### Pass
+
+- Owner turns Public link on (200). The form shows a link `/f/<slug>`. An anonymous visitor reads the form (title, fields, captcha true).
+- ALTCHA: the challenge is SHA-256 with maxnumber 50000. Solving it by brute force took 86 ms. The page widget shows "Verified, you are not a robot" by itself.
+- No ALTCHA, a wrong ALTCHA and a filled honeypot all return the same normal thanks with a fake code, and nothing is stored or mailed. A solved challenge used twice also gives the same fake thanks. A bad email gives 400.
+- 5 real sends were accepted. The 6th send in an hour gives 429 "Too many tickets on this form. Try again in an hour."
+- Held ticket: a ticket whose email is not confirmed is not in the owner list. Its status page asks to confirm the email. A note before confirming gives 403. A wrong token gives 404.
+- Confirm with the emailed token works and the ticket then shows in the owner list. The sender adds a note (an empty note gives 400) and the owner sees it. Owner accepts with a reply, a task is made, and the status page shows "Accepted, in progress", the timeline and the replies. A note is still allowed after accept.
+- New link: new address, the old link gives 404, the new link works, and the status link keeps working.
+- Closed form: still served as closed, a send gives 403 "This form is closed", the page says "This form is closed" (picture `public-form-closed-390.png`).
+- 390 px, no sideways scroll on: public form, form after a send attempt, status page, held status page, closed page. Pictures: `public-form-390-after-send.png`, `status-page-390.png`.
+
+### Info and not tested
+
+- The status link in the mail starts with `http://localhost:5275`, because the app address in Settings is localhost. Real senders would get a link that does not work for them. Set the app address in Settings to the real address.
+- A send through the page itself was not completed: my script did not fill the Title field (the picture shows "Please fill out this field"), and the hour limit was used up by then, so the page's 429 message was not seen.
+- Not tested: reject with reply, duplicate, the 20 per day public limit.
+
+### Clean up
+
+The accepted task is deleted, the form is closed and the project "UX test 2026-12-19 intake" is archived (forms and projects cannot be deleted). Ticket B (REQ-75) stays held in the closed form.
+
+### Neo public intake findings 319 to 325 (fixed, builder F, 22 Dec 2026)
+
+- 321: the Accept button now sends the typed reply (`run('accept', { reply })` in `TicketsTab.tsx`), so it reaches the accepted mail and the status page like Reject. The service already took it. The reply box hint says it goes to the sender.
+- 319: the public form has `noValidate` and shows "Fill this in" under each empty required field and under the email (also a bad email address), with our own alert text. The signed-in fill page still uses the browser bubble.
+- 320: tab titles are "<form name> - CircleAI" on the form and "REQ-n - CircleAI" on the status page.
+- 322: the note box has the label "Add a note" with a hint, and an empty Send shows "Write a note first".
+- 323: the thank-you page is left aligned in the form's width (new `PublicGone.tsx`).
+- 325: closed form, wrong form link and wrong status link share one page with the lock icon and a "Go to the CircleAI home page" link to `/`.
+- 324 and 326 are info, skipped. Not checked in a real browser: the new layouts at 390 and 1715.
+
+#### Playwright 390 check of the check-in sheet (22 Dec, build 0c6f37a)
+
+Spec `e2e/playwright/zz-checkin-sheet.spec.js` (new, read only, owner test account, no check-in saved, no data made). Pictures in `docs/build/shots-pi/2026-12-22-canvas/`: `pw-checkin-390.png` (live), `board-checkin-sheet-390-pw.png` (board rendered at 390), `pw-checkin-390.json` (text and scroll numbers).
+No sideways scroll on /check-in at 390: page scroll 0 px, 0 elements past the screen edge.
+Not checked: the live "Use 33" suggestion card (no key result of the owner has a suggestion), the percent unit inside the value field (first live key result is a plain number), a chosen confidence state, the sheet at 1024 and 1440, keyboard use.
+Invented values: none by me. The board's own sample data (Bookings made online, 31%, 40%, Daniel, 33) is not on the Pi, so the two pictures show different key results.
+
+
+## Objectives page: canvas match, UX test and polish review 22 Dec
+
+Pictures in `docs/build/shots-pi/2026-12-22-objectives/`. Verdicts: matches canvas NO, circleai-ux-test FAIL, ui-polish FAIL, Linear/Notion look and feel NO.
+
+- 402: Canvas: boards used. Objectives-default-1440 and -1024 (page), Objectives-panel-1024, -panel-counted-1440 and -panel-money-1440 (key result panel), Okr-alignment-live-1440 (the tab next to it, in view in the owner's viewer). Okr-cycle-1440 (selected in the viewer) is the cycle picker, only used for the Q4 2026 chip. Board pictures did not exist, so I rendered the .dc.html files to `docs/build/shots-pi/2026-12-22-objectives/board-*.png` (pictures of the boards, not the app was judged from them). Verdict: does NOT match the canvas (rows below).
+- 403: 1440 differences, live `live-1440.png` beside `board-Objectives-default-1440.png`: (a) title block is 2 lines (72 px) on the Pi, 1 line on the board; (b) the row actions `+` and `...` show only on hover on the Pi, the board shows them always (`live-hover-row-1440.png`); (c) Owner avatar x is 1324 on objective rows, 1316 on key result rows and the header Owner label sits at 1370 (three left edges; the board has one); (d) the hover band of an objective row ends at x 1304, the table ends at 1416; (e) rows are 49 to 85 px, the board rows are 41 px with the note line only where there is a note; (f) 10 `No value yet` boxed buttons in one screen, the board has 3 value boxes. Fix: one grid for objective and key result rows, show `...` at rest at 40% and full on hover.
+- 404: 1024 differences, `live-1024.png` beside `board-Objectives-default-1024.png`: the board keeps one row per key result with Actual, Progress bar and State; the Pi stacks the row into two lines (name and value, then `From ...` link, avatar and owner name), moves `...` to the row middle and still shows the column headers Key result, Actual, Progress, State over cells that no longer line up (Progress sits over blank space). The page title is 3 lines. Fix: hide the header at 1024 or keep the board's three columns and move Set by to the note line.
+- 405: Panel differences, key result panel (Neo screenshot, not saved) beside `board-Objectives-panel-1024.png`: the board has an expand icon and a close X at the top, a title, a state chip, a progress bar, a New value box, a Note box and a Start/Target/Unit/How/Owner list in plain text with Cancel and Save value at the bottom. The Pi has a text button `Close panel`, no expand control, no title, and a boxed form (Name, Start, Target, Due date, Unit, How it is set, Tag, Owner) with a Save button and a text Delete key result under it. The `Due date` label sits 18 px above its box (label y 604, box y 618) unlike the other rows. Objective panel: a switch list of every project (27 rows) fills the panel. Fix: plain property rows, expand control, no Save for simple fields.
+- 406: 390 is broken, `live-390.png` (Playwright, touch off): the page tabs are cut after My OKRs (Insights and Decisions off screen); New objective sits on its own row; the key result name is indented 56 px and its value is centred; state chip, source link and owner name wrap on a third line; touch targets are 20 to 32 px high (name buttons 32, links 16, avatar 24). No sideways scroll (scrollWidth 390 of 390). No board exists at 390, so not judged against a board. Fix: stack as card, 44 px targets, scrollable tab strip with fade.
+- 407: UX test, circleai-ux-test, build on the Pi 22 Dec, 92 rubric checks (the rubric has 80 rows C01 to C80, the brief said 40; I added C81 to C92, see below). C01 to C80: 13 pass, 22 fail, 45 not tested. Pass: C03 C05 C06 C27 C32 C40 C46 C47 C50 C59 C60 C61 C62. Fail: C02 C08 C23 C31 C37 C39 C41 C44 C49 C51 C52 C55 C63 C64 C65 C66 C67 C68 C69 C70 C71 C72. Not tested: C01 C04 C07 C09 to C22 C24 to C26 C28 to C30 C33 to C36 C38 C42 C43 C45 C48 C53 C54 C56 to C58 C73 to C80 (task detail, roles, mentions and Vietnamese are not on this page; C43 delete with Undo was blocked by the permission check, so I did not delete).
+- 408: Fail high C41, C31: only the value box edits in place (`Enter` saves, toast `People hired is now 1.` with Undo, picture of the toast taken in Neo). Objective name, owner, level, key result name, target, due date, unit and tag need the panel and a Save button. Tab through the sidebar shows outline-style none and no box-shadow on 14 stops (`tab-order-1440.txt`), so no focus ring. Fix: inline edit for name and number, 2 px accent focus ring.
+- 409: Fail high C08, C55, C87: `Esc` closes the top layer (add box, then panel). `J` and `K` do nothing and no row shows a cursor; `?` shows nothing; `C` opens New task. Fix: J, K, Enter, X on rows, `?` list.
+- 410: Fail C02, C51, C72: with the API slowed 2.5 s, the 1 s picture (`live-loading-1s.png`) shows a generic list skeleton, with no sidebar, no tabs and no title blocks; the Objectives page has its own shape (headline, filter bar, grouped table). Fix: render the shell first, then a skeleton with a headline bar, filter bar and 3 group blocks.
+- 411: Fail C52: the filter `At risk 30` and the Mine switch are not in the link; after reload the filter is back to `All key results 57` (URL stayed `/objectives`). Fix: `?filter=at-risk&mine=1`.
+- 412: Fail C63 to C70 (visual): 3 headline links plus about 6 `From ...` links plus the primary button are blue in one screen (limit 6); row heights are 49, 55, 69 and 85 in one table; objective groups have no gap before them (0 px, the row gap is 0 too); 4 left edges for text (284, 316, 352, 360); percent values left aligned; 8 boxed `No value yet` buttons and many chips at rest (limit 5 boxes). Fix: one row height, 16 px before each group, one value-box style that shows its border on hover.
+- 413: Fail C23, C44, C49: empty objective shows `No key results yet` and 5 template chips with no key hint; row `...` menu holds Move up, Move down, Delete only while the panel holds the full edit; the key result name column is about 210 px wide, under 240, and wraps to 2 lines. Fix: add Open, Copy link, Set owner to the menu.
+- 414: Fail C37, C39: at 390, 32 px high name buttons and 16 px high links (limit 44 and 48 for rows); the tab strip is cut.
+- 415: Polish review (ui-design-review ui-polish, review only, nothing changed). Spacing: group header has 0 px space above it, add 16 px. Alignment: three Owner x positions (1324, 1316, 1370), use one grid column. Hierarchy: the 20 px headline with 3 blue links is the loudest thing on the page, make links 600 weight black with underline on hover so the numbers lead. Consistency: `Company` chip, state chip and avatar circle are 3 grey or tinted fills in one row, drop the `Company` chip when all objectives are company level. Copy: `Counted. Asks for the project.` and `PW sim Plan is past its date` are system voice, say `Pick a project to count tasks` and `Plan is late`. Contrast: 12 px `Not started` on a grey chip and 12 px grey notes look under 4.5 to 1 (not measured, check). Touch: 20 to 32 px targets at 390. States: loading is a generic skeleton (see above), empty objective has no hint, error state not reached. Panel: `Due date` label is out of line, `Close panel` text button needs an X icon with a name.
+- 416: Linear and Notion look and feel (owner's question): NO, it still reads as dated. Reasons in order of impact, each with the area verdict. 1 Row height and density: DATED, 49 to 85 px rows against about 40 (`live-1440.png`); fix: one 40 px row, note moved into the row tooltip or the panel. 2 Colour use: DATED, every state has a tinted fill chip plus a `Company` chip plus an avatar fill, 10 blue links in view (`live-1440.png`); fix: icon plus word for state, fill only for At risk and Off track. 3 Keyboard: DATED, only `Esc`, `C` and `Ctrl K` work; no J K Enter X `/` `?`; palette has no `New objective` (Neo palette picture); fix: add the keys and 3 page actions to the palette. 4 Responsive: DATED at 1024 and 390 (`live-1024.png`, `live-390.png`); fix: card layout at 390 and a header that follows the columns. 5 Inline editing: PARTLY, value edits in place with Undo toast, everything else is a form with Save; fix: inline name, owner, tag, date. 6 Side peek: PARTLY, 440 px panel with no dim and `Esc`, but no expand control and a form body; fix: property rows as text. 7 Whitespace and borders: PARTLY, no shadows, hairline rows (0.67 px), but about 48 mid grey boxed controls at rest; fix: show the box on hover. 8 Skeleton: PARTLY, generic list skeleton only. 9 Empty states: PARTLY, chips but no key hint. 10 Type scale: PARTLY, 5 sizes (12, 13, 14, 16, 20) and 3 weights (400, 500, 600) pass, but the 2 line headline is oversized. 11 Hover reveal: PARTLY, `+` and `...` appear on hover with a row tint (`live-hover-row-1440.png`), but the band stops at x 1304 and no focus ring. 12 Grouping with collapse: LOOKS LIKE, chevron, count and group tint; remembering the collapse not tested. 13 Optimistic update, no spinner: LOOKS LIKE, 0 spinners, toast with Undo. 14 Motion: LOOKS LIKE, 0.12 s and 0.2 s with `cubic-bezier(0.4, 0, 0.2, 1)`, no bounce. Linear and Notion facts from `notion.com/help/intro-to-databases` (peek over the view with an expand control, properties edited by clicking the value) verified; `linear.app/docs/conceptual-model` did not cover keys or peek, so Linear key and peek claims are not verified.
+- 417: Skill update: `C:/Users/khang/.claude/skills/circleai-ux-test` now has C81 to C92 (92 checks) and Step 8 `Look and feel vs Linear and Notion`. New rules: C81 row height, C82 font weights, C83 border and shadow weight, C84 quiet status, C85 simple fields in place, C86 side peek, C87 keyboard coverage of a list page, C88 groups stay collapsed, C89 motion and no spinners, C90 header density, C91 table follows the width, C92 palette knows the page. Re-score of /objectives on the new rules: 3 pass (C82 C83 C89), 8 fail (C81 C84 C85 C86 C87 C90 C91 C92), 1 not tested (C88). Total with C01 to C80: 16 pass, 30 fail, 46 not tested of 92. `docs/build/DESIGN-SYSTEM.md` Part E holds an older 40 check rubric, not the same one, so I did not change it.
+- 418: Test data: I made `UX test 2026-12-22 objective` with two key results (People hired set to 1, Interviews held) from the Hire template. I did not delete them because the delete step was refused by the permission check; please delete the objective by hand (Neo's data and other rows untouched). Spec `e2e/playwright/zz-objectives-ux.spec.js` (new, read only, draws the boards and takes the live pictures).
+
+### Intake forms, open items (builder F, 22 Dec 2026)
+
+Done, tests first (`service/tests/test_intake_more.py`, HTTP tests in `test_intake.py`, web in `intake/more.test.tsx`):
+
+- Guest page lists the open guest forms of the shared project (`GET /ai/guest/<token>/intake`) and has a fill screen `/guest/<token>/intake/<form>` with file upload.
+- Merge: Duplicate of... was already the merge. A merged ticket now shows the twin's code and status on the sender's status page, and the sender gets an email about it.
+- Delete a form: owner only, inline confirm, `DELETE /ai/workspaces/<ws>/intake/<form>`. Decision: the form goes with all its tickets, replies and files, because a ticket cannot outlive its form (the spec says nothing on it). Tasks already made stay. Audit word `intake.delete`.
+- CSV export of all tickets (owner and admin), `GET .../intake/export`. A cell that starts with = + - @ gets a leading quote so it cannot run as a formula.
+- Retention: the hourly job deletes rejected tickets 90 days after the decision and uploads that never got a ticket after a day (`intake.sweep`, called from `retention.py`).
+- File field type, up to 5 files of 10 MB. Types png, jpg, pdf, txt, csv, log, checked by name and first bytes. Files are stored under the service's files folder, outside the web root, under a random name with no extension, and served only as a download (octet-stream, attachment, nosniff). A new migration `20270110120000_intake_files.sql`. Signed-in, guest and public senders all upload; the public one is limited per address and per form.
+- Email on status change: accepted, closed, duplicate (public tickets, with the status link).
+
+Skipped:
+
+- Chat on tickets (card edit when a ticket moves, Accept and Open buttons, thread replies, Create a channel): the chat API lets only a message's author edit it and posts as a bot only through an incoming webhook secret per channel. This needs an owner decision on a bot sender. Nothing built.
+- "Done" email when the task is finished: needs a hook on the task status in the base app.
+- Virus scan: none is installed. Files are never shown or run, only downloaded, and only managers and the sender can reach them. If you want a scanner (ClamAV), say so.
+- A lead who may create forms (the service has no project lead).
+- Spam tab, deletion of a submitter's data on request.
+
+Neo test list: guest link, Forms list, fill with a png; owner Tickets tab shows the file link and Export CSV; delete a form; send a public ticket, mark it duplicate, check the status page and mail (use delivered@resend.dev only).
+
+
+## QA, test plan and release readiness review 22 Dec
+
+Reviewer view: QC engineer, QC manager, project manager. Page: `/projects/01a27d96-efa7-77c6-ac49-232ec9338b76/work` (project "PW sim Hotel PMS"), Pi build through the tunnel at localhost:5275. I did not read the build commit on /settings. Local repo head was 0c6f37a. Tool: Neo browser for every picture; no Playwright run. Pictures in `docs/build/shots-pi/2026-12-22-qa/`. Plan for the top 5: `docs/build/QA-PLAN.md`.
+
+### Answers
+
+1. Can a user create a bug ticket? Partly. A task made from the "Bug" template (New task, Template menu) gets three headings (What happens, What should happen, Steps to see it) and three sub-tasks (Reproduce it, Fix it, Test the fix) (`bug-task-panel-top.jpg`, `template-menu.jpg`). A "Bug report" Docs template and a "Bug" Intake form (with Severity) also exist (`intake-bug-form-builder.jpg`).
+2. Can a user create a test plan or a test matrix? No, not as a feature. There is no test plan template, no test case, no run per build, no pass/fail result and no roll-up. A person can build a rough matrix by hand in a Docs database (properties Status, Select, Relation, Rollup; views Table, Board, Calendar, Timeline) but it does not connect to project tasks or requirements (`docs-db-property-types.jpg`, `docs-db-view-types.jpg`).
+
+### What exists for a bug today (checked in the app)
+
+| Wanted field | Today | Picture |
+|---|---|---|
+| Severity | Not on a task. Intake form has Severity (Low, Medium, High, Blocker) and it maps to task priority. Priority on a task: Urgent, High, Medium, Low, No priority. | `intake-bug-form-builder.jpg`, `bug-task-full-page.jpg` |
+| Priority | Yes | `bug-task-panel-top.jpg` |
+| Steps, expected, actual | Yes as headings of the Bug template (text, no structure). Actual and expected share no field. | `bug-task-full-page.jpg` |
+| Environment, build or version found in | No. Workspace custom fields (Text, Number, Date, Select, Multi-select, Checkbox, URL) could hold them but the workspace has none and the project shows none (`settings-task-fields-empty.jpg`). I did not create one because it changes settings. | |
+| Attachments | Partly. Paperclip in the comment box on the task page. Intake tickets take files. | `bug-task-full-page.jpg` |
+| Assignee | Yes (Owner) | |
+| Link to task | Yes, but only "Blocked by" and "Blocks" | `bug-relations-blocked-by-blocks.jpg` |
+| Link to test case | No (no test case) | |
+| Link to requirement | Partly. A task follows one requirement line of a feature (`service/circleai/requirements.py`, `circleai/work/Requirements.tsx`). A bug cannot show it. | |
+| Status flow | Backlog, Todo, In progress, Done, Cancelled, Duplicate. Project settings > Statuses lets you add statuses per group (so In QA, Verified, Reopened can be added) (`project-statuses.jpg`). Not tested by adding one. | `project-statuses.jpg` |
+| Labels | Project labels, groupable on the board (`bug-labels-menu.jpg`) | |
+
+### Reusable pieces
+
+| Piece | Finding | Evidence |
+|---|---|---|
+| Task templates (Settings > Templates, New task menu) | Has Bug, Review, Client request, Evidence request, Verify test template. A template presets headings and sub-tasks only, no field values. | `template-menu.jpg`; `circleai/templates/builtin.ts` |
+| Doc templates | Blank, PRD, Bug report, User story, Meeting notes, Project brief, Decision record, Weekly update, Retro, Checklist. No test plan, no release checklist. The built-in "Control test" outline (Why it matters, Evidence needed, How it was tested, Result, Findings) is the closest thing to a test record. | `docs-template-menu.jpg`; `docs/templates/templates.ts` |
+| Docs database | Properties Status, Select, Person, Files and media, Relation, Rollup, Formula, ID. Views Table, Board, List, Gallery, Calendar, Timeline, Form. Footer Calculate and group by exist in code. Status options can be created ("Search or create an option"). Relation links only to other Docs databases. | `docs-db-status-options.jpg`; `docs/database/*` |
+| Work views | List, Board, Timeline. Board columns are the statuses. Group by Status, Assignee, Priority, Project, Label, Milestone, Cycle. Filter accepts custom fields but group by does not. | `work-board.jpg`, `work-display-menu.jpg`; `views/displayMeta.ts`, `views/filterTree.ts` |
+| Intake forms | A Bug report preset exists with Steps to reproduce and a required Severity. Accept makes a task, Duplicate links tickets. Extra fields can be added. | `intake-bug-form-builder.jpg`; `circleai/intake/api.ts` |
+| Objectives | Key result types: typed, project, milestone, on_time, sum, done. The "Ship a release" template has "Open bugs at release" with target 0 but it is typed by hand, not counted. | `service/circleai/objectives.py` |
+| Insights | 9 fixed rules (risk, behind, late, serves nothing, no key result and similar). None reads bugs or tests. Rows can be snoozed. | `insights.jpg`; `service/circleai/portfolio.py` (def insights) |
+| Project Home | Progress, launch countdown, At risk reason, scope in and out, Slipping list, milestones. No quality block. | `project-home.jpg` |
+| Decisions | Why, What followed (linked tasks), status. Fits go or no-go records. No sign-off person or gate. | `project-decisions.jpg` |
+| Context | Brief, Rules, Guardrails, Policies, Glossary, read by the team and the AI. One rule already says QA signs off a milestone, but nothing enforces it. | `project-context.jpg` |
+| AI service | `service/circleai/extract.py` turns meeting notes into task proposals and date changes only (kinds: tasks, date_changes). It could propose bugs or test cases once those exist. | code only, not run |
+| Seed tasks | The release template already creates tasks "Write the test plan", "Fix or defer every open bug", "Go or no-go meeting" as plain tasks with no data behind them. | `work-board.jpg` |
+
+### Findings (new ids)
+
+| Id | Area | Severity | Finding | Fix |
+|---|---|---|---|---|
+| 348 | Bug | High | A bug has no severity, environment or found-in-build field. Priority is the only rating. | Quality kit: Severity select, Found in build, Environment on the Bug template (rec 1). |
+| 349 | Bug | High | Relations offer only Blocked by and Blocks, so a bug cannot say "found by test" or "caused by". | Add Tests, Tested by, Caused by, Relates to (rec 2). |
+| 350 | Test | High | No test case, test plan, test cycle or result anywhere in the app or service. | Rec 3 (template first), rec 6 (native). |
+| 351 | Test | Med | The Docs database can hold a test matrix by hand, but rows cannot link to tasks or requirements and there is no roll-up on the project. | Rec 3 now, rec 6 later. |
+| 352 | Manager | High | Project Home and Insights show nothing about bugs or testing. | Rec 4. |
+| 353 | Release | High | "Go or no-go meeting" is a plain task. No criteria, no sign-off, no record of who agreed. | Rec 5. |
+| 354 | Objectives | Med | "Open bugs at release" key result is typed by hand, so it can be stale. | Count open tasks with label Bug (rec 4). |
+| 355 | Docs | Low | In the doc template picker the PRD row wraps to one letter per line ("P R D") (`docs-template-menu.jpg`). | Keep the name on one line. |
+| 356 | Insights | Low | The Insights page showed only loading skeletons for more than 5 seconds on first open (`insights.jpg` was taken after waiting). | Check the query cost; not diagnosed. |
+| 357 | Work | Info | A new task made with the Template menu landed in the first milestone group (PW sim Discovery), not in a group I chose. | Not diagnosed. |
+
+### Compared with other tools (public pages, my own words)
+
+| Tool | What it does | Source | Status |
+|---|---|---|---|
+| Linear | Issue templates preset priority, labels and description text; form templates add dropdown and checkbox fields. The page does not mention test cases or QA tooling. | https://linear.app/docs/issue-templates | read |
+| Zephyr Scale | Has test cycles, running a cycle, progress tracking, history of reruns and traceability in cycles and executions. The page I got was only an index, so statuses and reports were not readable. | https://support.smartbear.com/zephyr-scale-cloud/docs/en/test-cycles.html | partly read |
+| Xray for Jira | Not verified (page returned no text). From general knowledge, unverified: test, test set, test plan and test execution as issue types, with coverage shown against requirements. | https://docs.getxray.app/display/XRAYCLOUD/Introduction | not verified |
+| TestRail | Not verified (403 and 404 on the pages I tried). From general knowledge, unverified: cases, suites, runs, plans, milestones and per-run results. | https://support.testrail.com | not verified |
+| Notion | Not verified (the guide URL I tried returned 404). The CircleAI Docs database already matches the Notion model of relations, rollups and templates. | https://www.notion.com/help | not verified |
+
+### Recommendations, ranked by value over effort
+
+| Rank | Recommendation | What the user sees | Data needed | Builds on | Size | Risk |
+|---|---|---|---|---|---|---|
+| 1 | Quality kit for a project | One click in project settings adds statuses In QA, Verified, Reopened, labels Bug, Sev1 to Sev4, and fields Severity, Found in build, Environment. The Bug template fills them in with Expected and Actual headings. | Custom field values already stored per task | `TaskFieldsPage`, `ProjectFieldsCard`, project Statuses and Labels, `circleai/templates/builtin.ts` | Small | Templates preset no field values today, so the kit needs a small change there. Fields are workspace-wide. |
+| 2 | More relation types | On a task: Tests, Tested by, Caused by, Relates to next to Blocked by and Blocks. | One enum on the relation row | Add relation menu in the task panel | Small | Low. Home counts "Blocked by links", so new types must not count there. |
+| 3 | Test plan and test matrix templates | Doc templates "Test plan" (scope, risks, entry and exit criteria, schedule) and "Test matrix" (inline database: Case, Feature, Platform, Browser, Role, Result Pass, Fail, Blocked, Not run, Build, Run by, Run on, Evidence). Group by Result with a count footer gives a pass rate. | None new | `docs/templates/templates.ts`, Docs database, Status options | Small | Results stay in Docs, not in the project. Say so in the template. |
+| 4 | Quality block on project Home and Insights | Open bugs by severity and age, bugs found this week vs fixed, Sev1 open before launch date. Insights rows such as "Sev1 bug open 5 days with launch in 14 days". KR "Open bugs at release" counted for real. | Label or Severity field on tasks, created and done dates | `home/HomePage.tsx`, `insights()` in `portfolio.py`, KR how=project | Medium | Counts are only as good as people tagging bugs; Rec 1 makes tagging cheap. |
+| 5 | Release readiness gate | A checklist on project Home (test plan done, Sev1 and Sev2 at 0, all runs on latest build, rollback tested) plus a Go or no-go decision with named sign-offs, saved in Decisions. Status turns At risk when a gate item is red. | Checklist items bound to counts, sign-off rows | Decisions page, "Go or no-go meeting" seed task, Context rule "QA signs off" | Medium | A gate that blocks nothing is ignored; start as a visible status, not a hard stop. |
+| 6 | Native test case and test run | Task type Test case (steps, expected). A Run per build with a grid case by cell (feature, platform, browser, role), result, who, when, evidence. Roll-up per milestone. | New tables for case, run, result, evidence | `tasks` model, Docs database UI as pattern, intake files | Large | New data model and a lot of UI. Do after 1 to 5 prove people tag and count. |
+| 7 | Requirement coverage | On a feature: requirement lines with no test, and lines whose test last failed. | Rec 2 relations and Rec 6 cases | `requirements.py`, `Requirements.tsx` | Medium | Needs rec 6 first. Declined lines ("no test needed") already exist. |
+| 8 | Weekly quality summary | A weekly update doc filled from counts: new, fixed, open by severity, pass rate, blocked tests, go or no-go outlook. | Rec 4 counts | "Weekly update" doc template, AI service | Medium | AI wording must quote counts exactly. |
+| 9 | Risk register tied to objectives | Risk rows with likelihood, impact, owner, linked key result. | New risk rows | Insights risk rule, Objectives | Medium | Overlaps At risk. |
+| 10 | Burn-up per milestone | Done vs scope line over time per milestone. | Daily snapshot of counts | Home milestones list | Medium | Needs history that is not stored today (not checked). |
+| 11 | Escape rate and flaky tests | Bugs found after release over all bugs; tests that flip result across runs. | Rec 6 history, "found in" field | none | Large | Needs months of data to mean anything. |
+
+### Not tested
+
+Widths 1024 and 390, hover, drag and keyboard checks (rubric rows were not run, this was a feature review). Attaching a real file. Creating a custom field or a status (both change settings). Saving an Intake form or sending a ticket. Docs footer Calculate menu and group by in the app (code only). Running the AI meeting to tasks flow. Xray, TestRail and Notion pages could not be read.
+
+### Test data
+
+Made "UX test 2026-12-22 QA bug login fails" (with 3 sub-tasks) and the doc "UX test 2026-12-22 QA test matrix". Both were moved to trash with the confirm dialog; I did not empty the trash. The task grep after delete found 0 hits; I did not open the Docs trash to confirm the doc.
+
+### Invented values
+
+Test case name "Checkout on Chrome as Guest" and result column "Result" inside my own doc. No other made-up data.

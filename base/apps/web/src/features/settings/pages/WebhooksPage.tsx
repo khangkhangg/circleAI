@@ -22,7 +22,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { RequiredMark, RowIcon, SettingsRow } from '@/features/settings/components/SettingsParts'
 import { useCreateWebhook, useDeleteWebhook, useRetryWebhookDelivery, useRotateWebhookSecret, useUpdateWebhook, useWebhookDeliveries, useWebhooks } from '@/features/settings/api/webhooks'
 import { writeClipboard } from '@/lib/clipboard'
-import { t, lazy } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 
 const EVENT_TYPES: { value: WebhookEventType; label: string }[] = lazy(() => ([
   { value: 'task.created', label: t('Task created') },
@@ -30,12 +30,12 @@ const EVENT_TYPES: { value: WebhookEventType; label: string }[] = lazy(() => ([
   { value: 'task.deleted', label: t('Task moved to the trash') },
 ]))
 
-const FIELD_MESSAGES: Record<string, string> = {
-  name: 'Enter a name of 1 to 100 characters.',
-  url: 'Enter a public https URL.',
-  event_types: 'Select at least one event.',
-  project_ids: 'Select at least one project.',
-}
+const FIELD_MESSAGES: Record<string, string> = lazy(() => ({
+  name: t('Enter a name of 1 to 100 characters.'),
+  url: t('Enter a public https URL.'),
+  event_types: t('Select at least one event.'),
+  project_ids: t('Select at least one project.'),
+}))
 
 function failure(error: unknown, fallback: string) {
   if (!(error instanceof ApiProblem)) return fallback
@@ -78,7 +78,7 @@ export function WebhooksPage() {
     try {
       showSecret(webhook.name, await rotateSecret.mutateAsync(webhook.id))
     } catch (error) {
-      toast.error(failure(error, 'The secret could not be rotated.'))
+      toast.error(failure(error, t('The secret could not be rotated.')))
     }
   }
 
@@ -103,7 +103,7 @@ export function WebhooksPage() {
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex items-center gap-2 text-[13px] font-medium text-foreground">{webhook.name}{webhook.enabled ? null : <Badge variant="secondary">{t('Off')}</Badge>}</span>
               <span className="truncate text-xs text-muted-foreground/70">{webhook.url}</span>
-              <span className="text-xs text-muted-foreground/70">{webhook.event_types.join(', ')} · {webhook.project_ids.map((id) => projectNames.get(id) ?? 'Unavailable project').join(', ') || 'No projects'}</span>
+              <span className="text-xs text-muted-foreground/70">{webhook.event_types.join(', ')} · {webhook.project_ids.map((id) => projectNames.get(id) ?? t('Unavailable project')).join(', ') || t('No projects')}</span>
             </div>
             <Switch aria-label={t('Send events to {n1}', { n1: webhook.name })} checked={webhook.enabled} disabled={updateWebhook.isPending} onCheckedChange={(enabled) => updateWebhook.mutate({ webhookId: webhook.id, body: { enabled } }, { onError: (error) => toast.error(failure(error, 'The webhook could not be changed.')) })} />
             <span className="flex gap-1">
@@ -192,7 +192,7 @@ function WebhookDialog({ workspaceId, webhook, projects, projectsLoading, onClos
       }
       onClose()
     } catch (caught) {
-      setError(failure(caught, webhook ? 'The webhook could not be saved.' : 'The webhook could not be created.'))
+      setError(failure(caught, webhook ? t('The webhook could not be saved.') : t('The webhook could not be created.')))
     }
   }
 

@@ -89,7 +89,7 @@ function GithubCardContent({ settings, workspaceId, save, remove, onPendingChang
               <SearchPicker
                 label={t('Repository')}
                 placeholder={t('Search repositories…')}
-                emptyText="No repositories match"
+                emptyText={t('No repositories match')}
                 options={repositoryOptions}
                 selected={[selection]}
                 onSelect={setSelection}

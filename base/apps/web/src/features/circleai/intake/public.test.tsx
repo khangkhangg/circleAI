@@ -55,6 +55,7 @@ test('a visitor fills the public form, waits for the captcha and gets a code', a
   await waitFor(() => expect(screen.getByText('Verified, you are not a robot')).toBeTruthy());
   fireEvent.change(screen.getByLabelText(/Your email/), { target: { value: 'maya@example.com' } });
   fireEvent.change(screen.getByLabelText(/Title/), { target: { value: 'It breaks' } });
+  fireEvent.change(screen.getByLabelText(/Description/), { target: { value: 'Nothing happens' } });
   fireEvent.submit(send.closest('form')!);
   await screen.findByText(/Report REQ-41 is received/);
   const posted = calls.find((call) => call.body)!;
@@ -94,4 +95,58 @@ test('the status page confirms the email, shows team replies and takes a note', 
   fireEvent.click(screen.getByRole('button', { name: 'Send note' }));
   await waitFor(() => expect(calls.some((call) => call.url.endsWith('/note'))).toBe(true));
   expect(calls.find((call) => call.url.endsWith('/note'))!.body).toEqual({ body: 'Also on Safari' });
+});
+
+const formJson = { title: 'Report a bug', intro: '', closed: false, fields: [] };
+
+test('missing answers show our own message by the field, and nothing is sent', async () => {
+  const calls = serve(async (url) => ({ json: url.endsWith('/challenge') ? await challenge() : formJson }));
+  open('/f/abc', <PublicFormPage />, '/f/:slug');
+  const send = await screen.findByRole('button', { name: 'Send report' });
+  await waitFor(() => expect(screen.getByText('Verified, you are not a robot')).toBeTruthy());
+  fireEvent.submit(send.closest('form')!);
+  expect(screen.getAllByRole('alert').map((node) => node.textContent)).toEqual(['Fill this in', 'Fill this in', 'Fill this in']);
+  expect(send.closest('form')!.noValidate).toBe(true);
+  expect(calls.some((call) => call.body)).toBe(false);
+});
+
+test('each public page has its own tab title', async () => {
+  serve(async (url) => ({ json: url.endsWith('/challenge') ? await challenge() : formJson }));
+  open('/f/abc', <PublicFormPage />, '/f/:slug');
+  await waitFor(() => expect(document.title).toBe('Report a bug - CircleAI'));
+  cleanup();
+  serve(() => ({ json: { code: 'REQ-41', title: 'T', form: 'F', sent_at: '2026-12-17T09:00:00Z', verified_at: null, status: 'new', decided_at: null, can_note: false, replies: [] } }));
+  open('/intake/status/tok', <PublicStatusPage />, '/intake/status/:token');
+  await waitFor(() => expect(document.title).toBe('REQ-41 - CircleAI'));
+});
+
+test('the note box has a label and an empty Send says so', async () => {
+  const calls = serve(() => ({ json: { code: 'REQ-41', title: 'T', form: 'F', sent_at: '2026-12-17T09:00:00Z', verified_at: '2026-12-17T10:00:00Z', status: 'new', decided_at: null, can_note: true, replies: [] } }));
+  open('/intake/status/tok', <PublicStatusPage />, '/intake/status/:token');
+  await screen.findByLabelText('Add a note');
+  fireEvent.click(screen.getByRole('button', { name: 'Send note' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('Write a note first');
+  expect(calls.some((call) => call.url.endsWith('/note'))).toBe(false);
+});
+
+test('closed and wrong links share one page with a way out, and the thank-you lines up with the form', async () => {
+  serve(() => ({ json: { ...formJson, closed: true } }));
+  open('/f/abc', <PublicFormPage />, '/f/:slug');
+  const link = await screen.findByRole('link', { name: 'Go to the CircleAI home page' });
+  expect(link.getAttribute('href')).toBe('/');
+  cleanup();
+  serve(() => ({ status: 404, json: { error: 'x' } }));
+  open('/intake/status/zzz', <PublicStatusPage />, '/intake/status/:token');
+  await screen.findByRole('link', { name: 'Go to the CircleAI home page' });
+  cleanup();
+  serve(async (url, method) => (url.endsWith('/challenge') ? { json: await challenge() } : method === 'POST' ? { json: { code: 'REQ-41' } } : { json: formJson }));
+  open('/f/abc', <PublicFormPage />, '/f/:slug');
+  await waitFor(() => expect(screen.getByText('Verified, you are not a robot')).toBeTruthy());
+  fireEvent.change(screen.getByLabelText(/Your email/), { target: { value: 'maya@example.com' } });
+  fireEvent.change(screen.getByLabelText(/Title/), { target: { value: 'It breaks' } });
+  fireEvent.change(screen.getByLabelText(/Description/), { target: { value: 'Nothing happens' } });
+  fireEvent.submit(screen.getByRole('button', { name: 'Send report' }).closest('form')!);
+  const thanks = await screen.findByText('Thank you');
+  expect(thanks.closest('main')!.className).toContain('max-w-xl');
+  expect(thanks.closest('main')!.className).not.toContain('items-center');
 });

@@ -16,8 +16,6 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { formatBytes } from '@/lib/formatBytes'
 import { t } from '@/features/circleai/i18n'
 
-const TITLE = 'Own bucket'
-
 function problemText(error: unknown, fallback: string) {
   return error instanceof ApiProblem ? error.detail : fallback
 }
@@ -40,8 +38,8 @@ function BucketSettings({ workspaceId }: { workspaceId: string }) {
   // The move that the admin started here, kept outside the form because a save remounts it. The form says when the
   // move is done, even if it was too quick to show any progress.
   const [started, setStarted] = useState<'save' | 'remove' | null>(null)
-  if (bucket.isPending) return <SettingsCard title={TITLE}><p><LoadingText>{t('Loading settings…')}</LoadingText></p></SettingsCard>
-  if (bucket.isError) return <SettingsCard title={TITLE}><p role="alert">{t('Settings could not be loaded.')} <Button variant="ghost" onClick={() => void bucket.refetch()}>{t('Retry')}</Button></p></SettingsCard>
+  if (bucket.isPending) return <SettingsCard title={t('Own bucket')}><p><LoadingText>{t('Loading settings…')}</LoadingText></p></SettingsCard>
+  if (bucket.isError) return <SettingsCard title={t('Own bucket')}><p role="alert">{t('Settings could not be loaded.')} <Button variant="ghost" onClick={() => void bucket.refetch()}>{t('Retry')}</Button></p></SettingsCard>
   // Remount on save so the form shows what the server stored.
   return <BucketForm key={JSON.stringify(bucket.data.s3)} workspaceId={workspaceId} bucket={bucket.data} started={started} onStart={setStarted} />
 }
@@ -65,7 +63,7 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
     if (!confirmed) return
     remove.mutate(undefined, {
       onSuccess: () => {
-        toast("Files move back to CircleAI's storage")
+        toast(t('Files move back to CircleAI\'s storage'))
         onStart('remove')
       },
       onError: (error) => toast.error(problemText(error, t('The bucket could not be removed.'))),
@@ -84,7 +82,7 @@ function BucketForm({ workspaceId, bucket, started, onStart }: {
   return (
     <S3BucketForm
       s3={bucket.s3 ?? null}
-      title={TITLE}
+      title={t('Own bucket')}
       description={t('Keep this workspace\'s files in your own S3-compatible bucket (AWS S3, Cloudflare R2, …) instead of CircleAI\'s storage. After you save, new files go to the bucket and existing files move there in the background. CircleAI writes, reads and deletes a test file before it saves. The endpoint must be an https URL on the public internet.')}
       endpointPlaceholder="https://s3.eu-central-1.amazonaws.com"
       saving={save.isPending}

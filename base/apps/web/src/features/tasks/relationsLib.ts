@@ -3,8 +3,8 @@ import type { Task, TaskStatusDef } from '@/features/tasks/api/models'
 import { t, lazy } from '@/features/circleai/i18n'
 
 /** What the picker chooses a task for. `blocked_by` is stored server-side as "the other task blocks this one". */
-export type RelationKind = 'duplicate' | 'blocks' | 'blocked_by' | 'related'
-export type RelationGroupKey = 'duplicate_of' | 'blocked_by' | 'blocks' | 'related' | 'duplicated_by'
+export type RelationKind = 'duplicate' | 'blocks' | 'blocked_by' | 'related' | 'tests' | 'tested_by' | 'caused_by' | 'causes'
+export type RelationGroupKey = 'duplicate_of' | 'blocked_by' | 'blocks' | 'related' | 'duplicated_by' | 'tests' | 'tested_by' | 'caused_by' | 'causes'
 
 export const RELATION_GROUP_LABEL: Record<RelationGroupKey, string> = lazy(() => ({
   duplicate_of: t('Duplicate of'),
@@ -12,9 +12,13 @@ export const RELATION_GROUP_LABEL: Record<RelationGroupKey, string> = lazy(() =>
   blocks: t('Blocks'),
   related: t('Related'),
   duplicated_by: t('Duplicated by'),
+  tests: t('Tests'),
+  tested_by: t('Tested by'),
+  caused_by: t('Caused by'),
+  causes: t('Causes'),
 }))
 
-const GROUP_ORDER: RelationGroupKey[] = ['duplicate_of', 'blocked_by', 'blocks', 'related', 'duplicated_by']
+const GROUP_ORDER: RelationGroupKey[] = ['duplicate_of', 'blocked_by', 'blocks', 'caused_by', 'causes', 'tests', 'tested_by', 'related', 'duplicated_by']
 
 export interface RelationGroup {
   key: RelationGroupKey
@@ -26,6 +30,8 @@ export interface RelationGroup {
 export function relationGroupOf({ type, direction }: Pick<TaskRelationRecord, 'type' | 'direction'>): RelationGroupKey | null {
   if (type === 'duplicate') return direction === 'outgoing' ? 'duplicate_of' : 'duplicated_by'
   if (type === 'blocks') return direction === 'outgoing' ? 'blocks' : 'blocked_by'
+  if (type === 'tests') return direction === 'outgoing' ? 'tests' : 'tested_by'
+  if (type === 'causes') return direction === 'outgoing' ? 'causes' : 'caused_by'
   if (type === 'related') return 'related'
   return null
 }
@@ -54,6 +60,14 @@ export function pickerTitle(kind: RelationKind, subject: string | number): strin
       return `${subject} blocks…`
     case 'blocked_by':
       return `${subject} is blocked by…`
+    case 'tests':
+      return `${subject} tests…`
+    case 'tested_by':
+      return `${subject} is tested by…`
+    case 'caused_by':
+      return `${subject} is caused by…`
+    case 'causes':
+      return `${subject} causes…`
     case 'related':
       return `Relate ${subject} to…`
   }
@@ -62,6 +76,10 @@ export function pickerTitle(kind: RelationKind, subject: string | number): strin
 export const ADD_RELATION_OPTIONS: Array<{ kind: RelationKind; label: string }> = lazy(() => ([
   { kind: 'blocks', label: t('Blocks…') },
   { kind: 'blocked_by', label: t('Blocked by…') },
+  { kind: 'tests', label: t('Tests…') },
+  { kind: 'tested_by', label: t('Tested by…') },
+  { kind: 'caused_by', label: t('Caused by…') },
+  { kind: 'causes', label: t('Causes…') },
   { kind: 'related', label: t('Related to…') },
   { kind: 'duplicate', label: t('Mark as duplicate of…') },
 ]))

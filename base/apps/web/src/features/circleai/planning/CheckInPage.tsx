@@ -5,6 +5,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { t, tn } from '@/features/circleai/i18n'
 import { ViewSwitch } from '../components/labels'
 import { CloseIcon } from '../shell/icons'
@@ -41,15 +42,15 @@ function CheckInForm({ result, start, added, shown, onAdded }: { result: KeyResu
     >
       <div className="flex flex-wrap items-baseline gap-x-3">
         <h2 className="text-base font-semibold">{result.name}</h2>
-        <span className="text-sm text-muted-foreground">{last ? t('Last {value} on {n1}', { value: amount(last.value, result.unit), n1: day(last.at) }) : t('No check-in yet')}</span>
+        <span className="text-sm text-muted-foreground">{last ? t('Last {value} on {n1}', { value: amount(last.value, result.unit), n1: day(last.at) }) : t('No check-in yet')}{result.target === null ? '' : t('. Target {target}.', { target: amount(result.target, result.unit) })}</span>
         {added ? <span className="ml-auto text-sm text-ok">{t('Added')}</span> : null}
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input ref={first} name="value" inputMode="decimal" className="w-32" value={value} onChange={(event) => setValue(event.target.value)} required /></label>
         <label className="flex flex-col gap-1 text-sm">{t('Date')}<Input name="date" type="date" min={start} max={today} defaultValue={today} className="w-44" /></label>
       </div>
-      <div className="flex flex-col gap-1 text-sm">{t('How sure are you?')}<ViewSwitch label={t('How sure are you?')} value={confidence} onChange={setConfidence} views={(['on_track', 'at_risk', 'off_track'] as const).map((id) => ({ id, label: CONFIDENCE[id] }))} /></div>
-      <label className="flex flex-col gap-1 text-sm">{t('Note, optional')}<Input name="note" placeholder={t('What changed since the last check-in?')} /></label>
+      <div className="flex flex-col gap-1 text-sm">{t('How sure are you?')}<ViewSwitch fill label={t('How sure are you?')} value={confidence} onChange={setConfidence} views={(['on_track', 'at_risk', 'off_track'] as const).map((id) => ({ id, label: CONFIDENCE[id] }))} /></div>
+      <label className="flex flex-col gap-1 text-sm">{t('Note, optional')}<Textarea name="note" className="max-md:min-h-24 md:h-9 md:min-h-9" placeholder={t('What changed since the last check-in?')} /></label>
       {suggestion ? (
         <div className="flex flex-col gap-2 rounded-lg border border-border p-4 text-sm">
           <span className="text-muted-foreground">{suggestion.by}, {day(suggestion.at)}</span>
@@ -90,7 +91,7 @@ export function CheckInPage() {
         <span className="ml-auto text-sm text-muted-foreground max-md:hidden">{t('{n1} of {n2} added', { n1: added.length, n2: mine.length })}</span>
         <Link to="/my-okrs" aria-label={t('Close')} className="ml-auto inline-flex size-9 items-center justify-center rounded-md hover:bg-hover md:hidden"><CloseIcon className="size-4" /></Link>
       </header>
-      <div className="flex min-h-0 flex-1 flex-wrap content-start gap-8 overflow-y-auto px-6 py-4">
+      <div className="flex min-h-0 flex-1 flex-wrap content-start gap-8 overflow-y-auto px-6 py-4 max-md:pb-28">
         <div className="flex min-w-0 flex-1 basis-96 flex-col gap-4">
           <p className="text-sm text-muted-foreground">{t('Weekly check-in, {n1}', { n1: day(todayIso()) })}. {tn(mine.length, '{count} key result is yours.', '{count} key results are yours.')} {t('Each has its own Add check-in button. Esc closes.')}</p>
           {mine.length === 0 ? <EmptyState title={t('Nothing to check in')} sentence={t('A key result you own and type by hand shows here.')} /> : null}

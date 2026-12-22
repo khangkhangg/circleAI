@@ -109,7 +109,7 @@ function MailboxRow({ mailbox, domains, members, open, linked, onToggle }: { mai
   const ownerLeft = mailbox.kind === 'personal' && !mailbox.owner_membership_id
   const owner = members.find((member) => member.membershipId === mailbox.owner_membership_id)
   const who = mailbox.kind === 'personal'
-    ? (ownerLeft ? 'Owner left' : owner?.name ?? 'Personal')
+    ? (ownerLeft ? t('Owner left') : owner?.name ?? 'Personal')
     : count(mailbox.member_ids.length, 'member', 'members')
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -136,7 +136,7 @@ function MailboxRow({ mailbox, domains, members, open, linked, onToggle }: { mai
             ))}
           </span>
           <span className="truncate text-xs text-muted-foreground">
-            {primary?.address ?? 'No address'} · {who}{aliases > 0 ? ` · ${count(aliases, 'alias', 'aliases')}` : ''}
+            {primary?.address ?? t('No address')} · {who}{aliases > 0 ? ` · ${count(aliases, 'alias', 'aliases')}` : ''}
           </span>
         </div>
         <Button type="button" variant="ghost" aria-expanded={open} aria-label={t('Manage {n1}', { n1: mailbox.name })} onClick={onToggle}>

@@ -27,7 +27,7 @@ export function DueDatePicker({ task, status, empty = 'label', className, onOpen
   className?: string
   onOpenChange?: (open: boolean) => void
 }) {
-  const save = useTaskPickerUpdate(task, 'Due date update failed.')
+  const save = useTaskPickerUpdate(task, t('Due date update failed.'))
   const [open, setOpenState] = useState(false)
   const notify = useRef(onOpenChange)
   useEffect(() => {

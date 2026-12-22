@@ -22,7 +22,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { t } from '@/features/circleai/i18n'
 
 function projectsText(count: number): string {
-  return count === 0 ? 'Not in a project' : count === 1 ? 'In 1 project' : t('In {n1} projects', { n1: count })
+  return count === 0 ? t('Not in a project') : count === 1 ? t('In 1 project') : t('In {n1} projects', { n1: count })
 }
 
 /** Milestone, cycle and estimate: owners and admins turn them off for the whole workspace. */

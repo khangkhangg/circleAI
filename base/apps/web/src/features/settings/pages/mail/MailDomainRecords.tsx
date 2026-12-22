@@ -8,7 +8,7 @@ import { Tip } from '@/components/common/Tip'
 import { Button } from '@/components/ui/button'
 import { writeClipboard } from '@/lib/clipboard'
 import { relativeHost, type SetupStep, type StepState } from './domainSetup'
-import { t } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 
 /** How long a copy button shows its check. */
 const COPIED_MS = 1500
@@ -85,11 +85,11 @@ function recordResult(record: MailDnsRecord, checked: boolean): { text: string; 
     case 'ok':
       return { text: 'Found', tone: 'ok' }
     case 'missing':
-      return { text: 'Not found yet', tone: 'todo' }
+      return { text: t('Not found yet'), tone: 'todo' }
     case 'wrong':
       return { text: t('Found another value: {n1}', { n1: record.status.found || '(empty)' }), tone: 'problem' }
     case 'unknown':
-      return { text: checked ? 'The DNS did not answer' : 'Not checked yet', tone: 'todo' }
+      return { text: checked ? t('The DNS did not answer') : t('Not checked yet'), tone: 'todo' }
   }
 }
 
@@ -125,7 +125,7 @@ function RecordCard({ record, zone, checked, own }: { record: MailDnsRecord; zon
   )
 }
 
-const STATE_LABEL: Record<StepState, string> = { done: 'Done', todo: 'To do', problem: 'Problem', unknown: 'Not known yet', blocked: 'Blocked' }
+const STATE_LABEL: Record<StepState, string> = lazy(() => ({ done: t('Done'), todo: t('To do'), problem: t('Problem'), unknown: t('Not known yet'), blocked: t('Blocked') }))
 
 /** The step's state as a circle: a check when done, a cross for a wrong value, else its number. */
 function StepIcon({ state, index }: { state: StepState; index: number }) {

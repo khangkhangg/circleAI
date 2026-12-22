@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { PlusIcon } from '../shell/icons'
 import { useOff } from '../switches'
 import { t } from '@/features/circleai/i18n'
 
@@ -26,7 +28,7 @@ export function PageHeader({ page, insights, action }: { page: 'projects' | 'obj
           <Link key={id} to={`/${id}`} aria-current={id === page ? 'page' : undefined} className={cn('inline-flex min-h-control shrink-0 items-center whitespace-nowrap border-b-2 px-1 text-base font-medium', id === page ? 'border-foreground' : 'border-transparent text-muted-foreground')}>{t(label)}</Link>
         ))}
       </nav>
-      <span className="ml-auto flex gap-2">{action}</span>
+      <span className="ml-auto flex gap-2">{action ?? (page === 'alignment' || page === 'my-okrs' ? <Button render={<Link to="/objectives?new=1" />} nativeButton={false}><PlusIcon />{t('New objective')}</Button> : null)}</span>
     </header>
   )
 }

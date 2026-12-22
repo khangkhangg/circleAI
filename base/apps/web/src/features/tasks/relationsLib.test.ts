@@ -37,6 +37,27 @@ test('relations group in a fixed order from the viewed task’s side; unknown ty
   expect(relatedTaskIds([relation('r1', 'related', 'incoming'), relation('r7', 'similar', 'outgoing')])).toEqual(['task-r1'])
 })
 
+test('tests and causes read from either side, between blocks and related', () => {
+  const groups = groupRelations([
+    relation('r1', 'tests', 'outgoing'),
+    relation('r2', 'tests', 'incoming'),
+    relation('r3', 'causes', 'outgoing'),
+    relation('r4', 'causes', 'incoming'),
+    relation('r5', 'related', 'incoming'),
+  ])
+  expect(groups.map((group) => [group.label, group.relations.map((r) => r.id)])).toEqual([
+    ['Caused by', ['r4']],
+    ['Causes', ['r3']],
+    ['Tests', ['r1']],
+    ['Tested by', ['r2']],
+    ['Related', ['r5']],
+  ])
+  expect(pickerTitle('tests', 'ORB-3F2A')).toBe('ORB-3F2A tests…')
+  expect(pickerTitle('tested_by', 'ORB-3F2A')).toBe('ORB-3F2A is tested by…')
+  expect(pickerTitle('caused_by', 'ORB-3F2A')).toBe('ORB-3F2A is caused by…')
+  expect(pickerTitle('causes', 'ORB-3F2A')).toBe('ORB-3F2A causes…')
+})
+
 test('picker titles and toast copy follow the spec', () => {
   expect(pickerTitle('duplicate', 'ORB-3F2A')).toBe('Mark ORB-3F2A as duplicate of…')
   expect(pickerTitle('duplicate', 4)).toBe('Mark 4 tasks as duplicate of…')
@@ -47,7 +68,7 @@ test('picker titles and toast copy follow the spec', () => {
   expect(duplicateToastMessage(4, 'ORB-91C0')).toBe('Marked 4 tasks as duplicate of ORB-91C0')
   expect(duplicateErrorMessage('mark', new Error('Target is a duplicate.'))).toBe("Couldn't mark as duplicate. Target is a duplicate.")
   expect(duplicateErrorMessage('unmark', 'weird')).toBe("Couldn't unmark as duplicate.")
-  expect(ADD_RELATION_OPTIONS.map((option) => option.label)).toEqual(['Blocks…', 'Blocked by…', 'Related to…', 'Mark as duplicate of…'])
+  expect(ADD_RELATION_OPTIONS.map((option) => option.label)).toEqual(['Blocks…', 'Blocked by…', 'Tests…', 'Tested by…', 'Caused by…', 'Causes…', 'Related to…', 'Mark as duplicate of…'])
 })
 
 test('picker candidates dedupe, exclude, skip duplicates on request and match identifiers', () => {

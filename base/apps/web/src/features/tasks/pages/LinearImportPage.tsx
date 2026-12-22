@@ -139,7 +139,7 @@ function RecentImports({ imports }: { imports: LinearImport[] | undefined }) {
             <span className="min-w-0 flex-1 truncate text-foreground">{item.linear_user_name || 'Linear'}</span>
             {item.progress.total > 0 ? (
               <span className="shrink-0 text-xs text-muted-foreground">
-                {item.progress.done} of {item.progress.total} issues
+                {t('{n1} of {n2} issues', { n1: item.progress.done, n2: item.progress.total })}
               </span>
             ) : null}
             <Badge variant={importStatusVariant(item.status)}>{IMPORT_STATUS_LABELS[item.status]}</Badge>
@@ -157,9 +157,9 @@ function useCancel(workspaceId: string, item: LinearImport) {
   const cancel = useCancelLinearImport(workspaceId)
   const request = async (started: boolean) => {
     const confirmed = await confirmAction({
-      title: started ? 'Cancel the import?' : 'Cancel this import?',
+      title: started ? t('Cancel the import?') : t('Cancel this import?'),
       description: started
-        ? 'Projects and issues already imported stay. The import stops before the next issue.'
+        ? t('Projects and issues already imported stay. The import stops before the next issue.')
         : 'CircleAI deletes the Linear API key. You can start a new import at any time.',
       confirmLabel: t('Cancel import'),
       cancelLabel: t('Keep going'),
@@ -362,7 +362,7 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Linea
           <ImportProgressBar done={progress.done} total={progress.total} />
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <span className="tabular-nums">{progress.detail}</span>
-            {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
+            {failed > 0 ? <span className="text-destructive">{t('{n1} failed', { n1: failed })}</span> : null}
             <span className="flex-1" />
             <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
               {t('Cancel import')}
@@ -390,12 +390,12 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: LinearIm
   const report = item.report
   const headline =
     item.status === 'completed'
-      ? 'Import complete'
+      ? t('Import complete')
       : item.status === 'failed'
-        ? 'Import failed'
+        ? t('Import failed')
         : item.status === 'cancelled'
-          ? 'Import cancelled'
-          : 'Import expired'
+          ? t('Import cancelled')
+          : t('Import expired')
   const notes: string[] = []
   if (report) {
     if (report.relations_linked > 0) notes.push(t('{n1} blocking, related and duplicate relations were linked.', { n1: report.relations_linked }))
@@ -444,7 +444,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: LinearIm
                       className="flex h-9 items-center gap-2 px-1 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50"
                     >
                       <span className="mx-[3px] size-2 shrink-0 rounded-[2px]" style={{ background: project?.color }} />
-                      <span className="truncate">{project?.name ?? 'Imported project'}</span>
+                      <span className="truncate">{project?.name ?? t('Imported project')}</span>
                     </Link>
                   </li>
                 )

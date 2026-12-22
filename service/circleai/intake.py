@@ -1,11 +1,14 @@
 """Intake forms (docs/build/INTAKE-FORMS.md, step 1): forms for signed-in members and invited guests. Their tickets wait in the Inbox."""
+import csv
 import hashlib
 import hmac
+import io
 import json
 import re
 import secrets
 import sys
 import uuid
+from pathlib import Path
 from datetime import date, datetime, timedelta, timezone
 
 from . import altcha, home, inbox, mail, shares
@@ -14,9 +17,14 @@ from .work import audit
 
 KINDS = ("bug", "change", "question")
 ACCESS = ("guests", "members")
-TYPES = ("text", "longtext", "dropdown", "checkbox", "number", "date", "email", "note")
+TYPES = ("text", "longtext", "dropdown", "checkbox", "number", "date", "email", "note", "file")
 # the severity answer sets the priority of the task
 PRIORITY = {"low": "low", "medium": "medium", "high": "high", "blocker": "urgent"}
+MAX_FILE = 10 * 1024 * 1024  # bytes, per file
+MAX_FILES = 5  # per ticket
+# what a file may be called, and the bytes it must start with (None: plain text). Nothing else is stored.
+FILE_TYPES = {"png": b"\x89PNG\r\n\x1a\n", "jpg": b"\xff\xd8\xff", "jpeg": b"\xff\xd8\xff", "pdf": b"%PDF-", "txt": None, "csv": None, "log": None}
+KEEP_REJECTED_DAYS = 90
 PUBLIC_DAY = 20  # tickets a public form takes in a day, whoever sends them
 # a public ticket is not read by anyone until its sender has confirmed the email
 SHOWN = " AND NOT (t.public = 1 AND t.verified_at IS NULL)"
@@ -179,7 +187,7 @@ def _answers(fields, given):
     out = {}
     for field in fields:
         value, kind = given.get(field["id"]), field["type"]
-        if kind == "note":
+        if kind in ("note", "file"):  # a file goes with the ticket, not with the answers
             continue
         if kind == "checkbox" and value is None:
             value = False
@@ -223,6 +231,7 @@ def _send(db, form, key, name, email, guest, body, announce, public=None):
     title = _text(body.get("title"), "Give a title", 200)
     description = _text(body.get("description"), "Describe it", 5000)
     severity = str(answers.get("severity") or "").lower()
+    attached = _file_ids(db, form, key, body)
     if public and not public["verify"]():
         return {"id": None, "code": f"REQ-{secrets.randbelow(900) + 100}"}  # a robot sees the same thanks and nothing is stored
     now = datetime.now(timezone.utc)
@@ -239,6 +248,8 @@ def _send(db, form, key, name, email, guest, body, announce, public=None):
          form["id"], key, since, form["limit_hour"], form["id"], day, PUBLIC_DAY if public else 10**9)).rowcount
     if not done:
         raise Refused(429, "Too many tickets on this form. Try again in an hour.")
+    for file_id in attached:
+        db.execute("UPDATE intake_files SET ticket_id = ? WHERE id = ?", (made, file_id))
     seq = db.execute("SELECT seq FROM intake_tickets WHERE id = ?", (made,)).fetchone()[0]
     audit(db, form["workspace_id"], key, "intake.submit", made)
     if announce and not public:
@@ -321,7 +332,7 @@ def one_ticket(db, reader, ticket_id, project_open):
     return {**_row(row, home.can_edit(reader)), "description": row["description"],
             "answers": [{"label": labels.get(k, k), "value": v} for k, v in json.loads(row["answers_json"]).items()],
             "duplicate_of": _code(twin[0]) if twin else None, "duplicate_of_id": row["duplicate_of"],
-            "replies": _replies(db, ticket_id)}
+            "replies": _replies(db, ticket_id), "files": _files(db, ticket_id)}
 
 
 def _move(db, reader, ticket_id, state, reply=None, twin=None):
@@ -368,7 +379,7 @@ def reject(db, reader, ticket_id, body, project_open, name="The team", later=Non
     _tell(db, row, f"{_code(row['seq'])} was closed", f"Your report {_code(row['seq'])}, {row['title']}, was not taken on.\n\n{reply}", later)
 
 
-def duplicate(db, reader, ticket_id, body, project_open):
+def duplicate(db, reader, ticket_id, body, project_open, later=None):
     _manage(reader)
     row = _ticket(db, reader, ticket_id, project_open)
     other = _ticket(db, reader, str(body.get("of") or ""), project_open)
@@ -376,6 +387,8 @@ def duplicate(db, reader, ticket_id, body, project_open):
         raise Refused(400, "Pick another ticket of this project")
     _move(db, reader, ticket_id, "duplicate", None, other["id"])
     db.execute("UPDATE intake_tickets SET task_id = ? WHERE id = ?", (other["task_id"], ticket_id))
+    _tell(db, row, f"{_code(row['seq'])} was already reported",
+          f"Your report {_code(row['seq'])}, {row['title']}, was already reported as {_code(other['seq'])}. You can follow it there.", later)
 
 
 def _reply(db, ticket_id, author, body, mine=0):
@@ -447,7 +460,7 @@ def public_submit(db, slug, body, ip, later):
     email = str(body.get("email") or "").strip()[:200]
     if not re.fullmatch(mail.ADDRESS, email):
         raise Refused(400, "Type your email as name@example.com")
-    ip_hash = hashlib.sha256(altcha.key(db) + str(ip).encode()).hexdigest()[:32]
+    ip_hash = _ip_hash(db, ip)
     public = {"ip_hash": ip_hash, "token_hash": lambda ticket_id: _hash(_token(db, ticket_id)),
               "verify": lambda: altcha.verify(db, str(body.get("altcha") or ""))}
     sent = _send(db, form, f"p:{ip_hash}", str(body.get("name") or "").strip()[:100] or "Anonymous", email, False, body, None, public)
@@ -470,7 +483,7 @@ def status(db, token):
     row = _by_token(db, token)
     return {"code": _code(row["seq"]), "title": row["title"], "form": row["form_title"], "sent_at": row["created_at"],
             "verified_at": row["verified_at"], "status": row["status"], "decided_at": row["decided_at"],
-            "replies": _replies(db, row["id"]), "can_note": bool(row["verified_at"]) and row["status"] in ("new", "accepted")}
+            "replies": _replies(db, row["id"]), "twin": _twin(db, row), "can_note": bool(row["verified_at"]) and row["status"] in ("new", "accepted")}
 
 
 def confirm(db, token):
@@ -493,3 +506,151 @@ def note(db, token, body):
     if not done:
         raise Refused(429, "Too many notes today. Try again tomorrow.")
     return {"ok": True}
+
+
+def _twin(db, row):
+    """A merged ticket shows the state of the one it was merged into."""
+    found = row["duplicate_of"] and rows(db, "SELECT seq, status FROM intake_tickets WHERE id = ?", row["duplicate_of"])
+    return {"code": _code(found[0]["seq"]), "status": found[0]["status"]} if found else None
+
+
+def _files(db, ticket_id):
+    return [{"id": r["id"], "name": r["name"], "size": r["size"]} for r in rows(db, "SELECT * FROM intake_files WHERE ticket_id = ? ORDER BY created_at, id", ticket_id)]
+
+
+def _file_ids(db, form, key, body):
+    """The files a sender wants on this ticket: their own, not on another ticket yet, and the form has a file field."""
+    wanted, fields = body.get("files") or [], json.loads(form["fields_json"])
+    asks = [field for field in fields if field["type"] == "file"]
+    if not isinstance(wanted, list) or len(wanted) > MAX_FILES or any(not isinstance(i, str) for i in wanted):
+        raise Refused(400, f"Attach up to {MAX_FILES} files")
+    if wanted and not asks:
+        raise Refused(400, "This form takes no files")
+    for field in asks:
+        if field["required"] and not wanted:
+            raise Refused(400, f"Fill in {field['label']}")
+    if wanted:
+        found = rows(db, "SELECT id FROM intake_files WHERE form_id = ? AND owner = ? AND ticket_id IS NULL AND id IN (%s)" % ",".join("?" * len(wanted)),
+                     form["id"], key, *wanted)
+        if len(found) != len(set(wanted)):
+            raise Refused(400, "A file was not found. Upload it again.")
+    return list(dict.fromkeys(wanted))
+
+
+def _store(db, files, form, key, name, data, day_cap=None):
+    """One upload. Only listed types, by their first bytes, under a name of its own and no extension, so nothing on disk can run."""
+    if not form["fields_json"] or not any(f["type"] == "file" for f in json.loads(form["fields_json"])):
+        raise Refused(400, "This form takes no files")
+    name = re.sub(r"[^\w.\- ]", "_", Path(str(name).replace("\\", "/")).name).strip()[:100]
+    kind = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if kind not in FILE_TYPES:
+        raise Refused(400, "This file type is not allowed. Use png, jpg, pdf, txt, csv or log.")
+    if len(data) > MAX_FILE:
+        raise Refused(413, "This file is over 10 MB")
+    if not data or (FILE_TYPES[kind] and not data.startswith(FILE_TYPES[kind])) or (not FILE_TYPES[kind] and b"\x00" in data[:8192]):
+        raise Refused(400, "This file is empty or not what its name says")
+    hour = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if db.execute("SELECT COUNT(*) FROM intake_files WHERE form_id = ? AND owner = ? AND created_at >= ?", (form["id"], key, hour)).fetchone()[0] >= 2 * MAX_FILES:
+        raise Refused(429, "Too many files. Try again in an hour.")
+    if day_cap and db.execute("SELECT COUNT(*) FROM intake_files WHERE form_id = ? AND created_at >= ?",
+                              (form["id"], (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))).fetchone()[0] >= day_cap:
+        raise Refused(429, "This form takes no more files today.")
+    made = str(uuid.uuid4())
+    folder = Path(files) / "intake"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / made).write_bytes(data)
+    db.execute("INSERT INTO intake_files (id, workspace_id, form_id, owner, name, size) VALUES (?, ?, ?, ?, ?, ?)",
+               (made, form["workspace_id"], form["id"], key, name, len(data)))
+    return {"id": made, "name": name, "size": len(data)}
+
+
+def upload_member(db, files, reader, form_id, project_open, name, data):
+    if reader.role == "guest":
+        raise Refused(403, "Use the link you were given")
+    return _store(db, files, _form(db, reader, form_id, project_open), f"u:{reader.user_id}", name, data)
+
+
+def upload_guest(db, files, token, form_id, name, data):
+    share, form = _guest_form(db, token, form_id)
+    return _store(db, files, form, f"s:{share['id']}", name, data)
+
+
+def upload_public(db, files, slug, ip, name, data):
+    form = _public_row(db, slug)
+    if form["closed_at"]:
+        raise Refused(403, "This form is closed")
+    return _store(db, files, form, f"p:{_ip_hash(db, ip)}", name, data, day_cap=PUBLIC_DAY * MAX_FILES)
+
+
+def _ip_hash(db, ip):
+    return hashlib.sha256(altcha.key(db) + str(ip).encode()).hexdigest()[:32]
+
+
+def download(db, files, reader, ticket_id, file_id, project_open):
+    """For the people who may read the ticket. The caller sends it as an attachment, never inline."""
+    _ticket(db, reader, ticket_id, project_open)
+    found = rows(db, "SELECT * FROM intake_files WHERE id = ? AND ticket_id = ?", file_id, ticket_id)
+    if not found:
+        raise Refused(404, "Not found")
+    return found[0]["name"], (Path(files) / "intake" / file_id).read_bytes()
+
+
+def guest_forms(db, token):
+    """What the guest page lists: the open forms of the shared project that invited guests may fill in."""
+    share = shares.link(db, token)
+    if shares.exists(share["workspace_id"], share["project_id"]) is not True:
+        raise Refused(404, shares.GONE)
+    found = rows(db, FORM + "AND f.project_id = ? AND f.access = 'guests' AND f.closed_at IS NULL ORDER BY f.created_at", _month(), share["workspace_id"], share["project_id"])
+    return {"forms": [{key: row[key] for key in ("id", "title", "intro", "kind")} for row in found]}
+
+
+def _drop_files(db, files, where, *args):
+    for row in rows(db, f"SELECT id FROM intake_files WHERE {where}", *args):
+        (Path(files) / "intake" / row["id"]).unlink(missing_ok=True)
+    db.execute(f"DELETE FROM intake_files WHERE {where}", args)
+
+
+def _erase(db, files, where, *args):
+    """Tickets with their files and replies. The tasks made from them stay."""
+    found = rows(db, f"SELECT id FROM intake_tickets WHERE {where}", *args)
+    for row in found:
+        _drop_files(db, files, "ticket_id = ?", row["id"])
+        db.execute("DELETE FROM intake_replies WHERE ticket_id = ?", (row["id"],))
+        db.execute("DELETE FROM intake_tickets WHERE id = ?", (row["id"],))
+    return len(found)
+
+
+def remove(db, reader, form_id, project_open, files):
+    """Only the owner. The form goes with all its tickets, their files and replies, because a ticket cannot outlive its form."""
+    if reader.role != "owner":
+        raise Refused(403, "Only the owner can delete a form")
+    _form(db, reader, form_id, project_open)
+    count = _erase(db, files, "form_id = ?", form_id)
+    _drop_files(db, files, "form_id = ?", form_id)
+    db.execute("DELETE FROM intake_forms WHERE id = ?", (form_id,))
+    audit(db, reader.workspace_id, reader.user_id, "intake.delete", form_id)
+    return {"deleted_tickets": count}
+
+
+def sweep(db, files):
+    """The hourly job: rejected tickets after 90 days, and uploads that never got a ticket after a day."""
+    now = datetime.now(timezone.utc)
+    stamp = lambda days: (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    _erase(db, files, "status = 'rejected' AND decided_at < ?", stamp(KEEP_REJECTED_DAYS))
+    _drop_files(db, files, "ticket_id IS NULL AND created_at < ?", stamp(1))
+
+
+def export_csv(db, reader, project_open):
+    _manage(reader)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["Code", "Form", "Title", "Status", "Severity", "Kind", "From", "Email", "Guest", "Sent", "Decided", "Reply"])
+    # a cell that starts with = + - @ would run as a formula in a spreadsheet
+    safe = lambda value: "'" + value if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+    found = rows(db, TICKET + "WHERE t.workspace_id = ?" + SHOWN + " ORDER BY t.seq", reader.workspace_id)
+    for row in found:
+        if project_open(row["project_id"]):
+            writer.writerow([safe(value) for value in (_code(row["seq"]), row["form_title"], row["title"], row["status"], row["severity"] or "", row["kind"],
+                                                       row["submitter_name"], row["submitter_email"] or "", "yes" if row["guest"] else "no",
+                                                       row["created_at"], row["decided_at"] or "", row["reply"] or "")])
+    return out.getvalue()

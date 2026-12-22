@@ -12,7 +12,7 @@ import { useCan } from '@/features/workspaces/permissions'
 import { formatSize } from '@/lib/attachmentLib'
 import { MailManagersOnly } from './MailDomainsPage'
 import { count, dateTime, mailProblem } from './mailSettingsLib'
-import { t } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 
 /**
  * Messages Orbit accepted but could not file into their mailboxes (`failed`), or that have waited for over an hour
@@ -46,12 +46,12 @@ function FailedMail() {
   )
 }
 
-const REASON_TEXTS: Record<MailRejectReason, string> = {
-  unknown_address: 'No mailbox has this address',
-  wrong_route: 'This domain does not receive through this provider',
-  domain_unavailable: 'The domain is suspended or disabled',
-  mailbox_suspended: 'The mailbox is suspended',
-}
+const REASON_TEXTS: Record<MailRejectReason, string> = lazy(() => ({
+  unknown_address: t('No mailbox has this address'),
+  wrong_route: t('This domain does not receive through this provider'),
+  domain_unavailable: t('The domain is suspended or disabled'),
+  mailbox_suspended: t('The mailbox is suspended'),
+}))
 
 /**
  * Mail a provider accepted that Orbit could not deliver, so the sender got no bounce. No body was kept; add an alias
@@ -130,7 +130,7 @@ function ReceiptRow({ receipt }: { receipt: MailFailedReceipt }) {
       <TableCell className="align-top">{formatSize(receipt.size)}</TableCell>
       <TableCell className="max-w-sm align-top whitespace-normal">
         <span className="text-xs break-words text-muted-foreground">
-          {receipt.error ?? (receipt.status === 'stuck' ? 'Waiting for over an hour without a job.' : 'No error was recorded.')}
+          {receipt.error ?? (receipt.status === 'stuck' ? t('Waiting for over an hour without a job.') : t('No error was recorded.'))}
         </span>
       </TableCell>
       <TableCell className="align-top">

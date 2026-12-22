@@ -320,3 +320,63 @@ func TestDeletingADuplicateRelationUnmarksTheDuplicate(t *testing.T) {
 		}
 	})
 }
+
+func TestRelationsStoreTestsAndCausesWithTheirReverses(t *testing.T) {
+	testdb.EachBackend(t, func(t *testing.T, database *db.Database) {
+		w := subrelSetup(t, database)
+		owner := testdb.Session(t, database, w.owner)
+		feature := w.mainTask("Feature", "unstarted", nil)
+		testCase := w.mainTask("Test case", "unstarted", nil)
+		bug := w.mainTask("Bug", "unstarted", nil)
+		stored := func(relationID any) (string, string, string) {
+			var kind, source, target string
+			if err := database.Pool().QueryRow("SELECT type, task_id, related_task_id FROM task_relations WHERE id = $1",
+				relationID).Scan(&kind, &source, &target); err != nil {
+				t.Fatal(err)
+			}
+			return kind, source, target
+		}
+
+		status, created := w.relate(owner, testCase, "tests", feature)
+		if status != http.StatusCreated || created["type"] != "tests" || created["direction"] != "outgoing" {
+			t.Fatalf("tests: %d %v", status, created)
+		}
+		if kind, source, target := stored(created["id"]); kind != "tests" || source != testCase.String() || target != feature.String() {
+			t.Fatalf("stored tests: %s %s %s", kind, source, target)
+		}
+
+		// Tested by is the same row seen from the other task: the pair is replaced, not duplicated.
+		status, created = w.relate(owner, feature, "tested_by", testCase)
+		if status != http.StatusCreated && status != http.StatusOK {
+			t.Fatalf("tested_by: %d %v", status, created)
+		}
+		if kind, source, target := stored(created["id"]); kind != "tests" || source != testCase.String() || target != feature.String() {
+			t.Fatalf("stored tested_by: %s %s %s", kind, source, target)
+		}
+		if created["type"] != "tests" || created["direction"] != "incoming" {
+			t.Fatalf("tested_by seen from the feature: %v", created)
+		}
+
+		status, created = w.relate(owner, bug, "caused_by", feature)
+		if status != http.StatusCreated || created["type"] != "causes" || created["direction"] != "incoming" {
+			t.Fatalf("caused_by: %d %v", status, created)
+		}
+		if kind, source, target := stored(created["id"]); kind != "causes" || source != feature.String() || target != bug.String() {
+			t.Fatalf("stored caused_by: %s %s %s", kind, source, target)
+		}
+
+		// Reversed tests or causes are not cycles: only blocks refuse a reversed pair.
+		status, created = w.relate(owner, bug, "causes", feature)
+		if status != http.StatusCreated || created["type"] != "causes" || created["direction"] != "outgoing" {
+			t.Fatalf("causes: %d %v", status, created)
+		}
+
+		if status, _ := w.call(owner, "DELETE", w.relationsURI(bug)+"/"+created["id"].(string), ""); status != http.StatusNoContent {
+			t.Fatalf("delete causes: %d", status)
+		}
+		// two replaced pairs and one delete, each audited on both tasks
+		if n := w.count("SELECT COUNT(*) FROM audit_events WHERE action = 'task.relation_removed'"); n != 6 {
+			t.Fatalf("relation_removed rows: %d", n)
+		}
+	})
+}

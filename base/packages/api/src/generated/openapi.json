@@ -122523,7 +122523,11 @@
         "enum": [
           "blocks",
           "blocked_by",
-          "related"
+          "related",
+          "tests",
+          "tested_by",
+          "caused_by",
+          "causes"
         ]
       },
       "NotificationPrefs": {
@@ -135575,7 +135579,9 @@
         "enum": [
           "blocks",
           "related",
-          "duplicate"
+          "duplicate",
+          "tests",
+          "causes"
         ]
       },
       "TaskTimeEntries": {

@@ -8,6 +8,8 @@ export interface DocTemplate {
   description: string
   /** The starting blocks. It stays English like the rest of a document. */
   markdown: string
+  /** The page is made as a database and then shaped by `setUpMatrix`. */
+  database?: boolean
 }
 
 const section = (title: string, body = '') => `## ${title}\n\n${body}`
@@ -72,6 +74,21 @@ export const DOC_TEMPLATES: DocTemplate[] = lazy(() => [
     icon: 'fa-solid fa-rotate-left',
     description: t('What went well, what did not, what to change'),
     markdown: [section('What went well', list('')), section('What did not go well', list('')), section('What we will change', todo('', ''))].join(''),
+  },
+  {
+    id: 'test-plan',
+    name: t('Test plan'),
+    icon: 'fa-solid fa-vial',
+    description: t('Scope, risks, entry and exit rules, schedule and sign-off'),
+    markdown: [section('Scope', list('')), section('Risks', list('')), section('Entry and exit rules', list('')), section('Schedule', list('')), section('Sign-off', list(''))].join(''),
+  },
+  {
+    id: 'test-matrix',
+    name: t('Test matrix'),
+    icon: 'fa-solid fa-table-cells',
+    description: t('Cases with Pass, Fail, Blocked and Not run. Results live here in Docs, not in the project'),
+    markdown: '',
+    database: true,
   },
   {
     id: 'checklist',

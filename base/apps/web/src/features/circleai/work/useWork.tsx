@@ -14,6 +14,10 @@ import { statusIcon } from '../shell/statusIcon'
 import { focusRing } from '../shell/Sidebar'
 import { useFeatures, useMarkFeature } from './api'
 import { templateFields, type Template } from '../templates/builtin'
+import { apiClient } from '@/api/client'
+import { useProjectTaskFields } from '@/features/tasks/api/fields'
+import { useLabels } from '@/features/tasks/api/labels'
+import { setTaskFieldValue } from '@orbit/api/generated/sdk.gen'
 import { createItem, createSubtasks, reason, statusOf } from './work'
 import { t } from '@/features/circleai/i18n'
 import { failToast } from '../components/failure'
@@ -31,6 +35,15 @@ export function useWork(projectId: string) {
   const members = useTeamMembers(workspace.id)
   const features = useFeatures(workspace.id, projectId)
   const create = useCreateTask(workspace.id)
+  const labels = useLabels(workspace.id)
+  const projectFields = useProjectTaskFields(workspace.id, projectId)
+  // a template names labels and field values; a project without them just skips those
+  const labelIds = Object.fromEntries((labels.data ?? []).filter((label) => label.project_id === projectId).map((label) => [label.name, label.id]))
+  const setValues = (taskId: string, values: Record<string, string>) => Promise.all(Object.entries(values).flatMap(([fieldName, optionName]) => {
+    const field = (projectFields.data ?? []).find((item) => item.name.toLowerCase() === fieldName.toLowerCase())
+    const option = field?.options.find((item) => item.name === optionName)
+    return field && option ? [setTaskFieldValue({ client: apiClient, path: { workspace_id: workspace.id, task_id: taskId, field_id: field.id }, body: { value: option.id } }).catch(() => undefined)] : []
+  }))
   const update = useUpdateTask(workspace.id)
   const mark = useMarkFeature(workspace.id)
   const remove = useDeleteTask(workspace.id)
@@ -76,10 +89,11 @@ export function useWork(projectId: string) {
     setAddError(undefined)
     try {
       const made = await createItem({
-        create: () => create.mutateAsync({ title, project_id: projectId, status_id: status.id, ...(template ? templateFields(template, new Date().toLocaleDateString('en-CA')) : {}), ...extra }),
+        create: () => create.mutateAsync({ title, project_id: projectId, status_id: status.id, ...(template ? templateFields(template, new Date().toLocaleDateString('en-CA'), labelIds) : {}), ...extra }),
         mark: (taskId) => mark.mutateAsync({ taskId, on: true }),
         remove: (record) => remove.mutateAsync({ taskId: record.id, version: record.version }),
       }, feature)
+      if (template?.values) await setValues(made.id, template.values)
       const missed = await createSubtasks(title, template?.tasks ?? [], (child) => create.mutateAsync({ title: child, project_id: projectId, status_id: status.id, parent_task_id: made.id }))
       if (missed) {
         setAddError(missed)

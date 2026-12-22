@@ -52,12 +52,12 @@ import { LabelPicker } from './TaskLabels'
 import { TaskPickerDialog } from './TaskPickerDialog'
 import { AddRelationMenu } from './TaskRelations'
 import { TaskStatusIcon } from './TaskStatusIcon'
-import { t } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 
 const CREATE_MORE_KEY = 'orbit:new_task_create_more'
 // a duplicate needs a Duplicate status, which a new task cannot have
 const RELATION_OPTIONS = ADD_RELATION_OPTIONS.filter((option) => option.kind !== 'duplicate')
-const RELATION_LABEL: Record<RelationKind, string> = { blocks: 'Blocks', blocked_by: 'Blocked by', related: 'Related to', duplicate: 'Duplicate of' }
+const RELATION_LABEL: Record<RelationKind, string> = lazy(() => ({ blocks: t('Blocks'), blocked_by: t('Blocked by'), related: t('Related to'), tests: t('Tests'), tested_by: t('Tested by'), caused_by: t('Caused by'), causes: t('Causes'), duplicate: t('Duplicate of') }))
 
 type PendingRelation = { kind: Exclude<RelationKind, 'duplicate'>; task: Task }
 
@@ -266,7 +266,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
             <SearchPicker
               label={t('Project')}
               placeholder={t('Change project…')}
-              emptyText="No projects match"
+              emptyText={t('No projects match')}
               options={projects.map(projectOption)}
               selected={project ? [project.id] : []}
               // the status follows by name into the other project's workflow
@@ -444,7 +444,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
               multiple
               label={t('Assignees')}
               placeholder={t('Assign to…')}
-              emptyText="No people match"
+              emptyText={t('No people match')}
               options={audience.map(personOption)}
               selected={draft.assigneeIds}
               onSelect={(id) => setDraft((current) => ({ ...current, assigneeIds: current.assigneeIds.includes(id) ? current.assigneeIds.filter((item) => item !== id) : [...current.assigneeIds, id] }))}

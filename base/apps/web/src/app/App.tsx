@@ -50,6 +50,7 @@ const MemoryPage = lazyPage(() => import('@/features/circleai/memory/MemoryPage'
 const ContextPage = lazyPage(() => import('@/features/circleai/context/ContextPage'), 'ContextPage')
 const DecisionsPage = lazyPage(() => import('@/features/circleai/decisions/DecisionsPage'), 'DecisionsPage')
 const GuestPage = lazyPage(() => import('@/features/circleai/guest/GuestPage'), 'GuestPage')
+const GuestIntakePage = lazyPage(() => import('@/features/circleai/guest/GuestIntakePage'), 'GuestIntakePage');
 const PublicFormPage = lazyPage(() => import('@/features/circleai/intake/PublicFormPage'), 'PublicFormPage');
 const PublicStatusPage = lazyPage(() => import('@/features/circleai/intake/PublicStatusPage'), 'PublicStatusPage');
 const IntakeFormPage = lazyPage(() => import('@/features/circleai/intake/IntakeFormPage'), 'IntakeFormPage')
@@ -178,6 +179,7 @@ export default function App() {
         {Preview ? <Route path="preview/*" element={<Suspense><Preview /></Suspense>} /> : null}
         {/* a guest link needs no sign-in, and works for a signed-in person too */}
         <Route path="guest/:token" element={<GuestPage />} />
+        <Route path="guest/:token/intake/:formId" element={<GuestIntakePage />} />
         <Route path="f/:slug" element={<PublicFormPage />} />
         <Route path="intake/status/:token" element={<PublicStatusPage />} />
         <Route element={<GuestGate />}>

@@ -6,14 +6,16 @@ import { apiClient } from '@/api/client'
 import { useAddTaskRelation, useRemoveTaskRelation, useTaskRelations } from '@/features/tasks/api/tasks'
 import { TaskPickerDialog } from '@/features/tasks/components/TaskPickerDialog'
 import { relatedTaskIds, relationGroupOf } from '@/features/tasks/relationsLib'
-import { LinkedTasks, type LinkedTask } from '../components/work'
+import { LinkedTasks, type LinkedTask, type LinkSide } from '../components/work'
 import { makesLoop } from './links'
 import { useOff } from '../switches'
 import type { useWork } from './useWork'
 import { reason, shortDate, statusOf } from './work'
-import { t } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 
-type Side = 'blocked_by' | 'blocks'
+type Side = LinkSide
+
+const ADDING_TITLE = lazy((): Record<Side, string> => ({ blocks: t('This task blocks...'), blocked_by: t('This task is blocked by...'), tests: t('This task tests...'), tested_by: t('This task is tested by...'), caused_by: t('This task is caused by...'), causes: t('This task causes...') }))
 
 /** TaskPage-links-1440: the tasks this one waits on and the tasks that wait on it. */
 export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work: ReturnType<typeof useWork>; readOnly?: boolean }) {
@@ -40,7 +42,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
   }
   async function link(kind: Side, other: string) {
     const [blocker, blocked] = kind === 'blocks' ? [task.id, other] : [other, task.id]
-    if (await makesLoop(blocker, blocked, blockedBy)) return void toast.error(t('Not linked. These tasks would wait on each other.'))
+    if ((kind === 'blocks' || kind === 'blocked_by') && (await makesLoop(blocker, blocked, blockedBy))) return void toast.error(t('Not linked. These tasks would wait on each other.'))
     await add.mutateAsync({ type: kind, task_id: other })
   }
   const failed = (error: Error) => toast.error(t('Not saved. {n1}', { n1: reason(error) }))
@@ -48,14 +50,14 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
   if (off) return null
   return (
     <>
-      <LinkedTasks blockedBy={side('blocked_by')} blocks={side('blocks')} onAdd={readOnly ? undefined : setAdding}
+      <LinkedTasks blockedBy={side('blocked_by')} blocks={side('blocks')} extra={{ caused_by: side('caused_by'), causes: side('causes'), tests: side('tests'), tested_by: side('tested_by') }} onAdd={readOnly ? undefined : setAdding}
         onRemove={readOnly ? undefined : (linked) => {
         const gone = relations.find((relation) => relation.id === linked.id)
         remove.mutate(linked.id, { onError: failed, onSuccess: () => {
           if (gone) toast(t('Link removed'), { action: { label: t('Undo'), onClick: () => void link(relationGroupOf(gone) as Side, gone.task.id).catch(failed) } })
         } })
       }} />
-      {adding ? <TaskPickerDialog open onOpenChange={(open) => { if (!open) setAdding(undefined) }} title={adding === 'blocks' ? t('This task blocks...') : t('This task is blocked by...')}
+      {adding ? <TaskPickerDialog open onOpenChange={(open) => { if (!open) setAdding(undefined) }} title={ADDING_TITLE[adding]}
         statuses={work.statuses} excludeIds={[task.id, ...relatedTaskIds(relations)]} onSelect={(target) => { void link(adding, target.id).catch(failed) }} /> : null}
     </>
   )

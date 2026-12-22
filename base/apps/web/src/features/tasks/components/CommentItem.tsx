@@ -180,7 +180,7 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
           ) : null}
           {editing ? (
             <div className="mt-1 flex items-center gap-2 text-[0.6875rem] text-muted-foreground">
-              <span><Kbd className="h-4 text-[0.6875rem]">escape</Kbd> to <b className="text-foreground">cancel</b> · <Kbd className="h-4 text-[0.6875rem]">{t('⌘ enter')}</Kbd> to <b className="text-foreground">save</b></span>
+              <span><Kbd className="h-4 text-[0.6875rem]">{t('escape')}</Kbd> {t('to')} <b className="text-foreground">{t('cancel')}</b> · <Kbd className="h-4 text-[0.6875rem]">{t('⌘ enter')}</Kbd> {t('to')} <b className="text-foreground">{t('save')}</b></span>
               <Button variant="ghost" size="xs" className="ml-auto" onClick={() => setEditing(false)}>{t('Cancel')}</Button>
               <Button size="xs" onClick={commitEdit}>{t('Save')}</Button>
             </div>

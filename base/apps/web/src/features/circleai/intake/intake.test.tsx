@@ -71,7 +71,7 @@ test('a member fills the form and gets the ticket code', async () => {
   fireEvent.change(screen.getByLabelText(/Severity/), { target: { value: 'Blocker' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   expect(await screen.findByText(/REQ-7/)).toBeTruthy();
-  expect(sent.at(-1)?.body).toEqual({ title: 'Cannot save', description: 'Nothing happens', answers: { severity: 'Blocker' } });
+  expect(sent.at(-1)?.body).toEqual({ title: 'Cannot save', description: 'Nothing happens', answers: { severity: 'Blocker' }, files: [] });
 });
 
 test('a closed form takes nothing', async () => {
@@ -167,4 +167,18 @@ test('the public link is off by default, only the owner sees the switch, and its
   fireEvent.click(screen.getByRole('button', { name: 'New link' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save form' }));
   expect(saved[0]).toMatchObject({ public: true, regenerate_link: true });
+});
+
+test('a reply typed next to Accept as task goes to the service', async () => {
+  const ticket_a = ticket('a', 'REQ-1');
+  serve({
+    '/intake/tickets': { waiting: [ticket_a], decided: [], can_decide: true },
+    '/intake/tickets/a': { ...ticket_a, description: 'It spins.', answers: [], duplicate_of: null },
+    '/intake/tickets/a/accept': { task_id: 't9' },
+  });
+  renderWithWorkspace(<TicketsTab bar={null} />);
+  fireEvent.click(await screen.findByText('Title REQ-1'));
+  fireEvent.change(await screen.findByLabelText(/Reply to Maya/), { target: { value: 'A developer is on it' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Accept as task' }));
+  await waitFor(() => expect(sent.some((call) => call.url.endsWith('/accept') && JSON.stringify(call.body) === '{"reply":"A developer is on it"}')).toBe(true));
 });

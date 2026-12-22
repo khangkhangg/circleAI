@@ -30,7 +30,7 @@ export function StatusPicker({ task, statuses, size, align = 'start', className,
   className?: string
   onRequestDuplicate?: () => void
 }) {
-  const save = useTaskPickerUpdate(task, 'Status update failed.')
+  const save = useTaskPickerUpdate(task, t('Status update failed.'))
   const status = statuses.find((item) => item.id === task.statusId)
   const options = statusPickerOptions(statuses, task.projectId, Boolean(onRequestDuplicate))
   return (

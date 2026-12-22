@@ -48,7 +48,7 @@ import { PriorityIcon } from './PriorityIcon'
 import { LabelPill } from './TaskLabels'
 import { TaskPickerDialog } from './TaskPickerDialog'
 import { writeClipboard } from '@/lib/clipboard'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 
 interface TaskContextMenuProps {
   /** The tasks in view. */
@@ -138,7 +138,7 @@ export function TaskContextMenu({ tasks, users, labels, statuses, groupContext, 
         <ContextMenuContent className="min-w-56">
           {targets.length > 1 ? (
             <ContextMenuGroup>
-              <ContextMenuLabel>{targets.length} tasks</ContextMenuLabel>
+              <ContextMenuLabel>{tn(targets.length, '{count} task', '{count} tasks')}</ContextMenuLabel>
             </ContextMenuGroup>
           ) : null}
           <ContextMenuSub>

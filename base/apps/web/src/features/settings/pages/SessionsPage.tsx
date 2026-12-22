@@ -9,7 +9,7 @@ import { useSlowPending } from '@/lib/useDebouncedValue'
 import { RowIcon, SettingsRow } from '@/features/settings/components/SettingsParts'
 import { LoadingText } from '@/components/ui/spinner'
 import { ListPager, usePagedList } from '@/components/common/ListPager'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 
 /** Account view: the current user's signed-in devices. */
 export function SessionsPage() {
@@ -68,7 +68,7 @@ export function SessionsPage() {
             )
           })}
           {revokeSessions.isError ? <SettingsRow role="alert">{failure ? t('{n1} of {n2} sessions could not be revoked.', { n1: failure.failedIds.length, n2: failure.total }) : t('Session revocation failed.')} <Button variant="ghost" onClick={() => revokeSessions.mutate(failure?.failedIds ?? revokeSessions.variables ?? [])}>{failure ? t('Retry failed sessions') : t('Retry')}</Button></SettingsRow> : null}
-          {revoking ? <SettingsRow role="status">{t('Revoking')} {revokeSessions.variables?.length ?? 1} session{revokeSessions.variables?.length === 1 ? '' : 's'}…</SettingsRow> : null}
+          {revoking ? <SettingsRow role="status">{tn(revokeSessions.variables?.length ?? 1, 'Revoking {count} session…', 'Revoking {count} sessions…')}</SettingsRow> : null}
         </div>
         {pager.lastPage > 1 ? <ListPager {...pager} /> : null}
       </SettingsCard>

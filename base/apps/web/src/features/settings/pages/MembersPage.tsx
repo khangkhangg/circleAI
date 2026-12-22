@@ -150,7 +150,7 @@ export function MembersPage() {
       await writeClipboard(inviteLink.url)
       setCopied(true)
       setCopyError(false)
-      toast('Invitation link copied')
+      toast(t('Invitation link copied'))
     } catch {
       setCopied(false)
       setCopyError(true)

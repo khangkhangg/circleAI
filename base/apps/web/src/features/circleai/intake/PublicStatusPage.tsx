@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { t } from '@/features/circleai/i18n';
-import { EmptyState, Skeleton } from '../components/states';
+import { Skeleton } from '../components/states';
+import { PublicGone } from './PublicGone';
 import { shortDate } from '../work/work';
 import { publicConfirm, publicNote, publicStatus, type PublicStatus } from './api';
 
@@ -25,7 +27,12 @@ export function PublicStatusPage() {
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   });
 
-  if (found.isError) return <EmptyState title={t('This page does not exist')} sentence={t('The link may be wrong. Use the one in your email.')} />;
+  const [empty, setEmpty] = useState(false);
+  useEffect(() => {
+    document.title = found.data ? `${found.data.code} - CircleAI` : 'CircleAI';
+  }, [found.data]);
+
+  if (found.isError) return <PublicGone title={t('This page does not exist')} sentence={t('The link may be wrong. Use the one in your email.')} />;
   if (!found.data) return <Skeleton rows={4} />;
   const ticket: PublicStatus = found.data;
   const steps = [
@@ -41,6 +48,7 @@ export function PublicStatusPage() {
       </h1>
       <p className="text-base">{ticket.title}</p>
       <p className="w-fit rounded-md bg-hover px-2 py-1 text-sm">{t(WORDS[ticket.status])}</p>
+      {ticket.twin ? <p className="text-sm">{t('Same as {code}, now: {status}.', { code: ticket.twin.code, status: t(WORDS[ticket.twin.status]) })}</p> : null}
       {!ticket.verified_at ? (
         <div className="flex flex-col gap-2 rounded-md border border-border p-4">
           <p className="text-sm">{t('Confirm your email so the team reads your report.')}</p>
@@ -78,15 +86,26 @@ export function PublicStatusPage() {
             event.preventDefault();
             const form = event.currentTarget;
             const text = String(new FormData(form).get('note') ?? '').trim();
+            setEmpty(!text);
             if (text) note.mutate(text, { onSuccess: () => form.reset() });
           }}
         >
+          <label htmlFor="status-note" className="text-sm font-medium">
+            {t('Add a note')}
+          </label>
+          <span className="text-xs text-muted-foreground">{t('Your note goes to the team. It shows under Replies.')}</span>
           <textarea
+            id="status-note"
             name="note"
-            aria-label={t('Add a note')}
+            onChange={() => setEmpty(false)}
             maxLength={2000}
             className="min-h-20 rounded-md border border-control-edge bg-surface p-3 text-sm"
           />
+          {empty ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t('Write a note first')}
+            </p>
+          ) : null}
           {note.error ? (
             <p role="alert" className="text-sm text-destructive">
               {note.error.message}

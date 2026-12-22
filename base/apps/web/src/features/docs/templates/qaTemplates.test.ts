@@ -1,0 +1,41 @@
+import { afterEach, expect, mock, test } from 'bun:test'
+import { DOC_TEMPLATES } from './templates'
+import { MATRIX_STATUS, setUpMatrix } from './matrix'
+
+const original = globalThis.fetch
+afterEach(() => { globalThis.fetch = original })
+
+test('the Test plan has the five headings of the QA plan', () => {
+  const plan = DOC_TEMPLATES.find((template) => template.id === 'test-plan')!
+  expect(plan.markdown.match(/^## .+$/gm)).toEqual(['## Scope', '## Risks', '## Entry and exit rules', '## Schedule', '## Sign-off'])
+  expect(plan.database).toBeUndefined()
+})
+
+test('the Test matrix is a database template with a description that says results live in Docs', () => {
+  const matrix = DOC_TEMPLATES.find((template) => template.id === 'test-matrix')!
+  expect(matrix.database).toBe(true)
+  expect(matrix.description).toContain('Results live here in Docs')
+  expect(MATRIX_STATUS.map((option) => option.name)).toEqual(['Pass', 'Fail', 'Blocked', 'Not run'])
+})
+
+test('setUpMatrix renames, adds the columns, then groups by Result with a count', async () => {
+  const calls: string[] = []
+  const bodies: Record<string, unknown>[] = []
+  let made = 0
+  globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init)
+    const path = new URL(request.url).pathname
+    calls.push(`${request.method} ${path.split('/databases/')[1] ?? ''}`)
+    if (request.method === 'GET') return Response.json({ database: { id: 'd1' }, properties: [{ id: 'title1', name: 'Name', type: 'title', position: 0, config: {} }, { id: 'tags1', name: 'Tags', type: 'multi_select', position: 1, config: {} }], views: [{ id: 'v1', name: 'Table', type: 'table', position: 0, config: {} }], rows: [], templates: [] })
+    bodies.push((await request.json()) as Record<string, unknown>)
+    made += 1
+    return Response.json({ id: `p${made}`, name: 'x', type: 'text', config: {}, position: made }, { status: 200 })
+  }) as unknown as typeof fetch
+  await setUpMatrix('w1', 'd1')
+  expect(calls.filter((call) => call.startsWith('POST')).length).toBe(7)
+  const names = bodies.map((body) => body.name).filter(Boolean)
+  expect(names).toEqual(['Case', 'Platform', 'Feature', 'Role', 'Result', 'Build', 'Run by', 'Evidence', 'Linked bug'])
+  const view = bodies.find((body) => (body.config as { group_by?: string } | undefined)?.group_by)
+  expect((view!.config as { group_by: string }).group_by).toBeTruthy()
+  expect(JSON.stringify(view)).toContain('count_all')
+})

@@ -187,9 +187,9 @@ class Handler(BaseHTTPRequestHandler):
         # a guest link is a key, so it stays out of the log
         self.requestline = f"{method} /ai/guest/- HTTP/1.1"
         try:
-            found = re.fullmatch(r"([\w-]+)(/replies|/intake/[\w-]+)?", token)
+            found = re.fullmatch(r"([\w-]+)(/replies|/intake(?:/[\w-]+(?:/files)?)?)?", token)
             if found and found[2] and found[2] != "/replies":
-                self.send(200, self.guest_intake(method, found[1], found[2].removeprefix("/intake/")))
+                self.send(200, self.guest_intake(method, found[1], found[2].removeprefix("/intake").lstrip("/")))
                 return
             if not found or method != ("POST" if found[2] else "GET"):
                 raise Refused(404, "Not found")
@@ -218,6 +218,8 @@ class Handler(BaseHTTPRequestHandler):
                     result = intake.public_form(self.db(), slug)
                 case "GET", [slug, "challenge"]:
                     result = intake.public_challenge(self.db(), slug)
+                case "POST", [slug, "files"]:
+                    result = intake.upload_public(self.db(), self.server.files, slug, ip, *self.file_upload())
                 case "POST", [slug]:
                     result = intake.public_submit(self.db(), slug, self.json_body(32 * 1024), ip, self.later)
                 case _:
@@ -226,7 +228,18 @@ class Handler(BaseHTTPRequestHandler):
         except Refused as error:
             self.send(error.status, {"error": error.message})
 
-    def guest_intake(self, method, token, form_id):
+    def file_upload(self):
+        """The raw bytes of a file, and the name the browser sent for it."""
+        return urllib.parse.unquote(self.headers.get("X-File-Name") or ""), self.body(intake.MAX_FILE)
+
+    def guest_intake(self, method, token, rest):
+        form_id, _, more = rest.partition("/")
+        if more == "files" and method == "POST":
+            return intake.upload_guest(self.db(), self.server.files, token, form_id, *self.file_upload())
+        if more:
+            raise Refused(404, "Not found")
+        if method == "GET" and not form_id:
+            return intake.guest_forms(self.db(), token)
         if method == "GET":
             return intake.guest_form(self.db(), token, form_id)
         if method != "POST":
@@ -236,7 +249,7 @@ class Handler(BaseHTTPRequestHandler):
     def intake_route(self, method, path, base, reader, user):
         db, is_open = self.db(), functools.cache(self.project_open)
         # a JSON body on every write, which a form on another site cannot send
-        body = self.json_body() if method in ("POST", "PATCH") else {}
+        body = self.json_body() if method in ("POST", "PATCH") and not path.endswith("/files") else {}
         match method, path.split("/"):
             case "GET", ["projects", project_id, "intake"]:
                 return intake.listing(db, reader, project_id, is_open)
@@ -244,6 +257,15 @@ class Handler(BaseHTTPRequestHandler):
                 return intake.add(db, reader, project_id, body, is_open, self.orbit, base)
             case "GET", ["intake", "tickets"]:
                 return intake.listing_tickets(db, reader, is_open)
+            case "GET", ["intake", "export"]:
+                return "intake-tickets.csv", intake.export_csv(db, reader, is_open).encode()
+            case "GET", ["intake", "tickets", found, "files", file_id]:
+                name, data = intake.download(db, self.server.files, reader, found, file_id, is_open)
+                return name, data, True
+            case "POST", ["intake", found, "files"]:
+                return intake.upload_member(db, self.server.files, reader, found, is_open, *self.file_upload())
+            case "DELETE", ["intake", found]:
+                return intake.remove(db, reader, found, is_open, self.server.files)
             case "GET", ["intake", "tickets", found]:
                 return intake.one_ticket(db, reader, found, is_open)
             case "POST", ["intake", "tickets", found, "accept"]:
@@ -251,7 +273,7 @@ class Handler(BaseHTTPRequestHandler):
             case "POST", ["intake", "tickets", found, "reject"]:
                 intake.reject(db, reader, found, body, is_open, user.get("name") or user.get("display_name") or "The team", self.later)
             case "POST", ["intake", "tickets", found, "duplicate"]:
-                intake.duplicate(db, reader, found, body, is_open)
+                intake.duplicate(db, reader, found, body, is_open, self.later)
             case "GET", ["intake", found]:
                 return intake.one(db, reader, found, is_open)
             case "PATCH", ["intake", found]:
@@ -729,10 +751,13 @@ class Handler(BaseHTTPRequestHandler):
             self.seen[path] = found
         return found
 
-    def send_file(self, name, data):
+    def send_file(self, name, data, opaque=False):
         self.send_response(200)
-        self.send_header("Content-Type", "text/csv; charset=utf-8" if name.endswith(".csv") else "application/zip")
-        self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+        # a sender's file is opaque bytes for download, never something the browser may show or run
+        self.send_header("Content-Type", "application/octet-stream" if opaque else "text/csv; charset=utf-8" if name.endswith(".csv") else "application/zip")
+        self.send_header("Content-Disposition", 'attachment; filename="' + re.sub(r'[^\w.\- ]', "_", name) + '"')
+        if opaque:
+            self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

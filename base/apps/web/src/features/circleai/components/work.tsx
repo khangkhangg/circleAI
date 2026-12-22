@@ -73,21 +73,28 @@ export function AddSubtask({ onAdd }: { onAdd?: (title: string) => void }) {
 export interface LinkedTask { id: string; title: string; status: TaskStatus; owner?: string; due?: string; warning?: string }
 
 /** D236: under Sub-tasks. A link never changes a status or a count. */
-export function LinkedTasks({ blockedBy, blocks, onRemove, onAdd }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; onRemove?: (task: LinkedTask) => void; onAdd?: (side: 'blocked_by' | 'blocks') => void }) {
+export type LinkSide = 'blocked_by' | 'blocks' | 'tests' | 'tested_by' | 'caused_by' | 'causes'
+
+export function LinkedTasks({ blockedBy, blocks, extra = {}, onRemove, onAdd }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; extra?: Partial<Record<LinkSide, LinkedTask[]>>; onRemove?: (task: LinkedTask) => void; onAdd?: (side: LinkSide) => void }) {
+  const groups = ([['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks], ['Caused by', 'caused_by', extra.caused_by ?? []], ['Causes', 'causes', extra.causes ?? []], ['Tests', 'tests', extra.tests ?? []], ['Tested by', 'tested_by', extra.tested_by ?? []]] as const)
   return (
     <section className="flex flex-col gap-2">
       <h3 className="text-sm font-medium text-muted-foreground">{t('Linked tasks')}</h3>
-      {onAdd && !blockedBy.length && !blocks.length ? (
+      {onAdd && groups.every(([, , tasks]) => !tasks.length) ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="ghost" className="self-start" />}><PlusIcon />{t('Add relation')}</DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuItem onClick={() => onAdd('blocked_by')}>{t('Blocked by')}</DropdownMenuItem>
             <DropdownMenuItem onClick={() => onAdd('blocks')}>{t('Blocks')}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onAdd('caused_by')}>{t('Caused by')}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onAdd('causes')}>{t('Causes')}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onAdd('tests')}>{t('Tests')}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onAdd('tested_by')}>{t('Tested by')}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (
         <>
-      {([['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks]] as const).map(([label, side, tasks]) => (
+      {groups.filter(([, side, tasks]) => side === 'blocked_by' || side === 'blocks' || tasks.length > 0 || onAdd).map(([label, side, tasks]) => (
         <div key={side}>
           <h4 className="text-sm text-muted-foreground">{t(label)}</h4>
           {tasks.map((task) => (

@@ -35,6 +35,9 @@ const row = cn('mx-2 flex h-control shrink-0 items-center gap-2 rounded-md px-2 
 // shortcut: fixed text, read it from the live settings when the data page is built (U12)
 export const PRIVACY = 'Local models, no data leaves this server'
 
+/** The OKR pages that sit under Objectives, so the sidebar keeps it lit on them. */
+const OKR_PAGES = ['/alignment', '/my-okrs', '/check-in']
+
 export function Sidebar({ role, workspace, user, projects, loading, activeProject, inbox, myTasks, onSearch, onRecord, onCollapse, onNewProject, workspaceMenu, accountMenu, links, bell, logo, privacy = PRIVACY }: SidebarProps) {
   const guest = role === 'guest'
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
@@ -42,7 +45,7 @@ export function Sidebar({ role, workspace, user, projects, loading, activeProjec
   const { pathname } = useLocation()
   const at = (to: string) => {
     // the project tree marks a project's own pages
-    const here = pathname === to || (to !== '/projects' && pathname.startsWith(`${to}/`))
+    const here = pathname === to || (to !== '/projects' && pathname.startsWith(`${to}/`)) || (to === '/objectives' && OKR_PAGES.includes(pathname))
     return { to, 'aria-current': here ? ('page' as const) : undefined, className: cn(row, here && 'bg-selected font-semibold text-foreground shadow-bar') }
   }
   const toggle = (id: string, fallback: boolean) => setToggled({ ...toggled, [id]: !isOpen(id, fallback) })

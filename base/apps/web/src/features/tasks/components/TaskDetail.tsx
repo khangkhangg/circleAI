@@ -103,7 +103,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
   // the date panel needs to close itself from Clear, so the popover stays controlled
   const [dueDateOpen, setDueDateOpen] = useState(false)
   // each pick saves and the picker stays open; quick picks queue behind the save in flight
-  const saveDueDate = useTaskPickerUpdate(task, 'Due date update failed.')
+  const saveDueDate = useTaskPickerUpdate(task, t('Due date update failed.'))
   const [repeatOpen, setRepeatOpen] = useState(false)
   const [sourceOpen, setSourceOpen] = useState(false)
   const projects = useProjects(workspace.id).data ?? []
@@ -332,7 +332,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                 closeOnSelect
                 label={t('Assignees')}
                 placeholder={t('Assign to…')}
-                emptyText="No people match"
+                emptyText={t('No people match')}
                 options={audience.map(personOption)}
                 selected={task.assigneeIds}
                 onSelect={(id) => updateTask.mutate({ taskId: task.id, body: { expected_version: task.version, assignee_ids: task.assigneeIds.includes(id) ? task.assigneeIds.filter((item) => item !== id) : [...task.assigneeIds, id] } })}
@@ -443,7 +443,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                 <SearchPicker
                   label={t('Move to project')}
                   placeholder={t('Move to project…')}
-                  emptyText="No projects match"
+                  emptyText={t('No projects match')}
                   options={projects.map(projectOption)}
                   selected={[task.projectId]}
                   onSelect={(id) => {

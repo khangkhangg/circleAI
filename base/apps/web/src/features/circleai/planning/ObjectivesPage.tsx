@@ -336,11 +336,13 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
   const counted = ['project', 'milestone', 'on_time'].includes(draft.how)
   return (
     <SidePanel label={t('Key result')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
-      {result.can_type && data.can_edit ? null : <h2 className="text-2xl font-semibold">{result.name}</h2>}
+      <h2 className="text-2xl font-semibold">{result.name}</h2>
       {BADGE[result.state] ? <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[keyResultStatus(result, todayIso())]![0]}>{BADGE[keyResultStatus(result, todayIso())]![1]}</StatusBadge>{result.reason}</p> : null}
       {result.percent === null ? null : <PaceBar percent={result.percent} pace={data.gone} />}
-      {result.expected === null ? null : <p className="text-sm text-muted-foreground">{t('Pace today:')} {data.gone}{t('%. Expected by today:')} {amount(result.expected, result.unit)}.</p>}
+      {result.expected === null ? null : <p className="text-sm text-muted-foreground">{t('Pace today:')} {data.gone}{t('%. Expected by today:')} {result.target === null || result.target === result.start ? amount(result.expected, result.unit) : `${Math.round(((result.expected - result.start) / (result.target - result.start)) * 100)}%`}.</p>}
       {result.how === 'typed' ? null : <p className="text-sm">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
+      {history.length ? <h3 className="text-lg font-semibold">{t('History')}</h3> : null}
+      {history.map((entry) => <p key={entry.id} className="text-sm">{day(entry.at)}, {entry.by_id && entry.by_id !== result.owner.id ? t('entered by {by} for {owner}', { by: entry.by_name, owner: result.owner.name ?? '' }) : entry.by_name}: {amount(entry.value, result.unit)}{entry.note ? `. ${entry.note}` : ''}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>)}
       {result.can_type ? (
         <form id="check-in-form" className="flex flex-col gap-3" onSubmit={(event: FormEvent<HTMLFormElement>) => {
           event.preventDefault()
@@ -364,6 +366,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
           <span className="shrink-0 tabular-nums text-muted-foreground">{t('{done} of {total}', { done: move.done, total: move.total })}</span>
         </Link>
       )) : <p className="text-sm text-muted-foreground">{t('Nothing linked yet. Link a project, milestone or feature on the Work page.')}</p>}
+      {data.can_edit ? <h3 className="text-lg font-semibold">{t('Edit')}</h3> : null}
       {data.can_edit ? (
         <form className="flex flex-col gap-1" onSubmit={(event) => {
           event.preventDefault()
@@ -375,11 +378,11 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
           {counted ? null : <Row label="Target"><Input aria-label={t('Target')} value={draft.target} onChange={(event) => set('target')(event.target.value)} inputMode="decimal" /></Row>}
           <Row label={t('Due date')}><div data-focus="due"><DateField label={t('Due date')} value={draft.due} onPick={set('due')} /></div></Row>
           {Number(draft.start) > Number(draft.target) && draft.target !== '' ? <p className="text-sm text-muted-foreground">{t('Lower is better')}</p> : null}
+          <Row label={t('Tag')}><Choose label={t('Tag')} value={draft.tag} onChange={set('tag')} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} /></Row>
           <Row label="Unit"><Choose label={t('Unit')} value={draft.unit} onChange={set('unit')} options={UNITS} /></Row>
           <Row label="How it is set"><Choose label={t('How it is set')} value={draft.how} onChange={set('how')} options={data.period.includes('-Q') ? HOWS.filter(([id]) => id !== 'sum') : HOWS} /></Row>
           {counted ? <Row label="Project"><Choose label={t('Project')} value={draft.project_id} onChange={set('project_id')} options={[['', 'Pick the project'], ...data.projects.map((project): [string, string] => [project.id, project.name])]} /></Row> : null}
           {draft.how === 'milestone' && draft.project_id ? <Row label={t('Milestone')}><Choose label={t('Milestone')} value={draft.milestone_id} onChange={set('milestone_id')} options={[['', 'Pick the milestone'], ...milestones.map((milestone): [string, string] => [milestone.id, milestone.name])]} /></Row> : null}
-          <Row label={t('Tag')}><Choose label={t('Tag')} value={draft.tag} onChange={set('tag')} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} /></Row>
           <Row label={t('Owner')}><Choose label={t('Owner')} value={draft.owner_id} onChange={set('owner_id')} options={data.members.map((member) => [member.id, member.name ?? ''])} /></Row>
           <div className="flex gap-2">
             <Button type="submit" disabled={save.isPending}>{t('Save')}</Button>
@@ -395,8 +398,6 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
       <Row label={t('Tag')}>{data.can_edit ? <Choose label={t('Tag')} value={result.tag ?? ''} onChange={(tag) => save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body: { tag: tag || null } })} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} /> : result.tag ? TAG[result.tag] : t('None')}</Row>
         </div>
       )}
-      {history.length ? <h3 className="text-lg font-semibold">{t('History')}</h3> : null}
-      {history.map((entry) => <p key={entry.id} className="text-sm">{day(entry.at)}, {entry.by_id && entry.by_id !== result.owner.id ? t('entered by {by} for {owner}', { by: entry.by_name, owner: result.owner.name ?? '' }) : entry.by_name}: {amount(entry.value, result.unit)}{entry.note ? `. ${entry.note}` : ''}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>)}
     </SidePanel>
   )
 }
@@ -405,6 +406,7 @@ function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Obj
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
   const [search, setSearch] = useState('')
+  const [allProjects, setAllProjects] = useState(false)
   const queryClient = useQueryClient()
   const change = (body: object) => {
     // the new level or parent shows at once, and the refetch after the save puts the old one back if it was refused
@@ -425,17 +427,19 @@ function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Obj
           {objective.level === 'team' ? <Row label={t('Team')}><Choose label={t('Team')} value={objective.team_id ?? ''} onChange={(team_id) => change({ team_id })} options={(data.teams ?? []).map((team): [string, string] => [team.id, team.name])} /></Row> : null}
           {objective.level && objective.level !== 'company' ? <Row label={t('Parent')}><Choose label={t('Parent')} value={objective.parent_id ?? ''} onChange={(id) => change({ parent_id: id || null })} options={[['', t('No parent')], ...data.objectives.filter((other) => other.id !== objective.id && LEVELS.indexOf(other.level) < LEVELS.indexOf(objective.level)).map((other): [string, string] => [other.id, other.name])]} /></Row> : null}
           <Row label={t('Risk reason')}><Input aria-label={t('Risk reason')} placeholder={t('Why a child at risk is fine')} defaultValue={objective.risk_reason ?? ''} onBlur={(event) => { if (event.target.value !== (objective.risk_reason ?? '')) change({ risk_reason: event.target.value }) }} /></Row>
+          <p className="pl-31 text-xs text-muted-foreground">{t('Keeps a child at risk from making this objective At risk. Its own key results still count.')}</p>
         </>
       ) : <Row label={t('Level')}>{levelName(objective, (data.teams ?? []))}</Row>}
       <h3 className="text-lg font-semibold">{t('Projects')}</h3>
-      <Input type="search" aria-label={t('Search projects')} placeholder={t('Search projects')} value={search} onChange={(event) => setSearch(event.target.value)} />
-      {data.projects.filter((project) => project.name.toLowerCase().includes(search.trim().toLowerCase())).map((project) => (
+      {allProjects ? <Input type="search" aria-label={t('Search projects')} placeholder={t('Search projects')} value={search} onChange={(event) => setSearch(event.target.value)} /> : null}
+      {data.projects.filter((project) => (allProjects ? project.name.toLowerCase().includes(search.trim().toLowerCase()) : objective.project_ids.includes(project.id))).map((project) => (
         <label key={project.id} className="flex min-h-control items-center gap-3 text-sm">
           <Switch disabled={!data.can_edit} checked={objective.project_ids.includes(project.id)}
             onCheckedChange={(on) => change({ project_ids: on ? [...objective.project_ids, project.id] : objective.project_ids.filter((id) => id !== project.id) })} />
           {project.name}
         </label>
       ))}
+      {data.projects.length > objective.project_ids.length ? <Button variant="ghost" className="self-start" onClick={() => setAllProjects(!allProjects)}>{allProjects ? t('Show fewer') : t('Show {n1} more', { n1: data.projects.length - objective.project_ids.length })}</Button> : null}
       {data.can_edit ? <Button variant="ghost" className="self-start" onClick={onDelete}>{t('Delete objective')}</Button> : null}
       <Comments key={objective.id} kind="objective" id={objective.id} />
     </SidePanel>

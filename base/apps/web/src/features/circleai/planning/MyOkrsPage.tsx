@@ -5,7 +5,7 @@ import { t, tn } from '@/features/circleai/i18n'
 import { StatusBadge } from '../components/labels'
 import { PaceBar } from '../components/okr'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
-import { LayersIcon, TargetIcon, TasksIcon, TodoIcon } from '../shell/icons'
+import { ClockIcon, LayersIcon, TargetIcon, TasksIcon, TodoIcon } from '../shell/icons'
 import { PageHeader } from './common'
 import { usePlanning, type MyYear, type Objectives } from './api'
 import { BADGE } from './ObjectivesPage'
@@ -42,6 +42,7 @@ export function MyOkrsPage() {
           <p className="text-sm text-muted-foreground">{me?.display_name ? `${me.display_name}. ` : ''}{tn(mine.length, '{count} key result is yours', '{count} key results are yours')}</p>
           {due ? (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warn p-4 text-sm">
+          <ClockIcon className="size-4 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 basis-64"><b className="font-semibold">{t('Check in on {name}', { name: due.result.name })}</b><br /><span className="text-muted-foreground">{tn(due.result.quiet_days ?? 0, 'No check-in for {count} day', 'No check-in for {count} days')}</span></span>
               <Link to="/check-in" className="inline-flex min-h-control items-center rounded-md bg-primary px-3 font-medium text-primary-foreground">{t('Check in')}</Link>
             </div>

@@ -21,6 +21,7 @@ const TYPES = (): [FieldType, string][] => [
   ['longtext', t('Long text')],
   ['dropdown', t('Dropdown')],
   ['checkbox', t('Checkbox')],
+  ['file', t('File')],
   ['number', t('Number')],
   ['date', t('Date')],
   ['email', t('Email')],
@@ -40,7 +41,7 @@ const Labeled = ({ label, children }: { label: string; children: React.ReactNode
 );
 
 /** Intake-builder-1440: the form on the left, what a submitter sees on the right. `form` is empty for a new one. */
-export function IntakeBuilder({ form, projectName, milestones, channels, isOwner, busy, error, onSave, onToggleClosed }: {
+export function IntakeBuilder({ form, projectName, milestones, channels, isOwner, busy, error, onSave, onToggleClosed, onDelete }: {
   form?: Form;
   projectName: string;
   milestones: { id: string; name: string }[];
@@ -50,10 +51,12 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
   error?: string;
   onSave: (draft: Draft) => void;
   onToggleClosed?: () => void;
+  onDelete?: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() => (form ? toDraft(form) : emptyDraft()));
   const [copied, setCopied] = useState(false);
   const [publicCopied, setPublicCopied] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [dragged, setDragged] = useState<number>();
   const set = (changes: Partial<Draft>) => setDraft((old) => ({ ...old, ...changes }));
   const setField = (index: number, changes: Partial<Field>) => set({ fields: draft.fields.map((field, at) => (at === index ? { ...field, ...changes } : field)) });
@@ -212,7 +215,17 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
         <div className="flex gap-2">
           <Button type="submit" disabled={busy || !draft.title.trim()}>{t('Save form')}</Button>
           {form && onToggleClosed ? <Button type="button" variant="outline" disabled={busy} onClick={onToggleClosed}>{form.closed_at ? t('Open form') : t('Close form')}</Button> : null}
+          {form && isOwner && onDelete ? <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>{t('Delete form')}</Button> : null}
         </div>
+        {confirming ? (
+          <div role="alertdialog" aria-label={t('Delete form')} className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm">
+            <p>{t('Delete this form with all its tickets, replies and files? Tasks already made from tickets stay. This cannot be undone.')}</p>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={onDelete}>{t('Delete for good')}</Button>
+              <Button type="button" variant="outline" onClick={() => setConfirming(false)}>{t('Cancel')}</Button>
+            </div>
+          </div>
+        ) : null}
       </form>
       <section aria-label={t('Preview')} className="flex min-w-0 flex-col gap-3 xl:w-90 xl:shrink-0">
         <h3 className="text-sm font-medium">{t('Preview')}</h3>

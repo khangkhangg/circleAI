@@ -26,9 +26,9 @@ export function trelloImportErrorMessage(error: unknown): string {
     switch (error.code) {
       // The detail carries Trello's own reason (invalid key, expired token…).
       case 'trello_key_invalid':
-        return error.detail || 'Trello rejected this API key. Copy the key again from the Trello Auth tab of your Power-Up.'
+        return error.detail || t('Trello rejected this API key. Copy the key again from the Trello Auth tab of your Power-Up.')
       case 'trello_token_invalid':
-        return error.detail || 'Trello rejected this token. Generate a new token for this API key and paste it.'
+        return error.detail || t('Trello rejected this token. Generate a new token for this API key and paste it.')
       case 'app_key_missing':
         return t('CircleAI is not ready to import from Trello yet. Ask the CircleAI administrator to set the app key.')
       case 'import_in_progress':

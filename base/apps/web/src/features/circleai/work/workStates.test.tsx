@@ -15,7 +15,9 @@ afterEach(() => { cleanup(); document.body.replaceChildren(); globalThis.fetch =
 type Mode = 'loading' | 500 | 403 | 404 | 'ok'
 let mode: Mode = 'ok'
 let tasks: object[] = []
-const task = (more: object = {}) => ({ id: 't', title: 'Fix it', status_id: 'open', version: 1, project_id: 'p1', parent_task_id: null, milestone_id: null, assignee_ids: [], description: '', blocked: false, sub_issue_count: 0, sub_issue_closed_count: 0, field_values: [], label_ids: [], priority: 'none', number: 7, position: 1, created_at: '2026-12-14T09:00:00Z', updated_at: '2026-12-14T09:00:00Z', ...more })
+// dates follow the clock, so the done task stays inside the default week window on any day
+const NOW = new Date().toISOString()
+const task = (more: object = {}) => ({ id: 't', title: 'Fix it', status_id: 'open', version: 1, project_id: 'p1', parent_task_id: null, milestone_id: null, assignee_ids: [], description: '', blocked: false, sub_issue_count: 0, sub_issue_closed_count: 0, field_values: [], label_ids: [], priority: 'none', number: 7, position: 1, created_at: NOW, updated_at: NOW, ...more })
 const routes: [RegExp, unknown][] = [
   [/\/(relations|attachments)$/, []],
   [/\/proof$/, { proposal: null }],

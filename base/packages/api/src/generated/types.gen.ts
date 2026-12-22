@@ -6473,7 +6473,7 @@ export type MovedPage = Page & {
 /**
  * Relation types a client can create. Duplicates go through `duplicate_of_id` on task updates.
  */
-export type NewTaskRelationType = 'blocks' | 'blocked_by' | 'related';
+export type NewTaskRelationType = 'blocks' | 'blocked_by' | 'related' | 'tests' | 'tested_by' | 'caused_by' | 'causes';
 
 /**
  * Which events notify the user. They are all on until the user turns one off.
@@ -12128,7 +12128,7 @@ export type TaskRelationRecord = {
     type: TaskRelationType;
 };
 
-export type TaskRelationType = 'blocks' | 'related' | 'duplicate';
+export type TaskRelationType = 'blocks' | 'related' | 'duplicate' | 'tests' | 'causes';
 
 /**
  * The time logged on a task, oldest day first, with the totals shown on the task.

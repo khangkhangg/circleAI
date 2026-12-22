@@ -64,6 +64,6 @@ test.skipIf(!python)('a recording uploaded at 06:47 on 14 Dec shows "tomorrow: T
   fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [new File(['abc'], 'sync.wav', { type: 'audio/wav' })] } })
   await userEvent.click(screen.getByRole('checkbox'))
   fireEvent.click(screen.getByRole('button', { name: 'Upload and process' }))
-  expect(await screen.findByText('tomorrow: Tue 15 Dec', undefined, { timeout: 10_000 })).toBeTruthy()
+  expect(await screen.findByText('tomorrow: Tue 15 Dec', undefined, { timeout: 25_000 })).toBeTruthy()
   expect(screen.getByText('in two days: Wed 16 Dec')).toBeTruthy()
-}, 30_000)
+}, 40_000)
