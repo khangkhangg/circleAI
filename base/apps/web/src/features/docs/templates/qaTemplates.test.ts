@@ -18,7 +18,7 @@ test('the Test matrix is a database template with a description that says result
   expect(MATRIX_STATUS.map((option) => option.name)).toEqual(['Pass', 'Fail', 'Blocked', 'Not run'])
 })
 
-test('setUpMatrix renames, adds the columns, then groups by Result with a count', async () => {
+test('setUpMatrix renames, adds the columns, counts in the table and adds a board grouped by Result', async () => {
   const calls: string[] = []
   const bodies: Record<string, unknown>[] = []
   let made = 0
@@ -32,10 +32,12 @@ test('setUpMatrix renames, adds the columns, then groups by Result with a count'
     return Response.json({ id: `p${made}`, name: 'x', type: 'text', config: {}, position: made }, { status: 200 })
   }) as unknown as typeof fetch
   await setUpMatrix('w1', 'd1')
-  expect(calls.filter((call) => call.startsWith('POST')).length).toBe(7)
+  expect(calls.filter((call) => call.startsWith('POST')).length).toBe(8)
   const names = bodies.map((body) => body.name).filter(Boolean)
-  expect(names).toEqual(['Case', 'Platform', 'Feature', 'Role', 'Result', 'Build', 'Run by', 'Evidence', 'Linked bug'])
-  const view = bodies.find((body) => (body.config as { group_by?: string } | undefined)?.group_by)
-  expect((view!.config as { group_by: string }).group_by).toBeTruthy()
-  expect(JSON.stringify(view)).toContain('count_all')
+  expect(names).toEqual(['Case', 'Platform', 'Feature', 'Role', 'Result', 'Build', 'Run by', 'Evidence', 'Linked bug', 'By result'])
+  const board = bodies.find((body) => body.type === 'board')!
+  expect(board.name).toBe('By result')
+  expect((board.config as { group_by: string }).group_by).toBeTruthy()
+  const table = bodies.find((body) => JSON.stringify(body).includes('count_all'))!
+  expect((table.config as { group_by?: string }).group_by).toBeUndefined()
 })

@@ -97,6 +97,8 @@ class Admin(Base):
     def test_only_the_owner_deletes_a_form_and_its_tickets_and_files_go_with_it(self):
         made = intake.upload_member(self.db, self.files, MEMBER, self.form, OPEN, "a.png", PNG)
         sent = self.member_ticket(files=[made["id"]])
+        intake.reject(self.db, OWNER, sent["id"], {"reply": "No"}, OPEN, name="Hana")  # leaves a reply row to delete
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM intake_replies").fetchone()[0], 1)
         with self.assertRaises(Refused):
             intake.remove(self.db, Reader("adam", "w1", "admin"), self.form, OPEN, self.files)
         self.assertEqual(intake.remove(self.db, OWNER, self.form, OPEN, self.files), {"deleted_tickets": 1})

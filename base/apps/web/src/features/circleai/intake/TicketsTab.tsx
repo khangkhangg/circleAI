@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { cn } from 'cn';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useMilestones } from '@/features/tasks/api/milestones';
 import { useProjects } from '@/features/tasks/api/projects';
@@ -9,7 +9,8 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext';
 import { t } from '@/features/circleai/i18n';
 import { plainFailure } from '../components/failure';
 import { EmptyState, LoadFailure, Skeleton } from '../components/states';
-import { SidePanel } from '../components/overlays';
+import { SidePanel } from '../components/overlays'
+import { DownloadIcon } from '../shell/icons';
 import { shortDay } from '../inbox/words';
 import { useDecideTicket, useTicket, useTickets, type Ticket } from './api';
 import { selectClass } from './answers';
@@ -146,7 +147,7 @@ function Loaded({ bar, data }: { bar: ReactNode; data: NonNullable<ReturnType<ty
       <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         {bar}
         {canDecide ? (
-          <a className="px-3 pt-2 text-sm text-primary underline" download href={`/ai/workspaces/${workspace.id}/intake/export`}>{t('Export CSV')}</a>
+          <div className="px-3 pt-2"><a className={buttonVariants({ variant: 'outline', size: 'sm' })} download href={`/ai/workspaces/${workspace.id}/intake/export`}><DownloadIcon />{t('Export CSV')}</a></div>
         ) : null}
         {all.length ? (
           <>

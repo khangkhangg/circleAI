@@ -2579,6 +2579,68 @@ Not checked: (now checked by Playwright, rows 342 to 347) the 390 px check-in sh
 
 Invented values: objective "UX test 2026-12-22 Neo objective", child "UX test 2026-12-22 Neo child", key results "UX test 2026-12-22 Neo KR stretch", "... KR committed", "... KR child", targets 40, 3 and 10, check-ins 13 and 1, Risk reason "Waiting on UX test Neo data". All deleted.
 
+### Neo recheck 33 on 734a08e (22 Dec 2026)
+
+Build read from /settings footer: CircleAI v0.6.0 · 734a08e. Own data "UX test 2026-12-22 Neo ..", all deleted after (objective with its key result, project with 6 tasks, intake form, two docs moved to trash). Neo cannot hover, resize, touch or drag. Pictures in docs/build/shots-pi/2026-12-22-neo33/, cited by the end of the file name (neo-17979 plus the number shown). Mails used: 4 of 4 max, all to delivered@resend.dev (2 confirms, accepted, closed as duplicate).
+
+| Item | Result | Capture | What I saw |
+|---|---|---|---|
+| Build 734a08e | Pass | none (text read) | Footer reads v0.6.0 · 734a08e. |
+| New objective button on Alignment | Pass | 09894263-kug9l9 | Top right, same blue button as Objectives. |
+| New objective button on My OKRs | Pass | 09914497-89cuw1 | Top right. |
+| Objectives lit in sidebar on /alignment and /my-okrs | Pass | 09894263-kug9l9, 09914497-89cuw1 | Item has the selected fill and aria-current. |
+| Objectives lit on /check-in | Pass | none (aria-current read in DOM, no picture) | Read only, not seen in a picture. |
+| Check-in clock icon | Pass | 09914497-89cuw1 | Clock in the amber card on My OKRs. |
+| Risk reason help line | Pass | 09943426-dbtelc | Line under the field explains the effect. |
+| Objective panel project list, Show N more | Pass | 09943426-dbtelc | Shows "Show 119 more", list is short by default. |
+| Key result panel name heading | Pass | 10132284-l95igd | Big name heading at top, Stretch tag kept. |
+| Pace line units | Pass | 10132284-l95igd | "Pace today: 90%. Expected by today: 90%." Same units. |
+| History under summary | Pass | 10132284-l95igd | History sits under the pace line and says who entered it. |
+| Edit heading | Pass | 10132284-l95igd | "Edit" heading above the form. |
+| Tag chip no wrap | Pass | 10165242-t3z1f3 | "Stretch" chip on one line above a wrapped name. |
+| Alignment intro wording | Pass | 09894263-kug9l9 | Now says "unless the owner writes a reason". |
+| Alignment second line | Fail | 10178381-x36fv6 | Shows "Company, 1 key result". Level word and counts, no owner or team. See 358. |
+| Public form tab title | Pass | 11051059-2lj1u8 | "UX test 2026-12-22 Neo form - CircleAI". Status page "REQ-83 - CircleAI". |
+| Own required-field messages | Pass | 11065772-9seld7 | Red "Fill this in" under 4 fields, no browser bubble. See 364. |
+| Note label and empty-send message | Pass | 11167273-ynbzco | "Add a note" label, "Write a note first" in red. |
+| Accept with a reply reaches sender | Pass | 11234990-37lb3c | Reply shows on status page. Mail "REQ-83 was accepted" delivered. |
+| Thank-you page | Fail | 11114252-grr9bd | Still plain text, no lock icon, no link out. See 363. |
+| Closed form page | Pass | 11382871-x2din0b | Lock icon, "This form is closed", link to home page. |
+| Bad link page | Pass | 11396687-yx3uh2 | Lock icon, "This page does not exist", link to home page. |
+| Guest page Forms list and fill screen | Not tested | none | Guest invite needs a channel and only another agent's channel exists. I did not grant it. |
+| CSV export button in Tickets | Pass | 11190995-k4273m | "Export CSV" link above the list, points at the workspace export. I did not click it (a download). See 367. |
+| Delete a form with confirm | Pass | 11419612-henqbd, 11435674-nmxsas | Dialog text read in the page: "Delete this form with all its tickets, replies and files... cannot be undone." Dialog was not in the picture. Form gone after. |
+| File field with upload | Pass | 10911937-hczy6t, 11190995-k4273m | Field built, txt uploaded on public form, ticket shows neo-upload.txt 1 KB. |
+| Duplicate-of on status page | Pass | 11345722-aeltrb | "Closed, already reported. Same as REQ-83, now: Accepted, in progress." |
+| Project Fields page | Pass | 10263820-manozh | Severity, Found in build, Environment listed after setup. |
+| Set up quality tracking | Pass | 10263820-manozh, 10286316-i6lg1l | See what appeared below. Explanation paragraph is clipped, see 359. |
+| Bug template quick add | Pass | 10354600-wv873c | Bug task with Bug label and 3 sub-tasks. Next add had no template. See 360. |
+| Board with new statuses | Pass | 10370381-457wes | Backlog, Todo, Reopened, In Progress, In QA, Done, Verified. |
+| Add relation menu | Pass | 10466658-2052yg | Blocked by, Blocks, Caused by, Causes, Tests, Tested by. |
+| Tests and Tested by, both sides, remove | Pass | 10499033-93zcp5, 10515431-g8ozco, 10544228-2qemu9 | Both tasks show the link. Remove cleared it. |
+| Caused by and Causes, both sides, remove | Pass | 10584654-m8pdsh | Both sides show it. Remove cleared it. |
+| Docs template Test plan | Pass | 10820867-yg85d2 | 5 headings, each with a bullet list. |
+| Docs template Test matrix columns and count footer | Pass | 10685667-cu8gct, 10733561-t7iynb | Case, Platform, Feature, Role, Result, Build, Run by, Evidence, Linked bug. Footer "Count 1". New row starts "Not run". |
+| Test matrix Result groups | Fail | 10765123-e16mpf | Only a Table view. No grouping by Result. See 361. |
+| Template picker PRD tile | Pass | 10663176-4qr8nl, 10685667-cu8gct | PRD is in the picker list and in the tile row on an empty page. |
+
+What the quality kit added, read on my own project: statuses In QA, Verified and Reopened (Reopened sits under Unstarted, In QA under Started, Verified under Completed). Labels Bug and Sev1 to Sev4, on this project only (the Labels page says each project has its own). Fields Severity (Select), Found in build (Text) and Environment (Select) in the workspace field gallery, so every project can add them. The page text said statuses and labels go to "this project" and fields go workspace wide, and that matched.
+
+| ID | Rubric | Capture | Sev | What is wrong | Fix | Linear or Notion |
+|---|---|---|---|---|---|---|
+| 358 | C45 | 10178381-x36fv6 | Low | Alignment second line still shows the level word and counts, not owner or team and projects as the board shows. | Show owner or team name and project count on line two. | |
+| 359 | C20 | 10235258-uv1gh0 | Med | The Quality tracking card text that says what the button adds (workspace-wide fields) is 1 px wide, so nobody sees it. The card body looks empty. | Make the paragraph visible, above the button. | |
+| 360 | C31 | 10318306-yheltq | Low | Template select in quick add shows "Templa", the word is cut. | Widen it or show an icon with a tooltip. | |
+| 361 | C55 | 10765123-e16mpf | Low | Test matrix has one Table view. The task asked for Result groups, none appear. | Add a Board or grouped view by Result in the template. | |
+| 362 | C31 | 10796467-awjoai | Low | The docs template picker keeps the last search text. The next search joins it ("Test matrixTest plan") and shows no match. | Clear the search when the picker opens. | |
+| 363 | C58 | 11114252-grr9bd | Low | Thank-you page after sending has no lock or check icon and no link out, unlike the closed and bad-link pages. | Same icon and link as the other end pages. | |
+| 364 | C25 | 11065772-9seld7 | Low | After an empty send on the public form, focus stays on the page body, not on the first field with an error. | Move focus to the first error. | |
+| 365 | C60 | 10391335-22nua3 | Med | Opening a task panel right after other actions showed a red "Too many requests were made to this endpoint class" bar twice. The Pi is shared with other agents, so a real user may not see it. | Check the limit for normal use and give the bar a calmer wording. | |
+| 366 | C31 | 10499033-93zcp5 | Low | Linked tasks lists all six relation groups with "Add link" even when five are empty. | Show only groups that have a link, keep the Add relation menu. | |
+| 367 | C31 | 11190995-k4273m | Low | "Export CSV" is a small blue text link, not a button like other actions. | Use the standard secondary button with a download icon. | |
+
+Not tested in recheck 33: guest page Forms list and fill screen, 390 px width, real download of the CSV file, hover states, touch, paste. Invented values: names "UX test 2026-12-22 Neo ..", test file neo-upload.txt, ticket texts "Neo test description A" and "B", reply "Neo reply on accept". Note: the shots folder also holds 40 older copies (neo-1797904... to neo-1797906...) I copied by mistake and could not remove.
+
 ### Blockers of the unticked items (builder, 16 Dec 2026)
 - Feature-default-1024 (line 76): not built, because the row can only be judged in a browser at 1024 px; Neo checks it on the Pi.
 - Gap-4: blocked on owner question 2 (does a late task in a later milestone, feature or sub-task put the whole project at risk).

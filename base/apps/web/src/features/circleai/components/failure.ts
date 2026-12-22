@@ -8,6 +8,7 @@ export function plainFailure(error: Error & { problem?: unknown }): string {
   if (error instanceof TypeError || NETWORK.test(error.message)) return t('Could not reach the server. Check your connection.')
   const status = (error as { status?: unknown }).status
   if (status === 403) return t('You do not have permission to do that.')
+  if (status === 429) return t('The server is busy right now. Wait a moment and try again.')
   if (status === 409 && !(error as { problem?: unknown }).problem && error.message) return error.message
   if (status === 409) return t('Changed by someone else. Reload the page.')
   if (typeof status === 'number' && status >= 500) return t('Could not save. The server answered {status}.', { status })

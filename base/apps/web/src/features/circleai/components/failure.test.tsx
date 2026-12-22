@@ -10,6 +10,11 @@ test('a lost connection and a server failure are told in plain words', () => {
   expect(plainFailure(Object.assign(new Error('The name is taken.'), { problem: {} }))).toBe('The name is taken.')
 })
 
+test('a rate limit is told calmly, not with the server wording', () => {
+  const limited = Object.assign(new Error('Too many requests were made to this endpoint class.'), { status: 429 })
+  expect(plainFailure(limited)).toBe('The server is busy right now. Wait a moment and try again.')
+})
+
 test('a refusal from the service shows its own reason and a real version conflict keeps the stale-edit text', () => {
   expect(plainFailure(Object.assign(new Error('Move this team\'s objectives first'), { status: 409 }))).toBe('Move this team\'s objectives first')
   expect(plainFailure(Object.assign(new Error('conflict'), { status: 409, problem: {} }))).toBe('Changed by someone else. Reload the page.')

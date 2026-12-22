@@ -149,4 +149,6 @@ test('closed and wrong links share one page with a way out, and the thank-you li
   const thanks = await screen.findByText('Thank you');
   expect(thanks.closest('main')!.className).toContain('max-w-xl');
   expect(thanks.closest('main')!.className).not.toContain('items-center');
+  expect(screen.getByTestId('done-icon')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Go to the CircleAI home page' }).getAttribute('href')).toBe('/');
 });

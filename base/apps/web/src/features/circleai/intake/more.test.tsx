@@ -106,6 +106,8 @@ test('managers get the CSV link and the files of a ticket as downloads', async (
   });
   renderWithWorkspace(<TicketsTab bar={null} />);
   const csv = await screen.findByRole('link', { name: 'Export CSV' });
+  expect(csv.className).toContain('border');
+  expect(csv.className).not.toContain('underline');
   expect(csv.getAttribute('href')).toEndWith('/intake/export');
   const file = await screen.findByRole('link', { name: 'shot.png' });
   expect(file.getAttribute('href')).toEndWith('/intake/tickets/a/files/f1');

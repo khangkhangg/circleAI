@@ -3722,4 +3722,5 @@ export const vi: Record<string, string> = {
   'This task is tested by...': 'Công việc này được kiểm thử bởi...',
   'This task is caused by...': 'Công việc này do công việc sau gây ra...',
   'This task causes...': 'Công việc này gây ra...',
+  'The server is busy right now. Wait a moment and try again.': 'Máy chủ đang bận. Hãy đợi một lát rồi thử lại.',
 }

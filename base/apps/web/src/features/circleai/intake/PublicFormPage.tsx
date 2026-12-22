@@ -57,7 +57,7 @@ export function PublicFormPage() {
     return (
       <PublicGone
         title={t('Thank you')}
-        noLink
+        done
         sentence={t('Report {code} is received. Check your email to confirm your address, then follow the status link in that mail.', { code })}
       />
     );

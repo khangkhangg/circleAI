@@ -1,4 +1,4 @@
-import { createDatabaseProperty, getDatabase, updateDatabaseProperty, updateDatabaseView } from '@orbit/api/generated/sdk.gen'
+import { createDatabaseProperty, createDatabaseView, getDatabase, updateDatabaseProperty, updateDatabaseView } from '@orbit/api/generated/sdk.gen'
 import type { DatabasePropertyType } from '@orbit/api/generated/types.gen'
 import { apiClient } from '@/api/client'
 
@@ -11,7 +11,7 @@ export const MATRIX_STATUS = [
 
 const names = (...list: string[]) => ({ options: list.map((name) => ({ name })) })
 
-/** QA-PLAN step 3: shapes a new database into the test matrix. Linked bug is text, because a relation needs a bug database to point at. */
+/** QA-PLAN step 3: shapes a new database into the test matrix (table with a count footer, plus a board by Result). Linked bug is text, because a relation needs a bug database to point at. */
 export async function setUpMatrix(workspaceId: string, databaseId: string) {
   const path = { workspace_id: workspaceId, database_id: databaseId }
   const { data } = await getDatabase({ client: apiClient, path, throwOnError: true })
@@ -29,5 +29,7 @@ export async function setUpMatrix(workspaceId: string, databaseId: string) {
   await add('Evidence', 'files')
   await add('Linked bug', 'text')
   const view = detail.views.find((item) => item.type === 'table') ?? detail.views[0]
-  if (view) await updateDatabaseView({ client: apiClient, path: { ...path, view_id: view.id }, body: { config: { ...view.config, group_by: result.id, calculations: { [title.id]: 'count_all' } } }, throwOnError: true })
+  if (view) await updateDatabaseView({ client: apiClient, path: { ...path, view_id: view.id }, body: { config: { ...view.config, calculations: { [title.id]: 'count_all' } } }, throwOnError: true })
+  // grouping is a board setting, so the groups by Result live in their own view
+  await createDatabaseView({ client: apiClient, path, body: { name: 'By result', type: 'board', config: { group_by: result.id } }, throwOnError: true })
 }
