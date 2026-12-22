@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { Calendar, CheckSquare, Diamonds, RefreshCircle, Repeat, Triangle } from 'reicon-react'
 import { cn } from 'cn'
 import type { TaskField } from '@orbit/api/generated/types.gen'
@@ -108,7 +109,7 @@ const MAX_OPTION_CHIPS = 2
 export function CustomFieldChip({ field, value, className }: { field: TaskField; value: unknown; className?: string }) {
   const text = fieldValueText(field, value)
   if (!text) return null
-  const shared = { 'data-property': 'custom_field', 'data-field-id': field.id, title: `${field.name}: ${text}` }
+  const shared = { 'data-property': 'custom_field', 'data-field-id': field.id, title: `${displayKitName(field.name)}: ${text}` }
   if (field.kind === 'select' || field.kind === 'multi_select') {
     const chosen = selectedOptions(field, value)
     return (
@@ -120,7 +121,7 @@ export function CustomFieldChip({ field, value, className }: { field: TaskField;
   }
   const Icon = field.kind === 'checkbox' ? CheckSquare : FIELD_KIND_ICON[field.kind]
   const shown = field.kind === 'checkbox'
-    ? field.name
+    ? displayKitName(field.name)
     : field.kind === 'date' && typeof value === 'string'
       ? shortDate(`${value}T00:00:00`)
       : field.kind === 'url' && typeof value === 'string' ? urlHost(value) : text

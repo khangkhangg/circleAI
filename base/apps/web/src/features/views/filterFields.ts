@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { format, parseISO } from 'date-fns'
 import {
   Calendar,
@@ -108,7 +109,7 @@ const CUSTOM_OPERATORS: Record<TaskFieldKind, { kind: FieldKind; operators: Filt
 
 export function customFieldMeta(field: Pick<TaskField, 'name' | 'kind'>): FieldMeta {
   const { kind, operators } = CUSTOM_OPERATORS[field.kind]
-  return { label: field.name, plural: kind === 'list' ? 'options' : 'values', icon: FIELD_KIND_ICON[field.kind], kind, operators, defaultOperator: operators[0] ?? 'is_empty' }
+  return { label: displayKitName(field.name), plural: kind === 'list' ? 'options' : 'values', icon: FIELD_KIND_ICON[field.kind], kind, operators, defaultOperator: operators[0] ?? 'is_empty' }
 }
 
 /** A condition on a deleted custom field: it reads as "no value" on the server, and the chip only offers removal. */
@@ -196,7 +197,7 @@ export function statusOptions(statuses: TaskStatusDef[]): ValueOption[] {
     const key = statusKeyOf(status)
     if (seen.has(key)) continue
     seen.add(key)
-    options.push({ value: key, label: status.name, glyph: { kind: 'status', status } })
+    options.push({ value: key, label: displayKitName(status.name), glyph: { kind: 'status', status } })
   }
   return options
 }
@@ -223,7 +224,7 @@ export function valueOptions(target: FilterTarget, options: FilterOptions): Valu
     }
     case 'label':
       // a label value is its key (the name): the server matches it in every project
-      return labelRepresentatives(options.projectId ? projectLabels(options.labels, options.projectId) : options.labels).labels.map((item): ValueOption => ({ value: labelKeyOf(item), label: item.name, glyph: { kind: 'dot', color: item.color } }))
+      return labelRepresentatives(options.projectId ? projectLabels(options.labels, options.projectId) : options.labels).labels.map((item): ValueOption => ({ value: labelKeyOf(item), label: displayKitName(item.name), glyph: { kind: 'dot', color: item.color } }))
     case 'priority':
       return PRIORITY_ORDER.map((priority): ValueOption => ({ value: priority, label: PRIORITY_LABEL[priority], glyph: { kind: 'priority', priority } }))
     case 'project':
@@ -243,7 +244,7 @@ export function valueOptions(target: FilterTarget, options: FilterOptions): Valu
     case 'custom_field':
       // in the field's own order, as rows and the task sidebar list them
       return (options.taskFields.find((field) => field.id === target.field_id)?.options ?? [])
-        .map((option): ValueOption => ({ value: option.id, label: option.name, glyph: { kind: 'dot', color: option.color } }))
+        .map((option): ValueOption => ({ value: option.id, label: displayKitName(option.name), glyph: { kind: 'dot', color: option.color } }))
     default:
       return []
   }

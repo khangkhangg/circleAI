@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useState, type FormEvent } from 'react'
 import type { LabelRecord } from '@orbit/api/generated/types.gen'
 import { confirmAction } from '@/components/common/confirmAction'
@@ -50,7 +51,7 @@ export function ProjectLabelsCard({ projectId, readOnly }: { projectId: string; 
   const sorted = projectLabels(labels.data ?? [], projectId).sort((a, b) => a.name.localeCompare(b.name))
 
   const remove = async (label: LabelRecord) => {
-    if (!await confirmAction({ title: t('Delete {n1}?', { n1: label.name }), description: t('The label is removed from all tasks of this project. You cannot undo this.'), confirmLabel: t('Delete'), danger: true })) return
+    if (!await confirmAction({ title: t('Delete {n1}?', { n1: displayKitName(label.name) }), description: t('The label is removed from all tasks of this project. You cannot undo this.'), confirmLabel: t('Delete'), danger: true })) return
     deleteLabel.mutate(label)
   }
 
@@ -71,8 +72,8 @@ export function ProjectLabelsCard({ projectId, readOnly }: { projectId: string; 
           : <SettingsRow key={label.id}>
               <div className="min-w-0 flex-1"><LabelPill label={label} /></div>
               {readOnly ? null : <>
-                <Button variant="ghost" type="button" aria-label={t('Edit {n1}', { n1: label.name })} onClick={() => { updateLabel.reset(); setEditingId(label.id) }}>{t('Edit')}</Button>
-                <Button variant="ghost" type="button" aria-label={t('Delete {n1}', { n1: label.name })} disabled={deleteLabel.isPending} onClick={() => void remove(label)}>{t('Delete')}</Button>
+                <Button variant="ghost" type="button" aria-label={t('Edit {n1}', { n1: displayKitName(label.name) })} onClick={() => { updateLabel.reset(); setEditingId(label.id) }}>{t('Edit')}</Button>
+                <Button variant="ghost" type="button" aria-label={t('Delete {n1}', { n1: displayKitName(label.name) })} disabled={deleteLabel.isPending} onClick={() => void remove(label)}>{t('Delete')}</Button>
               </>}
             </SettingsRow>)}
         {updateLabel.isError ? <SettingsRow className="text-xs text-destructive" role="alert">{t('The label could not be saved. It may have been changed by someone else; try again.')}</SettingsRow> : null}

@@ -27,6 +27,21 @@ export const DOC_TEMPLATES: DocTemplate[] = lazy(() => [
     markdown: [section('Problem'), section('Goals', list('')), section('Non-goals', list('')), section('Users'), section('Requirements', list('')), section('Success metrics', list('')), section('Open questions', list(''))].join(''),
   },
   {
+    id: 'test-plan',
+    name: t('Test plan'),
+    icon: 'fa-solid fa-vial',
+    description: t('Scope, risks, entry and exit rules, schedule and sign-off'),
+    markdown: [section('Scope', list('')), section('Risks', list('')), section('Entry and exit rules', list('')), section('Schedule', list('')), section('Sign-off', list(''))].join(''),
+  },
+  {
+    id: 'test-matrix',
+    name: t('Test matrix'),
+    icon: 'fa-solid fa-table-cells',
+    description: t('Cases with Pass, Fail, Blocked and Not run. Results live here in Docs, not in the project'),
+    markdown: '',
+    database: true,
+  },
+  {
     id: 'bug',
     name: t('Bug report'),
     icon: 'fa-solid fa-bug',
@@ -74,21 +89,6 @@ export const DOC_TEMPLATES: DocTemplate[] = lazy(() => [
     icon: 'fa-solid fa-rotate-left',
     description: t('What went well, what did not, what to change'),
     markdown: [section('What went well', list('')), section('What did not go well', list('')), section('What we will change', todo('', ''))].join(''),
-  },
-  {
-    id: 'test-plan',
-    name: t('Test plan'),
-    icon: 'fa-solid fa-vial',
-    description: t('Scope, risks, entry and exit rules, schedule and sign-off'),
-    markdown: [section('Scope', list('')), section('Risks', list('')), section('Entry and exit rules', list('')), section('Schedule', list('')), section('Sign-off', list(''))].join(''),
-  },
-  {
-    id: 'test-matrix',
-    name: t('Test matrix'),
-    icon: 'fa-solid fa-table-cells',
-    description: t('Cases with Pass, Fail, Blocked and Not run. Results live here in Docs, not in the project'),
-    markdown: '',
-    database: true,
   },
   {
     id: 'checklist',

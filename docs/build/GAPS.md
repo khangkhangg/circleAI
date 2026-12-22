@@ -4033,3 +4033,59 @@ Made "UX test 2026-12-22 QA bug login fails" (with 3 sub-tasks) and the doc "UX 
 ### Invented values
 
 Test case name "Checkout on Chrome as Guest" and result column "Result" inside my own doc. No other made-up data.
+
+## Playwright recheck 22 Dec on 734a08e
+
+Specs: `sh e2e/playwright/run.sh zz-full`, `zz-full2` and the new `zz-recheck` (`e2e/playwright/zz-recheck.spec.js`, needs a prep step: a public form, one send to `delivered@resend.dev`, and its status token read from that mail). Pictures and rows: `docs/build/shots-pi/2026-12-22-pw/` (`results.json` is the last zz-recheck run, which stopped in its third part, see Blocked). The Pi rebooted at about 11:00 (its clock) during the last run, so the build was not rechecked after that.
+
+### 1 Existing suites against the last run
+
+| Suite | Last run | This run |
+|---|---|---|
+| zz-full | 103 pass, 0 fail, 5 info | 104 pass, 0 fail, 4 info (info: 3 narrow name span at 390, 1 slow load of My OKRs at 390, 8.1 s) |
+| zz-full2 | 74 pass, 1 fail, 3 info | 68 pass, 4 fail, 5 info, before I fixed three faults in my test. The 4 fails were: Check-in page at 390 looked for a key result that was on the second screen (test), quick add rounds 3 to 5 got 429 from the rate limit (not a bug, now counted as info when every missing line has a 429), and the public form data check read the wrong address (test). Not rerun after the fix because the Pi went down |
+| roles admin, member, guest | not run | not run, Pi went down |
+
+Second Alignment load was 4.5 s (goal 3 s).
+
+### 2 Sideways scroll, touch targets 44 px, focus rings (390 and 1024)
+
+Pages: /objectives, /check-in, /my-okrs, /alignment, public form, status page.
+- No sideways scroll on any of the 12 page and width pairs (page scroll 0 px). Objectives at 390 has 16 elements past the edge that do not make the page scroll (info).
+- Fail, touch targets at 390 on /objectives: 56 controls are smaller than 44 px, for example the key result row buttons "Tasks done in a milestone" 249 x 28 and 274 x 20, and a 36 x 20 control (picture `objectives-390.png`).
+- Fail, touch targets at 390 on the public form: the Attach file field is 342 x 20 and shows the plain browser "Choose Files No file chosen" (picture `public-form-390.png`). The other pages (check-in, my OKRs, alignment, status) pass.
+- Fail, focus ring at 1024 on /check-in: 5 of 6 controls show a ring, the New value input shows none (picture `check-in-1024-focus.png`). All other pages show a ring on every Tab stop.
+
+### 3 Intake (build 734a08e)
+
+Pass:
+- Files: a small png is accepted. An 11 MB file gets 413. A .exe gets 400. A .png with text bytes gets 400. An empty file gets 400. A path in the name is cut to a plain name. A ticket with the file is made, the file downloads as an attachment, octet-stream, nosniff and the same size. More than 5 files, or a file id that does not exist, gets 400.
+- Public link: the same limits hold for a visitor (small png 200, 11 MB 413, bad type 400, bad bytes 400, made up form 404). Honeypot gives the normal thanks. No ALTCHA gives the normal thanks. A send over the hourly limit gives 429.
+- CSV export: header `Code,Form,Title,Status,Severity,Kind,From,Email,Guest,Sent,Decided,Reply`, attachment, and a title starting with `=1+1` is written as `'=1+1 ...` (file `csv-first-rows.txt`). The export contains the sender email of every ticket of the workspace, so it is only for people who may read tickets.
+- Guest: a guest link for a project that allows guests lists the open guest form and not the members form. The guest fills the form and uploads a png (bad type gets 400). The guest page at 390 shows "Forms" with the form link, no sideways scroll (picture `guest-forms-390.png`). A project that does not allow guests refuses the link (403 "This project does not allow guests").
+- Delete: admin gets 403, guest is refused, owner deletes own form with its tickets and it leaves the list.
+
+### 4 Quality kit
+
+Pass (run 4, all rows green, rerun partly lost to the reboot):
+- Set up quality tracking in project settings, Fields section: after one click the statuses In QA, Verified and Reopened, the labels Bug and Sev1 to Sev4, and the fields exist (picture `quality-kit-on.png`). A second set up adds nothing: the button reads "Quality tracking is on" and the counts stay the same.
+- Relations: tests creates and shows "tests" outgoing on one task and incoming on the other. The reversed pair replaces the first (still one relation, direction flipped), same for caused_by and causes. Delete removes it from both tasks. blocks, blocked_by and related still work. A task testing itself gets 422, an unknown type gets 400.
+- Doc templates: Docs, New from template, Test plan gives the headings Scope, Risks, Entry and exit rules, Schedule, Sign-off. Test matrix gives a table with Case, Platform, Feature and Role columns (pictures `doc-test-plan.png`, `doc-test-matrix.png`). The two Test plan and Test matrix docs I made while probing were moved to trash by me.
+- Orbit log: `~/circleai-data/server.log` has no line for `20261222000000` because the log starts fresh at the reboot (3.4 KB, so the earlier lines are gone). The migration is shown to be applied by its effect: the new relation types are accepted.
+
+### 5 Gate
+
+- No HTTP 500 and no page error or failed request in any of the flows.
+- Console errors are the known "Failed to load resource" for the 401 on the sign in page and the 404s I caused on purpose (made up form, made up token, guest). I saw no other console error.
+- One mail I did not expect: "REQ-84 was already reported" went to `delivered@resend.dev` during my first zz-recheck run. The cause is probably the duplicate detection merging a ticket with the same sender and title. Total mails sent to `delivered@resend.dev` today: 5 (4 "We received" from my preps and that one).
+
+### Blocked
+
+The last run stopped at "Failed to fetch" in part 3 because the Pi rebooted and CircleAI (ports 5275 and 5280 on the Pi) did not come back (nothing listens, only other services run). I did not start it, because starting services was not part of my task. Until it is back: roles admin, member and guest are not run, zz-full2 is not rerun with my fixes, and cleanup is not finished. Left on the Pi by me, all named `UX test 2026-12-22 PW ...`: project "PW intake" with its public form (and a held ticket REQ-81), project "PW Guests" with its guest form and share link (7 days), project "PW Quality" with 3 tasks (Quality kit on), and some forms of the last run. Script to remove them: `C:\Users\khang\AppData\Local\Temp\claude\s\183414328916\scratchpad\pw-cleanup.js` (deletes the forms and tasks, archives the projects, prints any Test plan or Test matrix doc left).
+
+### Update after the restart (final build 9381e35 on the Pi, /ai/health ok)
+
+- Cleanup done (pw-cleanup.js): my forms (including the public form), the 3 tasks of "PW Quality" and the projects "PW intake", "PW Guests" and "PW Quality" (archived). No "Test plan" or "Test matrix" doc of mine is left. The project list needs paging (100 per page), the script now pages.
+- Roles admin, member1 and guest: NOT done. My command `sh e2e/playwright/run.sh role admin` with no spec name ran the whole suite (211 tests) as admin, not the short roles walk, and the harness blocked me from stopping it (see report). Nothing from it is counted here. The correct call names the spec: `sh e2e/playwright/run.sh role admin roles` (and member1, guest).
+- zz-full2 rerun: NOT done, because the runaway suite holds the Pi (it runs one chain at a time). The fixes (quick add 429 rounds counted as info, check-in marker, public link address) are in the spec.
+- The runaway suite may leave "PW test ..." data on the Pi. Remove it by title after it stops.

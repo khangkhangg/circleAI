@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useRef, useState, type CSSProperties, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 import { Add as Plus, Setting2 as Settings } from 'reicon-react'
@@ -35,7 +36,7 @@ export function LabelPill({ label, className, children }: { label: Pick<LabelRec
   return (
     <Badge variant="outline" data-slot="label-pill" className={className}>
       <ColorDot color={label.color} />
-      {label.name}
+      {displayKitName(label.name)}
       {children}
     </Badge>
   )
@@ -150,7 +151,7 @@ export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabel
                     <CommandItem key={label.id} value={label.id} aria-checked={checked} onSelect={() => toggle(label.id)}>
                       <CheckMark checked={checked} />
                       <ColorDot color={label.color} className="size-2" />
-                      <span className="min-w-0 flex-1 truncate">{label.name}</span>
+                      <span className="min-w-0 flex-1 truncate">{displayKitName(label.name)}</span>
                     </CommandItem>
                   )
                 })}

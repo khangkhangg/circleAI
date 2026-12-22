@@ -1,7 +1,10 @@
+import { cn } from 'cn'
+import { buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { t } from '@/features/circleai/i18n';
+import { t } from '@/features/circleai/i18n'
+import { PlusIcon } from '../shell/icons';
 import type { Field } from './api';
 import { MAX_FILES, type Uploads } from './uploads';
 import { fixedFields, selectClass, type Values } from './answers';
@@ -23,17 +26,22 @@ export function FormFields({ fields, values, onChange, disabled, errors, uploads
         return (
           <div key={field.id} className="flex flex-col gap-1 text-sm">
             {label}
-            <input
-              type="file"
-              multiple
-              aria-label={field.label}
-              disabled={disabled || !uploads || uploads.busy}
-              onChange={(event) => {
+            <label className={cn(buttonVariants({ variant: 'outline' }), 'w-fit cursor-pointer touch:min-h-11 has-[:focus-visible]:shadow-focus', (disabled || !uploads || uploads.busy) && 'pointer-events-none opacity-50')}>
+              <PlusIcon />
+              {t('Choose files')}
+              <input
+                type="file"
+                multiple
+                className="sr-only"
+                aria-label={field.label}
+                disabled={disabled || !uploads || uploads.busy}
+                onChange={(event) => {
                 const chosen = Array.from(event.target.files ?? []);
                 event.target.value = '';
                 void uploads?.add(chosen);
-              }}
-            />
+                }}
+              />
+            </label>
             <span className="text-xs text-muted-foreground">
               {t('png, jpg, pdf, txt, csv, log. Up to {n} files, 10 MB each.', { n: MAX_FILES })}
             </span>

@@ -22,6 +22,7 @@ import { SidePanel } from '../components/overlays'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { useOptimisticRemove } from '../home/optimisticRemove'
 import { useRailWhile } from '../shell/panelRail'
+import { useCommand } from '@/shortcuts/useCommand'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
 import { Comments } from './Comments'
@@ -97,6 +98,32 @@ export function ObjectivesPage() {
     setPicked({})
   }
   useRailWhile(Boolean(picked.result || picked.objective))
+
+  // C87: J and K move a cursor over the key result rows, Enter opens, Esc closes, E edits, / filters, C adds
+  const [cursor, setCursor] = useState<string>()
+  const moveCursor = (step: 1 | -1) => {
+    const list = [...document.querySelectorAll<HTMLElement>('[data-result]')]
+    if (!list.length) return
+    const at = list.findIndex((row) => row.dataset.result === cursor)
+    const next = list[at === -1 ? (step === 1 ? 0 : list.length - 1) : Math.min(list.length - 1, Math.max(0, at + step))]
+    setCursor(next.dataset.result)
+    next.scrollIntoView?.({ block: 'nearest' })
+  }
+  const editCursor = () => {
+    const result = found.data?.objectives.flatMap((item) => item.key_results).find((item) => item.id === cursor)
+    if (!result || !cursor) return
+    if (result.can_type && !unsourced(result) && found.data?.can_edit) setTyping(cursor)
+    else setPicked({ result: cursor })
+  }
+  useCommand('objective.down', () => moveCursor(1))
+  useCommand('objective.up', () => moveCursor(-1))
+  useCommand('objective.downArrow', () => moveCursor(1))
+  useCommand('objective.upArrow', () => moveCursor(-1))
+  useCommand('objective.open', cursor ? () => setPicked({ result: cursor }) : null)
+  useCommand('objective.close', picked.result || picked.objective ? () => setPicked({}) : cursor ? () => setCursor(undefined) : null)
+  useCommand('objective.edit', cursor ? editCursor : null)
+  useCommand('objective.filter', () => document.querySelector<HTMLElement>('[data-filter-bar] button, [data-filter-bar] input')?.focus())
+  useCommand('objective.new', found.data?.can_edit ? () => setAdding(true) : null)
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   // the data can hold the same key result twice: show it once
   const data = found.data && { ...found.data, objectives: [...found.data.objectives.filter((objective) => !hidden.has(objective.id)), ...ghosts.values()].map((objective) => ({
@@ -130,19 +157,19 @@ export function ObjectivesPage() {
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
           <section aria-label={t('Where the period stands')}>
-            <h1 className="text-xl font-semibold">
+            <h1 className="text-base font-semibold">
               {said.line}
           </h1>
           {said.risk.length ? (
             <p className="text-xl font-semibold">
               {t('At risk:')}{' '}
-              {said.risk.slice(0, 3).map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="inline text-left text-primary underline" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}
+              {said.risk.slice(0, 3).map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="inline text-left font-semibold text-foreground underline-offset-2 hover:underline touch:inline-flex touch:min-h-11 touch:items-center" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}
               {said.risk.length > 3 ? <span className="text-muted-foreground"> {t('and {more} more', { more: said.risk.length - 3 })}</span> : null}
             </p>
           ) : null}
             {said.note ? <p className="text-sm text-muted-foreground">{said.note}</p> : null}
           </section>
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-filter-bar className="flex flex-wrap items-center gap-2">
             <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: results.length })], ['risk', t('At risk {length}', { length: results.filter((result) => result.state === 'at_risk').length })]]} />
             <label className="flex min-h-control items-center gap-2 text-sm touch:min-h-11"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
             <Choose className="ml-auto" icon={<CalendarIcon />} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
@@ -178,12 +205,12 @@ export function ObjectivesPage() {
                 <span className="w-48 @5xl:w-64 pl-6 @max-4xl:min-w-48 @max-4xl:flex-1 @max-2xl:min-w-0">{t('Key result')}</span><span className="w-52 @max-2xl:w-44">{t('Actual')}</span><span className="w-24 @max-2xl:hidden">{t('Progress')}</span><span className="w-28 @max-2xl:w-24">{t('State')}</span><span className="flex-1 @max-4xl:hidden">{t('Set by')}</span><span className="@max-4xl:hidden">{t('Owner')}</span>
               </div>
               {objectives.map((item) => (
-                <section key={item.id} aria-label={item.name} data-objective={item.id}>
+                <section key={item.id} aria-label={item.name} data-objective={item.id} className="mt-4 first:mt-0">
                   <div className="group flex items-center gap-2 border-b border-border hover:bg-sunken">
                   <div className="min-w-0 flex-1 *:border-b-0"><h2 className="contents"><GroupHeader heading={false} name={item.name} open={!closedRows.includes(item.id)} wrap
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
                     icon={<TargetIcon />}
-                    meta={<span className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted-foreground"><LevelChip level={item.level} />
+                    meta={<span className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted-foreground">{data.objectives.some((other) => other.level !== item.level) ? <LevelChip level={item.level} /> : null}
                       {item.visible === 'admins' ? <StatusBadge kind="private">{t('Owners and admins')}</StatusBadge> : null}
                       <span>{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : t('No key results yet')}</span>
                       <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
@@ -201,12 +228,12 @@ export function ObjectivesPage() {
                   ] as [string, () => void][] : data.closed && admin ? [[t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
                   </div>
                   {closedRows.includes(item.id) ? null : (expanded.includes(item.id) ? item.key_results.filter(shown) : item.key_results.filter(shown).slice(0, ROWS_SHOWN)).map((result) => (
-                    <div key={result.id} className="group flex items-center gap-2 border-b border-border hover:bg-sunken">
+                    <div key={result.id} data-result={result.id} data-cursor={cursor === result.id ? '' : undefined} className={`group flex items-center gap-2 border-b border-border hover:bg-sunken${cursor === result.id ? ' bg-selected shadow-bar' : ''}`}>
                     <KeyResultRow className="min-w-0 flex-1 border-b-0" name={result.name} tag={result.tag ? TAG[result.tag] : undefined}
                       actual={unsourced(result) ? t('Pick source') : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
                       percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[keyResultStatus(result, todayIso())]?.[0]} badgeText={BADGE[keyResultStatus(result, todayIso())]?.[1]}
-                      source={unsourced(result) ? t('No source yet') : result.how !== 'typed' && result.project_id ? <><Link to={`/projects/${result.project_id}/home`} className="text-primary underline">{setBy(result)}</Link>{atRisk.has(result.project_id) ? <span className="text-xs text-muted-foreground">{' '}{t('Project at risk')}</span> : null}</> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? t('Counted. Asks for the project{word}.', { word: (result.how === 'milestone' ? t(', then the milestone') : '') }) : [result.reason, followNote(result)].filter(Boolean).join(' · ') || undefined}
+                      source={unsourced(result) ? t('No source yet') : result.how !== 'typed' && result.project_id ? <><Link to={`/projects/${result.project_id}/home`} className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">{setBy(result)}</Link>{atRisk.has(result.project_id) ? <span className="text-xs text-muted-foreground">{' '}{t('Project at risk')}</span> : null}</> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? t('Counted. Asks for the project{word}.', { word: (result.how === 'milestone' ? t(', then the milestone') : '') }) : [result.reason, followNote(result)].filter(Boolean).join(' · ') || undefined}
                       editing={typing === result.id} selected={picked.result === result.id}
                       onEdit={result.can_type ? () => setTyping(result.id) : unsourced(result) && data.can_edit ? () => setPicked({ result: result.id }) : undefined}
                       onSave={(value) => checkIn(result, value)} onCancel={() => setTyping(undefined)}

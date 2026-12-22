@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useState } from 'react'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import type { TaskStatusDef } from '@/features/tasks/api/models'
@@ -38,14 +39,14 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
         // an unused Backlog or Cancelled column is noise, whatever the empty setting says
         if (!all.length && (!emptyColumns || ['backlog', 'cancelled', 'duplicate'].includes(status.category))) return null
         return (
-          <section key={status.id} aria-label={`${status.name}, ${column.length} ${column.length === 1 ? 'task' : 'tasks'}`} className="flex min-w-60 flex-1 shrink-0 snap-start flex-col gap-2 rounded-lg bg-sunken p-2"
+          <section key={status.id} aria-label={`${displayKitName(status.name)}, ${column.length} ${column.length === 1 ? 'task' : 'tasks'}`} className="flex min-w-60 flex-1 shrink-0 snap-start flex-col gap-2 rounded-lg bg-sunken p-2"
             onDragOver={(event) => onMove && event.preventDefault()}
             onDrop={(event) => {
               const task = tasks.find((item) => item.id === event.dataTransfer.getData('text/task'))
               if (task && task.status_id !== status.id) onMove?.(task, status.id)
             }}>
             <header className="flex min-h-control items-center gap-2 px-1 text-sm text-muted-foreground">
-              {status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category)}<h2 className="text-sm font-medium">{status.name}</h2><span className="ml-auto tabular-nums">{column.length + (status.category === 'completed' ? older ?? 0 : 0)}</span>
+              {status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category, status.name)}<h2 className="text-sm font-medium">{displayKitName(status.name)}</h2><span className="ml-auto tabular-nums">{column.length + (status.category === 'completed' ? older ?? 0 : 0)}</span>
               {onAdd ? <Button variant="ghost" size="icon" aria-label={t('New task in {name}', { name: status.name })} onClick={() => onAdd(status.id)}><PlusIcon /></Button> : null}
             </header>
             <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">

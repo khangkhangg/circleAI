@@ -9,7 +9,7 @@ export function TaskStatusIcon({
   status,
   size = 14,
 }: {
-  status: Pick<TaskStatusDef, 'category' | 'color'> | undefined
+  status: (Pick<TaskStatusDef, 'category' | 'color'> & { name?: string }) | undefined
   size?: number
 }) {
   const common = {
@@ -32,14 +32,15 @@ export function TaskStatusIcon({
     case 'unstarted':
       return (
         <svg {...common} aria-label={t('Unstarted')}>
-          <circle cx="7" cy="7" r="5.5" stroke={color} strokeWidth="1.5" />
+          <circle cx="7" cy="7" r="5.5" stroke={color} strokeWidth="1.5" strokeDasharray={status.name?.toLowerCase() === 'reopened' ? '2 2' : undefined} />
         </svg>
       )
     case 'started':
       return (
         <svg {...common} aria-label={t('Started')}>
           <circle cx="7" cy="7" r="5.5" stroke={color} strokeWidth="1.5" />
-          <path d="M7 3.5 A3.5 3.5 0 0 1 7 10.5 Z" fill={color} />
+          {/* In QA reads as nearly done: three quarters filled */}
+          <path d={status.name?.toLowerCase() === 'in qa' ? 'M7 3.5 A3.5 3.5 0 1 1 3.5 7 H7 Z' : 'M7 3.5 A3.5 3.5 0 0 1 7 10.5 Z'} fill={color} />
         </svg>
       )
     case 'completed':

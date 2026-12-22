@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useState } from 'react'
 import { confirmAction } from '@/components/common/confirmAction'
 import { useLabels } from '@/features/tasks/api/labels'
@@ -183,7 +184,7 @@ export function WorkPage() {
   useCommand('list.openEnter', openCursor)
   const openTask = (task: TaskRecord) => setParams((old) => { old.set('task', task.id); return old })
   const choices: Record<Field, [string, string][]> = {
-    status: work.statuses.map((status) => [status.id, status.name]),
+    status: work.statuses.map((status) => [status.id, displayKitName(status.name)]),
     owner: work.members.map((member) => [member.id, member.name]),
     milestone: work.milestones.map((milestone) => [milestone.id, milestone.name]),
     due: DUE,
@@ -261,9 +262,9 @@ export function WorkPage() {
   const inDays = (days: number) => dateFromInput(new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10))
   // the same five verbs for a selection (select bar) and for one row (its menu)
   const verbs = (change: (body: { status_id?: string; assignee_ids?: string[]; due_at?: string | null; parent_task_id?: string | null; milestone_id?: string | null; priority?: TaskPriority }) => void, addLabel: (id: string) => void): [string, [string, () => void][]][] => [
-    ['Status', work.statuses.map((status): [string, () => void] => [status.name, () => change({ status_id: status.id })])],
+    ['Status', work.statuses.map((status): [string, () => void] => [displayKitName(status.name), () => change({ status_id: status.id })])],
           [t('Owner'), [[t('No owner'), () => change({ assignee_ids: [] })], ...work.members.map((member): [string, () => void] => [member.name, () => change({ assignee_ids: [member.id] })])]],
-          [t('Labels'), projectLabels(allLabels, projectId).map((label): [string, () => void] => [label.name, () => addLabel(label.id)])], [t('Priority'), PRIORITY_ORDER.map((level): [string, () => void] => [priorityNames[level], () => change({ priority: level })])], [t('Due'), [[t('Today'), () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], [t('No date'), () => change({ due_at: null })]]]
+          [t('Labels'), projectLabels(allLabels, projectId).map((label): [string, () => void] => [displayKitName(label.name), () => addLabel(label.id)])], [t('Priority'), PRIORITY_ORDER.map((level): [string, () => void] => [priorityNames[level], () => change({ priority: level })])], [t('Due'), [[t('Today'), () => change({ due_at: inDays(0) })], ['Tomorrow', () => change({ due_at: inDays(1) })], ['In 1 week', () => change({ due_at: inDays(7) })], [t('No date'), () => change({ due_at: null })]]]
   ]
   // every level below counts, so a parent reads the same whether or not its children are on screen
   const counts = descendantCounts(work.all, (item) => statusOf(item, work.statuses) === 'done')
@@ -295,7 +296,7 @@ export function WorkPage() {
         <BoardView ticked={selecting ? ticked : undefined} onTick={selecting ? tick : undefined} statuses={work.statuses} tasks={leaves} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
           card={(task) => {
             const feature = work.all.find((item) => item.id === task.parent_task_id)?.title ?? work.milestones.find((item) => item.id === task.milestone_id)?.name
-            return { ...linkChips(links, task.id), title: task.title, ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined,  }
+            return { ...linkChips(links, task.id), title: task.title, severity: work.severityOf(task), ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined,  }
           }}
           onMove={guest ? undefined : (task, id) => void work.patch(task, { status_id: id })}
           onAdd={guest ? undefined : (id) => setAdding(t('status {id}', { id }))}

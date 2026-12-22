@@ -5,7 +5,7 @@ import ts from 'typescript'
 import { vi } from './vi'
 
 // English that stays on purpose: developer errors, product and provider names, seeded status and field names (qualityKit).
-const KEEP = /response was empty|^(https?:|\/pages\/|CircleAI v|webhook-signature)|^(In QA|Found in build)$|^(Cloudflare|Google Cloud|Azure|Bunny|Akamai|Amazon|Issues, Pull request|In Progress|Cancelled)/
+const KEEP = /response was empty|^(https?:|\/pages\/|CircleAI v|webhook-signature)|^(Cloudflare|Google Cloud|Azure|Bunny|Akamai|Amazon|Issues, Pull request|In Progress|Cancelled)/
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

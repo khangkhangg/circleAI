@@ -1,5 +1,18 @@
 // English text -> Vietnamese. Lines marked in docs/build/GAPS.md under "For the owner" need a native speaker.
 export const vi: Record<string, string> = {
+  'In QA': 'Đang kiểm thử',
+  Verified: 'Đã xác nhận',
+  Reopened: 'Mở lại',
+  Sev1: 'Mức 1',
+  Sev2: 'Mức 2',
+  Sev3: 'Mức 3',
+  Sev4: 'Mức 4',
+  'Found in build': 'Phát hiện ở bản dựng',
+  Environment: 'Môi trường',
+  Production: 'Môi trường thật',
+  Staging: 'Môi trường thử',
+  Development: 'Môi trường phát triển',
+  Test: 'Kiểm thử',
   'Steps to reproduce': 'Các bước tái hiện',
   'Severity': 'Mức độ nghiêm trọng',
   'Needed by': 'Cần trước ngày',
@@ -3723,4 +3736,6 @@ export const vi: Record<string, string> = {
   'This task is caused by...': 'Công việc này do công việc sau gây ra...',
   'This task causes...': 'Công việc này gây ra...',
   'The server is busy right now. Wait a moment and try again.': 'Máy chủ đang bận. Hãy đợi một lát rồi thử lại.',
+  'Choose files': 'Chọn tệp',
+  'Open Alignment': 'Mở Căn chỉnh',
 }

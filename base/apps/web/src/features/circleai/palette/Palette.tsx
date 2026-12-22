@@ -13,7 +13,7 @@ import { useTaskReferences } from '@/features/tasks/taskReferences'
 import { useMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
-import { DocIcon, DoneIcon, InboxIcon, PlusIcon, ProgressIcon, QuoteIcon, TasksIcon, WarnIcon } from '../shell/icons'
+import { DocIcon, DoneIcon, InboxIcon, PlusIcon, ProgressIcon, QuoteIcon, TargetIcon, TasksIcon, WarnIcon } from '../shell/icons'
 import { projectLinks } from '../shell/model'
 import { statusIcon } from '../shell/statusIcon'
 import { useClip } from '../notes/useClip'
@@ -121,6 +121,13 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   ]
   const failed = [tasks, pages, saidSearch].find((search) => search.isError)
   const groups: PaletteGroup[] = [
+    // C92: on /objectives the page's own actions come first
+    ...(/^\/objectives/.test(pathname)
+      ? [{ heading: t('Objectives'), items: matching([
+          { id: 'new-objective', icon: <PlusIcon />, title: t('New objective'), keys: keyOf('objective.new'), onSelect: go('/objectives?new=1') },
+          { id: 'open-alignment', icon: <TargetIcon />, title: t('Open Alignment'), onSelect: go('/alignment') },
+        ]) }]
+      : []),
     { heading: t('Actions'), items: matching([
       { id: 'new-task', icon: <PlusIcon />, title: t('New task'), keys: keyOf('task.create'), onSelect: run(onNewTask) },
       ...(workspace.role === 'guest' ? [] : [{ id: 'upload', icon: <DocIcon />, title: t('Upload a recording'), onSelect: go('/notes/upload') }]),

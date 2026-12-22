@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowDown, ArrowUp, Xmark as X, Plus } from 'reicon-react'
@@ -44,7 +45,7 @@ export function ProjectFieldsCard({ projectId, readOnly }: { projectId: string; 
             <DropdownMenuContent align="end" className="w-auto min-w-52">
               {addable.map((field) => (
                 <DropdownMenuItem key={field.id} onClick={() => save([...ids, field.id])}>
-                  <span className="truncate">{field.name}</span>
+                  <span className="truncate">{displayKitName(field.name)}</span>
                   <span className="ml-auto pl-3 text-xs text-muted-foreground">{fieldKindLabel(field.kind)}</span>
                 </DropdownMenuItem>
               ))}
@@ -69,14 +70,14 @@ export function ProjectFieldsCard({ projectId, readOnly }: { projectId: string; 
           {list.map((field, index) => (
             <SettingsRow key={field.id} className="group/row flex-nowrap">
               <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                {field.name}
+                {displayKitName(field.name)}
                 <span className="font-normal text-muted-foreground"> · {fieldKindLabel(field.kind)}</span>
               </span>
               {!readOnly ? (
                 <div className="flex shrink-0 gap-1">
-                  <Tip label={t('Move up')}><Button variant="ghost" size="icon-sm" aria-label={t('Move {n1} up', { n1: field.name })} disabled={index === 0 || setFields.isPending} onClick={() => move(index, -1)}><ArrowUp className="size-3.5" /></Button></Tip>
-                  <Tip label={t('Move down')}><Button variant="ghost" size="icon-sm" aria-label={t('Move {n1} down', { n1: field.name })} disabled={index === list.length - 1 || setFields.isPending} onClick={() => move(index, 1)}><ArrowDown className="size-3.5" /></Button></Tip>
-                  <Tip label={t('Remove from project')}><Button variant="ghost" size="icon-sm" aria-label={t('Remove {n1}', { n1: field.name })} disabled={setFields.isPending} onClick={() => save(ids.filter((id) => id !== field.id))}><X className="size-3.5" /></Button></Tip>
+                  <Tip label={t('Move up')}><Button variant="ghost" size="icon-sm" aria-label={t('Move {n1} up', { n1: displayKitName(field.name) })} disabled={index === 0 || setFields.isPending} onClick={() => move(index, -1)}><ArrowUp className="size-3.5" /></Button></Tip>
+                  <Tip label={t('Move down')}><Button variant="ghost" size="icon-sm" aria-label={t('Move {n1} down', { n1: displayKitName(field.name) })} disabled={index === list.length - 1 || setFields.isPending} onClick={() => move(index, 1)}><ArrowDown className="size-3.5" /></Button></Tip>
+                  <Tip label={t('Remove from project')}><Button variant="ghost" size="icon-sm" aria-label={t('Remove {n1}', { n1: displayKitName(field.name) })} disabled={setFields.isPending} onClick={() => save(ids.filter((id) => id !== field.id))}><X className="size-3.5" /></Button></Tip>
                 </div>
               ) : null}
             </SettingsRow>

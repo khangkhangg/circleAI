@@ -2,7 +2,7 @@ import { chatEnabled } from '@/lib/chatEnabled'
 
 /** Where a command can run. A page mounts the handlers of its contexts; `task-target` needs a target task.
  *  `composer`: the focus is in a mail composer (the inline reply or a floating window, on any page). */
-export type Context = 'global' | 'task-list' | 'task-board' | 'timeline' | 'task-detail' | 'task-target' | 'new-task' | 'docs' | 'views' | 'chat' | 'mail' | 'composer' | 'pull'
+export type Context = 'global' | 'objectives' | 'task-list' | 'task-board' | 'timeline' | 'task-detail' | 'task-target' | 'new-task' | 'docs' | 'views' | 'chat' | 'mail' | 'composer' | 'pull'
 /** Mail's commands, hidden while Mail is off for the server. */
 export const isMailCommand = (id: string) => id === 'nav.mail' || id.startsWith('mail.')
 
@@ -57,6 +57,15 @@ const REGISTRY = [
   { id: 'list.extendUp', title: 'Extend the selection up', group: 'List', keys: 'Shift+K', context: 'task-list', repeat: true },
   { id: 'list.selectAll', title: 'Select all tasks', group: 'List', keys: 'Mod+A', context: 'task-list' },
   { id: 'list.undo', title: 'Undo the last delete', group: 'List', keys: 'Mod+Z', context: 'task-list' },
+  { id: 'objective.down', title: 'Move focus down', group: 'List', keys: 'J', context: 'objectives', repeat: true },
+  { id: 'objective.up', title: 'Move focus up', group: 'List', keys: 'K', context: 'objectives', repeat: true },
+  { id: 'objective.downArrow', title: 'Move focus down', group: 'List', keys: 'ArrowDown', context: 'objectives', fixed: true, repeat: true },
+  { id: 'objective.upArrow', title: 'Move focus up', group: 'List', keys: 'ArrowUp', context: 'objectives', fixed: true, repeat: true },
+  { id: 'objective.open', title: 'Open the focused key result', group: 'List', keys: 'Enter', context: 'objectives', fixed: true },
+  { id: 'objective.close', title: 'Close the key result', group: 'List', keys: 'Escape', context: 'objectives', fixed: true },
+  { id: 'objective.edit', title: 'Edit the value', group: 'List', keys: 'E', context: 'objectives' },
+  { id: 'objective.filter', title: 'Filter the list', group: 'List', keys: '/', context: 'objectives', shadows: 'search.open' },
+  { id: 'objective.new', title: 'New objective', group: 'List', keys: 'C', context: 'objectives', shadows: 'task.create' },
   { id: 'list.clearSelection', title: 'Clear the selection', group: 'List', keys: 'Escape', context: 'task-list', fixed: true },
   { id: 'view.filter', title: 'Filter', group: 'List', keys: 'F', context: 'task-list' },
   { id: 'view.display', title: 'Display options', group: 'List', keys: 'Shift+V', context: 'task-list' },

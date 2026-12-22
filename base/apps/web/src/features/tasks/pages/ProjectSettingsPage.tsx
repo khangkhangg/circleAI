@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Check, ChevronRight, Lock, UserAdd, MoreH as MoreHorizontal, Edit as Pencil, Add as Plus, TaskSquare as SquareCheck, Trash as Trash2 } from 'reicon-react'
@@ -233,7 +234,7 @@ export function ProjectSettingsPage() {
                               </span>
                               <span className="flex flex-col gap-0.5">
                                 <span className="text-sm font-medium text-foreground">
-                                  {status.name}
+                                  {displayKitName(status.name)}
                                   {status.id === defaultStatus?.id ? <span className="font-normal text-muted-foreground"> {t('· Default')}</span> : null}
                                   {status.category === 'duplicate' ? (
                                     <Tooltip>

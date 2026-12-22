@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { plainFailure } from '@/features/circleai/components/failure'
 import { useCommand } from '@/shortcuts/useCommand'
 import { useEffect, useRef, useState } from 'react'
@@ -283,7 +284,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                   render={
                     <PropertyButton>
                       <TaskStatusIcon status={status} />
-                      {status?.name ?? 'No status'}
+                      {status ? displayKitName(status.name) : 'No status'}
                     </PropertyButton>
                   }
                 />
@@ -298,7 +299,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                         : updateTask.mutate({ taskId: task.id, body: { expected_version: task.version, status_id: option.id } })}
                     >
                       <TaskStatusIcon status={option} />
-                      {option.name}
+                      {displayKitName(option.name)}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -422,7 +423,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                   </PropertyButton>
                 ) : (
                   // one control: the pills open the picker, where labels are also removed
-                  <button type="button" aria-label={t('Labels: {n1}', { n1: taskLabels.map((label) => label.name).join(', ') })} className="-mx-1 flex max-w-full flex-wrap gap-1 rounded-md p-1 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted/50">
+                  <button type="button" aria-label={t('Labels: {n1}', { n1: taskLabels.map((label) => displayKitName(label.name)).join(', ') })} className="-mx-1 flex max-w-full flex-wrap gap-1 rounded-md p-1 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted/50">
                     {taskLabels.map((label) => <LabelPill key={label.id} label={label} />)}
                     <span aria-hidden="true" className="flex h-5 items-center px-0.5 text-muted-foreground"><Plus className="size-3.5" /></span>
                   </button>

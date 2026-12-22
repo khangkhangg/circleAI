@@ -174,7 +174,7 @@ export function ConditionChip({ field, value, onRemove, valueClass }: { field: s
   )
 }
 
-export interface CardData { title: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number; waiting?: string }
+export interface CardData { title: string; severity?: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number; waiting?: string }
 
 /** C52: status and avatar, then the title, then the feature and date. */
 export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass, statusSlot }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string; statusSlot?: ReactNode }) {
@@ -187,7 +187,7 @@ export function BoardItem({ card, onOpen, onStatus, selected, className, titleCl
       </div>
       {card.waiting ? <p className="text-sm text-muted-foreground">{card.waiting}</p> : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        {card.feature ? <span className="max-w-full truncate">{card.feature}</span> : null}
+        {card.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{card.severity}</span> : null}{card.feature ? <span className="max-w-full truncate">{card.feature}</span> : null}
         {card.due ? <span className="inline-flex items-center gap-1 whitespace-nowrap"><CalendarIcon className="size-3" />{card.due}</span> : null}
         {card.subtasks ? <span className="whitespace-nowrap">{card.subtasks}</span> : null}
         {card.ai ? <AiBadge /> : null}

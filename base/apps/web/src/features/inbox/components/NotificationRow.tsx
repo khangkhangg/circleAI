@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { Check, Import } from 'reicon-react'
 import type { NotificationRecord } from '@orbit/api/generated/types.gen'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -37,7 +38,7 @@ export function NotificationRow({ notification, rows, onOpen }: { notification: 
           <span className="flex min-w-0 items-center gap-1.5">
             {/* the task's status now: a done task's notice reads muted */}
             {status ? (
-              <span role="img" aria-label={`Status: ${status.name}`} title={status.name} className="flex shrink-0">
+              <span role="img" aria-label={`Status: ${displayKitName(status.name)}`} title={displayKitName(status.name)} className="flex shrink-0">
                 <TaskStatusIcon status={status} size={12} />
               </span>
             ) : null}

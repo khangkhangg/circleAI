@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useState, type FormEvent } from 'react'
 import { Add as Plus, Clock } from 'reicon-react'
 import { cn } from 'cn'
@@ -29,7 +30,7 @@ export function TaskFieldProperties({ workspaceId, taskId, projectId, readOnly, 
       {fields.map((field) => {
         if (field.kind === 'time_tracking') {
           return (
-            <PropertyGroup key={field.id} title={field.name}>
+            <PropertyGroup key={field.id} title={displayKitName(field.name)}>
               <TimeProperty workspaceId={workspaceId} taskId={taskId} readOnly={readOnly} onLogTime={onLogTime} />
             </PropertyGroup>
           )
@@ -37,7 +38,7 @@ export function TaskFieldProperties({ workspaceId, taskId, projectId, readOnly, 
         const value = values.find((item) => item.field_id === field.id)?.value ?? null
         const save: Save = (next) => setValue.mutate({ fieldId: field.id, value: next })
         return (
-          <PropertyGroup key={field.id} title={field.name}>
+          <PropertyGroup key={field.id} title={displayKitName(field.name)}>
             <FieldEditor field={field} value={value} readOnly={readOnly} onSave={save} />
           </PropertyGroup>
         )
@@ -70,12 +71,12 @@ function TimeProperty({ workspaceId, taskId, readOnly, onLogTime }: { workspaceI
 function FieldEditor({ field, value, readOnly, onSave }: { field: TaskField; value: unknown; readOnly: boolean; onSave: Save }) {
   const text = fieldValueText(field, value)
   const empty = !text
-  const label = `${field.name}: ${text || 'none'}`
+  const label = `${displayKitName(field.name)}: ${text || 'none'}`
   switch (field.kind) {
     case 'checkbox':
       return (
         <label className="flex h-8 items-center gap-2 text-[0.8125rem]">
-          <Checkbox aria-label={field.name} checked={value === true} disabled={readOnly} onCheckedChange={(checked) => onSave(checked === true)} />
+          <Checkbox aria-label={displayKitName(field.name)} checked={value === true} disabled={readOnly} onCheckedChange={(checked) => onSave(checked === true)} />
           {value === true ? t('Yes') : <span className="text-muted-foreground">{t('No')}</span>}
         </label>
       )
@@ -92,8 +93,8 @@ function FieldEditor({ field, value, readOnly, onSave }: { field: TaskField; val
         <DropdownMenu>
           <DropdownMenuTrigger disabled={readOnly} render={
             <PropertyButton className={cn('h-auto min-h-8 max-w-full flex-wrap py-1', empty && 'text-muted-foreground')} aria-label={label}>
-              {chosen.length === 0 ? t('Set {n1}', { n1: field.name }) : chosen.map((option) => (
-                <span key={option.id} className="inline-flex items-center gap-1"><ColorDot color={option.color} />{option.name}</span>
+              {chosen.length === 0 ? t('Set {n1}', { n1: displayKitName(field.name) }) : chosen.map((option) => (
+                <span key={option.id} className="inline-flex items-center gap-1"><ColorDot color={option.color} />{displayKitName(option.name)}</span>
               ))}
             </PropertyButton>
           } />
@@ -103,7 +104,7 @@ function FieldEditor({ field, value, readOnly, onSave }: { field: TaskField; val
               {field.options.map((option) => (
                 <DropdownMenuCheckboxItem key={option.id} checked={chosen.some((item) => item.id === option.id)} closeOnClick={!multi} onCheckedChange={() => toggle(option.id)}>
                   <ColorDot color={option.color} />
-                  {option.name}
+                  {displayKitName(option.name)}
                 </DropdownMenuCheckboxItem>
               ))}
             </DropdownMenuGroup>
@@ -146,18 +147,18 @@ function TextEditor({ field, value, text, label, readOnly, onSave }: { field: Ta
     }}>
       <PopoverTrigger disabled={readOnly} render={
         <PropertyButton className={cn('max-w-full', !text && 'text-muted-foreground')} aria-label={label}>
-          <span className="truncate">{text || t('Set {n1}', { n1: field.name })}</span>
+          <span className="truncate">{text || t('Set {n1}', { n1: displayKitName(field.name) })}</span>
         </PropertyButton>
       } />
       <PopoverContent align="start" className="w-72 p-2">
         <form className="flex flex-col gap-2" onSubmit={submit}>
           <Input
             autoFocus
-            aria-label={field.name}
+            aria-label={displayKitName(field.name)}
             aria-invalid={invalid || undefined}
             inputMode={field.kind === 'number' ? 'decimal' : undefined}
             type={field.kind === 'url' ? 'url' : 'text'}
-            placeholder={field.kind === 'number' ? '0' : field.kind === 'url' ? 'https://' : field.name}
+            placeholder={field.kind === 'number' ? '0' : field.kind === 'url' ? 'https://' : displayKitName(field.name)}
             maxLength={field.kind === 'url' ? 2048 : 2000}
             value={draft}
             onChange={(event) => { setDraft(event.target.value); setInvalid(false) }}
@@ -191,7 +192,7 @@ function DateEditor({ field, value, text, label, readOnly, onSave }: { field: Ta
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger disabled={readOnly} render={
         <PropertyButton className={cn(!text && 'text-muted-foreground')} aria-label={label}>
-          {text || t('Set {n1}', { n1: field.name })}
+          {text || t('Set {n1}', { n1: displayKitName(field.name) })}
         </PropertyButton>
       } />
       <PopoverContent align="start" className="w-auto gap-0 p-0">

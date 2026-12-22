@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/common/Tip'
@@ -39,7 +40,7 @@ export function StatusPicker({ task, statuses, size, align = 'start', className,
         <Tip label={t('Change status')}>
           <DropdownMenuTrigger
             render={
-              <Button variant="ghost" size="icon-sm" className={cn('size-[22px]', className)} aria-label={t('Status: {n1}', { n1: status?.name ?? 'None' })}>
+              <Button variant="ghost" size="icon-sm" className={cn('size-[22px]', className)} aria-label={t('Status: {n1}', { n1: status ? displayKitName(status.name) : 'None' })}>
                 <TaskStatusIcon status={status} size={size} />
               </Button>
             }
@@ -57,7 +58,7 @@ export function StatusPicker({ task, statuses, size, align = 'start', className,
               }}
             >
               <TaskStatusIcon status={option} />
-              {option.name}
+              {displayKitName(option.name)}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

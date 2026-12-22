@@ -1,5 +1,7 @@
 # End-to-end tests with Playwright
 
+**22 Dec 2026, build 734a08e:** zz-full 104/0/4. zz-full2 68/4/5 (test faults and rate limit, fixed, not rerun). New zz-recheck: no sideways scroll, 3 touch and focus fails (Objectives 390 small controls, public form file input 20 px, New value input no focus ring), Intake files, CSV, guest forms, delete, Quality kit, relations and doc templates pass. Pi rebooted and CircleAI was down at the end, cleanup pending. Pictures in docs/build/shots-pi/2026-12-22-pw.
+
 **19 Dec 2026, build 0c6f37a, Intake public link:** link on, ALTCHA solve, honeypot, 6th send 429, held ticket, confirm, note, accept with reply, status page, New link, closed form and 390 px all pass (6 mails to delivered@resend.dev). Status link in the mail points to localhost. Pictures in docs/build/shots-pi/2026-12-19-intake-public.
 
 **18 Dec 2026, build 0c6f37a:** zz-full2 74 pass, 1 fail, 3 info. Quick add of 36 lines, 5 rounds: rounds 1 to 4 saved all 36, round 5 got 429 on lines 24 to 36 and each failed line stayed on screen with a banner and Retry. Tag Committed saved with the form Save is read back. Pictures in docs/build/shots-pi/2026-12-18-full4.

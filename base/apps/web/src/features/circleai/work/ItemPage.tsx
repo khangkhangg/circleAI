@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { recents, remember } from './recent'
 import { Input } from '@/components/ui/input'
@@ -321,7 +322,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       </div>
     )
   }
-  const statusField = picker('status', t('Status'), work.statuses.map((status) => ({ value: status.id, label: sentenceCase(status.name), icon: status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category) })), task.status_id, (id) => set({ status_id: id }), 'S')
+  const statusField = picker('status', t('Status'), work.statuses.map((status) => ({ value: status.id, label: sentenceCase(displayKitName(status.name)), icon: status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category, status.name) })), task.status_id, (id) => set({ status_id: id }), 'S')
   const ownerId = task.assignee_ids[0] ?? ''
   const ownerName = work.members.find((member) => member.id === ownerId)?.name
   const recentOwners = recents(work.workspace.id, 'owner')
@@ -358,7 +359,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const labelsField = (
     <div className={cn('flex min-w-0 gap-1', !stacked ? 'items-center gap-2' : 'flex-col')}>
       <span className={!stacked ? 'w-24 shrink-0 text-sm text-muted-foreground' : 'font-medium'}>{t('Labels')}</span>
-      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => set({ label_ids: ids })} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => label.name).join(', ') : t('No labels')}</Button>} />
+      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => set({ label_ids: ids })} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => displayKitName(label.name)).join(', ') : t('No labels')}</Button>} />
     </div>
   )
   const startField = <DateField label={t('Start')} inline={!stacked} disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />

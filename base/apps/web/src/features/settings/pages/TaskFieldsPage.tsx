@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { MoreH as MoreHorizontal, Edit as Pencil, Plus, Trash as Trash2 } from 'reicon-react'
@@ -64,7 +65,7 @@ export function TaskFieldsPage() {
   const editing = list.find((field) => field.id === editingId)
 
   const remove = async (field: TaskField) => {
-    if (!await confirmAction({ title: t('Delete {n1}?', { n1: field.name }), description: `${projectsText(field.project_count)}. Every task loses its value of this field. You cannot undo this.`, confirmLabel: t('Delete'), danger: true })) return
+    if (!await confirmAction({ title: t('Delete {n1}?', { n1: displayKitName(field.name) }), description: `${projectsText(field.project_count)}. Every task loses its value of this field. You cannot undo this.`, confirmLabel: t('Delete'), danger: true })) return
     deleteField.mutate(field)
   }
 
@@ -85,12 +86,12 @@ export function TaskFieldsPage() {
               <SettingsRow key={field.id} className="group/row flex-nowrap">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-sm font-medium text-foreground">
-                    {field.name}
+                    {displayKitName(field.name)}
                     <span className="font-normal text-muted-foreground"> · {fieldKindLabel(field.kind)}</span>
                   </span>
                   {field.options.length > 0 ? (
                     <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground/70">
-                      {field.options.map((option) => <span key={option.id} className="inline-flex items-center gap-1"><ColorDot color={option.color} />{option.name}</span>)}
+                      {field.options.map((option) => <span key={option.id} className="inline-flex items-center gap-1"><ColorDot color={option.color} />{displayKitName(option.name)}</span>)}
                     </span>
                   ) : null}
                 </div>
@@ -100,7 +101,7 @@ export function TaskFieldsPage() {
                     <Tip label={t('Actions')}>
                       <DropdownMenuTrigger
                         render={
-                          <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={t('{n1} actions', { n1: field.name })}>
+                          <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={t('{n1} actions', { n1: displayKitName(field.name) })}>
                             <MoreHorizontal className="size-4" />
                           </Button>
                         }

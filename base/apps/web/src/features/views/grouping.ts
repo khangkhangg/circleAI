@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import type { CreateTaskBody, LabelRecord, ProjectRecord, TaskUpdateBody } from '@orbit/api/generated/types.gen'
 import type { Cycle, Milestone, Task, TaskPriority, TaskStatusDef } from '@/features/tasks/api/models'
 import { cycleName, cycleTiming } from '@/features/tasks/planningLib'
@@ -32,7 +33,7 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
 function bucketsFor(groupBy: GroupBy, ctx: GroupContext): Bucket[] {
   switch (groupBy) {
     case 'status':
-      return statusGroups(ctx.statuses, null).map((group): Bucket => ({ value: group.key, label: group.name }))
+      return statusGroups(ctx.statuses, null).map((group): Bucket => ({ value: group.key, label: displayKitName(group.name) }))
     case 'priority':
       return PRIORITY_ORDER.map((priority): Bucket => ({ value: priority, label: PRIORITY_LABEL[priority] }))
     case 'assignee': {
@@ -42,7 +43,7 @@ function bucketsFor(groupBy: GroupBy, ctx: GroupContext): Bucket[] {
     }
     // same-named labels of different projects share a group, keyed by their representative's id
     case 'label':
-      return [...labelRepresentatives(ctx.labels).labels.map((label): Bucket => ({ value: label.id, label: label.name })), { value: null, label: 'No label' }]
+      return [...labelRepresentatives(ctx.labels).labels.map((label): Bucket => ({ value: label.id, label: displayKitName(label.name) })), { value: null, label: 'No label' }]
     case 'project':
       return [...ctx.projects].sort(byName).map((project): Bucket => ({ value: project.id, label: project.name }))
     case 'milestone':

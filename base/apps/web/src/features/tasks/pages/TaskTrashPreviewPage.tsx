@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { Suspense, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Refresh as RotateCcw, Trash as Trash2 } from 'reicon-react'
@@ -72,7 +73,7 @@ export function TrashedTaskPage() {
       <h1 className="text-2xl font-semibold break-words">{record.title || t('Untitled task')}</h1>
       <dl className="mt-4 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
         <Property name="Project">{project?.name ?? t('Unknown project')}</Property>
-        <Property name="Status"><span className="flex items-center gap-1.5"><TaskStatusIcon status={status} />{status.name}</span></Property>
+        <Property name="Status"><span className="flex items-center gap-1.5"><TaskStatusIcon status={status} />{displayKitName(status.name)}</span></Property>
         <Property name="Priority"><span className="flex items-center gap-1.5"><PriorityIcon priority={record.priority as TaskPriority} />{PRIORITY_LABEL[record.priority as TaskPriority] ?? record.priority}</span></Property>
         <Property name="Assignees">
           {assignees.length > 0 ? <span className="flex flex-wrap items-center gap-3">{assignees.map((member) => <span key={member.id} className="flex items-center gap-1.5"><UserAvatar user={member} size={18} />{member.name}</span>)}</span> : <span className="text-muted-foreground">{t('No assignee')}</span>}
@@ -149,7 +150,7 @@ export function TrashedProjectPage() {
                   <span className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums">{record.key}-{task.number}</span>
                   <TaskStatusIcon status={status} />
                   <span className="min-w-0 flex-1 truncate">{task.title || t('Untitled task')}</span>
-                  {status ? <span className="shrink-0 text-xs text-muted-foreground max-[899px]:hidden">{status.name}</span> : null}
+                  {status ? <span className="shrink-0 text-xs text-muted-foreground max-[899px]:hidden">{displayKitName(status.name)}</span> : null}
                 </Link>
               </li>
             )

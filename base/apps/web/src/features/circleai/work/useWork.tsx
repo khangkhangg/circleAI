@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useState, useRef } from 'react'
 import { toast } from 'sonner'
 import type { TaskRecord, TaskUpdateBody } from '@orbit/api/generated/types.gen'
@@ -144,6 +145,8 @@ export function useWork(projectId: string) {
     error: (tasks.error ?? statuses.error ?? milestones.error) as Error | null,
     featureError: features.error?.message,
     nameOf,
+    // the board card shows a Sev1 to Sev4 label as a chip
+    severityOf: (task: TaskRecord) => (labels.data ?? []).find((label) => (task.label_ids ?? []).includes(label.id) && /^sev[1-4]$/i.test(label.name))?.name,
     patch,
     add,
     addError,
@@ -161,10 +164,10 @@ export function StatusMenu({ task, statuses, onPick }: { task: TaskRecord; statu
   return (
     <DropdownMenu>
       <DropdownMenuTrigger aria-label={`Status: ${blocked ? t('Blocked') : current?.name ?? 'none'}`} onClick={(event) => event.stopPropagation()} className={`inline-flex size-control shrink-0 items-center justify-center rounded-md hover:bg-hover ${focusRing}`}>
-        {blocked ? <BlockedIcon /> : statusIcon(current?.category as Parameters<typeof statusIcon>[0])}
+        {blocked ? <BlockedIcon /> : statusIcon(current?.category as Parameters<typeof statusIcon>[0], current?.name)}
       </DropdownMenuTrigger>
       <DropdownMenuContent onClick={(event) => event.stopPropagation()}>
-        {statuses.map((status) => <DropdownMenuItem key={status.id} onClick={() => onPick(status.id)}>{status.name}</DropdownMenuItem>)}
+        {statuses.map((status) => <DropdownMenuItem key={status.id} onClick={() => onPick(status.id)}>{displayKitName(status.name)}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -1,9 +1,10 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useCommand } from '@/shortcuts/useCommand'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Calendar, ChevronRight, Diamonds, Hierarchy2, Link2, Paperclip2 as Paperclip, RefreshCircle, Tag, Triangle, User as UserIcon, Xmark as X } from 'reicon-react'
 import { apiClient } from '@/api/client'
-import { createTaskRelation, updateTask } from '@orbit/api/generated/sdk.gen'
+import { createTaskRelation, setTaskFieldValue, updateTask } from '@orbit/api/generated/sdk.gen'
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/common/Tip'
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog'
@@ -32,6 +33,7 @@ import { takeTypeAhead } from '../typeAhead'
 import type { PageEditorHandle } from '@/features/docs/editor/PageEditor'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { useProjectTaskFields } from '@/features/tasks/api/fields'
 import { useLabels } from '@/features/tasks/api/labels'
 import { taskIdentifier, type Task, type TaskPriority } from '@/features/tasks/api/models'
 import { useLocation } from 'react-router'
@@ -149,6 +151,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
     ?? statusOptions[0]
   // labels follow by name into another project, like a task that moves; the server checks them until they load
   const labelIds = project && labelsQuery.isSuccess ? matchingLabelIds(labels, draft.labelIds, project.id) : draft.labelIds
+  const projectFields = useProjectTaskFields(workspace.id, project?.id)
   const chosenLabels = labels.filter((label) => labelIds.includes(label.id)).sort((a, b) => a.name.localeCompare(b.name))
   const assignees = members.filter((member) => draft.assigneeIds.includes(member.id))
   const audience = useProjectAudience(workspace.id, project, members)
@@ -190,6 +193,12 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
         estimate: draft.estimate,
         ...(draft.sourceUrl ? { source_url: draft.sourceUrl } : {}),
       })
+      // the Bug template's default, the same as the work list quick add; a project without the field skips it
+      const severity = projectFields.data?.find((field) => field.name.toLowerCase() === 'severity')
+      const sev3 = severity?.options.find((option) => option.name === 'Sev3')
+      if (sev3 && severity && chosenLabels.some((label) => label.name.toLowerCase() === 'bug')) {
+        await setTaskFieldValue({ client: apiClient, path: { workspace_id: workspace.id, task_id: task.id, field_id: severity.id }, body: { value: sev3.id } }).catch(() => undefined)
+      }
       if (relations.length > 0) {
         const results = await Promise.allSettled(relations.map((relation) => createTaskRelation({ client: apiClient, path: { workspace_id: workspace.id, task_id: task.id }, body: { type: relation.kind, task_id: relation.task.id }, throwOnError: true })))
         if (results.some((result) => result.status === 'rejected')) toast.error(t('The task was created, but some relations were not added.'))
@@ -397,9 +406,9 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Status: {n1}', { n1: status?.name ?? 'none' })}>
+                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Status: {n1}', { n1: status ? displayKitName(status.name) : 'none' })}>
                     <TaskStatusIcon status={status} />
-                    {status?.name ?? 'No status'}
+                    {status ? displayKitName(status.name) : 'No status'}
                   </Button>
                 }
               />
@@ -412,7 +421,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                     onClick={() => setDraft((current) => ({ ...current, statusId: option.id }))}
                   >
                     <TaskStatusIcon status={option} />
-                    {option.name}
+                    {displayKitName(option.name)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -471,13 +480,13 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
               labels={labels}
               onChange={(labelIds) => setDraft((current) => ({ ...current, labelIds }))}
               trigger={
-                <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" disabled={!project} aria-label={chosenLabels.length > 0 ? t('Labels: {n1}', { n1: chosenLabels.map((label) => label.name).join(', ') }) : t('Labels')}>
+                <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" disabled={!project} aria-label={chosenLabels.length > 0 ? t('Labels: {n1}', { n1: chosenLabels.map((label) => displayKitName(label.name)).join(', ') }) : t('Labels')}>
                   {chosenLabels.length > 0 ? (
                     <>
                       <span aria-hidden="true" className="flex -space-x-0.5">
                         {chosenLabels.map((label) => <ColorDot key={label.id} color={label.color} className="ring-2 ring-background" />)}
                       </span>
-                      <span className="truncate">{chosenLabels.map((label) => label.name).join(', ')}</span>
+                      <span className="truncate">{chosenLabels.map((label) => displayKitName(label.name)).join(', ')}</span>
                     </>
                   ) : (
                     <>

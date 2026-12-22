@@ -1,3 +1,4 @@
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import type { ComponentProps, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { DocumentText } from 'reicon-react'
@@ -50,7 +51,7 @@ function TaskLinkCard({ taskId }: { taskId: string }) {
       <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
         <PriorityPicker task={task} />
         <span className="shrink-0 tabular-nums">{task.identifier}</span>
-        {status ? <span className="truncate">{status.name}</span> : null}
+        {status ? <span className="truncate">{displayKitName(status.name)}</span> : null}
         <ProjectPicker task={task} projects={projects} className="flex min-w-0 max-[480px]:hidden" />
         <DueDatePicker task={task} status={status} empty="icon" className="ml-auto shrink-0" />
       </div>
