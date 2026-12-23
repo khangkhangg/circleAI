@@ -332,3 +332,9 @@ test('appendBlocks on an empty page replaces its blank paragraph, so a template 
   expect(types[0]).toBe('heading')
   expect(types).not.toContain('paragraph')
 })
+
+test('the first heading sits where the CSS rule that removes its top gap can reach it', async () => {
+  const { view } = await renderEditor({ initialContent: [{ type: 'heading', props: { level: 2 }, content: 'Scope' }] })
+  const first = view.container.querySelector('.bn-block-group > .bn-block-outer:first-child > .bn-block > .bn-block-content[data-content-type="heading"]')
+  expect(first?.textContent).toBe('Scope')
+})

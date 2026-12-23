@@ -310,3 +310,26 @@ test('a Bug in a project without the kit offers the setup instead of a Severity 
   await waitFor(() => expect(created.length).toBe(1))
   expect((created[0] as { label_ids: string[] }).label_ids).toEqual(['l-bug'])
 })
+
+test('a Sev2 label picked by hand sets the Severity field and is the only Sev label', async () => {
+  const created: unknown[] = []
+  const values: unknown[] = []
+  bugProject(true, created, values)
+  const view = render(<NewTaskDialog onClose={() => {}} onOpenTask={() => {}} />, { wrapper: Wrapper })
+  await pickBug(view)
+  await userEvent.click(await view.findByRole('button', { name: /Labels/ }))
+  await userEvent.type(await view.findByRole('combobox', { name: 'Change labels' }), 'sev2{Enter}')
+  await userEvent.keyboard('{Escape}')
+  await userEvent.click(await view.findByRole('button', { name: 'Create task' }))
+  await waitFor(() => expect(values).toEqual([{ value: 'o2' }]))
+  expect((created[0] as { label_ids: string[] }).label_ids.sort()).toEqual(['l-bug', 'l-sev2'])
+})
+
+test('the Template menu row is the template name with the detail on a muted second line', async () => {
+  bugProject(false, [], [])
+  const view = render(<NewTaskDialog onClose={() => {}} onOpenTask={() => {}} />, { wrapper: Wrapper })
+  await view.findByRole('button', { name: 'Status: Todo' })
+  await userEvent.click(view.getByRole('button', { name: /Template/ }))
+  const row = await view.findByRole('menuitem', { name: 'Bug' })
+  expect(row.textContent).toContain('6 headings, 3 sub-tasks, Bug label')
+})

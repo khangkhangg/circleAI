@@ -163,7 +163,7 @@ export function ObjectivesPage() {
   const selected = results.find((result) => result.id === picked.result)
   const objective = data.objectives.find((item) => item.id === picked.objective)
 
-  const checkIn = (result: KeyResult, value: string, note?: string, confidence?: string) => save.mutate({ path: `key-results/${result.id}/check-ins`, body: { value: value.replace(/[$,%\s]/g, ''), note, confidence: confidence || undefined } }, {
+  const checkIn = (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => save.mutate({ path: `key-results/${result.id}/check-ins`, body: { value: value.replace(/[$,%\s]/g, ''), note, note_json: noteJson || undefined, confidence: confidence || undefined } }, {
     onSuccess: (made) => {
       setTyping(undefined)
       toast(`${result.name} is now ${value}${result.target === null ? '' : ` of ${amount(result.target, result.unit)}`}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `check-ins/${made.id}`, method: 'DELETE' }) } })
@@ -176,7 +176,7 @@ export function ObjectivesPage() {
         <PageHeader page="objectives" insights={insights?.problems.length} action={data.can_edit
           ? data.ended ? <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 py-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-3 pt-1">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <section aria-label={t('Where the period stands')} className="flex min-w-0 flex-1 items-baseline gap-x-4">
             <h1 className="shrink-0 text-base font-semibold">
@@ -388,16 +388,18 @@ const ROWS_SHOWN = 5
 
 function NoteField() {
   const [note, setNote] = useState('')
+  const [noteJson, setNoteJson] = useState('')
   const field = useRef<HTMLInputElement>(null)
   return (
     <>
       <input ref={field} type="hidden" name="note" value={note} />
-      <RichField id="check-in-note" value="" label={t('Note, optional')} placeholder="note" onChange={setNote} onSubmit={() => field.current?.form?.requestSubmit()} />
+      <input type="hidden" name="note_json" value={noteJson} />
+      <RichField id="check-in-note" value="" label={t('Note, optional')} placeholder="note" onChange={(text, blocks) => { setNote(text); setNoteJson(blocks?.length ? JSON.stringify(blocks) : '') }} onSubmit={() => field.current?.form?.requestSubmit()} />
     </>
   )
 }
 
-function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fresh?: boolean; result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string, confidence?: string) => void; onDelete: () => void }) {
+function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fresh?: boolean; result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
   // the page carries the last two check-ins, the whole list is read when the panel opens
   const fullHistory = usePlanning<{ history: KeyResult['history'] }>(workspace.id, `key-results/${result.id}/history`)
@@ -448,7 +450,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
         <form id="check-in-form" className="flex flex-col gap-3" onSubmit={(event: FormEvent<HTMLFormElement>) => {
           event.preventDefault()
           const form = new FormData(event.currentTarget)
-          onCheckIn(result, String(form.get('value')), String(form.get('note')), confidence)
+          onCheckIn(result, String(form.get('value')), String(form.get('note')), confidence, String(form.get('note_json') || ''))
           event.currentTarget.reset()
             setRound((n) => n + 1)
           setConfidence('')

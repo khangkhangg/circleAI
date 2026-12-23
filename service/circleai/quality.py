@@ -186,6 +186,28 @@ _COUNTS = {}  # shortcut: per process and never pruned, replace with a shared ca
 COUNTS_SECONDS = 60
 
 
+def forget(base, project_id):
+    """Drop the cached counts of one project, for every reader (the web asks for fresh=1 after a write)."""
+    for key in [k for k in _COUNTS if k[0] == base.reader.workspace_id and k[2] == project_id]:
+        del _COUNTS[key]
+
+
+def _severity_field(base, project_id, bugs):
+    """Sev1 to Sev4 from the Severity field, by task id."""
+    found = next((f for f in base.read(f"{base.base}/projects/{project_id}/fields")
+                  if str(f.get("name") or "").casefold() == "severity"), None)
+    names = {o["id"]: o["name"] for o in (found or {}).get("options") or [] if o.get("name") in SEVERITIES}
+    if not names:
+        return {}
+
+    def one(task):
+        values = base.read(f"{base.base}/tasks/{task['id']}/fields")
+        return task["id"], next((names.get(v.get("value")) for v in values if v.get("field_id") == found["id"]), None)
+
+    with ThreadPoolExecutor(8) as pool:
+        return {k: v for k, v in pool.map(one, bugs) if v}
+
+
 def counts(base, project_id, today=None):
     """The counts for this reader and project, reused for 60 s (the reads are slow on a big project)."""
     key = (base.reader.workspace_id, base.reader.user_id, project_id, today)
@@ -207,7 +229,9 @@ def _counts(base, project_id, today=None):
     severity = {labels[s.casefold()]: s for s in SEVERITIES}
     tasks, _ = base.work(project_id)
     bugs = [t for t in tasks if labels["bug"] in (t.get("label_ids") or [])]
-    sev_of = lambda t: next((severity[i] for i in t.get("label_ids") or [] if i in severity), None)
+    field = _severity_field(base, project_id, bugs)
+    # the Severity field is the one source, the label only when the field is empty
+    sev_of = lambda t: field.get(t["id"]) or next((severity[i] for i in t.get("label_ids") or [] if i in severity), None)
     open_bugs = [b for b in bugs if not b["done"]]
     week_ago = (today - timedelta(days=7)).isoformat()
     ages = [_age(b.get("created_at"), today) for b in open_bugs]
@@ -286,7 +310,7 @@ def verdict(found, manual=None):
     fail = [c["title"] for c in items if c["state"] == "fail"]
     wait = [c["title"] for c in items if c["state"] == "wait"]
     state = "not_ready" if fail else "at_risk" if wait else "ready"
-    return {"state": state, "pass": sum(1 for c in items if c["state"] == "pass"), "total": len(items),
+    return {"state": state, "pass": sum(1 for c in items if c["state"] == "pass"), "total": sum(1 for c in items if c["state"] != "na"),
             "fail": len(fail), "wait": len(wait), "reason": "; ".join((fail or wait)[:3])}
 
 
@@ -341,7 +365,7 @@ def release(db, base, reader, project_id, today=None):
     pending = [p for p in people if p["state"] != "go"]
     admin = reader.role in ("owner", "admin")
     can_record = admin or any(p["me"] for p in people)
-    go_label = None if not pending else f"Waiting on {pending[0]['name']}" if len(pending) == 1 else f"Needs {len(pending)} go sign-offs"
+    go_label = None if not pending else "Waiting on " + (" and ".join(p["name"] for p in pending) if len(pending) < 3 else f"{pending[0]['name']}, {pending[1]['name']} and {len(pending) - 2} more")
     red = sum(1 for c in checklist(found, manual) if c["state"] == "fail")
     past = [{**dict(r), "evidence": json.loads(r["evidence"])} for r in rows(
         db, "SELECT r.*, d.title, d.why FROM quality_releases r JOIN decisions d ON d.id = r.decision_id "

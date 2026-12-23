@@ -1,0 +1,29 @@
+import type { TaskField, TaskFieldValue } from '@orbit/api/generated/types.gen'
+
+type Named = { id: string; name: string }
+
+export const isSevLabel = (name: string) => /^sev[1-4]$/i.test(name)
+
+/** The Severity field is the one source: its option name for this task, or null. */
+export function severityFromField(fields: TaskField[] | undefined, values: TaskFieldValue[] | undefined): string | null {
+  const field = (fields ?? []).find((item) => item.name.toLowerCase() === 'severity')
+  const picked = (values ?? []).find((value) => value.field_id === field?.id)?.value
+  return field?.options.find((option) => option.id === picked)?.name ?? null
+}
+
+/** The label ids with every Sev label dropped and the named one (if any) added. */
+export function labelsWithSeverity(labels: Named[], ids: string[], name: string | null): string[] {
+  const sev = new Set(labels.filter((label) => isSevLabel(label.name)).map((label) => label.id))
+  const named = name ? labels.find((label) => label.name.toLowerCase() === name.toLowerCase()) : undefined
+  return [...ids.filter((id) => !sev.has(id)), ...(named ? [named.id] : [])]
+}
+
+/** The Sev label the change added, or null. */
+export function addedSeverity(labels: Named[], before: string[], after: string[]): string | null {
+  return labels.find((label) => isSevLabel(label.name) && after.includes(label.id) && !before.includes(label.id))?.name ?? null
+}
+
+/** What the card chip shows: the field first, the Sev label only when the field is empty. */
+export function chipSeverity(fields: TaskField[] | undefined, values: TaskFieldValue[] | undefined, labels: Named[], ids: string[]): string | undefined {
+  return severityFromField(fields, values) ?? labels.find((label) => ids.includes(label.id) && isSevLabel(label.name))?.name
+}

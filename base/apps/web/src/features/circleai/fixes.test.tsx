@@ -1,3 +1,5 @@
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test } from 'bun:test'
 import { useQuery } from '@tanstack/react-query'
@@ -363,13 +365,21 @@ test('the add row stays open and focused after Enter so the next task can be typ
   expect(document.activeElement).toBe(input)
 })
 
-test('the quick add Template select keeps its full word: it cannot shrink below 7rem while the title takes the rest', async () => {
+test('the quick add Template select keeps its full word: it cannot shrink below 8rem while the title takes the rest', async () => {
   answer([])
   renderWithWorkspace(<AddRow label="New feature" start onAdd={() => {}} />)
-  const select = await screen.findByRole('combobox', { name: 'Template' })
+  const select = await screen.findByRole('button', { name: /^Template/ })
   expect(select.className).toContain('shrink-0')
-  expect(select.className).toContain('min-w-28')
-  expect(screen.getByPlaceholderText('New feature').className).toContain('min-w-0')
+  expect(select.className).toContain('min-w-32')
+  expect(screen.getByPlaceholderText('New feature').className).toContain('min-w-40')
+})
+
+test('the quick add Template menu rows are the name with the detail on a second line', async () => {
+  answer([])
+  renderWithWorkspace(<AddRow label="New task" start onAdd={() => {}} />)
+  fireEvent.click(await screen.findByRole('button', { name: /^Template/ }))
+  const row = await screen.findByRole('menuitem', { name: 'Bug' })
+  expect(row.textContent).toContain('6 headings, 3 sub-tasks, Bug label')
 })
 
 test('the select bar offers Labels and Delete next to Status and Owner', async () => {
@@ -569,4 +579,10 @@ test('the built html keeps the stylesheet link after the static shell, so the sh
   const hint = html.indexOf('rel="preload" as="style"')
   expect(hint).toBeGreaterThan(-1)
   if (html.includes('rel="modulepreload"')) expect(hint).toBeLessThan(html.indexOf('rel="modulepreload"'))
+})
+
+test('on touch the switch box is 44 high and a focused date input shows the focus ring', () => {
+  render(<><Switch aria-label="Mine" /><Input type="date" aria-label="Date" /></>)
+  expect(screen.getByRole('switch').className).toContain('touch:data-[size=default]:h-11')
+  expect(screen.getByLabelText('Date').className).toContain('focus:shadow-focus')
 })

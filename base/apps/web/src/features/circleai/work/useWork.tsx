@@ -14,9 +14,11 @@ import { BlockedIcon } from '../shell/icons'
 import { statusIcon } from '../shell/statusIcon'
 import { focusRing } from '../shell/Sidebar'
 import { useFeatures, useMarkFeature } from './api'
+import { useQualityRefresh } from '../release/api'
 import { templateFields, type Template } from '../templates/builtin'
 import { apiClient } from '@/api/client'
 import { useProjectTaskFields } from '@/features/tasks/api/fields'
+import { chipSeverity } from '@/features/tasks/severity'
 import { useLabels } from '@/features/tasks/api/labels'
 import { setTaskFieldValue } from '@orbit/api/generated/sdk.gen'
 import { createItem, createSubtasks, reason, statusOf } from './work'
@@ -45,6 +47,7 @@ export function useWork(projectId: string) {
     const option = field?.options.find((item) => item.name === optionName)
     return field && option ? [setTaskFieldValue({ client: apiClient, path: { workspace_id: workspace.id, task_id: taskId, field_id: field.id }, body: { value: option.id } }).catch(() => undefined)] : []
   }))
+  const refreshQuality = useQualityRefresh(workspace.id, projectId)
   const update = useUpdateTask(workspace.id)
   const mark = useMarkFeature(workspace.id)
   const remove = useDeleteTask(workspace.id)
@@ -66,6 +69,7 @@ export function useWork(projectId: string) {
       if (!isTaskVersionConflict(error)) failToast(error, () => void patch(task, body).catch(() => {}))
       throw error
     })
+    void result.then(refreshQuality, () => {})
     result.catch(() => {}) // fire-and-forget callers cannot leave an unhandled rejection; awaiting callers still get it
     return result
   }
@@ -101,6 +105,7 @@ export function useWork(projectId: string) {
         toast.error(missed)
         void tasks.refetch()
       }
+      refreshQuality()
       return made
     } catch (error) {
       const why = reason(error as Error)
@@ -129,7 +134,8 @@ export function useWork(projectId: string) {
   }
 
   return {
-    remove: (record: TaskRecord) => remove.mutateAsync({ taskId: record.id, version: record.version }),
+    remove: (record: TaskRecord) =>
+      remove.mutateAsync({ taskId: record.id, version: record.version }).then((done) => (refreshQuality(), done)),
     workspace,
     all,
     statuses: statusList,
@@ -145,8 +151,8 @@ export function useWork(projectId: string) {
     error: (tasks.error ?? statuses.error ?? milestones.error) as Error | null,
     featureError: features.error?.message,
     nameOf,
-    // the board card shows a Sev1 to Sev4 label as a chip
-    severityOf: (task: TaskRecord) => (labels.data ?? []).find((label) => (task.label_ids ?? []).includes(label.id) && /^sev[1-4]$/i.test(label.name))?.name,
+    // the board card chip: the Severity field first, the Sev label when the field is empty
+    severityOf: (task: TaskRecord) => chipSeverity(projectFields.data, task.field_values, labels.data ?? [], task.label_ids ?? []),
     patch,
     add,
     addError,

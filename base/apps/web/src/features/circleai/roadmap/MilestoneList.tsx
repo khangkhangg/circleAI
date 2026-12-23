@@ -58,7 +58,7 @@ export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, 
           ]} />
               {group.total === 0 ? (
                 <span className="flex basis-full items-center gap-3 text-muted-foreground">
-                  {t('No tasks in this milestone')}
+                  {t('No tasks yet')}
                   {canEdit && adding !== milestone.id ? <Button variant="ghost" onClick={() => setAdding(milestone.id)}><PlusIcon />{t('Add task')}</Button> : null}
                 </span>
               ) : null}

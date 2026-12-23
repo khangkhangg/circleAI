@@ -156,7 +156,7 @@ test('308 the progress count has a fixed width and aligns right', async () => {
   const { ProgressBar } = await import('../components/labels')
   const { render } = await import('@testing-library/react')
   const view = render(<ProgressBar done={3} total={43} />)
-  expect(view.getByText('3 of 43').className).toContain('w-16 text-right')
+  expect(view.getByText('3 of 43').className).toContain('min-w-16 shrink-0 text-right')
 })
 
 test('a quick add line that fails stays on screen with Retry, and the others are saved once', async () => {

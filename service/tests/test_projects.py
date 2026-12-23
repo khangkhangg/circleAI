@@ -41,7 +41,7 @@ class FakeOrbit(BaseHTTPRequestHandler):
             return self.send(204)
         if path == "projects":
             if body["key"] in store["keys"]:
-                return self.send(409)
+                return self.send(store.get("clash", 409), {"error": "key already used"})
             store["project"] = body
             return self.send(201, {"id": "p9", "version": 1, **body})
         if method == "GET" and (path == "tasks" or path.endswith("milestones")):
@@ -153,6 +153,15 @@ class Projects(unittest.TestCase):
         self.orbit["keys"] = ["REVIE"]
         self.assertEqual(self.make(preset="Blank")[0], 200)
         self.assertEqual((self.orbit["project"]["key"], self.orbit["tasks"]), ("REVIE2", []))
+
+    def test_every_key_taken_is_a_clear_409(self):
+        for clash in (409, 422):
+            self.orbit["keys"] = ["REVIE"] + [f"REVIE{n}" for n in range(2, 10)]
+            self.orbit["clash"] = clash
+            status, body = self.make()
+            self.assertEqual(status, 409, clash)
+            self.assertIn("already used", body["error"])
+            self.assertEqual(self.orbit["tasks"], [])
 
     def test_guests_and_unknown_rules_are_refused(self):
         self.assertEqual(self.make("lukas")[0], 403)

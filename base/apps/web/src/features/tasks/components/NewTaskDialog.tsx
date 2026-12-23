@@ -47,6 +47,7 @@ import { cycleName, estimateLabel } from '@/features/tasks/planningLib'
 import { CyclePicker, EstimatePicker, MilestonePicker } from './PlanningPickers'
 import { dueDateLabel, matchingLabelIds, projectLabels, PRIORITY_LABEL, PRIORITY_ORDER, projectStatuses, statusKeyOf } from '@/features/tasks/taskMeta'
 import { resolveStatusId } from '@/features/tasks/tasksLib'
+import { addedSeverity, isSevLabel, labelsWithSeverity } from '@/features/tasks/severity'
 import { ADD_RELATION_OPTIONS, type RelationKind } from '@/features/tasks/relationsLib'
 import { EditorFallback, PageEditor } from './lazyEditor'
 import { personOption, projectOption } from './pickerOptions'
@@ -162,8 +163,9 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
   const severityValue = severityField && chosenLabels.some((label) => label.name.toLowerCase() === 'bug') ? (severityName ?? 'Sev3') : null
   // the severity is also saved as its Sev label, which the board card shows as a chip
   const severityLabel = severityValue ? projectLabels(labels, project?.id ?? '').find((label) => label.name.toLowerCase() === severityValue.toLowerCase()) : undefined
-  const labelIdsToSave = severityLabel && !labelIds.includes(severityLabel.id) ? [...labelIds, severityLabel.id] : labelIds
-  const shownLabels = severityLabel && !chosenLabels.includes(severityLabel) ? [...chosenLabels, severityLabel] : chosenLabels
+  // one Sev label: the field's, in place of any other the person picked
+  const labelIdsToSave = severityLabel ? labelsWithSeverity(projectLabels(labels, project?.id ?? ''), labelIds, severityLabel.name) : labelIds
+  const shownLabels = severityLabel ? [...chosenLabels.filter((label) => !isSevLabel(label.name)), severityLabel] : chosenLabels
   const pickTemplate = async (picked: Template) => {
     setTemplate(picked)
     const known = new Map(projectLabels(labels, project?.id ?? '').map((label) => [label.name.toLowerCase(), label.id]))
@@ -505,8 +507,8 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
             />
             <DropdownMenuContent className="w-auto min-w-45">
               {TASK_TEMPLATES.map((option) => (
-                <DropdownMenuItem key={option.name} className="data-selected:bg-accent data-selected:font-medium" data-selected={option.name === template?.name || undefined} onClick={() => void pickTemplate(option)}>
-                  {option.name}
+                <DropdownMenuItem key={option.name} className="data-selected:bg-accent data-selected:font-medium" data-selected={option.name === template?.name || undefined} aria-label={option.name} onClick={() => void pickTemplate(option)}>
+                  <span className="flex flex-col"><span>{option.name}</span><span className="text-xs text-muted-foreground">{option.fills}</span></span>
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -538,7 +540,11 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
               projectId={project?.id ?? ''}
               labelIds={labelIds}
               labels={labels}
-              onChange={(labelIds) => setDraft((current) => ({ ...current, labelIds }))}
+              onChange={(labelIds) => {
+                const added = addedSeverity(labels, draft.labelIds, labelIds)
+                if (added) setSeverityName(added)
+                setDraft((current) => ({ ...current, labelIds }))
+              }}
               trigger={
                 <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" disabled={!project} aria-label={shownLabels.length > 0 ? t('Labels: {n1}', { n1: shownLabels.map((label) => displayKitName(label.name)).join(', ') }) : t('Labels')}>
                   {shownLabels.length > 0 ? (

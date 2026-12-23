@@ -33,13 +33,15 @@ function TextField({ label, value, disabled, inline, onSave }: { label: string; 
  * The project's select and text fields (Severity, Found in build, Environment) on a task. A Bug in a project with no
  * Severity field gets one quiet line that leads to the setup in the project's settings.
  */
-export function KitFields({ workspaceId, projectId, taskId, labelNames, disabled, stacked }: {
+export function KitFields({ workspaceId, projectId, taskId, labelNames, disabled, stacked, onSeverity }: {
   workspaceId: string
   projectId: string
   taskId: string
   labelNames: string[]
   disabled: boolean
   stacked: boolean
+  /** The Severity option picked (null when cleared): the page keeps the Sev label in step. */
+  onSeverity?: (name: string | null) => void
 }) {
   const fieldsQuery = useProjectTaskFields(workspaceId, projectId)
   const values = useTaskFieldValues(workspaceId, taskId).data ?? []
@@ -65,7 +67,10 @@ export function KitFields({ workspaceId, projectId, taskId, labelNames, disabled
             disabled={disabled}
             value={selectedOptions(field, value)[0]?.id ?? ''}
             options={[['', t('None')], ...field.options.map((option): [string, ReactNode] => [option.id, <span key={option.id} className="inline-flex items-center gap-1.5"><ColorDot color={option.color} />{displayKitName(option.name)}</span>])]}
-            onPick={(id) => setValue.mutate({ fieldId: field.id, value: id || null })}
+            onPick={(id) => {
+              setValue.mutate({ fieldId: field.id, value: id || null })
+              if (field.name.toLowerCase() === 'severity') onSeverity?.(field.options.find((option) => option.id === id)?.name ?? null)
+            }}
           />
         )
       })}

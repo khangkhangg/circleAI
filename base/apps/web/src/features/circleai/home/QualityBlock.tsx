@@ -51,18 +51,18 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
       <div className="grid grid-cols-2 rounded-md border border-border md:grid-cols-4">
         <div className={TILE}>
           <span className="text-xs text-muted-foreground">{t('Open bugs')}</span>
-          <span className="text-2xl font-semibold tabular-nums">{bugs.open}</span>
+          <span className="text-xl font-semibold tabular-nums">{bugs.open}</span>
           <span className="text-xs text-muted-foreground">{`${sev.Sev1} Sev1, ${sev.Sev2} Sev2, ${sev.Sev3} Sev3, ${sev.Sev4} Sev4`}</span>
           {bugs.oldest_days === null ? null : <span className="text-xs text-muted-foreground">{tn(bugs.oldest_days, 'Oldest open {count} day', 'Oldest open {count} days')}</span>}
         </div>
         <div className={TILE}>
           <span className="text-xs text-muted-foreground">{t('Opened and closed, last 7 days')}</span>
-          <span className="text-2xl font-semibold tabular-nums">{bugs.opened_week} / {bugs.closed_week}</span>
+          <span className="text-xl font-semibold tabular-nums">{bugs.opened_week} / {bugs.closed_week}</span>
           <span className="text-xs text-muted-foreground">{t('{opened} opened, {closed} closed', { opened: bugs.opened_week, closed: bugs.closed_week })}</span>
         </div>
         <div className={TILE}>
           <span className="text-xs text-muted-foreground">{tests.build ? t('Pass rate, build {build}', { build: tests.build }) : t('Pass rate')}</span>
-          <span className="flex items-center gap-2 text-2xl font-semibold tabular-nums">{rate == null ? t('No run yet') : `${rate}%`}<Trend points={tests.trend ?? []} /></span>
+          <span className="flex items-center gap-2 text-xl font-semibold tabular-nums">{rate == null ? t('No run yet') : `${rate}%`}<Trend points={tests.trend ?? []} /></span>
           {rate != null && before != null ? (
             <span className="text-xs text-muted-foreground">
               {rate === before ? t('Same as build {build}', { build: tests.previous!.build }) : rate > before ? t('Up from {rate}% on build {build}', { rate: before, build: tests.previous!.build }) : t('Down from {rate}% on build {build}', { rate: before, build: tests.previous!.build })}
@@ -71,7 +71,7 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
         </div>
         <div className={TILE}>
           <span className="text-xs text-muted-foreground">{t('Blocked tests')}</span>
-          <span className="text-2xl font-semibold tabular-nums">{tests.blocked ?? 0}</span>
+          <span className="text-xl font-semibold tabular-nums">{tests.blocked ?? 0}</span>
           <span className="text-xs text-muted-foreground">{quality.requirements?.total ? t('{covered} of {total} requirements have a test', { covered: quality.requirements.covered, total: quality.requirements.total }) : t('Requirement coverage is not tracked yet')}</span>
         </div>
       </div>

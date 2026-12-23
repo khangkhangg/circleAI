@@ -38,7 +38,7 @@ def tasks(*items):
             for i, (t, ids, made, done) in enumerate(items)]
 
 
-def world(task_items, cases, tracked=True, tested=(), risks=None):
+def world(task_items, cases, tracked=True, tested=(), risks=None, sev=None):
     def orbit(path, method="GET", body=None):
         page = lambda items: {"items": items, "next_cursor": None}
         if path.endswith("/relations"):
@@ -55,8 +55,11 @@ def world(task_items, cases, tracked=True, tested=(), risks=None):
             return page([{"user_id": "hana", "display_name": "Hana", "role": "owner"}, {"user_id": "daniel", "display_name": "Daniel", "role": "member"}])
         if "/labels" in path:
             return page(LABELS if tracked and "/projects/" not in path else [])
+        if "/tasks/" in path and "/fields" in path:
+            task = path.split("/tasks/")[1].split("/")[0]
+            return page([{"field_id": "sv", "value": sev[task]}] if sev and task in sev else [])
         if "/fields" in path:
-            return page([{"name": "Severity"}] if tracked else [])
+            return page([{"id": "sv", "name": "Severity", "options": [{"id": f"o{i}", "name": f"Sev{i}"} for i in (1, 2, 3, 4)]}] if tracked else [])
         if "/pages" in path:
             return page([{"id": "m1", "kind": "database", "title": "Test matrix"}] + ([{"id": "rk", "kind": "database", "title": "Risk register"}] if risks else []))
         if "/databases/m1" in path:
@@ -70,17 +73,17 @@ class Quality(unittest.TestCase):
         quality._COUNTS.clear()
         self.db = connect(":memory:")
 
-    def base(self, items, cases, reader=HANA, tracked=True):
-        return objectives.Base(self.db, reader, world(items, cases, tracked), "/b")
+    def base(self, items, cases, reader=HANA, tracked=True, sev=None):
+        return objectives.Base(self.db, reader, world(items, cases, tracked, sev=sev), "/b")
 
-    def busy(self):
+    def busy(self, sev=None):
         items = tasks(("Slot", ["lb", "s2"], "2026-12-08", False), ("Form", ["lb", "s2"], "2026-12-20", False),
                       ("Crash", ["lb", "s1"], "2026-12-15", False), ("Old", ["lb", "s3"], "2026-11-01", False),
                       ("Fixed", ["lb", "s4"], "2026-12-20", True), ("Feature", [], "2026-12-01", False))
         cases = [case("A", "p", "118", "2026-12-16"), case("B", "f", "118", "2026-12-16"),
                  case("C", "p", "119", "2026-12-22"), case("D", "b", "119", "2026-12-19"), case("E", "n", "119", "2026-12-22"),
                  case("F", "p", "119", "2026-12-22")]
-        return self.base(items, cases)
+        return self.base(items, cases, sev=sev)
 
     def test_counts_by_severity_age_week_and_tests(self):
         found = quality.counts(self.busy(), "p1", TODAY)
@@ -91,6 +94,19 @@ class Quality(unittest.TestCase):
         self.assertEqual((tests["build"], tests["pass_rate"], tests["blocked"], tests["not_run"]), ("119", 67, 1, 1))
         self.assertEqual((tests["previous"], tests["trend"]), ({"build": "118", "rate": 50}, [50, 67]))
         self.assertEqual([r["label"] for r in found["attention"]], ["Sev1", "Sev2", "Sev2", "Blocked", "Sev3"])
+
+    def test_severity_field_wins_over_label(self):
+        # Form has label Sev2 but field Sev3
+        found = quality.counts(self.busy(sev={"t1": "o3"}), "p1", TODAY)
+        self.assertEqual(found["bugs"]["by_severity"], {"Sev1": 1, "Sev2": 1, "Sev3": 2, "Sev4": 0})
+
+    def test_forget_drops_the_cache_and_a_bug_without_severity_counts(self):
+        items = tasks(("Bare", ["lb"], "2026-12-20", False))
+        self.assertEqual(quality.counts(self.base(items, ()), "p1", TODAY)["bugs"]["open"], 1)
+        items.append(tasks(("Late", ["lb", "s1"], "2026-12-21", False))[0])
+        self.assertEqual(quality.counts(self.base(items, ()), "p1", TODAY)["bugs"]["open"], 1)
+        quality.forget(self.base(items, ()), "p1")
+        self.assertEqual(quality.counts(self.base(items, ()), "p1", TODAY)["bugs"]["open"], 2)
 
     def test_requirement_coverage(self):
         items = tasks(("Sign in", ["lq"], "2026-12-01", False), ("Export", ["lq"], "2026-12-02", False),
@@ -146,6 +162,13 @@ class Quality(unittest.TestCase):
         done = {"rollback": {"at": "x"}, "support": {"at": "x"}}
         self.assertEqual(quality.verdict(clean, done)["state"], "ready")
 
+    def test_verdict_total_leaves_out_untracked_rows(self):
+        found = quality.counts(self.busy(), "p1", TODAY)
+        items = quality.checklist(found, {})
+        verdict = quality.verdict(found)
+        self.assertIn("na", [c["state"] for c in items])
+        self.assertEqual(verdict["total"], len([c for c in items if c["state"] != "na"]))
+
     def test_insights_rules(self):
         db = self.db
         rows = portfolio.insights(self.busy(), "2026-Q4", TODAY)["problems"]
@@ -178,7 +201,7 @@ class Quality(unittest.TestCase):
         made = quality.record(self.db, base(DANIEL), DANIEL, "p1", {"verdict": "go"}, TODAY)
         self.assertGreater(made["red"], 0)  # red checks warn, they do not block
         after = quality.release(self.db, base(HANA), HANA, "p1", TODAY)
-        self.assertEqual(after["go_label"], "Needs 2 go sign-offs")
+        self.assertEqual(after["go_label"], "Waiting on Hana and Daniel")
         self.assertEqual(after["past"][0]["evidence"]["signers"][0]["state"], "go")
         self.assertEqual(after["past"][0]["title"], "Release 119: go")
 

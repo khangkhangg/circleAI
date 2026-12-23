@@ -4320,3 +4320,73 @@ All four are fixed in the working tree and unverified on the Pi until the next d
 | RC07 | fixed in tree | the stats, the At risk line and the filters share one row (the headline is cut to one line with the full text kept), the date note shows only from 64 rem of container. Not measured on the Pi, so y 200 is open until deploy |
 | RC11 | fixed in tree | the key result panel Due date field printed its own label above the row label; it now uses `bare` like the task panel |
 | RC19 | fixed in tree | the Due control in the task side peek had a hidden label (`bare={stacked}` in `work/ItemPage.tsx`); the label now shows like Status and Owner |
+
+## Playwright recheck 23 Dec on 4f36a24
+
+Pictures and rows: `shots-pi/2026-12-23-pw/` (quality-results.json), `shots-pi/2026-12-23-objectives/`. Specs: zz-quality (new), zz-objkeys, zz-objectives-align, zz-full, zz-full2.
+
+| NF | Status | Note |
+|---|---|---|
+| NF28 | open, high | A project with a Bug task that has no Sev label breaks `GET .../projects/{id}/quality`, `.../release` and `GET .../insights` with 500. Cause: `quality.py` line 144 sorts by `(sev_of(b), age(b))` and `sev_of` returns None next to "Sev1" (TypeError). Fix: sort on `sev_of(b) or ""`. Insights and the Release page break for every reader while one such project exists (Neo's project already does it). |
+| NF23 | cause found | `POST .../projects` returned 502 "The project was not made" for a project key that already exists (fixed key "UXO" kept by an archived project). A key clash should give a clear 409 or 422 message, not 502. Test now uses random keys: zz-full 107 pass, 0 fail, 1 info. |
+| NF29 | open | Quality data lags about 5 to 6 s after bugs are made (cached base copy). |
+| NF30 | open | `/release` with tracking off shows a load error (API 404) instead of going back to Home. |
+| NF31 | open | Page titles: `/check-in` and `/alignment` show only "CircleAI". Other routes have their own title. |
+| NF32 | open | Release page: "Go is off: 1 checks are red" (grammar), and the same page says red checks do not block a go. The button says "Needs 2 go sign-offs", not "Waiting on". |
+| NF33 | open | /objectives at 1440: first key result row starts at y 246, spec says 200 or less. Columns align (1 px) at 1440, 1024 and 390. |
+| NF34 | open | New task row: the Template button label is clipped ("Templa"). Progress "1 of 13" runs into the plus sign. Once a "CircleAI is unavailable, could not verify this session" page appeared during a run (retry fixed). |
+| NF35 | test fault fixed | Board cards are `[data-board-card]`, not draggable. Pointer drag pressed on the status circle. Pointer drag with the fix not rerun. |
+
+Passed on 4f36a24 (zz-quality last full run 51 pass, 6 fail, 4 info, 0 not tested before the Test matrix fix): Release tab only with tracking on, never for guest (403 or 404, sent away), sign-offs (member signs only for self, 403 for others and guests), Record go disabled until all signed, Record no-go after one, Decision written, past decisions, Linked tasks (one list, count, 5 rows then Show more, six types in the menu, Shift+L, collapse remembered, only linked types, red Blocked mark), keyboard drag (Space, arrows, Space, Esc), Permissions-Policy `microphone=(self)`. Not run or not finished: pointer drag with the fix, side peek toolbar one row (Q65, passed before in the last full run), Test matrix from the picker (picker items are now options, fix not rerun), New task Template and Severity menus (blocked by NF34 screen), zz-recheck, zz-full2 (stopped at test 2, project create failed again), Inbox weekly notice (no endpoint, job only), real microphone.
+
+## Neo recheck 23 Dec on af21e40
+
+Tool: Neo only. Footer "CircleAI v0.6.0 - af21e40", bundle index-CGbnK6Nz.js. Neo's window changed size between steps (1014, 1285 and 1748 px wide) and could not be set to 1440, so width rules (first row y, board comparison at 1440) are judged at the width noted. Pictures: `docs/build/shots-pi/2026-12-23-neo-full/recheck2/`. Ids RD. Pages on the Pi took 15 s to 2 min to load (My tasks about 2 min, project Home about 2 min, Release about 1 min).
+
+| Id | Old row | Result | Picture | Fix |
+|---|---|---|---|---|
+| RD01 | RC03 Test matrix in picker | Fixed. New from template lists Test matrix and Risk register. Test matrix opens as a database with Table and By result views, columns Case, Platform, Feature, Role, Result, Build, Run by, Evidence, Linked bug, footer "Count 0" | r2-04, r2-05, r2-06 | none |
+| RD02 | Risk register template | Pass. Columns Risk, Likelihood, Impact, Score, Owner, Mitigation, Status | r2-07-risk-register.jpg | none |
+| RD03 | Templates start at first heading | Pass for Test plan: heading Scope follows the title, each section has a "List" bullet. A 40 px empty gap sits between title and first heading | r2-08-test-plan-doc.jpg | Remove the gap. |
+| RD04 | Docs Full width icon in header, format kept on reopen | Pass. Header has a "Full width" button (aria-pressed true after click) and it is still on after reload | r2-08-test-plan-doc.jpg | none |
+| RD05 | RC14 Release gate 500 | Fixed. The first project (69 tasks) loads the gate, but only after about 1 min | r2-09-release-gate-bottom.jpg | Speed up the call. |
+| RD06 | Release gate 7 rows and Open links | Pass: rows have Open bugs, Open matrix, Open coverage, Open run, Open register, Open note, plus Mark done. Header says "1 of 7 checks pass" but 8 rows show (Every requirement has a test is "Not tracked"). Text "Go is off: 1 checks are red" has a grammar slip | r2-09-release-gate-bottom.jpg | Count 8 rows or hide the untracked one; fix "1 checks". |
+| RD07 | RC16 Quality block layout shift | Fixed: a grey placeholder reserves the height while loading | r2-10-quality-block-burnup.jpg | none |
+| RD08 | Burn-up on the Quality block | Present ("Burn-up, last 7 weeks"). With 0 tasks done the chart is a flat line plus a diagonal stub, hard to read | r2-10-quality-block-burnup.jpg | Add axis labels and a start point. |
+| RD09 | Quality block vs board | Now has "Open Quality report" link, Open bugs, Opened and closed, Pass rate, Blocked tests, Oldest open line, Needs attention with Sev2 row and Open bug, Release readiness row. Still missing: pass-rate sparkline, "Build N, updated" subtitle, progress bar with launch date (project has no data for these) | r2-10, r2-11 | Show the subtitle and sparkline when data exists. |
+| RD10 | RC01 kit fields on task page | Fixed. Severity (Sev3 with dot), Found in build, Environment show on the side peek and on the task page | r2-12-bug-panel-kit-fields.jpg, r2-14-bug-task-page-kit-fields.jpg | none |
+| RD11 | RC02 New task Sev3 saved | Fixed. A new Bug from the New task dialog (Template Bug, Sev3 chip) saved Labels "Bug, Sev3" and Severity Sev3. Chip on the board card not seen: the new card sits under "Show 38 more" | r2-14-bug-task-page-kit-fields.jpg | none |
+| RD12 | New: label and field disagree | Bug two has label Sev2 and field Severity Sev3 at the same time | r2-12-bug-panel-kit-fields.jpg | Keep one source for severity, or sync label and field. |
+| RD13 | RC05 quick add Template clipped | Fixed at the width tested (select reads "Template") | r2-15 and quick add check | none |
+| RD14 | Objectives "?" and "e" keys | Fixed. "?" opens a Keyboard shortcuts sheet with search; "e" focuses the Name field in the panel. j, k, Enter, Esc, c, x work | r2-01, r2-02 | none |
+| RD15 | Objectives first row y at 200 or less | Not judged: Neo was 1014 px wide, so the page used the narrow layout (header and filters wrap, first row at y 371). Needs a 1440 check | r2-02-objectives-e-key.jpg | Check at 1440 with Playwright. |
+| RD16 | Project Home milestones (alignment, sub-tasks, type sizes) | Milestone rows expand and show their tasks (aligned: milestone name at x 148, task names at x 172). Five text sizes on Home: 12, 13, 14, 16, 20 px, weights 400 to 600. Page title is "CircleAI" | r2-03-project-home-milestone.jpg | Cut to 3 sizes; set the title. |
+| RD17 | Compare with walbox and Linear shots in shots-pi/2026-12-23-home | Not compared (not opened in this run) | none | Next run. |
+| RD18 | My tasks groups OVERDUE / TODAY / UPCOMING with project squares | Partly. Tabs All 282, Overdue 89, Today 2, Upcoming 176 and an OVERDUE 89 group with date chips and project names. The project marker is a round dot, not a square. TODAY and UPCOMING groups not seen (not scrolled). Header says "0 open, 0 overdue" for the first 1.5 minutes while the sidebar says 282 | r2-16-my-tasks.jpg | Show a loading state in the header; use a square marker. |
+| RD19 | Command palette chips | Pass: All, Actions 1, Tasks 1 chips with groups and a Ctrl Enter hint | r2-13-palette-chips.jpg | none |
+| RD20 | Sidebar pills | Pass: Inbox shows a red 168 pill, My tasks 282 | r2-15-all-tasks.jpg | none |
+| RD21 | Linked tasks section | Present on the Bug task page (collapsed, Add link). Not expanded with real links | r2-14 | none |
+| RD22 | All tasks page (/tasks) | Takes about 1 min and shows "Loading persisted workspace tasks" | r2-15-all-tasks.jpg | Page by 50 rows. |
+| RD23 | RC22 other boards, 390 widths, Vietnamese, intake, hover, touch | Not tested | none | Next run. |
+
+Data left on the Pi (mine): project "UX test 2026-12-23 Neo Quality" (id 01a2a18b-1066-71e0-8c1e-412c9e7c2dad) with Bug one (3 sub-tasks), Bug two, Bug three, plus 60 or more tasks of another agent, so it is not deleted. In General docs: "Test matrix", "Risk register", "Test plan" (all made now) and about 7 older untitled docs. Mail sent: 0.
+
+## Playwright recheck 23 Dec on af21e40
+
+Bundle index-CGbnK6Nz.js. Pictures in `shots-pi/2026-12-23-af21/`, `2026-12-23-pw/`, `2026-12-23-objectives/`. New spec: `e2e/playwright/zz-af21.spec.js` (16 pass, 4 fail, 5 info on its first run).
+
+| NF | Status | Note |
+|---|---|---|
+| NF28 | fixed | A Bug without a Sev label no longer breaks quality, release or insights (Q17 to Q19 and Q90 pass). |
+| NF29 | worse | Quality data caught up with new bugs only after 63 s (was 5 s). |
+| NF30 | open | `/release` with tracking off still shows a load error, not Home. |
+| NF31 | open | `/check-in` and `/alignment` page titles are still only "CircleAI". |
+| NF33 | open | /objectives 1440 first key result row y 208 (was 246, spec 200 or less). Audit test and "keys question" test pass now. |
+| NF34 | partly fixed | Template button label is no longer clipped. |
+| NF36 | open | zz-recheck 74 pass, 4 fail, 2 info: /objectives at 390 still has 1 small control (span 36x20), the public form Attach input is 1x1 (hidden input, check the visible button by hand), /check-in at 1024 New value input has no focus ring (regressed), D02 expects 5 Sev labels but the kit now has Severity as a field (test to update). |
+| NF37 | test update | zz-full2 64 pass, 0 fail, 1 info. Test 2c (Tag in key result edit) cannot find a Save button, the form changed. Project keys are random now, so no 502. |
+| NF38 | info | Empty milestone shows "No tasks in this milestone" with Add task (spec said "No tasks yet"). Rail at 1024 measured 260 px (spec says 72 px). New task template menu rows are long sentences ("Bug: 6 headings, 3 sub-tasks, Bug label"). |
+| NF39 | not driven | Test matrix from the picker the second time (picker closed after the first choice, test fault), Bug template Severity control and severity chip on the card (menu items are not role menuitem, test fault), doc with table, colour and callout reopened, decision and context rich text colour, burn-up numbers, board idle chip, requirement coverage numbers (only text presence checked). |
+
+Passed in zz-af21: milestone expand lists tasks, feature row opens sub-tasks, template picker lists Test matrix, Risk register, Test plan, Bug report, Risk register from the picker, kit fields Severity, Found in build, Environment exist, Release shows a requirement coverage row, Quality block shows burn-up text, task page shows the kit fields, linked tasks at 390 collapsed summary and bottom sheet (menu low, 390 wide, 288 high), no sideways scroll, sidebar count pills on Inbox and My tasks, palette shows type chips.
+Earlier specs on this build: zz-quality 54 pass, 4 fail (Q03, Q70, Q72 test fault, Q90 test noise from my own 403 calls, fixed), zz-objkeys 45 pass 0 fail.

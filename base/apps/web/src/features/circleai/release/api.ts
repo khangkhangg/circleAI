@@ -37,15 +37,27 @@ export function useQualityOn(workspaceId: string, projectId: string | undefined,
   }).data?.tracking === true
 }
 
+/** A task write makes the service counts old: the next quality or release read skips the service's 60 s cache. */
+let wantFresh = false
+export function useQualityRefresh(workspaceId: string, projectId: string) {
+  const client = useQueryClient()
+  return () => {
+    wantFresh = true
+    void client.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'circleai' && (query.queryKey[1] === 'quality' || query.queryKey[1] === 'release') && query.queryKey[2] === workspaceId && query.queryKey[3] === projectId })
+  }
+}
+
+const freshFlag = () => (wantFresh ? ((wantFresh = false), '?fresh=1') : '')
+
 export function useQuality(workspaceId: string, projectId: string, enabled = true) {
   return useQuery({
     queryKey: ['circleai', 'quality', workspaceId, projectId], enabled, retry: false,
-    queryFn: () => ai<Quality>(path(workspaceId, projectId, 'quality')),
+    queryFn: () => ai<Quality>(path(workspaceId, projectId, 'quality') + freshFlag()),
   })
 }
 
 export function useRelease(workspaceId: string, projectId: string) {
-  return useQuery({ queryKey: ['circleai', 'release', workspaceId, projectId], retry: false, queryFn: () => ai<Release>(path(workspaceId, projectId, 'release')) })
+  return useQuery({ queryKey: ['circleai', 'release', workspaceId, projectId], retry: false, queryFn: () => ai<Release>(path(workspaceId, projectId, 'release') + freshFlag()) })
 }
 
 export function useReleaseAction(workspaceId: string, projectId: string) {

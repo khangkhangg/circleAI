@@ -126,7 +126,7 @@ export function ScopePanel({ line, canEdit, action, onClose }: { line: ScopeLine
   }, [onClose])
   return (
     <SidePanel label={t('Scope line')} className="w-full" onClose={onClose} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
-      <h2 className="text-2xl font-semibold">{line.title}</h2>
+      <h2 className="text-xl font-semibold">{line.title}</h2>
       <p>{line.in_scope ? t('In scope') : `Out of scope${line.moved_to ? t(', moved to {moved_to}', { moved_to: line.moved_to }) : ''}`}</p>
       <SectionTitle>{t('History')}</SectionTitle>
       {line.history.map((change, index) => (

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { Task } from '@/features/tasks/api/models'
-import { activityChangeText, quickSearchTasks } from './tasksLib'
+import { activityChangeText, quickSearchTasks, statusProjects } from './tasksLib'
 
 function task(id: string, statusId: string, position: number, version: number): Task {
   return {
@@ -37,4 +37,11 @@ test('activity sentences name the changed values', () => {
     expect(activityChangeText({ field: 'labels', added: ['gone', 'gone2'], removed: [] }, state)).toBe('added labels 2 deleted labels')
   expect(activityChangeText({ field: 'due', start: null, end: null }, state)).toBe('removed due date')
   expect(activityChangeText({ field: 'title', from: 'A', to: 'B' }, state)).toBe('changed title from "A" to "B"')
+})
+
+test('statuses are asked only for projects that show tasks, the filtered one, and the first', () => {
+  const projects = ['p1', 'p2', 'p3', 'p4'].map((id) => ({ id })) as never
+  const ids = (list: { id: string }[]) => list.map((item) => item.id)
+  expect(ids(statusProjects(projects, [{ project_id: 'p3' }] as never, null))).toEqual(['p1', 'p3'])
+  expect(ids(statusProjects(projects, [{ project_id: 'p3' }] as never, 'p2'))).toEqual(['p2'])
 })

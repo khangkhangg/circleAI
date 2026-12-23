@@ -4,6 +4,15 @@ import { relativeTime, shortDate } from '@/lib/format'
 import { cycleName, estimateLabel } from './planningLib'
 import { defaultStatusOf, PRIORITY_LABEL, sortStatuses, statusKeyOf } from './taskMeta'
 
+/**
+ * The projects whose statuses a task page reads: the filtered project, or the first project (new task default)
+ * plus every project that shows a task. One request per project, so a workspace with 150 projects stays at a few.
+ */
+export function statusProjects<P extends { id: string }>(projects: readonly P[], tasks: readonly { project_id: string }[], filter: string | null): P[] {
+  const wanted = new Set(filter ? [filter] : [projects[0]?.id, ...tasks.map((task) => task.project_id)])
+  return projects.filter((project) => wanted.has(project.id))
+}
+
 /** Local quick search (never saved): title, description or identifier contains the text. */
 export function quickSearchTasks(tasks: Task[], search: string): Task[] {
   const needle = search.trim().toLowerCase()

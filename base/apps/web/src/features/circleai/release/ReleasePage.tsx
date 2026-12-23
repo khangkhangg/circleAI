@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { plainFailure } from '../components/failure'
 import { PageTitle } from '../components/PageTitle'
-import { LoadFailure, PageLoading } from '../components/states'
+import { isMissing, LoadFailure, PageLoading } from '../components/states'
 import { SectionTitle } from '../components/SectionTitle'
 import { Avatar } from '../components/labels'
 import { CheckIcon, CloseIcon, TodoIcon } from '../shell/icons'
@@ -69,6 +69,7 @@ export function ReleasePage() {
   const act = useReleaseAction(workspace.id, projectId)
   const [picking, setPicking] = useState<string[] | null>(null)
   if (workspace.role === 'guest') return <Navigate to={`/projects/${projectId}/home`} replace />
+  if (isMissing(found.error)) return <Navigate to={`/projects/${projectId}/home`} replace />
   if (found.isError) return <div className="p-6"><LoadFailure lead={t('The release gate could not load.')} error={found.error ?? new Error()} onRetry={() => void found.refetch()} /></div>
   const gate = found.data
   if (!gate) return <PageLoading title={t('Release')} />
@@ -86,7 +87,7 @@ export function ReleasePage() {
           <span className="font-medium">{t('{pass} of {total} checks pass', { pass: verdict.pass, total: verdict.total })}{verdict.fail ? t(', {fail} fail', { fail: verdict.fail }) : ''}{verdict.wait ? t(', {wait} wait', { wait: verdict.wait }) : ''}</span>
           {verdict.state === 'not_ready' ? <span className="text-muted-foreground">{t('Red checks do not block a go, but the decision records them.')}</span> : null}
         </div>
-        <ul>{gate.checks.map((check) => <CheckRow key={check.key} check={check} projectId={projectId} onTick={check.manual ? (done) => run('check', { key: check.key, done }) : undefined} />)}</ul>
+        <ul>{gate.checks.filter((check) => check.state !== 'na').map((check) => <CheckRow key={check.key} check={check} projectId={projectId} onTick={check.manual ? (done) => run('check', { key: check.key, done }) : undefined} />)}</ul>
         <section className="flex flex-col gap-2" aria-label={t('Go or no-go')}>
           <div className="flex items-baseline gap-3">
             <SectionTitle>{t('Go or no-go')}</SectionTitle>
@@ -106,7 +107,7 @@ export function ReleasePage() {
             </div>
           ) : null}
           <ul>{gate.signers.map((person) => <SignerRow key={person.user_id} person={person} onSign={(vote) => run('sign', { vote })} />)}</ul>
-          {gate.red && gate.can_sign ? <p className="text-xs text-muted-foreground">{t('Go is off: {n} checks are red', { n: gate.red })}</p> : null}
+          {gate.red && gate.can_sign ? <p className="text-xs text-muted-foreground">{tn(gate.red, 'Go is off: {count} check is red', 'Go is off: {count} checks are red')}</p> : null}
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t('Record go needs all {n} sign-offs. Record no-go needs 1.', { n: gate.signers.length })}</span>
             <Button variant={gate.no_go_ok ? 'default' : 'outline'} disabled={!gate.can_record || !gate.no_go_ok} onClick={() => run('record', { verdict: 'no_go' })}>{t('Record no-go')}</Button>

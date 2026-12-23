@@ -59,7 +59,7 @@ import { NewProjectModal } from '@/features/tasks/components/NewProjectModal'
 import { ProjectLock } from '@/features/tasks/components/ProjectLock'
 import { ProjectMark } from '@/components/common/ProjectMark'
 import { taskUnavailableDescription } from '@/features/tasks/taskAvailability'
-import { quickSearchTasks, resolveStatusId } from '@/features/tasks/tasksLib'
+import { quickSearchTasks, resolveStatusId, statusProjects } from '@/features/tasks/tasksLib'
 import { TaskTimeline, type TimelineHandle } from '@/features/tasks/timeline/TaskTimeline'
 import { TimelineControls } from '@/features/tasks/timeline/TimelineControls'
 import { useTimelineZoom } from '@/features/tasks/timeline/useTimelineZoom'
@@ -130,7 +130,6 @@ function WorkspaceTasksPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const projectsQuery = useProjects(workspace.id)
   const projects = projectsQuery.data ?? EMPTY_PROJECTS
-  const statusesQuery = useAllStatuses(workspace.id, projects)
   const membersQuery = useTeamMembers(workspace.id)
   const labelsQuery = useLabels(workspace.id)
   const currentUser = useCurrentUser()
@@ -164,6 +163,7 @@ function WorkspaceTasksPage() {
   const effectiveFilter = shownFilter(viewState.effective, workspace)
   const layout = display.layout
   const tasksQuery = useTaskQuery(workspace.id, effectiveFilter, display, !viewState.isLoading && !viewUnavailable)
+  const statusesQuery = useAllStatuses(workspace.id, statusProjects(projects, tasksQuery.tasks, projectFilter))
   const taskRefs = useFilterTaskRefs(workspace.id, userFilter)
 
   // Quick search is local and never saved (spec §3); another preset or view starts with an empty box.
@@ -417,7 +417,7 @@ function WorkspaceTasksPage() {
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background" data-view={taskId ? 'detail' : 'list'}>
       <TaskCommands tasks={taskId ? (activeTask ? [activeTask] : []) : visibleTasks} users={users} labels={labels} statuses={statusesQuery.data} groupContext={groupContext} currentUserId={currentUser.data?.id ?? ''} />
       {!taskId && !viewId && !projectFilter && preset === 'mine' && switches.known && !switches.off.includes('my_tasks') ? (
-        <MyTasks records={records} statuses={statusesQuery.data} projects={projects} milestones={milestones} onOpen={openTask} onNew={() => openNewTask()}
+        <MyTasks records={records} loading={tasksQuery.isLoading || !!pending} statuses={statusesQuery.data} projects={projects} milestones={milestones} onOpen={openTask} onNew={() => openNewTask()}
           onStatus={(record, statusId) => updateTask.mutate({ taskId: record.id, body: { status_id: statusId, expected_version: record.version } }, { onError: (error) => toast.error(plainFailure(error)) })} />
       ) : taskId ? (
         <TaskDetail key={taskId} task={activeTask} project={projects.find((project) => project.id === activeTask?.projectId)} state={state} onClose={closeTask} onOpenTask={openTask} onOpenProject={(projectId) => navigate(`/tasks?project=${projectId}`)} />

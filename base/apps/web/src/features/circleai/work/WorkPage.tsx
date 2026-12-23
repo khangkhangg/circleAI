@@ -25,7 +25,6 @@ import { LoadingText } from '@/components/ui/spinner'
 import { Banner, EmptyState, ListSkeleton, LoadFailure } from '../components/states'
 import { CheckIcon, ChevronDownIcon, CloseIcon, FilterIcon, PlusIcon, SettingsIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
-import { Choose } from '../planning/common'
 import type { Template } from '../templates/builtin'
 import { useTemplateChoices } from '../templates/saved'
 import { ItemPage } from './ItemPage'
@@ -67,9 +66,23 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
   const choices = useTemplateChoices(label === 'New feature' ? 'feature' : 'task', useParams().projectId ?? '')
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{t(label)}</Button>
   return (
-    <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); event.currentTarget.reset(); field.focus() }}>
-      <Input name="title" className="min-w-0 flex-1" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
-      {label === 'Add line' ? null : <Choose label={t('Template')} className="min-w-28 shrink-0" value={template} onChange={setTemplate} options={[['', t('Template')], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />}
+    <form className="flex min-h-row flex-wrap items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); event.currentTarget.reset(); field.focus() }}>
+      <Input name="title" className="min-w-40 flex-1" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
+      {label === 'Add line' ? null : (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="min-w-32 shrink-0 font-normal" aria-label={t('Template: {n1}', { n1: template || t('none') })} />}>
+            {template || t('Template')}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-auto min-w-45">
+            <DropdownMenuItem onClick={() => setTemplate('')}>{t('None')}</DropdownMenuItem>
+            {choices.map((choice) => (
+              <DropdownMenuItem key={choice.name} aria-label={choice.name} data-selected={choice.name === template || undefined} className="data-selected:bg-accent" onClick={() => setTemplate(choice.name)}>
+                <span className="flex flex-col"><span>{choice.name}</span><span className="text-xs text-muted-foreground">{choice.fills}</span></span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       <Button type="submit" variant="outline">{t('Add')}</Button>
     </form>
   )
@@ -358,7 +371,7 @@ export function WorkPage() {
                 {!expanded.has(id) && nestRows(alone, work.all, folded).length > ROW_CAP ? <Button variant="ghost" onClick={() => setExpanded((old) => new Set(old).add(id))}>{t('Show {n1} more', { n1: nestRows(alone, work.all, folded).length - ROW_CAP })}</Button> : null}
                   {empty && !filtered && adding !== id ? (
                 <div className="flex min-h-row items-center gap-3 border-b border-border px-3 text-sm text-muted-foreground">
-                  <span>{t('No tasks in this milestone')}</span>
+                  <span>{t('No tasks yet')}</span>
                   {guest ? null : <Button variant="ghost" onClick={() => setAdding(id)}><PlusIcon />{t('Add task')}</Button>}
                 </div>
               ) : null}

@@ -19,7 +19,7 @@ import { locale, t } from '@/features/circleai/i18n'
 const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', ...(date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) })
 
 /** Tasks-mytasks-default-1440: meeting work first, then my open tasks by project. */
-export function MyTasks({ records, statuses, projects, milestones, onOpen, onStatus, onNew }: { records: readonly TaskRecord[]; statuses: TaskStatusDef[]; projects: readonly { id: string; name: string }[]; milestones: readonly { id: string; name: string }[]; onOpen: (taskId: string) => void; onStatus: (task: TaskRecord, statusId: string) => void; onNew: () => void }) {
+export function MyTasks({ records, loading = false, statuses, projects, milestones, onOpen, onStatus, onNew }: { records: readonly TaskRecord[]; loading?: boolean; statuses: TaskStatusDef[]; projects: readonly { id: string; name: string }[]; milestones: readonly { id: string; name: string }[]; onOpen: (taskId: string) => void; onStatus: (task: TaskRecord, statusId: string) => void; onNew: () => void }) {
   const { workspace } = useWorkspace()
   const today = new Date().toLocaleDateString('en-CA')
   const [view, setView] = useState<'all' | 'overdue' | 'today' | 'upcoming'>('all')
@@ -41,7 +41,7 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
     <div className="flex min-h-0 min-w-0 flex-1 flex-col text-base">
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
         <h1 className="text-xl font-semibold">{t('My tasks')}</h1>
-        <span className="text-sm text-muted-foreground">{t('{length} open, {late} overdue', { length: open.length, late: open.filter((task) => views.overdue(task)).length })}</span>
+        {loading ? null : <span className="text-sm text-muted-foreground">{t('{length} open, {late} overdue', { length: open.length, late: open.filter((task) => views.overdue(task)).length })}</span>}
         <Button className="ml-auto" onClick={onNew}><PlusIcon />{t('New task')}</Button>
       </header>
       <Tabs value={view} onValueChange={(value) => setView(value as typeof view)} className="shrink-0 gap-0 px-6">
@@ -54,7 +54,7 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
         </TabsList>
       </Tabs>
       <div className="work-list flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 py-4">
-        {inboxQuery.isPending ? <Skeleton /> : <>
+        {loading || inboxQuery.isPending ? <Skeleton /> : <>
         <FromMeetings />
         {groups.length ? <div>
 {groups.map(({ key, label, rows }) => (

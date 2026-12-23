@@ -60,7 +60,7 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 test('done milestone bars are black and the add button keeps clear of the count', () => {
   const lists = source('./lists.tsx')
   expect(lists.match(/plain[^>]*className=\{BAR_WIDTH\}/g)).toHaveLength(2)
-  expect(lists).toContain('className="ml-2" aria-label={t(\'Add to {name}\'')
+  expect(lists).toContain('className="ml-2 shrink-0" aria-label={t(\'Add to {name}\'')
 })
 
 test('activity rows with details open from a chevron and decisions show a quote icon', () => {

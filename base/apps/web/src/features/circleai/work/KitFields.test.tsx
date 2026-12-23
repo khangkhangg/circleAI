@@ -17,7 +17,7 @@ const KIT = [
   { id: 'f-env', name: 'Environment', kind: 'select', options: ['Production', 'Staging'].map((name) => option(name, name)) },
 ]
 
-function show(fields: unknown[], labelNames: string[], puts: unknown[] = []) {
+function show(fields: unknown[], labelNames: string[], puts: unknown[] = [], onSeverity?: (name: string | null) => void) {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const request = input as Request
     const path = new URL(request.url).pathname
@@ -33,7 +33,7 @@ function show(fields: unknown[], labelNames: string[], puts: unknown[] = []) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <KitFields workspaceId="w1" projectId="p1" taskId="t1" labelNames={labelNames} disabled={false} stacked />
+        <KitFields workspaceId="w1" projectId="p1" taskId="t1" labelNames={labelNames} disabled={false} stacked onSeverity={onSeverity} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -60,4 +60,12 @@ test('a Bug in a project without the kit gets one quiet line that links to the s
 test('a task that is not a Bug gets nothing without the kit', async () => {
   const view = show([], ['Feature'])
   await waitFor(() => expect(view.container.textContent).toBe(''))
+})
+
+test('picking a Severity option tells the page, so the Sev label follows the field', async () => {
+  const seen: Array<string | null> = []
+  const view = show(KIT, ['Bug'], [], (name) => seen.push(name))
+  await userEvent.click(await view.findByRole('combobox', { name: 'Severity' }))
+  await userEvent.click(await view.findByRole('option', { name: 'Sev3' }))
+  await waitFor(() => expect(seen).toEqual(['Sev3']))
 })

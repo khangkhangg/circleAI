@@ -381,6 +381,8 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and self.query.get("flag"):
             quality.staff(reader)
             return {"tracking": quality.tracking(base, project_id)}
+        if method == "GET" and self.query.get("fresh") == "1":
+            quality.forget(base, project_id)
         if method == "GET" and not action:
             return quality.view(db, base, reader, project_id) if page == "quality" else quality.release(db, base, reader, project_id)
         if method != "POST" or page != "release":

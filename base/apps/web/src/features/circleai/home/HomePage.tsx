@@ -1,3 +1,4 @@
+import { useProjectTitle } from '@/app/shell/useDocumentTitle'
 import { projectFlags } from '../planning/projectFlags'
 import { plainFailure } from '../components/failure'
 import { SectionTitle } from '../components/SectionTitle'
@@ -120,6 +121,7 @@ export function HomePage() {
   }
   const period = currentPeriod(new Date())
   const record = useProjects(work.workspace.id).data?.find((item) => item.id === projectId)
+  useProjectTitle(record?.name)
   const renameProject = useUpdateProject(work.workspace.id, projectId)
   const planning = usePlanning<Portfolio>(work.workspace.id, `portfolio?period=${period}&project=${projectId}`)
   const save = useSave(work.workspace.id)

@@ -24,6 +24,8 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { addedSeverity, labelsWithSeverity } from '@/features/tasks/severity'
+import { useProjectTaskFields, useSetTaskFieldValue } from '@/features/tasks/api/fields'
 import { useCreateTaskComment, useDeleteTask, useTaskActivity, useTaskComments, useTaskRelations } from '@/features/tasks/api/tasks'
 import { taskFromRecord } from '@/features/tasks/api/models'
 import { activityChangeText } from '@/features/tasks/tasksLib'
@@ -208,6 +210,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   }, [closePanel, taskId, panel])
   const work = useWork(projectId)
   const allLabels = useLabels(work.workspace.id).data ?? []
+  const severityField = useProjectTaskFields(work.workspace.id, projectId).data?.find((field) => field.name.toLowerCase() === 'severity')
+  const setField = useSetTaskFieldValue(work.workspace.id, taskId)
   // S, A, P, L and Shift+D open the matching picker of the task on screen
   const openPicker = (name: string) => (work.workspace.role === 'guest' ? null : () => {
           const trigger = document.querySelector<HTMLElement>(`[aria-label="${name}"]`)
@@ -360,11 +364,18 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const labelsField = (
     <div className={cn('flex min-w-0 gap-1', !stacked ? 'items-center gap-2' : 'flex-col')}>
       <span className={!stacked ? 'w-24 shrink-0 text-sm text-muted-foreground' : 'font-medium'}>{t('Labels')}</span>
-      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => set({ label_ids: ids })} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => displayKitName(label.name)).join(', ') : t('No labels')}</Button>} />
+      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => {
+          set({ label_ids: ids })
+          // a Sev label picked here sets the Severity field, so the two never disagree
+          const added = addedSeverity(allLabels, labelIds, ids)
+          const option = severityField?.options.find((item) => item.name.toLowerCase() === added?.toLowerCase())
+          if (severityField && option) setField.mutate({ fieldId: severityField.id, value: option.id })
+        }} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => displayKitName(label.name)).join(', ') : t('No labels')}</Button>} />
     </div>
   )
   const kitFields = (
     <KitFields
+            onSeverity={(name) => set({ label_ids: labelsWithSeverity(allLabels, labelIds, name) })}
       workspaceId={work.workspace.id}
       projectId={projectId}
       taskId={task.id}

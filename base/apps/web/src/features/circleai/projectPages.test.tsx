@@ -101,7 +101,7 @@ test('the roadmap milestone list shows date and progress, a No date button when 
   )
   expect(screen.getByText('1 of 3 done')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'No date' })).toBeTruthy()
-    expect(screen.getByText('No tasks in this milestone')).toBeTruthy()
+    expect(screen.getByText('No tasks yet')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Add task' }))
   fireEvent.change(screen.getByPlaceholderText('New task'), { target: { value: 'Pack boxes' } })
   fireEvent.submit(screen.getByPlaceholderText('New task').closest('form')!)

@@ -75,12 +75,19 @@ def create(db, reader, body, orbit):
                                                              "private": access == "invited"})
                 break
             except urllib.error.HTTPError as error:
-                if error.code != 409 or number == 9:
+                # 409 is a taken key. Some orbit builds answer 400 or 422 for a key held by an archived project.
+                if error.code not in (400, 409, 422):
+                    raise
+                if error.code != 409 and b"key" not in error.read().lower():
                     raise
                 error.close()
+                if number == 9:
+                    raise Refused(409, "That key is already used by another project, archived ones included. Pick a different key.")
         db.execute("INSERT INTO project_rules (workspace_id, project_id, access, guests, ai, audio_delete_days) VALUES (?, ?, ?, ?, ?, ?)",
                    (reader.workspace_id, project["id"], access, guests, ai, body.get("audio")))
         fill(db, reader, orbit, base, project["id"], chosen, start, body.get("add_tasks") is True)
+    except Refused:
+        raise
     except Exception as error:
         traceback.print_exc()  # the answer says nothing of the cause, so the log must
         if project:

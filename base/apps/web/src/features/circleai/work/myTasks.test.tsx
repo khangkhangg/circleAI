@@ -44,10 +44,26 @@ test('a late due date is a red chip, a future one is plain text', async () => {
   expect(document.querySelectorAll('[data-due-late]').length).toBe(1)
 })
 
+test('the project marker is a square with a small corner, not a dot', () => {
+  const { container } = render(<ProjectSquare id="p1" />)
+  const cls = container.firstElementChild!.className
+  expect(cls).toContain('rounded-xs')
+  expect(cls).not.toMatch(/rounded-(full|sm|md)/)
+})
+
 test('a project keeps its square colour', () => {
   const { container, rerender } = render(<ProjectSquare id="p1" />)
   const first = container.firstElementChild!.className
   rerender(<ProjectSquare id="p1" />)
   expect(container.firstElementChild!.className).toBe(first)
   expect(first).toMatch(/bg-chart-\d/)
+})
+
+test('my tasks shows a skeleton and no count while the tasks load', async () => {
+  quiet()
+  const box = renderWithWorkspace(
+    <MyTasks records={[]} loading statuses={[] as never} projects={[]} milestones={[]} onOpen={() => {}} onStatus={() => {}} onNew={() => {}} />,
+  ).container
+  expect(box.textContent).not.toContain('0 open')
+  expect(box.textContent).not.toContain('No open tasks')
 })
