@@ -55,3 +55,9 @@ test('a project that has everything shows the button as done and disabled', asyn
   const button = await view.findByRole('button', { name: 'Quality tracking is on' })
   expect((button as HTMLButtonElement).disabled).toBe(true)
 })
+
+test('a project that had the kit before the Requirement label shows an add-missing-labels button', async () => {
+  const fields = ['Severity', 'Found in build', 'Environment'].map((name) => ({ id: name, name }))
+  const { view } = page({ statuses: ['In QA', 'Verified', 'Reopened'], labels: ['Bug', 'Sev1', 'Sev2', 'Sev3', 'Sev4'], fields }, fields.map((field) => field.id))
+  expect(await view.findByRole('button', { name: 'Add missing kit labels' })).toBeTruthy()
+})

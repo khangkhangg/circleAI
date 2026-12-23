@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { t, tn } from '@/features/circleai/i18n'
@@ -10,7 +10,9 @@ import { SectionTitle } from '../components/SectionTitle'
 import { Avatar } from '../components/labels'
 import { CheckIcon, CloseIcon, TodoIcon } from '../shell/icons'
 import { Blockers } from './Blockers'
-import { dayTime, fullDay } from './dayTime'
+import { Input } from '@/components/ui/input'
+import { useQualityKit } from '@/features/tasks/useQualityKit'
+import { dayOnly, dayTime, fullDay } from './dayTime'
 import { useRelease, useReleaseAction, type Check, type Signer } from './api'
 import { VerdictChip } from './VerdictChip'
 
@@ -22,19 +24,30 @@ const OPEN: Record<string, [string, string]> = {
   risks: ['Open register', 'notes'], regression: ['Open run', 'notes'], rollback: ['Open note', 'notes'], support: ['Open note', 'notes'],
 }
 
-function CheckRow({ check, projectId, onTick }: { check: Check; projectId: string; onTick?: (done: boolean) => void }) {
+/** The owner types the build number here when the Test matrix has no Build column. */
+function BuildField({ saved, onSave }: { saved: string; onSave: (build: string) => void }) {
+  const [value, setValue] = useState(saved)
+  return (
+    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+      {t('Build')}
+      <Input className="h-8 w-40" value={value} maxLength={60} placeholder={t('For example 2.4.1')} onChange={(event) => setValue(event.target.value)} onBlur={() => value.trim() !== saved && onSave(value)} />
+    </label>
+  )
+}
+
+function CheckRow({ check, projectId, docs, onTick }: { check: Check; projectId: string; docs: Record<string, string | null | undefined>; onTick?: (done: boolean) => void }) {
   const open = OPEN[check.key]
   const Icon = check.state === 'pass' ? CheckIcon : check.state === 'fail' ? CloseIcon : TodoIcon
   const tone = check.state === 'na' ? 'text-muted-foreground' : check.state === 'pass' ? 'text-ok' : check.state === 'fail' ? 'text-destructive' : 'text-warn'
   return (
     <li className={ROW}>
-      <Icon className={`size-4 shrink-0 ${tone}`} aria-hidden />
+      <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${check.state === 'pass' ? 'bg-ok-tint' : check.state === 'fail' ? 'bg-destructive/10' : check.state === 'na' ? 'bg-muted' : 'bg-warn-tint'}`}><Icon className={`size-4 ${tone}`} aria-hidden /></span>
       <span className="w-60 shrink-0 text-sm">{t(check.title)}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-sm font-medium">{check.value}</span>
-        {check.detail ? <span className="text-xs text-muted-foreground">{check.detail}</span> : null}
+        {check.detail ? <span className="text-xs text-muted-foreground">{check.detail.replace(/\d{4}-\d{2}-\d{2}/g, dayOnly)}</span> : null}
       </span>
-      {open ? <Link to={`/projects/${projectId}/${open[1]}`} className="text-sm text-primary hover:underline">{t(open[0])}</Link> : null}
+      {open ? <Link to={docs[check.key] ? `/docs/${docs[check.key]}` : `/projects/${projectId}/${open[1]}`} className="text-sm text-primary hover:underline">{t(open[0])}</Link> : null}
       {onTick ? <Button variant="ghost" onClick={() => onTick(check.state !== 'pass')}>{check.state === 'pass' ? t('Undo') : t('Mark done')}</Button> : null}
     </li>
   )
@@ -68,6 +81,11 @@ export function ReleasePage() {
   const { workspace } = useWorkspace()
   const found = useRelease(workspace.id, projectId)
   const act = useReleaseAction(workspace.id, projectId)
+  const kit = useQualityKit(projectId)
+  const manager = workspace.role === 'owner' || workspace.role === 'admin'
+  const lacksLabel = Boolean(found.data?.tracking) && kit.loaded && kit.missing.labels.length > 0
+  // a project that had the kit before the Requirement label existed gets the label quietly
+  useEffect(() => { if (lacksLabel && manager) void kit.run(true).catch(() => {}) }, [lacksLabel, manager]) // eslint-disable-line react-hooks/exhaustive-deps
   const [picking, setPicking] = useState<string[] | null>(null)
   if (workspace.role === 'guest') return <Navigate to={`/projects/${projectId}/home`} replace />
   if (isMissing(found.error)) return <Navigate to={`/projects/${projectId}/home`} replace />
@@ -76,19 +94,23 @@ export function ReleasePage() {
   if (!gate) return <PageLoading title={t('Release')} />
   if (!gate.tracking || !gate.verdict) return <Navigate to={`/projects/${projectId}/home`} replace />
   const { verdict } = gate
-  const run = (action: 'sign' | 'signers' | 'check' | 'record', body: object) => act.mutate({ action, body })
+  const run = (action: 'sign' | 'signers' | 'check' | 'record' | 'build', body: object) => act.mutate({ action, body })
+  const matrix = gate.tests?.matrix_id
+  const docs = { rate: matrix, blocked: matrix, requirements: matrix, risks: gate.risks?.risk_id }
   const goLabel = gate.go_label ?? t('Record go')
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6">
       <div className="mx-auto flex w-full max-w-240 flex-col gap-6">
-        <PageTitle>{gate.tests?.build ? t('Release gate, build {build}', { build: gate.tests.build }) : t('Release gate')}</PageTitle>
+        <PageTitle>{gate.tests?.build ? t('Release gate, build {build}', { build: gate.tests.build }) : gate.launch ? t('Release gate, launch {date}', { date: fullDay(gate.launch) }) : t('Release gate')}</PageTitle>
         <p className="text-sm text-muted-foreground">{[gate.project && (gate.launch ? t('{project}, Launch {date}.', { project: gate.project, date: fullDay(gate.launch) }) : `${gate.project}.`), t('Checks read live counts from tasks, bugs and tests.'), t('Snapshot of {when}.', { when: dayTime(gate.checked_at) })].filter(Boolean).join(' ')}</p>
+          {lacksLabel && !manager ? <p className="text-xs text-muted-foreground">{t('Some quality labels are missing. An owner or admin can add them in Settings, Fields.')}</p> : null}
+          {gate.can_set_signers && (!gate.tests?.build || gate.tests.build === gate.saved_build) ? <BuildField key={gate.saved_build} saved={gate.saved_build} onSave={(build) => run('build', { build: build.trim() })} /> : null}
         <div className="flex flex-wrap items-center gap-3 rounded-md bg-sunken px-4 py-3 text-sm">
           <VerdictChip state={verdict.state} />
           <span className="font-medium">{t('{pass} of {total} checks pass', { pass: verdict.pass, total: verdict.total })}{verdict.fail ? t(', {fail} fail', { fail: verdict.fail }) : ''}{verdict.wait ? t(', {wait} wait', { wait: verdict.wait }) : ''}</span>
-          <span className="text-muted-foreground">{verdict.state === 'not_ready' ? (gate.tests?.build ? t('Do not deploy build {build}.', { build: gate.tests.build }) : t('Do not deploy this build.')) : ''} {t('Checked {when}.', { when: dayTime(gate.checked_at) })}</span>
+          <span className="text-muted-foreground">{verdict.state === 'not_ready' ? (gate.tests?.build ? t('Do not deploy build {build}.', { build: gate.tests.build }) : t('Do not deploy yet.')) : ''} {t('Checked {when}.', { when: dayTime(gate.checked_at) })}</span>
         </div>
-        <ul>{gate.checks.filter((check) => check.state !== 'na').map((check) => <CheckRow key={check.key} check={check} projectId={projectId} onTick={check.manual ? (done) => run('check', { key: check.key, done }) : undefined} />)}</ul>
+        <ul>{gate.checks.filter((check) => check.state !== 'na').map((check) => <CheckRow key={check.key} check={check} projectId={projectId} docs={docs} onTick={check.manual ? (done) => run('check', { key: check.key, done }) : undefined} />)}</ul>
         <Blockers items={gate.blockers} />
         <section className="flex flex-col gap-2" aria-label={t('Go or no-go')}>
           <div className="flex items-baseline gap-3">

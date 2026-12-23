@@ -18,7 +18,7 @@ export function Blockers({ items }: { items: readonly Blocker[] }) {
             {item.owner ? <Avatar name={item.owner.name} /> : <span className="size-6 shrink-0 rounded-full border border-dashed border-border" aria-hidden />}
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-sm font-medium">{item.title}</span>
-              <span className="text-xs text-muted-foreground">{item.detail}</span>
+              <span className="text-xs text-muted-foreground">{[item.kind === 'bug' ? item.label : null, item.detail].filter(Boolean).join(' · ')}</span>
             </span>
             <span className="text-xs text-muted-foreground">{item.owner ? t('Owner {name}', { name: item.owner.name }) : t('No owner yet')}</span>
           </li>

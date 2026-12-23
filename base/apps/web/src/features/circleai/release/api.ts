@@ -6,13 +6,14 @@ export interface BurnupPoint { day: string; scope: number; done: number }
 export interface Attention { kind: 'bug' | 'test' | 'requirement'; label: string; title: string; task_id: string | null; days: number; detail: string }
 export interface Verdict { state: 'ready' | 'at_risk' | 'not_ready'; pass: number; total: number; fail: number; wait: number; reason: string }
 export interface Tests {
-  found: boolean; build?: string | null; at?: string; pass_rate?: number | null; cases?: number; passed?: number; blocked?: number
+  found: boolean; build?: string | null; matrix_id?: string | null; at?: string; pass_rate?: number | null; cases?: number; passed?: number; blocked?: number
   previous?: { build: string; rate: number | null } | null; trend?: number[]
 }
 export interface Quality {
   tracking: boolean
   bugs?: { open: number; by_severity: Record<string, number>; oldest_days: number | null; opened_week: number; closed_week: number }
   tests?: Tests
+  risks?: { found: boolean; open_high: number; risk_id: string | null }
   requirements?: { total: number; covered: number; uncovered: number }
   burnup?: BurnupPoint[]
   attention?: Attention[]
@@ -21,10 +22,10 @@ export interface Quality {
 export interface Check { key: string; title: string; state: 'pass' | 'fail' | 'wait' | 'na'; value: string; detail: string; manual?: boolean }
 export interface Signer { user_id: string; name: string; role: string; state: 'go' | 'no_go' | 'pending'; at: string | null; me: boolean }
 export interface PastRelease { decision_id: string; verdict: 'go' | 'no_go'; at: string; title: string; why: string | null }
-export interface Blocker { kind: 'bug' | 'test' | 'requirement'; title: string; days: number; detail: string; owner: { id: string; name: string } | null }
+export interface Blocker { kind: 'bug' | 'test' | 'requirement'; title: string; label?: string; days: number; detail: string; owner: { id: string; name: string } | null }
 export interface Release extends Quality {
   project: string; launch: string | null; checked_at: string; blockers: Blocker[]
-  checks: Check[]; signers: Signer[]; custom_signers: boolean; red: number; go_ok: boolean; go_label: string | null
+  checks: Check[]; signers: Signer[]; custom_signers: boolean; saved_build: string; red: number; go_ok: boolean; go_label: string | null
   no_go_ok: boolean; can_record: boolean; can_set_signers: boolean; can_sign: boolean; past: PastRelease[]
   summary: { week: string; lines: string[] } | null; members: { id: string; name: string }[]
 }
@@ -65,7 +66,7 @@ export function useRelease(workspaceId: string, projectId: string) {
 export function useReleaseAction(workspaceId: string, projectId: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ action, body }: { action: 'sign' | 'signers' | 'check' | 'record'; body: object }) =>
+    mutationFn: ({ action, body }: { action: 'sign' | 'signers' | 'check' | 'record' | 'build'; body: object }) =>
       ai<{ ok?: boolean }>(path(workspaceId, projectId, `release/${action}`), 'POST', body),
     onSuccess: () => client.invalidateQueries({ predicate: (query) => query.queryKey.includes('release') || query.queryKey.includes('quality') || query.queryKey.includes('decisions') }),
   })

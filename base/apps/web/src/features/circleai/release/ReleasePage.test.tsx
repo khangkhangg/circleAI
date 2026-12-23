@@ -9,11 +9,11 @@ afterEach(() => { globalThis.fetch = original; cleanup() })
 
 const requirement = (state: string, value: string) => ({ key: 'requirements', title: 'Every requirement has a test', state, value, detail: '' })
 
-function show(check: ReturnType<typeof requirement>) {
+function show(check: ReturnType<typeof requirement>, extra: object = {}) {
   const gate = { tracking: true, verdict: { state: 'at_risk', pass: 0, fail: 1, wait: 0, total: 1, reason: '' }, tests: { found: false, cases: 0, passed: 0, blocked: 0 }, bugs: { open: 0, by_severity: {}, oldest_days: null, opened_week: 0, closed_week: 0 }, attention: [], project: 'Meridian', launch: null, checked_at: '2026-12-23T00:00:00Z', blockers: [], checks: [check], signers: [], custom_signers: false, red: 0, go_ok: false, go_label: null, no_go_ok: false, can_record: false, can_set_signers: false, can_sign: false, past: [], summary: null, members: [] }
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input instanceof URL ? input.href : typeof input === 'string' ? input : input.url)
-    return Response.json(/\/release\b/.test(url) ? gate : { tracking: true })
+    return Response.json(/\/release\b/.test(url) ? { ...gate, ...extra } : { tracking: true })
   }) as typeof fetch
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/release" element={<ReleasePage />} /></Routes>, { path: '/projects/p1/release' })
 }
@@ -28,4 +28,10 @@ test('a project with no requirement hides the Not tracked row', async () => {
   show(requirement('na', 'Not tracked'))
   await screen.findByText(/Release gate/)
   expect(screen.queryByText('Every requirement has a test')).toBeNull()
+})
+
+test('a ticked check shows its day like the rest of the page, and the matrix row opens the doc', async () => {
+  show({ key: 'rate', title: 'Pass rate', state: 'pass', value: '90%', detail: 'Ticked 2026-12-22.' }, { tests: { found: true, matrix_id: 'm1' } })
+  expect(await screen.findByText(/Ticked Tue 22 Dec/)).toBeTruthy()
+  expect(screen.getByText('Open matrix').closest('a')?.getAttribute('href')).toBe('/docs/m1')
 })

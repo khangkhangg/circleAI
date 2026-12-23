@@ -21,7 +21,7 @@ function run(patchStatus: number) {
     [/\/statuses\/?/, { items: [{ id: 'open', name: 'Todo', category: 'unstarted' }], next_cursor: null }],
     [/\/members\/?/, { items: [], next_cursor: null }],
     // the other project's Sev3 comes first: the old code picked it and the server refused it
-    [/\/labels\/?$/, { items: [label('xs3', 'Sev3', 'p2'), label('lbug', 'Bug', 'p1'), label('ls1', 'Sev1', 'p1'), label('ls3', 'Sev3', 'p1')], next_cursor: null }],
+    [/\/labels\/?$/, { items: [label('xs3', 'Sev3', 'p2'), label('lbug', 'Bug', 'p1'), label('ls1', 'Sev1', 'p1'), label('lbl', 'Backlog', 'p1'), label('ls3', 'Sev3', 'p1')], next_cursor: null }],
     [/\/fields\/?$/, { items: [field] }],
   ]
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -77,4 +77,5 @@ test('the chip row under the title shows severity, status and labels as chips', 
   expect(row.textContent).toContain('Todo')
   expect(row.textContent).toContain('Bug')
   expect(row.textContent).not.toContain('Sev1')
+    expect(row.textContent).not.toContain('Backlog') // a label the task does not carry
 }, 60_000)

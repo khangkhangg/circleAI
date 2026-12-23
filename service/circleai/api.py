@@ -174,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
             return activity.feed(self.db(), reader, match[1], self.project_open, self.orbit)
         if re.match(r"(comments|objectives|key-results|check-ins|moves|teams|periods|portfolio|insights|my-year)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
             return self.planning_route(method, path, reader, user)
-        if match := re.fullmatch(r"projects/([\w-]+)/(quality|release)(?:/(sign|signers|check|record))?", path):
+        if match := re.fullmatch(r"projects/([\w-]+)/(quality|release)(?:/(sign|signers|check|record|build))?", path):
             return self.quality_route(method, match, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)(?:/move)?|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
@@ -398,6 +398,8 @@ class Handler(BaseHTTPRequestHandler):
                 return quality.tick(db, reader, project_id, body)
             case "record":
                 return quality.record(db, base, reader, project_id, body)
+            case "build":
+                return quality.set_build(db, reader, project_id, body)
         raise Refused(404, "Not found")
 
     def planning_route(self, method, path, reader, user):

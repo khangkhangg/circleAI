@@ -12,10 +12,10 @@ test('the Test plan has the five headings of the QA plan', () => {
   expect(plan.database).toBeUndefined()
 })
 
-test('the Test matrix is a database template with a description that says results live in Docs', () => {
+test('the Test matrix is a database template described by its Result column', () => {
   const matrix = DOC_TEMPLATES.find((template) => template.id === 'test-matrix')!
   expect(matrix.database).toBe(true)
-  expect(matrix.description).toContain('Results live here in Docs')
+  expect(matrix.description).toContain('Result column')
   expect(MATRIX_STATUS.map((option) => option.name)).toEqual(['Pass', 'Fail', 'Blocked', 'Not run'])
 })
 

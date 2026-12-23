@@ -95,21 +95,25 @@ def _cases(detail):
              "at": r["at"], "feature": str(r["cells"].get("feature") or "").casefold()} for r in rows]
 
 
-def _doc_tables(base, word):
-    """Every doc database this reader can open whose title has `word`. The doc is not tied to a project."""
+def _doc_tables(base, project_id, word):
+    """Every doc database of this project's own docs (its teamspace) whose title has `word`."""
+    spaces = {s["id"] for s in base.read(f"{base.base}/teamspaces") if s.get("project_id") == project_id}
     found = []
     for page in base.read(f"{base.base}/pages"):
+        if page.get("teamspace_id") not in spaces:
+            continue
         if page.get("kind") == "database" and word in str(page.get("title") or "").casefold():
             try:
-                found.append(base.orbit(f"{base.base}/databases/{page['id']}"))
+                found.append({**base.orbit(f"{base.base}/databases/{page['id']}"), "page_id": page["id"]})
             except Refused:
                 continue
     return found
 
 
-def matrix_cases(base):
-    """Every row of the Test matrix doc databases this reader can open."""
-    return [c for detail in _doc_tables(base, "test matrix") for c in _cases(detail)]
+def matrix_cases(base, project_id):
+    """Every row of this project's Test matrix docs, and the first one's doc id."""
+    tables = _doc_tables(base, project_id, "test matrix")
+    return [c for detail in tables for c in _cases(detail)], tables[0]["page_id"] if tables else None
 
 
 RISK_POINTS = {"low": 1, "medium": 2, "high": 3}
@@ -129,10 +133,11 @@ def _open_high_risks(detail):
     return count
 
 
-def risks(base):
-    """Open high risks in the Risk register docs this reader can open, or not found."""
-    tables = _doc_tables(base, "risk register")
-    return {"found": bool(tables), "open_high": sum(_open_high_risks(d) for d in tables)}
+def risks(base, project_id):
+    """Open high risks in this project's Risk register docs, or not found."""
+    tables = _doc_tables(base, project_id, "risk register")
+    return {"found": bool(tables), "open_high": sum(_open_high_risks(d) for d in tables),
+            "risk_id": tables[0]["page_id"] if tables else None}
 
 
 BURNUP_WEEKS = 7
@@ -240,8 +245,8 @@ def _counts(base, project_id, today=None):
     open_bugs = [b for b in bugs if not b["done"]]
     week_ago = (today - timedelta(days=7)).isoformat()
     ages = [_age(b.get("created_at"), today) for b in open_bugs]
-    cases = matrix_cases(base)
-    tests = _tests(cases, today)
+    cases, matrix_id = matrix_cases(base, project_id)
+    tests = {**_tests(cases, today), "matrix_id": matrix_id}
     total, missing = requirements(base, tasks, _label_ids(base, project_id, "requirement"), cases)
     found = {"tracking": True, "day": today.isoformat(),
              "bugs": {"open": len(open_bugs), "by_severity": {s: sum(1 for b in open_bugs if sev_of(b) == s) for s in SEVERITIES},
@@ -252,7 +257,7 @@ def _counts(base, project_id, today=None):
                       "old": sum(1 for a in ages if a > OLD_BUG_DAYS)},
              "tests": tests,
              "requirements": {"total": total, "covered": total - len(missing), "uncovered": len(missing)},
-             "risks": risks(base), "burnup": burnup(tasks, today)}
+             "risks": risks(base, project_id), "burnup": burnup(tasks, today)}
     row = lambda b: {"kind": "bug", "label": sev_of(b) or "Bug", "title": b["title"], "task_id": b["id"],
                           "days": _age(b.get("created_at"), today), "detail": f"Open {plural(_age(b.get('created_at'), today), 'day')}"}
     age = lambda b: -_age(b.get("created_at"), today)
@@ -319,6 +324,26 @@ def verdict(found, manual=None):
             "fail": len(fail), "wait": len(wait), "reason": "; ".join((fail or wait)[:3])}
 
 
+def _with_build(db, project_id, found):
+    """The matrix Build column wins; when it is empty the build the owner typed stands in."""
+    saved = rows(db, "SELECT build FROM quality_build WHERE project_id = ?", (project_id,))
+    found = {**found, "saved_build": saved[0]["build"] if saved else ""}
+    if saved and not found["tests"].get("build"):
+        found["tests"] = {**found["tests"], "build": saved[0]["build"]}
+    return found
+
+
+def set_build(db, reader, project_id, body):
+    if reader.role not in ("owner", "admin"):
+        raise Refused(403, "Only owners and admins can set the build")
+    build = str(body.get("build") or "").strip()[:60]
+    db.execute("DELETE FROM quality_build WHERE project_id = ?", (project_id,))
+    if build:
+        db.execute("INSERT INTO quality_build VALUES (?, ?, ?, ?)", (project_id, reader.workspace_id, build, now()))
+    audit(db, reader.workspace_id, reader.user_id, "quality.build", project_id)
+    return {"ok": True}
+
+
 def _manual(db, project_id):
     return {r["key"]: r for r in rows(db, "SELECT * FROM quality_checks WHERE project_id = ? AND done = 1", (project_id,))}
 
@@ -330,6 +355,7 @@ def view(db, base, reader, project_id, today=None):
     found = counts(base, project_id, today)
     if not found["tracking"]:
         return found
+    found = _with_build(db, project_id, found)
     found["verdict"] = verdict(found, _manual(db, project_id))
     people = [s["user_id"] for s in signers(db, base, project_id)]
     name = base.projects.get(project_id, {}).get("name") or ""
@@ -365,7 +391,7 @@ def blockers(db, base, reader, project_id, found):
         if r["kind"] == "bug" and r["label"] not in ("Sev1", "Sev2"):
             continue
         uid = assignee.get(r["task_id"]) or lead
-        out.append({k: r[k] for k in ("kind", "title", "days", "detail")} | {"owner": base.person(uid) if uid else None})
+        out.append({k: r[k] for k in ("kind", "title", "label", "days", "detail")} | {"owner": base.person(uid) if uid else None})
     return out
 
 

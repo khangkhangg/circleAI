@@ -67,7 +67,7 @@ test('the new menu words and the delete toast have Vietnamese lines', () => {
 
 test('an empty Final finding shows one line with the add action for editors and nothing for readers', () => {
   renderWithWorkspace(<FinalFinding finding={{ final: false, results: [] }} projectId="p1" period="2026-Q4" canEdit />, { path: '/' })
-  expect(screen.getByText(/no key results to look back on/).closest('p')!.querySelector('a')!.getAttribute('href')).toBe('/objectives?period=2026-Q4')
+  expect(screen.getByText(/No key results to look back on/).closest('p')!.querySelector('a')!.getAttribute('href')).toBe('/objectives?period=2026-Q4')
   cleanup()
   const view = renderWithWorkspace(<FinalFinding finding={{ final: false, results: [] }} projectId="p1" period="2026-Q4" />, { path: '/' })
   expect(view.container.textContent).toBe('')

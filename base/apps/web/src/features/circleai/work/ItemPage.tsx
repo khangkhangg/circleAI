@@ -61,7 +61,6 @@ import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, s
 import { t, tn } from '@/features/circleai/i18n'
 import { useUndoRemove } from './removeUndo'
 
-const sentenceCase = (name: string) => name.charAt(0) + name.slice(1).toLowerCase()
 
 export function Field({ label, value, options, onPick, disabled, bare, inline }: { label: string; value: string; options: [string, ReactNode][]; onPick: (value: string) => void; disabled?: boolean; bare?: boolean; inline?: boolean }) {
   const items = options.map(([id, name]) => ({ value: id, label: name }))
@@ -337,7 +336,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       </div>
     )
   }
-  const statusField = picker('status', t('Status'), work.statuses.map((status) => ({ value: status.id, label: sentenceCase(displayKitName(status.name)), icon: status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category, status.name) })), task.status_id, (id) => set({ status_id: id }), 'S')
+  const statusField = picker('status', t('Status'), work.statuses.map((status) => ({ value: status.id, label: displayKitName(status.name), icon: status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category, status.name) })), task.status_id, (id) => set({ status_id: id }), 'S')
   const ownerId = task.assignee_ids[0] ?? ''
   const ownerName = work.members.find((member) => member.id === ownerId)?.name
   const recentOwners = recents(work.workspace.id, 'owner')
@@ -390,7 +389,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       {sevChip ? <AiBadge>{sevChip}</AiBadge> : null}
       <StatusBadge kind={statusOf(task, work.statuses)}>{work.statuses.find((status) => status.id === task.status_id)?.name}</StatusBadge>
       {buildChip ? <AiBadge>{t('Found in build {build}', { build: buildChip })}</AiBadge> : null}
-      {shownLabels.map((label) => <AiBadge key={label.id}>{displayKitName(label.name)}</AiBadge>)}
+      {shownLabels.filter((label) => shownIds.includes(label.id)).map((label) => <AiBadge key={label.id}>{displayKitName(label.name)}</AiBadge>)}
     </div>
   )
   const kitFields = (

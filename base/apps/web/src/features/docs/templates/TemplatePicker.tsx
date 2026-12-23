@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
-import { t } from '@/features/circleai/i18n'
 import { DOC_TEMPLATES, type DocTemplate } from './templates'
 
 /** A database template cannot fill a page that already exists, so it only shows when `onCreate` makes a new page. */
@@ -11,7 +10,7 @@ const options = (hideDatabases: boolean) =>
     label: template.name,
     keywords: [template.description],
     icon: <i className={template.icon} aria-hidden />,
-    hint: template.database ? t('Create new database page') : template.description,
+    hint: template.description,
   }))
 
 /**

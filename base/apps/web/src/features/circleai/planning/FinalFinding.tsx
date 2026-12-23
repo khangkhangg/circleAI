@@ -3,6 +3,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { Link, useNavigate } from 'react-router'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { locale, t } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
 import { ProgressBar, StatusBadge } from '../components/labels'
@@ -20,12 +21,13 @@ const WORDS = { met: 'Met', partly: 'Partly met', missed: 'Missed' } as const
 const KIND = { met: 'on-track', partly: 'at-risk', missed: 'overdue' } as const
 
 /** What happened to each key result a project served, with one line of why, and what to do about a miss. */
-export function FinalFinding({ finding, projectId, period, canEdit = false }: { finding: Finding | undefined; projectId: string; period: string; canEdit?: boolean }) {
+export function FinalFinding({ finding, projectId, period, canEdit = false, loading = false }: { finding: Finding | undefined; loading?: boolean; projectId: string; period: string; canEdit?: boolean }) {
   const [all, setAll] = useState(false)
   const navigate = useNavigate()  // before the early return, so the hook count never changes
   const { workspace } = useWorkspace()
   const { remove, hidden, ghosts } = useRemoveResult(workspace.id)
-  if (!finding?.results.length) return canEdit && finding ? <p className="text-sm text-muted-foreground">{t('Final finding: no key results to look back on yet.')} <Link to={`/objectives?period=${period}`} className="text-primary hover:underline">{t('Add a key result')}</Link></p> : null
+  if (loading) return <Skeleton className="h-10" aria-hidden />
+  if (!finding?.results.length) return canEdit && finding ? <p className="text-sm text-muted-foreground">{t('No key results to look back on yet.')} <Link to={`/objectives?period=${period}`} className="text-primary hover:underline">{t('Add a key result')}</Link></p> : null
   const results = uniqueResults([...finding.results.filter((result) => !hidden.has(result.id)), ...ghosts.values()])
   const shown = all ? results : results.slice(0, SHOWN)
   const today = todayIso()

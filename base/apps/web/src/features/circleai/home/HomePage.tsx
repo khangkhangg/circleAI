@@ -382,7 +382,7 @@ export function HomePage() {
           {home.data?.can_edit ? <AddMilestone workspaceId={work.workspace.id} projectId={projectId} existing={work.milestones.map((item) => item.name)} /> : null}
           </section>
       ) : emptyMilestones}
-        <FinalFinding finding={facts?.finding} projectId={projectId} period={period} canEdit={home.data?.can_edit} />
+        <FinalFinding finding={facts?.finding} projectId={projectId} period={period} canEdit={home.data?.can_edit} loading={planning.isLoading} />
           <ScopeSection projectId={projectId} home={home} action={action} features={groups.flatMap((group) => group.features)} onPick={(line) => setPicked({ line })} />
 
           {sinceList}

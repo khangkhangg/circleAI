@@ -3850,4 +3850,13 @@ export const vi: Record<string, string> = {
   'pass rate under {rate}%': 'tỷ lệ đạt dưới {rate}%',
   '{count} requirement without a test': '{count} yêu cầu chưa có kiểm thử',
   '{count} requirements without a test': '{count} yêu cầu chưa có kiểm thử',
+  'No key results to look back on yet.': 'Chưa có kết quả then chốt nào để nhìn lại.',
+  'Release gate, launch {date}': 'Cổng phát hành, ra mắt {date}',
+  'Do not deploy yet.': 'Chưa nên triển khai.',
+  'Build': 'Bản',
+  'For example 2.4.1': 'Ví dụ 2.4.1',
+  'Add missing kit labels': 'Thêm nhãn còn thiếu của bộ chất lượng',
+  'Some quality labels are missing. An owner or admin can add them in Settings, Fields.': 'Thiếu một số nhãn chất lượng. Chủ sở hữu hoặc quản trị viên có thể thêm trong Cài đặt, Trường.',
+  'Test cases with a Result column': 'Các ca kiểm thử với cột Kết quả',
+  'Risks with likelihood, impact and owner': 'Rủi ro với khả năng xảy ra, mức tác động và người phụ trách',
 }

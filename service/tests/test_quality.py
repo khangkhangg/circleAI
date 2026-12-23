@@ -60,8 +60,14 @@ def world(task_items, cases, tracked=True, tested=(), risks=None, sev=None):
             return page([{"field_id": "sv", "value": sev[task]}] if sev and task in sev else [])
         if "/fields" in path:
             return page([{"id": "sv", "name": "Severity", "options": [{"id": f"o{i}", "name": f"Sev{i}"} for i in (1, 2, 3, 4)]}] if tracked else [])
+        if "/teamspaces" in path:
+            return page([{"id": "ts", "project_id": "p1"}, {"id": "other", "project_id": "p2"}])
         if "/pages" in path:
-            return page([{"id": "m1", "kind": "database", "title": "Test matrix"}] + ([{"id": "rk", "kind": "database", "title": "Risk register"}] if risks else []))
+            return page([{"id": "m1", "kind": "database", "title": "Test matrix", "teamspace_id": "ts"},
+                         {"id": "m2", "kind": "database", "title": "Test matrix", "teamspace_id": "other"}]
+                        + ([{"id": "rk", "kind": "database", "title": "Risk register", "teamspace_id": "ts"}] if risks else []))
+        if "/databases/m2" in path:  # another project's matrix: one failing case that must not count
+            return {"properties": [RESULT, FEATURE, {"id": "b", "name": "Build", "config": {}}], "rows": [case("Z", "f", "999", "2026-12-22")]}
         if "/databases/m1" in path:
             return {"properties": [RESULT, FEATURE, {"id": "b", "name": "Build", "config": {}}], "rows": cases}
         return page([{"id": "p1", "name": "Meridian", "created_at": "2026-10-01"}])
@@ -94,6 +100,18 @@ class Quality(unittest.TestCase):
         self.assertEqual((tests["build"], tests["pass_rate"], tests["blocked"], tests["not_run"]), ("119", 67, 1, 1))
         self.assertEqual((tests["previous"], tests["trend"]), ({"build": "118", "rate": 50}, [50, 67]))
         self.assertEqual([r["label"] for r in found["attention"]], ["Sev1", "Sev2", "Sev2", "Blocked", "Sev3"])
+
+    def test_matrix_of_another_project_is_not_counted(self):
+        found = quality.counts(self.busy(), "p1", TODAY)
+        self.assertEqual((found["tests"]["build"], found["tests"]["matrix_id"]), ("119", "m1"))
+
+    def test_typed_build_fills_an_empty_matrix_build(self):
+        db = self.db
+        quality.set_build(db, HANA, "p1", {"build": " 7.2 "})
+        found = quality._with_build(db, "p1", {"tests": {"build": ""}})
+        self.assertEqual((found["tests"]["build"], found["saved_build"]), ("7.2", "7.2"))
+        with self.assertRaises(Refused):
+            quality.set_build(db, LUKAS, "p1", {"build": "9"})
 
     def test_severity_field_wins_over_label(self):
         # Form has label Sev2 but field Sev3
@@ -152,7 +170,7 @@ class Quality(unittest.TestCase):
         table = risk_table(risk("Vendor", "high", "high", "open"), risk("Typo", "low", "high", "open"),
                            risk("Old", "high", "high", "closed"), risk("Scored", "low", "low", "open", score="7"))
         found = quality.counts(base(table), "p1", TODAY)
-        self.assertEqual(found["risks"], {"found": True, "open_high": 2})
+        self.assertEqual(found["risks"], {"found": True, "open_high": 2, "risk_id": "rk"})
         self.assertEqual(row(found)["state"], "fail")
         quality._COUNTS.clear()
         self.assertEqual(row(quality.counts(base(risk_table(risk("Typo", "low", "high", "open"))), "p1", TODAY))["state"], "pass")
