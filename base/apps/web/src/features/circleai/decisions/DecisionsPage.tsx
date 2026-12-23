@@ -3,6 +3,7 @@ import { HeaderActions } from '../shell/HeaderActions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
+import { RichText } from '../components/RichText'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -108,11 +109,11 @@ export function DecisionsPage() {
         {item.meeting ? <> · <Link className="text-primary hover:underline" to={`/notes/${item.meeting.id}`}>{item.meeting.title}</Link></> : null}
       </p>
       {item.why ? (
-        <p className="flex gap-4 text-sm">
+        <div className="flex gap-4 text-sm">
           <span className="w-28 shrink-0 text-muted-foreground">{t('Why')}</span>
-          <span className={item.meeting ? 'border-l-2 border-control-edge bg-sunken px-3 py-1' : undefined}>{item.meeting ? `“${item.why}”` : item.why}</span>
+          <div className={item.meeting ? 'border-l-2 border-control-edge bg-sunken px-3 py-1' : undefined}>{item.meeting ? `“${item.why}”` : <RichText blocks={item.why_json} text={item.why} />}</div>
           {item.meeting && item.audio && item.quote_at != null ? <Button variant="outline" onClick={() => clip.toggle(item.meeting!.id, item.quote_at!, 10)}>{clip.second(item.meeting.id, item.quote_at) !== undefined ? <PauseIcon /> : <PlayIcon />}{clip.second(item.meeting.id, item.quote_at) !== undefined ? t('Pause') : t('Play 10 seconds')}</Button> : null}
-        </p>
+        </div>
       ) : null}
       {item.replaces ? <p className="text-sm">{t('Replaces {title}', { title: item.replaces.title })}</p> : null}
       {item.replaced_by ? <p className="text-sm">{t('Replaced by {title}', { title: item.replaced_by.title })}</p> : null}

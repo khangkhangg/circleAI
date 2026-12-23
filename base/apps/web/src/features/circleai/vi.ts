@@ -3864,4 +3864,5 @@ export const vi: Record<string, string> = {
   'Open risks': 'Mở rủi ro',
   'Build from the Test matrix': 'Phiên bản lấy từ Ma trận kiểm thử',
   'Pass rate trend, last {n} builds': 'Xu hướng tỷ lệ đạt, {n} bản gần nhất',
+  'Not done': 'Chưa xong',
 }

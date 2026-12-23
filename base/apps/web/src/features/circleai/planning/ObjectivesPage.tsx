@@ -1,6 +1,7 @@
 import { CalendarIcon, CloseIcon, ExternalIcon, MoreIcon, PlusIcon, TargetIcon } from '../shell/icons'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { RichField } from '../components/RichField'
+import { RichText } from '../components/RichText'
 import { keyResultStatus, todayIso, uniqueResults } from './keyResultStatus'
 import { DateField } from '../work/ItemPage'
 import { Link, useSearchParams } from 'react-router'
@@ -444,7 +445,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
       {result.expected === null ? null : <p className="text-sm text-muted-foreground">{t('Pace today:')} {data.gone}{t('%. Expected by today:')} {result.target === null || result.target === result.start ? amount(result.expected, result.unit) : `${Math.round(((result.expected - result.start) / (result.target - result.start)) * 100)}%`}.</p>}
       {result.how === 'typed' ? null : <p className="text-sm">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
       {history.length ? <h3 className="text-sm font-semibold">{t('History')}</h3> : null}
-      {history.map((entry) => <p key={entry.id} className="text-sm">{day(entry.at)}, {entry.by_id && entry.by_id !== result.owner.id ? t('entered by {by} for {owner}', { by: entry.by_name, owner: result.owner.name ?? '' }) : entry.by_name}: {amount(entry.value, result.unit)}{entry.note ? `. ${entry.note}` : ''}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>)}
+      {history.map((entry) => <div key={entry.id} className="flex flex-col gap-1 text-sm"><p>{day(entry.at)}, {entry.by_id && entry.by_id !== result.owner.id ? t('entered by {by} for {owner}', { by: entry.by_name, owner: result.owner.name ?? '' }) : entry.by_name}: {amount(entry.value, result.unit)}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>{entry.note ? <RichText blocks={entry.note_json} text={entry.note} /> : null}</div>)}
       {result.can_type ? (
         <form id="check-in-form" className="flex flex-col gap-3" onSubmit={(event: FormEvent<HTMLFormElement>) => {
           event.preventDefault()

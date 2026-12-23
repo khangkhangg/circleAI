@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { undoToast } from '../home/undoToast'
-import { MarkdownText } from '../components/MarkdownText'
+import { RichText } from '../components/RichText'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SimilarHint } from './similar'
@@ -110,7 +110,7 @@ export function ContextPage() {
                   return (
                     <div key={item.id} className="flex flex-wrap items-center gap-x-4 border-b border-border px-3 hover:bg-hover">
                       <button type="button" onClick={() => setPicked(item.id)} className="flex min-h-row min-w-0 flex-1 flex-wrap items-center gap-x-4 py-2 text-left">
-                        <span className="min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}<MarkdownText text={text.slice(term)} /></span>
+                        <span className="min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}<RichText blocks={term ? null : item.versions[0]!.text_json} text={text.slice(term)} /></span>
                         <span className="w-56 text-sm text-muted-foreground">{item.versions[0]!.by_name} · {shortDay(item.versions[0]!.at)}</span>
                       </button>
                       {item.used_by.length
@@ -131,14 +131,14 @@ export function ContextPage() {
       {open ? (
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
           <SidePanel label={t('Context entry')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>{t('Close panel')}</Button>}>
-            <h2 className="text-xl font-semibold">{open.versions[0]!.text}</h2>
+            <h2 className="text-xl font-semibold"><RichText blocks={open.versions[0]!.text_json} text={open.versions[0]!.text} /></h2>
             <p className="text-sm">{t('Section')} {SECTIONS.find(([id]) => id === open.section)?.[1]}</p>
             <p className="text-sm">{t('Changed by')} {open.versions[0]!.by_name}, {shortDay(open.versions[0]!.at)}</p>
             <p className="text-sm">{t('Project {name}', { name: project?.name })}</p>
             <h3 className="font-semibold">{t('History')}</h3>
             {open.versions.map((version, index) => (
               <div key={index} className="flex flex-col gap-1 border-b border-border pb-2 text-sm">
-                <span>{version.text}</span>
+                <RichText blocks={version.text_json} text={version.text} />
                 <span className="text-muted-foreground">{version.by_name} · {shortDay(version.at)}{index ? '' : t(' · Current')}</span>
                 {index && canEdit ? <Button variant="outline" className="self-start" disabled={act.isPending} onClick={() => act.mutate({ id: open.id, method: 'PATCH', body: { text: version.text, text_json: version.text_json } })}>{t('Restore')}</Button> : null}
               </div>
