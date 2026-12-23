@@ -35,3 +35,12 @@ test('a ticked check shows its day like the rest of the page, and the matrix row
   expect(await screen.findByText(/Ticked Tue 22 Dec/)).toBeTruthy()
   expect(screen.getByText('Open matrix').closest('a')?.getAttribute('href')).toBe('/docs/m1')
 })
+
+test('the Open links use the doc ids the service returns, and fall back to the Notes tab', async () => {
+  const row = (key: string, title: string) => ({ key, title, state: 'pass', value: 'ok', detail: '' })
+  show(row('risks', 'Risks'), { risks: { found: true, open_high: 0, risk_id: 'rk1' } })
+  expect((await screen.findByText('Open register')).closest('a')?.getAttribute('href')).toBe('/docs/rk1')
+  cleanup()
+  show(row('rate', 'Pass rate'), { tests: { found: true, matrix_id: null } })
+  expect((await screen.findByText('Open matrix')).closest('a')?.getAttribute('href')).toBe('/projects/p1/notes')
+})

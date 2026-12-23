@@ -20,7 +20,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input'
 import { useProjects, useUpdateProject } from '@/features/tasks/api/projects'
 import { ProjectName } from '../planning/ProjectName'
-import { useCreateMilestone, useUpdateMilestone } from '@/features/tasks/api/milestones'
+import { useCreateMilestone, useMilestones, useUpdateMilestone } from '@/features/tasks/api/milestones'
 import { cn } from '@/lib/utils'
 import { ProgressBar, StatusBadge } from '../components/labels'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
@@ -123,6 +123,8 @@ export function HomePage() {
   const record = useProjects(work.workspace.id).data?.find((item) => item.id === projectId)
   useProjectTitle(record?.name)
   const renameProject = useUpdateProject(work.workspace.id, projectId)
+  // the same read as the milestones list (one request); the scope waits for it, so it never shows "0 in, 0 out" first
+  const milestonesRead = useMilestones(work.workspace.id, projectId || undefined)
   const planning = usePlanning<Portfolio>(work.workspace.id, `portfolio?period=${period}&project=${projectId}`)
   const save = useSave(work.workspace.id)
   const archive = useArchiveProject(work.workspace.id)
@@ -383,7 +385,7 @@ export function HomePage() {
           </section>
       ) : emptyMilestones}
         <FinalFinding finding={facts?.finding} projectId={projectId} period={period} canEdit={home.data?.can_edit} loading={planning.isLoading} />
-          <ScopeSection projectId={projectId} home={home} action={action} features={groups.flatMap((group) => group.features)} onPick={(line) => setPicked({ line })} />
+          <ScopeSection loading={milestonesRead.isPending} projectId={projectId} home={home} action={action} features={groups.flatMap((group) => group.features)} onPick={(line) => setPicked({ line })} />
 
           {sinceList}
 

@@ -3,13 +3,13 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { t, tn } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
-import { useQuality, useQualityOn } from '../release/api'
+import { useQuality, useQualityOn, useRelease } from '../release/api'
 import { Burnup } from '../release/Burnup'
 import { readiness } from './readiness'
 import { dayOnly } from '../release/dayTime'
 import { Skeleton } from '@/components/ui/skeleton'
 import { VerdictChip } from '../release/VerdictChip'
-import { useWidthBelow } from '../shell/ShellFrame'
+import { Avatar } from '../components/labels'
 
 const TILE = 'flex min-w-0 flex-col gap-1 border-b border-border p-3 md:border-b-0 md:border-l first:md:border-l-0'
 
@@ -28,7 +28,8 @@ function Trend({ points }: { points: number[] }) {
 export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: string; projectId: string; guest: boolean }) {
   const on = useQualityOn(workspaceId, projectId, !guest)
   const found = useQuality(workspaceId, projectId, !guest)
-  const phone = useWidthBelow(768)
+  // the release read holds who owns each blocker; the rows wait for it only to show the owner
+  const gate = useRelease(workspaceId, projectId, !guest && !!on)
   const [all, setAll] = useState(false)
   const navigate = useNavigate()
   const quality = found.data
@@ -37,7 +38,7 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
   if (!quality?.tracking || !quality.bugs || !quality.tests || !quality.verdict) return null
   const { bugs, tests, verdict } = quality
   const rows = quality.attention ?? []
-  const shown = phone && !all ? rows.slice(0, 3) : rows
+  const shown = all ? rows : rows.slice(0, 3)
   const rate = tests.pass_rate
   const before = tests.previous?.rate
   const sev = bugs.by_severity
@@ -87,10 +88,14 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
                 <span className="truncate text-sm font-medium">{row.title}</span>
                 <span className="text-xs text-muted-foreground">{row.detail}</span>
               </span>
-              <Button variant="outline" onClick={() => navigate(row.task_id ? `/projects/${projectId}/work?task=${row.task_id}` : release)}>{row.kind === 'bug' ? t('Open bug') : row.kind === 'requirement' ? t('Open requirement') : t('Open test')}</Button>
+              {(() => {
+              const owner = gate.data?.blockers.find((item) => item.kind === row.kind && item.title === row.title)?.owner
+              return owner ? <Avatar name={owner.name} /> : <span aria-hidden className="size-6 shrink-0 rounded-full border border-dashed border-border" />
+            })()}
+            <Button variant="outline" onClick={() => navigate(row.task_id ? `/projects/${projectId}/work?task=${row.task_id}` : release)}>{row.kind === 'bug' ? t('Open bug') : row.kind === 'requirement' ? t('Open requirement') : t('Open test')}</Button>
             </div>
           ))}
-          {phone && !all && rows.length > 3 ? <Button variant="ghost" className="self-start" onClick={() => setAll(true)}>{t('See all')}</Button> : null}
+          {!all && rows.length > 3 ? <Button variant="ghost" className="self-start" onClick={() => setAll(true)}>{t('See all')}</Button> : null}
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-sunken px-3 py-2 text-sm">

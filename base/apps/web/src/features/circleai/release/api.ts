@@ -59,15 +59,19 @@ export function useQuality(workspaceId: string, projectId: string, enabled = tru
   })
 }
 
-export function useRelease(workspaceId: string, projectId: string) {
-  return useQuery({ queryKey: ['circleai', 'release', workspaceId, projectId], retry: false, queryFn: () => ai<Release>(path(workspaceId, projectId, 'release') + freshFlag()) })
+export function useRelease(workspaceId: string, projectId: string, enabled = true) {
+  return useQuery({ queryKey: ['circleai', 'release', workspaceId, projectId], retry: false, enabled, queryFn: () => ai<Release>(path(workspaceId, projectId, 'release') + freshFlag()) })
 }
 
 export function useReleaseAction(workspaceId: string, projectId: string) {
   const client = useQueryClient()
+  const refresh = useQualityRefresh(workspaceId, projectId)
   return useMutation({
     mutationFn: ({ action, body }: { action: 'sign' | 'signers' | 'check' | 'record' | 'build'; body: object }) =>
       ai<{ ok?: boolean }>(path(workspaceId, projectId, `release/${action}`), 'POST', body),
-    onSuccess: () => client.invalidateQueries({ predicate: (query) => query.queryKey.includes('release') || query.queryKey.includes('quality') || query.queryKey.includes('decisions') }),
+    onSuccess: () => {
+      refresh() // a new build or tick must skip the service's cache, or the page shows the old build until reload
+      return client.invalidateQueries({ predicate: (query) => query.queryKey.includes('release') || query.queryKey.includes('quality') || query.queryKey.includes('decisions') })
+    },
   })
 }

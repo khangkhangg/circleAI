@@ -4611,3 +4611,30 @@ Bundle index-DCSL4sUA.js.
 | NF43 | fixed | My tasks (`/tasks?view=mine`) shows TODAY and UPCOMING, and OVERDUE is present. The earlier test opened `/tasks`, which is All tasks grouped by status. |
 | NF40b | open | zz-af21 N03: after choosing a severity in the quick add Bug template the new row still shows no severity chip. zz-af21 29 pass, 1 fail, 5 info. |
 | NF52 | open | zz-3976 on this build: 26 pass, 7 fail, 3 info. Panel measures with `data-progress` still read 0 px for the track. Toolbar counted 2 rows at 1440 and 1024, first key result row y 220 at 1440 and y 293 at 1024 with the panel open, summary 3 lines at 1024, at 1024 the objective row is 48 px and the key result selector read 97 px (selector may hit the panel). Cell overlap check and 390 group button check pass. My selectors need a look at the pictures in `shots-pi/2026-12-23-3976/`. |
+
+## Neo recheck 23 Dec on 04e7082
+
+Tool: Neo browser on the Pi. Footer "CircleAI v0.6.0 · 04e7082", bundle index-CS_0RSE9.js. Window width 1748 px. Pictures: docs/build/shots-pi/2026-12-23-neo-full/recheck6/. No mail sent.
+
+| Id | Old row | Result | Picture | Fix |
+|---|---|---|---|---|
+| RH01 | RG11 chip row | Pass. Sev2 bug with Labels "Bug" shows Sev2, Backlog, Bug only. Sev1 bug shows Sev1, Backlog, Bug. | h03, h04 | none |
+| RH02 | RG02 no build | Pass. Release header has a Build field ("For example 2.4.1") and says "Do not deploy yet." with no build. After typing 9.9.1 and saving, title reads "Release gate, build 9.9.1" and the line reads "Do not deploy build 9.9.1." The title only updated after a reload. | h01, h02, h06 | Update title and line right after the field saves |
+| RH03 | RG07 General matrix counted | Partly tested. A Test matrix in General with one Pass row (no build) did not change the gate ("No Test matrix result for a build"). I found no way to make a doc inside a project: the doc Move to menu lists General, Verify test space, Private and Page or database, no project, and a project shows no Docs section. So "counts when inside the project" is not tested. | h15, h16 | Add a way to put a doc in a project, or say where project docs live |
+| RH04 | RG12 "In qa" | Pass. Status menu says "In QA". | h05 | none |
+| RH05 | RG13 column order | Partly. Fresh kit project board columns run Backlog, Todo, Reopened, In Progress, In QA, Verified, Done. Done is now last. Reopened still sits before In Progress, not after In QA. | h10 | Move Reopened after In QA |
+| RH06 | RG06 date style | Pass. "Ticked Wed 23 Dec." and "Checked Wed 23 Dec, 20:06." | h06 | none |
+| RH07 | RG05 tinted chips | Pass for tinted round icon chips (red cross, amber ring, green tick). Detail lines are richer (bug titles listed). Fail for Open matrix, Open coverage and Open run and Open note: all five links go to the project Notes tab, not to a doc page. | h06 | Link each row to its doc, or hide the link when no doc exists |
+| RH08 | RG04 blockers | Partly. "What blocks, and who owns it" lists each bug with Sev, "Open 0 days", owner name and initials circle, and an empty circle with "No owner yet". No Nudge button. | h06 | Add Nudge as on the board |
+| RH09 | RG09 Home loading | Fail. While the page loads, Scope shows "0 in, 0 out. No scope lines yet." under grey bars. Final wording is now "No key results to look back on yet. Add a key result" (pass). | h13, h11 | Show a skeleton for Scope until loaded |
+| RH10 | RG08 Quality block | Partly. Home Quality block shows Open bugs, Opened and closed, Pass rate, Blocked tests, Burn-up ("Not enough history yet"), and a "Release readiness At risk, 1 of 6 checks pass. Open Release" line. No pass-rate sparkline, no "Build N, updated" subtitle, no Needs attention list as on the board. | h11 | Build the rest from Quality-home-block-1440 |
+| RH11 | RG14 picker text | Pass. Test matrix says "Test cases with a Result column". Risk register says "Risks with likelihood, impact and owner". | h08 | none |
+| RH12 | RF kit card | Pass. With no Requirement label the Fields card shows "Add missing kit labels". After the click it reads "Quality tracking is on" and the toast "Quality tracking is on for this project." The card text still lists only Bug and Sev1 to Sev4, but the kit also adds Requirement. | h09 | Name Requirement in the card text |
+| RH13 | new | After "Set up quality tracking" the card stays on the old state until I reload. | none | Refresh the card after the click |
+| RH14 | new | The Fields card says "statuses in QA, Verified" with a lower-case "in", which reads like the word "in". | h09 | Write In QA with a capital I |
+
+Not tested: hover, drag, touch, window width other than 1748, a matrix inside a project, a matrix row with a build, Nudge, Sign off by a second person.
+
+Counts: 14 rows. Pass 6 (RH01, RH04, RH06, RH11, RH12 and the RH02 field). Partly 5. Fail 3.
+
+Data left on the Pi: project "UX test 2026-12-23 Neo Quality" (shared with another agent) with my tasks Bug one, two, three and its sign-off. Test matrix doc and the two gate bugs removed (the matrix is in trash). The fresh project "UX test 2026-12-23 Neo Fresh Kit" and its one task were deleted (in trash). Build 9.9.1 typed then cleared. Older untitled docs in General remain.

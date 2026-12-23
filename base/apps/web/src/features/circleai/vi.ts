@@ -3718,7 +3718,7 @@ export const vi: Record<string, string> = {
   'Quality tracking is on for this project.': 'Đã bật theo dõi chất lượng cho dự án này.',
   'Quality tracking could not be set up. Try again.': 'Không thể thiết lập theo dõi chất lượng. Hãy thử lại.',
   'Set up quality tracking': 'Thiết lập theo dõi chất lượng',
-  'Adds the statuses In QA, Verified and Reopened and the labels Bug and Sev1 to Sev4 to this project. Adds the fields Severity, Found in build and Environment to the workspace field gallery, which every project can use, and shows them here.': 'Thêm các trạng thái In QA, Verified và Reopened cùng các nhãn Bug và Sev1 đến Sev4 vào dự án này. Thêm các trường Severity, Found in build và Environment vào thư viện trường của không gian làm việc, mọi dự án đều dùng được, và hiện chúng ở đây.',
+  'Adds the Bug and Requirement labels, Sev1 to Sev4 severity levels and the statuses In QA, Reopened and Verified.': 'Thêm các nhãn Bug và Requirement, các mức nghiêm trọng Sev1 đến Sev4 và các trạng thái In QA, Reopened và Verified.',
   'Test plan': 'Kế hoạch kiểm thử',
   'Test matrix': 'Ma trận kiểm thử',
   'Scope, risks, entry and exit rules, schedule and sign-off': 'Phạm vi, rủi ro, điều kiện vào và ra, lịch và xác nhận',
@@ -3860,4 +3860,5 @@ export const vi: Record<string, string> = {
   'Test cases with a Result column': 'Các ca kiểm thử với cột Kết quả',
   'Risks with likelihood, impact and owner': 'Rủi ro với khả năng xảy ra, mức tác động và người phụ trách',
   '{field} was not saved on the new task.': '{field} chưa được lưu cho tác vụ mới.',
+  'New from template': 'Mới từ mẫu',
 }

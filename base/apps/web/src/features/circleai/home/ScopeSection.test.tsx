@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, configure, getConfig } from '@test
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { HomePage } from './HomePage'
+import { ScopeSection } from './ScopeSection'
 
 const original = globalThis.fetch
 afterEach(() => { cleanup(); globalThis.fetch = original })
@@ -180,3 +181,15 @@ test('while the Undo POST is still open the row takes no action, and afterwards 
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
   await waitFor(() => expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.path)).toEqual(['scope/l1', 'scope/n2']))
 }, 60_000)
+
+test('while the page still loads the section is a skeleton, not "0 in, 0 out"', () => {
+  const home = { data: { scope: [], dates: [], can_edit: true }, isError: false } as never
+  const view = (loading: boolean) => (
+    <Routes><Route path="/projects/:projectId/home" element={<ScopeSection loading={loading} projectId="p1" home={home} action={{} as never} features={[]} onPick={() => {}} />} /></Routes>
+  )
+  renderWithWorkspace(view(true), { path: '/projects/p1/home' })
+  expect(screen.queryByText(/0 in, 0 out/)).toBeNull()
+  cleanup()
+  renderWithWorkspace(view(false), { path: '/projects/p1/home' })
+  expect(screen.getByText(/0 in, 0 out/)).toBeTruthy()
+})

@@ -1,4 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { queryKeys } from '@/api/queryKeys'
 import { useCreateTaskField, useProjectTaskFields, useSetProjectTaskFields, useTaskFields } from '@/features/tasks/api/fields'
 import { useCreateLabel, useLabels } from '@/features/tasks/api/labels'
 import { useCreateStatus, useProjectStatuses, useUpdateStatus } from '@/features/tasks/api/projects'
@@ -8,6 +10,7 @@ import { missingKit, QUALITY_FIELDS } from './qualityKit'
 /** QA-PLAN step 1: what the project lacks of the quality kit, and the one call that adds it. */
 export function useQualityKit(projectId: string) {
   const { workspace } = useWorkspace()
+  const queryClient = useQueryClient()
   const statuses = useProjectStatuses(workspace.id, projectId)
   const labels = useLabels(workspace.id)
   const gallery = useTaskFields(workspace.id)
@@ -39,17 +42,28 @@ export function useQualityKit(projectId: string) {
       if (labelsOnly) return
       const made = []
       for (const status of missing.statuses) made.push(await createStatus.mutateAsync(status))
-      // the new statuses come after Done by position, so Done moves behind them
-      const finished = (statuses.data ?? []).find((item) => item.name.toLowerCase() === 'done')
-      if (made.length && finished) {
-        const position = Math.max(finished.position, ...made.map((item) => item.position ?? 0)) + 1
-        await updateStatus.mutateAsync({ statusId: finished.id, body: { name: finished.name, category: finished.category, color: finished.color, description: finished.description, expected_version: finished.version, position } })
+      // set every position, so the board reads Backlog, Todo, In Progress, In QA, Reopened, Verified, Done
+      if (made.length) {
+        const before = [...(statuses.data ?? [])].sort((a, b) => a.position - b.position)
+        const isDone = (item: (typeof before)[number]) => item.name.toLowerCase() === 'done'
+        const ordered = [...before.filter((item) => !isDone(item)), ...made, ...before.filter(isDone)]
+        for (const [position, item] of ordered.entries()) {
+          if (item.position === position) continue
+          await updateStatus.mutateAsync({
+            statusId: item.id,
+            body: { name: item.name, category: item.category, color: item.color, description: item.description, expected_version: item.version, position },
+          })
+        }
       }
       const ids = (shown.data ?? []).map((field) => field.id)
       for (const field of missing.fields) ids.push((await createField.mutateAsync({ name: field.name, kind: field.kind, options: field.options })).id)
       for (const field of hidden) ids.push((gallery.data ?? []).find((item) => item.name.toLowerCase() === field.name.toLowerCase())!.id)
       if (missing.fields.length + hidden.length) await setFields.mutateAsync(ids)
     } finally {
+      // one refresh after the whole setup, so the card never keeps the old state
+      for (const queryKey of [queryKeys.statuses(workspace.id, projectId), queryKeys.labels(workspace.id), queryKeys.taskFields(workspace.id), queryKeys.projectTaskFields(workspace.id, projectId)]) {
+        void queryClient.invalidateQueries({ queryKey })
+      }
       setBusy(false)
     }
   }

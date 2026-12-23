@@ -11,10 +11,10 @@ export function useCreateFromTemplate(workspaceId: string) {
   const createPage = useCreatePage(workspaceId)
   const navigate = useNavigate()
   // mutateAsync, so the page still opens when the palette that started it has closed
-  return async (template: DocTemplate) => {
+  return async (template: DocTemplate, teamspaceId?: string) => {
     if (createPage.isPending) return
     try {
-      const created = await createPage.mutateAsync({ title: titleFor(template), ...(template.database ? { kind: 'database' as const } : {}) })
+      const created = await createPage.mutateAsync({ title: titleFor(template), ...(teamspaceId ? { teamspace_id: teamspaceId } : {}), ...(template.database ? { kind: 'database' as const } : {}) })
       if (template.markdown) startingMarkdown(created.id, template.markdown)
       if (template.database) await setUpTemplate(template.id, workspaceId, created.id).catch(() => toast.error(t('The matrix columns could not be added. Try again.')))
       void navigate(`/docs/${created.id}`)

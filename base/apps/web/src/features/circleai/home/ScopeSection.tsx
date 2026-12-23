@@ -27,11 +27,12 @@ export function scopeCounts(lines: readonly ScopeLine[]) {
 }
 
 /** One list in 2 groups, each line once, with its change beside it. */
-export function ScopeSection({ projectId, home, action, features, onPick }: { projectId?: string; home: ReturnType<typeof useHome>; action: ReturnType<typeof useHomeAction>; features: readonly Feature[]; onPick: (id: string) => void }) {
+export function ScopeSection({ projectId, home, action, features, onPick, loading = false }: {
+  loading?: boolean; projectId?: string; home: ReturnType<typeof useHome>; action: ReturnType<typeof useHomeAction>; features: readonly Feature[]; onPick: (id: string) => void }) {
   const [editing, setEditing] = useState<string | null>(null)
   const removal = useOptimisticRemove<ScopeLine>()
   if (home.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void home.refetch()}>{t('Try again')}</Button>}>{t('Scope did not load.')}</Banner>
-  if (!home.data) return <Skeleton rows={3} />
+  if (!home.data || loading) return <Skeleton rows={3} />
   const { scope: allLines, can_edit: canEdit } = home.data
   const scope = [...allLines.filter((line) => !removal.hidden.has(line.id)), ...[...removal.ghosts.values()].filter((line) => !allLines.some((one) => one.id === line.id && !removal.hidden.has(one.id)))]
   const run = (path: string, method: string, body?: object, onSuccess?: () => void) =>

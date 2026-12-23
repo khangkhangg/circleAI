@@ -280,7 +280,7 @@ for (const ai of ['on', 'no_model']) test(`search ${ai === 'on' ? 'offers' : 'do
   else { await new Promise((done) => setTimeout(done, 100)); expect(document.body.textContent!.includes('Ask: clinic hours')).toBe(false) }
 })
 
-test('"Write a doc" in a project with no doc space says how to link one and makes nothing', async () => {
+test('"Write a doc" in a project with no doc space makes the space first', async () => {
   const calls: string[] = []
   answer([[/\/notes\?/, { notes: [{ id: 'n1', title: 'Sync', type: 'meeting', state: 'done', project_id: 'p1', created_at: '2026-12-10T09:00:00Z', created_by: 'u1', people: 1 }] }], [/teamspaces/, { items: [] }]], calls)
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/notes" element={<NotesPage />} /></Routes>, { path: '/projects/p1/notes' })
@@ -288,8 +288,7 @@ test('"Write a doc" in a project with no doc space says how to link one and make
   await waitFor(() => expect(calls.some((call) => call.includes('teamspaces'))).toBe(true))
   fireEvent.click(screen.getByRole('button', { name: 'New note' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Write a doc' }))
-  expect(await screen.findByText(/This project has no doc space/)).toBeTruthy()
-  expect(calls.some((call) => call.startsWith('POST') && call.includes('pages'))).toBe(false)
+  await waitFor(() => expect(calls.some((call) => call.startsWith('POST') && call.includes('teamspaces'))).toBe(true))
 })
 
 test('the comment box on the task page fills its row and does not shrink', async () => {

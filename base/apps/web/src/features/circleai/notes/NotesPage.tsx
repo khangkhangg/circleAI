@@ -4,7 +4,10 @@ import { HeaderActions } from '../shell/HeaderActions'
 import { useState } from 'react'
 import { cn } from 'cn'
 import { useCreatePage, usePageTree } from '@/features/docs/api/pages'
-import { useTeamspaces } from '@/features/docs/api/teamspaces'
+import { useCreateTeamspace, useTeamspaces, useUpdateTeamspace } from '@/features/docs/api/teamspaces'
+import { TemplatePicker } from '@/features/docs/templates/TemplatePicker'
+import { useCreateFromTemplate } from '@/features/docs/templates/useCreateFromTemplate'
+import { useProjects } from '@/features/tasks/api/projects'
 import { pageTitle } from '@/features/docs/pageTree'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -16,7 +19,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { FilterChips, StatusBadge } from '../components/labels'
 import { rowState, TableHeader } from '../components/lists'
 import { EmptyState, ListSkeleton, LoadFailure, PageLoading } from '../components/states'
-import { sayNoDocSpace, TYPE_LABEL, useNotes, type NoteSummary, type NoteType } from './api'
+import { TYPE_LABEL, useNotes, type NoteSummary, type NoteType } from './api'
 import { locale, t } from '@/features/circleai/i18n'
 
 const CHIPS: { id: NoteType | 'all'; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'meeting', label: 'Meetings' }, { id: 'one_to_one', label: '1:1s' }, { id: 'voice_memo', label: 'Voice memos' }]
@@ -45,7 +48,23 @@ export function NotesPage() {
   const docs = projectId && space ? tree.filter((page) => page.teamspace_id === space.id) : []
   const record = useRecord()
   const createPage = useCreatePage(workspace.id)
-  const writeDoc = () => projectId && !space ? sayNoDocSpace(projectId, navigate) : createPage.mutate({ teamspace_id: space?.id }, { onSuccess: (page) => navigate(`/docs/${page.id}`), onError: (error) => toast.error(plainFailure(error)) })
+  const createSpace = useCreateTeamspace(workspace.id)
+  const linkSpace = useUpdateTeamspace(workspace.id)
+  const projects = useProjects(workspace.id)
+  const createFromTemplate = useCreateFromTemplate(workspace.id)
+  /** A project without a docs space gets one on its first doc, so the release gate and Move to can find its docs. */
+  const spaceId = async () => {
+    if (!projectId || space) return space?.id
+    const name = projects.data?.find((item) => item.id === projectId)?.name ?? t('Docs')
+    const created = await createSpace.mutateAsync({ name: name.slice(0, 100) })
+    await linkSpace.mutateAsync({ teamspaceId: created.id, version: created.version, projectId })
+    return created.id
+  }
+  const writeDoc = () =>
+    spaceId()
+      .then((id) => createPage.mutateAsync({ teamspace_id: id }))
+      .then((page) => navigate(`/docs/${page.id}`))
+      .catch((error) => toast.error(plainFailure(error)))
   const add = workspace.role === 'guest' ? undefined : (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button>{t('New note')}<ChevronDownIcon /></Button>} />
@@ -56,16 +75,23 @@ export function NotesPage() {
       </DropdownMenuContent>
     </DropdownMenu>
   )
+  const addTemplate =
+    workspace.role === 'guest' ? null : (
+      <TemplatePicker
+        onPick={(template) => void spaceId().then((id) => createFromTemplate(template, id))}
+        trigger={<Button variant="outline">{t('New from template')}</Button>}
+      />
+    )
   if (notes.isError) return <LoadFailure error={notes.error as Error} onRetry={() => void notes.refetch()} />
   if (!notes.data) return <PageLoading title={t('Notes')}><ListSkeleton className="gap-4" /></PageLoading>
   const all = notes.data.notes
-  if (!all.length && !docs.length) return <div className="flex flex-1 flex-col gap-4 p-6"><PageTitle>{t('Notes')}</PageTitle><EmptyState title={t('No notes yet')} sentence={t('Upload a recording and read what was said.')} action={add} /></div>
+  if (!all.length && !docs.length) return <div className="flex flex-1 flex-col gap-4 p-6"><PageTitle>{t('Notes')}</PageTitle><EmptyState title={t('No notes yet')} sentence={t('Upload a recording and read what was said.')} action={<>{add}{addTemplate}</>} /></div>
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       <PageTitle>{t('Notes')}</PageTitle>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: chip.label, count: chip.id === 'all' ? all.length + docs.length : all.filter((note) => note.type === chip.id).length })).filter((chip) => chip.count > 0 || chip.id === 'all' || chip.id === type).map((chip) => ({ id: chip.id, label: `${t(chip.label)} ${chip.count}` })), ...(projectId ? [{ id: 'doc', label: t('Docs {length}', { length: docs.length }) }] : [])]} />
-        {add ? <HeaderActions>{add}</HeaderActions> : null}
+        {add ? <HeaderActions>{add}{addTemplate}</HeaderActions> : null}
       </div>
       <div role="table" aria-label={t('Notes')} className="note-list overflow-x-auto">
         <TableHeader className={GRID} columns={[t('Type'), t('Note'), t('When'), <button key="people" type="button" aria-label={t('Sort by people')} aria-pressed={byPeople} onClick={() => setByPeople(!byPeople)} className={cn('inline-flex items-center gap-1 text-left', byPeople && 'font-semibold')}>{t('People')}{byPeople ? <ChevronUpIcon /> : <ChevronDownIcon />}</button>, t('Result')]} />

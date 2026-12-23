@@ -22,7 +22,7 @@ export function QualityKitCard({ projectId, readOnly }: { projectId: string; rea
       title={t('Quality tracking')}
       actions={readOnly ? undefined : <Button type="button" variant="outline" disabled={!kit.loaded || kit.busy || kit.done} onClick={() => void setUp()}>{kit.done ? t('Quality tracking is on') : labelsOnly ? t('Add missing kit labels') : t('Set up quality tracking')}</Button>}
     >
-      <p className="px-4 py-3 text-sm text-muted-foreground">{t('Adds the statuses In QA, Verified and Reopened and the labels Bug and Sev1 to Sev4 to this project. Adds the fields Severity, Found in build and Environment to the workspace field gallery, which every project can use, and shows them here.')}</p>
+      <p className="px-4 py-3 text-sm text-muted-foreground">{t('Adds the Bug and Requirement labels, Sev1 to Sev4 severity levels and the statuses In QA, Reopened and Verified.')}</p>
     </SettingsCard>
   )
 }
