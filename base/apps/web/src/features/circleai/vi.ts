@@ -3859,4 +3859,5 @@ export const vi: Record<string, string> = {
   'Some quality labels are missing. An owner or admin can add them in Settings, Fields.': 'Thiếu một số nhãn chất lượng. Chủ sở hữu hoặc quản trị viên có thể thêm trong Cài đặt, Trường.',
   'Test cases with a Result column': 'Các ca kiểm thử với cột Kết quả',
   'Risks with likelihood, impact and owner': 'Rủi ro với khả năng xảy ra, mức tác động và người phụ trách',
+  '{field} was not saved on the new task.': '{field} chưa được lưu cho tác vụ mới.',
 }

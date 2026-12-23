@@ -4597,3 +4597,17 @@ Tool: Neo browser on the Pi. Footer "CircleAI v0.6.0 · 1e42390", bundle index-D
 Not tested: hover, drag, touch, 390 and 1024 widths, "Record go" click, a project with a build number set, board compare for Risk register.
 
 Data left on the Pi: I deleted my gate Sev1 bug, gate Sev2 bug and gate requirement task, and moved my new Test matrix doc to Trash. Left: label "Requirement" in project "UX test 2026-12-23 Neo Quality", my sign-off on its Release gate (shows if tasks are made again), my Bug one, Bug two and Bug three tasks, my earlier Test plan docs, and older docs from other rounds.
+
+## Playwright recheck 23 Dec on 11acec9
+
+Bundle index-DCSL4sUA.js.
+
+| NF | Status | Note |
+|---|---|---|
+| NF54 | fixed | zz-objectives-align 6 of 6 pass (first key result row y 200 or less at 1440). |
+| NF55 | fixed | /objectives at 390: all touch targets 44 px (zz-recheck row passes, and zz-3976 P390-01 and cell overlap checks pass). Left: public form Attach input 1x1 (hidden input, check the visible button by hand) and /check-in at 1024 New value input has no focus ring. zz-recheck 75 pass, 2 fail, 1 info. |
+| NF56 | test fault | zz-quality test 6: the Docs page re-rendered and closed the template picker when clicked too early. The spec now waits 3 s and retries once. zz-quality 64 pass, 0 fail, 4 info, 2 not tested (8 of 8 tests ran). |
+| NF57 | fixed | Release requirement coverage row shows "1 of 1 covered" (K03 pass). Burn-up block shows opened and closed last 7 days (K04 pass). |
+| NF43 | fixed | My tasks (`/tasks?view=mine`) shows TODAY and UPCOMING, and OVERDUE is present. The earlier test opened `/tasks`, which is All tasks grouped by status. |
+| NF40b | open | zz-af21 N03: after choosing a severity in the quick add Bug template the new row still shows no severity chip. zz-af21 29 pass, 1 fail, 5 info. |
+| NF52 | open | zz-3976 on this build: 26 pass, 7 fail, 3 info. Panel measures with `data-progress` still read 0 px for the track. Toolbar counted 2 rows at 1440 and 1024, first key result row y 220 at 1440 and y 293 at 1024 with the panel open, summary 3 lines at 1024, at 1024 the objective row is 48 px and the key result selector read 97 px (selector may hit the panel). Cell overlap check and 390 group button check pass. My selectors need a look at the pictures in `shots-pi/2026-12-23-3976/`. |

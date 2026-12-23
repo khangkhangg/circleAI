@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, render } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
-import { KeyResultRow, PaceBar, ProjectRow, ProjectTimelineRow } from './okr'
+import { KR_COLS, KeyResultRow, PaceBar, ProjectRow, ProjectTimelineRow } from './okr'
 
 afterEach(cleanup)
 
@@ -126,4 +126,10 @@ test('the pace bar track is 6 px high with a rounded fill', () => {
   const track = container.querySelector('[data-progress]')!
   expect(track.className).toContain('h-1.5')
   expect(track.querySelector('span')!.className).toContain('rounded-full')
+})
+
+test('the progress track keeps its width in a narrow row and the key result row never wraps', () => {
+  const box = render(<PaceBar percent={40} pace={50} />).container
+  expect(box.querySelector('[data-progress]')!.className).toMatch(/\bh-1\.5\b.*\bmin-w-16\b.*\bshrink-0\b/)
+  expect(KR_COLS).not.toContain('flex-wrap')
 })

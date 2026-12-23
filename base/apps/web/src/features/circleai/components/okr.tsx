@@ -36,7 +36,7 @@ export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selecte
 export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <span role="img" aria-label={t('{percent} percent, pace {pace} percent', { percent, pace })} data-progress className="relative block h-1.5 w-14 overflow-hidden rounded-full bg-hover @5xl:w-24">
+      <span role="img" aria-label={t('{percent} percent, pace {pace} percent', { percent, pace })} data-progress className="relative block h-1.5 w-14 min-w-16 shrink-0 overflow-hidden rounded-full bg-hover @5xl:w-24">
         <span className={cn('block h-full rounded-full', percent >= 100 ? 'bg-ok' : 'bg-primary')} style={{ width: `${Math.min(percent, 100)}%` }} />
         {percent > 0 && percent < pace ? <span className="absolute inset-y-0 w-0.5 bg-control-edge" style={{ left: `${pace}%` }} /> : null}
       </span>
@@ -47,14 +47,14 @@ export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
 
 /** The Objectives columns. The header, the objective rows and the key result rows use one template, so each column has one x. */
 export const KR_COLS =
-  'kr-cols flex flex-wrap items-center gap-2 @xl:grid @xl:grid-cols-(--kr-columns) @xl:gap-3'
+  'kr-cols flex items-center gap-2 @xl:grid @xl:grid-cols-(--kr-columns) @xl:gap-3'
 
 /** C71: the Actual cell of a typed result turns into a number field. */
 export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, badgeText, source, owner, note, editing, onEdit, editingTarget, targetValue, onEditTarget, onSaveTarget, onCancelTarget, onSave, onCancel, onOpen, selected, className }: { name: string; tag?: string; actual: string; target?: string; percent?: number; pace?: number; badge?: BadgeKind; badgeText?: string; source?: ReactNode; owner: string; note?: string; editing?: boolean; onEdit?: () => void; editingTarget?: boolean; targetValue?: string; onEditTarget?: () => void; onSaveTarget?: (value: string) => void; onCancelTarget?: () => void; onSave?: (value: string) => void; onCancel?: () => void; onOpen?: () => void; selected?: boolean; className?: string }) {
   return (
     <div onClick={onOpen} data-key-result title={note || undefined} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-0', className)}>
       <div className={KR_COLS}>
-        {onOpen ? <button type="button" data-col="name" title={name} className={cn('touch:min-h-11 flex min-w-0 basis-full items-start touch:items-center rounded-sm pl-6 text-left @xl:basis-auto', focusRing)}><span className="min-w-0 truncate">{name}</span>{tag ? <span className="ml-2 inline-flex shrink-0 rounded-md bg-sunken px-1.5 text-xs text-muted-foreground">{tag}</span> : null}</button> : <span data-col="name" title={name} className="flex min-w-0 basis-full items-center pl-6 @xl:basis-auto"><span className="min-w-0 truncate">{name}</span></span>}
+        {onOpen ? <button type="button" data-col="name" title={name} className={cn('touch:min-h-11 flex min-w-0 flex-1 items-start touch:items-center rounded-sm pl-6 text-left @xl:basis-auto', focusRing)}><span className="min-w-0 truncate">{name}</span>{tag ? <span className="ml-2 inline-flex shrink-0 rounded-md bg-sunken px-1.5 text-xs text-muted-foreground">{tag}</span> : null}</button> : <span data-col="name" title={name} className="flex min-w-0 flex-1 items-center pl-6 @xl:basis-auto"><span className="min-w-0 truncate">{name}</span></span>}
         <span data-col="actual" onClick={(event) => event.stopPropagation()} className="flex items-center justify-end gap-1 tabular-nums">
           {editing ? <Input aria-label={t('Actual value of {name}', { name })} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-xl:w-20" /> : onEdit ? <Button variant="ghost" className={cn('px-1 font-normal', actual && 'text-foreground')} aria-label={`Actual value of ${name}: ${actual || 'none'}`} onClick={onEdit}>{actual || t('No value yet')}</Button> : <span>{actual}</span>}
           {editingTarget ? <Input aria-label={t('Target of {name}', { name })} defaultValue={targetValue} inputMode="decimal" autoFocus onBlur={onCancelTarget} onKeyDown={(event) => { if (event.key === 'Enter') onSaveTarget?.(event.currentTarget.value); else if (event.key === 'Escape') onCancelTarget?.() }} className="w-20" /> : target ? onEditTarget ? <Button variant="ghost" className="px-1 font-normal" aria-label={t('Target of {name}: {target}', { name, target })} onClick={onEditTarget}>{t('of {target}', { target })}</Button> : <span className="whitespace-nowrap">{t('of {target}', { target })}</span> : null}

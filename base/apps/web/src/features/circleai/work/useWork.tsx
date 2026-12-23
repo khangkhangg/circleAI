@@ -1,7 +1,9 @@
 import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useState, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import type { TaskRecord, TaskUpdateBody } from '@orbit/api/generated/types.gen'
+import { queryKeys } from '@/api/queryKeys'
+import type { TaskFieldValue, TaskRecord, TaskUpdateBody } from '@orbit/api/generated/types.gen'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -32,6 +34,7 @@ const STATUS_WAIT_MS = 10_000
 /** `board: false` skips the label and field lists that only the task views read (Home). */
 export function useWork(projectId: string, { board = true }: { board?: boolean } = {}) {
   const { workspace } = useWorkspace()
+  const queryClient = useQueryClient()
   const tasks = useTasks(workspace.id, { project_id: projectId }, { exhaustive: true, enabled: Boolean(projectId) })
   const projects = useProjects(workspace.id)
   const statuses = useProjectStatuses(workspace.id, projectId || undefined)
@@ -43,10 +46,12 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
   const projectFields = useProjectTaskFields(workspace.id, board ? projectId : undefined)
   // a template names labels and field values; a project without them just skips those
   const labelIds = Object.fromEntries((labels.data ?? []).filter((label) => label.project_id === projectId).map((label) => [label.name, label.id]))
+  // the row shows the saved value at once, without waiting for the list to load again
+  const showValues = (taskId: string, values: TaskFieldValue[] | undefined) => values && queryClient.setQueriesData<{ pages?: { items: TaskRecord[] }[] }>({ queryKey: [...queryKeys.tasks.all(workspace.id), 'list'] }, (old) => old?.pages ? { ...old, pages: old.pages.map((page) => ({ ...page, items: page.items.map((task) => task.id === taskId ? { ...task, field_values: values } : task) })) } : old)
   const setValues = (taskId: string, values: Record<string, string>) => Promise.all(Object.entries(values).flatMap(([fieldName, optionName]) => {
     const field = (projectFields.data ?? []).find((item) => item.name.toLowerCase() === fieldName.toLowerCase())
     const option = field?.options.find((item) => item.name === optionName)
-    return field && option ? [setTaskFieldValue({ client: apiClient, path: { workspace_id: workspace.id, task_id: taskId, field_id: field.id }, body: { value: option.id } }).catch(() => undefined)] : []
+    return field && option ? [setTaskFieldValue({ client: apiClient, path: { workspace_id: workspace.id, task_id: taskId, field_id: field.id }, body: { value: option.id }, throwOnError: true }).then(({ data }) => showValues(taskId, data?.items)).catch(() => toast.error(t('{field} was not saved on the new task.', { field: field.name })))] : []
   }))
   const refreshQuality = useQualityRefresh(workspace.id, projectId)
   const update = useUpdateTask(workspace.id)
