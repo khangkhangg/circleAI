@@ -45,3 +45,10 @@ test('statuses are asked only for projects that show tasks, the filtered one, an
   expect(ids(statusProjects(projects, [{ project_id: 'p3' }] as never, null))).toEqual(['p1', 'p3'])
   expect(ids(statusProjects(projects, [{ project_id: 'p3' }] as never, 'p2'))).toEqual(['p2'])
 })
+
+test('statuses of rows past the first 10 projects wait for the project menu', () => {
+  const projects = Array.from({ length: 30 }, (_, n) => ({ id: `p${n}` })) as never
+  const tasks = Array.from({ length: 30 }, (_, n) => ({ project_id: `p${n}` }))
+  expect(statusProjects(projects, tasks, null)).toHaveLength(10)
+  expect(statusProjects(projects, tasks, null, true)).toHaveLength(30)
+})

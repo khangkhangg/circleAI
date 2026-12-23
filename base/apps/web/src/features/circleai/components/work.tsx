@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { focusRing } from '../shell/Sidebar'
@@ -118,7 +119,7 @@ function LinkSheet({ items, onPick, onClose }: { items: [string, LinkSide][]; on
   )
 }
 
-export function LinkedTasks({ blockedBy, blocks, extra = {}, onRemove, onAdd, onOpen, statusSlot, menuOpen = false, onMenuOpenChange = () => {} }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; extra?: Partial<Record<LinkSide, LinkedTask[]>>; onRemove?: (task: LinkedTask) => void; onAdd?: (side: LinkSide) => void; onOpen?: (task: LinkedTask) => void; statusSlot?: (task: LinkedTask) => ReactNode; menuOpen?: boolean; onMenuOpenChange?: (open: boolean) => void }) {
+export function LinkedTasks({ loading = false, blockedBy, blocks, extra = {}, onRemove, onAdd, onOpen, statusSlot, menuOpen = false, onMenuOpenChange = () => {} }: { loading?: boolean; blockedBy: LinkedTask[]; blocks: LinkedTask[]; extra?: Partial<Record<LinkSide, LinkedTask[]>>; onRemove?: (task: LinkedTask) => void; onAdd?: (side: LinkSide) => void; onOpen?: (task: LinkedTask) => void; statusSlot?: (task: LinkedTask) => ReactNode; menuOpen?: boolean; onMenuOpenChange?: (open: boolean) => void }) {
   const groups = [['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks], ['Caused by', 'caused_by', extra.caused_by ?? []], ['Causes', 'causes', extra.causes ?? []], ['Tests', 'tests', extra.tests ?? []], ['Tested by', 'tested_by', extra.tested_by ?? []]] as const
   const rows = groups.flatMap(([label, side, tasks]) => tasks.map((task, index) => ({ label, side, task, first: index === 0 })))
   const narrow = useNarrow()
@@ -138,6 +139,7 @@ export function LinkedTasks({ blockedBy, blocks, extra = {}, onRemove, onAdd, on
       <div className="flex min-h-row items-center gap-1">
         <button type="button" aria-expanded={open} aria-label={open ? t('Collapse') : t('Expand')} onClick={toggle} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
         <h3 className="text-sm font-medium text-muted-foreground">{t('Linked tasks')}</h3>
+        {loading ? <Skeleton className="h-4 w-40" /> : null}
         {rows.length ? <span className="text-sm tabular-nums text-muted-foreground">{rows.length}</span> : null}
         {!open && summary ? <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{summary}</span> : null}
         {onAdd ? (narrow ? (

@@ -857,7 +857,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         </div>
       ) : null}
       <Input
-        className="mb-5 h-auto w-full rounded-none border-0 bg-transparent p-0 text-[1.875rem] leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-[1.875rem] max-[899px]:mb-3.5 max-[899px]:text-[1.375rem]! dark:bg-transparent"
+        className="mb-2 h-auto w-full rounded-none border-0 bg-transparent p-0 text-[1.875rem] leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-[1.875rem] max-[899px]:mb-2 max-[899px]:text-[1.375rem]! dark:bg-transparent"
         value={title}
         readOnly={readOnly}
         autoFocus={peek?.focusTitle}

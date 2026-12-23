@@ -140,6 +140,22 @@ test('the Full width toggle saves with expected_version and widens the column', 
   expect((await view.findByText('Last edited by Mia Member')).textContent).toBe('Last edited by Mia Member')
 })
 
+test('the header Full width button is named, pressed state follows, and saves', async () => {
+  const ref = { current: page() }
+  const { view, calls } = setup(ref)
+  await editorEditable(view, true)
+  expect(view.container.querySelector('[data-full-width]')).toBeNull()
+  const toggle = await view.findByRole('button', { name: 'Full width' })
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  await userEvent.click(toggle)
+  await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBeTrue())
+  expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ full_width: true, expected_version: 1 })
+  await waitFor(() => expect(view.container.querySelector('[data-full-width]')).toBeTruthy())
+  // The menu still names the last editor: layout is not an edit.
+  if (!view.baseElement.querySelector('[data-last-edited]')) openMenu(view)
+  expect((await view.findByText('Last edited by Mia Member')).textContent).toBe('Last edited by Mia Member')
+})
+
 test('Lock page locks it: read-only editor, title and icon, a badge with Unlock', async () => {
   const ref = { current: page({ icon: '🔥' }) }
   const { view, calls, collab } = setup(ref)

@@ -47,7 +47,7 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
       <Tabs value={view} onValueChange={(value) => setView(value as typeof view)} className="shrink-0 gap-0 px-6">
         <TabsList variant="line" className="min-h-10 w-full justify-start gap-1.5 border-b px-0">
           {(['all', 'overdue', 'today', 'upcoming'] as const).map((key) => (
-            <TabsTrigger key={key} value={key} count={open.filter(views[key]).length} className="h-7 flex-none px-2.5">
+            <TabsTrigger key={key} value={key} count={loading ? undefined : open.filter(views[key]).length} className="h-7 flex-none px-2.5">
               {key === 'all' ? t('All') : key === 'overdue' ? t('Overdue') : key === 'today' ? t('Today') : t('Upcoming')}
             </TabsTrigger>
           ))}

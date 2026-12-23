@@ -50,3 +50,10 @@ test('sections paint while the tasks are still loading', async () => {
   expect(await screen.findByText('Scope', {}, { timeout: 5000 })).toBeTruthy()
   expect(document.querySelector('[data-testid="milestones-loading"]') === null).toBe(false)
 }, 20_000)
+
+test('Home does not wait for the switches before it asks for the decisions, and skips labels and fields', async () => {
+  const calls = open([/\/features$/])
+  await settle()
+  expect(calls.some((call) => call.includes('/decisions'))).toBe(true)
+  expect(calls.some((call) => /\/labels|\/fields/.test(call))).toBe(false)
+}, 20_000)

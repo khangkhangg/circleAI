@@ -382,6 +382,7 @@ class Handler(BaseHTTPRequestHandler):
             quality.staff(reader)
             return {"tracking": quality.tracking(base, project_id)}
         if method == "GET" and self.query.get("fresh") == "1":
+            objectives.forget(reader)  # the 3 s base copy would hand back the old tasks
             quality.forget(base, project_id)
         if method == "GET" and not action:
             return quality.view(db, base, reader, project_id) if page == "quality" else quality.release(db, base, reader, project_id)

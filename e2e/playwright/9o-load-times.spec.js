@@ -1,7 +1,7 @@
 const { test } = require('./helpers');
 
 // Read only: loads pages cold and logs every /api request with its time. Output goes to the console.
-const PAGES = ['/tasks?view=mine', '/tasks', '/inbox'];
+const PAGES = ['/tasks?view=mine', '/tasks', '/inbox', '/projects/01a2a18b-1066-71e0-8c1e-412c9e7c2dad/home', '/projects/01a2a18b-1066-71e0-8c1e-412c9e7c2dad/release'];
 test('load times per page', async ({ page }) => {
   test.setTimeout(600000);
   for (const path of PAGES) {

@@ -29,8 +29,8 @@ export function labelsQueryOptions(workspaceId: string, client: ApiClient = apiC
 }
 
 /** The workspace's labels of every project; scope them with `projectLabels` where a task's project is known. */
-export function useLabels(workspaceId: string) {
-  return useQuery(labelsQueryOptions(workspaceId))
+export function useLabels(workspaceId: string, enabled = true) {
+  return useQuery({ ...labelsQueryOptions(workspaceId), enabled })
 }
 
 export function useCreateLabel(workspaceId: string) {

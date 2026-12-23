@@ -183,7 +183,7 @@ def _tests(cases, today):
 
 
 _COUNTS = {}  # shortcut: per process and never pruned, replace with a shared cache if the service runs several processes
-COUNTS_SECONDS = 60
+COUNTS_SECONDS = 10
 
 
 def forget(base, project_id):
@@ -209,7 +209,7 @@ def _severity_field(base, project_id, bugs):
 
 
 def counts(base, project_id, today=None):
-    """The counts for this reader and project, reused for 60 s (the reads are slow on a big project)."""
+    """The counts for this reader and project, reused for 10 s (the reads are slow on a big project)."""
     key = (base.reader.workspace_id, base.reader.user_id, project_id, today)
     hit = _COUNTS.get(key)
     if hit and time.monotonic() - hit[0] < COUNTS_SECONDS:

@@ -77,14 +77,14 @@ function Toggle({ open, label, onToggle }: { open: boolean; label: string; onTog
 export function HomePage() {
   const { projectId = '' } = useParams()
   const navigate = useNavigate()
-  const work = useWork(projectId)
+  const work = useWork(projectId, { board: false })
   const home = useHome(work.workspace.id, projectId)
   const action = useHomeAction(work.workspace.id, projectId)
   const guest = work.workspace.role === 'guest'
   const inbox = useInbox(work.workspace.id, false, !guest).data
   const meeting = useNotes(work.workspace.id, projectId).data?.notes.find((note) => note.type === 'meeting' && note.state === 'done')
   const { off, known } = useSwitches(work.workspace.id)
-  const decided = useQuery({ queryKey: ['circleai', 'decisions', `${work.workspace.id}/projects/${projectId}/decisions`], queryFn: () => ai<{ decisions: { id: string; title: string; by: string; at: string }[] }>(`${work.workspace.id}/projects/${projectId}/decisions`), retry: false, enabled: known && !off.includes('decisions') }).data?.decisions ?? []
+  const decided = useQuery({ queryKey: ['circleai', 'decisions', `${work.workspace.id}/projects/${projectId}/decisions`], queryFn: () => ai<{ decisions: { id: string; title: string; by: string; at: string }[] }>(`${work.workspace.id}/projects/${projectId}/decisions`), retry: false, }).data?.decisions ?? []
   const decide = useDecide(work.workspace.id)
   const create = useCreateMilestone(work.workspace.id, projectId)
   const serveRemoval = useOptimisticRemove<NonNullable<typeof facts>['serves'][number]>()
@@ -171,7 +171,7 @@ export function HomePage() {
   const closed = milestones.filter((group) => group.total && group.done === group.total)
   const first = waiting.find((item) => item.can_decide)
   const since = meeting ? done.filter((task) => task.updated_at >= meeting.created_at) : []
-  const decisions = meeting ? decided.filter((item) => item.at >= meeting.created_at) : []
+  const decisions = meeting && known && !off.includes('decisions') ? decided.filter((item) => item.at >= meeting.created_at) : []
   const lines = home.data?.scope ?? []
   const panelLine = lines.find((line) => line.id === picked.line)
   const panelGroup = milestones.find((group) => group.milestone!.id === picked.milestone)

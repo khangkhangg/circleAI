@@ -67,3 +67,11 @@ test('my tasks shows a skeleton and no count while the tasks load', async () => 
   expect(box.textContent).not.toContain('0 open')
   expect(box.textContent).not.toContain('No open tasks')
 })
+
+test('my tasks tabs show no counts while the tasks load', async () => {
+  quiet()
+  const box = renderWithWorkspace(
+    <MyTasks records={[]} loading statuses={[] as never} projects={[]} milestones={[]} onOpen={() => {}} onStatus={() => {}} onNew={() => {}} />,
+  ).container
+  expect(box.querySelectorAll('[role="tab"] .tabular-nums').length).toBe(0)
+})

@@ -24,7 +24,8 @@ const ADDING_TITLE = lazy((): Record<Side, string> => ({ blocks: t('This task bl
 /** TaskPage-links-1440: the tasks this one waits on and the tasks that wait on it. */
 export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work: ReturnType<typeof useWork>; readOnly?: boolean }) {
   const workspaceId = work.workspace.id
-  const relations = useTaskRelations(workspaceId, task.id).data ?? []
+  const relationsQuery = useTaskRelations(workspaceId, task.id)
+  const relations = relationsQuery.data ?? []
   const add = useAddTaskRelation(workspaceId, task.id)
   const remove = useRemoveTaskRelation(workspaceId, task.id)
   const navigate = useNavigate()
@@ -57,7 +58,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
   if (off) return null
   return (
     <>
-      <LinkedTasks onOpen={(item) => item.taskId && navigate(`/projects/${work.all.find((other) => other.id === item.taskId)?.project_id ?? task.project_id}/work?task=${item.taskId}`)} statusSlot={(item) => { const other = work.all.find((record) => record.id === item.taskId); return other && !readOnly ? <StatusMenu task={other} statuses={work.statuses} onPick={(id) => void work.patch(other, { status_id: id })} /> : undefined }} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} blockedBy={side('blocked_by')} blocks={side('blocks')} extra={{ caused_by: side('caused_by'), causes: side('causes'), tests: side('tests'), tested_by: side('tested_by') }} onAdd={readOnly ? undefined : setAdding}
+      <LinkedTasks loading={relationsQuery.isPending} onOpen={(item) => item.taskId && navigate(`/projects/${work.all.find((other) => other.id === item.taskId)?.project_id ?? task.project_id}/work?task=${item.taskId}`)} statusSlot={(item) => { const other = work.all.find((record) => record.id === item.taskId); return other && !readOnly ? <StatusMenu task={other} statuses={work.statuses} onPick={(id) => void work.patch(other, { status_id: id })} /> : undefined }} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} blockedBy={side('blocked_by')} blocks={side('blocks')} extra={{ caused_by: side('caused_by'), causes: side('causes'), tests: side('tests'), tested_by: side('tested_by') }} onAdd={readOnly ? undefined : setAdding}
         onRemove={readOnly ? undefined : (linked) => {
         const gone = relations.find((relation) => relation.id === linked.id)
         remove.mutate(linked.id, { onError: failed, onSuccess: () => {

@@ -23,6 +23,16 @@ export function addedSeverity(labels: Named[], before: string[], after: string[]
   return labels.find((label) => isSevLabel(label.name) && after.includes(label.id) && !before.includes(label.id))?.name ?? null
 }
 
+/** The labels the Labels row lists when the project has the Severity field: it is the one place for severity. */
+export const withoutSevLabels = <T extends Named>(labels: T[]) => labels.filter((label) => !isSevLabel(label.name))
+
+/** The label ids that make the Sev label match the field (the field wins), or null when they already match. */
+export function labelsFollowingField(labels: Named[], ids: string[], name: string | null): string[] | null {
+  if (!name) return null
+  const next = labelsWithSeverity(labels, ids, name)
+  return next.length === ids.length && next.every((id) => ids.includes(id)) ? null : next
+}
+
 /** What the card chip shows: the field first, the Sev label only when the field is empty. */
 export function chipSeverity(fields: TaskField[] | undefined, values: TaskFieldValue[] | undefined, labels: Named[], ids: string[]): string | undefined {
   return severityFromField(fields, values) ?? labels.find((label) => ids.includes(label.id) && isSevLabel(label.name))?.name

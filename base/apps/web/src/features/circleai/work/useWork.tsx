@@ -29,7 +29,8 @@ import { failToast } from '../components/failure'
 /** How long an add waits for the statuses before it asks for a Retry. */
 const STATUS_WAIT_MS = 10_000
 
-export function useWork(projectId: string) {
+/** `board: false` skips the label and field lists that only the task views read (Home). */
+export function useWork(projectId: string, { board = true }: { board?: boolean } = {}) {
   const { workspace } = useWorkspace()
   const tasks = useTasks(workspace.id, { project_id: projectId }, { exhaustive: true, enabled: Boolean(projectId) })
   const projects = useProjects(workspace.id)
@@ -38,8 +39,8 @@ export function useWork(projectId: string) {
   const members = useTeamMembers(workspace.id)
   const features = useFeatures(workspace.id, projectId)
   const create = useCreateTask(workspace.id)
-  const labels = useLabels(workspace.id)
-  const projectFields = useProjectTaskFields(workspace.id, projectId)
+  const labels = useLabels(workspace.id, board)
+  const projectFields = useProjectTaskFields(workspace.id, board ? projectId : undefined)
   // a template names labels and field values; a project without them just skips those
   const labelIds = Object.fromEntries((labels.data ?? []).filter((label) => label.project_id === projectId).map((label) => [label.name, label.id]))
   const setValues = (taskId: string, values: Record<string, string>) => Promise.all(Object.entries(values).flatMap(([fieldName, optionName]) => {

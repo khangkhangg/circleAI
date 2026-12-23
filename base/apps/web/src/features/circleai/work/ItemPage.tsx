@@ -24,8 +24,8 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { addedSeverity, labelsWithSeverity } from '@/features/tasks/severity'
-import { useProjectTaskFields, useSetTaskFieldValue } from '@/features/tasks/api/fields'
+import { labelsFollowingField, labelsWithSeverity, severityFromField, withoutSevLabels } from '@/features/tasks/severity'
+import { useProjectTaskFields } from '@/features/tasks/api/fields'
 import { useCreateTaskComment, useDeleteTask, useTaskActivity, useTaskComments, useTaskRelations } from '@/features/tasks/api/tasks'
 import { taskFromRecord } from '@/features/tasks/api/models'
 import { activityChangeText } from '@/features/tasks/tasksLib'
@@ -210,8 +210,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   }, [closePanel, taskId, panel])
   const work = useWork(projectId)
   const allLabels = useLabels(work.workspace.id).data ?? []
-  const severityField = useProjectTaskFields(work.workspace.id, projectId).data?.find((field) => field.name.toLowerCase() === 'severity')
-  const setField = useSetTaskFieldValue(work.workspace.id, taskId)
+  const projectFields = useProjectTaskFields(work.workspace.id, projectId).data
+  const severityField = projectFields?.find((field) => field.name.toLowerCase() === 'severity')
   // S, A, P, L and Shift+D open the matching picker of the task on screen
   const openPicker = (name: string) => (work.workspace.role === 'guest' ? null : () => {
           const trigger = document.querySelector<HTMLElement>(`[aria-label="${name}"]`)
@@ -229,6 +229,14 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const remove = useDeleteTask(work.workspace.id)
   const undoRemove = useUndoRemove(work.workspace.id)
   const task = work.all.find((item) => item.id === taskId)
+  // a task whose Sev label and Severity field disagree (old data): the field wins, so the label follows it once
+  const sevSynced = useRef('')
+  const sevIds = task && severityField ? labelsFollowingField(allLabels, task.label_ids ?? [], severityFromField(projectFields, task.field_values)) : null
+  useEffect(() => {
+    if (!task || !sevIds || work.workspace.role === 'guest' || sevSynced.current === task.id) return
+    sevSynced.current = task.id
+    void work.patch(task, { label_ids: sevIds }).catch(() => {})
+  }, [task, sevIds, work])
   const [descSaved, setDescSaved] = useState(false)
   const [showActivity, setShowActivity] = useState(() => localStorage.getItem('circleai.work.activity') === '1')
   // the typed PRD, held until the server has it
@@ -361,16 +369,14 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const priorityNames: Record<TaskPriority, string> = { none: t('No priority'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
   const priorityField = picker('priority', t('Priority'), PRIORITY_ORDER.map((level) => ({ value: level, label: priorityNames[level], icon: <PriorityIcon priority={level} /> })), task.priority ?? 'none', (level) => set({ priority: level as TaskPriority }), 'P')
   const labelIds = task.label_ids ?? []
+  // with the Severity field the Sev labels stay out of sight: the field is the one severity
+  const shownLabels = severityField ? withoutSevLabels(allLabels) : allLabels
+  const hiddenIds = labelIds.filter((id) => !shownLabels.some((label) => label.id === id))
+  const shownIds = labelIds.filter((id) => !hiddenIds.includes(id))
   const labelsField = (
     <div className={cn('flex min-w-0 gap-1', !stacked ? 'items-center gap-2' : 'flex-col')}>
       <span className={!stacked ? 'w-24 shrink-0 text-sm text-muted-foreground' : 'font-medium'}>{t('Labels')}</span>
-      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => {
-          set({ label_ids: ids })
-          // a Sev label picked here sets the Severity field, so the two never disagree
-          const added = addedSeverity(allLabels, labelIds, ids)
-          const option = severityField?.options.find((item) => item.name.toLowerCase() === added?.toLowerCase())
-          if (severityField && option) setField.mutate({ fieldId: severityField.id, value: option.id })
-        }} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => displayKitName(label.name)).join(', ') : t('No labels')}</Button>} />
+      <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={shownIds} labels={shownLabels} onChange={(ids) => set({ label_ids: [...ids, ...hiddenIds] })} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{shownIds.length ? shownLabels.filter((label) => shownIds.includes(label.id)).map((label) => displayKitName(label.name)).join(', ') : t('No labels')}</Button>} />
     </div>
   )
   const kitFields = (

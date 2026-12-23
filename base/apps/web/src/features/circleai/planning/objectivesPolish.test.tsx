@@ -200,3 +200,9 @@ test('the objective panel shows the linked projects and the rest behind Show mor
   await userEvent.setup().click(more)
   expect(await screen.findByText('Beta')).not.toBeNull()
 })
+
+test('the at risk summary wraps instead of being cut, and the date note goes first', async () => {
+  const source = await Bun.file(new URL('./ObjectivesPage.tsx', import.meta.url)).text()
+  expect(source).not.toContain('min-w-0 truncate text-xl font-semibold')
+  expect(source).toContain('@max-7xl:hidden')
+})

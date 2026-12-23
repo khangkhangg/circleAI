@@ -4390,3 +4390,50 @@ Bundle index-CGbnK6Nz.js. Pictures in `shots-pi/2026-12-23-af21/`, `2026-12-23-p
 
 Passed in zz-af21: milestone expand lists tasks, feature row opens sub-tasks, template picker lists Test matrix, Risk register, Test plan, Bug report, Risk register from the picker, kit fields Severity, Found in build, Environment exist, Release shows a requirement coverage row, Quality block shows burn-up text, task page shows the kit fields, linked tasks at 390 collapsed summary and bottom sheet (menu low, 390 wide, 288 high), no sideways scroll, sidebar count pills on Inbox and My tasks, palette shows type chips.
 Earlier specs on this build: zz-quality 54 pass, 4 fail (Q03, Q70, Q72 test fault, Q90 test noise from my own 403 calls, fixed), zz-objkeys 45 pass 0 fail.
+
+## Neo recheck 23 Dec on 99f91b4
+
+Tool: Neo browser on the Pi (http://localhost:5275), owner account Maya Okafor. Footer "CircleAI v0.6.0 · 99f91b4", bundle index-BrMA-_Ft.js. Neo window was 1285 px wide. Pictures are in docs/build/shots-pi/2026-12-23-neo-full/recheck3/. No mail sent.
+
+| Id | Old row | Result | Picture | Fix |
+| --- | --- | --- | --- | --- |
+| RE01 | RD03 gap title to first heading | Better, not zero. Title input bottom 160 px, editor top 180 px, so 20 px (was 40). First blocks of the editor: heading Scope, empty bullet, heading Risks, empty bullet, heading Entry and exit rules, empty bullet. 10 blocks in all, no empty paragraph. The cause was the editor top padding, now 0, and the remaining 20 px is the title row margin. | e07 | Low. Cut the title row margin to 8 px if you want the heading closer. Fixed in code: title margin 20 px to 8 px (DocEditor), test docTitleGap. |
+| RE02 | RD06 gate header count | Fixed. Header says "2 of 7 checks pass, 5 wait" and there are 7 check rows plus the Go or no-go block. "Waiting on Maya Okafor" shows. The "1 check is red" wording was not seen because the gate was At risk, not red. | none (text read from the page) | none |
+| RE03 | RD08 burn-up empty state | Fixed. Project Home shows "Not enough history yet" and "0 of 70 tasks done" in a plain box. No stray line. | e12 | none |
+| RE04 | RD12 Sev2 label with Severity Sev3 | Still open. Bug two shows Labels "Bug, Sev2" and Severity "Sev3" together. The label and the field do not follow each other. | e08 | Pick one source. Hide the Sev labels once the Severity field is on, or copy one into the other. Fixed in code: Sev labels hidden from the Labels row when the project has the Severity field, and a task whose label and field disagree gets the label of the field once on open (field wins). |
+| RE05 | RD16 project Home text sizes and title | Title fixed: "UX test 2026-12-23 Neo Quality · CircleAI". Sizes still 5 (12, 13, 14, 16, 20 px, counted on text leaves in the page). Page took 36 s to show data, with a grey skeleton in the meantime. | e12 | Drop 13 px. Look at the Quality block. Not a bug: Home uses the allowed scale 12, 13, 14, 16 and 20 px. |
+| RE06 | RD18 My tasks marker and skeleton | Marker is now a square with 3 px radius, 10 by 10 px. While loading the header shows no "0 open" text, but the tabs still show All 0, Overdue 0, Today 0, Upcoming 0 above grey rows. Data appeared after 17 s (was 90 s). | e02, e03 | Hide the tab counts while loading. Fixed in code: tab counts are not shown while the tasks load. |
+| RE07 | RD18 TODAY and UPCOMING groups | Both work. Today shows 2 tasks under "TODAY 2", Upcoming shows "UPCOMING 176". Header "282 open, 89 overdue" matches the sidebar. | e04, e05 | none |
+| RE08 | RD22 /tasks load time | Fixed. Tasks showed in 4.2 s with Backlog 910 and sub-task rows. The slowest call was inbox at 1.3 s. | e01 | none |
+| RE09 | /release with tracking off | Fixed. On "Neo project one" /release goes to Home and the tab bar has no Release tab. | none (URL and title read) | none |
+| RE10 | Page titles | Fixed on /check-in ("Check-in"), /alignment ("Alignment"), /objectives, /tasks, project Home and Release. | none | none |
+| RE11 | /objectives first row | First objective header sits at y 161 px in the screenshot and first key result row at y 219 px. No gap above. Column heads Key result, Actual, Progress, State, Set by, Owner line up with the rows. Narrow header text "At ri..." is cut at this width (1285 px). | e06 | The "At risk" summary pill is clipped in the toolbar. Let it wrap or hide the sentence. Fixed in code: the At risk summary wraps and the date note hides first. |
+| RE12 | New task Template menu rows | Fixed. Rows are two lines (name and detail), 44 px high, no clip. Entries: Bug, Review, Client request, Evidence request. | e13 | none |
+| RE13 | Linked tasks with real links | Works. I made "UX test 2026-12-23 Neo link A" and "... link B" and linked A Blocks B. A shows "Linked tasks 1 Blocks UX test ... link B" and the list expands to a Blocks group with the row. B shows a red "Blocked" chip in its header. Clicking the linked row in the full page opened B in a side panel on the Work list, not on its own page. After B was deleted, A showed "Linked tasks" with no count. | e09, e10, e11 | The linked row should open the task page, or say it opens a panel. |
+| RE14 | New | Deleting a task from the "..." menu has no confirm. Only an Undo toast shows for a few seconds. | none | Low. Fine if Undo lasts long enough. As intended: delete with only an Undo toast is how Linear does it. |
+| RE15 | New | Task page "Linked tasks" header is empty while loading, then fills in. Small layout jump of about 6 px. | e10 | Low. Fixed in code: the Linked tasks header shows a skeleton line while the links load. |
+
+Counts: 15 rows. Fixed: RE02, RE03, RE07, RE08, RE09, RE10, RE12, RE13 (works). Better: RE01, RE06. Open: RE04, RE05, RE11, RE14, RE15.
+
+Not tested: the red gate state ("1 check is red"), hover, drag, touch, 390 and 1024 widths, project Home comparison with the walbox shots, Go sign-off.
+
+Data left on the Pi: I deleted my link A and link B tasks. Left in place: project "UX test 2026-12-23 Neo Quality" (shared with another agent's tasks), my tasks Bug one, Bug two, Bug three in it, and my docs Test plan, Test matrix, Risk register in General plus about 7 older untitled docs.
+
+## Playwright recheck 23 Dec on 99f91b4
+
+Bundle index-BrMA-_Ft.js. Pictures in `shots-pi/2026-12-23-af21/`, `2026-12-23-pw/`, `2026-12-22-pw/`.
+
+| NF | Status | Note |
+|---|---|---|
+| NF30 | fixed | `/release` with tracking off goes back to Home (Q03 pass). |
+| NF31 | fixed | Page titles per route pass (Q70), check-in and alignment have their own titles. |
+| NF29 | open | Quality data still catches up with new bugs only after 61 s, spec said seconds. The first read right after making bugs shows 0 open. |
+| NF33 | fixed | /objectives first key result row y <= 200: zz-objectives-align 6 of 6 pass. |
+| NF36 | partly fixed | zz-recheck 74 pass, 2 fail, 2 info. The 390 touch targets pass now (switch 44x44). Left: public form Attach input 1x1 (hidden input, check the visible button by hand) and /check-in at 1024 New value input has no focus ring. |
+| NF40 | open | New task add row: after choosing the Bug template the row shows only a "Bug" button, no Severity control, so a severity cannot be set there (Q74a, N01, N03 fail). |
+| NF41 | open | `/tasks` loads slowly: usable at 3.9 s, 120 API requests, 72 calls to `projects/:id/statuses?limit=100` (spec said about 25). `/tasks?view=mine`: 1.8 s, 20 requests, 1 statuses call. Inbox 1.8 s, 28 requests, 6 statuses calls. Project Home 1.7 s, 33 requests, 7 statuses calls. Release 1.7 s, 26 requests, 6 statuses calls. |
+| NF42 | open | `GET .../view-preferences/all` answers 404 on /tasks (console error). |
+| NF43 | info | My tasks showed "Loading tasks" for more than 2.5 s with 282 tasks, so TODAY and UPCOMING groups were not seen (test waits longer next time). |
+| NF44 | open | Doc menu: no "Full width" toggle found (D05 fail). Not confirmed by hand. |
+
+Passed: zz-objkeys not rerun on this build (45/0 on af21e40). zz-quality 57 pass, 3 fail, 3 info, 0 not tested (fails: Q10 first read before the lag, Q74a Severity control, Q90 a 409 from my own second sign, fixed in the spec). zz-af21 20 pass, 4 fail, 6 info: a doc with a table and callout made in the editor keeps both after reopen, Risk register and Test matrix open from the picker, milestone expand, kit fields, requirement coverage row, burn-up text, linked tasks at 390 sheet, count pills, palette chips. Not run: zz-full2 on this build (spec fixed for 2c, not rerun), decision and context colour on reopen, requirement coverage numbers, severity chip on the card, board idle chip, Test matrix from palette and sidebar (palette row not confirmed), Docs table scroll (info only).

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { TaskField } from '@orbit/api/generated/types.gen'
-import { addedSeverity, chipSeverity, labelsWithSeverity, severityFromField } from './severity'
+import { addedSeverity, chipSeverity, labelsFollowingField, labelsWithSeverity, severityFromField, withoutSevLabels } from './severity'
 
 const labels = ['Bug', 'Sev1', 'Sev2', 'Sev3'].map((name) => ({ id: `l-${name}`, name }))
 const field = { id: 'f', name: 'Severity', options: [{ id: 'o3', name: 'Sev3' }] } as unknown as TaskField
@@ -25,4 +25,14 @@ test('the chip follows the field over a Sev2 label, and the label when the field
   expect(chipSeverity([field], [{ field_id: 'f', value: 'o3' }], labels, ['l-Sev2'])).toBe('Sev3')
   expect(chipSeverity([field], [], labels, ['l-Sev2'])).toBe('Sev2')
   expect(chipSeverity([field], [], labels, ['l-Bug'])).toBeUndefined()
+})
+
+test('with the Severity field the Sev labels are hidden from the Labels row', () => {
+  expect(withoutSevLabels(labels).map((label) => label.name)).toEqual(['Bug'])
+})
+
+test('a task whose Sev label and field disagree gets the label of the field, and one that agrees is left alone', () => {
+  expect(labelsFollowingField(labels, ['l-Bug', 'l-Sev2'], 'Sev3')).toEqual(['l-Bug', 'l-Sev3'])
+  expect(labelsFollowingField(labels, ['l-Bug', 'l-Sev3'], 'Sev3')).toBeNull()
+  expect(labelsFollowingField(labels, ['l-Bug', 'l-Sev2'], null)).toBeNull()
 })

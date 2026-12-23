@@ -183,7 +183,7 @@ export function ObjectivesPage() {
               {said.line}
           </h1>
           {said.risk.length ? (
-            <p className="min-w-0 truncate text-xl font-semibold">
+            <p className="min-w-0 text-xl font-semibold">
               {t('At risk:')}{' '}
               {said.risk.slice(0, 1).map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="inline text-left font-semibold text-foreground underline-offset-2 hover:underline touch:inline-flex touch:min-h-11 touch:items-center" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}
               {said.risk.length > 1 ? <span className="text-muted-foreground"> {t('and {more} more', { more: said.risk.length - 1 })}</span> : null}
@@ -194,7 +194,7 @@ export function ObjectivesPage() {
             <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: results.length })], ['risk', t('At risk {length}', { length: results.filter((result) => result.state === 'at_risk').length })]]} />
             <label className="flex min-h-control items-center gap-2 text-sm touch:min-h-11"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
             {ticked.length ? <span className="text-sm text-muted-foreground">{t('{n1} selected', { n1: ticked.length })}</span> : null}
-            {said.note ? <span className="ml-auto truncate text-sm text-muted-foreground @max-5xl:hidden">{said.note}</span> : null}
+            {said.note ? <span className="ml-auto truncate text-sm text-muted-foreground @max-7xl:hidden">{said.note}</span> : null}
             <Choose className="ml-3" icon={<CalendarIcon />} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
           </div>
           </div>

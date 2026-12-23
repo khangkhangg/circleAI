@@ -2,6 +2,8 @@ import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useState } from 'react'
 import { confirmAction } from '@/components/common/confirmAction'
 import { useLabels } from '@/features/tasks/api/labels'
+import { useProjectTaskFields } from '@/features/tasks/api/fields'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { taskIdentifier, type TaskPriority } from '@/features/tasks/api/models'
 import { PRIORITY_ORDER, projectLabels } from '@/features/tasks/taskMeta'
 import { usePanelMode } from '../planning/panelMode'
@@ -63,10 +65,18 @@ const count = (n: number, word: string) => tn(n, `{count} ${word}`, `{count} ${w
 export function AddRow({ label, onAdd, start = false, onClose }: { label: string; onAdd: (title: string, template?: Template) => void; start?: boolean; onClose?: () => void }) {
   const [open, setOpen] = useState(start)
   const [template, setTemplate] = useState('')
-  const choices = useTemplateChoices(label === 'New feature' ? 'feature' : 'task', useParams().projectId ?? '')
+  const [severity, setSeverity] = useState('')
+  const projectId = useParams().projectId ?? ''
+  const choices = useTemplateChoices(label === 'New feature' ? 'feature' : 'task', projectId)
+  const { workspace } = useWorkspace()
+  const fields = useProjectTaskFields(workspace.id, projectId)
+  const picked = choices.find((choice) => choice.name === template)
+  // a Bug template carries a Severity value; a project without the field skips it
+  const severityField = picked?.values?.Severity ? (fields.data ?? []).find((field) => field.name.toLowerCase() === 'severity') : undefined
+  const severityValue = severityField ? severity || picked?.values?.Severity : undefined
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{t(label)}</Button>
   return (
-    <form className="flex min-h-row flex-wrap items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); event.currentTarget.reset(); field.focus() }}>
+    <form className="flex min-h-row flex-wrap items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), picked && severity && severityField ? { ...picked, values: { ...picked.values, Severity: severity } } : picked); setTemplate(''); setSeverity(''); event.currentTarget.reset(); field.focus() }}>
       <Input name="title" className="min-w-40 flex-1" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
       {label === 'Add line' ? null : (
         <DropdownMenu>
@@ -76,13 +86,27 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
           <DropdownMenuContent className="w-auto min-w-45">
             <DropdownMenuItem onClick={() => setTemplate('')}>{t('None')}</DropdownMenuItem>
             {choices.map((choice) => (
-              <DropdownMenuItem key={choice.name} aria-label={choice.name} data-selected={choice.name === template || undefined} className="data-selected:bg-accent" onClick={() => setTemplate(choice.name)}>
+              <DropdownMenuItem key={choice.name} aria-label={choice.name} data-selected={choice.name === template || undefined} className="data-selected:bg-accent" onClick={() => { setTemplate(choice.name); setSeverity('') }}>
                 <span className="flex flex-col"><span>{choice.name}</span><span className="text-xs text-muted-foreground">{choice.fills}</span></span>
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      {severityField && severityValue ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Severity: {n1}', { n1: severityValue })} />}>
+            {severityValue}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-auto min-w-45">
+            {severityField.options.map((option) => (
+              <DropdownMenuItem key={option.id} className="data-selected:bg-accent data-selected:font-medium" data-selected={option.name === severityValue || undefined} onClick={() => setSeverity(option.name)}>
+                {option.name}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
       <Button type="submit" variant="outline">{t('Add')}</Button>
     </form>
   )

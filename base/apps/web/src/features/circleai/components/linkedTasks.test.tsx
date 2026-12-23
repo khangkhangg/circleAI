@@ -105,3 +105,8 @@ test('a row click opens the task, the remove button does not', async () => {
   expect(opened).toEqual(['a'])
   expect(removed).toEqual(['a'])
 })
+
+test('while the links load the header shows a skeleton line', () => {
+  render(<LinkedTasks loading blockedBy={[]} blocks={[]} />)
+  expect(document.querySelector('[data-slot="skeleton"]')).toBeTruthy()
+})

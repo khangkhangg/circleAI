@@ -135,6 +135,8 @@ function WorkspaceTasksPage() {
   const currentUser = useCurrentUser()
   const queryClient = useQueryClient()
   const [showNewProject, setShowNewProject] = useState(false)
+  // statuses of the first projects load at once, the rest when the project menu opens
+  const [allStatuses, setAllStatuses] = useState(false)
   const switches = useSwitches(workspace.id)
   const updateTask = useUpdateTask(workspace.id)
   const [pxPerDay, setPxPerDay] = useTimelineZoom()
@@ -163,7 +165,7 @@ function WorkspaceTasksPage() {
   const effectiveFilter = shownFilter(viewState.effective, workspace)
   const layout = display.layout
   const tasksQuery = useTaskQuery(workspace.id, effectiveFilter, display, !viewState.isLoading && !viewUnavailable)
-  const statusesQuery = useAllStatuses(workspace.id, statusProjects(projects, tasksQuery.tasks, projectFilter))
+  const statusesQuery = useAllStatuses(workspace.id, statusProjects(projects, tasksQuery.tasks, projectFilter, allStatuses))
   const taskRefs = useFilterTaskRefs(workspace.id, userFilter)
 
   // Quick search is local and never saved (spec §3); another preset or view starts with an empty box.
@@ -434,7 +436,7 @@ function WorkspaceTasksPage() {
               />
             ) : (
               <>
-                <DropdownMenu>
+                <DropdownMenu onOpenChange={(open) => open && setAllStatuses(true)}>
                   <DropdownMenuTrigger
                     render={
                       <Button type="button" variant="ghost" className="min-w-0 gap-[7px] px-[7px] font-normal text-muted-foreground max-[899px]:max-w-[30vw]" aria-label={t('Select project')}>
