@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -75,44 +75,68 @@ export interface LinkedTask { id: string; title: string; status: TaskStatus; own
 /** D236: under Sub-tasks. A link never changes a status or a count. */
 export type LinkSide = 'blocked_by' | 'blocks' | 'tests' | 'tested_by' | 'caused_by' | 'causes'
 
-export function LinkedTasks({ blockedBy, blocks, extra = {}, onRemove, onAdd }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; extra?: Partial<Record<LinkSide, LinkedTask[]>>; onRemove?: (task: LinkedTask) => void; onAdd?: (side: LinkSide) => void }) {
-  const groups = ([['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks], ['Caused by', 'caused_by', extra.caused_by ?? []], ['Causes', 'causes', extra.causes ?? []], ['Tests', 'tests', extra.tests ?? []], ['Tested by', 'tested_by', extra.tested_by ?? []]] as const)
+const LINKS_SHOWN = 5;
+const LINKS_KEY = 'circleai.linked.open';
+
+function savedLinksOpen(): boolean | undefined {
+  try {
+    const saved = localStorage.getItem(LINKS_KEY);
+    return saved === null ? undefined : saved === '1';
+  } catch {
+    return undefined;
+  }
+}
+
+function narrowScreen() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 639px)').matches;
+}
+
+/** LT1: one list with a count, one Add link menu, only the types that have links, 5 rows then "Show more", collapsible and remembered. */
+export function LinkedTasks({ blockedBy, blocks, extra = {}, onRemove, onAdd, menuOpen, onMenuOpenChange }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; extra?: Partial<Record<LinkSide, LinkedTask[]>>; onRemove?: (task: LinkedTask) => void; onAdd?: (side: LinkSide) => void; menuOpen?: boolean; onMenuOpenChange?: (open: boolean) => void }) {
+  const groups = [['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks], ['Caused by', 'caused_by', extra.caused_by ?? []], ['Causes', 'causes', extra.causes ?? []], ['Tests', 'tests', extra.tests ?? []], ['Tested by', 'tested_by', extra.tested_by ?? []]] as const;
+  const rows = groups.flatMap(([label, side, tasks]) => tasks.map((task, index) => ({ label, side, task, first: index === 0 })));
+  const [pref, setPref] = useState(savedLinksOpen);
+  const [all, setAll] = useState(false);
+  const open = pref ?? (rows.length > 0 && !(narrowScreen() && rows.length > 3));
+  const toggle = () => {
+    setPref(!open);
+    try { localStorage.setItem(LINKS_KEY, open ? '0' : '1'); } catch { /* storage off: the choice lasts until reload */ }
+  };
+  const shown = all ? rows : rows.slice(0, LINKS_SHOWN);
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium text-muted-foreground">{t('Linked tasks')}</h3>
-      {onAdd && groups.every(([, , tasks]) => !tasks.length) ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" className="self-start" />}><PlusIcon />{t('Add relation')}</DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem onClick={() => onAdd('blocked_by')}>{t('Blocked by')}</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onAdd('blocks')}>{t('Blocks')}</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onAdd('caused_by')}>{t('Caused by')}</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onAdd('causes')}>{t('Causes')}</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onAdd('tests')}>{t('Tests')}</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onAdd('tested_by')}>{t('Tested by')}</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : (
-        <>
-      {groups.filter(([, side, tasks]) => side === 'blocked_by' || side === 'blocks' || tasks.length > 0 || onAdd).map(([label, side, tasks]) => (
-        <div key={side}>
-          <h4 className="text-sm text-muted-foreground">{t(label)}</h4>
-          {tasks.map((task) => (
-            <div key={task.id} className="flex min-h-row items-center gap-2 border-b border-border">
-              <StatusButton status={task.status} />
-              <span className="flex min-w-0 flex-1 flex-col"><span className="truncate">{task.title}</span>{task.warning ? <span><StatusBadge kind="overdue">{task.warning}</StatusBadge></span> : null}</span>
-              {task.owner ? <Avatar name={task.owner} /> : null}
-              <span className="tabular-nums">{task.due}</span>
-              {onRemove ? <Button variant="ghost" size="icon" aria-label={t('Remove link to {title}', { title: task.title })} onClick={() => onRemove(task)}><CloseIcon /></Button> : null}
+      <div className="flex min-h-row items-center gap-1">
+        <button type="button" aria-expanded={open} aria-label={open ? t('Collapse') : t('Expand')} onClick={toggle} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
+        <h3 className="text-sm font-medium text-muted-foreground">{t('Linked tasks')}</h3>
+        {rows.length ? <span className="text-sm tabular-nums text-muted-foreground">{rows.length}</span> : null}
+        {onAdd ? (
+          <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
+            <DropdownMenuTrigger render={<Button variant="ghost" className="ml-auto" />}><PlusIcon />{t('Add link')}</DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {groups.map(([label, side]) => <DropdownMenuItem key={side} onClick={() => onAdd(side)}>{t(label)}</DropdownMenuItem>)}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </div>
+      {open ? (
+        <div className="flex flex-col">
+          {shown.map(({ label, side, task, first }, index) => (
+            <div key={`${side}-${task.id}`}>
+              {first || index === 0 ? <h4 className="pt-2 text-sm text-muted-foreground">{t(label)}</h4> : null}
+              <div className="flex min-h-row items-center gap-3 border-b border-border">
+                <StatusButton status={task.status} />
+                <span className="flex min-w-0 flex-1 flex-col"><span className="truncate">{task.title}</span>{task.warning ? <span><StatusBadge kind="overdue">{task.warning}</StatusBadge></span> : null}</span>
+                {task.owner ? <Avatar name={task.owner} /> : null}
+                <span className="tabular-nums">{task.due}</span>
+                {onRemove ? <Button variant="ghost" size="icon" aria-label={t('Remove link to {title}', { title: task.title })} onClick={() => onRemove(task)}><CloseIcon /></Button> : null}
+              </div>
             </div>
           ))}
-          {onAdd ? <Button variant="ghost" onClick={() => onAdd(side)}><PlusIcon />{t('Add link')}</Button> : null}
+          {rows.length > LINKS_SHOWN ? <Button variant="ghost" className="self-start" onClick={() => setAll(!all)}>{all ? t('Show less') : t('Show {n} more', { n: rows.length - LINKS_SHOWN })}</Button> : null}
         </div>
-      ))}
-        </>
-      )}
+      ) : null}
     </section>
-  )
+  );
 }
 
 /** C49: 1 changed date or scope line, 3 rows at most, no primary button. */
@@ -179,23 +203,25 @@ export interface CardData { title: string; severity?: string; status: TaskStatus
 /** C52: status and avatar, then the title, then the feature and date. */
 export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass, statusSlot }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string; statusSlot?: ReactNode }) {
   return (
-    <div onClick={onOpen} className={cn('flex w-full flex-col gap-1 rounded-lg border p-2 text-left', selected ? 'border-primary bg-selected' : 'border-border bg-surface', onOpen && 'cursor-pointer hover:bg-hover', className)}>
+    <div onClick={onOpen} className={cn('flex min-h-14 w-full flex-col gap-1 rounded-lg border p-2.5 text-left', selected ? 'border-primary bg-selected' : 'border-border bg-surface', onOpen && 'cursor-pointer hover-fine:hover:border-control-edge', className)}>
       <div className="flex items-start gap-1">
         {statusSlot ?? <StatusButton status={card.status} onClick={onStatus} />}
-        <button type="button" className={cn('min-w-0 flex-1 rounded-sm py-1 text-left', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}>{card.title}</button>
-        <span className="flex min-h-control items-center gap-1 text-xs text-muted-foreground">{card.priority}{card.owner ? <Avatar name={card.owner} /> : null}</span>
+        <button type="button" data-card-title className={cn('line-clamp-2 min-w-0 flex-1 rounded-sm py-1 text-left', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}>{card.title}</button>
+        {card.priority ? <span className="flex min-h-control items-center gap-1 text-xs text-muted-foreground">{card.priority}</span> : null}
       </div>
       {card.waiting ? <p className="text-sm text-muted-foreground">{card.waiting}</p> : null}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        {card.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{card.severity}</span> : null}{card.feature ? <span className="max-w-full truncate">{card.feature}</span> : null}
+      <div className="flex items-center gap-x-3 overflow-hidden text-sm text-muted-foreground">
+        {card.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{card.severity}</span> : null}
+        {card.feature ? <span className="min-w-0 truncate">{card.feature}</span> : null}
         {card.due ? <span className="inline-flex items-center gap-1 whitespace-nowrap"><CalendarIcon className="size-3" />{card.due}</span> : null}
         {card.subtasks ? <span className="whitespace-nowrap">{card.subtasks}</span> : null}
         {card.ai ? <AiBadge /> : null}
+        {card.overdue ? <span><StatusBadge kind="overdue">{card.overdue}</StatusBadge></span> : null}
+        {card.waitsOn || card.blocks ? <span className="flex gap-2">{card.waitsOn ? <AiBadge>{t('Waits on {waitsOn}', { waitsOn: card.waitsOn })}</AiBadge> : null}{card.blocks ? <AiBadge>{t('Blocks {blocks}', { blocks: card.blocks })}</AiBadge> : null}</span> : null}
+        {card.owner ? <span className="ml-auto shrink-0"><Avatar name={card.owner} /></span> : null}
       </div>
-      {card.overdue ? <span><StatusBadge kind="overdue">{card.overdue}</StatusBadge></span> : null}
-      {card.waitsOn || card.blocks ? <span className="flex gap-2">{card.waitsOn ? <AiBadge>{t('Waits on {waitsOn}', { waitsOn: card.waitsOn })}</AiBadge> : null}{card.blocks ? <AiBadge>{t('Blocks {blocks}', { blocks: card.blocks })}</AiBadge> : null}</span> : null}
     </div>
-  )
+  );
 }
 
 /** C53: a range bar. Places are percents of the row. */

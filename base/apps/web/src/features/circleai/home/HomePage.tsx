@@ -22,6 +22,7 @@ import { ProjectName } from '../planning/ProjectName'
 import { useCreateMilestone, useUpdateMilestone } from '@/features/tasks/api/milestones'
 import { cn } from '@/lib/utils'
 import { ProgressBar, StatusBadge } from '../components/labels'
+import { QualityBlock } from './QualityBlock'
 import { MilestoneRow } from '../components/lists'
 import { SidePanel } from '../components/overlays'
 import { Skeleton as Bar } from '@/components/ui/skeleton'
@@ -287,6 +288,7 @@ export function HomePage() {
           } : undefined} /> : null}
         {facts && !facts.serves.length && !facts.can_value ? <p className="text-sm text-muted-foreground">{t('This project serves no objective yet')}</p> : null}
           </section>
+            <QualityBlock workspaceId={work.workspace.id} projectId={projectId} guest={guest} />
       {first ? (
             <section aria-label={t('Needs a decision')} className="flex flex-col">
               <div className={cn(SECTION_HEAD, 'border-b border-border')}><SectionTitle>{t('Needs a decision')}</SectionTitle>

@@ -57,7 +57,7 @@ test('closing a quarter shows a result with no target as No target, not Missed',
   expect(screen.queryByText('Missed')).toBeNull()
 })
 
-test('a check-in has its own button and the field Save does not send it', async () => {
+test('a check-in has its own button and the autosaved field does not send it', async () => {
   const calls = show(panel)
   const user = userEvent.setup()
   await user.type(await screen.findByLabelText('New value'), '3')
@@ -67,8 +67,7 @@ test('a check-in has its own button and the field Save does not send it', async 
   await user.type(screen.getByLabelText('New value'), '4')
   await user.clear(screen.getByRole('textbox', { name: 'Name' }))
   await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Renamed')
-  await user.click(screen.getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(calls.some((call) => call.startsWith('PATCH'))).toBe(true))
+  await waitFor(() => expect(calls.some((call) => call.startsWith('PATCH'))).toBe(true), { timeout: 3000 })
   expect(calls.some((call) => call.includes('check-ins'))).toBe(false)
 })
 

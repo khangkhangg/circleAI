@@ -141,6 +141,8 @@ def listing(db, reader, project_open, orbit, check_applied=False):
         raise Refused(403, "Guests have no inbox here yet")
     oldest = (datetime.now(timezone.utc) - timedelta(days=RESTORE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     lists = {"waiting": [], "applied": [], "declined": []}
+    from . import quality  # here: quality reads decisions, which read this file
+    lists["quality_notices"] = quality.notices(db, reader)
     lists["proposal_notices"] = [{"kind": "proposals_waiting", "note_id": n["note_id"], "title": n["title"], "count": n["count"], "at": n["created_at"]} for n in rows(
         db, "SELECT * FROM proposal_notices WHERE user_id = ? AND workspace_id = ? AND read_at IS NULL ORDER BY created_at DESC", reader.user_id, reader.workspace_id)]
     found = rows(db, SELECT + "WHERE n.workspace_id = ? AND p.state != 'draft' ORDER BY p.created_at DESC, f.seq", reader.workspace_id)
@@ -360,7 +362,8 @@ def notify(db, reader, note_id, landed):
 
 def read_notices(db, reader):
     done = db.execute("UPDATE proposal_notices SET read_at = ? WHERE user_id = ? AND workspace_id = ? AND read_at IS NULL", (now(), reader.user_id, reader.workspace_id))
-    return {"read": done.rowcount}
+    from . import quality
+    return {"read": done.rowcount + quality.read_notices(db, reader)}
 
 
 def accept(db, reader, proposal_id, body, project_open, orbit):

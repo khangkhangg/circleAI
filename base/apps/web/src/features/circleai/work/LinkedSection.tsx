@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCommand } from '@/shortcuts/useCommand'
 import { toast } from 'sonner'
 import { listTaskRelations } from '@orbit/api/generated/sdk.gen'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
@@ -6,6 +7,7 @@ import { apiClient } from '@/api/client'
 import { useAddTaskRelation, useRemoveTaskRelation, useTaskRelations } from '@/features/tasks/api/tasks'
 import { TaskPickerDialog } from '@/features/tasks/components/TaskPickerDialog'
 import { relatedTaskIds, relationGroupOf } from '@/features/tasks/relationsLib'
+import { StatusBadge } from '../components/labels'
 import { LinkedTasks, type LinkedTask, type LinkSide } from '../components/work'
 import { makesLoop } from './links'
 import { useOff } from '../switches'
@@ -24,6 +26,8 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
   const add = useAddTaskRelation(workspaceId, task.id)
   const remove = useRemoveTaskRelation(workspaceId, task.id)
   const [adding, setAdding] = useState<Side>()
+  const [menuOpen, setMenuOpen] = useState(false)
+  useCommand('task.link', () => { if (!readOnly) setMenuOpen(true) })
   const off = useOff(workspaceId).includes('task_links')
   const side = (key: Side) => relations.filter((relation) => relationGroupOf(relation) === key).map((relation): LinkedTask => {
     const other = work.all.find((item) => item.id === relation.task.id)
@@ -50,7 +54,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
   if (off) return null
   return (
     <>
-      <LinkedTasks blockedBy={side('blocked_by')} blocks={side('blocks')} extra={{ caused_by: side('caused_by'), causes: side('causes'), tests: side('tests'), tested_by: side('tested_by') }} onAdd={readOnly ? undefined : setAdding}
+      <LinkedTasks menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} blockedBy={side('blocked_by')} blocks={side('blocks')} extra={{ caused_by: side('caused_by'), causes: side('causes'), tests: side('tests'), tested_by: side('tested_by') }} onAdd={readOnly ? undefined : setAdding}
         onRemove={readOnly ? undefined : (linked) => {
         const gone = relations.find((relation) => relation.id === linked.id)
         remove.mutate(linked.id, { onError: failed, onSuccess: () => {
@@ -61,4 +65,18 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
         statuses={work.statuses} excludeIds={[task.id, ...relatedTaskIds(relations)]} onSelect={(target) => { void link(adding, target.id).catch(failed) }} /> : null}
     </>
   )
+}
+
+/** LT1: how many tasks that block this one are still open (the red Blocked mark by the title). */
+export function useOpenBlockers(task: TaskRecord, work: ReturnType<typeof useWork>) {
+  const relations = useTaskRelations(work.workspace.id, task.id).data ?? []
+  return relations.filter((relation) => {
+    if (relationGroupOf(relation) !== 'blocked_by') return false
+    const other = work.all.find((item) => item.id === relation.task.id)
+    return !other || statusOf(other, work.statuses) !== 'done'
+  }).length
+}
+
+export function BlockedMark({ task, work }: { task: TaskRecord; work: ReturnType<typeof useWork> }) {
+  return useOpenBlockers(task, work) ? <StatusBadge kind="blocked">{t('Blocked')}</StatusBadge> : null
 }

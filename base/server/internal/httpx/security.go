@@ -347,7 +347,8 @@ func addSecurityHeaders(header http.Header, secure bool, csp cspSources, custom 
 	if _, ok := header["Referrer-Policy"]; !ok {
 		header.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 	}
-	header.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+	// The meeting recorder needs the microphone on this origin; the rest stays off.
+	header.Set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), payment=()")
 	if secure {
 		header.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 	}

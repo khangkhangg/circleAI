@@ -1,70 +1,205 @@
-import { displayKitName } from '@/features/circleai/components/kitNames'
-import { useState } from 'react'
-import type { TaskRecord } from '@orbit/api/generated/types.gen'
-import type { TaskStatusDef } from '@/features/tasks/api/models'
-import { Button } from '@/components/ui/button'
-import { BoardItem, type CardData } from '../components/work'
-import { BlockedIcon, PlusIcon } from '../shell/icons'
-import { statusIcon } from '../shell/statusIcon'
-import { StatusMenu } from './useWork'
-import { t } from '@/features/circleai/i18n'
+import { displayKitName } from '@/features/circleai/components/kitNames';
+import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { TaskRecord } from '@orbit/api/generated/types.gen';
+import type { TaskStatusDef } from '@/features/tasks/api/models';
+import { Button } from '@/components/ui/button';
+import { cn } from 'cn';
+import { BoardItem, type CardData } from '../components/work';
+import { BlockedIcon, PlusIcon } from '../shell/icons';
+import { statusIcon } from '../shell/statusIcon';
+import { StatusMenu } from './useWork';
+import { t } from '@/features/circleai/i18n';
 
-const rank = (status: TaskStatusDef) => (status.name === 'Blocked' ? 3.5 : ['backlog', 'unstarted', 'started', 'completed'].indexOf(status.category) + 1 || 6)
+const rank = (status: TaskStatusDef) => status.name === 'Blocked' ? 3.5 : ['backlog', 'unstarted', 'started', 'completed'].indexOf(status.category) + 1 || 6;
 
-/** Work-board-1440: one column for each status. A card moves by drag, or by its status button (D58). */
+const HOLD = 250; // ms of a held touch before a card lifts
+const EDGE = 48; // px from a scroller edge where the board scrolls itself
+const STEP = 14; // px scrolled per frame at the edge
+const SETTLE = 150; // ms for a dropped or cancelled card to ease into its slot
+
+interface Lift { id: string; w: number; h: number; dx: number; dy: number; x: number; y: number; over: string | null; calm: boolean; settle?: { x: number; y: number } }
+
+/** Work-board-1440: one column for each status. A card moves by drag (mouse, or a 250 ms touch hold), by Space and the arrow keys, or by its status button (D58). Cards keep their place in a column: the data has no card order, so a drop changes the column only. */
 export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen, onAdd, adding, older, onOlder, ticked, onTick }: {
-  statuses: TaskStatusDef[]
-  tasks: TaskRecord[]
-  card: (task: TaskRecord) => CardData
-  emptyColumns: boolean
-  onMove?: (task: TaskRecord, statusId: string) => void
-  onOpen: (task: TaskRecord) => void
-  onAdd?: (statusId: string) => void
-  adding: (statusId: string) => React.ReactNode
+  statuses: TaskStatusDef[]; tasks: TaskRecord[]; card: (task: TaskRecord) => CardData; emptyColumns: boolean;
+  onMove?: (task: TaskRecord, statusId: string) => void; onOpen: (task: TaskRecord) => void; onAdd?: (statusId: string) => void;
+  adding: (statusId: string) => React.ReactNode;
   /** done tasks the list setting leaves out */
-  older?: number; onOlder?: () => void; ticked?: ReadonlySet<string>; onTick?: (id: string) => void
+  older?: number; onOlder?: () => void; ticked?: ReadonlySet<string>; onTick?: (id: string) => void;
 }) {
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [lift, setLift] = useState<Lift | null>(null);
+  const [pick, setPick] = useState<{ id: string; over: string; h: number } | null>(null);
+  const [said, setSaid] = useState('');
+  const scroller = useRef<HTMLDivElement>(null);
+  const clicked = useRef(false);
+
+  const columns = [...statuses].sort((a, b) => rank(a) - rank(b) || a.position - b.position).flatMap((status) => {
+    const done = status.category === 'completed';
+    const all = tasks.filter((task) => task.status_id === status.id);
+    // Done keeps the 4 latest, other columns the first 30; the rest opens in place
+    const column = done ? [...all].sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? '')) : all;
+    const cap = done ? 4 : 30;
+    const shown = expanded.has(status.id) ? column : column.slice(0, cap);
+    // an unused Backlog or Cancelled column is noise, whatever the empty setting says
+    if (!all.length && (!emptyColumns || ['backlog', 'cancelled', 'duplicate'].includes(status.category))) return [];
+    return [{ status, done, column, shown, more: column.length - shown.length }];
+  });
+  const nameOf = (id: string) => displayKitName(statuses.find((status) => status.id === id)?.name ?? '');
+  const over = lift?.over ?? pick?.over ?? null;
+  const placeholder = lift ?? pick;
+  const heldTask = tasks.find((task) => task.id === placeholder?.id);
+
+  const press = (event: React.PointerEvent<HTMLDivElement>, task: TaskRecord) => {
+    if (!onMove || lift || pick || event.button !== 0 || (event.target as HTMLElement).closest('button:not([data-card-title]), a, input')) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const touch = event.pointerType === 'touch';
+    const from = { x: event.clientX, y: event.clientY };
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let pointer = from;
+    let active = false;
+    let frame = 0;
+    let timer = 0;
+    const at = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-board-column]')?.dataset.boardColumn ?? null;
+    const show = () => setLift({ id: task.id, w: rect.width, h: rect.height, dx: from.x - rect.left, dy: from.y - rect.top, x: pointer.x, y: pointer.y, over: at(pointer.x, pointer.y), calm });
+    const block = (e: TouchEvent) => e.preventDefault();
+    const tick = () => {
+      const box = scroller.current?.getBoundingClientRect();
+      const list = document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>('[data-board-list]');
+      const rows = list?.getBoundingClientRect();
+      const sideways = !box ? 0 : pointer.x < box.left + EDGE ? -STEP : pointer.x > box.right - EDGE ? STEP : 0;
+      const down = !rows ? 0 : pointer.y < rows.top + EDGE ? -STEP : pointer.y > rows.bottom - EDGE ? STEP : 0;
+      if (sideways && scroller.current) scroller.current.scrollLeft += sideways;
+      if (down && list) list.scrollTop += down;
+      if (sideways || down) show();
+      frame = requestAnimationFrame(tick);
+    };
+    const begin = () => {
+      active = true;
+      if (touch) window.addEventListener('touchmove', block, { passive: false });
+      frame = requestAnimationFrame(tick);
+      show();
+    };
+    const end = (drop: boolean) => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('keydown', esc, true);
+      window.removeEventListener('touchmove', block);
+      if (!active) return;
+      clicked.current = true;
+      setTimeout(() => { clicked.current = false; }, 0);
+      const target = drop ? at(pointer.x, pointer.y) : null;
+      const moving = target && target !== task.status_id ? target : null;
+      const slot = document.querySelector(moving ? '[data-board-placeholder]' : `[data-board-card="${task.id}"]`)?.getBoundingClientRect();
+      setLift((old) => old && { ...old, over: null, settle: slot && !calm ? { x: slot.left, y: slot.top } : undefined });
+      if (moving) onMove(task, moving);
+      setTimeout(() => setLift(null), calm ? 0 : SETTLE);
+    };
+    const move = (e: PointerEvent) => {
+      pointer = { x: e.clientX, y: e.clientY };
+      if (active) return show();
+      if (Math.hypot(pointer.x - from.x, pointer.y - from.y) < (touch ? 8 : 4)) return;
+      // a finger that moves before the hold ends is a scroll, not a drag
+      if (touch) end(false); else begin();
+    };
+    const up = () => end(true);
+    const cancel = () => end(false);
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); end(false); } };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    window.addEventListener('keydown', esc, true);
+    if (touch) timer = window.setTimeout(begin, HOLD);
+  };
+
+  const key = (event: React.KeyboardEvent<HTMLDivElement>, task: TaskRecord) => {
+    if (!onMove) return;
+    if (!pick) {
+      if (event.key !== ' ' || !(event.target as HTMLElement).closest('[data-card-title]')) return;
+      event.preventDefault();
+      setPick({ id: task.id, over: task.status_id, h: event.currentTarget.getBoundingClientRect().height });
+      return setSaid(t('Picked up {title}. Arrow keys choose a status, Space drops, Esc cancels.', { title: task.title }));
+    }
+    if (pick.id !== task.id) return;
+    const ids = columns.map((column) => column.status.id);
+    const done = (text: string) => { setPick(null); setSaid(text); setTimeout(() => document.querySelector<HTMLElement>(`[data-board-card="${task.id}"] [data-card-title]`)?.focus(), 0); };
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); done(t('Move cancelled.')); }
+    else if (event.key === ' ') {
+      event.preventDefault();
+      if (pick.over === task.status_id) return done(t('Move cancelled.'));
+      onMove(task, pick.over);
+      done(t('Moved {title} to {status}.', { title: task.title, status: nameOf(pick.over) }));
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      const index = Math.min(ids.length - 1, Math.max(0, ids.indexOf(pick.over) + (event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0)));
+      setPick({ ...pick, over: ids[index] });
+      setSaid(t('Move to {status}, {n} of {m}. Space drops.', { status: nameOf(ids[index]), n: index + 1, m: ids.length }));
+    }
+  };
+
+  const settle = lift?.settle;
   return (
     <div className="relative flex min-h-0 flex-1">
-      <div data-testid="board-scroll" className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto pb-4">
-      {[...statuses].sort((a, b) => rank(a) - rank(b) || a.position - b.position).map((status) => {
-        const done = status.category === 'completed'
-          const all = tasks.filter((task) => task.status_id === status.id)
-          // Done keeps the 4 latest, other columns the first 30; the rest opens in place
-          const column = done ? [...all].sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? '')) : all
-          const cap = done ? 4 : 30
-          const shown = expanded.has(status.id) ? column : column.slice(0, cap)
-          const more = column.length - shown.length
-        // an unused Backlog or Cancelled column is noise, whatever the empty setting says
-        if (!all.length && (!emptyColumns || ['backlog', 'cancelled', 'duplicate'].includes(status.category))) return null
-        return (
-          <section key={status.id} aria-label={`${displayKitName(status.name)}, ${column.length} ${column.length === 1 ? 'task' : 'tasks'}`} className="flex min-w-60 flex-1 shrink-0 snap-start flex-col gap-2 rounded-lg bg-sunken p-2"
-            onDragOver={(event) => onMove && event.preventDefault()}
-            onDrop={(event) => {
-              const task = tasks.find((item) => item.id === event.dataTransfer.getData('text/task'))
-              if (task && task.status_id !== status.id) onMove?.(task, status.id)
-            }}>
-            <header className="flex min-h-control items-center gap-2 px-1 text-sm text-muted-foreground">
-              {status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category, status.name)}<h2 className="text-sm font-medium">{displayKitName(status.name)}</h2><span className="ml-auto tabular-nums">{column.length + (status.category === 'completed' ? older ?? 0 : 0)}</span>
-              {onAdd ? <Button variant="ghost" size="icon" aria-label={t('New task in {name}', { name: status.name })} onClick={() => onAdd(status.id)}><PlusIcon /></Button> : null}
-            </header>
-            <div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
-              {adding(status.id)}
-              {!column.length ? <p className="px-2 text-sm text-muted-foreground">{t('No tasks')}</p> : null}
-            {shown.map((task) => (
-                <div key={task.id} draggable={Boolean(onMove)} onDragStart={(event) => event.dataTransfer.setData('text/task', task.id)}>
-                  <BoardItem card={card(task)} selected={ticked?.has(task.id)} onOpen={() => (onTick ? onTick(task.id) : onOpen(task))} statusSlot={onMove ? <StatusMenu task={task} statuses={statuses} onPick={(id) => onMove(task, id)} /> : undefined} />
-                </div>
-              ))}
-              {more > 0 ? <Button variant="ghost" className="self-start text-muted-foreground" onClick={() => setExpanded(new Set(expanded).add(status.id))}>{done ? t('{n1} older', { n1: more }) : t('Show {n1} more', { n1: more })}</Button> : null}
-              {status.category === 'completed' && older && onOlder ? <Button variant="ghost" className="self-start text-muted-foreground" onClick={onOlder}>{t('{older} older', { older })}</Button> : null}
-            </div>
-          </section>
-        )
-      })}
+      <div ref={scroller} data-testid="board-scroll" className={cn('flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto pb-4', lift && 'select-none')}>
+        {columns.map(({ status, done, column, shown, more }) => {
+          const here = placeholder && over === status.id && !column.some((task) => task.id === placeholder.id);
+          return (
+            <section
+              key={status.id}
+              data-board-column={status.id}
+              aria-label={`${displayKitName(status.name)}, ${column.length} ${column.length === 1 ? 'task' : 'tasks'}`}
+              className={cn('flex min-w-60 flex-1 shrink-0 snap-start flex-col gap-2 rounded-lg bg-sunken p-2', over === status.id && 'bg-primary/5 ring-1 ring-primary')}
+            >
+              <header className="flex min-h-control items-center gap-2 px-1 text-sm text-muted-foreground">
+                {status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category, status.name)}<h2 className="text-sm font-medium">{displayKitName(status.name)}</h2>
+                <span className="ml-auto tabular-nums">{column.length + (status.category === 'completed' ? older ?? 0 : 0)}</span>
+                {onAdd ? <Button variant="ghost" size="icon" aria-label={t('New task in {name}', { name: status.name })} onClick={() => onAdd(status.id)}><PlusIcon /></Button> : null}
+              </header>
+              <div data-board-list className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+                {adding(status.id)}
+                {!column.length && !here ? <p className="px-2 text-sm text-muted-foreground">{t('No tasks')}</p> : null}
+                {shown.map((task) => (
+                  <div
+                    key={task.id}
+                    data-board-card={task.id}
+                    onPointerDown={(event) => press(event, task)}
+                    onKeyDown={(event) => key(event, task)}
+                    onBlur={() => pick?.id === task.id && setPick(null)}
+                    onClickCapture={(event) => { if (clicked.current) { event.stopPropagation(); event.preventDefault(); } }}
+                  >
+                    <BoardItem
+                      card={card(task)}
+                      selected={ticked?.has(task.id)}
+                      onOpen={() => (onTick ? onTick(task.id) : onOpen(task))}
+                      className={cn(onMove && 'cursor-grab active:cursor-grabbing', placeholder?.id === task.id && 'border-dashed opacity-40')}
+                      statusSlot={onMove ? <StatusMenu task={task} statuses={statuses} onPick={(id) => onMove(task, id)} /> : undefined}
+                    />
+                  </div>
+                ))}
+                {here ? <div data-board-placeholder className="shrink-0 rounded-lg border border-dashed border-primary/40 bg-primary/10" style={{ height: placeholder.h }} /> : null}
+                {more > 0 ? <Button variant="ghost" className="self-start text-muted-foreground" onClick={() => setExpanded(new Set(expanded).add(status.id))}>{done ? t('{n1} older', { n1: more }) : t('Show {n1} more', { n1: more })}</Button> : null}
+                {status.category === 'completed' && older && onOlder ? <Button variant="ghost" className="self-start text-muted-foreground" onClick={onOlder}>{t('{older} older', { older })}</Button> : null}
+              </div>
+            </section>
+          );
+        })}
       </div>
       <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent" />
+      <p role="status" aria-live="polite" className="sr-only">{said}</p>
+      {lift && heldTask ? createPortal(
+        <div
+          aria-hidden
+          className={cn('pointer-events-none fixed left-0 top-0 z-40 shadow-float', settle && 'transition-transform duration-150 ease-out')}
+          style={{ width: lift.w, transform: `translate3d(${settle ? settle.x : lift.x - lift.dx}px, ${settle ? settle.y : lift.y - lift.dy}px, 0) scale(${settle || lift.calm ? 1 : 1.02})` }}
+        >
+          <BoardItem card={card(heldTask)} className="cursor-grabbing" />
+        </div>,
+        document.body,
+      ) : null}
     </div>
-  )
+  );
 }

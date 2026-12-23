@@ -75,9 +75,12 @@ export function dueAfter(today: string, days: number) {
 }
 
 /** What a picked template adds to the new task: its headings, and a date if it sets one. */
-export function templateFields(template: Template, today: string, labelIds?: Record<string, string>) {
+export function templateFields(template: Template, today: string, labelIds?: Record<string, string>, fieldNames: string[] = []) {
+  // a heading the project holds as a real field is not repeated in the text
+  const have = new Set(fieldNames.map((name) => name.toLowerCase()))
+  const headings = template.headings?.filter((heading) => !have.has(heading.toLowerCase()))
   return {
-    ...(template.headings ? { description: template.headings.map((heading) => `## ${heading}`).join('\n\n') } : {}),
+    ...(headings?.length ? { description: headings.map((heading) => `## ${heading}`).join('\n\n') } : {}),
     ...(labelIds && template.labels?.some((name) => labelIds[name]) ? { label_ids: template.labels.flatMap((name) => (labelIds[name] ? [labelIds[name]] : [])) } : {}),
     ...(template.dueDays ? { due_at: `${dueAfter(today, template.dueDays)}T12:00:00.000Z` } : {}),
   }

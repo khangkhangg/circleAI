@@ -23,6 +23,7 @@ import { NotFoundPage } from '@/features/not-found/NotFoundPage'
 
 import { MailGate } from '@/features/mail/MailGate'
 
+import { useDocumentTitle } from './shell/useDocumentTitle'
 import { AuthGate, GuestGate } from '@/features/auth/AuthGate'
 
 import { WorkspaceProvider } from '@/features/workspaces/WorkspaceProvider'
@@ -48,6 +49,7 @@ const AnswerPage = lazyPage(() => import('@/features/circleai/ask/AskPage'), 'An
 const AskPage = lazyPage(() => import('@/features/circleai/ask/AskPage'), 'AskPage')
 const MemoryPage = lazyPage(() => import('@/features/circleai/memory/MemoryPage'), 'MemoryPage')
 const ContextPage = lazyPage(() => import('@/features/circleai/context/ContextPage'), 'ContextPage')
+const ReleasePage = lazyPage(() => import('@/features/circleai/release/ReleasePage'), 'ReleasePage')
 const DecisionsPage = lazyPage(() => import('@/features/circleai/decisions/DecisionsPage'), 'DecisionsPage')
 const GuestPage = lazyPage(() => import('@/features/circleai/guest/GuestPage'), 'GuestPage')
 const GuestIntakePage = lazyPage(() => import('@/features/circleai/guest/GuestIntakePage'), 'GuestIntakePage');
@@ -158,6 +160,7 @@ function MovedTo({ path }: { path: string }) {
 }
 
 function NavigateBridge() {
+  useDocumentTitle()
   const navigate = useNavigate()
   useEffect(() => {
     setAppNavigate((to) => void navigate(to))
@@ -224,6 +227,7 @@ export default function App() {
                 <Route path="projects/:projectId/roadmap" element={<RoadmapPage />} />
                 <Route path="decisions" element={<DecisionsPage />} />
                 <Route path="projects/:projectId/decisions" element={<DecisionsPage />} />
+                <Route path="projects/:projectId/release" element={<ReleasePage />} />
                 <Route path="projects/:projectId/memory" element={<MemoryPage />} />
                 <Route path="projects/:projectId/intake/:formId" element={<IntakeFormPage />} />
                 <Route path="projects/:projectId/ask" element={<AskPage />} />

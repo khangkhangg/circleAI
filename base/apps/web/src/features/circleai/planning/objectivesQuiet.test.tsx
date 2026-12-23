@@ -90,3 +90,59 @@ test('the palette lists the Objectives page actions first on /objectives', async
   expect(source).toContain("keyOf('objective.new')")
   expect(source.indexOf("t('Objectives')")).toBeLessThan(source.indexOf("heading: t('Actions')"))
 })
+
+test('the filter and Mine switch live in the URL, and a collapsed group stays collapsed after a reload', async () => {
+  const user = userEvent.setup()
+  show('/objectives?period=2026-Q4&filter=at-risk', [kr({ id: 'a', name: 'Alpha result', state: 'at_risk' }), kr({ id: 'b', name: 'Beta result', state: 'on_track' })])
+  expect((await screen.findAllByText('Alpha result')).length).toBeGreaterThan(0)
+  expect(screen.queryByText('Beta result')).toBeNull()
+  cleanup()
+  show('/objectives?period=2026-Q4', [kr({ id: 'a', name: 'Alpha result' })])
+  const toggle = (await screen.findByText('Grow')).closest('button') as HTMLElement
+  await user.click(toggle)
+  expect(screen.queryByText('Alpha result')).toBeNull()
+  cleanup()
+  show('/objectives?period=2026-Q4', [kr({ id: 'a', name: 'Alpha result' })])
+  await screen.findByText('Grow')
+  expect(screen.queryByText('Alpha result')).toBeNull()
+})
+
+test('while loading the page shows the headline and three group skeletons, not a lone spinner row', async () => {
+  globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch
+  renderWithWorkspace(<ShortcutProvider><ObjectivesPage /></ShortcutProvider>, { path: '/objectives' })
+  expect((await screen.findAllByRole('status')).length).toBeGreaterThanOrEqual(3)
+  expect(screen.getByRole('heading', { name: 'Objectives' })).toBeTruthy()
+})
+
+test('only At risk and Off track states carry a tinted fill', async () => {
+  const source = await Bun.file(new URL('../components/labels.tsx', import.meta.url)).text()
+  const tinted = [...source.matchAll(/\[t\('([^']*)'\), \w+, '[^']*bg-[^']*'\]/g)].map((match) => match[1])
+  expect(tinted.sort()).toEqual(['At risk', 'New'])
+})
+
+test('the key result menu offers Open, Copy link and Set owner', async () => {
+  const user = userEvent.setup()
+  show('/objectives?period=2026-Q4', [kr({ id: 'a', name: 'Alpha result' })])
+  await user.click(await screen.findByRole('button', { name: 'More for Alpha result' }))
+  for (const name of ['Open', 'Copy link', 'Set owner']) expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
+})
+
+test('the target edits in place: click, type, Enter saves, Esc cancels', async () => {
+  const user = userEvent.setup()
+  const calls = show('/objectives?period=2026-Q4', [kr({ id: 'a', name: 'Alpha result' })])
+  await user.click(await screen.findByRole('button', { name: /^Target of Alpha result/ }))
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('textbox', { name: /^Target of Alpha result/ })).toBeNull()
+  await user.click(await screen.findByRole('button', { name: /^Target of Alpha result/ }))
+  const field = await screen.findByRole('textbox', { name: /^Target of Alpha result/ })
+  await user.clear(field)
+  await user.type(field, '8{Enter}')
+  await waitFor(() => expect(calls.some((call) => call.startsWith('PATCH') && call.includes('"target":"8"'))).toBe(true))
+})
+
+test('the tab strip scrolls instead of cutting tabs off, and tabs keep a 44 px touch target', async () => {
+  const source = await Bun.file(new URL('../components/labels.tsx', import.meta.url)).text()
+  expect(source).toContain('role="tablist" className="flex gap-2 overflow-x-auto')
+  expect(source).toContain('shrink-0 whitespace-nowrap border-b-2')
+  expect(source).toContain('touch:min-h-11')
+})

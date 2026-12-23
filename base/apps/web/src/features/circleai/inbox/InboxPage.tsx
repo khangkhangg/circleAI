@@ -133,7 +133,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const inbox = useInbox(workspace.id)
   const projects = useProjects(workspace.id).data
   const projectName = (pid: string) => projects?.find((item) => item.id === pid)?.name ?? ''
-  useReadProposalNotices(workspace.id, Boolean(inbox.data?.proposal_notices?.length))
+  useReadProposalNotices(workspace.id, Boolean(inbox.data?.proposal_notices?.length || inbox.data?.quality_notices?.length))
   const decide = useDecide(workspace.id)
   const members = useTeamMembers(workspace.id).data ?? []
   const [picked, setPicked] = useState<string | null>()
@@ -146,6 +146,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   if (!inbox.data) return <Skeleton rows={3} />
   const { unnamed } = inbox.data
   const notices = inbox.data.proposal_notices ?? []
+  const quality = inbox.data.quality_notices ?? []
   const due = inbox.data.check_ins_due ?? []
   const declined = inbox.data.declined.filter((item) => !still.kept[item.id])
   const { rows, kept } = still
@@ -195,7 +196,14 @@ function ToDecide({ bar }: { bar: ReactNode }) {
           {tn(notice.count, '{count} proposal from {title} needs your review', '{count} proposals from {title} need your review', { title: notice.title })}
         </button>
       ))}
-      {due.map((item) => (
+      {quality.map((notice) => (
+              <button key={`quality-${notice.project_id}-${notice.week}`} type="button" onClick={() => navigate(`/projects/${notice.project_id}/release`)} className={cn('flex min-h-row flex-col items-start rounded-md border border-border px-3 py-2 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}>
+                <span className="font-medium text-foreground">{notice.title}</span>
+                {notice.lines.map((line) => <span key={line}>{line}</span>)}
+                <span className="text-primary">{t('Open the weekly summary')}</span>
+              </button>
+            ))}
+            {due.map((item) => (
           <button key={`due-${item.id}`} type="button" onClick={() => navigate(`/objectives?result=${item.id}&focus=value`)} className="min-h-row rounded-md border border-border px-3 text-left text-sm text-muted-foreground hover:bg-hover">
             {t('Time to check in on {name}', { name: item.name })} · {tn(item.days, 'No check-in for {count} day', 'No check-in for {count} days')}
           </button>

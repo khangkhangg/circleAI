@@ -3,7 +3,7 @@ import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
 import { DOC_TEMPLATES, type DocTemplate } from './templates'
 
-const options = () => DOC_TEMPLATES.map((template) => ({
+const options = (inPlace: boolean) => DOC_TEMPLATES.filter((template) => !(inPlace && template.database)).map((template) => ({
   value: template.id,
   label: template.name,
   keywords: [template.description],
@@ -12,14 +12,15 @@ const options = () => DOC_TEMPLATES.map((template) => ({
 }))
 
 /** A searchable list of the page templates (arrow keys, Enter to pick, Esc to close). */
-export function TemplatePicker({ trigger, onPick }: { trigger: ReactElement; onPick: (template: DocTemplate) => void }) {
+/** `inPlace` hides the templates that make a new database: they cannot fill a page that already exists. */
+export function TemplatePicker({ trigger, onPick, inPlace = false }: { trigger: ReactElement; onPick: (template: DocTemplate) => void; inPlace?: boolean }) {
   return (
     <SearchPicker
       trigger={trigger}
       label="Templates"
       placeholder="Search templates"
       emptyText="No template matches"
-      options={options()}
+      options={options(inPlace)}
       selected={[]}
       onSelect={(id) => {
         const template = DOC_TEMPLATES.find((item) => item.id === id)
@@ -42,7 +43,7 @@ export function TemplateChips({ onPick, disabled = false }: { onPick: (template:
           {template.name}
         </Button>
       ))}
-      <TemplatePicker onPick={onPick} trigger={<Button type="button" variant="ghost" size="sm" disabled={disabled}>More templates</Button>} />
+      <TemplatePicker inPlace onPick={onPick} trigger={<Button type="button" variant="ghost" size="sm" disabled={disabled}>More templates</Button>} />
     </div>
   )
 }

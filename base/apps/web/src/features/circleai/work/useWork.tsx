@@ -90,7 +90,7 @@ export function useWork(projectId: string) {
     setAddError(undefined)
     try {
       const made = await createItem({
-        create: () => create.mutateAsync({ title, project_id: projectId, status_id: status.id, ...(template ? templateFields(template, new Date().toLocaleDateString('en-CA'), labelIds) : {}), ...extra }),
+        create: () => create.mutateAsync({ title, project_id: projectId, status_id: status.id, ...(template ? templateFields(template, new Date().toLocaleDateString('en-CA'), labelIds, (projectFields.data ?? []).map((field) => field.name)) : {}), ...extra }),
         mark: (taskId) => mark.mutateAsync({ taskId, on: true }),
         remove: (record) => remove.mutateAsync({ taskId: record.id, version: record.version }),
       }, feature)

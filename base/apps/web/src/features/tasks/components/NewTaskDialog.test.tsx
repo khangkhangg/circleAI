@@ -232,3 +232,31 @@ test('keys typed right after the click, before the dialog is drawn, end up in th
   await waitFor(() => expect(title.value).toBe('Fix login'))
   expect(document.activeElement).toBe(title)
 })
+
+test('a Bug label shows Severity with Sev3, the picker applies the Bug template, and the chosen severity is saved', async () => {
+  const created: unknown[] = []
+  const values: unknown[] = []
+  api(created)
+  const base = globalThis.fetch
+  const option = (id: string, name: string) => ({ id, name, color: '#888', position: 0 })
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input as Request
+    const path = new URL(request.url).pathname
+    if (request.method === 'GET' && path.endsWith('/labels')) return Response.json({ items: [{ id: 'l-bug', workspace_id: 'workspace-1', project_id: 'project-1', name: 'Bug', color: '#d00', version: 1, created_at: '', updated_at: '' }], next_cursor: null })
+    if (request.method === 'GET' && path.endsWith('/fields')) return Response.json({ items: [{ id: 'f-sev', name: 'Severity', kind: 'select', options: [option('o1', 'Sev1'), option('o3', 'Sev3'), option('o4', 'Sev4')] }], next_cursor: null })
+    if (request.method === 'PUT' && path.includes('/fields/')) { values.push(await request.json()); return Response.json({}) }
+    return base(input, init)
+  }) as unknown as typeof fetch
+  const view = render(<NewTaskDialog onClose={() => {}} onOpenTask={() => {}} />, { wrapper: Wrapper })
+  await view.findByRole('button', { name: 'Status: Todo' })
+  await userEvent.type(view.getByLabelText('Task title'), 'Crash on save')
+  expect(view.queryByRole('button', { name: /Severity/ })).toBeNull()
+  await userEvent.click(view.getByRole('button', { name: /Template/ }))
+  await userEvent.click(await view.findByRole('menuitem', { name: 'Bug' }))
+  expect((await view.findByRole('button', { name: 'Severity: Sev3' })).textContent).toBe('Sev3')
+  await userEvent.click(view.getByRole('button', { name: 'Severity: Sev3' }))
+  await userEvent.click(await view.findByRole('menuitem', { name: 'Sev4' }))
+  await userEvent.click(view.getByRole('button', { name: 'Create task' }))
+  await waitFor(() => expect(values).toEqual([{ value: 'o4' }]))
+  expect((created[0] as { label_ids: string[] }).label_ids).toEqual(['l-bug'])
+})

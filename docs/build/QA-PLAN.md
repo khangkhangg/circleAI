@@ -42,3 +42,19 @@ From the review "QA, test plan and release readiness review 22 Dec" in `GAPS.md`
 ## After the top 5
 
 Native test case and test run per build (large), requirement coverage (needs it), weekly quality summary, risk register, burn-up, escape rate and flaky tests. See the ranked table in `GAPS.md`.
+
+## Owner decisions 22 Dec
+
+1. "Record go" needs all three sign-offs and "Record no-go" needs one. Until a go is complete the button is disabled and reads "Waiting on Maya Okafor" (the pending name), or "Waiting on 2 sign-offs" for several. The owner sets required signers per project, with a small "Required signers" link beside the sign-off block.
+2. Phone Home shows the top 3 attention rows and a "See all" link under the 4 tiles and the verdict line.
+3. The weekly summary stays a Docs page and also arrives as a short Inbox notice: what changed, top risk, link "Open the weekly summary".
+4. The gate gets its own "Release" project tab, shown only when Quality tracking is on. Home keeps the verdict line that links to Release. The Release tab shows the gate and a "Past decisions" list that links to Decisions.
+
+What this changes for item 4 (Quality block): Home shows the verdict line only, and the tab flag decides whether it appears.
+
+What this changes for item 5 (gate): the decision logic reads the signer list, and the page lives on the Release tab.
+
+Data needed:
+- Required signers per project (a list of people, set by the owner).
+- A weekly Inbox notice job that writes the 3-line notice and links to the summary doc.
+- A Release tab flag on the project, on when Quality tracking is on.

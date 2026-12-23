@@ -44,13 +44,14 @@ import { useCycles } from '@/features/tasks/api/cycles'
 import { useMilestones } from '@/features/tasks/api/milestones'
 import { cycleName, estimateLabel } from '@/features/tasks/planningLib'
 import { CyclePicker, EstimatePicker, MilestonePicker } from './PlanningPickers'
-import { dueDateLabel, matchingLabelIds, PRIORITY_LABEL, PRIORITY_ORDER, projectStatuses, statusKeyOf } from '@/features/tasks/taskMeta'
+import { dueDateLabel, matchingLabelIds, projectLabels, PRIORITY_LABEL, PRIORITY_ORDER, projectStatuses, statusKeyOf } from '@/features/tasks/taskMeta'
 import { resolveStatusId } from '@/features/tasks/tasksLib'
 import { ADD_RELATION_OPTIONS, type RelationKind } from '@/features/tasks/relationsLib'
 import { EditorFallback, PageEditor } from './lazyEditor'
 import { personOption, projectOption } from './pickerOptions'
 import { PriorityIcon } from './PriorityIcon'
 import { LabelPicker } from './TaskLabels'
+import { TASK_TEMPLATES, templateFields, type Template } from '@/features/circleai/templates/builtin'
 import { TaskPickerDialog } from './TaskPickerDialog'
 import { AddRelationMenu } from './TaskRelations'
 import { TaskStatusIcon } from './TaskStatusIcon'
@@ -152,7 +153,23 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
   // labels follow by name into another project, like a task that moves; the server checks them until they load
   const labelIds = project && labelsQuery.isSuccess ? matchingLabelIds(labels, draft.labelIds, project.id) : draft.labelIds
   const projectFields = useProjectTaskFields(workspace.id, project?.id)
+  const [severityName, setSeverityName] = useState<string | null>(null)
+  const [template, setTemplate] = useState<Template | null>(null)
+  const severityField = projectFields.data?.find((field) => field.name.toLowerCase() === 'severity')
   const chosenLabels = labels.filter((label) => labelIds.includes(label.id)).sort((a, b) => a.name.localeCompare(b.name))
+  // the Bug template's default, the same as the work list quick add: a project without the field skips it
+  const severityValue = severityField && chosenLabels.some((label) => label.name.toLowerCase() === 'bug') ? (severityName ?? 'Sev3') : null
+  const pickTemplate = async (picked: Template) => {
+    setTemplate(picked)
+    const known = new Map(projectLabels(labels, project?.id ?? '').map((label) => [label.name.toLowerCase(), label.id]))
+    const ids = (picked.labels ?? []).flatMap((name) => known.get(name.toLowerCase()) ?? [])
+    setDraft((current) => ({ ...current, labelIds: [...new Set([...current.labelIds, ...ids])] }))
+    setSeverityName(picked.values?.Severity ?? null)
+    const text = templateFields(picked, '', undefined, (projectFields.data ?? []).map((field) => field.name)).description
+    if (!text) return
+    const { markdownToTaskBlocks } = await import('@/features/docs/editor/schema')
+    descriptionRef.current?.appendBlocks(markdownToTaskBlocks(text))
+  }
   const assignees = members.filter((member) => draft.assigneeIds.includes(member.id))
   const audience = useProjectAudience(workspace.id, project, members)
   // a milestone or cycle belongs to one project: another project drops it
@@ -194,9 +211,9 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
         ...(draft.sourceUrl ? { source_url: draft.sourceUrl } : {}),
       })
       // the Bug template's default, the same as the work list quick add; a project without the field skips it
-      const severity = projectFields.data?.find((field) => field.name.toLowerCase() === 'severity')
-      const sev3 = severity?.options.find((option) => option.name === 'Sev3')
-      if (sev3 && severity && chosenLabels.some((label) => label.name.toLowerCase() === 'bug')) {
+      const severity = severityField
+      const sev3 = severity?.options.find((option) => option.name === severityValue)
+      if (sev3 && severity) {
         await setTaskFieldValue({ client: apiClient, path: { workspace_id: workspace.id, task_id: task.id, field_id: severity.id }, body: { value: sev3.id } }).catch(() => undefined)
       }
       if (relations.length > 0) {
@@ -473,7 +490,41 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                 </Button>
               }
             />
-            <LabelPicker
+            <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Template: {n1}', { n1: template ? template.name : t('none') })}>
+                  {template ? template.name : t('Template')}
+                </Button>
+              }
+            />
+            <DropdownMenuContent className="w-auto min-w-45">
+              {TASK_TEMPLATES.map((option) => (
+                <DropdownMenuItem key={option.name} className="data-selected:bg-accent data-selected:font-medium" data-selected={option.name === template?.name || undefined} onClick={() => void pickTemplate(option)}>
+                  {option.name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {severityField && severityValue ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Severity: {n1}', { n1: severityValue })}>
+                    {severityValue}
+                  </Button>
+                }
+              />
+              <DropdownMenuContent className="w-auto min-w-45">
+                {severityField.options.map((option) => (
+                  <DropdownMenuItem key={option.id} className="data-selected:bg-accent data-selected:font-medium" data-selected={option.name === severityValue || undefined} onClick={() => setSeverityName(option.name)}>
+                    {option.name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+          <LabelPicker
               workspaceId={workspace.id}
               projectId={project?.id ?? ''}
               labelIds={labelIds}

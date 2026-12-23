@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates
+from . import quality, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates
 from .db import connect
 from .extract import sample_extractor
 from .models import FakeTranscriber
@@ -174,6 +174,8 @@ class Handler(BaseHTTPRequestHandler):
             return activity.feed(self.db(), reader, match[1], self.project_open, self.orbit)
         if re.match(r"(comments|objectives|key-results|check-ins|moves|teams|periods|portfolio|insights|my-year)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
             return self.planning_route(method, path, reader, user)
+        if match := re.fullmatch(r"projects/([\w-]+)/(quality|release)(?:/(sign|signers|check|record))?", path):
+            return self.quality_route(method, match, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)(?:/move)?|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
         if re.fullmatch(r"(projects/[\w-]+/)?intake(/[\w-]+)*", path):
@@ -369,6 +371,31 @@ class Handler(BaseHTTPRequestHandler):
         else:
             raise Refused(404, "Not found")
         return {"ok": True}
+
+    def quality_route(self, method, match, reader, user):
+        project_id, page, action = match.groups()
+        if not self.project_open(project_id):
+            raise Refused(404, "Not found")
+        db = self.db()
+        base = objectives.Base(db, reader, self.orbit, self.base, ttl=BASE_COPY_SECONDS)
+        if method == "GET" and self.query.get("flag"):
+            quality.staff(reader)
+            return {"tracking": quality.tracking(base, project_id)}
+        if method == "GET" and not action:
+            return quality.view(db, base, reader, project_id) if page == "quality" else quality.release(db, base, reader, project_id)
+        if method != "POST" or page != "release":
+            raise Refused(404, "Not found")
+        body = self.json_body()
+        match action:
+            case "sign":
+                return quality.sign(db, base, reader, project_id, body)
+            case "signers":
+                return quality.set_signers(db, base, reader, project_id, body)
+            case "check":
+                return quality.tick(db, reader, project_id, body)
+            case "record":
+                return quality.record(db, base, reader, project_id, body)
+        raise Refused(404, "Not found")
 
     def planning_route(self, method, path, reader, user):
         if reader.role == "guest":

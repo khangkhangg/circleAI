@@ -1,0 +1,54 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ai } from '../work/api'
+
+export interface Attention { kind: 'bug' | 'test'; label: string; title: string; task_id: string | null; days: number; detail: string }
+export interface Verdict { state: 'ready' | 'at_risk' | 'not_ready'; pass: number; total: number; fail: number; wait: number; reason: string }
+export interface Tests {
+  found: boolean; build?: string | null; pass_rate?: number | null; cases?: number; passed?: number; blocked?: number
+  previous?: { build: string; rate: number | null } | null; trend?: number[]
+}
+export interface Quality {
+  tracking: boolean
+  bugs?: { open: number; by_severity: Record<string, number>; oldest_days: number | null; opened_week: number; closed_week: number }
+  tests?: Tests
+  attention?: Attention[]
+  verdict?: Verdict
+}
+export interface Check { key: string; title: string; state: 'pass' | 'fail' | 'wait' | 'na'; value: string; detail: string; manual?: boolean }
+export interface Signer { user_id: string; name: string; role: string; state: 'go' | 'no_go' | 'pending'; at: string | null; me: boolean }
+export interface PastRelease { decision_id: string; verdict: 'go' | 'no_go'; at: string; title: string; why: string | null }
+export interface Release extends Quality {
+  checks: Check[]; signers: Signer[]; custom_signers: boolean; red: number; go_ok: boolean; go_label: string | null
+  no_go_ok: boolean; can_record: boolean; can_set_signers: boolean; can_sign: boolean; past: PastRelease[]
+  summary: { week: string; lines: string[] } | null; members: { id: string; name: string }[]
+}
+
+const path = (workspaceId: string, projectId: string, rest: string) => `${workspaceId}/projects/${projectId}/${rest}`
+
+/** The cheap flag: is Quality tracking on for this project (shows the Release tab). */
+export function useQualityOn(workspaceId: string, projectId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['circleai', 'quality-flag', workspaceId, projectId], enabled: enabled && !!projectId, retry: false, staleTime: 60_000,
+    queryFn: () => ai<{ tracking: boolean }>(path(workspaceId, projectId!, 'quality?flag=1')),
+  }).data?.tracking === true
+}
+
+export function useQuality(workspaceId: string, projectId: string, enabled = true) {
+  return useQuery({
+    queryKey: ['circleai', 'quality', workspaceId, projectId], enabled, retry: false,
+    queryFn: () => ai<Quality>(path(workspaceId, projectId, 'quality')),
+  })
+}
+
+export function useRelease(workspaceId: string, projectId: string) {
+  return useQuery({ queryKey: ['circleai', 'release', workspaceId, projectId], retry: false, queryFn: () => ai<Release>(path(workspaceId, projectId, 'release')) })
+}
+
+export function useReleaseAction(workspaceId: string, projectId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ action, body }: { action: 'sign' | 'signers' | 'check' | 'record'; body: object }) =>
+      ai<{ ok?: boolean }>(path(workspaceId, projectId, `release/${action}`), 'POST', body),
+    onSuccess: () => client.invalidateQueries({ predicate: (query) => query.queryKey.includes('release') || query.queryKey.includes('quality') || query.queryKey.includes('decisions') }),
+  })
+}

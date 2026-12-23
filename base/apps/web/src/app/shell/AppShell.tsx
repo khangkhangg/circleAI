@@ -47,6 +47,7 @@ import { useRecord } from '@/features/circleai/record/context'
 import { RecordProvider, RecordStatus } from '@/features/circleai/record/Record'
 import { Header, ProjectBar } from '@/features/circleai/shell/Header'
 import { PlusIcon } from '@/features/circleai/shell/icons'
+import { useQualityOn } from '@/features/circleai/release/api'
 import { projectLinks } from '@/features/circleai/shell/model'
 import { useOff } from '@/features/circleai/switches'
 import { useLanguage } from '@/features/circleai/i18n'
@@ -127,13 +128,14 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const activeProject = pathname.match(/^\/(?:tasks\/)?projects\/([^/]+)/)?.[1] ?? new URLSearchParams(search).get('project') ?? undefined
   // D170: with the AI off in a project its Ask link is not drawn
   const aiOff = useFeatures(workspace.id, activeProject ?? '').data?.ai_off
+  const qualityOn = useQualityOn(workspace.id, activeProject || undefined, workspace.role !== 'guest')
   if (isDisabledPath(pathname, disabled)) return <Navigate to="/my-tasks" replace />
   const area = settingsAreaOf(pathname)
 
 
   const project = projects.find((item) => item.id === activeProject)
   const page = pathname.startsWith('/notes') ? 'notes' : pathname.startsWith('/projects/') ? pathname.split('/')[3] : 'work'
-  const links = project ? projectLinks(workspace.role, project.id, aiOff ? [...off, 'ask'] : off) : []
+  const links = project ? projectLinks(workspace.role, project.id, aiOff ? [...off, 'ask'] : off, qualityOn) : []
   const current = links.find((link) => link.to.endsWith(`/${page}`))?.label
 
   return (

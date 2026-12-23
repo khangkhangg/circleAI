@@ -1,0 +1,135 @@
+import { useState } from 'react'
+import { Link, Navigate, useParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { t } from '@/features/circleai/i18n'
+import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { plainFailure } from '../components/failure'
+import { PageTitle } from '../components/PageTitle'
+import { LoadFailure, PageLoading } from '../components/states'
+import { SectionTitle } from '../components/SectionTitle'
+import { Avatar } from '../components/labels'
+import { CheckIcon, CloseIcon, TodoIcon } from '../shell/icons'
+import { dayTime } from './dayTime'
+import { useRelease, useReleaseAction, type Check, type Signer } from './api'
+import { VerdictChip } from './VerdictChip'
+
+const ROW = 'flex flex-wrap items-center gap-3 border-b border-border py-3'
+
+function CheckRow({ check, onTick }: { check: Check; onTick?: (done: boolean) => void }) {
+  const Icon = check.state === 'pass' ? CheckIcon : check.state === 'fail' ? CloseIcon : TodoIcon
+  const tone = check.state === 'pass' ? 'text-ok' : check.state === 'fail' ? 'text-destructive' : 'text-warn'
+  return (
+    <li className={ROW}>
+      <Icon className={`size-4 shrink-0 ${tone}`} aria-hidden />
+      <span className="w-60 shrink-0 text-sm">{t(check.title)}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-sm font-medium">{check.value}</span>
+        {check.detail ? <span className="text-xs text-muted-foreground">{check.detail}</span> : null}
+      </span>
+      {onTick ? <Button variant="ghost" onClick={() => onTick(check.state !== 'pass')}>{check.state === 'pass' ? t('Undo') : t('Mark done')}</Button> : null}
+    </li>
+  )
+}
+
+function SignerRow({ person, onSign }: { person: Signer; onSign: (vote: 'go' | 'no_go' | 'undo') => void }) {
+  const state = person.state === 'go' ? t('Signed') : person.state === 'no_go' ? t('Signed no-go') : t('Pending')
+  return (
+    <li className={ROW}>
+      <Avatar name={person.name} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-sm"><span className="font-medium">{person.name}</span>, {person.role}</span>
+        {person.at ? <span className="text-xs text-muted-foreground">{dayTime(person.at)}</span> : null}
+      </span>
+      <span className="text-xs text-muted-foreground">{state}</span>
+      {person.me ? (
+        person.state === 'pending' ? (
+          <>
+            <Button onClick={() => onSign('go')}>{t('Sign off')}</Button>
+            <Button variant="outline" onClick={() => onSign('no_go')}>{t('Sign no-go')}</Button>
+          </>
+        ) : <Button variant="ghost" onClick={() => onSign('undo')}>{t('Undo')}</Button>
+      ) : null}
+    </li>
+  )
+}
+
+/** QA-PLAN 5: the release gate. Counts come from the service; the page only shows them and posts sign-offs. */
+export function ReleasePage() {
+  const { projectId = '' } = useParams()
+  const { workspace } = useWorkspace()
+  const found = useRelease(workspace.id, projectId)
+  const act = useReleaseAction(workspace.id, projectId)
+  const [picking, setPicking] = useState<string[] | null>(null)
+  if (workspace.role === 'guest') return <Navigate to={`/projects/${projectId}/home`} replace />
+  if (found.isError) return <div className="p-6"><LoadFailure lead={t('The release gate could not load.')} error={found.error ?? new Error()} onRetry={() => void found.refetch()} /></div>
+  const gate = found.data
+  if (!gate) return <PageLoading title={t('Release')} />
+  if (!gate.tracking || !gate.verdict) return <Navigate to={`/projects/${projectId}/home`} replace />
+  const { verdict } = gate
+  const run = (action: 'sign' | 'signers' | 'check' | 'record', body: object) => act.mutate({ action, body })
+  const goLabel = gate.go_label ?? t('Record go')
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6">
+      <div className="mx-auto flex w-full max-w-240 flex-col gap-6">
+        <PageTitle>{gate.tests?.build ? t('Release gate, build {build}', { build: gate.tests.build }) : t('Release gate')}</PageTitle>
+        <div className="flex flex-wrap items-center gap-3 rounded-md bg-sunken px-4 py-3 text-sm">
+          <VerdictChip state={verdict.state} />
+          <span className="font-medium">{t('{pass} of {total} checks pass', { pass: verdict.pass, total: verdict.total })}{verdict.fail ? t(', {fail} fail', { fail: verdict.fail }) : ''}{verdict.wait ? t(', {wait} wait', { wait: verdict.wait }) : ''}</span>
+          {verdict.state === 'not_ready' ? <span className="text-muted-foreground">{t('Red checks do not block a go, but the decision records them.')}</span> : null}
+        </div>
+        <ul>{gate.checks.filter((check) => check.state !== 'na').map((check) => <CheckRow key={check.key} check={check} onTick={check.manual ? (done) => run('check', { key: check.key, done }) : undefined} />)}</ul>
+        <section className="flex flex-col gap-2" aria-label={t('Go or no-go')}>
+          <div className="flex items-baseline gap-3">
+            <SectionTitle>{t('Go or no-go')}</SectionTitle>
+            <span className="text-sm text-muted-foreground">{t('{n} of {total} signed', { n: gate.signers.filter((p) => p.state === 'go').length, total: gate.signers.length })}</span>
+            {gate.can_set_signers ? <button type="button" className="ml-auto text-sm text-primary hover:underline" onClick={() => setPicking(picking ? null : gate.signers.map((p) => p.user_id))}>{t('Required signers')}</button> : null}
+          </div>
+          <p className="text-sm text-muted-foreground">{t('Required for go: {names}.', { names: gate.signers.map((p) => p.name).join(', ') })}</p>
+          {picking ? (
+            <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+              {gate.members.map((member) => (
+                <label key={member.id} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={picking.includes(member.id)} onChange={(event) => setPicking(event.target.checked ? [...picking, member.id] : picking.filter((id) => id !== member.id))} />
+                  {member.name}
+                </label>
+              ))}
+              <Button className="self-start" disabled={!picking.length} onClick={() => { run('signers', { user_ids: picking }); setPicking(null) }}>{t('Save signers')}</Button>
+            </div>
+          ) : null}
+          <ul>{gate.signers.map((person) => <SignerRow key={person.user_id} person={person} onSign={(vote) => run('sign', { vote })} />)}</ul>
+          {gate.red && gate.can_sign ? <p className="text-xs text-muted-foreground">{t('Go is off: {n} checks are red', { n: gate.red })}</p> : null}
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t('Record go needs all {n} sign-offs. Record no-go needs 1.', { n: gate.signers.length })}</span>
+            <Button variant={gate.no_go_ok ? 'default' : 'outline'} disabled={!gate.can_record || !gate.no_go_ok} onClick={() => run('record', { verdict: 'no_go' })}>{t('Record no-go')}</Button>
+            <Button disabled={!gate.can_record || !gate.go_ok} onClick={() => run('record', { verdict: 'go' })}>{gate.go_ok ? t('Record go') : goLabel}</Button>
+          </div>
+          {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
+        </section>
+        {gate.summary ? (
+          <section className="flex flex-col gap-2" aria-label={t('Weekly summary')}>
+            <SectionTitle>{t('Weekly summary')}</SectionTitle>
+            <ul className="text-sm text-muted-foreground">{gate.summary.lines.map((line) => <li key={line}>{line}</li>)}</ul>
+          </section>
+        ) : null}
+        <section className="flex flex-col gap-2" aria-label={t('Past decisions')}>
+          <div className="flex items-baseline gap-3">
+            <SectionTitle>{t('Past decisions')}</SectionTitle>
+            <span className="text-sm text-muted-foreground">{gate.past.length}</span>
+            <Link to={`/projects/${projectId}/decisions`} className="ml-auto text-sm text-primary hover:underline">{t('See all in Decisions')}</Link>
+          </div>
+          <ul>
+            {gate.past.map((item) => (
+              <li key={item.decision_id} className={ROW}>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-sm font-medium">{item.title}</span>
+                  {item.why ? <span className="text-xs text-muted-foreground">{item.why}</span> : null}
+                </span>
+                <span className="text-xs text-muted-foreground">{dayTime(item.at)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  )
+}

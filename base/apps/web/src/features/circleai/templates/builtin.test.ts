@@ -23,3 +23,10 @@ test('the Bug template has six headings, three sub-tasks, the Bug label and a Se
   expect(templateFields(bug, '2026-12-04', { Bug: 'l1' }).label_ids).toEqual(['l1'])
   expect(templateFields(bug, '2026-12-04', {}).label_ids).toBeUndefined()
 })
+
+test('the Bug template leaves out a heading that the project holds as a real field', () => {
+  const bug = TASK_TEMPLATES.find((template) => template.name === 'Bug')!
+  const text = templateFields(bug, '2026-12-04', {}, ['Severity', 'found in build', 'Environment']).description
+  expect(text).toBe('## What happens\n\n## What should happen\n\n## Steps to see it')
+  expect(templateFields(bug, '2026-12-04', {}).description).toContain('## Environment')
+})

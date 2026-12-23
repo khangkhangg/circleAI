@@ -124,7 +124,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     // C92: on /objectives the page's own actions come first
     ...(/^\/objectives/.test(pathname)
       ? [{ heading: t('Objectives'), items: matching([
-          { id: 'new-objective', icon: <PlusIcon />, title: t('New objective'), keys: keyOf('objective.new'), onSelect: go('/objectives?new=1') },
+          { id: 'new-objective', icon: <PlusIcon />, title: t('New objective'), keys: keyOf('objective.new'), onSelect: go('/objectives?new=1') }, { id: 'new-key-result', icon: <PlusIcon />, title: t('New key result'), onSelect: go('/objectives?newkr=1') },
           { id: 'open-alignment', icon: <TargetIcon />, title: t('Open Alignment'), onSelect: go('/alignment') },
         ]) }]
       : []),

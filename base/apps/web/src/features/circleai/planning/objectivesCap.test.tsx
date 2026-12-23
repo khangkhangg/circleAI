@@ -35,12 +35,13 @@ test('a link with focus=value lands in the check-in value field', async () => {
   await waitFor(() => expect((document.activeElement as HTMLInputElement | null)?.name).toBe('value'))
 })
 
-test('the key result panel has one Save button', async () => {
+test('the key result panel has no Save button, it saves by itself', async () => {
   const result = (id: string, name: string, how: string, actual: number) => ({ id, name, how, unit: 'number', start: 0, target: 6, actual, state: 'on_track', percent: 50, expected: null, due: null, direction: 'up', project_id: null, milestone_id: null, reason: null, history: [], owner: { id: 'u', name: 'Hana' }, source: null, can_type: true })
   answer([[/insights/, { problems: [], improvements: [] }], [/objectives\?/, { period: '2026-Q4', ended: false, end: '2026-12-31', closed: null, can_edit: true, starts_in: 0, days_left: 0, gone: 100, projects: [], members: [],
     objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner: { id: 'u', name: 'Hana' }, key_results: Array.from({ length: 7 }, (_, i) => result(`kr${i}`, `Result ${i}`, 'typed', i)) }] }]])
   renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4&result=kr0' })
-  expect((await screen.findAllByRole('button', { name: /^Save/ }))).toHaveLength(1)
+  await screen.findByRole('button', { name: 'Close panel' })
+  expect(screen.queryAllByRole('button', { name: /^Save/ })).toHaveLength(0)
 })
 
 test('an objective link opens that objective panel', async () => {
@@ -60,7 +61,10 @@ test('the At risk line is as big as the headline and the key result rows run the
   const rows = screen.getAllByText('Slipping result').map((node) => node.closest('.border-b')).filter(Boolean)
   expect(rows.length).toBeGreaterThan(0)
   for (const row of rows) expect(row!.className).not.toContain('max-w-')
-  // the Set by column (where "From M3" sits) shows from 56rem, so it stays beside the state on a laptop with the sidebar open
-  expect(screen.getByText('Set by').className).toContain('@max-4xl:hidden')
-  expect(screen.getByText('Set by').className).not.toContain('@max-5xl')
+    // the header cells use the same column template as the rows, so Set by stays over its cells
+    expect(screen.getByText('Set by').closest('[data-head]')!.className).toContain('grid-cols-')
+    expect(screen.getByText('Set by').className).toContain('@3xl:block')
+    // the header and every key result row use one column template class, so each column has the same x
+    expect(document.querySelector('[data-key-result] > div')!.className).toContain('kr-cols')
+    expect(screen.getByText('Set by').closest('[data-head]')!.className).toContain('kr-cols')
 })

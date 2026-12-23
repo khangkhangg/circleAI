@@ -3,7 +3,7 @@ from collections import Counter
 from datetime import date, datetime
 
 from .notes import Refused, rows
-from . import closeout
+from . import closeout, quality
 from .objectives import QUIET_DAYS, amount, gone, is_admin, key_result, now, number, objectives_of, period_range, sees
 from .work import audit
 
@@ -298,13 +298,39 @@ def insights(base, period, today=None):
             open_tasks = plural(p["total"] - p["done"], "task")
             row(due, f"due:{p['id']}", f"{p['name']} is due in {plural(p['days'], 'day')}",
                 f"{plural(p['days'], 'day')} left, {open_tasks} open.", p["lead"] and p["lead"]["id"], "project", project_id=p["id"])
+    # QA-PLAN 4: the Quality rules, only for projects with Quality tracking on. Sev1 and a falling pass rate
+    # are problems (no hiding, like risk); old bugs and long-blocked tests can be hidden for the quarter.
+    for p in projects:
+        found = quality.counts(base, p["id"], today)
+        if not found["tracking"]:
+            continue
+        lead = p["lead"] and p["lead"]["id"]
+        bugs, tests = found["bugs"], found["tests"]
+        sev1 = [r for r in found["attention"] if r["label"] == "Sev1"]
+        near = p["days"] is not None and 0 <= p["days"] <= quality.OLD_BUG_DAYS
+        if sev1 and (near or any(r["days"] > 3 for r in sev1)):
+            why = f"launch in {plural(p['days'], 'day')}" if near else f"open {plural(max(r['days'] for r in sev1), 'day')}"
+            row(problems, f"quality:sev1:{p['id']}", f"{p['name']} has {plural(len(sev1), 'Sev1 bug')} open",
+                f"{sev1[0]['title']}, {why}.", lead, "project", project_id=p["id"])
+        before = (tests.get("previous") or {}).get("rate")
+        if tests.get("pass_rate") is not None and before is not None and before - tests["pass_rate"] >= quality.DROP_POINTS:
+            row(problems, f"quality:drop:{p['id']}", f"{p['name']} pass rate fell to {tests['pass_rate']}%",
+                f"From {before}% on build {tests['previous']['build']} to {tests['pass_rate']}% on build {tests['build']}.",
+                lead, "project", project_id=p["id"])
+        if bugs["old"]:
+            row(improvements, f"quality:old:{p['id']}", f"{p['name']} has {plural(bugs['old'], 'bug')} open over {quality.OLD_BUG_DAYS} days",
+                f"The oldest has been open {plural(bugs['oldest_days'], 'day')}.", lead, "project", project_id=p["id"], can_hide=is_admin(reader))
+        late = [b for b in tests.get("blocked_list", []) if b["days"] > quality.BLOCKED_DAYS]
+        if late:
+            row(improvements, f"quality:blocked:{p['id']}", f"{p['name']} has {plural(len(late), 'test')} blocked over {quality.BLOCKED_DAYS} days",
+                f"{late[0]['title']}, blocked {plural(late[0]['days'], 'day')}.", lead, "project", project_id=p["id"], can_hide=is_admin(reader))
     return {"period": period, "problems": problems, "improvements": improvements, "due": due}
 
 
 def hide(db, reader, body):
     """"Needs none" keeps a row away for good, "Hide until next quarter" for 1 period. A problem cannot be hidden."""
     key = str(body.get("key") or "")
-    if reader.role not in ("owner", "admin") or key.partition(":")[0] not in ("serves", "empty", "quiet", "nokr", "target", "setup"):
+    if reader.role not in ("owner", "admin") or key.partition(":")[0] not in ("serves", "empty", "quiet", "nokr", "target", "setup", "quality"):
         raise Refused(403, "This row cannot be hidden")
     until = None if body.get("forever") else str(body.get("period"))
     db.execute("INSERT OR REPLACE INTO insight_states VALUES (?, ?, ?)", (reader.workspace_id, key[:100], until))

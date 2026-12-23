@@ -4089,3 +4089,150 @@ The last run stopped at "Failed to fetch" in part 3 because the Pi rebooted and 
 - Roles admin, member1 and guest: NOT done. My command `sh e2e/playwright/run.sh role admin` with no spec name ran the whole suite (211 tests) as admin, not the short roles walk, and the harness blocked me from stopping it (see report). Nothing from it is counted here. The correct call names the spec: `sh e2e/playwright/run.sh role admin roles` (and member1, guest).
 - zz-full2 rerun: NOT done, because the runaway suite holds the Pi (it runs one chain at a time). The fixes (quick add 429 rounds counted as info, check-in marker, public link address) are in the spec.
 - The runaway suite may leave "PW test ..." data on the Pi. Remove it by title after it stops.
+
+## Board card and drag look and feel 23 Dec
+
+- BD1 Pressed and mid-drag look the same as rest (opacity 1, no shadow, 0s transition); only the browser ghost shows (picture `shots-pi/2026-12-23-board/middrag-1440.png`).
+- BD2 No drop placeholder and no order inside a column; a card only changes column.
+- BD3 Column under the pointer has no ring or tint (`overcolumn-1440.png`).
+- BD4 No settle or cancel animation; Esc has no visible effect.
+- BD5 Hover is a grey fill only, cursor is `pointer`, not `grab`.
+- BD6 Keyboard: Space opens the status menu; no pick up, arrows and drop, no live message.
+- BD7 Touch at 390: long press only greys the card (`longpress-390.png`); HTML5 drag does not start, no edge auto-scroll.
+- BD8 Side peek wraps the toolbar to a second row and the columns jump 40 px (`peek-1440.png`).
+- Plan and target spec: `docs/build/BOARD-DRAG-UX.md`.
+
+## Neo full test of new features 23 Dec on 6313c1a
+
+Tool: Neo only (session 81dfd55b), live Pi build footer "CircleAI v0.6.0 - 6313c1a". Run 13:10 to 13:40 SEAST. Pictures: `docs/build/shots-pi/2026-12-23-neo-full/`. Ids start with NF (the last id in this file was BD8, other agents use A, T, BD).
+Counts for the rows below: Pass 27, Fail 17, Not tested 21. The Pi was slow (Objectives, Projects and Inbox took 15 to 40 s, Inbox first showed "did not load. Try again"), most likely because of the Playwright run on the same Pi.
+
+| Id | Rubric or feature | Picture | Severity | Fix |
+|---|---|---|---|---|
+| NF01 | Quality kit: Severity, Found in build, Environment are not fields on the Bug task (panel and full page show none). The Bug template only writes them as headings in the description | qk-08-bug-panel-no-severity-field.jpg, qk-09-bug-description-headings.jpg | high | Show the three fields as property controls on the task panel and page, and fill them from the template. |
+| NF02 | Quality kit: New task dialog has no template picker and no Severity (Sev3 default) | qk-10-new-task-dialog-no-template.jpg | medium | Add a Template select with Bug to the New task dialog and default Severity to Sev3. |
+| NF03 | Test matrix doc template: picking it from More templates leaves an empty doc (tried 3 times, Neo click and DOM click). Columns, Result, count footer and "By result" board not verifiable | qk-19-test-matrix-doc-empty.jpg | high | Fix the Test matrix template apply so the table is inserted; add a test. |
+| NF04 | Test plan doc template applies (Scope, Risks, Entry and exit rules, Schedule, Sign-off) | qk-18-test-plan-doc.jpg | Pass | none |
+| NF05 | Template picker order: PRD first, then Test plan, Test matrix, Bug report, User story, Meeting notes, Project brief, Decision record | qk-17-doc-template-picker.jpg | Pass | none |
+| NF06 | Doc bug template differs from the task Bug template (Steps to reproduce / Expected / Actual vs six other headings) | qk-10-new-task-dialog-no-template.jpg | low | Use one Bug outline in both places. |
+| NF07 | Quality tracking card: button works (about 10 s with a greyed button and no progress text), statuses In QA / Verified / Reopened with icons, labels Bug and Sev1 to Sev4, three fields added | qk-02-setup-card-before.jpg, qk-03-setup-card-after-fields.jpg, qk-04-statuses.jpg, qk-05-labels.jpg | Pass (low: no progress text, "field gallery ." has a space before the dot, Bug and Sev1 are both red, Edit and Delete always visible) | Add "Setting up..." text; fix the space; give Bug another colour. |
+| NF08 | Quick add Bug template: Bug label and 3 sub-tasks. Select label is clipped ("Templa") | qk-06-quick-add-template-menu.jpg, qk-07-bug-template-created.jpg | Pass (low: clipped label) | Widen the select label. |
+| NF09 | Relations: menu order Blocked by, Blocks, Caused by, Causes, Tests, Tested by. Caused by both sides shown, remove with Undo toast works, Tests / Tested by both sides. Causes side not checked on its own. Relation title is not clickable | qk-11-relation-menu.jpg, qk-12-caused-by-both.jpg, qk-13-link-removed-undo-toast.jpg, qk-14-tests-relation.jpg | Pass (low: title not a link) | Make the related task title open that task. |
+| NF10 | Board: new status columns and Sev2 chip on cards | qk-15-board-columns.jpg, qk-16-board-sev-chip.jpg | Pass | none |
+| NF11 | Vietnamese names and mode: Settings language switch not opened | none | Not tested | Check the language switch next run. |
+| NF12 | Objectives C81 row height (40 px, two-line names 48 px) | obj-01-list-1440.jpg | Pass | none |
+| NF13 | Objectives C82 weights 400/500/600 (five font sizes in use: 12, 13, 14, 16, 20) | obj-01-list-1440.jpg | Pass | none |
+| NF14 | Objectives C83 no shadow, hairline borders; C89 eased 0.12 s, skeleton not spinner | obj-01-list-1440.jpg | Pass | none |
+| NF15 | Objectives C84 quiet status chips and C85 value edit in place (opens inline input, Esc cancels) | obj-06-value-edit.jpg | Pass | none |
+| NF16 | Objectives C86 side peek 440 px, list stays visible, Esc closes | obj-02-panel-open.jpg | Pass | none |
+| NF17 | Objectives C87 keys: j, k, Enter, Esc, c work. "?" does nothing, "/" does nothing, "x" does nothing, "e" does not focus a field. 5 of 8 | obj-03-c-add.jpg, obj-04-slash-nothing.jpg | Fail (medium) | Add the "?" help sheet, "/" search focus, "x" select and "e" edit. |
+| NF18 | Objectives C88 collapse state is not kept after reload | obj-07-collapse-not-kept-after-reload.jpg | Fail (low) | Save collapsed groups per user. |
+| NF19 | Objectives C90 header is three lines, first data row at y about 327 (rule 200). Same at the end-of-run re-check 13:35 | obj-10-recheck-end-of-run.jpg | Fail (medium) | Merge kicker, headline and subtitle into one line. |
+| NF20 | Objectives C91 columns: "Set by" starts at different x in each group, group owner avatar is 8 px left of row avatars, Key result column only 190 to 260 px so names wrap. Still true at the re-check | obj-08-show-more-misaligned-setby.jpg, obj-10-recheck-end-of-run.jpg | Fail (medium) | Use one grid for all groups and widen the name column. |
+| NF21 | Objectives C92 palette group has New objective, Open Alignment, Copy link, Reduce motion but no New key result | obj-05-palette.jpg | Fail (low) | Add New key result to the Objectives group. |
+| NF22 | Objectives with panel open: rows grow to 69, 80 and 88 px | obj-02-panel-open.jpg | Fail (medium) | Keep rows at 40 px and truncate names when the panel is open. |
+| NF23 | Key result Edit form still has Save and Delete buttons (C85 partial); "Due date" label shown twice | okr-05-kr-panel-derived.jpg | Fail (low) | Save on blur; remove the floating duplicate label. |
+| NF24 | Objectives no sideways scroll (1281/1281) and group menu (Details, Move up, Move down, Copy to Q1 2027, Delete) | obj-09-group-menu.jpg | Pass | none |
+| NF25 | Objectives re-check at end: page unchanged since first run, so Builder A had not changed it by 13:35 | obj-10-recheck-end-of-run.jpg | Pass | none |
+| NF26 | OKR: /my-okrs, /alignment (intro line, second line per row), /check-in (intro, 0 of 42 added, Esc goes back) | okr-01-my-okrs.jpg, okr-02-alignment.jpg, okr-03-check-in.jpg | Pass | none |
+| NF27 | Objective panel: Risk reason help line, "Show 4 more" and "Show fewer" | okr-04-objective-panel.jpg | Pass | none |
+| NF28 | Key result panel: name heading, History under summary, Edit heading, Tag as a select | okr-05-kr-panel-derived.jpg, okr-06-kr-panel-history.jpg | Pass (Tag chip on a row not seen) | none |
+| NF29 | Page title is "CircleAI" on every signed-in page and on the public form thank-you page | in-06-thank-you.jpg | low | Set document title per page. |
+| NF30 | Project settings: /projects/<id>/settings shows a blank body with only the tab bar | misc-02-project-settings-blank.jpg | low | Redirect to /settings/general. |
+| NF31 | Pages are slow: /projects about 40 s, /objectives about 15 s, Inbox showed "did not load" once | in-10-inbox-skeleton-slow.jpg | medium | Find the slow call; check with the Playwright suite stopped. |
+| NF32 | Public form (signed out, 127.0.0.1): title, fields, Attachment control with "png, jpg, pdf, txt, csv, log. Up to 5 files, 10 MB each", captcha line "Verified, you are not a robot", tab title is the form name | in-03-public-form.jpg | Pass | none |
+| NF33 | Public form: empty send shows "Fill this in" under Title, Description, Severity and email; Steps and Name are not marked | in-04-required-messages.jpg | Pass | none |
+| NF34 | Public form: file picked ("ux-test-neo.txt" with Remove link), send works, thank-you page has check icon and text "Report REQ-81 is received. Check your email to confirm..." | in-05-filled-with-file.jpg, in-06-thank-you.jpg | Pass | none |
+| NF35 | Thank-you "Go to the CircleAI home page" link points to /recovery | in-06-thank-you.jpg | low | Point it to "/" or rename the link. |
+| NF36 | Closed form shows "This form is closed" with a lock icon; bad link shows "This form does not exist" | in-08-closed-form.jpg, in-07-bad-link.jpg | Pass | none |
+| NF37 | Intake builder: File field type, Public link switch, link /f/<slug>, Close form, Delete form with confirm text "cannot be undone" and "Delete for good" | in-01-builder.jpg, in-02-builder-saved-public-link.jpg | Pass | none |
+| NF38 | Intake builder: the new File field row starts with an empty name and "Short text" type, with no hint | in-01-builder.jpg | low | Default the name to "Attachment" when the type is File. |
+| NF39 | Inbox Tickets tab: Export CSV button present, ticket panel with Reply box, Accept as task, Reject with reply, Duplicate of. REQ-81 did not appear in the list (probably waits for email confirm). CSV download not done | in-09-inbox-tickets-panel.jpg | Pass (CSV not clicked: Not tested) | none |
+| NF40 | Email confirm link, status page, note box, accept with reply, reject with reply, duplicate-of, reply in mail: need to read the mail sent to delivered@resend.dev, which Neo cannot open. Mail count sent: 1 | none | Not tested | Test with Playwright or open the confirm link from the Resend log. |
+| NF41 | Guest page Forms list and guest fill (own guest link) | none | Not tested | Run next time. |
+| NF42 | ALTCHA widget interaction (page showed "Verified" at once) | in-03-public-form.jpg | Not tested | Check on a slow phone with Playwright. |
+| NF43 | Hover, drag, touch, 1024 and 390 widths, Tab focus ring (Neo overlay takes focus) | none | Not tested | Covered by Playwright. |
+| NF44 | Release gate and Quality block on Home | none | Not tested | Not deployed, skipped as told. |
+
+Data left on the Pi (mine): project "UX test 2026-12-23 Neo Quality" (id 01a2a18b-1066-71e0-8c1e-412c9e7c2dad) with my tasks Bug one (3 sub-tasks) and Bug two. I did not delete the project: it now holds 69 tasks, and 60 or so named "UX test 2026-12-23 board card N / board other / board long title" were not made by me (another agent). Also my untitled docs (Project brief and Test plan content, plus 3 empty Test matrix attempts) in General. Intake form and public link: deleted. Invented values: ticket title "UX test 2026-12-23 Neo public ticket one", file ux-test-neo.txt, sender delivered@resend.dev.
+
+## Linked tasks placement 23 Dec
+
+| ID | Where | Sev | Missing link | Fix |
+|---|---|---|---|---|
+| LT1 | Task page, Linked tasks block | Medium | The Pi shows six groups with an "Add link" row each once one link exists (540 px for 5 links). No count, collapse, blocked mark or key to add. Placement is right: main column. | One list with a count, one Add link menu, empty groups hidden, show 5 then more, collapse remembered. See docs/build/LINKED-TASKS-UX.md. Not built. |
+
+### Objectives UX test and polish 23 Dec
+
+Pi build 6313c1a (before my fix). Pictures: `docs/build/shots-pi/2026-12-23-objectives/` (`align-1440.png`, `align-1024.png`, `align-390.png`, made with Playwright). Spec: `e2e/playwright/zz-objectives-align.spec.js`. Fixes are in the working tree and not deployed, so every "fixed" below is checked by unit tests only and is waiting for a Pi check after the next deploy. Neo was not used, and this pass did not walk C01 to C80 control by control.
+
+| ID | Check | Result | Sev | Fix |
+| --- | --- | --- | --- | --- |
+| C93 | Header and cell share one column template (new) | fail: at 1440 the "State" header sits at x 900 but chips sit at x 790 to 1100, "Set by" starts at x 970, 1185 or 1212, the owner avatar at x 1707 on objective rows and 1719 on key result rows | high | fixed: one `kr-cols` grid template (okr.tsx `KR_COLS`, index.css) on the header, objective rows and key result rows |
+| C91 | Table follows the width | fail at 1440 and 1024: headers over blank space, at 1024 "Set by" and "Owner" gone and rows 93 px tall | high | fixed: four container tiers (36, 48, 56 and 64 rem) with the matching header cells hidden together |
+| C67 | Same x for each cell kind | fail: state chip and Set by text move per row because the Progress cell vanishes when a result has no target | high | fixed: the Progress cell always holds its column |
+| C81 | Row density | fail at 1024 (93 px); pass at 1440 (41 px) except wrapped names (49 px and more) | medium | fixed: names and objective titles stay on one line with the full text in `title` |
+| C90 | Header density | fail: first data row at y 328 at 1440 (rule 200) | medium | open: At risk headline cut from 3 names to 1; the summary, headline, note and filter bar still take 4 lines |
+| C39 | Phone 390, no sideways scroll | pass (scrollWidth 390); rows read poorly (name, actual and chip break over 4 lines) | high | fixed: below 36 rem a row is name, then actual and state, then Set by and owner |
+| C68 | Number alignment | fail: Actual values end at x 767, 718 and 772 | medium | fixed: Actual is right aligned in a fixed 8 to 10 rem cell |
+
+Counts out of 93 (first pass): pass 1, fail 6, not tested 86. See the audit below for the later count.
+
+Coordinator list from the Neo full test (rows NF, not edited):
+
+| NF | Status | Note |
+| --- | --- | --- |
+| NF17 | fixed in tree, unverified | `X` (select the focused key result, count "n selected", `Esc` clears) added in `commands.ts` and ObjectivesPage.tsx. `E`, `/`, `C` exist in the tree. `?` is the global `help.open`; on the Pi no dialog opened when I typed it, but focus may have been on the tab bar, so not conclusive. On the Pi: j, k, Enter, Esc, `/` and `c` work, `x` does nothing (old build) |
+| NF18 | fixed in tree, unverified | on the Pi after reload the first group is expanded again (old build); localStorage key `circleai.objectives.closed` is in the tree |
+| NF19 | fixed in tree, unverified | summary and headline share one line (headline names 1 key result), the note moved into the filter row, paddings 12 and 8 px; on the Pi the first row is at y 308 |
+| NF20 | fixed in tree, unverified | one grid template for header, objective rows and key result rows |
+| NF21 | fixed in tree, unverified | palette item "New key result" opens a dialog with an Objective picker (starts on the objective under the cursor, else the first) and a Name field; unit test `objectivesKeys.test.tsx`; no new Vietnamese line needed |
+| NF22 | fixed in tree, unverified | rows with the panel open are 70 to 89 px on the Pi; the grid now starts at 36 rem of container |
+
+#### Audit of C01 to C93 on the Pi, 23 Dec (build 6313c1a, Playwright at 1440, `zz-objectives-align -g "audit"`)
+
+Data in `docs/build/shots-pi/2026-12-23-objectives/audit-1440.json`, pictures `audit-peek-1440.png`, `audit-palette-1440.png`, `audit-delete-toast-1440.png`. The only data I made was one objective named "UX test 2026-12-23 objective"; I deleted it and checked it is gone. Rows marked "until deploy" only fail on the old build; the fix is in the working tree.
+
+| ID | Result | Measured | Sev | Fix |
+| --- | --- | --- | --- | --- |
+| C03 | pass | durations 0.12 s and 1.5 s only | | |
+| C27 | pass | sizes 12, 13, 14, 16, 20 px | | |
+| C32 | pass | 0 visible icon-only buttons without a name | | |
+| C39 | pass | no sideways scroll at 1440 and 390 | | |
+| C43 | pass (menu only) | Delete objective shows an Undo toast; delete by key not tested | | |
+| C48 | pass | at most 5 rows per objective, then "Show n more" | | |
+| C69 | pass | "..." buttons have opacity 0 at rest | | |
+| C82 | pass | weights 400, 500, 600 | | |
+| C83 | pass | no box shadow; the only 2 px border is the active tab underline | | |
+| C86 | pass | side peek 440 px, list stays visible, `Esc` closes | | |
+| C87 | pass | j, k, Enter, Esc, `/`, c work (6 of 8); x and ? do not | | |
+| C89 | pass | easing `ease` and `cubic-bezier(0.4, 0, 0.2, 1)` | | |
+| C08 | fail | `?` opened no key list (not conclusive, see NF17) | medium | check after deploy |
+| C50 | fail | the h1 is 14 px 600, rule 20 px | medium | open: the headline (20 px) is a `p`; decide which is the page title |
+| C67 | fail, fixed until deploy | state and Set by x moved per row | high | shared grid |
+| C68 | fail, fixed until deploy | Actual right edges differ | medium | shared grid |
+| C81 | fail, fixed until deploy | rows 41 px, but 49 px for wrapped names and 70 to 89 px with the panel open | medium | one-line names, grid from 36 rem |
+| C88 | fail, fixed until deploy | collapsed group is expanded again after reload | medium | localStorage in the tree |
+| C90 | fail, fixed until deploy | first row at y 308 (rule 200) | medium | merged summary line |
+| C91 | fail, fixed until deploy | headers over blank space at 1440 and 1024 | high | shared grid |
+| C92 | fail, fixed until deploy | palette lists "New objective" and "Open Alignment", no "New key result" | medium | palette item added |
+| C93 | fail, fixed until deploy | see above | high | shared grid |
+
+Counts out of 93: pass 12, fail 10 (8 of them fixed in the tree and waiting for a deploy), not tested 71. Not tested because this pass measured only what the Objectives page shows at 1440 on the Pi: C01, C02, C04 to C07, C09 to C25 (other screens or flows), C26, C28 to C31 (focus ring reading was not conclusive: Tab landed on the tab links with outline 1 px and no shadow), C33 to C38, C40 to C42 (only one add, shown in 107 ms with Playwright overhead, not 3), C44 to C47, C49, C51 to C66, C70 to C80, C84, C85. Not tested by anyone: touch, hover-only checks at 1024 and 390, Vietnamese screen text, role accounts.
+
+### Docs format and width 23 Dec
+
+Found with `zz-docs-format.spec.js`, details in `DOCS-FORMAT-WIDTH.md`. Next free id for this section is DF11.
+
+| ID | State | Finding | Severity |
+| --- | --- | --- | --- |
+| DF1 | open | Page text column is 868 px (760 plus padding) at 1440 and at 1920, so 526 px stay empty at 1920 | medium |
+| DF2 | open | "Full width" exists per page but only inside Page options, no icon, no key, no personal default | medium |
+| DF3 | open | A wide table is squeezed to the column and never scrolls, 2 letters per column at 390 | high |
+| DF4 | open | `RichField` saves through `blocksToMarkdown`, which drops tables, mentions, math, images, underline, colours and callout boxes | high |
+| DF5 | open | Task description markdown copy drops colours, highlight, merged cells and toggle nesting (Go server) | medium |
+| DF6 | open | Page and database blocks are dropped from a task description, an image from a page file loses its URL | medium |
+| DF7 | open | Page export drops colours and the database block, merged cell becomes an empty cell (Go server) | medium |
+| DF8 | open | Every template starts with the empty "Enter text" paragraph, empty "List" bullets and bare headings | medium |
+| DF9 | open | Only 4 of 12 templates show as chips, and the Test matrix template did not apply in my run (unverified) | low |
+| DF10 | open | `MarkdownText` (Context page) shows headings at body size, no tables, strike or numbers | low |

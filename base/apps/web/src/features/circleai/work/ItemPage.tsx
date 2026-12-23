@@ -42,7 +42,7 @@ import { StatusMenu, useWork } from './useWork'
 import { AddRow } from './WorkPage'
 import { draftFromTask } from '../templates/fromTask'
 import { TemplateForm, type Draft } from '../templates/TemplateForm'
-import { LinkedSection } from './LinkedSection'
+import { BlockedMark, LinkedSection } from './LinkedSection'
 import { Files } from './Files'
 import { Meetings, Requirements, requirementStats, useFeatureFacts } from './Requirements'
 import { requirementLines } from './doclines'
@@ -399,7 +399,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
             setTimeout(() => setSaved(false), 1500)
           } }} />
       {saved ? <span role="status" className="text-sm font-normal text-muted-foreground">{t('Saved')}</span> : null}
-    </h1>
+    <BlockedMark task={task} work={work} />
+      </h1>
   )
   if (proof?.created_at) events.unshift({ id: 'ai-added', at: proof.created_at, text: `${proof.kind === 'task' ? 'AI added this task' : 'AI moved this date'}${proof.note ? t(' from {title}', { title: proof.note.title }) : ''}` })
   const comments = <Comments task={task} members={work.members} workspaceId={work.workspace.id} nameOf={person} events={showActivity ? events : undefined} activity={events.length ? { count: events.length, on: showActivity, onToggle: () => setShowActivity((on) => { localStorage.setItem('circleai.work.activity', on ? '0' : '1'); return !on }) } : undefined} attach={feature ? undefined : (send) => <Files workspaceId={work.workspace.id} taskId={task.id} readOnly={guest}>{send}</Files>} />

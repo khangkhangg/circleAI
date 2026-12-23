@@ -1,0 +1,377 @@
+"""QA-PLAN 4 and 5: quality counts, the release gate, sign-offs and the weekly summary.
+
+The counts are read from the base app with the reader's own access (tasks with the Bug and Sev labels, the
+Test matrix doc database), so a person never gets a count they could not open. Only counts, never titles,
+are kept in the snapshot that the weekly job reads.
+"""
+import json
+from datetime import date, datetime, timedelta, timezone
+
+from . import decisions, switches
+from .notes import Refused, rows as _rows
+from .work import audit
+
+SEVERITIES = ("Sev1", "Sev2", "Sev3", "Sev4")
+OLD_BUG_DAYS = 14  # a bug open longer than this needs a look
+BLOCKED_DAYS = 3  # a blocked test older than this needs a look
+DROP_POINTS = 10  # pass rate fall between two builds that Insights flags
+READY_RATE = 90  # the gate wants at least this pass rate
+MANUAL = {"rollback": "Rollback tested", "support": "Support told"}
+
+
+def rows(db, sql, params=()):
+    return _rows(db, sql, *params)
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def plural(n, word):
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def _day(value):
+    return str(value or "")[:10]
+
+
+def _age(value, today):
+    day = _day(value)
+    return (today - date.fromisoformat(day)).days if day else 0
+
+
+def staff(reader):
+    if reader.role == "guest":
+        raise Refused(403, "You cannot see this page.")
+
+
+def _labels(base, project_id):
+    found = {}
+    for path in (f"{base.base}/labels", f"{base.base}/projects/{project_id}/labels"):
+        for item in base.read(path):
+            found[str(item.get("name") or "").casefold()] = item.get("id")
+    return found
+
+
+def tracking(base, project_id):
+    """Quality tracking is on when the project has the Bug and Sev labels and the Severity field."""
+    labels = _labels(base, project_id)
+    fields = {str(f.get("name") or "").casefold() for f in base.read(f"{base.base}/projects/{project_id}/fields")}
+    return all(name.casefold() in labels for name in ("Bug", *SEVERITIES)) and "severity" in fields
+
+
+def _cases(detail):
+    props = {str(p.get("name") or "").casefold(): p for p in detail.get("properties", [])}
+    result, build = props.get("result"), props.get("build")
+    if not result or not build:
+        return []
+    names = {o["id"]: o["name"] for o in (result.get("config") or {}).get("options", [])}
+    found = []
+    for row in detail.get("rows", []):
+        values = row.get("values") or {}
+        raw = values.get(result["id"])
+        raw = raw.get("id") if isinstance(raw, dict) else raw
+        text = values.get(build["id"])
+        found.append({"title": row.get("title") or "", "result": names.get(raw, raw) or "Not run",
+                      "build": text.strip() if isinstance(text, str) else "", "at": _day(row.get("updated_at"))})
+    return found
+
+
+def matrix_cases(base):
+    """Every row of the Test matrix doc databases this reader can open. The doc is not tied to a project."""
+    found = []
+    for page in base.read(f"{base.base}/pages"):
+        if page.get("kind") == "database" and "test matrix" in str(page.get("title") or "").casefold():
+            try:
+                found += _cases(base.orbit(f"{base.base}/databases/{page['id']}"))
+            except Refused:
+                continue
+    return found
+
+
+def _rate(cases):
+    run = [c for c in cases if str(c["result"]).casefold() in ("pass", "fail", "blocked")]
+    passed = sum(1 for c in run if str(c["result"]).casefold() == "pass")
+    return round(100 * passed / len(run)) if run else None
+
+
+def _tests(cases, today):
+    if not cases:
+        return {"found": False}
+    by_build = {}
+    for case in cases:
+        if case["build"]:
+            by_build.setdefault(case["build"], []).append(case)
+    order = sorted(by_build, key=lambda b: (max(c["at"] for c in by_build[b]), b))
+    latest = by_build[order[-1]] if order else cases
+    count = lambda name: sum(1 for c in latest if str(c["result"]).casefold() == name)
+    before = order[-2] if len(order) > 1 else None
+    return {"found": True, "build": order[-1] if order else None, "pass_rate": _rate(latest),
+            "cases": len(latest), "passed": count("pass"), "failed": count("fail"), "blocked": count("blocked"),
+            "not_run": count("not run"),
+            "previous": {"build": before, "rate": _rate(by_build[before])} if before else None,
+            "trend": [r for r in (_rate(by_build[b]) for b in order[-5:]) if r is not None],
+            "blocked_list": [{"title": c["title"], "days": _age(c["at"], today)}
+                             for c in latest if str(c["result"]).casefold() == "blocked"]}
+
+
+def counts(base, project_id, today=None):
+    """Slice 1: every number the Home block, Insights and the gate use. One place."""
+    today = today or date.today()
+    if not tracking(base, project_id):
+        return {"tracking": False}
+    labels = _labels(base, project_id)
+    severity = {labels[s.casefold()]: s for s in SEVERITIES}
+    tasks, _ = base.work(project_id)
+    bugs = [t for t in tasks if labels["bug"] in (t.get("label_ids") or [])]
+    sev_of = lambda t: next((severity[i] for i in t.get("label_ids") or [] if i in severity), None)
+    open_bugs = [b for b in bugs if not b["done"]]
+    week_ago = (today - timedelta(days=7)).isoformat()
+    ages = [_age(b.get("created_at"), today) for b in open_bugs]
+    tests = _tests(matrix_cases(base), today)
+    found = {"tracking": True, "day": today.isoformat(),
+             "bugs": {"open": len(open_bugs), "by_severity": {s: sum(1 for b in open_bugs if sev_of(b) == s) for s in SEVERITIES},
+                      "oldest_days": max(ages, default=None),
+                      "opened_week": sum(1 for b in bugs if _day(b.get("created_at")) >= week_ago),
+                      # shortcut: the base app keeps no closing time, so a done bug counts as closed when last edited, replace when it does
+                      "closed_week": sum(1 for b in bugs if b["done"] and _day(b.get("updated_at")) >= week_ago),
+                      "old": sum(1 for a in ages if a > OLD_BUG_DAYS)},
+             "tests": tests,
+             "requirements_without_test": None}  # not tracked: a test link per requirement costs a read per task
+    row = lambda b: {"kind": "bug", "label": sev_of(b) or "Bug", "title": b["title"], "task_id": b["id"],
+                          "days": _age(b.get("created_at"), today), "detail": f"Open {plural(_age(b.get('created_at'), today), 'day')}"}
+    age = lambda b: -_age(b.get("created_at"), today)
+    serious = [row(b) for b in sorted(open_bugs, key=lambda b: (sev_of(b), age(b))) if sev_of(b) in ("Sev1", "Sev2")]
+    old = [row(b) for b in sorted(open_bugs, key=age) if sev_of(b) not in ("Sev1", "Sev2") and _age(b.get("created_at"), today) > OLD_BUG_DAYS]
+    blocked = [{"kind": "test", "label": "Blocked", "title": c["title"], "task_id": None, "days": c["days"],
+                "detail": f"Blocked {plural(c['days'], 'day')}"} for c in tests.get("blocked_list", [])]
+    found["attention"] = (serious + blocked + old)[:10]
+    return found
+
+
+def checklist(found, manual):
+    """The seven gate rows, tied to the counts. State is pass, fail or wait; 'na' rows are not counted."""
+    bugs, tests = found["bugs"], found["tests"]
+    serious = bugs["by_severity"]["Sev1"] + bugs["by_severity"]["Sev2"]
+    names = [r["title"] for r in found["attention"] if r["kind"] == "bug" and r["label"] in ("Sev1", "Sev2")][:2]
+    rate, build = tests.get("pass_rate"), tests.get("build")
+    out = [{"key": "serious", "title": "No open Sev1 or Sev2 bugs", "state": "fail" if serious else "pass",
+            "value": f"{serious} open", "detail": ", ".join(names)}]
+    if not tests["found"] or rate is None:
+        out.append({"key": "rate", "title": f"Pass rate at least {READY_RATE}%", "state": "wait", "value": "No run yet",
+                    "detail": "No Test matrix result for a build."})
+    else:
+        out.append({"key": "rate", "title": f"Pass rate at least {READY_RATE}%", "state": "pass" if rate >= READY_RATE else "fail",
+                    "value": f"{rate}%", "detail": f"{tests['passed']} of {tests['cases']} cases pass on build {build}."})
+    blocked = tests.get("blocked", 0)
+    out.append({"key": "blocked", "title": "No blocked tests", "state": "fail" if blocked else "pass" if tests["found"] else "wait",
+                "value": f"{blocked} blocked" if tests["found"] else "No run yet",
+                "detail": ", ".join(b["title"] for b in tests.get("blocked_list", [])[:2])})
+    out.append({"key": "requirements", "title": "Every requirement has a test", "state": "na", "value": "Not tracked", "detail": ""})
+    run = tests.get("cases", 0) - tests.get("not_run", 0)
+    done = tests["found"] and tests["cases"] and not tests["not_run"]
+    out.append({"key": "regression", "title": "Regression run on this build", "state": "pass" if done else "wait",
+                "value": "Complete" if done else f"{run} of {tests.get('cases', 0)} run",
+                "detail": f"{tests['not_run']} not run." if tests.get("not_run") else ""})
+    for key, title in MANUAL.items():
+        row = manual.get(key)
+        out.append({"key": key, "title": title, "state": "pass" if row else "wait", "value": "Done" if row else "Not yet",
+                    "detail": f"Ticked {_day(row['at'])}." if row else "", "manual": True})
+    return out
+
+
+def verdict(found, manual=None):
+    """The one place the verdict is decided: any red check is Not ready, any waiting check is At risk, else Ready."""
+    items = [c for c in checklist(found, manual or {}) if c["state"] != "na"]
+    fail = [c["title"] for c in items if c["state"] == "fail"]
+    wait = [c["title"] for c in items if c["state"] == "wait"]
+    state = "not_ready" if fail else "at_risk" if wait else "ready"
+    return {"state": state, "pass": sum(1 for c in items if c["state"] == "pass"), "total": len(items),
+            "fail": len(fail), "wait": len(wait), "reason": "; ".join((fail or wait)[:3])}
+
+
+def _manual(db, project_id):
+    return {r["key"]: r for r in rows(db, "SELECT * FROM quality_checks WHERE project_id = ? AND done = 1", (project_id,))}
+
+
+def view(db, base, reader, project_id, today=None):
+    """The Home block, and the flag that shows the Release tab."""
+    staff(reader)
+    today = today or date.today()
+    found = counts(base, project_id, today)
+    if not found["tracking"]:
+        return found
+    found["verdict"] = verdict(found, _manual(db, project_id))
+    people = [s["user_id"] for s in signers(db, base, project_id)]
+    name = base.projects.get(project_id, {}).get("name") or ""
+    db.execute("INSERT OR REPLACE INTO quality_snapshots VALUES (?, ?, ?, ?)",
+               (reader.workspace_id, project_id, today.isoformat(),
+                json.dumps({"project": name, "counts": {k: v for k, v in found.items() if k != "attention"},
+                            "verdict": found["verdict"], "people": people})))
+    return found
+
+
+def signers(db, base, project_id):
+    """Who must sign: the list the owner set, else the project lead and the owners."""
+    stored = [r["user_id"] for r in rows(db, "SELECT user_id FROM quality_signers WHERE project_id = ? ORDER BY rowid", (project_id,))]
+    if not stored:
+        lead = rows(db, "SELECT lead_id FROM project_values WHERE workspace_id = ? AND project_id = ?", (base.reader.workspace_id, project_id))
+        owners = [m["user_id"] for m in base.read(f"{base.base}/members") if str(m.get("role")).lower() == "owner"]
+        stored = list(dict.fromkeys([*(r["lead_id"] for r in lead if r["lead_id"]), *owners]))
+    lead_ids = {r["lead_id"] for r in rows(db, "SELECT lead_id FROM project_values WHERE workspace_id = ? AND project_id = ?", (base.reader.workspace_id, project_id))}
+    return [{"user_id": i, "name": base.members.get(i) or "Someone", "role": "Project lead" if i in lead_ids else "Required"}
+            for i in stored if i in base.members]
+
+
+def _open_signoffs(db, project_id):
+    return {r["user_id"]: r for r in rows(db, "SELECT * FROM quality_signoffs WHERE project_id = ? AND undone = 0 AND release_id IS NULL ORDER BY id", (project_id,))}
+
+
+def release(db, base, reader, project_id, today=None):
+    """Slice 4: the gate page."""
+    found = view(db, base, reader, project_id, today)
+    if not found["tracking"]:
+        raise Refused(404, "Not found")
+    manual = _manual(db, project_id)
+    given = _open_signoffs(db, project_id)
+    people = []
+    for s in signers(db, base, project_id):
+        vote = given.get(s["user_id"])
+        people.append({**s, "state": vote["vote"] if vote else "pending", "at": vote["at"] if vote else None, "me": s["user_id"] == reader.user_id})
+    pending = [p for p in people if p["state"] != "go"]
+    admin = reader.role in ("owner", "admin")
+    can_record = admin or any(p["me"] for p in people)
+    go_label = None if not pending else f"Waiting on {pending[0]['name']}" if len(pending) == 1 else f"Needs {len(pending)} go sign-offs"
+    red = sum(1 for c in checklist(found, manual) if c["state"] == "fail")
+    past = [{**dict(r), "evidence": json.loads(r["evidence"])} for r in rows(
+        db, "SELECT r.*, d.title, d.why FROM quality_releases r JOIN decisions d ON d.id = r.decision_id "
+            "WHERE r.project_id = ? ORDER BY r.at DESC, r.rowid DESC LIMIT 20", (project_id,))]
+    summary = rows(db, "SELECT week, body, created_at FROM quality_summaries WHERE project_id = ? ORDER BY week DESC LIMIT 1", (project_id,))
+    return {**found, "checks": checklist(found, manual), "signers": people, "custom_signers": bool(rows(
+                db, "SELECT 1 FROM quality_signers WHERE project_id = ? LIMIT 1", (project_id,))),
+            "red": red, "go_ok": not pending, "go_label": go_label,
+            "no_go_ok": any(p["state"] == "no_go" for p in people), "can_record": can_record,
+            "can_set_signers": admin, "can_sign": any(p["me"] for p in people), "past": past,
+            "summary": {**json.loads(summary[0]["body"]), "week": summary[0]["week"]} if summary else None,
+            "members": [{"id": i, "name": n} for i, n in base.members.items()] if admin else []}
+
+
+def sign(db, base, reader, project_id, body):
+    """Only the person themselves signs; a second call with `undo` takes it back."""
+    staff(reader)
+    who = str(body.get("user_id") or reader.user_id)
+    if who != reader.user_id:
+        raise Refused(403, "Only that person can sign for themselves")
+    if reader.user_id not in [s["user_id"] for s in signers(db, base, project_id)]:
+        raise Refused(403, "You are not a required signer")
+    vote = body.get("vote") or "go"
+    if vote not in ("go", "no_go", "undo"):
+        raise Refused(400, "Sign off go or no-go")
+    db.execute("UPDATE quality_signoffs SET undone = 1 WHERE project_id = ? AND user_id = ? AND release_id IS NULL AND undone = 0",
+               (project_id, reader.user_id))
+    if vote != "undo":
+        db.execute("INSERT INTO quality_signoffs (workspace_id, project_id, user_id, vote, at) VALUES (?, ?, ?, ?, ?)",
+                   (reader.workspace_id, project_id, reader.user_id, vote, now()))
+    audit(db, reader.workspace_id, reader.user_id, f"quality.sign.{vote}", project_id)
+    return {"ok": True}
+
+
+def set_signers(db, base, reader, project_id, body):
+    if reader.role not in ("owner", "admin"):
+        raise Refused(403, "Only owners and admins set the required signers")
+    ids = body.get("user_ids")
+    if not isinstance(ids, list) or not ids or any(i not in base.members for i in ids):
+        raise Refused(400, "Pick at least one person of this workspace")
+    db.execute("DELETE FROM quality_signers WHERE project_id = ?", (project_id,))
+    for i in dict.fromkeys(ids):
+        db.execute("INSERT INTO quality_signers VALUES (?, ?, ?)", (reader.workspace_id, project_id, i))
+    # a person taken off the list no longer counts toward the gate
+    db.execute(f"UPDATE quality_signoffs SET undone = 1 WHERE project_id = ? AND release_id IS NULL AND user_id NOT IN ({','.join('?' * len(ids))})", (project_id, *ids))
+    audit(db, reader.workspace_id, reader.user_id, "quality.signers", project_id)
+    return {"ok": True}
+
+
+def tick(db, reader, project_id, body):
+    staff(reader)
+    key = body.get("key")
+    if key not in MANUAL:
+        raise Refused(400, "Unknown check")
+    db.execute("INSERT OR REPLACE INTO quality_checks VALUES (?, ?, ?, ?, ?, ?)",
+               (reader.workspace_id, project_id, key, 1 if body.get("done", True) else 0, reader.user_id, now()))
+    audit(db, reader.workspace_id, reader.user_id, "quality.check", f"{project_id}:{key}")
+    return {"ok": True}
+
+
+def record(db, base, reader, project_id, body, today=None):
+    """Record go or no-go as a Decision, with the evidence as it stood. Red checks warn, they do not block."""
+    gate = release(db, base, reader, project_id, today)
+    choice = body.get("verdict")
+    if choice not in ("go", "no_go"):
+        raise Refused(400, "Record go or no-go")
+    if not gate["can_record"]:
+        raise Refused(403, "Only a required signer or an admin records this")
+    if choice == "go" and not gate["go_ok"]:
+        raise Refused(409, gate["go_label"])
+    if choice == "no_go" and not gate["no_go_ok"]:
+        raise Refused(409, "Needs one signer to sign no-go")
+    switches.require(db, reader.workspace_id, "decisions")
+    tests = gate["tests"]
+    build = tests.get("build")
+    title = f"Release {build}: {'go' if choice == 'go' else 'no-go'}" if build else f"Release: {'go' if choice == 'go' else 'no-go'}"
+    signed = [f"{p['name']} signed {'go' if p['state'] == 'go' else 'no-go'}" for p in gate["signers"] if p["state"] != "pending"]
+    auto = f"{gate['verdict']['pass']} of {gate['verdict']['total']} checks pass" + (f", {gate['red']} red" if gate["red"] else "") + ". " + ". ".join(signed)
+    why = str(body.get("why") or "").strip()[:600] or auto[:900]
+    made = decisions._insert(db, reader, project_id, title, why, base.person(reader.user_id)["name"] or "Someone")
+    at = now()
+    evidence = {"at": at, "build": build, "verdict": gate["verdict"], "checks": gate["checks"], "signers": gate["signers"],
+                "bugs": gate["bugs"], "tests": {k: v for k, v in tests.items() if k != "blocked_list"}, "red": gate["red"]}
+    db.execute("INSERT INTO quality_releases VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+               (made, reader.workspace_id, project_id, choice, build, json.dumps(evidence), reader.user_id, at))
+    db.execute("UPDATE quality_signoffs SET release_id = ? WHERE project_id = ? AND undone = 0 AND release_id IS NULL", (made, project_id))
+    audit(db, reader.workspace_id, reader.user_id, f"quality.record.{choice}", made)
+    return {"id": made, "red": gate["red"]}
+
+
+def _week(today):
+    year, week, _ = today.isocalendar()
+    return f"{year}-W{week:02d}"
+
+
+def weekly(db, today=None):
+    """Slice 5: once a week, for each project whose Quality tracking was seen in the last 7 days, keep a short
+    summary and an Inbox notice for the required signers. No mail. Safe to call every hour."""
+    today = today or date.today()
+    week, made = _week(today), 0
+    cut = (today - timedelta(days=7)).isoformat()
+    for snap in rows(db, "SELECT s.* FROM quality_snapshots s WHERE s.day >= ? AND s.day = "
+                         "(SELECT MAX(day) FROM quality_snapshots WHERE project_id = s.project_id)", (cut,)):
+        if rows(db, "SELECT 1 FROM quality_summaries WHERE project_id = ? AND week = ?", (snap["project_id"], week)):
+            continue
+        body = json.loads(snap["body"])
+        before = rows(db, "SELECT body FROM quality_snapshots WHERE project_id = ? AND day < ? ORDER BY day DESC LIMIT 1", (snap["project_id"], cut))
+        now_bugs = body["counts"]["bugs"]
+        was = json.loads(before[0]["body"])["counts"]["bugs"]["open"] if before else None
+        change = f"{plural(now_bugs['opened_week'], 'bug')} opened and {now_bugs['closed_week']} closed this week" + (
+            f", open bugs {was} to {now_bugs['open']}" if was is not None else "")
+        sev = now_bugs["by_severity"]
+        risk = ("Sev1 open: " + str(sev["Sev1"])) if sev["Sev1"] else body["verdict"]["reason"] or "No red check"
+        lines = [change + ".", f"Top risk: {risk}.", f"Verdict: {body['verdict']['state'].replace('_', ' ')}."]
+        db.execute("INSERT INTO quality_summaries VALUES (?, ?, ?, ?, ?)", (snap["workspace_id"], snap["project_id"], week,
+                   json.dumps({"project": body["project"], "lines": lines, "verdict": body["verdict"], "counts": body["counts"]}), now()))
+        for person in body["people"]:
+            db.execute("INSERT OR IGNORE INTO quality_notices VALUES (?, ?, ?, ?, ?, ?, ?, NULL)",
+                       (person, snap["workspace_id"], snap["project_id"], week, f"Quality, {body['project']}", json.dumps(lines), now()))
+        made += 1
+    return made
+
+
+def notices(db, reader):
+    return [{"project_id": n["project_id"], "week": n["week"], "title": n["title"], "lines": json.loads(n["lines"]), "at": n["created_at"]}
+            for n in rows(db, "SELECT * FROM quality_notices WHERE user_id = ? AND workspace_id = ? AND read_at IS NULL ORDER BY created_at DESC",
+                          (reader.user_id, reader.workspace_id))]
+
+
+def read_notices(db, reader):
+    done = db.execute("UPDATE quality_notices SET read_at = ? WHERE user_id = ? AND workspace_id = ? AND read_at IS NULL",
+                      (now(), reader.user_id, reader.workspace_id))
+    return done.rowcount

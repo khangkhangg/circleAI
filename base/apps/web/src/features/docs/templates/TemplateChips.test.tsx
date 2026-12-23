@@ -30,3 +30,11 @@ test('a long description cannot squeeze the template name into one letter per li
   expect(hint.className).toContain('max-w-2/5')
   expect(name.className).toContain('min-w-0')
 })
+
+test('More templates inside an existing page does not offer the Test matrix, which would insert nothing', async () => {
+  render(<TemplateChips onPick={mock()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'More templates' }))
+  const search = await screen.findByPlaceholderText('Search templates')
+  fireEvent.change(search, { target: { value: 'matrix' } })
+  expect(screen.queryByText('Test matrix')).toBeNull()
+})

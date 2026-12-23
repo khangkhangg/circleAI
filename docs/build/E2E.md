@@ -1,5 +1,7 @@
 # End-to-end tests with Playwright
 
+**23 Dec 2026, build 6313c1a:** roles walk 79/0 each, zz-full2 72/0/5, zz-recheck 74/2/2, new zz-objkeys 45/0. zz-full blocked by POST projects 502 at run start (NF23). See GAPS.md.
+
 **22 Dec 2026, build 734a08e:** zz-full 104/0/4. zz-full2 68/4/5 (test faults and rate limit, fixed, not rerun). New zz-recheck: no sideways scroll, 3 touch and focus fails (Objectives 390 small controls, public form file input 20 px, New value input no focus ring), Intake files, CSV, guest forms, delete, Quality kit, relations and doc templates pass. Pi rebooted and CircleAI was down at the end, cleanup pending. Pictures in docs/build/shots-pi/2026-12-22-pw.
 
 **19 Dec 2026, build 0c6f37a, Intake public link:** link on, ALTCHA solve, honeypot, 6th send 429, held ticket, confirm, note, accept with reply, status page, New link, closed form and 390 px all pass (6 mails to delivered@resend.dev). Status link in the mail points to localhost. Pictures in docs/build/shots-pi/2026-12-19-intake-public.

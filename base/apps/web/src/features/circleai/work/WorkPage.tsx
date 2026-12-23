@@ -388,7 +388,7 @@ export function WorkPage() {
         gone={objectives?.gone ?? 0}
         linkProject={chip('project', projectId, work.project?.name ?? '', t('Link project'))}
       />}
-      {missing ? null : <div className="flex flex-wrap items-center gap-2 py-2">
+      {missing ? null : <div className={cn('flex items-center gap-2 whitespace-nowrap py-2', picked ? 'overflow-x-auto' : 'flex-wrap')}>
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />
             <DropdownMenuContent>

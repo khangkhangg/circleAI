@@ -49,6 +49,9 @@ func assertSecurityHeaders(t *testing.T, header http.Header) {
 			t.Errorf("missing %s", name)
 		}
 	}
+	if got := header.Get("Permissions-Policy"); !strings.Contains(got, "microphone=(self)") || !strings.Contains(got, "camera=()") {
+		t.Errorf("Permissions-Policy = %q, want microphone=(self) and camera=()", got)
+	}
 }
 
 var ok204 = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })

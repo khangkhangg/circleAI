@@ -17,7 +17,7 @@ test('a wrapping group header flows name and meta as one text', () => {
 
 test('a key result row narrows its actual cell below 1024 so the state chip stays on the line', () => {
   const { container } = render(<KeyResultRow name="Tasks done" actual="14" target="22" percent={64} pace={70} source="" owner="Maya" />)
-  expect(container.innerHTML).toContain('@max-5xl:w-44')
+  expect(container.innerHTML).toContain('@xl:grid-cols-(--kr-columns)')
 })
 
 test('a filled progress bar takes the full width', () => {

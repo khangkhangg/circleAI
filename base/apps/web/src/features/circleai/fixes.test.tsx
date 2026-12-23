@@ -157,11 +157,11 @@ const openItem = (tasks: object[], more: [RegExp, unknown][] = [], calls: string
   renderWithWorkspace(<Routes><Route path="/work/:projectId/:taskId" element={<ItemPage />} /></Routes>, { path: '/work/p1/t' })
 }
 
-test('"Add relation" opens the task picker again after Escape', async () => {
+test('"Add link" opens the task picker again after Escape', async () => {
   const user = userEvent.setup()
   openItem([item()], [[/\/features$/, { features: [] }]])
   const add = async () => {
-    await user.click(await screen.findByRole('button', { name: 'Add relation' }))
+    await user.click(await screen.findByRole('button', { name: 'Add link' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Blocked by' }))
   }
   const box = () => screen.queryByPlaceholderText(/Search tasks/)

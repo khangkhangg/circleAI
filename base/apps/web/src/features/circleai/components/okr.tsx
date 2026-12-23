@@ -44,23 +44,29 @@ export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
   )
 }
 
+/** The Objectives columns. The header, the objective rows and the key result rows use one template, so each column has one x. */
+export const KR_COLS =
+  'kr-cols flex flex-wrap items-center gap-2 @xl:grid @xl:grid-cols-(--kr-columns) @xl:gap-3'
+
 /** C71: the Actual cell of a typed result turns into a number field. */
-export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, badgeText, source, owner, note, editing, onEdit, onSave, onCancel, onOpen, selected, className }: { name: string; tag?: string; actual: string; target?: string; percent?: number; pace: number; badge?: BadgeKind; badgeText?: string; source?: ReactNode; owner: string; note?: string; editing?: boolean; onEdit?: () => void; onSave?: (value: string) => void; onCancel?: () => void; onOpen?: () => void; selected?: boolean; className?: string }) {
+export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, badgeText, source, owner, note, editing, onEdit, editingTarget, targetValue, onEditTarget, onSaveTarget, onCancelTarget, onSave, onCancel, onOpen, selected, className }: { name: string; tag?: string; actual: string; target?: string; percent?: number; pace?: number; badge?: BadgeKind; badgeText?: string; source?: ReactNode; owner: string; note?: string; editing?: boolean; onEdit?: () => void; editingTarget?: boolean; targetValue?: string; onEditTarget?: () => void; onSaveTarget?: (value: string) => void; onCancelTarget?: () => void; onSave?: (value: string) => void; onCancel?: () => void; onOpen?: () => void; selected?: boolean; className?: string }) {
   return (
     <div onClick={onOpen} data-key-result title={note || undefined} className={cn(rowState(selected), 'min-h-row grid-cols-1 gap-1 px-2 py-1', className)}>
-      <div className="flex flex-wrap items-center gap-4 @max-2xl:gap-2">
-        {onOpen ? <button type="button" className={cn('touch:min-h-11 flex items-start w-48 @5xl:w-64 wrap-break-word @max-4xl:min-w-40 @max-4xl:flex-1 @max-2xl:min-w-0 @max-2xl:basis-full rounded-sm pl-6 text-left', focusRing)}><span className="min-w-0 wrap-break-word">{name}</span>{tag ? <span className="ml-2 inline-flex shrink-0 rounded-md bg-sunken px-1.5 text-xs text-muted-foreground">{tag}</span> : null}</button> : <span className="w-48 @5xl:w-64 wrap-break-word pl-6 @max-4xl:min-w-40 @max-4xl:flex-1 @max-2xl:min-w-0 @max-2xl:basis-full">{name}</span>}
-        <span onClick={(event) => event.stopPropagation()} className="flex w-52 items-center justify-end gap-1 tabular-nums @max-5xl:w-44 @max-2xl:w-44">
-          {editing ? <Input aria-label={t('Actual value of {name}', { name })} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-2xl:w-20" /> : onEdit ? <Button variant="ghost" className={cn('px-1 font-normal', actual && 'text-foreground')} aria-label={`Actual value of ${name}: ${actual || 'none'}`} onClick={onEdit}>{actual || t('No value yet')}</Button> : <span>{actual}</span>}
-          {target ? <span className="whitespace-nowrap">{t('of {target}', { target })}</span> : null}
+      <div className={KR_COLS}>
+        {onOpen ? <button type="button" data-col="name" title={name} className={cn('touch:min-h-11 flex min-w-0 basis-full items-start touch:items-center rounded-sm pl-6 text-left @xl:basis-auto', focusRing)}><span className="min-w-0 truncate">{name}</span>{tag ? <span className="ml-2 inline-flex shrink-0 rounded-md bg-sunken px-1.5 text-xs text-muted-foreground">{tag}</span> : null}</button> : <span data-col="name" title={name} className="flex min-w-0 basis-full items-center pl-6 @xl:basis-auto"><span className="min-w-0 truncate">{name}</span></span>}
+        <span data-col="actual" onClick={(event) => event.stopPropagation()} className="flex items-center justify-end gap-1 tabular-nums">
+          {editing ? <Input aria-label={t('Actual value of {name}', { name })} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-xl:w-20" /> : onEdit ? <Button variant="ghost" className={cn('px-1 font-normal', actual && 'text-foreground')} aria-label={`Actual value of ${name}: ${actual || 'none'}`} onClick={onEdit}>{actual || t('No value yet')}</Button> : <span>{actual}</span>}
+          {editingTarget ? <Input aria-label={t('Target of {name}', { name })} defaultValue={targetValue} inputMode="decimal" autoFocus onBlur={onCancelTarget} onKeyDown={(event) => { if (event.key === 'Enter') onSaveTarget?.(event.currentTarget.value); else if (event.key === 'Escape') onCancelTarget?.() }} className="w-20" /> : target ? onEditTarget ? <Button variant="ghost" className="px-1 font-normal" aria-label={t('Target of {name}: {target}', { name, target })} onClick={onEditTarget}>{t('of {target}', { target })}</Button> : <span className="whitespace-nowrap">{t('of {target}', { target })}</span> : null}
         </span>
-        <span className="contents @max-2xl:hidden">{target === undefined && percent === undefined ? null : <PaceBar percent={percent ?? 0} pace={pace} />}</span>
-        <span className="w-28 @max-2xl:w-24">{badge ? <StatusBadge kind={badge}>{badgeText ?? (percent === undefined ? t('No value yet') : undefined)}</StatusBadge> : null}</span>
-        <span className="flex min-w-32 flex-1 items-center gap-4 text-sm text-muted-foreground @max-4xl:basis-full @max-4xl:pl-6">
-          {percent === undefined ? null : <span className="hidden tabular-nums @max-2xl:inline">{percent}%</span>}
-          <span className="min-w-0 flex-1 @max-4xl:flex-none">{source}</span>
+        <span data-col="progress" className="hidden @4xl:block">{target === undefined && percent === undefined ? null : <PaceBar percent={percent ?? 0} pace={pace ?? 0} />}</span>
+        <span data-col="state" className="@max-xl:w-24">{badge ? <StatusBadge kind={badge}>{badgeText ?? (percent === undefined ? t('No value yet') : undefined)}</StatusBadge> : null}</span>
+        <span data-col="setby" className="hidden min-w-0 items-center gap-4 text-sm text-muted-foreground @max-xl:flex @max-xl:basis-full @max-xl:pl-6 @3xl:flex">
+          {percent === undefined ? null : <span className="hidden tabular-nums @max-xl:inline">{percent}%</span>}
+          <span className="min-w-0 flex-1 truncate">{source}</span>
+        </span>
+        <span data-col="owner" className="flex items-center gap-2">
           <Avatar name={owner} />
-          <span className="hidden @max-4xl:inline">{owner}</span>
+          <span className="hidden @max-xl:inline">{owner}</span>
         </span>
       </div>
     </div>
