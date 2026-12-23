@@ -1,5 +1,7 @@
 # End-to-end tests with Playwright
 
+**23 Dec 2026, build 3a30f42:** zz-objkeys 45/0, zz-full 96/0/12, zz-full2 72/1/4, zz-af21 27/2/5, load times logged (NF46). See GAPS.md.
+
 **23 Dec 2026, build 99f91b4:** zz-quality 57/3, zz-objectives-align 6/6, zz-recheck 74/2/2, zz-af21 20/4/6, load times logged (NF41). See GAPS.md.
 
 **23 Dec 2026, build af21e40:** zz-quality 54/4, zz-objkeys 45/0, zz-recheck 74/4/2, zz-full2 64/0/1, new zz-af21 16/4/5. Bug-without-Sev 500 is fixed. See GAPS.md.

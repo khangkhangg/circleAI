@@ -9,7 +9,7 @@ import type { TaskPriority } from '@/features/tasks/api/models'
 import { useLabels } from '@/features/tasks/api/labels'
 import { PriorityIcon } from '@/features/tasks/components/PriorityIcon'
 import { LabelPicker } from '@/features/tasks/components/TaskLabels'
-import { PRIORITY_ORDER } from '@/features/tasks/taskMeta'
+import { PRIORITY_ORDER, projectLabels } from '@/features/tasks/taskMeta'
 import { ago } from '../ago'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -209,7 +209,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     return () => document.removeEventListener('keydown', onKey)
   }, [closePanel, taskId, panel])
   const work = useWork(projectId)
-  const allLabels = useLabels(work.workspace.id).data ?? []
+  // only this project's labels: the server rejects (422 label_ids) a label of another project
+  const allLabels = projectLabels(useLabels(work.workspace.id).data ?? [], projectId)
   const projectFields = useProjectTaskFields(work.workspace.id, projectId).data
   const severityField = projectFields?.find((field) => field.name.toLowerCase() === 'severity')
   // S, A, P, L and Shift+D open the matching picker of the task on screen
@@ -235,7 +236,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   useEffect(() => {
     if (!task || !sevIds || work.workspace.role === 'guest' || sevSynced.current === task.id) return
     sevSynced.current = task.id
-    void work.patch(task, { label_ids: sevIds }).catch(() => {})
+    void work.patch(task, { label_ids: sevIds }, true).catch(() => {}) // silent: a sync nobody asked for must not toast
   }, [task, sevIds, work])
   const [descSaved, setDescSaved] = useState(false)
   const [showActivity, setShowActivity] = useState(() => localStorage.getItem('circleai.work.activity') === '1')
@@ -379,6 +380,18 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={shownIds} labels={shownLabels} onChange={(ids) => set({ label_ids: [...ids, ...hiddenIds] })} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{shownIds.length ? shownLabels.filter((label) => shownIds.includes(label.id)).map((label) => displayKitName(label.name)).join(', ') : t('No labels')}</Button>} />
     </div>
   )
+  // the chip row under the title, as on the board's task page: severity, status, build found in, labels
+  const sevChip = severityField ? severityFromField(projectFields, task.field_values) : null
+  const buildField = projectFields?.find((field) => field.name.toLowerCase() === 'found in build')
+  const buildChip = buildField ? String((task.field_values ?? []).find((value) => value.field_id === buildField.id)?.value ?? '').trim() : ''
+  const chipRow = (
+    <div aria-label={t('Task summary')} className="flex flex-wrap items-center gap-1.5">
+      {sevChip ? <AiBadge>{sevChip}</AiBadge> : null}
+      <StatusBadge kind={statusOf(task, work.statuses)}>{work.statuses.find((status) => status.id === task.status_id)?.name}</StatusBadge>
+      {buildChip ? <AiBadge>{t('Found in build {build}', { build: buildChip })}</AiBadge> : null}
+      {shownLabels.map((label) => <AiBadge key={label.id}>{displayKitName(label.name)}</AiBadge>)}
+    </div>
+  )
   const kitFields = (
     <KitFields
             onSeverity={(name) => set({ label_ids: labelsWithSeverity(allLabels, labelIds, name) })}
@@ -499,6 +512,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const main = featurePage ?? (
     <div className={cn(column, 'flex-1')}>
       {title}
+      {chipRow}
       {panel && !feature ? properties : null}
       {inStrip ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{statusField}{ownerField}{dueField}</div> : null}
       {proof ? (

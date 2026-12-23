@@ -292,7 +292,7 @@ test('a Bug in a project with the kit saves its Sev label, the Severity value an
   const view = render(<NewTaskDialog onClose={() => {}} onOpenTask={() => {}} />, { wrapper: Wrapper })
   await pickBug(view)
   expect((await view.findByRole('button', { name: 'Severity: Sev3' })).textContent).toBe('Sev3')
-  expect((await view.findByRole('button', { name: /Labels/ })).textContent).toContain('Sev3')
+  expect((await view.findByRole('button', { name: /Labels/ })).textContent).not.toContain('Sev3') // RF07: severity shows once, on its own button
   await userEvent.click(view.getByRole('button', { name: 'Create task' }))
   await waitFor(() => expect(values).toEqual([{ value: 'o3' }]))
   expect((created[0] as { label_ids: string[] }).label_ids).toEqual(['l-bug', 'l-sev3'])

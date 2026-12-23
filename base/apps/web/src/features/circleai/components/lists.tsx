@@ -62,6 +62,7 @@ export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total
 export interface TaskRowData {
   title: string
   status: TaskStatus
+  severity?: string
   owner?: string
   due?: string
   overdue?: string
@@ -113,6 +114,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
           {task.ai ? <AiBadge /> : null}
           {task.unread ? <StatusBadge kind="new" /> : null}
           {task.badge ? <StatusBadge kind={task.badge} /> : null}
+          {task.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{task.severity}</span> : null}
           {task.subtasks ? <span className="text-sm whitespace-nowrap text-muted-foreground">{task.subtasks}</span> : null}
           {task.parent ? <span className="truncate text-sm text-muted-foreground">{task.parent}</span> : null}
           {task.note ? <span className="truncate text-sm text-muted-foreground">{task.note}</span> : null}

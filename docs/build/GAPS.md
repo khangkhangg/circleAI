@@ -4437,3 +4437,79 @@ Bundle index-BrMA-_Ft.js. Pictures in `shots-pi/2026-12-23-af21/`, `2026-12-23-p
 | NF44 | open | Doc menu: no "Full width" toggle found (D05 fail). Not confirmed by hand. |
 
 Passed: zz-objkeys not rerun on this build (45/0 on af21e40). zz-quality 57 pass, 3 fail, 3 info, 0 not tested (fails: Q10 first read before the lag, Q74a Severity control, Q90 a 409 from my own second sign, fixed in the spec). zz-af21 20 pass, 4 fail, 6 info: a doc with a table and callout made in the editor keeps both after reopen, Risk register and Test matrix open from the picker, milestone expand, kit fields, requirement coverage row, burn-up text, linked tasks at 390 sheet, count pills, palette chips. Not run: zz-full2 on this build (spec fixed for 2c, not rerun), decision and context colour on reopen, requirement coverage numbers, severity chip on the card, board idle chip, Test matrix from palette and sidebar (palette row not confirmed), Docs table scroll (info only).
+
+## Neo recheck 23 Dec on 3a30f42
+
+Tool: Neo browser on the Pi. Footer "CircleAI v0.6.0 · 3a30f42", bundle index-D79ilHpt.js. Neo window was 1285 px wide, not 1440. Pictures are in docs/build/shots-pi/2026-12-23-neo-full/recheck4/. No mail sent. The Pi was fast this round (Home and Release in about 2 s).
+
+| Id | Old row | Result | Picture | Fix |
+| --- | --- | --- | --- | --- |
+| RF01 | RE01 doc title to first heading | Fixed. Title input bottom 160 px, editor top 168 px, so 8 px. First blocks: heading Scope, empty bullet, heading Risks. | f01 | none |
+| RF02 | RE04 Sev label with Severity field | Fixed on the page. Bug two now shows Labels "Bug" only and Severity "Sev3". | f02 | none |
+| RF03 | New | Opening a bug task page shows a red toast with the raw text "label_ids" and a Retry button. It showed on Bug two and on the new Sev1 task. The task PATCH on open returned 422. The user sees a raw field name. | f02, f13 | The page sends label_ids on open (probably when it drops the old Sev label). Do not save on open, and show a plain message if a save fails. High. |
+| RE06 | My tasks counts while loading | Fixed. Tabs show All, Overdue, Today, Upcoming with no numbers and grey rows, and the header has no "0 open" text. Counts appeared in about 1 s. | f03 | none |
+| RF04 | RE05 project Home load and order | About 2 s here (was 36 s). Order: heading and title at 0.7 s, progress bar and milestone empty state at 1.2 s, Quality block, burn-up and Release readiness together at 1.7 s. | f04 | none |
+| RF05 | RE05 Home text sizes | Quality block still has no pass-rate sparkline, no "Build N, updated" subtitle and no "Needs attention" list that the board has. Release readiness pill says "At risk" in amber while the board uses a red "Not ready" pill when fails exist. | f04, f11 | Add the three missing parts. |
+| RF06 | RE11 /objectives At risk summary | Worse. At 1285 px wide the sentence "At risk: Tasks done in a milestone and 29 more" now wraps to 6 lines in a narrow column. It pushes the toolbar down and the first objective starts at y 297 px (was 161 px). | f05 | Keep the summary on one line with an ellipsis, or move it under the toolbar. High. |
+| RF07 | Quick add Bug template | Works. The dialog shows a Severity button (Sev3 by default) and a Labels button "Bug, Sev3". The Sev1 choice shows Sev1 in both. The saved task has Labels "Bug" and Severity Sev1 with a red dot. | f06, f07, f08 | The dialog shows severity twice (Severity button and the "Bug, Sev3" labels button). Show it once. |
+| RF08 | New | First "Create task" click on the Sev1 bug failed with "The task was not created. Try again." The second click worked and made one task only. Cause not known. It may be the same 422 as RF03. | none | Medium. Look at the server log for the first POST. |
+| RF09 | Release gate red state | Works. Made "UX test 2026-12-23 Neo Sev1 bug". Gate shows "Not ready, 1 of 7 checks pass, 1 fail, 5 wait" and a red cross on "No open Sev1 or Sev2 bugs: 1 open" with the task title. The old wording "1 check is red" is gone. New line "Red checks do not block a go, but the decision records them." | f09 | none |
+| RF10 | Linked tasks header skeleton | Not clearly seen. The header "Linked tasks" with an Add link button shows at once, with no count and no grey row, then stays empty for a Sev1 task with no links. | f08 | Low. |
+| RF11 | Board compare, Release gate (board shows build 119 no-go) | Differences at 1285 px. Live has no build number, no project and launch subtitle, no snapshot time. Board rows have round tinted icon chips, live has bare icons. Board rows give detail lines (bug title, severity, age, status), live gives one. Board has a row "Every requirement has a test", live has none. Live header lacks "Do not deploy build N". | f09, f10 | Add build, snapshot, icon chips, requirement row. |
+| RF12 | Board compare, Home Quality block | Live has the four cards but no sparkline, no build subtitle, no Needs attention list, and "Quality" heading is smaller than the board. | f04, f11 | See RF05. |
+| RF13 | Board compare, bug task page | Board shows a chip row under the title (status, Bug, Sev2, "Found in build 118, on staging"), a "Bug template" tag next to Description, stacked rail with Severity first and Labels as chips. Live has no chip row, Labels is plain text, and fields sit in a two column grid. | f08, f12 | Add the chip row, show labels as chips. |
+
+Not compared: Test matrix and Risk register against boards (checked against my own screenshots in the earlier rounds, no change seen). Not tested: hover, drag, touch, 390 and 1024 widths, Go sign-off.
+
+Counts: 13 rows. Fixed: RF01, RF02, RE06, RF04 (speed), RF07 (works), RF09. Open or worse: RF03, RF06, RF08, RF05, RF11, RF12, RF13, RF10.
+
+Data left on the Pi: I deleted my Sev1 bug task. Left: my new Test plan doc in General (id 01a2a299-2150-763e-b010-22f7cfce666c), project "UX test 2026-12-23 Neo Quality" with my tasks Bug one, Bug two and Bug three, and the older docs from earlier rounds.
+
+## Release scope (proposal, see docs/build/RELEASE-SCOPE.md)
+
+| Id | Slice | Size |
+|---|---|---|
+| RS01 | Migration: `quality_releases`, `quality_release_scope`, nullable `release_ref` on sign-offs, snapshots, summaries | S |
+| RS02 | `quality.py`: gate counts only tasks in scope, cache key includes release id | M |
+| RS03 | Fix version field in the Quality kit, fallback to milestone | S |
+| RS04 | Release API: list, create, set scope, ship; sign-offs and Go or No-go per release | M |
+| RS05 | Release page: picker, Scope dialog with preview, Ship step | M |
+| RS06 | Release list page and Home block release name | S |
+| RS07 | Weekly summary uses the release in focus | S |
+| RS08 | Boards: picker header, scope dialog, release list, 390 versions | M |
+
+## Objectives panel UX test 23 Dec
+
+Tool: Neo on the Pi build 3a30f42, window about 1285 px wide. Picture: docs/build/shots-pi/2026-12-23-objpanel/before-1285.jpg. Not tested: 1024 and 390 widths, hover, drag, touch, and the full C01 to C93 pass. Fixes in the working copy, not yet on the Pi.
+
+| Id | Rubric | Finding | Fix in code |
+| --- | --- | --- | --- |
+| OP01 | C61 | At risk headline shared a row with the filters, so it wrapped to 7 lines and made the toolbar tall | Summary has a 36 rem base, so the filters drop to their own row when the headline would be squeezed |
+| OP02 | C61 | The 14/600 single line for the headline was asked for, but another builder owns that line (clamp to 2 lines, with a test) | Not changed, open |
+| OP03 | C62 | Objective rows were 72 to 96 px because the name and its meta were stacked | One line, row 44 px on fine pointers via the --row-h token |
+| OP04 | C62 | Key result rows were 40 to 55 px | 36 px on fine pointers via the --row-h token |
+| OP05 | C72 | Progress bar was a black bar with a stray today tick at 0% | 6 px rounded track, primary fill, green at 100%, the tick shows only when the result is behind pace |
+| OP06 | C63 | Panel headings were 18 px and Projects showed "Show 172 more" with no rows | Headings 14/600, link reads "Link a project" when none are linked |
+| OP07 | C45 | Delete objective looked like any ghost button and sat above Comment | Danger text, moved to the bottom. No confirm: the 10 s Undo is the rule and a test enforces it |
+| OP08 | C47 | Comment box was large and its button was always on | 3 rows, primary button off while empty |
+
+Recheck on the Pi after deploy: 1285 px and 2000 px wide, side panel open, the headline row, row heights 44 and 36, bar at 0, 50 and 100%, Link a project on an objective with no projects.
+
+## Playwright recheck 23 Dec on 3a30f42
+
+Bundle index-D79ilHpt.js. Pictures in `shots-pi/2026-12-23-af21/`.
+
+| NF | Status | Note |
+|---|---|---|
+| NF29 | fixed | Quality data catches up after the 12 s wait (Q10 pass). The cache is 10 s, so a bug made in the UI shows within about 10 s. |
+| NF40 | fixed | Bug template shows a Severity control and menu (Sev1 to Sev4). |
+| NF40b | open | After choosing Sev2 and adding the task, the row text shows no severity chip (N03). Not checked whether it was saved. |
+| NF44 | fixed | Full width button exists at 1440 and the setting is kept after reload. It widens the editor only 868 to 920 px at 1440. Wide default is 868 px. |
+| NF45 | info | The Test matrix doc is a table database with no Full width button (the button is on prose docs). Its table runs past the right edge (Role column cut). |
+| NF46 | open | /tasks is better but not at 11 statuses calls: usable 2.8 s, 66 requests, 15 statuses calls (was 72). /tasks?view=mine got worse: 2.0 s, 38 requests, 7 statuses calls (was 20 and 1). Inbox 1.9 s, 28 requests, 6 calls. Project Home 1.7 s, 30 requests, 7 calls. Release 1.7 s, 27 requests, 6 calls. |
+| NF47 | open | OKR pages load slowly: zz-full F71 shows my-okrs, objective-team, kr-checkin and alignment taking 5.5 to 7.6 s at 1440, 1024 and 390 (12 info rows). |
+| NF48 | open | zz-full2 H3b: at 390 the check-in page is not a full screen sheet with an Add check-in button at the bottom. |
+
+Counts: zz-objkeys 45/0. zz-full 96 pass, 0 fail, 12 info (was 107/0/1). zz-full2 72 pass, 1 fail, 4 info. zz-af21 27 pass, 2 fail, 5 info (fails N03 and My tasks TODAY and UPCOMING not seen because the page still said Loading tasks). zz-quality: last full run 6 of 7 tests passed, the only fail was Q90 from a 400 in my own bad-vote call, filtered in the spec and not rerun.
+Also passed: Test matrix opens from the palette as a new doc and from the picker, a doc with table and callout made in the editor keeps both after reopen, requirement coverage row ("1 of 1 covered"), burn-up text with Sev1 to Sev4 counts and 0 opened, 0 closed.
+Not tested: decision and context text colour on reopen (no safe way to set colour by script), board idle chip (no task untouched 7 days), docs table scroll (info only), Test matrix from the sidebar.

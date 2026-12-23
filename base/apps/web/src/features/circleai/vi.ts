@@ -3831,4 +3831,7 @@ export const vi: Record<string, string> = {
   'Go is off: {count} check is red': 'Chưa thể đi: {count} kiểm tra đang đỏ',
   'Go is off: {count} checks are red': 'Chưa thể đi: {count} kiểm tra đang đỏ',
   'Not enough history yet': 'Chưa đủ dữ liệu theo tuần',
+  'Task summary': 'Tóm tắt công việc',
+  'Found in build {build}': 'Phát hiện ở bản dựng {build}',
+  'Link a project': 'Liên kết dự án',
 }

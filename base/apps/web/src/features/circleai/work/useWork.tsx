@@ -61,13 +61,13 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
 
   // saves of one task go one after another, so a quick second edit carries the version the first one made
   const saving = useRef(new Map<string, Promise<number>>())
-  const patch = (task: TaskRecord, body: Omit<TaskUpdateBody, 'expected_version'>) => {
+  const patch = (task: TaskRecord, body: Omit<TaskUpdateBody, 'expected_version'>, silent = false) => {
     const before = saving.current.get(task.id)?.catch(() => 0) ?? Promise.resolve(0)
     const save = before.then((version) => update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: Math.max(task.version, version) } }))
     saving.current.set(task.id, save.then((record) => record.version))
     saving.current.get(task.id)!.catch(() => {})
     const result = save.catch((error) => {
-      if (!isTaskVersionConflict(error)) failToast(error, () => void patch(task, body).catch(() => {}))
+      if (!silent && !isTaskVersionConflict(error)) failToast(error, () => void patch(task, body).catch(() => {}))
       throw error
     })
     void result.then(refreshQuality, () => {})
@@ -99,7 +99,10 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
         mark: (taskId) => mark.mutateAsync({ taskId, on: true }),
         remove: (record) => remove.mutateAsync({ taskId: record.id, version: record.version }),
       }, feature)
-      if (template?.values) await setValues(made.id, template.values)
+      if (template?.values) {
+        await setValues(made.id, template.values)
+        void tasks.refetch() // the list copy was made before the Severity value was saved
+      }
       const missed = await createSubtasks(title, template?.tasks ?? [], (child) => create.mutateAsync({ title: child, project_id: projectId, status_id: status.id, parent_task_id: made.id }))
       if (missed) {
         setAddError(missed)

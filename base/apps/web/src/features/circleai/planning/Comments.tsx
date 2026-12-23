@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -14,6 +15,7 @@ export function Comments({ kind, id }: { kind: 'objective' | 'project'; id: stri
   const path = `comments/${kind}/${id}`
   const found = usePlanning<{ comments: Comment[] }>(workspace.id, path)
   const save = useSave(workspace.id)
+  const [text, setText] = useState('')
   return (
     <section className="flex flex-col gap-2">
       {found.data?.comments.map((comment) => <CommentLine key={comment.id} author={comment.author} at={day(comment.created_at)}>{comment.body}</CommentLine>)}
@@ -21,10 +23,10 @@ export function Comments({ kind, id }: { kind: 'objective' | 'project'; id: stri
         event.preventDefault()
         const form = event.currentTarget
         const body = String(new FormData(form).get('comment') ?? '').trim()
-        if (body) save.mutate({ path, body: { body } }, { onSuccess: () => form.reset() })
+        if (body) save.mutate({ path, body: { body } }, { onSuccess: () => { form.reset(); setText('') } })
       }}>
-        <label className="flex w-full flex-col gap-1 text-sm font-medium">{t('Comment')}<Textarea name="comment" /></label>
-        <Button type="submit" variant="outline" disabled={save.isPending}>{t('Comment')}</Button>
+        <label className="flex w-full flex-col gap-1 text-sm font-medium">{t('Comment')}<Textarea name="comment" rows={3} value={text} onChange={(event) => setText(event.target.value)} /></label>
+        <Button type="submit" disabled={save.isPending || !text.trim()}>{t('Comment')}</Button>
       </form>
     </section>
   )

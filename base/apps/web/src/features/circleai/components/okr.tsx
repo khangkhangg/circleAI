@@ -36,9 +36,10 @@ export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selecte
 export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <svg role="img" aria-label={t('{percent} percent, pace {pace} percent', { percent, pace })} viewBox="0 0 100 12" preserveAspectRatio="none" className="h-3 w-14 @5xl:w-24">
-        <rect y="3" width="100" height="6" className="fill-hover" /><rect y="3" width={percent} height="6" className="fill-foreground" /><rect x={pace - 2} width="4" height="12" className="fill-foreground" />
-      </svg>
+      <span role="img" aria-label={t('{percent} percent, pace {pace} percent', { percent, pace })} className="relative block h-1.5 w-14 overflow-hidden rounded-full bg-hover @5xl:w-24">
+        <span className={cn('block h-full rounded-full', percent >= 100 ? 'bg-ok' : 'bg-primary')} style={{ width: `${Math.min(percent, 100)}%` }} />
+        {percent > 0 && percent < pace ? <span className="absolute inset-y-0 w-0.5 bg-control-edge" style={{ left: `${pace}%` }} /> : null}
+      </span>
       <span className="tabular-nums">{percent}%</span>
     </span>
   )
@@ -51,7 +52,7 @@ export const KR_COLS =
 /** C71: the Actual cell of a typed result turns into a number field. */
 export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, badgeText, source, owner, note, editing, onEdit, editingTarget, targetValue, onEditTarget, onSaveTarget, onCancelTarget, onSave, onCancel, onOpen, selected, className }: { name: string; tag?: string; actual: string; target?: string; percent?: number; pace?: number; badge?: BadgeKind; badgeText?: string; source?: ReactNode; owner: string; note?: string; editing?: boolean; onEdit?: () => void; editingTarget?: boolean; targetValue?: string; onEditTarget?: () => void; onSaveTarget?: (value: string) => void; onCancelTarget?: () => void; onSave?: (value: string) => void; onCancel?: () => void; onOpen?: () => void; selected?: boolean; className?: string }) {
   return (
-    <div onClick={onOpen} data-key-result title={note || undefined} className={cn(rowState(selected), 'min-h-row grid-cols-1 gap-1 px-2 py-1', className)}>
+    <div onClick={onOpen} data-key-result title={note || undefined} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-0', className)}>
       <div className={KR_COLS}>
         {onOpen ? <button type="button" data-col="name" title={name} className={cn('touch:min-h-11 flex min-w-0 basis-full items-start touch:items-center rounded-sm pl-6 text-left @xl:basis-auto', focusRing)}><span className="min-w-0 truncate">{name}</span>{tag ? <span className="ml-2 inline-flex shrink-0 rounded-md bg-sunken px-1.5 text-xs text-muted-foreground">{tag}</span> : null}</button> : <span data-col="name" title={name} className="flex min-w-0 basis-full items-center pl-6 @xl:basis-auto"><span className="min-w-0 truncate">{name}</span></span>}
         <span data-col="actual" onClick={(event) => event.stopPropagation()} className="flex items-center justify-end gap-1 tabular-nums">

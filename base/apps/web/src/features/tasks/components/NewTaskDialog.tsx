@@ -165,7 +165,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
   const severityLabel = severityValue ? projectLabels(labels, project?.id ?? '').find((label) => label.name.toLowerCase() === severityValue.toLowerCase()) : undefined
   // one Sev label: the field's, in place of any other the person picked
   const labelIdsToSave = severityLabel ? labelsWithSeverity(projectLabels(labels, project?.id ?? ''), labelIds, severityLabel.name) : labelIds
-  const shownLabels = severityLabel ? [...chosenLabels.filter((label) => !isSevLabel(label.name)), severityLabel] : chosenLabels
+  const shownLabels = severityField ? chosenLabels.filter((label) => !isSevLabel(label.name)) : chosenLabels
   const pickTemplate = async (picked: Template) => {
     setTemplate(picked)
     const known = new Map(projectLabels(labels, project?.id ?? '').map((label) => [label.name.toLowerCase(), label.id]))

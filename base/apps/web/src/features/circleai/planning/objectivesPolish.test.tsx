@@ -139,7 +139,7 @@ test('a new objective opens its panel at once', async () => {
 test('the project switches list has a search box', async () => {
   show('/objectives?period=2026-Q4&objective=o')
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: 'Show 2 more' }))
+  await user.click(await screen.findByRole('button', { name: 'Link a project' }))
   await user.type(await screen.findByRole('searchbox', { name: 'Search projects' }), 'bet')
   expect(screen.queryByText('Alpha')).toBeNull()
   expect(screen.getByText('Beta')).toBeTruthy()
@@ -196,7 +196,7 @@ test('the objective panel shows the linked projects and the rest behind Show mor
   show('/objectives?period=2026-Q4&objective=o')
   expect(await screen.findByText(/Keeps a child at risk from making this objective At risk/)).not.toBeNull()
   expect(screen.queryByText('Beta')).toBeNull()
-  const more = await screen.findByRole('button', { name: 'Show 2 more' })
+  const more = await screen.findByRole('button', { name: 'Link a project' })
   await userEvent.setup().click(more)
   expect(await screen.findByText('Beta')).not.toBeNull()
 })
@@ -204,5 +204,5 @@ test('the objective panel shows the linked projects and the rest behind Show mor
 test('the at risk summary wraps instead of being cut, and the date note goes first', async () => {
   const source = await Bun.file(new URL('./ObjectivesPage.tsx', import.meta.url)).text()
   expect(source).not.toContain('min-w-0 truncate text-xl font-semibold')
-  expect(source).toContain('@max-7xl:hidden')
+  expect(source).toContain('@max-[96rem]:hidden')
 })
