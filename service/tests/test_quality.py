@@ -48,6 +48,7 @@ def world(task_items, cases, tracked=True):
 
 class Quality(unittest.TestCase):
     def setUp(self):
+        quality._COUNTS.clear()
         self.db = connect(":memory:")
 
     def base(self, items, cases, reader=HANA, tracked=True):
@@ -78,6 +79,7 @@ class Quality(unittest.TestCase):
     def test_verdict_rules(self):
         found = quality.counts(self.busy(), "p1", TODAY)
         self.assertEqual(quality.verdict(found)["state"], "not_ready")
+        quality._COUNTS.clear()
         clean = quality.counts(self.base([], [case("A", "p", "1", "2026-12-22")]), "p1", TODAY)
         self.assertEqual(quality.verdict(clean)["state"], "at_risk")  # rollback and support not yet ticked
         done = {"rollback": {"at": "x"}, "support": {"at": "x"}}
@@ -145,6 +147,18 @@ class Quality(unittest.TestCase):
         self.assertEqual(quality.notices(self.db, DANIEL), [])
         quality.read_notices(self.db, HANA)
         self.assertEqual(quality.notices(self.db, HANA), [])
+
+    def test_big_odd_project_does_not_crash(self):
+        odd = [("Lỗi đăng nhập", ["lb"], None, False), ("No severity", ["lb"], "2026-12-01", False),
+               ("Bad date", ["lb", "s1"], "12/01/2026", False), ("No labels", None, "2026-12-01", False)]
+        items = tasks(*odd, *[(f"Task {i}", ["lb", "s2"] if i % 3 == 0 else [], "2026-11-01", i % 2 == 0) for i in range(65)])
+        self.assertEqual(len(items), 69)
+        base = self.base(items, self.busy_cases())
+        for call in (lambda: quality.view(self.db, base, HANA, "p1", TODAY),
+                     lambda: quality.release(self.db, base, HANA, "p1", TODAY)):
+            self.assertTrue(call()["tracking"])
+        first = quality.counts(base, "p1", TODAY)
+        self.assertIs(quality.counts(self.base([], []), "p1", TODAY), first)  # reused for 60 s
 
     def busy_items(self):
         return tasks(("Crash", ["lb", "s1"], "2026-12-22", False))

@@ -4236,3 +4236,87 @@ Found with `zz-docs-format.spec.js`, details in `DOCS-FORMAT-WIDTH.md`. Next fre
 | DF8 | open | Every template starts with the empty "Enter text" paragraph, empty "List" bullets and bare headings | medium |
 | DF9 | open | Only 4 of 12 templates show as chips, and the Test matrix template did not apply in my run (unverified) | low |
 | DF10 | open | `MarkdownText` (Context page) shows headings at body size, no tables, strike or numbers | low |
+
+## Project Home UX test and modern UI plan 23 Dec
+
+Pi build 6313c1a, project 01a27dc7, 1440 px, Neo. Pictures in `shots-pi/2026-12-23-home/`. Plan: `docs/build/MODERN-UI-PLAN.md`.
+
+| id | status | finding | severity |
+|---|---|---|---|
+| HM01 | open | A milestone with no features shows nothing when expanded ("PW sim Brief", "PW sim Create"): `home/HomePage.tsx` line 242 needs `group.features.length` | high |
+| HM02 | open | Tasks with no feature are never listed (count line only) and feature rows have no inline sub-tasks | high |
+| HM03 | open | Milestones and Final finding use different columns: names x 819 vs 772, bars x 1633 vs 1402, value cells at three x | medium |
+| HM04 | open | Text sizes: 20/600 used for title, headline and launch line; section side notes 14 grey, 16 dark, 16 grey | medium |
+| HM05 | open | No hierarchy in the page header | medium |
+| HM06 | open | Dated look: ruled rows, outline bars, blue links, no attention cards (see walbox and Linear pictures) | medium |
+
+
+## Walbox 23 Dec
+
+Review: `docs/build/WALBOX-REVIEW.md`. Pictures in `shots-pi/2026-12-23-walbox/`. Plan slices 7 to 16.
+
+| id | status | finding | severity |
+|---|---|---|---|
+| WB01 | open | No shared motion tokens: Walbox uses one 0.17 s curve, 0.97 press scale and a reduced-motion block; CircleAI has no single set (slice 9) | medium |
+| WB02 | open | No tick or appear animation on checkbox and lists (slice 10) | low |
+| WB03 | open | Page titles have no one-line summary with live numbers (slice 7) | medium |
+| WB04 | open | Tabs have no count pills (slice 8) | low |
+| WB05 | open | Stat tiles with sparkline missing on Home (slice 11) | medium |
+| WB06 | open | Task rows lack the project square, red due chip and OVERDUE / TODAY group labels (slice 12) | medium |
+| WB07 | open | Board card lacks a "No updates in N days" chip and a counts row (slice 13) | medium |
+| WB08 | open | Command search has no type chips or meta line (slice 14) | low |
+| WB09 | open | Timeline lacks today pill, striped done fill, forecast delay and hover card (slice 15) | medium |
+| WB10 | open | Sidebar has no count pills or collapsed 72 px rail with progress ring (slice 16) | medium |
+
+## 502 and lost quick add line 23 Dec
+
+| ID | Status | Finding | Cause, fix, unverified |
+|---|---|---|---|
+| LQ1 | partly fixed | POST `/projects` answered 502 for about 2 minutes, then 200, with no traceback | Cause found in code: `projects.create` swallows every error from its many orbit calls, undoes the project and answers 502 "The project was not made". The log never showed why. Fix: `traceback.print_exc()` there, plus test `test_a_failure_is_written_to_the_log`. The Pi orbit log shows 503 "context canceled" on GETs at 13:08 to 13:49 (the service hung up on a slow orbit) and no orbit error at 13:43, so the real trigger is unverified. Read the next traceback. |
+| LQ2 | open, unverified | Quick add saved 35 of 36 lines, line 25 lost, no banner | The web code (`useWork.tsx`, `work/api.ts`) never retries a POST and keeps every failed line in a banner, so a lost line with no banner means the server answered 200 without saving, or the list read was stale. Not reproduced from code alone. Needs the Playwright run with the request log. |
+
+## Neo recheck 23 Dec on 4f36a24
+
+Tool: Neo only. Footer "CircleAI v0.6.0 - 4f36a24", bundle index-BkqVl2Mr.js. Viewport 1748 wide (not 1440, Neo cannot resize). Pictures: `docs/build/shots-pi/2026-12-23-neo-full/recheck/`. Ids RC. Own data: project "UX test 2026-12-23 Neo Gate" (deleted at the end).
+Counts: Fixed 11, Still failing 12, New findings 8, Not rechecked 14.
+
+| Id | Old row | Result | Picture | Fix |
+|---|---|---|---|---|
+| RC01 | NF01 Severity, Found in build, Environment as fields on a Bug | Still failing. The task page and side peek show no custom fields. The Bug template now has 3 headings only | r-11-bug-task-page.jpg, r-16-board-side-peek.jpg | Show the project fields on the task page and panel. |
+| RC02 | NF02 New task dialog Template and Severity | Fixed for Template (Bug, Review, Client request, Evidence request) and a Sev3 chip appears. New: Sev3 is not saved (Labels shows only Bug, no chip on the board card) | r-09-new-task-dialog.jpg, r-11-bug-task-page.jpg, r-12-board.jpg | Save the Sev3 label when the task is created. |
+| RC03 | NF03 Test matrix template | Still failing, worse: Test matrix is no longer in the template list (Blank, PRD, Test plan, Bug report, User story, Meeting notes, Project brief, Decision record, Weekly update, Retro, Checklist). Search for "matrix" found nothing | r-13-doc-templates.jpg | Put Test matrix back in the picker and make it apply. |
+| RC04 | NF04 and NF05 Test plan and picker order | Test plan still listed second after PRD. Not applied again | r-13-doc-templates.jpg | none |
+| RC05 | NF08 quick add Template select clipped | Still failing ("Templat") | r-08-quickadd.jpg | Widen the select. |
+| RC06 | NF17 Objectives keys | Partly fixed: j, k, Enter, Esc, c, x (toggles "1 selected") work. "?" still shows nothing. "e" does not focus a field. Slash not retried | r-01-objectives.jpg | Add the "?" sheet and "e". |
+| RC07 | NF19 header one line, first row y at 200 or less | Header is now one line (stats and "At risk" on one row, filters below). First data row is at y 257 (group header y 207). Still over 200 | r-01-objectives.jpg | Move the filters to the same row as the stats. |
+| RC08 | NF20 columns aligned | Fixed. "Set by" starts at x 1374 and the owner avatars at x 1578 in every group | r-01-objectives.jpg | none |
+| RC09 | NF21 palette New key result | Fixed. Objectives group has New objective, New key result, Open Alignment, Copy link, Reduce motion | r-03-palette.jpg | none |
+| RC10 | NF22 rows with panel open | Fixed. Rows are 31 to 32 px with the 440 px panel open | r-02-kr-panel.jpg | none |
+| RC11 | NF23 KR edit Save button and duplicate Due date label | Save is gone (fixed). The floating "Due date" label above the date field is still there | r-02-kr-panel.jpg | Remove the duplicate label. |
+| RC12 | NF29 page titles | Mostly fixed: "Settings", "Objectives", "Release", "Tasks", "Work" plus " - CircleAI". Still just "CircleAI" on project Home and on a new project right after create. Task page says "Work", not the task name. Public thank-you page not rechecked | r-04-home-big-project.jpg | Set the title on Home and on task pages. |
+| RC13 | NF31 slowness | Still slow: Objectives, Home and Release took 10 to 25 s. On the first project Release gate gave "could not load" (see RC14) | r-04-home-big-project.jpg | Check the slow calls. |
+| RC14 | New: Release gate and Quality API return 500 on my first test project (69 tasks, quality on). `/quality` and `/release` return 500, `/quality?flag=1` returns 200 so the Release tab shows. The page says "The release gate could not load" with a Try again button that does not help | none (error text only) | high | Find the 500 (probably a task with a null or odd value) and add a test with 60+ tasks. |
+| RC15 | Release tab only with quality tracking on | Pass for my project with tracking on. The off case was not checked on a second project | r-05-home-gate-before-block.jpg | none |
+| RC16 | Project Home Quality block (new project, tracking on) | Pass: Open bugs, Opened and closed 7 days, Pass rate, Blocked tests, Release readiness row. It appears after about 6 to 10 s and pushes the milestones panel down 150 px (layout shift) | r-07-home-quality-block.jpg | Reserve the block height while it loads. |
+| RC17 | Release gate page | Pass: verdict "At risk, 1 of 6 checks pass", 6 check rows with state icon, Mark done on 2 rows, Go or no-go with Sign off, Sign no-go, Record no-go, "Waiting on Maya Okafor", Past decisions | r-06-release-gate.jpg | none |
+| RC18 | Linked tasks section on a Bug task | Pass: "Linked tasks" (collapsed) with Add link, on the full page and the panel. Not expanded with real links | r-11-bug-task-page.jpg | none |
+| RC19 | Board toolbar and side peek | Pass: toolbar stays on one row with the panel open, panel 440 px with Status, Owner, Labels, Sub-tasks, Linked tasks. The Due date control still has no label (a "No date" button under Status) | r-16-board-side-peek.jpg | Label the Due control. |
+| RC20 | Board vs board file `Quality-release-gate-1440` | Differences: board title "Release gate, build 119" with a subtitle line; live is "Release gate" only. Board rows have a detail line and an Open link (Open bugs, Open matrix, Open coverage, Open run, Open note); live rows have no detail lines or links. Board has 7 checks (adds "Every requirement has a test"); live has 6. Board shows "Ready, 7 of 7" with the check time | r-06-release-gate.jpg, r-14-board-release-gate.jpg | Add detail lines and Open links to each row; add the build number. |
+| RC21 | Board vs board file `Quality-home-block-1440` | Differences: board has a progress bar with launch date, "Build 119, updated" subtitle, "Open Quality report" link, a pass-rate sparkline with "Up from 70%", an oldest-open line, and a "Needs attention" list with Open bug buttons. Live has none of these (no data in my project, so the list and sparkline were not judged); the live link says "Open Release" | r-07-home-quality-block.jpg, r-15-board-home-block.jpg | Add the subtitle, sparkline and Needs attention list. |
+| RC22 | Other Quality boards (bug task page, statuses, links, test matrix, test plan, decision record, no-go, weekly summary, insights rules, 390 widths) | Not compared | none | Compare next run. |
+| RC23 | NF06 Bug doc template vs task template, NF07, NF09, NF10, NF12 to NF16, NF24 to NF28, NF32 to NF37 (intake, OKR screens), NF18 collapse kept after reload, NF21 mail items | Not rechecked: no change was named for them. NF18 (collapse after reload) and NF35 (thank-you link to /recovery) and NF38 not retried | none | Retest next run. |
+| RC24 | Public Intake, email confirm, status page, guest forms, Vietnamese, hover and touch, 1024 and 390 | Not tested (same reasons as the first run) | none | Playwright. |
+| RC25 | Test matrix columns, Result, count footer, "By result" board | Not tested because the template is gone from the picker | none | After RC03. |
+
+Data left on the Pi (mine): project "UX test 2026-12-23 Neo Quality" (id 01a2a18b-1066-71e0-8c1e-412c9e7c2dad) with Bug one (3 sub-tasks) and Bug two, plus 60 or more tasks of another agent, so I did not delete it. About 6 untitled docs in General from template tests (1 new one made now). Deleted: project "UX test 2026-12-23 Neo Gate" with Bug A (in trash). Mail sent this run: 0.
+
+#### Objectives recheck items from build 4f36a24 (my rows, 23 Dec)
+
+All four are fixed in the working tree and unverified on the Pi until the next deploy. Unit tests: `planning/objectivesKeys.test.tsx`; Pi check: `sh e2e/playwright/run.sh zz-objectives-align` (add `-g keys` for RC06).
+
+| ID | Status | Cause and fix |
+| --- | --- | --- |
+| RC06 | fixed in tree | `?`: on the Pi build a keyboard event with code Slash opens the list (Playwright `Shift+Slash` opens it); an event that carries the key "?" but no Slash code did nothing, which is what Neo sends. `ShortcutProvider.tsx` now also accepts that event, without double runs. `e`: on a typed value it already edits in place; on a counted value it opened the panel with nothing focused, so it now opens the panel with the cursor in the name field |
+| RC07 | fixed in tree | the stats, the At risk line and the filters share one row (the headline is cut to one line with the full text kept), the date note shows only from 64 rem of container. Not measured on the Pi, so y 200 is open until deploy |
+| RC11 | fixed in tree | the key result panel Due date field printed its own label above the row label; it now uses `bare` like the task panel |
+| RC19 | fixed in tree | the Due control in the task side peek had a hidden label (`bare={stacked}` in `work/ItemPage.tsx`); the label now shows like Status and Owner |

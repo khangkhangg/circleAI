@@ -324,3 +324,11 @@ test('insertAtCursor puts blocks in place of an empty paragraph and one undo tak
   const types = () => (ref.current!.getContent() as { type: string }[]).map((block) => block.type)
   expect(types()).toEqual(['heading', 'paragraph'])
 })
+
+test('appendBlocks on an empty page replaces its blank paragraph, so a template starts with its heading', async () => {
+  const { ref } = await renderEditor()
+  act(() => ref.current!.appendBlocks([{ type: 'heading', props: { level: 2 }, content: 'Problem' }]))
+  const types = (ref.current!.getContent() as { type: string }[]).map((block) => block.type)
+  expect(types[0]).toBe('heading')
+  expect(types).not.toContain('paragraph')
+})

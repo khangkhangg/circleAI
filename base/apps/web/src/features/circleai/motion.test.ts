@@ -51,3 +51,11 @@ test('the Reduce motion class mirrors the media query, and motion-ok turns the s
   expect(css).toContain(':root:not(.motion-ok) *')
   expect(css).toMatch(/:root\.reduce-motion \*::after \{\s*animation: none !important;/)
 })
+
+test('motion tokens are 120, 170 and 250 ms, and Reduce motion drops the press scale', () => {
+  const css = readFileSync(join(import.meta.dir, '../../index.css'), 'utf-8')
+  for (const token of ['--dur-fast: 120ms', '--dur-base: 170ms', '--dur-slow: 250ms']) expect(css).toContain(token)
+  expect(css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'))).toBeTruthy()
+  expect(css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'), css.indexOf('/* Reduce motion set to On'))).toContain('scale: none !important')
+  expect(readFileSync(join(import.meta.dir, '../../components/ui/checkbox.tsx'), 'utf-8')).toContain('animate-tick')
+})

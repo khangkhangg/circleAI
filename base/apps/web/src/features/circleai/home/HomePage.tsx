@@ -22,6 +22,7 @@ import { ProjectName } from '../planning/ProjectName'
 import { useCreateMilestone, useUpdateMilestone } from '@/features/tasks/api/milestones'
 import { cn } from '@/lib/utils'
 import { ProgressBar, StatusBadge } from '../components/labels'
+import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { QualityBlock } from './QualityBlock'
 import { MilestoneRow } from '../components/lists'
 import { SidePanel } from '../components/overlays'
@@ -42,7 +43,7 @@ import { FinalFinding } from '../planning/FinalFinding'
 import { usePlanning, useSave, type Portfolio } from '../planning/api'
 import { useArchiveProject } from '../planning/useArchiveProject'
 import { BAR_WIDTH, MILESTONE_BAR_CELL, MILESTONE_CHIP_CELL, MILESTONE_DATE_CELL } from '../components/lists'
-import { DATE_CELL, ROW_BLEED, ROW_GRID, SECTION_HEAD, SLOT } from './layout'
+import { DATE_CELL, ROW_BLEED, ROW_GRID, SECTION_HEAD, SECTION_NOTE, SLOT } from './layout'
 import { useOptimisticRemove } from './optimisticRemove'
 import { useRemoveMilestone } from './useRemoveMilestone'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
@@ -68,6 +69,10 @@ const SINCE_ROW = ROW_BLEED + ' flex min-h-row flex-wrap items-center gap-x-3 ga
 const SINCE_TYPE = 'w-20 shrink-0 text-sm text-muted-foreground'
 const SINCE_TITLE = 'min-w-40 flex-1 line-clamp-2'
 const SINCE_DATE = 'shrink-0 text-right text-sm tabular-nums text-muted-foreground'
+function Toggle({ open, label, onToggle }: { open: boolean; label: string; onToggle: () => void }) {
+  return <button type="button" aria-expanded={open} aria-label={label} onClick={onToggle} className={cn(SLOT, 'inline-flex items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
+}
+
 export function HomePage() {
   const { projectId = '' } = useParams()
   const navigate = useNavigate()
@@ -85,6 +90,7 @@ export function HomePage() {
   const removeMilestone = useRemoveMilestone(work.workspace.id, projectId, work.all)
   const [picked, setPicked] = useState<{ milestone?: string; line?: string }>({})
   const [showDone, setShowDone] = useState(false)
+  const [openFeatures, setOpenFeatures] = useState<ReadonlySet<string>>(new Set())
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
   const shown = useWidthBelow(1280) ? 3 : 5
   const [adding, setAdding] = useState(false)
@@ -212,6 +218,21 @@ export function HomePage() {
     const isCurrent = group === state.current
     const isOpen = isCurrent !== toggled.has(id)
     const alone = group.tasks
+    const taskRow = (task: TaskRecord, indent: string) => {
+      const who = work.nameOf(task)
+      return (
+        <div key={task.id} className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
+          <span aria-hidden className={SLOT} />
+          <button type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 py-1 text-left')}>
+            <span className={cn('flex min-w-0 items-center gap-2 max-md:col-span-full', indent)}><StatusButton status={statusOf(task, work.statuses)} className="size-4 shrink-0" /><span className="min-w-0 truncate">{task.title}</span></span>
+            <span className={cn(DATE_CELL, 'max-md:hidden')}>{shortDate(task.due_at)}</span>
+            <span className={cn(MILESTONE_BAR_CELL, 'truncate')}>{who ? <Person name={who} /> : null}</span>
+            <span className={MILESTONE_CHIP_CELL} />
+          </button>
+          <span aria-hidden className="size-8 shrink-0" />
+        </div>
+      )
+    }
     return (
       <div key={id}>
         <div className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
@@ -228,27 +249,38 @@ export function HomePage() {
               ...(home.data?.can_edit ? [{ label: t('Delete'), onSelect: () => void removeMilestone.remove(group.milestone!) }] : []),
             ]} />
           </div>
-        {isOpen ? group.features.map((feature) => (
-          <div key={feature.task.id} className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
-<button type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 py-1 text-left')}>
-<span className="flex min-w-0 items-center gap-2 pl-6 max-md:col-span-full"><LayersIcon /><span className="min-w-0 truncate">{feature.task.title}</span>{feature.reason ? <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason}>{feature.reason}</span> : null}</span>
-<span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
-              <span className={MILESTONE_BAR_CELL}><ProgressBar done={feature.done} total={feature.total} plain count={false} className={BAR_WIDTH} /><span className="w-16 shrink-0 text-right whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
-                  <span className={MILESTONE_CHIP_CELL}>{feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
-                </button>
-<span aria-hidden className="size-8 shrink-0" />
-</div>
-        )) : null}
-        {isOpen && alone.length && group.features.length ? <div className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border text-muted-foreground')}>
-<span aria-hidden className={SLOT} />
-<p className={cn(ROW_GRID, 'min-w-0 flex-1')}>
-<span className="min-w-0 truncate pl-4">{alone.length} {alone.length === 1 ? t('task') : t('tasks')} {t('with no feature')}</span>
-<span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
-<span className={cn(MILESTONE_BAR_CELL, 'tabular-nums')}>{alone.filter((task) => statusOf(task, work.statuses) === 'done').length} {t('of')} {alone.length}</span>
-<span className={MILESTONE_CHIP_CELL} />
-</p>
-<span aria-hidden className="size-8 shrink-0" />
-</div> : null}
+        {isOpen ? (
+          <>
+            {group.features.map((feature) => {
+              const featureOpen = openFeatures.has(feature.task.id)
+              return (
+                <div key={feature.task.id}>
+                  <div className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
+                    {feature.children.length ? (
+                      <Toggle open={featureOpen} label={`${featureOpen ? t('Close') : t('Open')} ${feature.task.title}`} onToggle={() => setOpenFeatures((ids) => { const next = new Set(ids); if (!next.delete(feature.task.id)) next.add(feature.task.id); return next })} />
+                    ) : <span aria-hidden className={SLOT} />}
+                    <button type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 py-1 text-left')}>
+                      <span className="flex min-w-0 items-center gap-2 max-md:col-span-full"><LayersIcon /><span className="min-w-0 truncate">{feature.task.title}</span>{feature.reason ? <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason}>{feature.reason}</span> : null}</span>
+                      <span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
+                      <span className={MILESTONE_BAR_CELL}><ProgressBar done={feature.done} total={feature.total} plain count={false} className={BAR_WIDTH} /><span className="w-16 shrink-0 text-right whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
+                      <span className={MILESTONE_CHIP_CELL}>{feature.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>
+                    </button>
+                    <span aria-hidden className="size-8 shrink-0" />
+                  </div>
+                  {featureOpen ? feature.children.map((child) => taskRow(child, 'pl-6')) : null}
+                </div>
+              )
+            })}
+            {alone.map((task) => taskRow(task, ''))}
+            {!group.features.length && !alone.length ? (
+              <div className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border text-muted-foreground')}>
+                <span aria-hidden className={SLOT} />
+                <p className="min-w-0 flex-1">{t('No tasks yet')}</p>
+                {home.data?.can_edit ? <Button variant="ghost" size="sm" render={<Link to={`/projects/${projectId}/work?milestone=${id}`} />} nativeButton={false}>{t('Add task')}</Button> : null}
+              </div>
+            ) : null}
+          </>
+        ) : null}
       </div>
     )
   }
@@ -265,8 +297,8 @@ export function HomePage() {
               
             </div>
 <div className="flex flex-wrap items-center gap-x-6 gap-y-1"><div className="flex w-full items-baseline justify-between gap-4">
-<span className="min-w-0">{loading ? <Bar className="h-5 w-60" /> : null}{tasks.length ? <p className="text-xl font-semibold tabular-nums"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}</span>
-{end ? <p className="shrink-0 text-xl font-semibold"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
+<span className="min-w-0">{loading ? <Bar className="h-5 w-60" /> : null}{tasks.length ? <p className="text-lg font-semibold tabular-nums"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}</span>
+{end ? <p className="shrink-0 text-lg font-semibold"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
 </div>{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{state.atRisk ? <StatusBadge kind="at-risk" /> : null}{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
 {facts ? projectFlags(facts, ['late', 'links']) : null}
@@ -339,7 +371,7 @@ export function HomePage() {
           <section aria-label={t('Milestones')} aria-busy="true" data-testid="milestones-loading" className="flex flex-col gap-2"><SectionTitle>{t('Milestones')}</SectionTitle><div className="flex min-h-row items-center"><Bar className={cn('h-2', BAR_WIDTH)} /></div><div className="flex min-h-row items-center"><Bar className={cn('h-2', BAR_WIDTH)} /></div></section>
         ) : allMilestones.length ? (
         <section aria-label={t('Milestones')} className="flex flex-col">
-            <div className={SECTION_HEAD}><SectionTitle>{t('Milestones')}</SectionTitle><span className="text-sm text-muted-foreground">{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
+            <div className={SECTION_HEAD}><SectionTitle>{t('Milestones')}</SectionTitle><span className={SECTION_NOTE}>{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
               <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-muted-foreground hover:text-foreground hover:underline touch:inline-flex touch:min-h-control touch:items-center">{t('Open timeline')}</Link></div>
             {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">{t('Done {length}', { length: closed.length })}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone!.name).join(', ')}</span></button> : null}
             {showDone ? closed.map(row) : null}

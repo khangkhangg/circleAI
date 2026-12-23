@@ -59,7 +59,7 @@ test('the milestone columns are defined on :root, so every row grid on Home has 
   const features = page.slice(page.indexOf('group.features.map'))
   expect(features).toContain("cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b")
   expect(features).toContain('<span aria-hidden className={SLOT} />')
-  expect(features).toContain('pl-4')
+  expect(features).toContain('pl-6')
   expect(features).toContain("cn(ROW_GRID, 'min-w-0 flex-1")
   expect(features).not.toContain('w-full border-b')
 })
@@ -72,8 +72,8 @@ test('every section has one header line and every row is 40 px with its border i
   expect(page.split("'flex min-h-row").length - 1).toBeGreaterThanOrEqual(3)
 })
 
-test('the launch date on the right of the header is set like the count: 20 px semibold', () => {
-  expect(page).toContain('<p className="shrink-0 text-xl font-semibold">')
+test('the launch date on the right of the header is set like the count: 16 px semibold', () => {
+  expect(page).toContain('<p className="shrink-0 text-lg font-semibold">')
 })
 
 test('the count of feature and milestone rows is right aligned in a fixed cell', async () => {
@@ -146,3 +146,16 @@ test('nothing inside a section header row is taller than 24 px, so every header 
   expect(heads).toBeGreaterThanOrEqual(7)
 })
 
+
+test('Final finding rows use the milestone grid, so names, dates, bars and chips line up (HM03)', async () => {
+  const finding = await read('../planning/FinalFinding.tsx')
+  for (const cell of ['ROW_GRID', 'MILESTONE_DATE_CELL', 'MILESTONE_BAR_CELL', 'MILESTONE_CHIP_CELL', 'SLOT']) expect(finding).toContain(cell)
+  expect(finding).not.toContain('w-36')
+})
+
+test('the headline and the launch line are 16 px, and every section note shares one class (HM04, HM05)', async () => {
+  const finding = await read('../planning/FinalFinding.tsx')
+  expect(page).not.toContain('text-xl font-semibold tabular-nums')
+  expect(page).toContain('SECTION_NOTE')
+  expect(finding).toContain('SECTION_NOTE')
+})

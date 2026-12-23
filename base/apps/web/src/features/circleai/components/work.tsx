@@ -48,7 +48,7 @@ export function SubtaskRow({ title, done, owner: who, due, onToggle, actions, cl
   return (
     <div className={cn('flex min-h-row items-center gap-3 border-b border-border px-3', className)}>
       <Checkbox aria-label={title} checked={done} onCheckedChange={onToggle} disabled={!onToggle} />
-      <span className={cn('min-w-0 flex-1 truncate', done && 'text-muted-foreground')}>{title}</span>
+      <span className={cn('strike-fade min-w-0 flex-1 truncate', done && 'is-done text-muted-foreground')}>{title}</span>
       {due ? <span className="shrink-0 rounded-md bg-hover px-2 text-xs tabular-nums text-muted-foreground">{due}</span> : null}
       {who ? <Avatar name={who} /> : null}
       {actions ? (

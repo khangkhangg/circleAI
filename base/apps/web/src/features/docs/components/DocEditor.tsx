@@ -1,7 +1,9 @@
 import { useCommand } from '@/shortcuts/useCommand'
+import { useDocWidth } from '@/features/docs/docWidth'
 import { isEmptyRichText } from '@/features/tasks/lib/richText'
 import { takeStarting } from '@/features/docs/templates/pendingTemplate'
 import { TemplateChips } from '@/features/docs/templates/TemplatePicker'
+import { useCreateFromTemplate } from '@/features/docs/templates/useCreateFromTemplate'
 import { isPaymentRequired } from '@orbit/api/problem'
 import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -165,6 +167,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const createPage = useCreatePage(workspaceId)
+  const createFromTemplate = useCreateFromTemplate(workspaceId)
   const favoritesQuery = usePageFavorites(workspaceId)
   const toggleFavorite = useToggleFavorite(workspaceId)
   const editorRef = useRef<PageEditorHandle>(null)
@@ -427,6 +430,14 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   // a new page started from a template, or an empty page offering one
   const [templatesDismissed, setTemplatesDismissed] = useState(false)
   const showTemplates = !templatesDismissed && !readOnly && !isDatabase && collab.state.ready && Array.isArray(page.content) && isEmptyRichText(page.content)
+  // An empty page starts with the reader's own width, once.
+  const widthStarted = useRef<string | null>(null)
+  useEffect(() => {
+    if (!showTemplates || widthStarted.current === pageId) return
+    widthStarted.current = pageId
+    if ((widthPref === 'full') !== page.full_width) saver.update({ full_width: widthPref === 'full' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showTemplates, pageId])
   const startFrom = async (markdown: string) => {
     setTemplatesDismissed(true)
     const { markdownToTaskBlocks } = await import('../editor/schema')
@@ -527,9 +538,12 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     void saver.flush()
   }
 
+  // The reader's own default width (this browser): the header button and the page options set it, new pages start with it.
+  const [widthPref, setWidthPref] = useDocWidth()
   const toggleFullWidth = () => {
     const next = !fullWidth
     setFullWidth(next)
+    setWidthPref(next ? 'full' : widthPref === 'full' ? 'text' : widthPref)
     saver.update({ full_width: next })
     void saver.flush()
   }
@@ -957,6 +971,21 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
           )}
           {peek ? peek.end : (
             <>
+              {isDatabase ? null : (
+                <Tip label={fullWidth ? 'Normal width' : 'Full width'} side="bottom">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted-foreground/70 max-[899px]:hidden"
+                    aria-label="Full width"
+                    aria-pressed={fullWidth}
+                    onClick={toggleFullWidth}
+                  >
+                    <ArrowSwapHorizontal className="size-4" />
+                  </Button>
+                </Tip>
+              )}
               {template ? null : (
                 <Tip label={favoriteLabel} side="bottom">
                   <Button
@@ -1013,10 +1042,20 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                   )}
                   {/* A database page is always full width. */}
                   {isDatabase ? null : (
+<>
                     <DropdownMenuCheckboxItem checked={fullWidth} onCheckedChange={toggleFullWidth}>
                       <ArrowSwapHorizontal className="size-[14px]" />
                       Full width
                     </DropdownMenuCheckboxItem>
+                    <DropdownMenuCheckboxItem
+                      checked={widthPref === 'wide'}
+                      disabled={fullWidth}
+                      onCheckedChange={(on) => setWidthPref(on ? 'wide' : 'text')}
+                    >
+                      <ArrowSwapHorizontal className="size-[14px]" />
+                      Wide text column
+                    </DropdownMenuCheckboxItem>
+</>
                   )}
                   <DropdownMenuItem disabled={setPageLock.isPending} onClick={() => toggleLock(!locked)}>
                     {locked ? <Unlock className="size-[14px]" /> : <Lock className="size-[14px]" />}
@@ -1144,11 +1183,11 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
             className={cn('min-h-0 flex-1 overflow-y-auto px-6 pt-8 pb-24 max-[899px]:px-3 max-[899px]:pt-[18px] max-[899px]:pb-14', peek && 'px-[60px]')}
           >
             {coverBlock}
-            <div className={cn('mx-auto', fullWidth ? 'max-w-none px-[30px] max-[899px]:px-0' : 'max-w-[760px]')} data-full-width={fullWidth || undefined}>
+            <div className={cn('mx-auto', fullWidth ? 'max-w-none px-[30px] max-[899px]:px-0' : widthPref === 'wide' ? 'max-w-[1100px] px-[30px] max-[899px]:px-0' : 'max-w-[760px]')} data-full-width={fullWidth || undefined}>
               {titleBlock}
               {page.database_id ? <PropertyList workspaceId={workspaceId} databaseId={page.database_id} rowId={pageId} viewId={peek?.viewId} /> : null}
               <div onBlur={() => void saver.flush()} onKeyDownCapture={() => setTemplatesDismissed(true)}>
-              {showTemplates ? <TemplateChips onPick={(template) => void startFrom(template.markdown)} /> : null}
+              {showTemplates ? <TemplateChips onPick={(template) => void startFrom(template.markdown)} onCreate={createFromTemplate} /> : null}
                 {collab.connection && collab.state.ready ? (
                   <Suspense fallback={editorSpinner}>
                     <PageEditor

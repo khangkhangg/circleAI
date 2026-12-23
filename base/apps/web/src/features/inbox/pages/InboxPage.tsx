@@ -38,6 +38,7 @@ export function InboxPage() {
   })
   // a row read a moment ago stays in the unread list until it refreshes
   const unreadCount = (unreadQuery.data ?? allQuery.data ?? []).filter((notification) => !notification.read_at).length
+  const counts = { all: (allQuery.data ?? []).length, unread: unreadCount, mentions: (allQuery.data ?? []).filter(isMention).length }
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background">
@@ -61,7 +62,7 @@ export function InboxPage() {
               <TabsTrigger
                 key={item}
                 value={item}
-                className="h-7 flex-none px-2.5 text-[0.8125rem]"
+                count={counts[item]} className="h-7 flex-none px-2.5 text-[0.8125rem]"
               >
                 {item === 'all' ? 'All' : item === 'unread' ? 'Unread' : 'Mentions'}
               </TabsTrigger>

@@ -1,5 +1,6 @@
 import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { Add as Plus, Clock } from 'reicon-react'
 import { cn } from 'cn'
 import { formatDuration } from '@orbit/api/duration'
@@ -13,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useProjectTaskFields, useSetTaskFieldValue, useTaskFieldValues } from '@/features/tasks/api/fields'
 import { useTaskTimeEntries } from '@/features/tasks/api/timeEntries'
+import { projectSettingsPath } from '../projectSettingsNav'
 import { fieldValueText, parseFieldInput, selectedOptions } from '@/features/tasks/fieldsLib'
 import { PropertyButton, PropertyGroup } from './TaskPropertyParts'
 import { t } from '@/features/circleai/i18n'
@@ -20,13 +22,25 @@ import { t } from '@/features/circleai/i18n'
 type Save = (value: unknown) => void
 
 /** One property block per custom field of the task's project, in the project's order. */
-export function TaskFieldProperties({ workspaceId, taskId, projectId, readOnly, onLogTime }: { workspaceId: string; taskId: string; projectId: string; readOnly: boolean; onLogTime: () => void }) {
-  const fields = useProjectTaskFields(workspaceId, projectId).data ?? []
+/** `labelNames` are the task's labels: a Bug in a project with no Severity field gets the setup line. */
+export function TaskFieldProperties({ workspaceId, taskId, projectId, readOnly, onLogTime, labelNames = [] }: {
+  labelNames?: string[]; workspaceId: string; taskId: string; projectId: string; readOnly: boolean; onLogTime: () => void }) {
+  const fieldsQuery = useProjectTaskFields(workspaceId, projectId)
+  const fields = fieldsQuery.data ?? []
   const values = useTaskFieldValues(workspaceId, taskId).data ?? []
   const setValue = useSetTaskFieldValue(workspaceId, taskId)
-  if (fields.length === 0) return null
+  const needsSetup =
+    fieldsQuery.isSuccess &&
+    !fields.some((field) => field.name.toLowerCase() === 'severity') &&
+    labelNames.some((name) => name.toLowerCase() === 'bug')
+  if (fields.length === 0 && !needsSetup) return null
   return (
     <>
+      {needsSetup ? (
+        <Link to={projectSettingsPath(projectId, 'fields')} className="block text-xs text-muted-foreground hover:text-foreground hover:underline">
+          {t('Set up quality tracking to track severity')}
+        </Link>
+      ) : null}
       {fields.map((field) => {
         if (field.kind === 'time_tracking') {
           return (

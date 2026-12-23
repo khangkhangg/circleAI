@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { TemplateChips } from './TemplatePicker'
+import { TemplateChips, TemplatePicker } from './TemplatePicker'
 
 afterEach(cleanup)
 
@@ -37,4 +37,28 @@ test('More templates inside an existing page does not offer the Test matrix, whi
   const search = await screen.findByPlaceholderText('Search templates')
   fireEvent.change(search, { target: { value: 'matrix' } })
   expect(screen.queryByText('Test matrix')).toBeNull()
+})
+
+test('with onCreate the Test matrix is offered as a new database page, not an in-place fill', async () => {
+  const onPick = mock()
+  const onCreate = mock()
+  render(<TemplateChips onPick={onPick} onCreate={onCreate} />)
+  fireEvent.click(screen.getByRole('button', { name: 'More templates' }))
+  const search = await screen.findByPlaceholderText('Search templates')
+  fireEvent.change(search, { target: { value: 'matrix' } })
+  expect(screen.getByText('Create new database page')).toBeTruthy()
+  fireEvent.keyDown(search, { key: 'Enter' })
+  expect(onCreate.mock.calls[0][0].id).toBe('test-matrix')
+  expect(onPick).not.toHaveBeenCalled()
+})
+
+test('the sidebar picker (not in place) finds Test matrix and Test plan', async () => {
+  render(<TemplatePicker onPick={mock()} trigger={<button type="button">New</button>} />)
+  fireEvent.click(screen.getByRole('button', { name: 'New' }))
+  const search = await screen.findByPlaceholderText('Search templates')
+  fireEvent.change(search, { target: { value: 'matrix' } })
+  expect(screen.getByText('Create new database page')).toBeTruthy()
+  fireEvent.change(search, { target: { value: 'test plan' } })
+  expect(screen.queryByText('Create new database page')).toBeNull()
+  expect(screen.getAllByRole('option').length).toBeGreaterThan(0)
 })

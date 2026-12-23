@@ -15,9 +15,15 @@ import { VerdictChip } from './VerdictChip'
 
 const ROW = 'flex flex-wrap items-center gap-3 border-b border-border py-3'
 
-function CheckRow({ check, onTick }: { check: Check; onTick?: (done: boolean) => void }) {
+const OPEN: Record<string, [string, string]> = {
+  serious: ['Open bugs', 'work'], rate: ['Open matrix', 'notes'], blocked: ['Open matrix', 'notes'],
+  requirements: ['Open coverage', 'notes'], regression: ['Open run', 'notes'], rollback: ['Open note', 'notes'], support: ['Open note', 'notes'],
+}
+
+function CheckRow({ check, projectId, onTick }: { check: Check; projectId: string; onTick?: (done: boolean) => void }) {
+  const open = OPEN[check.key]
   const Icon = check.state === 'pass' ? CheckIcon : check.state === 'fail' ? CloseIcon : TodoIcon
-  const tone = check.state === 'pass' ? 'text-ok' : check.state === 'fail' ? 'text-destructive' : 'text-warn'
+  const tone = check.state === 'na' ? 'text-muted-foreground' : check.state === 'pass' ? 'text-ok' : check.state === 'fail' ? 'text-destructive' : 'text-warn'
   return (
     <li className={ROW}>
       <Icon className={`size-4 shrink-0 ${tone}`} aria-hidden />
@@ -26,6 +32,7 @@ function CheckRow({ check, onTick }: { check: Check; onTick?: (done: boolean) =>
         <span className="text-sm font-medium">{check.value}</span>
         {check.detail ? <span className="text-xs text-muted-foreground">{check.detail}</span> : null}
       </span>
+      {open ? <Link to={`/projects/${projectId}/${open[1]}`} className="text-sm text-primary hover:underline">{t(open[0])}</Link> : null}
       {onTick ? <Button variant="ghost" onClick={() => onTick(check.state !== 'pass')}>{check.state === 'pass' ? t('Undo') : t('Mark done')}</Button> : null}
     </li>
   )
@@ -72,12 +79,13 @@ export function ReleasePage() {
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6">
       <div className="mx-auto flex w-full max-w-240 flex-col gap-6">
         <PageTitle>{gate.tests?.build ? t('Release gate, build {build}', { build: gate.tests.build }) : t('Release gate')}</PageTitle>
+        <p className="text-sm text-muted-foreground">{t('Checks read live counts from tasks, bugs and tests.')}</p>
         <div className="flex flex-wrap items-center gap-3 rounded-md bg-sunken px-4 py-3 text-sm">
           <VerdictChip state={verdict.state} />
           <span className="font-medium">{t('{pass} of {total} checks pass', { pass: verdict.pass, total: verdict.total })}{verdict.fail ? t(', {fail} fail', { fail: verdict.fail }) : ''}{verdict.wait ? t(', {wait} wait', { wait: verdict.wait }) : ''}</span>
           {verdict.state === 'not_ready' ? <span className="text-muted-foreground">{t('Red checks do not block a go, but the decision records them.')}</span> : null}
         </div>
-        <ul>{gate.checks.filter((check) => check.state !== 'na').map((check) => <CheckRow key={check.key} check={check} onTick={check.manual ? (done) => run('check', { key: check.key, done }) : undefined} />)}</ul>
+        <ul>{gate.checks.map((check) => <CheckRow key={check.key} check={check} projectId={projectId} onTick={check.manual ? (done) => run('check', { key: check.key, done }) : undefined} />)}</ul>
         <section className="flex flex-col gap-2" aria-label={t('Go or no-go')}>
           <div className="flex items-baseline gap-3">
             <SectionTitle>{t('Go or no-go')}</SectionTitle>

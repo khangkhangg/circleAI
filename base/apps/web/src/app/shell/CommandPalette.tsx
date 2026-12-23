@@ -33,6 +33,9 @@ import { useRecentPages } from '@/features/docs/api/pageOptions'
 import { useTeamspaces } from '@/features/docs/api/teamspaces'
 import { pageTitle, spaceKey, spaceLabel } from '@/features/docs/pageTree'
 import { highlightSegments } from '@/features/docs/searchHighlights'
+import { t } from '@/features/circleai/i18n'
+import { DOC_TEMPLATES, type DocTemplate } from '@/features/docs/templates/templates'
+import { useCreateFromTemplate } from '@/features/docs/templates/useCreateFromTemplate'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import type { CommandId, Group } from '@/shortcuts/commands'
 import { ShortcutKeys } from '@/shortcuts/Shortcut'
@@ -53,6 +56,8 @@ interface CommandEntry {
   meta: string
   /** Where the entry goes; a command entry runs its command instead. */
   to?: string
+  /** A page template: picking it makes a new page (a database for a database template). */
+  template?: DocTemplate
   /** The command behind the entry: its keys show in place of the meta hint. */
   command?: CommandId
   /** Runs the command, after the palette has closed. */
@@ -184,6 +189,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const search = debouncedQuery.trim()
   const taskQuery = useTaskReferences(workspace.id, search, search.length > 0)
   const pageQuery = usePageSearch(workspace.id, debouncedQuery)
+  const createFromTemplate = useCreateFromTemplate(workspace.id)
   const recentQuery = useRecentPages(workspace.id, !docsHidden)
   const recentCount = recentQuery.data?.length ?? 0
   const teamspaces = useTeamspaces(workspace.id, search.length > 0 || recentCount > 0)
@@ -251,9 +257,25 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           snippet: page.snippet ? { text: page.snippet, highlights: page.snippet_highlights } : undefined,
         }))
       : []
+    // a template makes a new page, so a search for its name ("matrix") finds it even when no page matches
+    const templates: CommandEntry[] =
+      searching && !docsHidden
+        ? DOC_TEMPLATES.filter((template) => template.id !== 'blank')
+            .map((template) => ({
+              id: `template_${template.id}`,
+              kind: 'page' as const,
+              icon: FileText,
+              title: template.name,
+              meta: template.database ? t('Create new database page') : t('New page from template'),
+              to: '/docs',
+              keywords: `template new ${template.description}`,
+              template,
+            }))
+            .filter(matches)
+        : []
     const byKind: Record<PaletteSection, CommandEntry[]> = {
       tasks,
-      docs: pages,
+      docs: [...templates, ...pages],
       chat: searching ? conversations.filter(matches) : [],
       // While searching, the destinations of the part in view come first (a stable sort keeps the rest in place). The
       // empty list keeps one fixed order, so each entry is always in the same place.
@@ -303,7 +325,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const open = (entry: CommandEntry | undefined) => {
     if (!entry) return
     onClose()
-    if (entry.run && entry.command) runCommand(entry.command)
+    if (entry.template) void createFromTemplate(entry.template)
+    else if (entry.run && entry.command) runCommand(entry.command)
     else if (entry.to) navigate(entry.to)
   }
 

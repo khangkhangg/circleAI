@@ -29,6 +29,7 @@ function Location() {
 }
 
 let pageSearches: string[] = []
+let createdPages: unknown[] = []
 let taskSearches: string[] = []
 let recentPages: unknown[] = []
 
@@ -108,6 +109,10 @@ function setup(onClose = () => {}, target = false, path = '/tasks', mail = true)
         }],
         next_cursor: null,
       })
+    }
+    if (input instanceof Request && input.method === 'POST' && new URL(url).pathname.endsWith('/pages')) {
+      createdPages.push(await input.clone().json())
+      return Response.json({ id: 'page-new', title: 'Test matrix', kind: 'database', version: 1, content: [], parent_id: null, teamspace_id: 'teamspace-1', private: false, icon: null })
     }
     return new Response('not found', { status: 404 })
   }) as unknown as typeof fetch
@@ -341,4 +346,14 @@ test('a channel is found by "#name", as messages write it', async () => {
   const input = await view.findByPlaceholderText(PLACEHOLDER)
   await userEvent.type(input, '#gen')
   expect(await view.findByRole('option', { name: /general/ })).toBeTruthy()
+})
+
+test('a template is found by name and makes a new page, a database for the Test matrix', async () => {
+  const view = setup()
+  await userEvent.type(await view.findByPlaceholderText(PLACEHOLDER), 'matrix')
+  const option = await view.findByRole('option', { name: /Test matrix/ })
+  expect(option.textContent).toContain('Create new database page')
+  fireEvent.click(option)
+  await waitFor(() => expect(view.getByTestId('location').textContent).toBe('/docs/page-new'))
+  expect(createdPages).toEqual([expect.objectContaining({ title: 'Test matrix', kind: 'database' })])
 })

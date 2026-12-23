@@ -85,7 +85,7 @@ test('page comment mentions name the page and open it with the thread', async ()
 
   expect(await view.findByText('You were mentioned in a comment')).toBeTruthy()
   expect(view.getByText(/Someone mentioned you in a comment on “Roadmap”/)).toBeTruthy()
-  fireEvent.click(view.getByRole('tab', { name: 'Mentions' }))
+  fireEvent.click(view.getByRole('tab', { name: /^Mentions/ }))
   expect(view.getByText('You were mentioned in a comment')).toBeTruthy()
   fireEvent.click(view.getByText('You were mentioned in a comment'))
   await waitFor(() => expect(view.getByTestId('location').textContent).toBe('/docs/page-7?thread=thread-3'))
@@ -124,7 +124,7 @@ test('page body mentions name the editor and the page and open the page at the b
 
   const title = 'CircleAI Owner mentioned you in “[mention-test]”'
   expect(await view.findByText(title)).toBeTruthy()
-  fireEvent.click(view.getByRole('tab', { name: 'Mentions' }))
+  fireEvent.click(view.getByRole('tab', { name: /^Mentions/ }))
   expect(view.getByText(title)).toBeTruthy()
   fireEvent.click(view.getByText(title))
   await waitFor(() => expect(view.getByTestId('location').textContent).toBe('/docs/page-7?block=block-1'))

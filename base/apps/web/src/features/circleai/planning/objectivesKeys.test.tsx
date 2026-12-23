@@ -1,6 +1,9 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
+import { useCommand } from '@/shortcuts/useCommand'
 import { ObjectivesPage } from './ObjectivesPage'
 
 const originalFetch = globalThis.fetch
@@ -39,6 +42,59 @@ test('x is a key of the objectives page and ticks the cursor row', async () => {
 // NF19: one line holds the summary and the headline, and the note sits in the filter row, so the first row starts near y 200
 test('the summary block is one line and the note moves into the filter row', async () => {
   const page = await source('./ObjectivesPage.tsx')
-  expect(page).toContain('flex flex-wrap items-baseline gap-x-4')
-  expect(page.indexOf('{said.note ?')).toBeGreaterThan(page.indexOf('data-filter-bar'))
+  expect(page).toContain('flex min-w-0 flex-1 items-baseline gap-x-4')
+  // the filters sit on the same row as the stats
+  expect(page.indexOf('<div data-filter-bar')).toBeGreaterThan(page.indexOf('gap-x-6 gap-y-2'))
+  expect(page.indexOf('{said.note ?')).toBeGreaterThan(page.indexOf('<div data-filter-bar'))
+})
+
+// RC06: real keystrokes through the shortcut provider
+const helpCalls: string[] = []
+function HelpProbe() { useCommand('help.open', () => helpCalls.push('help')); return null }
+const keysPage = (extra: unknown = {}) => {
+  answer([[/\/insights/, { problems: [], improvements: [] }], [/\/objectives\?/, { ...period, objectives: [{ ...period.objectives[0], key_results: [result('kr0', 'First result'), { ...result('kr1', 'Counted result'), how: 'project', can_type: false, project_id: 'p', ...(extra as object) }] }] }]])
+  renderWithWorkspace(<ShortcutProvider><HelpProbe /><ObjectivesPage /></ShortcutProvider>, { path: '/objectives?period=2026-Q4' })
+}
+
+test('? runs the keyboard shortcuts command', async () => {
+  helpCalls.length = 0
+  keysPage()
+  await screen.findByText('First result')
+  await userEvent.setup().keyboard('?')
+  expect(helpCalls).toEqual(['help'])
+})
+
+test('x selects, and e edits a typed value in place', async () => {
+  keysPage()
+  await screen.findByText('First result')
+  const user = userEvent.setup()
+  await user.keyboard('j')
+  await user.keyboard('x')
+  expect(await screen.findByText('1 selected')).toBeTruthy()
+  await user.keyboard('e')
+  expect(await screen.findByLabelText(/Actual value of First result/)).toBeTruthy()
+})
+
+test('e on a counted value opens the key result and puts the cursor in its name', async () => {
+  keysPage()
+  await screen.findByText('Counted result')
+  const user = userEvent.setup()
+  await user.keyboard('jj')
+  await user.keyboard('e')
+  expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
+  await waitFor(() => expect((document.activeElement as HTMLInputElement | null)?.getAttribute('aria-label')).toBe('Name'))
+})
+
+// RC11 and RC19: one "Due date" label in the key result panel, and a visible "Due" label in the side peek
+test('the key result panel shows the Due date label once', async () => {
+  answer(routes)
+  renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4&result=kr0' })
+  await screen.findByRole('button', { name: 'Close panel' })
+  const shown = screen.getAllByText('Due date').filter((node) => !node.className.includes('sr-only'))
+  expect(shown).toHaveLength(1)
+})
+
+test('the task side peek labels the Due control', async () => {
+  const page = await source('../work/ItemPage.tsx')
+  expect(page).not.toContain("label={t('Due')} bare={stacked}")
 })

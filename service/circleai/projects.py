@@ -1,6 +1,7 @@
 """New project from a preset: everything in it is made, or nothing is (U15)."""
 import json
 import time
+import traceback
 import urllib.error
 import urllib.parse
 from datetime import date, timedelta
@@ -81,6 +82,7 @@ def create(db, reader, body, orbit):
                    (reader.workspace_id, project["id"], access, guests, ai, body.get("audio")))
         fill(db, reader, orbit, base, project["id"], chosen, start, body.get("add_tasks") is True)
     except Exception as error:
+        traceback.print_exc()  # the answer says nothing of the cause, so the log must
         if project:
             undo(db, reader, orbit, base, project)
         raise Refused(502, "The project was not made. Nothing was saved. Try again.") from error

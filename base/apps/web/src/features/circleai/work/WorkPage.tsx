@@ -68,8 +68,8 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{t(label)}</Button>
   return (
     <form className="flex min-h-row items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), choices.find((choice) => choice.name === template)); setTemplate(''); event.currentTarget.reset(); field.focus() }}>
-      <Input name="title" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
-      {label === 'Add line' ? null : <Choose label={t('Template')} value={template} onChange={setTemplate} options={[['', t('Template')], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />}
+      <Input name="title" className="min-w-0 flex-1" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
+      {label === 'Add line' ? null : <Choose label={t('Template')} className="min-w-28 shrink-0" value={template} onChange={setTemplate} options={[['', t('Template')], ...choices.map((choice): [string, string] => [choice.name, `${choice.name}: ${choice.fills}`])]} />}
       <Button type="submit" variant="outline">{t('Add')}</Button>
     </form>
   )

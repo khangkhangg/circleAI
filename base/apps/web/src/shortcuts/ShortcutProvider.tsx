@@ -113,6 +113,9 @@ function Engine({ store, bindings, onPending }: { store: CommandStore; bindings:
       // the engine skips text fields unless one of the commands is made for them and the key has a modifier
       options: { ignoreInputs: !(hasModifier(hotkey) && commands.some((command) => command.inInputs)) },
     }))
+    // a "?" sent without the Slash code (a remote or synthetic keyboard) still opens the key list
+    const help = bySingle.get('Shift+[Slash]')
+    if (help) singles.push({ hotkey: '?' as UseHotkeyDefinition['hotkey'], callback: (event) => { if (event.code !== 'Slash' && !sequenceEvents.current.has(event)) run(event, help) }, options: { ignoreInputs: true } })
     for (const [hotkey, step] of prefixes) {
       if (bySingle.has(hotkey)) continue
       singles.push({

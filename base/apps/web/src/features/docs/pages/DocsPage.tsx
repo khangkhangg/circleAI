@@ -251,7 +251,7 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
                     <Plus className="size-4" />
                     Create page
                   </Button>
-                <TemplateChips disabled={createPage.isPending} onPick={createFirstPage} />
+                <TemplateChips disabled={createPage.isPending} onPick={createFirstPage} onCreate={createFirstPage} />
               </div>
             }
               />

@@ -1,7 +1,9 @@
+import io
 import json
 import shutil
 import tempfile
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -140,6 +142,12 @@ class Projects(unittest.TestCase):
         self.assertEqual((status, body["error"]), (502, "The project was not made. Nothing was saved. Try again."))
         self.assertEqual(self.orbit["deleted"], ["projects/p9?expected_version=1", "projects/p9/permanent"])
         self.assertEqual(self.sql("SELECT (SELECT COUNT(*) FROM project_rules) + (SELECT COUNT(*) FROM feature_marks)"), [(0,)])
+
+    def test_a_failure_is_written_to_the_log(self):
+        self.orbit["fail_at"] = 8
+        with unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as log:
+            self.make()
+        self.assertIn("Traceback", log.getvalue())
 
     def test_a_taken_key_gets_a_number(self):
         self.orbit["keys"] = ["REVIE"]

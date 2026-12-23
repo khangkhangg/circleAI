@@ -44,6 +44,7 @@ import { draftFromTask } from '../templates/fromTask'
 import { TemplateForm, type Draft } from '../templates/TemplateForm'
 import { BlockedMark, LinkedSection } from './LinkedSection'
 import { Files } from './Files'
+import { KitFields } from './KitFields'
 import { Meetings, Requirements, requirementStats, useFeatureFacts } from './Requirements'
 import { requirementLines } from './doclines'
 import { useCurrentUser } from '@/features/auth/api'
@@ -60,7 +61,7 @@ import { useUndoRemove } from './removeUndo'
 
 const sentenceCase = (name: string) => name.charAt(0) + name.slice(1).toLowerCase()
 
-function Field({ label, value, options, onPick, disabled, bare, inline }: { label: string; value: string; options: [string, ReactNode][]; onPick: (value: string) => void; disabled?: boolean; bare?: boolean; inline?: boolean }) {
+export function Field({ label, value, options, onPick, disabled, bare, inline }: { label: string; value: string; options: [string, ReactNode][]; onPick: (value: string) => void; disabled?: boolean; bare?: boolean; inline?: boolean }) {
   const items = options.map(([id, name]) => ({ value: id, label: name }))
   return (
     <div className={cn('flex min-w-0 gap-1', inline ? 'items-center gap-2' : 'flex-col')}>
@@ -352,7 +353,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   // the board's "by Friday: Fri 4 Dec" under the Due box: the weekday it falls on, then the day
   const dueDay = task.due_at ? new Date(`${task.due_at.slice(0, 10)}T00:00:00`) : null
   const dueHint = dueDay ? t('by {weekday}: {day}', { weekday: dueDay.toLocaleDateString(document.documentElement.lang || 'en', { weekday: 'long' }), day: shortDay(task.due_at!) }) : null
-  const dueField = <div className="flex min-w-0 flex-col gap-1"><DateField hint={t('Shortcut: Shift+D')} label={t('Due')} bare={stacked} inline={!stacked} disabled={guest} value={task.due_at} onPick={(day) => set({ due_at: dateFromInput(day) })} />{dueHint ? <p className={cn('text-sm text-muted-foreground', !stacked && 'pl-24')}>{dueHint}</p> : null}</div>
+  const dueField = <div className="flex min-w-0 flex-col gap-1"><DateField hint={t('Shortcut: Shift+D')} label={t('Due')} inline={!stacked} disabled={guest} value={task.due_at} onPick={(day) => set({ due_at: dateFromInput(day) })} />{dueHint ? <p className={cn('text-sm text-muted-foreground', !stacked && 'pl-24')}>{dueHint}</p> : null}</div>
   const priorityNames: Record<TaskPriority, string> = { none: t('No priority'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
   const priorityField = picker('priority', t('Priority'), PRIORITY_ORDER.map((level) => ({ value: level, label: priorityNames[level], icon: <PriorityIcon priority={level} /> })), task.priority ?? 'none', (level) => set({ priority: level as TaskPriority }), 'P')
   const labelIds = task.label_ids ?? []
@@ -362,13 +363,23 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={labelIds} labels={allLabels} onChange={(ids) => set({ label_ids: ids })} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{labelIds.length ? allLabels.filter((label) => labelIds.includes(label.id)).map((label) => displayKitName(label.name)).join(', ') : t('No labels')}</Button>} />
     </div>
   )
+  const kitFields = (
+    <KitFields
+      workspaceId={work.workspace.id}
+      projectId={projectId}
+      taskId={task.id}
+      labelNames={allLabels.filter((label) => labelIds.includes(label.id)).map((label) => label.name)}
+      disabled={guest}
+      stacked={stacked}
+    />
+  )
   const startField = <DateField label={t('Start')} inline={!stacked} disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
   const featureField = parent && !inFeature ? null : <Field label={t('Feature')} inline={!stacked} disabled={guest} value={inFeature?.id ?? ''} options={[['', t('No feature')], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, ReactNode] => [item.id, icon(item.title, <LayersIcon />)])]} onPick={(id) => set({ parent_task_id: id || null })} />
   const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} inline={!stacked} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
   const addedFact = fact('Added by', `${addedBy}, ${shortDay(task.created_at)}`)
   const properties = (
     <aside className={cn('w-full shrink-0', panel ? 'grid grid-cols-2 gap-x-4 gap-y-3' : 'flex flex-col gap-1 w-72 border-l border-border pl-6')}>
-      {statusField}{ownerField}{dueField}{startField}{panel ? <div className="col-span-2">{featureField}</div> : null}{priorityField}{labelsField}{panel ? null : featureField}{milestoneField}{addedFact}
+      {statusField}{ownerField}{dueField}{startField}{panel ? <div className="col-span-2">{featureField}</div> : null}{priorityField}{labelsField}{panel ? null : featureField}{milestoneField}{kitFields}{addedFact}
     </aside>
   )
 
@@ -412,7 +423,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       <div key={item.id} role="row" onClick={() => navigate(`/work/${projectId}/${item.id}`)} className="flex min-w-0 cursor-pointer flex-wrap gap-x-3 border-b border-border px-2 py-2 hover:bg-hover">
         {guest ? <StatusButton status={statusOf(item, work.statuses)} /> : <StatusMenu task={item} statuses={work.statuses} onPick={(id) => void work.patch(item, { status_id: id })} />}
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2 pl-2">
-          <button type="button" className={cn('max-w-full wrap-anywhere rounded-sm py-1 text-left focus-visible:shadow-focus', statusOf(item, work.statuses) === 'done' && 'text-muted-foreground')}>{item.title}</button>
+          <button type="button" className={cn('max-w-full wrap-anywhere rounded-sm py-1 text-left focus-visible:shadow-focus', 'strike-fade', statusOf(item, work.statuses) === 'done' && 'is-done text-muted-foreground')}>{item.title}</button>
           <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
             {late ? <StatusBadge kind="overdue">{t('Overdue')} {late} {late === 1 ? t('day') : t('days')}</StatusBadge> : null}
             {work.aiIds.has(item.id) ? <AiBadge /> : null}
@@ -495,7 +506,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       {facts.data?.links.filter((link) => link.task_id === task.id).map((link) => <p key={link.line} className="text-sm">{t('In the {title} PRD: {line}', { title: ownFeature?.title, line: link.line })}</p>)}
       <LinkedSection task={task} work={work} readOnly={guest} />
       {descriptionSection}
-      {inStrip ? <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">{startField}{priorityField}{labelsField}{featureField}{milestoneField}{addedFact}</div> : null}
+      {inStrip ? <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">{startField}{priorityField}{labelsField}{featureField}{milestoneField}{kitFields}{addedFact}</div> : null}
       {comments}
     </div>
   )

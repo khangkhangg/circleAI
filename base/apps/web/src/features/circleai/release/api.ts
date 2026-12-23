@@ -4,7 +4,7 @@ import { ai } from '../work/api'
 export interface Attention { kind: 'bug' | 'test'; label: string; title: string; task_id: string | null; days: number; detail: string }
 export interface Verdict { state: 'ready' | 'at_risk' | 'not_ready'; pass: number; total: number; fail: number; wait: number; reason: string }
 export interface Tests {
-  found: boolean; build?: string | null; pass_rate?: number | null; cases?: number; passed?: number; blocked?: number
+  found: boolean; build?: string | null; at?: string; pass_rate?: number | null; cases?: number; passed?: number; blocked?: number
   previous?: { build: string; rate: number | null } | null; trend?: number[]
 }
 export interface Quality {

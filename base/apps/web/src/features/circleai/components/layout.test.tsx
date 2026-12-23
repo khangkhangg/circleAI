@@ -39,8 +39,8 @@ test('a plain progress bar stays black when it is done', () => {
 test('a Home feature row shares the milestone grid and truncates its name', () => {
   const page = readFileSync(new URL('../home/HomePage.tsx', import.meta.url), 'utf8')
   const row = page.slice(page.indexOf('key={feature.task.id}'))
-  expect(row.slice(0, 400)).toContain('ROW_GRID')
-  expect(row.slice(0, 700)).toContain('truncate')
+  expect(row.slice(0, 900)).toContain('ROW_GRID')
+  expect(row.slice(0, 1400)).toContain('truncate')
 })
 
 test('on a phone the scope columns fit the width and the change line takes its own row', () => {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { StatusBadge } from '../components/labels'
 import { Skeleton } from '../components/states'
@@ -19,20 +20,34 @@ const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocale
 /** Tasks-mytasks-default-1440: meeting work first, then my open tasks by project. */
 export function MyTasks({ records, statuses, projects, milestones, onOpen, onStatus, onNew }: { records: readonly TaskRecord[]; statuses: TaskStatusDef[]; projects: readonly { id: string; name: string }[]; milestones: readonly { id: string; name: string }[]; onOpen: (taskId: string) => void; onStatus: (task: TaskRecord, statusId: string) => void; onNew: () => void }) {
   const { workspace } = useWorkspace()
+  const today = new Date().toLocaleDateString('en-CA')
+  const [view, setView] = useState<'all' | 'overdue' | 'today' | 'upcoming'>('all')
   const inboxQuery = useInbox(workspace.id, true)
   const inbox = inboxQuery.data
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const open = records.filter((task) => !['completed', 'cancelled', 'duplicate'].includes(statuses.find((status) => status.id === task.status_id)?.category ?? ''))
   const met = new Set(fromMeetings(inbox?.applied ?? [], new Date().toLocaleDateString('en-CA')).map((entry) => entry.task_id))
-  const groups = projects.map((project) => ({ project, all: open.filter((task) => task.project_id === project.id) })).map((group) => ({ ...group, rows: group.all.filter((task) => !met.has(task.id)).sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9')) })).filter((group) => group.rows.length)
+  const dayOf = (task: TaskRecord) => task.due_at?.slice(0, 10) ?? ''
+  const views = { all: () => true, overdue: (task: TaskRecord) => !!dayOf(task) && dayOf(task) < today, today: (task: TaskRecord) => dayOf(task) === today, upcoming: (task: TaskRecord) => dayOf(task) > today }
+  const shown = open.filter(views[view])
+  const groups = projects.map((project) => ({ project, all: shown.filter((task) => task.project_id === project.id) })).map((group) => ({ ...group, rows: group.all.filter((task) => !met.has(task.id)).sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9')) })).filter((group) => group.rows.length)
   const toggle = (id: string) => setClosed((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col text-base">
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
         <h1 className="text-xl font-semibold">{t('My tasks')}</h1>
-        <span className="text-sm text-muted-foreground">{t('{length} open', { length: open.length })}</span>
+        <span className="text-sm text-muted-foreground">{t('{length} open, {late} overdue', { length: open.length, late: open.filter((task) => views.overdue(task)).length })}</span>
         <Button className="ml-auto" onClick={onNew}><PlusIcon />{t('New task')}</Button>
       </header>
+      <Tabs value={view} onValueChange={(value) => setView(value as typeof view)} className="shrink-0 gap-0 px-6">
+        <TabsList variant="line" className="min-h-10 w-full justify-start gap-1.5 border-b px-0">
+          {(['all', 'overdue', 'today', 'upcoming'] as const).map((key) => (
+            <TabsTrigger key={key} value={key} count={open.filter(views[key]).length} className="h-7 flex-none px-2.5">
+              {key === 'all' ? t('All') : key === 'overdue' ? t('Overdue') : key === 'today' ? t('Today') : t('Upcoming')}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
       <div className="work-list flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 py-4">
         {inboxQuery.isPending ? <Skeleton /> : <>
         <FromMeetings />

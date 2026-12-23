@@ -363,6 +363,15 @@ test('the add row stays open and focused after Enter so the next task can be typ
   expect(document.activeElement).toBe(input)
 })
 
+test('the quick add Template select keeps its full word: it cannot shrink below 7rem while the title takes the rest', async () => {
+  answer([])
+  renderWithWorkspace(<AddRow label="New feature" start onAdd={() => {}} />)
+  const select = await screen.findByRole('combobox', { name: 'Template' })
+  expect(select.className).toContain('shrink-0')
+  expect(select.className).toContain('min-w-28')
+  expect(screen.getByPlaceholderText('New feature').className).toContain('min-w-0')
+})
+
 test('the select bar offers Labels and Delete next to Status and Owner', async () => {
   answer([[/\/statuses/, { items: [{ id: 'todo', name: 'Todo', category: 'unstarted' }] }], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes>, { path: '/projects/p1/work' })

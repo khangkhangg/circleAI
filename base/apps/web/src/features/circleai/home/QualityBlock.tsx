@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { t, tn } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
-import { useQuality } from '../release/api'
+import { useQuality, useQualityOn } from '../release/api'
+import { dayOnly } from '../release/dayTime'
+import { Skeleton } from '@/components/ui/skeleton'
 import { VerdictChip } from '../release/VerdictChip'
 import { useWidthBelow } from '../shell/ShellFrame'
 
@@ -22,11 +24,14 @@ function Trend({ points }: { points: number[] }) {
 
 /** QA-PLAN 4: four tiles, what needs attention, one verdict line that links to Release. Phone: top 3 rows and See all. */
 export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: string; projectId: string; guest: boolean }) {
+  const on = useQualityOn(workspaceId, projectId, !guest)
   const found = useQuality(workspaceId, projectId, !guest)
   const phone = useWidthBelow(768)
   const [all, setAll] = useState(false)
   const navigate = useNavigate()
   const quality = found.data
+  // keeps the block's height while it loads, so the milestones below do not jump
+  if (!quality && on && found.isLoading) return <Skeleton aria-hidden className="h-88" />
   if (!quality?.tracking || !quality.bugs || !quality.tests || !quality.verdict) return null
   const { bugs, tests, verdict } = quality
   const rows = quality.attention ?? []
@@ -39,7 +44,8 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
     <section aria-label={t('Quality')} className="flex flex-col gap-2">
       <div className="flex items-baseline gap-3">
         <SectionTitle>{t('Quality')}</SectionTitle>
-        <Link to={release} className="ml-auto text-sm text-primary hover:underline">{t('Open Release')}</Link>
+        {tests.build && tests.at ? <span className="text-xs text-muted-foreground">{t('Build {build}, updated {day}', { build: tests.build, day: dayOnly(tests.at) })}</span> : null}
+        <Link to={release} className="ml-auto text-sm text-primary hover:underline">{t('Open Quality report')}</Link>
       </div>
       <div className="grid grid-cols-2 rounded-md border border-border md:grid-cols-4">
         <div className={TILE}>

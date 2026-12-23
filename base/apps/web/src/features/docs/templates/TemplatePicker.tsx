@@ -1,49 +1,72 @@
 import type { ReactElement } from 'react'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
+import { t } from '@/features/circleai/i18n'
 import { DOC_TEMPLATES, type DocTemplate } from './templates'
 
-const options = (inPlace: boolean) => DOC_TEMPLATES.filter((template) => !(inPlace && template.database)).map((template) => ({
-  value: template.id,
-  label: template.name,
-  keywords: [template.description],
-  icon: <i className={template.icon} aria-hidden />,
-  hint: template.description,
-}))
+/** A database template cannot fill a page that already exists, so it only shows when `onCreate` makes a new page. */
+const options = (hideDatabases: boolean) =>
+  DOC_TEMPLATES.filter((template) => !(hideDatabases && template.database)).map((template) => ({
+    value: template.id,
+    label: template.name,
+    keywords: [template.description],
+    icon: <i className={template.icon} aria-hidden />,
+    hint: template.database ? t('Create new database page') : template.description,
+  }))
 
-/** A searchable list of the page templates (arrow keys, Enter to pick, Esc to close). */
-/** `inPlace` hides the templates that make a new database: they cannot fill a page that already exists. */
-export function TemplatePicker({ trigger, onPick, inPlace = false }: { trigger: ReactElement; onPick: (template: DocTemplate) => void; inPlace?: boolean }) {
+/**
+ * A searchable list of the page templates (arrow keys, Enter to pick, Esc to close). `inPlace` is for a page that
+ * already exists: database templates then need `onCreate`, which makes a new page, and are hidden without it.
+ */
+export function TemplatePicker({
+  trigger,
+  onPick,
+  inPlace = false,
+  onCreate,
+}: {
+  trigger: ReactElement
+  onPick: (template: DocTemplate) => void
+  inPlace?: boolean
+  onCreate?: (template: DocTemplate) => void
+}) {
   return (
     <SearchPicker
       trigger={trigger}
       label="Templates"
       placeholder="Search templates"
       emptyText="No template matches"
-      options={options(inPlace)}
+      options={options(inPlace && !onCreate)}
       selected={[]}
       onSelect={(id) => {
         const template = DOC_TEMPLATES.find((item) => item.id === id)
-        if (template) onPick(template)
+        if (!template) return
+        if (inPlace && template.database && onCreate) onCreate(template)
+        else onPick(template)
       }}
     />
   )
 }
 
-const CHIPS = ['prd', 'meeting', 'brief', 'decision']
-
-/** The empty page: four common starting points and the full list. */
-export function TemplateChips({ onPick, disabled = false }: { onPick: (template: DocTemplate) => void; disabled?: boolean }) {
+/** The empty page: every non-database template as a chip (Blank is the empty page itself), and a search. */
+export function TemplateChips({
+  onPick,
+  onCreate,
+  disabled = false,
+}: {
+  onPick: (template: DocTemplate) => void
+  onCreate?: (template: DocTemplate) => void
+  disabled?: boolean
+}) {
   return (
     <div role="group" aria-label="Start with a template" className="flex flex-wrap items-center gap-2 py-3 text-sm text-muted-foreground">
       <span>Start with a template</span>
-      {DOC_TEMPLATES.filter((template) => CHIPS.includes(template.id)).map((template) => (
+      {DOC_TEMPLATES.filter((template) => template.id !== 'blank' && !template.database).map((template) => (
         <Button key={template.id} type="button" variant="outline" size="sm" disabled={disabled} onClick={() => onPick(template)}>
           <i className={template.icon} aria-hidden />
           {template.name}
         </Button>
       ))}
-      <TemplatePicker inPlace onPick={onPick} trigger={<Button type="button" variant="ghost" size="sm" disabled={disabled}>More templates</Button>} />
+      <TemplatePicker inPlace onPick={onPick} onCreate={onCreate} trigger={<Button type="button" variant="ghost" size="sm" disabled={disabled}>More templates</Button>} />
     </div>
   )
 }

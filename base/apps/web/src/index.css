@@ -241,7 +241,8 @@
       animation: none !important;
       transition: none !important;
       scroll-behavior: auto !important;
-    }
+      scale: none !important; /* press scale off */
+  }
   }
 
   /* Reduce motion set to On: the same rule without the system preference (`motion-ok` is the Off setting) */
@@ -251,6 +252,7 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+    scale: none !important; /* press scale off */
   }
 }
 
@@ -260,10 +262,10 @@
  */
 @theme {
   --dur-fast: 120ms;
-  --default-transition-duration: 120ms;
-  --dur-base: 200ms;
-  --dur-slow: 320ms;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --default-transition-duration: 170ms;
+  --dur-base: 170ms;
+  --dur-slow: 250ms;
+  --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -494,29 +496,30 @@
 }
 
 /*
- * Doc headings. BlockNote's defaults are 3em / 2em / 1.3em (48px / 32px / 21px on the 16px editor).
- * Notion's page headings are about 30px / 24px / 20px, so h1 and h2 come down to that scale and h3 moves a little.
- * h4 stays at 1em (16px): it is already the same size as the text. --prev-level is the size BlockNote
- * animates from when a heading level changes. The page-editor slot outranks BlockNote's stylesheet.
+ * Doc headings are the type tokens: 28, 20 and 16 px on the 16 px editor (2xl, xl, lg),
+ * weight 600, with a space step above (32, 24, 16 px). In a task description they sit
+ * under the 24 px task title: 20, 16 and 14 px. --prev-level is the size BlockNote
+ * animates from when a heading level changes; the page-editor slot outranks its stylesheet.
  */
-[data-slot='page-editor'] [data-content-type='heading'] {
-  --level: 1.875em;
-}
-[data-slot='page-editor'] [data-content-type='heading'][data-level='2'] {
-  --level: 1.5em;
-}
-[data-slot='page-editor'] [data-content-type='heading'][data-level='3'] {
-  --level: 1.25em;
-}
-[data-slot='page-editor'] [data-prev-level='1'] {
-  --prev-level: 1.875em;
-}
-[data-slot='page-editor'] [data-prev-level='2'] {
-  --prev-level: 1.5em;
-}
-[data-slot='page-editor'] [data-prev-level='3'] {
-  --prev-level: 1.25em;
-}
+[data-slot='page-editor'] [data-content-type='heading'] { --level: 1.75em; --prev-level: 1.75em; }
+[data-slot='page-editor'] [data-content-type='heading'][data-level='2'] { --level: 1.25em; --prev-level: 1.25em; }
+[data-slot='page-editor'] [data-content-type='heading'][data-level='3'] { --level: 1em; --prev-level: 1em; }
+[data-slot='page-editor'][data-profile='task'] [data-content-type='heading'] { --level: 1.25em; --prev-level: 1.25em; }
+[data-slot='page-editor'][data-profile='task'] [data-content-type='heading'][data-level='2'] { --level: 1em; --prev-level: 1em; }
+[data-slot='page-editor'][data-profile='task'] [data-content-type='heading'][data-level='3'] { --level: 0.875em; --prev-level: 0.875em; }
+[data-slot='page-editor'] [data-content-type='heading'] { font-weight: 600; margin-top: var(--s-6); }
+[data-slot='page-editor'] [data-content-type='heading'][data-level='2'] { margin-top: var(--s-5); }
+[data-slot='page-editor'] [data-content-type='heading'][data-level='3'] { margin-top: var(--s-4); }
+[data-slot='page-editor'] .bn-block-group > .bn-block-outer:first-child > .bn-block > .bn-block-content[data-content-type='heading'] { margin-top: 0; }
+
+/* Tables keep a readable cell (120 px) and scroll sideways inside their block; a database block scrolls the same way. */
+[data-slot='page-editor'] [data-content-type='table'] .tableWrapper { max-width: 100%; overflow-x: auto; }
+[data-slot='page-editor'] [data-content-type='table'] table { table-layout: auto; width: max-content; min-width: 100%; overflow: visible; }
+[data-slot='page-editor'] [data-content-type='table'] :is(td, th) { min-width: 120px; }
+[data-slot='page-editor'] [data-content-type='database'] { max-width: 100%; overflow-x: auto; }
+
+/* Empty-block hints (List, Heading, Toggle) read as plain muted text, not italic. */
+[data-slot='page-editor'] .bn-block-content:has(.ProseMirror-trailingBreak:only-child)::after { font-style: normal !important; }
 
 /*
  * Images keep their real size, and shrink only when they are wider than the column.
@@ -897,6 +900,8 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 /* task side panel: slides 16px and fades in */
 @theme {
   --animate-panel-enter: panel-enter var(--dur-base) var(--ease-out) both;
+  --animate-tick: tick var(--dur-base) var(--ease-out);
+  --animate-appear: appear var(--dur-base) var(--ease-out) both;
 }
 /* skeleton rows stay hidden for 150ms so quick loads do not flash */
 @theme {
@@ -918,6 +923,31 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
     transform: scaleX(1);
   }
 }
+/* a list or empty state that opens: 5px rise and fade */
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+@keyframes tick {
+  from {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+}
+
+/* a done title fades into its strike-through; add .is-done */
+.strike-fade {
+  text-decoration: line-through transparent;
+  transition: color var(--dur-base) var(--ease-out), text-decoration-color var(--dur-base) var(--ease-out);
+}
+
+.strike-fade.is-done {
+  text-decoration-color: currentColor;
+}
+
 @keyframes panel-enter {
   from {
     opacity: 0;

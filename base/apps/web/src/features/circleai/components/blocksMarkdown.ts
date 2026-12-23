@@ -4,6 +4,9 @@ function inline(content: unknown): string {
   if (!Array.isArray(content)) return ''
   return content.map((item: Node) => {
     if (item.type === 'link') return `[${inline(item.content)}](${String(item.href ?? '')})`
+    const props = (item.props ?? {}) as Record<string, string>
+    if (item.type === 'mention') return `@${props.name ?? ''}`
+    if (item.type === 'math') return `$${props.latex ?? ''}$`
     const raw = typeof item.text === 'string' ? item.text : ''
     const styles = (item.styles ?? {}) as Record<string, boolean>
     if (!raw) return ''
@@ -12,8 +15,18 @@ function inline(content: unknown): string {
     if (styles.bold) out = `**${out}**`
     if (styles.italic) out = `_${out}_`
     if (styles.strike) out = `~~${out}~~`
+    if (styles.underline) out = `<u>${out}</u>`
     return out
   }).join('')
+}
+
+/** A table as a markdown table: the first row is its header. A cell is inline content or `{ content }`. */
+function tableLines(table: Node): string[] {
+  const rows = (Array.isArray(table?.rows) ? table.rows : []) as { cells?: unknown[] }[]
+  const cell = (value: unknown) => inline((value as Node)?.content ?? value).replace(/\|/g, '\\|').replace(/\n/g, ' ')
+  const text = rows.map((row) => `| ${(row.cells ?? []).map(cell).join(' | ')} |`)
+  if (text.length) text.splice(1, 0, `|${' --- |'.repeat(rows[0].cells?.length ?? 1)}`)
+  return text
 }
 
 function lines(blocks: readonly unknown[], depth: number): string[] {
@@ -28,11 +41,15 @@ function lines(blocks: readonly unknown[], depth: number): string[] {
     const children = Array.isArray(block.children) ? lines(block.children, depth + 1) : []
     switch (block.type) {
       case 'heading': out.push(`${'#'.repeat(Number(props.level) || 1)} ${body}`); break
+      case 'toggleListItem':
       case 'bulletListItem': out.push(`${pad}- ${body}`, ...children); continue
       case 'numberedListItem': out.push(`${pad}${number}. ${body}`, ...children); continue
       case 'checkListItem': out.push(`${pad}- [${props.checked ? 'x' : ' '}] ${body}`, ...children); continue
       case 'quote': out.push(`> ${body}`); break
       case 'codeBlock': out.push(`\`\`\`${String(props.language ?? '')}\n${body}\n\`\`\``); break
+      case 'callout': out.push(`> ${[props.emoji, body].filter(Boolean).join(' ')}`, ...children.map((line) => `> ${line}`)); continue
+      case 'image': out.push(`![${String(props.caption || props.name || '')}](${String(props.url ?? '')})`); break
+      case 'table': out.push(...tableLines(block.content as Node)); break
       default: if (body) out.push(body)
     }
     out.push(...children)

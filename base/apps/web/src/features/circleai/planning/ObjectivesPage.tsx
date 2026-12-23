@@ -126,7 +126,7 @@ export function ObjectivesPage() {
     const result = found.data?.objectives.flatMap((item) => item.key_results).find((item) => item.id === cursor)
     if (!result || !cursor) return
     if (result.can_type && !unsourced(result) && found.data?.can_edit) setTyping(cursor)
-    else setPicked({ result: cursor })
+    else setPicked({ result: cursor, fresh: true })
   }
   useCommand('objective.down', () => moveCursor(1))
   useCommand('objective.up', () => moveCursor(-1))
@@ -177,12 +177,13 @@ export function ObjectivesPage() {
           ? data.ended ? <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 py-3">
-          <section aria-label={t('Where the period stands')} className="flex flex-wrap items-baseline gap-x-4">
-            <h1 className="text-base font-semibold">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <section aria-label={t('Where the period stands')} className="flex min-w-0 flex-1 items-baseline gap-x-4">
+            <h1 className="shrink-0 text-base font-semibold">
               {said.line}
           </h1>
           {said.risk.length ? (
-            <p className="text-xl font-semibold">
+            <p className="min-w-0 truncate text-xl font-semibold">
               {t('At risk:')}{' '}
               {said.risk.slice(0, 1).map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="inline text-left font-semibold text-foreground underline-offset-2 hover:underline touch:inline-flex touch:min-h-11 touch:items-center" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}
               {said.risk.length > 1 ? <span className="text-muted-foreground"> {t('and {more} more', { more: said.risk.length - 1 })}</span> : null}
@@ -193,8 +194,9 @@ export function ObjectivesPage() {
             <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: results.length })], ['risk', t('At risk {length}', { length: results.filter((result) => result.state === 'at_risk').length })]]} />
             <label className="flex min-h-control items-center gap-2 text-sm touch:min-h-11"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
             {ticked.length ? <span className="text-sm text-muted-foreground">{t('{n1} selected', { n1: ticked.length })}</span> : null}
-            {said.note ? <span className="ml-auto truncate text-sm text-muted-foreground @max-3xl:hidden">{said.note}</span> : null}
+            {said.note ? <span className="ml-auto truncate text-sm text-muted-foreground @max-5xl:hidden">{said.note}</span> : null}
             <Choose className="ml-3" icon={<CalendarIcon />} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+          </div>
           </div>
               {adding ? (
                 <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={(event) => {
@@ -471,7 +473,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
           <Row label={t('Name')}><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
           <Row label="Start"><Input aria-label={t('Start')} value={draft.start} onChange={(event) => set('start')(event.target.value)} inputMode="decimal" /></Row>
           {counted ? null : <Row label="Target"><Input aria-label={t('Target')} value={draft.target} onChange={(event) => set('target')(event.target.value)} inputMode="decimal" /></Row>}
-          <Row label={t('Due date')}><div data-focus="due"><DateField label={t('Due date')} value={draft.due} onPick={set('due')} /></div></Row>
+          <Row label={t('Due date')}><div data-focus="due"><DateField label={t('Due date')} bare value={draft.due} onPick={set('due')} /></div></Row>
           {Number(draft.start) > Number(draft.target) && draft.target !== '' ? <p className="text-sm text-muted-foreground">{t('Lower is better')}</p> : null}
           <Row label={t('Tag')}><Choose label={t('Tag')} value={draft.tag} onChange={set('tag')} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} /></Row>
           <Row label="Unit"><Choose label={t('Unit')} value={draft.unit} onChange={set('unit')} options={UNITS} /></Row>

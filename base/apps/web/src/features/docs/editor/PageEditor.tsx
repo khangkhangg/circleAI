@@ -396,7 +396,11 @@ function PageEditorInner({
       focus: () => editor.focus(),
       appendBlocks: (blocks) => {
         const last = editor.document.at(-1)
-        if (last) editor.insertBlocks(blocks as never, last, 'after')
+        if (!last) return
+        // A lone empty paragraph is replaced, so a template starts with its first heading, not a gap.
+        const blank = editor.document.length === 1 && last.type === 'paragraph' && !last.children.length && !(last.content as unknown[]).length
+        if (blank && blocks.length) editor.replaceBlocks([last], blocks as never)
+        else editor.insertBlocks(blocks as never, last, 'after')
       },
       insertAtCursor: (blocks) => insertBlocksAtCursor(editor, blocks),
       selectBlockBeside: (event) => {
@@ -547,6 +551,7 @@ function PageEditorInner({
           editable={mountEditable}
           theme={theme}
           data-slot="page-editor"
+          data-profile={profile}
           className={cn(
             // Static placeholders: BlockNote injects its own through a runtime <style>, which the production CSP
             // (`style-src 'self'`) blocks. The generic hint sits in :where() so the block-type ones win over it.

@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 import { locale, t } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
 import { ProgressBar, StatusBadge } from '../components/labels'
-import { BAR_WIDTH } from '../components/lists'
-import { ROW_BLEED, SECTION_HEAD } from '../home/layout'
+import { BAR_WIDTH, MILESTONE_BAR_CELL, MILESTONE_CHIP_CELL, MILESTONE_DATE_CELL } from '../components/lists'
+import { ROW_BLEED, ROW_GRID, SECTION_HEAD, SECTION_NOTE, SLOT } from '../home/layout'
 import { cn } from '@/lib/utils'
 import type { Finding } from './api'
 import { amount, day } from './words'
@@ -32,7 +32,7 @@ export function FinalFinding({ finding, projectId, period, canEdit = false }: { 
   const link = 'text-sm text-primary hover:underline touch:inline-flex touch:min-h-11 touch:items-center'
   return (
     <section aria-label={t('Final finding')} className="flex flex-col">
-      <div className={SECTION_HEAD}><SectionTitle>{t('Final finding')}{finding.final ? '' : <span className="ml-2 font-normal">{results.length > 0 && results.every((row) => row.due && row.due.slice(0, 10) < today) ? t('Result') : t('So far')}</span>}</SectionTitle></div>
+      <div className={SECTION_HEAD}><SectionTitle>{t('Final finding')}{finding.final ? '' : <span className={cn(SECTION_NOTE, 'ml-2 font-normal')}>{results.length > 0 && results.every((row) => row.due && row.due.slice(0, 10) < today) ? t('Result') : t('So far')}</span>}</SectionTitle></div>
       {shown.map((result) => {
           // no value yet: not started until the due date passes, then missed (never a verdict before that)
           const early = result.actual === null ? keyResultStatus(result, today) : null
@@ -45,14 +45,23 @@ export function FinalFinding({ finding, projectId, period, canEdit = false }: { 
           key={result.id}
           tabIndex={0}
           onKeyDown={(event: KeyboardEvent) => { if (event.key === 'Enter' && event.target === event.currentTarget) navigate(open()) }}
-          className={cn(ROW_BLEED, 'group flex min-h-row items-center gap-3 border-b border-border text-sm hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring')}
+          className={cn(ROW_BLEED, 'group flex min-h-row items-center gap-2 border-b border-border text-sm hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring')}
         >
-          <span className="min-w-0 flex-1 truncate font-medium">{result.name}</span>
-          <StatusBadge strong={early === 'missed'} kind={early === 'missed' ? 'overdue' : early ? 'not-started' : KIND[result.verdict]}>{early === 'missed' ? t('Missed') : early ? t('Not started') : t(WORDS[result.verdict])}</StatusBadge>
-          {result.actual !== null && result.target ? <ProgressBar done={result.actual} total={result.target} plain count={false} className={BAR_WIDTH} /> : <span className={BAR_WIDTH} aria-hidden />}
-          <span className="w-36 shrink-0 truncate text-right tabular-nums text-muted-foreground">{result.actual === null ? t('No value yet') : amount(result.actual, result.unit) + (result.target === null ? '' : ' / ' + amount(result.target, result.unit))}</span>
-          <span className="w-24 shrink-0 whitespace-nowrap text-right text-muted-foreground" title={result.checked_at ? t('Check-in {n1}', { n1: day(result.checked_at) }) : undefined}>{result.checked_at ? t('Check-in {n1}', { n1: new Date(`${result.checked_at.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }) : ''}</span>
-          {result.verdict !== 'met' ? <Link className={cn(link, 'shrink-0')} to={open('value')} aria-label={checkIn} title={checkIn}>{t('Add a check-in')}</Link> : null}
+          <span aria-hidden className={SLOT} />
+          <span className={cn(ROW_GRID, 'min-w-0 flex-1')}>
+            <span className="flex min-w-0 items-center gap-2 font-medium max-md:col-span-full">
+              <span className="truncate">{result.name}</span>
+              {result.verdict !== 'met' ? <Link className={cn(link, 'shrink-0 font-normal')} to={open('value')} aria-label={checkIn} title={checkIn}>{t('Add a check-in')}</Link> : null}
+            </span>
+            <span className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} title={result.checked_at ? t('Check-in {n1}', { n1: day(result.checked_at) }) : undefined}>{result.checked_at ? new Date(`${result.checked_at.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : ''}</span>
+            <span className={MILESTONE_BAR_CELL}>
+              {result.actual !== null && result.target ? <ProgressBar done={result.actual} total={result.target} plain count={false} className={BAR_WIDTH} /> : null}
+              <span className="min-w-0 truncate tabular-nums text-muted-foreground" title={result.actual === null ? undefined : amount(result.actual, result.unit)}>{result.actual === null ? t('No value yet') : amount(result.actual, result.unit) + (result.target === null ? '' : ' / ' + amount(result.target, result.unit))}</span>
+            </span>
+            <span className={MILESTONE_CHIP_CELL}>
+              <StatusBadge strong={early === 'missed'} kind={early === 'missed' ? 'overdue' : early ? 'not-started' : KIND[result.verdict]}>{early === 'missed' ? t('Missed') : early ? t('Not started') : t(WORDS[result.verdict])}</StatusBadge>
+            </span>
+          </span>
           <ItemMenu
             name={result.name}
             items={[

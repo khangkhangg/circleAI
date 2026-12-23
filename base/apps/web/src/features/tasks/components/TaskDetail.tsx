@@ -431,7 +431,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
               />
             </PropertyGroup>
 
-            <TaskFieldProperties workspaceId={workspace.id} taskId={task.id} projectId={task.projectId} readOnly={workspaceReadOnly} onLogTime={() => setLoggingTime(true)} />
+            <TaskFieldProperties workspaceId={workspace.id} taskId={task.id} projectId={task.projectId} labelNames={taskLabels.map((label) => label.name)} readOnly={workspaceReadOnly} onLogTime={() => setLoggingTime(true)} />
 
             <PropertyGroup title={t('Project')}>
               {githubIssueLinked ? (

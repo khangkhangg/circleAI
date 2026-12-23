@@ -36,7 +36,8 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useProjectTaskFields } from '@/features/tasks/api/fields'
 import { useLabels } from '@/features/tasks/api/labels'
 import { taskIdentifier, type Task, type TaskPriority } from '@/features/tasks/api/models'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { projectSettingsPath } from '../projectSettingsNav'
 import { pickTarget } from '@/features/circleai/palette/lastProject'
 import { useAllStatuses, useProjectAudience, useProjects } from '@/features/tasks/api/projects'
 import { useCreateTask } from '@/features/tasks/api/tasks'
@@ -159,6 +160,10 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
   const chosenLabels = labels.filter((label) => labelIds.includes(label.id)).sort((a, b) => a.name.localeCompare(b.name))
   // the Bug template's default, the same as the work list quick add: a project without the field skips it
   const severityValue = severityField && chosenLabels.some((label) => label.name.toLowerCase() === 'bug') ? (severityName ?? 'Sev3') : null
+  // the severity is also saved as its Sev label, which the board card shows as a chip
+  const severityLabel = severityValue ? projectLabels(labels, project?.id ?? '').find((label) => label.name.toLowerCase() === severityValue.toLowerCase()) : undefined
+  const labelIdsToSave = severityLabel && !labelIds.includes(severityLabel.id) ? [...labelIds, severityLabel.id] : labelIds
+  const shownLabels = severityLabel && !chosenLabels.includes(severityLabel) ? [...chosenLabels, severityLabel] : chosenLabels
   const pickTemplate = async (picked: Template) => {
     setTemplate(picked)
     const known = new Map(projectLabels(labels, project?.id ?? '').map((label) => [label.name.toLowerCase(), label.id]))
@@ -201,7 +206,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
         status_id: status.id,
         priority: draft.priority,
         assignee_ids: draft.assigneeIds,
-        label_ids: labelIds,
+        label_ids: labelIdsToSave,
         due_at: draft.dueAt,
         due_start_at: draft.dueStartAt,
         parent_task_id: draft.parent?.id ?? null,
@@ -523,6 +528,10 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+          ) : project && projectFields.isSuccess && !severityField && chosenLabels.some((label) => label.name.toLowerCase() === 'bug') ? (
+            <Link to={projectSettingsPath(project.id, 'fields')} onClick={() => setOpen(false)} className="text-xs text-muted-foreground hover:text-foreground hover:underline">
+              {t('Set up quality tracking to track severity')}
+            </Link>
           ) : null}
           <LabelPicker
               workspaceId={workspace.id}
@@ -531,13 +540,13 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
               labels={labels}
               onChange={(labelIds) => setDraft((current) => ({ ...current, labelIds }))}
               trigger={
-                <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" disabled={!project} aria-label={chosenLabels.length > 0 ? t('Labels: {n1}', { n1: chosenLabels.map((label) => displayKitName(label.name)).join(', ') }) : t('Labels')}>
-                  {chosenLabels.length > 0 ? (
+                <Button type="button" variant="outline" size="sm" className="max-w-56 font-normal" disabled={!project} aria-label={shownLabels.length > 0 ? t('Labels: {n1}', { n1: shownLabels.map((label) => displayKitName(label.name)).join(', ') }) : t('Labels')}>
+                  {shownLabels.length > 0 ? (
                     <>
                       <span aria-hidden="true" className="flex -space-x-0.5">
-                        {chosenLabels.map((label) => <ColorDot key={label.id} color={label.color} className="ring-2 ring-background" />)}
+                        {shownLabels.map((label) => <ColorDot key={label.id} color={label.color} className="ring-2 ring-background" />)}
                       </span>
-                      <span className="truncate">{chosenLabels.map((label) => displayKitName(label.name)).join(', ')}</span>
+                      <span className="truncate">{shownLabels.map((label) => displayKitName(label.name)).join(', ')}</span>
                     </>
                   ) : (
                     <>

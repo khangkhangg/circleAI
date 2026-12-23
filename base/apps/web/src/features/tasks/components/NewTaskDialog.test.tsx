@@ -260,3 +260,53 @@ test('a Bug label shows Severity with Sev3, the picker applies the Bug template,
   await waitFor(() => expect(values).toEqual([{ value: 'o4' }]))
   expect((created[0] as { label_ids: string[] }).label_ids).toEqual(['l-bug'])
 })
+
+/** A project's labels and fields as the server answers; `kit` adds the Sev labels and the Severity field. */
+function bugProject(kit: boolean, created: unknown[], values: unknown[] = []) {
+  api(created)
+  const base = globalThis.fetch
+  const named = (id: string, name: string) => ({ id, name, workspace_id: 'workspace-1', project_id: 'project-1', color: '#888', version: 1, created_at: '', updated_at: '' })
+  const labels = [named('l-bug', 'Bug'), ...(kit ? ['Sev1', 'Sev2', 'Sev3', 'Sev4'].map((name) => named(`l-${name.toLowerCase()}`, name)) : [])]
+  const options = ['Sev1', 'Sev2', 'Sev3', 'Sev4'].map((name, index) => ({ id: `o${index + 1}`, name, color: '#888', position: index }))
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input as Request
+    const path = new URL(request.url).pathname
+    if (request.method === 'GET' && path.endsWith('/labels')) return Response.json({ items: labels, next_cursor: null })
+    if (request.method === 'GET' && path.endsWith('/fields')) return Response.json({ items: kit ? [{ id: 'f-sev', name: 'Severity', kind: 'select', options }] : [], next_cursor: null })
+    if (request.method === 'PUT' && path.includes('/fields/')) { values.push(await request.json()); return Response.json({}) }
+    return base(input, init)
+  }) as unknown as typeof fetch
+}
+
+async function pickBug(view: ReturnType<typeof render>) {
+  await view.findByRole('button', { name: 'Status: Todo' })
+  await userEvent.type(view.getByLabelText('Task title'), 'Crash on save')
+  await userEvent.click(view.getByRole('button', { name: /Template/ }))
+  await userEvent.click(await view.findByRole('menuitem', { name: 'Bug' }))
+}
+
+test('a Bug in a project with the kit saves its Sev label, the Severity value and shows the chip in the Labels row', async () => {
+  const created: unknown[] = []
+  const values: unknown[] = []
+  bugProject(true, created, values)
+  const view = render(<NewTaskDialog onClose={() => {}} onOpenTask={() => {}} />, { wrapper: Wrapper })
+  await pickBug(view)
+  expect((await view.findByRole('button', { name: 'Severity: Sev3' })).textContent).toBe('Sev3')
+  expect((await view.findByRole('button', { name: /Labels/ })).textContent).toContain('Sev3')
+  await userEvent.click(view.getByRole('button', { name: 'Create task' }))
+  await waitFor(() => expect(values).toEqual([{ value: 'o3' }]))
+  expect((created[0] as { label_ids: string[] }).label_ids).toEqual(['l-bug', 'l-sev3'])
+})
+
+test('a Bug in a project without the kit offers the setup instead of a Severity picker', async () => {
+  const created: unknown[] = []
+  bugProject(false, created)
+  const view = render(<NewTaskDialog onClose={() => {}} onOpenTask={() => {}} />, { wrapper: Wrapper })
+  await pickBug(view)
+  const link = await view.findByRole('link', { name: 'Set up quality tracking to track severity' })
+  expect(link.getAttribute('href')).toBe('/tasks/projects/project-1/settings/fields')
+  expect(view.queryByRole('button', { name: /Severity/ })).toBeNull()
+  await userEvent.click(view.getByRole('button', { name: 'Create task' }))
+  await waitFor(() => expect(created.length).toBe(1))
+  expect((created[0] as { label_ids: string[] }).label_ids).toEqual(['l-bug'])
+})

@@ -13,7 +13,7 @@ interface EmptyStateProps {
 /** App empty state: an icon tile, title, description, optional actions. */
 export function EmptyState({ icon: Icon, title, description, action, size = 'base' }: EmptyStateProps) {
   return (
-    <Empty className={cn(size === 'sm' ? 'min-h-44 p-4' : 'min-h-80')}>
+    <Empty className={cn('animate-appear', size === 'sm' ? 'min-h-44 p-4' : 'min-h-80')}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Icon className={size === 'sm' ? 'size-4.5' : 'size-5'} />

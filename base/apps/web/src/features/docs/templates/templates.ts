@@ -12,7 +12,8 @@ export interface DocTemplate {
   database?: boolean
 }
 
-const section = (title: string, body = '') => `## ${title}\n\n${body}`
+// A section with no body gets one empty bullet, so no heading stands bare.
+const section = (title: string, body = '- \n\n') => `## ${title}\n\n${body}`
 const list = (...items: string[]) => `${items.map((item) => `- ${item}`).join('\n')}\n\n`
 const todo = (...items: string[]) => `${items.map((item) => `- [ ] ${item}`).join('\n')}\n\n`
 

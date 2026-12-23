@@ -5,6 +5,7 @@ Test matrix doc database), so a person never gets a count they could not open. O
 are kept in the snapshot that the weekly job reads.
 """
 import json
+import time
 from datetime import date, datetime, timedelta, timezone
 
 from . import decisions, switches
@@ -37,7 +38,10 @@ def _day(value):
 
 def _age(value, today):
     day = _day(value)
-    return (today - date.fromisoformat(day)).days if day else 0
+    try:
+        return (today - date.fromisoformat(day)).days
+    except ValueError:  # an odd date counts as 0 days old
+        return 0
 
 
 def staff(reader):
@@ -106,7 +110,8 @@ def _tests(cases, today):
     latest = by_build[order[-1]] if order else cases
     count = lambda name: sum(1 for c in latest if str(c["result"]).casefold() == name)
     before = order[-2] if len(order) > 1 else None
-    return {"found": True, "build": order[-1] if order else None, "pass_rate": _rate(latest),
+    return {"found": True, "build": order[-1] if order else None,
+            "at": max((c["at"] for c in latest), default=""), "pass_rate": _rate(latest),
             "cases": len(latest), "passed": count("pass"), "failed": count("fail"), "blocked": count("blocked"),
             "not_run": count("not run"),
             "previous": {"build": before, "rate": _rate(by_build[before])} if before else None,
@@ -115,7 +120,23 @@ def _tests(cases, today):
                              for c in latest if str(c["result"]).casefold() == "blocked"]}
 
 
+_COUNTS = {}  # shortcut: per process and never pruned, replace with a shared cache if the service runs several processes
+COUNTS_SECONDS = 60
+
+
 def counts(base, project_id, today=None):
+    """The counts for this reader and project, reused for 60 s (the reads are slow on a big project)."""
+    key = (base.reader.workspace_id, base.reader.user_id, project_id, today)
+    hit = _COUNTS.get(key)
+    if hit and time.monotonic() - hit[0] < COUNTS_SECONDS:
+        return hit[1]
+    found = _counts(base, project_id, today)
+    if found["tracking"]:
+        _COUNTS[key] = (time.monotonic(), found)
+    return found
+
+
+def _counts(base, project_id, today=None):
     """Slice 1: every number the Home block, Insights and the gate use. One place."""
     today = today or date.today()
     if not tracking(base, project_id):
@@ -141,7 +162,7 @@ def counts(base, project_id, today=None):
     row = lambda b: {"kind": "bug", "label": sev_of(b) or "Bug", "title": b["title"], "task_id": b["id"],
                           "days": _age(b.get("created_at"), today), "detail": f"Open {plural(_age(b.get('created_at'), today), 'day')}"}
     age = lambda b: -_age(b.get("created_at"), today)
-    serious = [row(b) for b in sorted(open_bugs, key=lambda b: (sev_of(b), age(b))) if sev_of(b) in ("Sev1", "Sev2")]
+    serious = [row(b) for b in sorted(open_bugs, key=lambda b: (sev_of(b) or "", age(b))) if sev_of(b) in ("Sev1", "Sev2")]
     old = [row(b) for b in sorted(open_bugs, key=age) if sev_of(b) not in ("Sev1", "Sev2") and _age(b.get("created_at"), today) > OLD_BUG_DAYS]
     blocked = [{"kind": "test", "label": "Blocked", "title": c["title"], "task_id": None, "days": c["days"],
                 "detail": f"Blocked {plural(c['days'], 'day')}"} for c in tests.get("blocked_list", [])]
