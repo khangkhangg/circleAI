@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ColorDot } from '@/components/common/ColorDot'
 import { Input } from '@/components/ui/input'
 import { useProjectTaskFields, useSetTaskFieldValue, useTaskFieldValues } from '@/features/tasks/api/fields'
 import { selectedOptions } from '@/features/tasks/fieldsLib'
+import { severityToSync } from '@/features/tasks/severity'
 import { projectSettingsPath } from '@/features/tasks/projectSettingsNav'
 import { cn } from '@/lib/utils'
 import { displayKitName } from '../components/kitNames'
@@ -44,8 +45,17 @@ export function KitFields({ workspaceId, projectId, taskId, labelNames, disabled
   onSeverity?: (name: string | null) => void
 }) {
   const fieldsQuery = useProjectTaskFields(workspaceId, projectId)
-  const values = useTaskFieldValues(workspaceId, taskId).data ?? []
+  const valuesQuery = useTaskFieldValues(workspaceId, taskId)
+  const values = valuesQuery.data ?? []
   const setValue = useSetTaskFieldValue(workspaceId, taskId)
+  // a task made with a Sev label but no Severity value: write the label's severity into the field once, silently
+  const synced = useRef('')
+  const toSync = fieldsQuery.isSuccess && valuesQuery.isSuccess && !disabled ? severityToSync(fieldsQuery.data, values, labelNames) : null
+  useEffect(() => {
+    if (!toSync || synced.current === taskId) return
+    synced.current = taskId
+    setValue.mutate({ fieldId: toSync.fieldId, value: toSync.optionId })
+  }, [toSync, taskId, setValue])
   const fields = (fieldsQuery.data ?? []).filter((field) => field.kind === 'select' || field.kind === 'text')
   const needsSetup =
     fieldsQuery.isSuccess &&

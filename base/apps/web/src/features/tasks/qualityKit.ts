@@ -1,8 +1,8 @@
 /** QA-PLAN step 1: the statuses, labels and fields a project switches on with one button. Names are matched without case. */
 export const QUALITY_STATUSES = [
   { name: 'In QA', category: 'started', color: '#8b5cf6' },
-  { name: 'Verified', category: 'completed', color: '#16a34a' },
   { name: 'Reopened', category: 'unstarted', color: '#dc2626' },
+  { name: 'Verified', category: 'completed', color: '#16a34a' },
 ]
 
 export const QUALITY_LABELS = [

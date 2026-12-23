@@ -313,7 +313,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const owned: [string, ReactNode][] = [['', t('No owner')], ...work.members.map((member): [string, ReactNode] => [member.id, icon(member.name, <Avatar name={member.name} />)])]
   const inStrip = narrow && !panel
   // in the panel and the strip the label sits above its field (board: Tasks-table-panel-1440)
-  const stacked = inStrip || Boolean(panel)
+  // a project with quality tracking gets the board's boxed controls, label above box, on the full page too
+  const stacked = inStrip || Boolean(panel) || Boolean(severityField)
   const picker = (field: string, name: string, options: { value: string; label: string; icon: ReactNode }[], current: string, onPick: (value: string) => void, key: string) => {
     const recent = recents(work.workspace.id, field)
     const items = [...recent.flatMap((id) => options.filter((option) => option.value === id).map((option) => ({ ...option, group: t('Recent') }))), ...options.filter((option) => !recent.includes(option.value))]

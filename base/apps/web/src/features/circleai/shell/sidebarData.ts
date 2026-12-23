@@ -1,4 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { useLatestNotifications } from '@/features/inbox/api'
 import { useInbox } from '../inbox/api'
 import { usePageTree } from '@/features/docs/api/pages'
@@ -19,11 +20,17 @@ export function docTree(pages: (TreePage & { title: string })[], teamspaceId: st
 export function useSidebarData(workspaceId: string, userId: string, projectIds: string[], guest: boolean) {
   const waiting = useInbox(workspaceId, false, !guest).data
   const unread = useLatestNotifications(workspaceId, { unread: true, limit: 100 }).data?.items.length
-  const mine = useTasks(workspaceId, { assignee_id: userId }, { exhaustive: true, enabled: !guest && userId !== '' }).data?.pages.flatMap((page) => page.items) ?? []
+  // The task list, its statuses and the page tree wait 1 s so the page's own data is asked for first
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), 1000)
+    return () => clearTimeout(timer)
+  }, [])
+  const mine = useTasks(workspaceId, { assignee_id: userId }, { exhaustive: true, enabled: !guest && userId !== '' && settled }).data?.pages.flatMap((page) => page.items) ?? []
   const statuses = useQueries({ queries: [...new Set(mine.map((task) => task.project_id))].map((id) => statusesQuery(workspaceId, id)) }).flatMap((query) => query.data ?? [])
   const open = mine.filter((task) => !isClosedCategory(statuses.find((status) => status.id === task.status_id)?.category))
   const teamspaces = useTeamspaces(workspaceId, !guest).data ?? []
-  const pages = usePageTree(workspaceId, !guest).data ?? []
+  const pages = usePageTree(workspaceId, !guest && settled).data ?? []
   const docs = Object.fromEntries(projectIds.map((id) => {
     const teamspace = teamspaces.find((item) => item.project_id === id)
     return [id, teamspace ? docTree(pages, teamspace.id) : []]

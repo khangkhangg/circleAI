@@ -28,3 +28,11 @@ export function useDocWidth(): [DocWidth, (next: DocWidth) => void] {
     },
   ]
 }
+
+/** The page column: full width is the whole pane minus a 48 px gutter each side (its pane padding is dropped). */
+export const pageColumnClass = (full: boolean, width: DocWidth) =>
+  full
+    ? 'max-w-none px-12 max-[899px]:px-0'
+    : width === 'wide'
+      ? 'max-w-[1100px] px-[30px] max-[899px]:px-0'
+      : 'max-w-[760px]'

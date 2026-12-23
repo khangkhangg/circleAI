@@ -1,5 +1,5 @@
 import { useCommand } from '@/shortcuts/useCommand'
-import { useDocWidth } from '@/features/docs/docWidth'
+import { pageColumnClass, useDocWidth } from '@/features/docs/docWidth'
 import { isEmptyRichText } from '@/features/tasks/lib/richText'
 import { takeStarting } from '@/features/docs/templates/pendingTemplate'
 import { TemplateChips } from '@/features/docs/templates/TemplatePicker'
@@ -971,8 +971,8 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
           )}
           {peek ? peek.end : (
             <>
-              {isDatabase ? null : (
-                <Tip label={fullWidth ? 'Normal width' : 'Full width'} side="bottom">
+              {(
+<Tip label={fullWidth ? 'Normal width' : 'Full width'} side="bottom">
                   <Button
                     type="button"
                     variant="ghost"
@@ -1040,13 +1040,11 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                       {favoriteLabel}
                     </DropdownMenuItem>
                   )}
-                  {/* A database page is always full width. */}
+                  <DropdownMenuCheckboxItem checked={fullWidth} onCheckedChange={toggleFullWidth}>
+                    <ArrowSwapHorizontal className="size-[14px]" />
+                    Full width
+                  </DropdownMenuCheckboxItem>
                   {isDatabase ? null : (
-<>
-                    <DropdownMenuCheckboxItem checked={fullWidth} onCheckedChange={toggleFullWidth}>
-                      <ArrowSwapHorizontal className="size-[14px]" />
-                      Full width
-                    </DropdownMenuCheckboxItem>
                     <DropdownMenuCheckboxItem
                       checked={widthPref === 'wide'}
                       disabled={fullWidth}
@@ -1055,7 +1053,6 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                       <ArrowSwapHorizontal className="size-[14px]" />
                       Wide text column
                     </DropdownMenuCheckboxItem>
-</>
                   )}
                   <DropdownMenuItem disabled={setPageLock.isPending} onClick={() => toggleLock(!locked)}>
                     {locked ? <Unlock className="size-[14px]" /> : <Lock className="size-[14px]" />}
@@ -1172,6 +1169,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
             workspaceId={workspaceId}
             databaseId={pageId}
             locked={locked}
+ fullWidth={fullWidth}
             cover={coverBlock}
             title={titleBlock}
           />
@@ -1180,10 +1178,10 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
             data-print-root=""
             onMouseDown={(event) => editorRef.current?.selectBlockBeside(event.nativeEvent)}
             // The peek is narrow: room for the editor's block handles (-54px) on both sides.
-            className={cn('min-h-0 flex-1 overflow-y-auto px-6 pt-8 pb-24 max-[899px]:px-3 max-[899px]:pt-[18px] max-[899px]:pb-14', peek && 'px-[60px]')}
+            className={cn('min-h-0 flex-1 overflow-y-auto', fullWidth ? 'px-0' : 'px-6', 'pt-8 pb-24 max-[899px]:px-3 max-[899px]:pt-[18px] max-[899px]:pb-14', peek && 'px-[60px]')}
           >
             {coverBlock}
-            <div className={cn('mx-auto', fullWidth ? 'max-w-none px-[30px] max-[899px]:px-0' : widthPref === 'wide' ? 'max-w-[1100px] px-[30px] max-[899px]:px-0' : 'max-w-[760px]')} data-full-width={fullWidth || undefined}>
+            <div className={cn('mx-auto', pageColumnClass(fullWidth, widthPref))} data-full-width={fullWidth || undefined}>
               {titleBlock}
               {page.database_id ? <PropertyList workspaceId={workspaceId} databaseId={page.database_id} rowId={pageId} viewId={peek?.viewId} /> : null}
               <div onBlur={() => void saver.flush()} onKeyDownCapture={() => setTemplatesDismissed(true)}>

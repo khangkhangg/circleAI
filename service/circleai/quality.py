@@ -274,7 +274,7 @@ def checklist(found, manual):
                     "detail": "No Test matrix result for a build."})
     else:
         out.append({"key": "rate", "title": f"Pass rate at least {READY_RATE}%", "state": "pass" if rate >= READY_RATE else "fail",
-                    "value": f"{rate}%", "detail": f"{tests['passed']} of {tests['cases']} cases pass on build {build}."})
+                    "value": f"{rate}%", "detail": f"{tests['passed']} of {tests['cases']} cases pass" + (f" on build {build}." if build else ".")})
     blocked = tests.get("blocked", 0)
     out.append({"key": "blocked", "title": "No blocked tests", "state": "fail" if blocked else "pass" if tests["found"] else "wait",
                 "value": f"{blocked} blocked" if tests["found"] else "No run yet",
@@ -351,6 +351,19 @@ def _open_signoffs(db, project_id):
     return {r["user_id"]: r for r in rows(db, "SELECT * FROM quality_signoffs WHERE project_id = ? AND undone = 0 AND release_id IS NULL ORDER BY id", (project_id,))}
 
 
+def blockers(db, base, reader, project_id, found):
+    """The failed rows with who owns each: a bug's assignee, else the project lead."""
+    lead = next((r["lead_id"] for r in rows(db, "SELECT lead_id FROM project_values WHERE workspace_id = ? AND project_id = ?", (reader.workspace_id, project_id)) if r["lead_id"]), None)
+    assignee = {t["id"]: next(iter(t.get("assignee_ids") or []), None) for t in base.work(project_id)[0]}
+    out = []
+    for r in found["attention"]:
+        if r["kind"] == "bug" and r["label"] not in ("Sev1", "Sev2"):
+            continue
+        uid = assignee.get(r["task_id"]) or lead
+        out.append({k: r[k] for k in ("kind", "title", "days", "detail")} | {"owner": base.person(uid) if uid else None})
+    return out
+
+
 def release(db, base, reader, project_id, today=None):
     """Slice 4: the gate page."""
     found = view(db, base, reader, project_id, today)
@@ -371,7 +384,9 @@ def release(db, base, reader, project_id, today=None):
         db, "SELECT r.*, d.title, d.why FROM quality_releases r JOIN decisions d ON d.id = r.decision_id "
             "WHERE r.project_id = ? ORDER BY r.at DESC, r.rowid DESC LIMIT 20", (project_id,))]
     summary = rows(db, "SELECT week, body, created_at FROM quality_summaries WHERE project_id = ? ORDER BY week DESC LIMIT 1", (project_id,))
-    return {**found, "checks": checklist(found, manual), "signers": people, "custom_signers": bool(rows(
+    launch = max((str(m.get("target_at") or "")[:10] for m in base.work(project_id)[1]), default="")
+    return {**found, "project": base.projects.get(project_id, {}).get("name") or "", "launch": launch or None, "checked_at": now(),
+            "blockers": blockers(db, base, reader, project_id, found), "checks": checklist(found, manual), "signers": people, "custom_signers": bool(rows(
                 db, "SELECT 1 FROM quality_signers WHERE project_id = ? LIMIT 1", (project_id,))),
             "red": red, "go_ok": not pending, "go_label": go_label,
             "no_go_ok": any(p["state"] == "no_go" for p in people), "can_record": can_record,

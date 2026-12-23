@@ -165,7 +165,9 @@ function WorkspaceTasksPage() {
   const effectiveFilter = shownFilter(viewState.effective, workspace)
   const layout = display.layout
   const tasksQuery = useTaskQuery(workspace.id, effectiveFilter, display, !viewState.isLoading && !viewUnavailable)
-  const statusesQuery = useAllStatuses(workspace.id, statusProjects(projects, tasksQuery.tasks, projectFilter, allStatuses))
+  // My tasks reads statuses only for the projects of its rows, and its skeleton does not wait for them
+  const myTasksView = !taskId && !viewId && !projectFilter && preset === 'mine' && switches.known && !switches.off.includes('my_tasks')
+  const statusesQuery = useAllStatuses(workspace.id, statusProjects(projects, tasksQuery.tasks, projectFilter, allStatuses, myTasksView))
   const taskRefs = useFilterTaskRefs(workspace.id, userFilter)
 
   // Quick search is local and never saved (spec §3); another preset or view starts with an empty box.
@@ -337,7 +339,7 @@ function WorkspaceTasksPage() {
 
   // `viewState.isLoading` too: after a page or view switch the disabled task query still shows the previous
   // page's tasks as placeholder data, which must not render under the new page's title and placeholder display.
-  const pending = viewState.isLoading || projectsQuery.isPending || statusesQuery.isPending || membersQuery.isPending || labelsQuery.isPending
+  const pending = viewState.isLoading || projectsQuery.isPending || (!myTasksView && statusesQuery.isPending) || membersQuery.isPending || labelsQuery.isPending
   const tasksShown = !detailOpen && !pending && !tasksQuery.isLoading && !tasksQuery.error
   // closing a task returns to the list as it was: same scroll position, and the task's row has the focus
   const listKey = `${basePath}${closeSearchSuffix}`
@@ -418,7 +420,7 @@ function WorkspaceTasksPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background" data-view={taskId ? 'detail' : 'list'}>
       <TaskCommands tasks={taskId ? (activeTask ? [activeTask] : []) : visibleTasks} users={users} labels={labels} statuses={statusesQuery.data} groupContext={groupContext} currentUserId={currentUser.data?.id ?? ''} />
-      {!taskId && !viewId && !projectFilter && preset === 'mine' && switches.known && !switches.off.includes('my_tasks') ? (
+      {myTasksView ? (
         <MyTasks records={records} loading={tasksQuery.isLoading || !!pending} statuses={statusesQuery.data} projects={projects} milestones={milestones} onOpen={openTask} onNew={() => openNewTask()}
           onStatus={(record, statusId) => updateTask.mutate({ taskId: record.id, body: { status_id: statusId, expected_version: record.version } }, { onError: (error) => toast.error(plainFailure(error)) })} />
       ) : taskId ? (

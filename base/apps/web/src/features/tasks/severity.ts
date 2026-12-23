@@ -37,3 +37,12 @@ export function labelsFollowingField(labels: Named[], ids: string[], name: strin
 export function chipSeverity(fields: TaskField[] | undefined, values: TaskFieldValue[] | undefined, labels: Named[], ids: string[]): string | undefined {
   return severityFromField(fields, values) ?? labels.find((label) => ids.includes(label.id) && isSevLabel(label.name))?.name
 }
+
+/** An empty Severity field and a Sev label on the task: the option that matches the label, so the field says what the label says. */
+export function severityToSync(fields: TaskField[] | undefined, values: TaskFieldValue[] | undefined, labelNames: string[]): { fieldId: string; optionId: string } | null {
+  const field = (fields ?? []).find((item) => item.name.toLowerCase() === 'severity')
+  const sev = labelNames.find(isSevLabel)
+  if (!field || !sev || severityFromField(fields, values)) return null
+  const option = field.options.find((item) => item.name.toLowerCase() === sev.toLowerCase())
+  return option ? { fieldId: field.id, optionId: option.id } : null
+}

@@ -34,8 +34,8 @@ def risk_table(*rows):
 
 
 def tasks(*items):
-    return [{"id": f"t{i}", "title": t, "status_id": "done" if done else "open", "label_ids": ids, "created_at": made, "updated_at": made}
-            for i, (t, ids, made, done) in enumerate(items)]
+    return [{"id": f"t{i}", "title": t, "status_id": "done" if done else "open", "label_ids": ids, "created_at": made, "updated_at": made, "assignee_ids": list(who)}
+            for i, (t, ids, made, done, *who) in enumerate(items)]
 
 
 def world(task_items, cases, tracked=True, tested=(), risks=None, sev=None):
@@ -211,6 +211,21 @@ class Quality(unittest.TestCase):
             quality.record(self.db, base(HANA), HANA, "p1", {"verdict": "no_go"}, TODAY)
         quality.sign(self.db, base(HANA), HANA, "p1", {"vote": "no_go"})
         quality.record(self.db, base(HANA), HANA, "p1", {"verdict": "no_go"}, TODAY)
+
+    def test_pass_rate_detail_without_build(self):
+        found = quality.counts(self.base([], [case("A", "p", "", "2026-12-22")]), "p1", TODAY)
+        row = next(c for c in quality.checklist(found, {}) if c["key"] == "rate")
+        self.assertEqual(row["detail"], "1 of 1 cases pass.")
+
+    def test_gate_header_and_blockers(self):
+        items = tasks(("Crash", ["lb", "s1"], "2026-12-22", False, "daniel"), ("Slot", ["lb", "s2"], "2026-12-20", False))
+        gate = quality.release(self.db, self.base(items, [case("D", "b", "119", "2026-12-19")]), HANA, "p1", TODAY)
+        self.assertEqual((gate["project"], gate["launch"]), ("Meridian", None))
+        self.assertTrue(gate["checked_at"])
+        rows = {r["title"]: r for r in gate["blockers"]}
+        self.assertEqual((rows["Crash"]["owner"]["name"], rows["Crash"]["days"]), ("Daniel", 1))
+        self.assertIsNone(rows["Slot"]["owner"])
+        self.assertIn("D", rows)
 
     def test_guest_sees_nothing(self):
         for call in (lambda: quality.view(self.db, self.base([], [], LUKAS), LUKAS, "p1", TODAY),

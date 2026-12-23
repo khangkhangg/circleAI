@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { TaskField } from '@orbit/api/generated/types.gen'
-import { addedSeverity, chipSeverity, labelsFollowingField, labelsWithSeverity, severityFromField, withoutSevLabels } from './severity'
+import { addedSeverity, chipSeverity, labelsFollowingField, labelsWithSeverity, severityFromField, severityToSync, withoutSevLabels } from './severity'
 
 const labels = ['Bug', 'Sev1', 'Sev2', 'Sev3'].map((name) => ({ id: `l-${name}`, name }))
 const field = { id: 'f', name: 'Severity', options: [{ id: 'o3', name: 'Sev3' }] } as unknown as TaskField
@@ -35,4 +35,12 @@ test('a task whose Sev label and field disagree gets the label of the field, and
   expect(labelsFollowingField(labels, ['l-Bug', 'l-Sev2'], 'Sev3')).toEqual(['l-Bug', 'l-Sev3'])
   expect(labelsFollowingField(labels, ['l-Bug', 'l-Sev3'], 'Sev3')).toBeNull()
   expect(labelsFollowingField(labels, ['l-Bug', 'l-Sev2'], null)).toBeNull()
+})
+
+test('an empty Severity field takes the Sev label of the task, once', () => {
+  const wide = { id: 'f', name: 'Severity', options: [{ id: 'o2', name: 'Sev2' }, { id: 'o3', name: 'Sev3' }] } as unknown as TaskField
+  expect(severityToSync([wide], [], ['Bug', 'Sev2'])).toEqual({ fieldId: 'f', optionId: 'o2' })
+  expect(severityToSync([wide], [{ field_id: 'f', value: 'o3' }], ['Bug', 'Sev2'])).toBeNull()
+  expect(severityToSync([wide], [], ['Bug'])).toBeNull()
+  expect(severityToSync([], [], ['Sev2'])).toBeNull()
 })

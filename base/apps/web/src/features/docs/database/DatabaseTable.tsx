@@ -327,7 +327,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
                   aria-colindex={index + 1}
                   aria-sort={sort ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                   data-drop={columnDrop?.id === property.id ? columnDrop.side : undefined}
-                  className="relative flex shrink-0 items-stretch border-r border-border data-[drop=left]:shadow-[inset_2px_0_0_var(--primary)] data-[drop=right]:shadow-[inset_-2px_0_0_var(--primary)]"
+                  className={cn('relative flex shrink-0 items-stretch border-r border-border data-[drop=left]:shadow-[inset_2px_0_0_var(--primary)] data-[drop=right]:shadow-[inset_-2px_0_0_var(--primary)]', index === 0 && 'sticky left-0 z-[5] bg-background')}
                   style={{ width: column.width }}
                   draggable={resizing === null}
                   onDragStart={(event) => {
@@ -441,6 +441,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
                       tabIndex={isActive || (!active && item.index === 0 && index === 0) ? 0 : -1}
                       className={cn(
                         'group/cell relative flex shrink-0 cursor-default items-center border-r border-border px-2 outline-none',
+                index === 0 && 'sticky left-0 z-[5] bg-background',
                         config.wrap_cells ? 'min-h-[32px] items-start py-[6px]' : 'h-[32px] overflow-hidden',
                         'data-active:shadow-[inset_0_0_0_2px_color-mix(in_oklch,var(--primary)_60%,transparent)] data-editing:bg-background',
                       )}

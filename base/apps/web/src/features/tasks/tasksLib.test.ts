@@ -52,3 +52,8 @@ test('statuses of rows past the first 10 projects wait for the project menu', ()
   expect(statusProjects(projects, tasks, null)).toHaveLength(10)
   expect(statusProjects(projects, tasks, null, true)).toHaveLength(30)
 })
+
+test('My tasks reads statuses only for the projects of its rows', () => {
+  const projects = [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }]
+  expect(statusProjects(projects, [{ project_id: 'p3' }] as never, null, false, true).map((item) => item.id)).toEqual(['p3'])
+})

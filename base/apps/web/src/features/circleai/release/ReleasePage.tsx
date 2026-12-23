@@ -9,7 +9,8 @@ import { isMissing, LoadFailure, PageLoading } from '../components/states'
 import { SectionTitle } from '../components/SectionTitle'
 import { Avatar } from '../components/labels'
 import { CheckIcon, CloseIcon, TodoIcon } from '../shell/icons'
-import { dayTime } from './dayTime'
+import { Blockers } from './Blockers'
+import { dayTime, fullDay } from './dayTime'
 import { useRelease, useReleaseAction, type Check, type Signer } from './api'
 import { VerdictChip } from './VerdictChip'
 
@@ -81,13 +82,14 @@ export function ReleasePage() {
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6">
       <div className="mx-auto flex w-full max-w-240 flex-col gap-6">
         <PageTitle>{gate.tests?.build ? t('Release gate, build {build}', { build: gate.tests.build }) : t('Release gate')}</PageTitle>
-        <p className="text-sm text-muted-foreground">{t('Checks read live counts from tasks, bugs and tests.')}</p>
+        <p className="text-sm text-muted-foreground">{[gate.project && (gate.launch ? t('{project}, Launch {date}.', { project: gate.project, date: fullDay(gate.launch) }) : `${gate.project}.`), t('Checks read live counts from tasks, bugs and tests.'), t('Snapshot of {when}.', { when: dayTime(gate.checked_at) })].filter(Boolean).join(' ')}</p>
         <div className="flex flex-wrap items-center gap-3 rounded-md bg-sunken px-4 py-3 text-sm">
           <VerdictChip state={verdict.state} />
           <span className="font-medium">{t('{pass} of {total} checks pass', { pass: verdict.pass, total: verdict.total })}{verdict.fail ? t(', {fail} fail', { fail: verdict.fail }) : ''}{verdict.wait ? t(', {wait} wait', { wait: verdict.wait }) : ''}</span>
-          {verdict.state === 'not_ready' ? <span className="text-muted-foreground">{t('Red checks do not block a go, but the decision records them.')}</span> : null}
+          <span className="text-muted-foreground">{verdict.state === 'not_ready' ? (gate.tests?.build ? t('Do not deploy build {build}.', { build: gate.tests.build }) : t('Do not deploy this build.')) : ''} {t('Checked {when}.', { when: dayTime(gate.checked_at) })}</span>
         </div>
         <ul>{gate.checks.filter((check) => check.state !== 'na').map((check) => <CheckRow key={check.key} check={check} projectId={projectId} onTick={check.manual ? (done) => run('check', { key: check.key, done }) : undefined} />)}</ul>
+        <Blockers items={gate.blockers} />
         <section className="flex flex-col gap-2" aria-label={t('Go or no-go')}>
           <div className="flex items-baseline gap-3">
             <SectionTitle>{t('Go or no-go')}</SectionTitle>

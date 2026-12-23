@@ -5,6 +5,7 @@ import { t, tn } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
 import { useQuality, useQualityOn } from '../release/api'
 import { Burnup } from '../release/Burnup'
+import { readiness } from './readiness'
 import { dayOnly } from '../release/dayTime'
 import { Skeleton } from '@/components/ui/skeleton'
 import { VerdictChip } from '../release/VerdictChip'
@@ -95,7 +96,8 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-sunken px-3 py-2 text-sm">
         <span className="font-medium">{t('Release readiness')}</span>
         <VerdictChip state={verdict.state} />
-        <span className="text-muted-foreground">{t('{pass} of {total} checks pass', { pass: verdict.pass, total: verdict.total })}{verdict.reason ? `. ${verdict.reason}` : ''}</span>
+        <span className="min-w-0 flex-1 text-muted-foreground">{readiness(quality)}</span>
+        <Link to={release} className="text-sm text-primary hover:underline">{t('Open Release')}</Link>
       </div>
     </section>
   )

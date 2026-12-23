@@ -11,6 +11,8 @@ interface DatabasePageProps {
   databaseId: string
   /** The page lock: properties and views are read-only, rows and values stay writable. */
   locked: boolean
+  /** Off: the table keeps the page's text width and scrolls sideways inside its own box. */
+  fullWidth: boolean
   /** The page cover, full width above the title column. */
   cover: ReactNode
   /** The icon and title controls of the page. */
@@ -18,7 +20,7 @@ interface DatabasePageProps {
 }
 
 /** A database page (spec 7.1): the page header above the database's views, in one scroller both ways. */
-export function DatabasePage({ workspaceId, databaseId, locked, cover, title }: DatabasePageProps) {
+export function DatabasePage({ workspaceId, databaseId, locked, fullWidth, cover, title }: DatabasePageProps) {
   const query = useDatabase(workspaceId, databaseId)
   const env = useDatabaseEnvValue(workspaceId, databaseId, locked)
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
@@ -81,7 +83,7 @@ export function DatabasePage({ workspaceId, databaseId, locked, cover, title }: 
           {header(controls)}
           {/* The row drag handles and checkboxes (40 px) sit left of the table, in this padding plus the scroller's
               (54 px in all, 42 px below 900 px). */}
-          <div className={cn('px-[30px]', board ? 'pt-3' : 'pt-2')}>{content}</div>
+          <div className={cn('px-[30px]', board ? 'pt-3' : 'pt-2')}><div className={cn(!fullWidth && 'mx-auto max-w-[1100px] overflow-x-auto overflow-y-clip')}>{content}</div></div>
         </DatabaseScroller>
       )}
     />

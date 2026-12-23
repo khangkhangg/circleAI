@@ -10,10 +10,10 @@ import { defaultStatusOf, PRIORITY_LABEL, sortStatuses, statusKeyOf } from './ta
  */
 export const STATUS_PROJECTS_CAP = 10
 
-export function statusProjects<P extends { id: string }>(projects: readonly P[], tasks: readonly { project_id: string }[], filter: string | null, all = false): P[] {
+export function statusProjects<P extends { id: string }>(projects: readonly P[], tasks: readonly { project_id: string }[], filter: string | null, all = false, mine = false): P[] {
   // shortcut: rows past the first 10 projects show no status until `all` is set (filter menu opened), replace with a workspace-wide statuses read
   const shown = [...new Set(tasks.map((task) => task.project_id))]
-  const wanted = new Set(filter ? [filter] : [projects[0]?.id, ...(all ? shown : shown.slice(0, STATUS_PROJECTS_CAP))])
+  const wanted = new Set(filter ? [filter] : [...(mine ? [] : [projects[0]?.id]), ...(all ? shown : shown.slice(0, STATUS_PROJECTS_CAP))])
   return projects.filter((project) => wanted.has(project.id))
 }
 
