@@ -278,7 +278,7 @@ def checklist(found, manual):
     names = [r["title"] for r in found["attention"] if r["kind"] == "bug" and r["label"] in ("Sev1", "Sev2")][:2]
     rate, build = tests.get("pass_rate"), tests.get("build")
     out = [{"key": "serious", "title": "No open Sev1 or Sev2 bugs", "state": "fail" if serious else "pass",
-            "value": f"{serious} open", "detail": ", ".join(names)}]
+            "value": f"{serious} open", "detail": ", ".join(names) or "No Sev1 or Sev2 bug is open."}]
     if not tests["found"] or rate is None:
         out.append({"key": "rate", "title": f"Pass rate at least {READY_RATE}%", "state": "wait", "value": "No run yet",
                     "detail": "No Test matrix result for a build."})
@@ -288,7 +288,8 @@ def checklist(found, manual):
     blocked = tests.get("blocked", 0)
     out.append({"key": "blocked", "title": "No blocked tests", "state": "fail" if blocked else "pass" if tests["found"] else "wait",
                 "value": f"{blocked} blocked" if tests["found"] else "No run yet",
-                "detail": ", ".join(b["title"] for b in tests.get("blocked_list", [])[:2])})
+                "detail": ", ".join(b["title"] for b in tests.get("blocked_list", [])[:2])
+                  or ("No case is blocked." if tests["found"] else "Run the Test matrix first.")})
     req = found.get("requirements") or {}
     gaps = [r["title"] for r in found.get("attention", []) if r["kind"] == "requirement"][:2]
     if req.get("total"):
@@ -300,7 +301,7 @@ def checklist(found, manual):
     done = tests["found"] and tests["cases"] and not tests["not_run"]
     out.append({"key": "regression", "title": "Regression run on this build", "state": "pass" if done else "wait",
                 "value": "Complete" if done else f"{run} of {tests.get('cases', 0)} run",
-                "detail": f"{tests['not_run']} not run." if tests.get("not_run") else ""})
+                "detail": f"{tests['not_run']} not run." if tests.get("not_run") else f"All {tests.get('cases', 0)} cases ran." if done else "Run the Test matrix first."})
     risk = found.get("risks") or {}
     if risk.get("found"):
         out.append({"key": "risks", "title": "No open high risks", "state": "fail" if risk["open_high"] else "pass",

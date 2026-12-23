@@ -1,4 +1,4 @@
-import { displayKitName } from '@/features/circleai/components/kitNames'
+import { buildNumber, displayKitName } from '@/features/circleai/components/kitNames'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { recents, remember } from './recent'
 import { Input } from '@/components/ui/input'
@@ -9,7 +9,7 @@ import type { TaskPriority } from '@/features/tasks/api/models'
 import { useLabels } from '@/features/tasks/api/labels'
 import { PriorityIcon } from '@/features/tasks/components/PriorityIcon'
 import { LabelPicker } from '@/features/tasks/components/TaskLabels'
-import { PRIORITY_ORDER, projectLabels } from '@/features/tasks/taskMeta'
+import { PRIORITY_ORDER, projectLabels, sortStatuses } from '@/features/tasks/taskMeta'
 import { ago } from '../ago'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -336,7 +336,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       </div>
     )
   }
-  const statusField = picker('status', t('Status'), work.statuses.map((status) => ({ value: status.id, label: displayKitName(status.name), icon: status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category, status.name) })), task.status_id, (id) => set({ status_id: id }), 'S')
+  const statusField = picker('status', t('Status'), sortStatuses(work.statuses).map((status) => ({ value: status.id, label: displayKitName(status.name), icon: status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category, status.name) })), task.status_id, (id) => set({ status_id: id }), 'S')
   const ownerId = task.assignee_ids[0] ?? ''
   const ownerName = work.members.find((member) => member.id === ownerId)?.name
   const recentOwners = recents(work.workspace.id, 'owner')
@@ -388,7 +388,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     <div aria-label={t('Task summary')} className="flex flex-wrap items-center gap-1.5">
       {sevChip ? <AiBadge>{sevChip}</AiBadge> : null}
       <StatusBadge kind={statusOf(task, work.statuses)}>{work.statuses.find((status) => status.id === task.status_id)?.name}</StatusBadge>
-      {buildChip ? <AiBadge>{t('Found in build {build}', { build: buildChip })}</AiBadge> : null}
+      {buildChip ? <AiBadge>{t('Found in build {build}', { build: buildNumber(buildChip) })}</AiBadge> : null}
       {shownLabels.filter((label) => shownIds.includes(label.id)).map((label) => <AiBadge key={label.id}>{displayKitName(label.name)}</AiBadge>)}
     </div>
   )

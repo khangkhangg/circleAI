@@ -6,6 +6,7 @@ import { queryKeys } from '@/api/queryKeys'
 import type { TaskFieldValue, TaskRecord, TaskUpdateBody } from '@orbit/api/generated/types.gen'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { TaskStatusDef } from '@/features/tasks/api/models'
+import { sortStatuses } from '@/features/tasks/taskMeta'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useProjects, useProjectStatuses } from '@/features/tasks/api/projects'
@@ -182,7 +183,7 @@ export function StatusMenu({ task, statuses, onPick }: { task: TaskRecord; statu
         {blocked ? <BlockedIcon /> : statusIcon(current?.category as Parameters<typeof statusIcon>[0], current?.name)}
       </DropdownMenuTrigger>
       <DropdownMenuContent onClick={(event) => event.stopPropagation()}>
-        {statuses.map((status) => <DropdownMenuItem key={status.id} onClick={() => onPick(status.id)}>{displayKitName(status.name)}</DropdownMenuItem>)}
+        {sortStatuses(statuses).map((status) => <DropdownMenuItem key={status.id} onClick={() => onPick(status.id)}>{displayKitName(status.name)}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   )

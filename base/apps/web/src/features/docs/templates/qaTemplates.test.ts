@@ -61,3 +61,10 @@ test('the Risk register is a database template and sets up its columns', async (
   expect(bodies.map((body) => body.name)).toEqual(['Likelihood', 'Impact', 'Score', 'Owner', 'Mitigation', 'Status'])
   expect(calls).toContain('DELETE')
 })
+
+test('the Test plan starts with a line, entry and exit rules and sign-off rows', () => {
+  const md = DOC_TEMPLATES.find((template) => template.id === 'test-plan')!.markdown
+  expect(md.startsWith('Results of each run')).toBe(true)
+  expect(md).toContain('**Exit.** No Sev1 or Sev2 bug is open.')
+  expect(md).toContain('- Owner: Not signed')
+})

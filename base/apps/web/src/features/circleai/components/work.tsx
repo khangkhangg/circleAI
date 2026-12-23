@@ -123,6 +123,7 @@ export function LinkedTasks({ loading = false, blockedBy, blocks, extra = {}, on
   const groups = [['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks], ['Caused by', 'caused_by', extra.caused_by ?? []], ['Causes', 'causes', extra.causes ?? []], ['Tests', 'tests', extra.tests ?? []], ['Tested by', 'tested_by', extra.tested_by ?? []]] as const
   const rows = groups.flatMap(([label, side, tasks]) => tasks.map((task, index) => ({ label, side, task, first: index === 0 })))
   const narrow = useNarrow()
+  const addGroups = groups.filter(([, side]) => side !== 'causes' && side !== 'tested_by') // the other task shows the reversed label
   const [pref, setPref] = useState(savedLinksOpen)
   const [all, setAll] = useState(false)
   const open = pref ?? (rows.length > 0 && !(narrow && rows.length > 3))
@@ -138,22 +139,12 @@ export function LinkedTasks({ loading = false, blockedBy, blocks, extra = {}, on
     <section className="flex flex-col gap-2">
       <div className="flex min-h-row items-center gap-1">
         <button type="button" aria-expanded={open} aria-label={open ? t('Collapse') : t('Expand')} onClick={toggle} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
-        <h3 className="text-sm font-medium text-muted-foreground">{t('Linked tasks')}</h3>
+        <h3 className="text-sm font-semibold">{t('Linked tasks')}</h3>
         {loading ? <Skeleton className="h-4 w-40" /> : null}
         {rows.length ? <span className="text-sm tabular-nums text-muted-foreground">{rows.length}</span> : null}
         {!open && summary ? <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{summary}</span> : null}
-        {onAdd ? (narrow ? (
-          <Button variant="ghost" className="ml-auto" onClick={() => onMenuOpenChange(true)}><PlusIcon />{t('Add link')}</Button>
-        ) : (
-          <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
-            <DropdownMenuTrigger render={<Button variant="ghost" className="ml-auto" />}><PlusIcon />{t('Add link')}</DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {groups.map(([label, side]) => <DropdownMenuItem key={side} onClick={() => onAdd(side)}>{t(label)}</DropdownMenuItem>)}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )) : null}
       </div>
-      {onAdd && narrow && menuOpen ? <LinkSheet items={groups.map(([label, side]) => [label, side])} onClose={() => onMenuOpenChange(false)} onPick={(side) => { onMenuOpenChange(false); onAdd(side); }} /> : null}
+      {onAdd && narrow && menuOpen ? <LinkSheet items={addGroups.map(([label, side]) => [label, side])} onClose={() => onMenuOpenChange(false)} onPick={(side) => { onMenuOpenChange(false); onAdd(side); }} /> : null}
       {open ? (
         <div className="flex flex-col">
           {shown.map(({ label, side, task, first }, index) => (
@@ -171,6 +162,19 @@ export function LinkedTasks({ loading = false, blockedBy, blocks, extra = {}, on
           ))}
           {rows.length > LINKS_SHOWN ? <Button variant="ghost" className="self-start" onClick={() => setAll(!all)}>{all ? t('Show less') : t('Show {n} more', { n: rows.length - LINKS_SHOWN })}</Button> : null}
         </div>
+      ) : null}
+      {onAdd ? (
+        narrow ? (
+          <Button variant="ghost" className="w-full justify-start bg-sunken" onClick={() => onMenuOpenChange(true)}><PlusIcon />{t('Add linked task')}</Button>
+        ) : (
+          <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
+            <DropdownMenuTrigger render={<Button variant="ghost" className="w-full justify-start bg-sunken" />}><PlusIcon />{t('Add linked task')}</DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {addGroups.map(([label, side]) => <DropdownMenuItem key={side} onClick={() => onAdd(side)}>{t(label)}</DropdownMenuItem>)}
+              <p className="px-2 py-1 text-xs text-muted-foreground">{t('On the other task, the label is reversed.')}</p>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
       ) : null}
     </section>
   )

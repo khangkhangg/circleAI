@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { setLanguage } from '@/features/circleai/i18n'
-import { displayKitName } from './kitNames'
+import { buildNumber, displayKitName } from './kitNames'
 
 afterEach(() => setLanguage('en'))
 
@@ -10,4 +10,8 @@ test('kit names follow the language, other names stay as stored', () => {
   expect(['Todo', 'Done', 'Blocked'].map(displayKitName)).toEqual(['Todo', 'Done', 'Blocked'])
   setLanguage('en')
   expect(['In QA', 'Sev1'].map(displayKitName)).toEqual(['In QA', 'Sev1'])
+})
+
+test('buildNumber drops a leading build word', () => {
+  expect(['build 118', 'Build 118', ' 118 ', '2.4.1'].map(buildNumber)).toEqual(['118', '118', '118', '2.4.1'])
 })

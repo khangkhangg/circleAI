@@ -30,7 +30,7 @@ function BuildField({ saved, onSave }: { saved: string; onSave: (build: string) 
   return (
     <label className="flex items-center gap-2 text-sm text-muted-foreground">
       {t('Build')}
-      <Input className="h-8 w-40" value={value} maxLength={60} placeholder={t('For example 2.4.1')} onChange={(event) => setValue(event.target.value)} onBlur={() => value.trim() !== saved && onSave(value)} />
+      <Input className="h-8 w-30" value={value} maxLength={60} placeholder={t('For example 2.4.1')} onChange={(event) => setValue(event.target.value)} onBlur={() => value.trim() !== saved && onSave(value)} />
     </label>
   )
 }
@@ -62,12 +62,11 @@ function SignerRow({ person, onSign }: { person: Signer; onSign: (vote: 'go' | '
         <span className="text-sm"><span className="font-medium">{person.name}</span>, {person.role}</span>
         {person.at ? <span className="text-xs text-muted-foreground">{dayTime(person.at)}</span> : null}
       </span>
-      <span className="text-xs text-muted-foreground">{state}</span>
+      <span className={`rounded-full px-2 py-0.5 text-xs ${person.state === 'pending' ? 'bg-warn-tint text-warn' : 'bg-ok-tint text-ok'}`}>{state}</span>
       {person.me ? (
         person.state === 'pending' ? (
           <>
             <Button onClick={() => onSign('go')}>{t('Sign off')}</Button>
-            <Button variant="outline" onClick={() => onSign('no_go')}>{t('Sign no-go')}</Button>
           </>
         ) : <Button variant="ghost" onClick={() => onSign('undo')}>{t('Undo')}</Button>
       ) : null}
@@ -98,13 +97,18 @@ export function ReleasePage() {
   const matrix = gate.tests?.matrix_id
   const docs = { rate: matrix, blocked: matrix, requirements: matrix, risks: gate.risks?.risk_id }
   const goLabel = gate.go_label ?? t('Record go')
+  const build = gate.tests?.build || gate.saved_build
+  const title = build ? t('Release gate, build {build}', { build }) : t('Release gate')
+  const buildInput = gate.can_set_signers ? (gate.tests?.build && gate.tests.build !== gate.saved_build ? <p className="flex items-center gap-2 text-sm text-muted-foreground">{t('Build')}<span className="text-foreground">{gate.tests.build}</span><span className="text-xs">{t('Build from the Test matrix')}</span></p> : <BuildField key={gate.saved_build} saved={gate.saved_build} onSave={(build) => run('build', { build: build.trim() })} />) : null
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6">
       <div className="mx-auto flex w-full max-w-240 flex-col gap-6">
-        <PageTitle>{gate.tests?.build ? t('Release gate, build {build}', { build: gate.tests.build }) : gate.launch ? t('Release gate, launch {date}', { date: fullDay(gate.launch) }) : t('Release gate')}</PageTitle>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <PageTitle>{title}</PageTitle>
+          {buildInput}
+        </div>
         <p className="text-sm text-muted-foreground">{[gate.project && (gate.launch ? t('{project}, Launch {date}.', { project: gate.project, date: fullDay(gate.launch) }) : `${gate.project}.`), t('Checks read live counts from tasks, bugs and tests.'), t('Snapshot of {when}.', { when: dayTime(gate.checked_at) })].filter(Boolean).join(' ')}</p>
           {lacksLabel && !manager ? <p className="text-xs text-muted-foreground">{t('Some quality labels are missing. An owner or admin can add them in Settings, Fields.')}</p> : null}
-          {gate.can_set_signers ? (gate.tests?.build && gate.tests.build !== gate.saved_build ? <p className="flex items-center gap-2 text-sm text-muted-foreground">{t('Build')}<span className="text-foreground">{gate.tests.build}</span><span className="text-xs">{t('Build from the Test matrix')}</span></p> : <BuildField key={gate.saved_build} saved={gate.saved_build} onSave={(build) => run('build', { build: build.trim() })} />) : null}
         <div className="flex flex-wrap items-center gap-3 rounded-md bg-sunken px-4 py-3 text-sm">
           <VerdictChip state={verdict.state} />
           <span className="font-medium">{t('{pass} of {total} checks pass', { pass: verdict.pass, total: verdict.total })}{verdict.fail ? t(', {fail} fail', { fail: verdict.fail }) : ''}{verdict.wait ? t(', {wait} wait', { wait: verdict.wait }) : ''}</span>
@@ -118,7 +122,7 @@ export function ReleasePage() {
             <span className="text-sm text-muted-foreground">{t('{n} of {total} signed', { n: gate.signers.filter((p) => p.state === 'go').length, total: gate.signers.length })}</span>
             {gate.can_set_signers ? <button type="button" className="ml-auto text-sm text-primary hover:underline" onClick={() => setPicking(picking ? null : gate.signers.map((p) => p.user_id))}>{t('Required signers')}</button> : null}
           </div>
-          <p className="text-sm text-muted-foreground">{t('Required for go: {names}.', { names: gate.signers.map((p) => p.name).join(', ') })}</p>
+          <p className="text-sm text-muted-foreground">{t('Required for go: {names}. Set by the owner for this project.', { names: gate.signers.map((p) => p.name).join(', ') })}</p>
           {picking ? (
             <div className="flex flex-col gap-2 rounded-md border border-border p-3">
               {gate.members.map((member) => (
@@ -157,6 +161,8 @@ export function ReleasePage() {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-sm font-medium">{item.title}</span>
                   {item.why ? <span className="text-xs text-muted-foreground">{item.why}</span> : null}
+                {item.evidence?.verdict ? <span className="text-xs text-muted-foreground">{t('Evidence: {pass} of {total} checks passed', { pass: item.evidence.verdict.pass, total: item.evidence.verdict.total })}{item.evidence.build ? t(' on build {build}', { build: item.evidence.build }) : ''}.</span> : null}
+                {item.evidence?.signers?.some((p) => p.state !== 'pending') ? <span className="text-xs text-muted-foreground">{t('Sign-offs: {names}', { names: item.evidence.signers.filter((p) => p.state !== 'pending').map((p) => p.name).join(', ') })}</span> : null}
                 </span>
                 <span className="text-xs text-muted-foreground">{dayTime(item.at)}</span>
               </li>

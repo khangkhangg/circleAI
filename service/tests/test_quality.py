@@ -242,6 +242,12 @@ class Quality(unittest.TestCase):
         row = next(c for c in quality.checklist(found, {}) if c["key"] == "rate")
         self.assertEqual(row["detail"], "1 of 1 cases pass.")
 
+    def test_every_check_row_has_a_detail_line(self):
+        found = quality.counts(self.base(self.busy_items(), [case("A", "p", "", "2026-12-22")]), "p1", TODAY)
+        rows = {c["key"]: c for c in quality.checklist(found, {}) if c["state"] != "na"}
+        for key in ("serious", "blocked", "regression"):
+            self.assertTrue(rows[key]["detail"], key)
+
     def test_gate_header_and_blockers(self):
         items = tasks(("Crash", ["lb", "s1"], "2026-12-22", False, "daniel"), ("Slot", ["lb", "s2"], "2026-12-20", False))
         gate = quality.release(self.db, self.base(items, [case("D", "b", "119", "2026-12-19")]), HANA, "p1", TODAY)

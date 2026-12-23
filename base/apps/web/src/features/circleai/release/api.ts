@@ -21,7 +21,7 @@ export interface Quality {
 }
 export interface Check { key: string; title: string; state: 'pass' | 'fail' | 'wait' | 'na'; value: string; detail: string; manual?: boolean }
 export interface Signer { user_id: string; name: string; role: string; state: 'go' | 'no_go' | 'pending'; at: string | null; me: boolean }
-export interface PastRelease { decision_id: string; verdict: 'go' | 'no_go'; at: string; title: string; why: string | null }
+export interface PastRelease { decision_id: string; verdict: 'go' | 'no_go'; at: string; title: string; why: string | null; evidence?: { build?: string; verdict?: { pass: number; total: number }; signers?: { name: string; state: string }[] } | null }
 export interface Blocker { kind: 'bug' | 'test' | 'requirement'; title: string; label?: string; days: number; detail: string; owner: { id: string; name: string } | null }
 export interface Release extends Quality {
   project: string; launch: string | null; checked_at: string; blockers: Blocker[]

@@ -4716,3 +4716,24 @@ Tool: Neo browser on the Pi app (localhost:5275), footer "CircleAI v0.6.0 · d95
 Counts: 19 rows. Difference found: 12 (RJ01 to RJ12: Medium 6, Low 6). Not built: 5 (RJ14 to RJ18). Not judged: 2 (RJ13, RJ19). Not tested: hover, drag, touch, resize, 390 app side, the Open coverage row, the 7th check.
 
 Data left on the Pi: project "UX test 2026-12-23 Neo Canvas2" is archived, not deleted (the app only offers Archive). It holds 9 tasks, a Test matrix doc, a Test plan doc and 1 go decision. Undo from the Projects page restores it. The stray Untitled doc I made was moved to trash. Old data from other rounds was left alone.
+
+## Neo recheck 23 Dec on 627a0cd
+
+Tool: Neo browser on the Pi. Footer "CircleAI v0.6.0 · 627a0cd", bundle index-4f7AvBvp.js. Window width 1748 px. Pictures: docs/build/shots-pi/2026-12-23-neo-full/recheck8/. No mail sent. Project used: "UX test 2026-12-23 Neo Kit3".
+
+| Id | Old row | Result | Picture | Fix |
+|---|---|---|---|---|
+| RJ01 | RI05 columns | Pass. Board columns run Backlog, Todo, In Progress, In QA, Reopened, Verified, Done. | j01 | none |
+| RJ02 | status menu | Partly. The menu order is Backlog, Todo, In Progress, Cancelled, Duplicate, In QA, Reopened, Verified, Done. Cancelled and Duplicate sit in the middle of the kit statuses. | j02 | Put Cancelled and Duplicate after Done |
+| RJ03 | RI03 links | Pass. The risk row link reads "Open risks" and goes to the Risk register doc. Both "Open matrix" links go to the matrix doc. There is no "Open run" link and no "Open note" link to the Notes tab now (the Rollback and Support rows show only "Mark done"). | j03 | none |
+| RJ04 | RI07 build | Pass. With a matrix that has a build the Build row reads "Build 2.0" with the text "Build from the Test matrix", no input field. Title "Release gate, build 2.0". Pass rate 50%, 1 of 2 cases pass on build 2.0. | j03 | none |
+| RJ05 | RI08 sparkline | Pass. The sparkline is 120 x 32 px with an end dot, next to "50%" and "Down from 100% on build 1.0". It matches the board's size and look. | j04, j05 | none |
+| RJ06 | check-in focus | Pass at 1748 px. Tab from "New value" lands on the date field and it shows a 2 px gap ring plus a 4 px blue ring (box-shadow). More Tab presses move through month, day, year, then the calendar icon, which shows its own box. The calendar is the native icon inside the date field, not a separate button. | j06, j07 | none |
+
+Not tested: /check-in at 1024 px (Neo cannot resize), decisions and rich text (not deployed), "Open coverage", hover, drag, touch.
+
+Also seen: typing in a table cell that was not focused fired the "c" shortcut and opened a New task dialog (I closed it, no task made). That was my own mis-click, not a bug.
+
+Counts: 6 rows. Pass 5, partly 1.
+
+Data left on the Pi: project "UX test 2026-12-23 Neo Kit3", its 1 task, its Test matrix and Risk register were deleted or trashed. Older data from earlier rounds remains.

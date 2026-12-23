@@ -32,7 +32,14 @@ export const DOC_TEMPLATES: DocTemplate[] = lazy(() => [
     name: t('Test plan'),
     icon: 'fa-solid fa-vial',
     description: t('Scope, risks, entry and exit rules, schedule and sign-off'),
-    markdown: [section('Scope', list('')), section('Risks', list('')), section('Entry and exit rules', list('')), section('Schedule', list('')), section('Sign-off', list(''))].join(''),
+    markdown: [
+      'Results of each run live in the test matrix, not here.\n\n',
+      section('Scope', 'In scope: \n\nOut of scope: \n\n'),
+      section('Risks', list('')),
+      section('Entry and exit rules', '**Entry.** The build is on staging and the feature sub-tasks are done.\n\n**Exit.** No Sev1 or Sev2 bug is open. At least 90% of the cases pass. Every failed case has a linked bug.\n\n'),
+      section('Schedule', list('Test pass 1: ', 'Fix and retest: ', 'Go or no-go meeting: ')),
+      section('Sign-off', list('QA: Not signed', 'Project manager: Not signed', 'Owner: Not signed')),
+    ].join(''),
   },
   {
     id: 'test-matrix',

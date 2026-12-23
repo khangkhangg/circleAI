@@ -3865,4 +3865,10 @@ export const vi: Record<string, string> = {
   'Build from the Test matrix': 'Phiên bản lấy từ Ma trận kiểm thử',
   'Pass rate trend, last {n} builds': 'Xu hướng tỷ lệ đạt, {n} bản gần nhất',
   'Not done': 'Chưa xong',
+  'Required for go: {names}. Set by the owner for this project.': 'Cần để đi: {names}. Do chủ dự án đặt cho dự án này.',
+  'Evidence: {pass} of {total} checks passed': 'Bằng chứng: {pass} trên {total} kiểm tra đạt',
+  ' on build {build}': ' trên bản {build}',
+  'Sign-offs: {names}': 'Đã ký: {names}',
+  'Add linked task': 'Thêm công việc liên kết',
+  'On the other task, the label is reversed.': 'Ở công việc kia, nhãn được đảo lại.',
 }

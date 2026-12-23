@@ -163,7 +163,7 @@ test('"Add link" opens the task picker again after Escape', async () => {
   const user = userEvent.setup()
   openItem([item()], [[/\/features$/, { features: [] }]])
   const add = async () => {
-    await user.click(await screen.findByRole('button', { name: 'Add link' }))
+    await user.click(await screen.findByRole('button', { name: /Add link/ }))
     await user.click(await screen.findByRole('menuitem', { name: 'Blocked by' }))
   }
   const box = () => screen.queryByPlaceholderText(/Search tasks/)

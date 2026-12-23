@@ -73,18 +73,18 @@ describe('at 390 px', () => {
     expect(screen.getByText('T b')).toBeTruthy()
   })
 
-  test('the Add link menu is a bottom sheet with six types that Esc closes', async () => {
+  test('the Add link menu is a bottom sheet with four types that Esc closes', async () => {
     setNarrow(true)
     const added: string[] = []
     render(<Menu links={[]} onAdd={(side) => added.push(side)} />)
     await userEvent.click(screen.getByRole('button', { name: /Add link/ }))
     const sheet = screen.getByRole('dialog', { name: 'Add link' })
-    expect(within(sheet).getAllByRole('button').length).toBe(6)
+    expect(within(sheet).getAllByRole('button').length).toBe(4)
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: /Add link/ }))
-    await userEvent.click(screen.getByRole('button', { name: 'Tested by' }))
-    expect(added).toEqual(['tested_by'])
+    await userEvent.click(screen.getByRole('button', { name: 'Tests' }))
+    expect(added).toEqual(['tests'])
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

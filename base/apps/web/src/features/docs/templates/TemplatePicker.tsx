@@ -65,7 +65,7 @@ export function TemplateChips({
           {template.name}
         </Button>
       ))}
-      <TemplatePicker inPlace onPick={onPick} onCreate={onCreate} trigger={<Button type="button" variant="ghost" size="sm" disabled={disabled}>More templates</Button>} />
+      <TemplatePicker inPlace onPick={onPick} onCreate={onCreate} trigger={<Button type="button" variant="outline" size="sm" disabled={disabled}>More templates</Button>} />
     </div>
   )
 }
