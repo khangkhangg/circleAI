@@ -131,6 +131,13 @@ class Quality(unittest.TestCase):
         self.assertEqual((points[0]["scope"], points[0]["done"]), (1, 0))
         self.assertEqual((points[-1]["scope"], points[-1]["done"]), (2, 1))
 
+    def test_requirement_on_either_label_copy_counts(self):
+        items = tasks(("Sign in", ["lq"], "2026-12-01", False), ("Export", ["lq2"], "2026-12-02", False))
+        base = self.base(items, [])
+        self.assertEqual(quality._label_ids(base, "p1", "requirement"), {"lq"})
+        total, missing = quality.requirements(base, items, {"lq", "lq2"}, [])
+        self.assertEqual((total, len(missing)), (2, 2))
+
     def test_no_requirements_is_not_tracked(self):
         found = quality.counts(self.busy(), "p1", TODAY)
         self.assertEqual(found["requirements"]["total"], 0)

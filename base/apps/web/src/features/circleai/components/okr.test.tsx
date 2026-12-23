@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, render } from '@testing-library/react'
-import { KeyResultRow, ProjectRow, ProjectTimelineRow } from './okr'
+import { readFileSync } from 'node:fs'
+import { KeyResultRow, PaceBar, ProjectRow, ProjectTimelineRow } from './okr'
 
 afterEach(cleanup)
 
@@ -108,4 +109,21 @@ test('the value and target share one right-aligned tabular cell', () => {
   expect(cell.className).toContain('tabular-nums')
   expect(cell.textContent).toContain('15')
   expect(cell.textContent).toContain('28')
+})
+
+test('a long key result name truncates inside its own cell and the Actual column keeps its width', () => {
+  const { container } = render(<KeyResultRow name="OTA certification passed by week 24 with a very long name" actual="" target="100" percent={0} pace={0} owner="Maya" source="" note="" onEdit={() => {}} onOpen={() => {}} />)
+  const cell = container.querySelector('[data-col="name"]')!
+  expect(cell.className).toContain('min-w-0')
+  expect(cell.querySelector('span')!.className).toContain('truncate')
+  const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
+  const track = css.match(/\.kr-cols \{ --kr-columns: minmax\(0, 1fr\) ([\d.]+)rem/)![1]
+  expect(Number(track)).toBeGreaterThanOrEqual(9.5)
+})
+
+test('the pace bar track is 6 px high with a rounded fill', () => {
+  const { container } = render(<PaceBar percent={50} pace={40} />)
+  const track = container.querySelector('[data-progress]')!
+  expect(track.className).toContain('h-1.5')
+  expect(track.querySelector('span')!.className).toContain('rounded-full')
 })

@@ -37,7 +37,7 @@ export const rowState = (selected?: boolean) => cn(rowBase, selected ? 'bg-selec
 /** C9: a closed group shows a right chevron. With `grid` it has the milestone's date, progress and add. */
 export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total, onAdd, grid, wrap, heading = true, after }: { after?: ReactNode; heading?: boolean; name: string; icon?: ReactNode; meta?: ReactNode; open: boolean; onToggle?: () => void; due?: string; done?: number; total?: number; onAdd?: () => void; grid?: string; wrap?: boolean }) {
   const toggle = (
-    <button type="button" aria-expanded={open} onClick={onToggle} className={cn('flex min-w-0 gap-3 rounded-md px-2 text-left', wrap ? 'items-start py-1' : 'items-center', focusRing)}>
+    <button type="button" aria-expanded={open} onClick={onToggle} className={cn('flex min-w-0 gap-3 rounded-md px-2 text-left touch:min-h-11', wrap ? 'items-start py-1' : 'items-center', focusRing)}>
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}{icon}{wrap ? <span className="min-w-0"><span className="font-semibold">{name}</span>{meta ? <span className="text-muted-foreground"> {meta}</span> : null}</span> : <><span className={cn('font-semibold', !wrap && 'truncate')}>{name}</span>{meta ? <span className={cn('text-muted-foreground', !wrap && 'truncate')}>{meta}</span> : null}</>}
 </button>
   )

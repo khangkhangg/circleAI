@@ -12,7 +12,16 @@ test('the At risk summary is clamped to 2 lines and carries the full text in its
   expect(summary).toContain('min-w-0')
 })
 
-test('the date note hides before the summary shrinks', () => {
-  const note = source.slice(source.indexOf('{said.note ?'), source.indexOf('{said.note ?') + 220)
-  expect(note).toContain('@max-[96rem]:hidden')
+test('the date note is the quarter button title, not a line of its own', () => {
+  expect(source).toContain('title={said.note || undefined}')
+  expect(source).not.toContain('{said.note ?')
+})
+
+test('the summary is 13 px muted so the first key result stays near the toolbar', () => {
+  expect(summary).toContain('text-sm text-muted-foreground')
+})
+
+test('the rows are 36 and 44 px tall including the border, 48 on touch', () => {
+  expect(source).toContain('text-sm [--row-h:35px] touch:[--row-h:47px]')
+  expect(source).toContain('[--row-h:43px] touch:[--row-h:47px]')
 })

@@ -36,7 +36,7 @@ export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selecte
 export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <span role="img" aria-label={t('{percent} percent, pace {pace} percent', { percent, pace })} className="relative block h-1.5 w-14 overflow-hidden rounded-full bg-hover @5xl:w-24">
+      <span role="img" aria-label={t('{percent} percent, pace {pace} percent', { percent, pace })} data-progress className="relative block h-1.5 w-14 overflow-hidden rounded-full bg-hover @5xl:w-24">
         <span className={cn('block h-full rounded-full', percent >= 100 ? 'bg-ok' : 'bg-primary')} style={{ width: `${Math.min(percent, 100)}%` }} />
         {percent > 0 && percent < pace ? <span className="absolute inset-y-0 w-0.5 bg-control-edge" style={{ left: `${pace}%` }} /> : null}
       </span>
@@ -61,7 +61,7 @@ export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, 
         </span>
         <span data-col="progress" className="hidden @4xl:block">{target === undefined && percent === undefined ? null : <PaceBar percent={percent ?? 0} pace={pace ?? 0} />}</span>
         <span data-col="state" className="@max-xl:w-24">{badge ? <StatusBadge kind={badge}>{badgeText ?? (percent === undefined ? t('No value yet') : undefined)}</StatusBadge> : null}</span>
-        <span data-col="setby" className="hidden min-w-0 items-center gap-4 text-sm text-muted-foreground @max-xl:flex @max-xl:basis-full @max-xl:pl-6 @3xl:flex">
+        <span data-col="setby" className="hidden min-w-0 items-center gap-4 text-sm text-muted-foreground @3xl:flex">
           {percent === undefined ? null : <span className="hidden tabular-nums @max-xl:inline">{percent}%</span>}
           <span className="min-w-0 flex-1 truncate">{source}</span>
         </span>

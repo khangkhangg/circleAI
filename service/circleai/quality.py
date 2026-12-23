@@ -58,6 +58,12 @@ def _labels(base, project_id):
     return found
 
 
+def _label_ids(base, project_id, name):
+    """Every label with this name, the workspace's and the project's own copy: a task can carry either."""
+    paths = (f"{base.base}/labels", f"{base.base}/projects/{project_id}/labels")
+    return {i.get("id") for path in paths for i in base.read(path) if str(i.get("name") or "").casefold() == name}
+
+
 def tracking(base, project_id):
     """Quality tracking is on when the project has the Bug and Sev labels and the Severity field."""
     labels = _labels(base, project_id)
@@ -144,10 +150,9 @@ def _tested(base, task_id):
     return any(r.get("type") == "tests" for r in (data.get("items", []) if isinstance(data, dict) else data))
 
 
-def requirements(base, tasks, labels, cases):
+def requirements(base, tasks, wanted, cases):
     """A requirement is a task with the Requirement label. Covered by a Tests relation or a Test matrix row whose Feature is its title."""
-    wanted = labels.get("requirement")
-    reqs = [t for t in tasks if wanted and wanted in (t.get("label_ids") or [])]
+    reqs = [t for t in tasks if wanted & set(t.get("label_ids") or [])]
     features = {c["feature"] for c in cases if c["feature"]}
     open_ = [t for t in reqs if str(t["title"]).casefold() not in features]
     with ThreadPoolExecutor(4) as pool:
@@ -237,7 +242,7 @@ def _counts(base, project_id, today=None):
     ages = [_age(b.get("created_at"), today) for b in open_bugs]
     cases = matrix_cases(base)
     tests = _tests(cases, today)
-    total, missing = requirements(base, tasks, labels, cases)
+    total, missing = requirements(base, tasks, _label_ids(base, project_id, "requirement"), cases)
     found = {"tracking": True, "day": today.isoformat(),
              "bugs": {"open": len(open_bugs), "by_severity": {s: sum(1 for b in open_bugs if sev_of(b) == s) for s in SEVERITIES},
                       "oldest_days": max(ages, default=None),

@@ -4554,3 +4554,19 @@ Pictures: `live-release-1440.png` vs `board-Quality-release-gate-nogo-1440.png` 
 Counts (matching / different / not compared), 1440 unless noted. Release gate nogo 3 / 8 / 1 (go state). Release gate go 0 / 0 / all (not compared). Home block 1440 5 / 6 (3 data-dependent). Home block 390 not compared (picture `live-home-390.png` taken, not opened). Bug task page 1440 4 / 5 (2 data-dependent). Bug task page 390 not compared. Board 1 / 1 (+1 data-dependent). Statuses 2 / 2. Test matrix 2 / 2. Links, test plan, decision record, weekly summary, inbox, template picker: not compared (no live data made: no Test plan or decision doc from the quality kit, weekly summary is job-made, inbox needs AI). Template picker seen in Neo: lists Blank, PRD, Test plan, Test matrix, Risk register, Bug report, User story, Meeting notes, Project brief (board has Test plan, Test matrix, Bug report, User story, Meeting notes, Project brief, Decision record, Weekly update, Retro, Checklist; Risk register is extra in live).
 
 Also seen: new boards Quality-release-list, release-picker, release-scope (1440 and 390) rendered as `board-*.png` but not compared.
+
+## Playwright recheck 23 Dec on 3976e22
+
+Bundle index-DVWbg0ii.js. New spec `e2e/playwright/zz-3976.spec.js` (21 pass, 9 fail, 3 info, selectors for the panel are my guesses, see notes). Pictures in `shots-pi/2026-12-23-3976/`.
+
+| NF | Status | Note |
+|---|---|---|
+| NF49 | pass | A Bug whose Sev1 label and Severity field disagree (made through the API): opening the task page shows no toast, no 4xx or 5xx, no console error. Opening it in the side peek shows no toast either. Chip row shows status, labels, Found in build. |
+| NF50 | info | Opening that Bug page still sends one `PATCH /tasks/:id` by itself (200). It writes without a user action. |
+| NF51 | pass | Quick add with the Bug template shows Severity once. |
+| NF52 | open | /objectives side panel (picture `objective-panel-1440.png`): comment button disabled when empty, Delete objective red, Link a project present, no sideways scroll. Measures: objective row 45 px (spec 44), key result row 41 px (spec 36), progress track measured 2 px (spec 6, selector may be wrong), summary 2 lines at 1440 and 3 lines at 1024, toolbar measured 3 rows at 1440 and 4 at 1024 (counted from the filter bar children), first key result row y 253 at 1440 with the panel and 366 at 1024. |
+| NF53 | open | With the panel open at 1440 the row "OTA certification passed by week 24" runs into its "No value yet" cell (text overlap). |
+| NF54 | regressed | zz-objectives-align: first key result row y 227 at 1440 (was y 200 or less on 99f91b4). 5 of 6 pass. |
+| NF55 | regressed | zz-recheck 74 pass, 3 fail, 1 info: /objectives at 390 now has objective name buttons 166x26 under 44 px (the 36x20 span is gone). Attach input 1x1 and /check-in 1024 focus ring (New value input) still fail. |
+| NF56 | open | zz-quality: 62 pass, 0 fail, 2 info for all rows (Q90 passes), but test 6 timed out waiting for the Test matrix option in the template picker, so the Test matrix rows after it did not run. |
+| NF57 | open | zz-af21 on this build: 27 pass, 2 fail. K03 Release no longer shows a requirement coverage row, M01 My tasks groups still not seen (N03 passes now). |
