@@ -23,3 +23,9 @@ test('status keys lowercase ASCII only, like the server filter', () => {
   expect(statusKeyOf(status(' In Review '))).toBe('started:in review')
   expect(statusKeyOf(status('Überprüfung'))).toBe('started:Überprüfung')
 })
+
+test('kit statuses read In Progress, In QA, Reopened, Verified, Done', () => {
+  const at = (name: string, category: TaskStatusDef['category'], position: number): TaskStatusDef => ({ id: name, projectId: 'p1', name, description: '', color: '#888', category, position, version: 1 })
+  const list = [at('Done', 'completed', 1), at('Reopened', 'unstarted', 9), at('Verified', 'completed', 5), at('In QA', 'started', 8), at('In Progress', 'started', 3), at('Todo', 'unstarted', 2)]
+  expect(sortStatuses(list).map((s) => s.name)).toEqual(['Todo', 'In Progress', 'In QA', 'Reopened', 'Verified', 'Done'])
+})

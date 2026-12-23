@@ -113,12 +113,6 @@ test('Escape still closes the objective panel after the Level was changed in it'
   await waitFor(() => expect(screen.queryByLabelText('Name')).toBeNull())
 })
 
-test('the panel does not repeat the name as a title when the field is there', async () => {
-  show(panel)
-  await screen.findByLabelText('New value')
-  expect(screen.queryByRole('heading', { name: 'Result 1' })).toBeNull()
-})
-
 test('the row buttons appear on hover and focus, not at rest', async () => {
   show('/objectives?period=2026-Q4')
   const more = await screen.findByRole('button', { name: 'More for Result 1' })

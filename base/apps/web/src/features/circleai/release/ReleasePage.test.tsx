@@ -36,11 +36,18 @@ test('a ticked check shows its day like the rest of the page, and the matrix row
   expect(screen.getByText('Open matrix').closest('a')?.getAttribute('href')).toBe('/docs/m1')
 })
 
-test('the Open links use the doc ids the service returns, and fall back to the Notes tab', async () => {
+test('the Open links use the doc ids the service returns, and hide the link when there is no doc', async () => {
   const row = (key: string, title: string) => ({ key, title, state: 'pass', value: 'ok', detail: '' })
   show(row('risks', 'Risks'), { risks: { found: true, open_high: 0, risk_id: 'rk1' } })
-  expect((await screen.findByText('Open register')).closest('a')?.getAttribute('href')).toBe('/docs/rk1')
+  expect((await screen.findByText('Open risks')).closest('a')?.getAttribute('href')).toBe('/docs/rk1')
   cleanup()
   show(row('rate', 'Pass rate'), { tests: { found: true, matrix_id: null } })
-  expect((await screen.findByText('Open matrix')).closest('a')?.getAttribute('href')).toBe('/projects/p1/notes')
+  expect(await screen.findByText('Pass rate')).toBeTruthy()
+  expect(screen.queryByText('Open matrix')).toBeNull()
+})
+
+test('a build from the matrix shows read only with its source', async () => {
+  show(requirement('pass', 'ok'), { can_set_signers: true, saved_build: '', tests: { found: true, build: '3.3.1' } })
+  expect(await screen.findByText('Build from the Test matrix')).toBeTruthy()
+  expect(screen.queryByPlaceholderText('For example 2.4.1')).toBeNull()
 })

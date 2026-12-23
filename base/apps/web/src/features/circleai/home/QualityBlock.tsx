@@ -15,11 +15,13 @@ const TILE = 'flex min-w-0 flex-col gap-1 border-b border-border p-3 md:border-b
 
 function Trend({ points }: { points: number[] }) {
   if (points.length < 2) return null
-  const step = 60 / (points.length - 1)
-  const line = points.map((value, index) => `${index * step},${22 - (value / 100) * 20}`).join(' ')
+  const step = 112 / (points.length - 1)
+  const at = (value: number, index: number): [number, number] => [4 + index * step, 28 - (value / 100) * 24]
+  const [x, y] = at(points[points.length - 1]!, points.length - 1)
   return (
-    <svg viewBox="0 0 60 24" className="h-6 w-16" aria-hidden>
-      <polyline points={line} fill="none" stroke="currentColor" strokeWidth="1.5" className="text-muted-foreground" />
+    <svg viewBox="0 0 120 32" width="120" height="32" className="shrink-0" role="img" aria-label={t('Pass rate trend, last {n} builds', { n: points.length })}>
+      <polyline points={points.map((value, index) => at(value, index).join(',')).join(' ')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground" />
+      <circle cx={x} cy={y} r="3" fill="currentColor" className="text-primary" />
     </svg>
   )
 }

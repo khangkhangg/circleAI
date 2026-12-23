@@ -21,7 +21,7 @@ const ROW = 'flex flex-wrap items-center gap-3 border-b border-border py-3'
 const OPEN: Record<string, [string, string]> = {
   serious: ['Open bugs', 'work'], rate: ['Open matrix', 'notes'], blocked: ['Open matrix', 'notes'],
   requirements: ['Open coverage', 'notes'],
-  risks: ['Open register', 'notes'], regression: ['Open run', 'notes'], rollback: ['Open note', 'notes'], support: ['Open note', 'notes'],
+  risks: ['Open risks', 'notes'], regression: ['Open run', 'notes'], rollback: ['Open note', 'notes'], support: ['Open note', 'notes'],
 }
 
 /** The owner types the build number here when the Test matrix has no Build column. */
@@ -47,7 +47,7 @@ function CheckRow({ check, projectId, docs, onTick }: { check: Check; projectId:
         <span className="text-sm font-medium">{check.value}</span>
         {check.detail ? <span className="text-xs text-muted-foreground">{check.detail.replace(/\d{4}-\d{2}-\d{2}/g, dayOnly)}</span> : null}
       </span>
-      {open ? <Link to={docs[check.key] ? `/docs/${docs[check.key]}` : `/projects/${projectId}/${open[1]}`} className="text-sm text-primary hover:underline">{t(open[0])}</Link> : null}
+      {open && (docs[check.key] || open[1] !== 'notes') ? <Link to={docs[check.key] ? `/docs/${docs[check.key]}` : `/projects/${projectId}/${open[1]}`} className="text-sm text-primary hover:underline">{t(open[0])}</Link> : null}
       {onTick ? <Button variant="ghost" onClick={() => onTick(check.state !== 'pass')}>{check.state === 'pass' ? t('Undo') : t('Mark done')}</Button> : null}
     </li>
   )
@@ -104,7 +104,7 @@ export function ReleasePage() {
         <PageTitle>{gate.tests?.build ? t('Release gate, build {build}', { build: gate.tests.build }) : gate.launch ? t('Release gate, launch {date}', { date: fullDay(gate.launch) }) : t('Release gate')}</PageTitle>
         <p className="text-sm text-muted-foreground">{[gate.project && (gate.launch ? t('{project}, Launch {date}.', { project: gate.project, date: fullDay(gate.launch) }) : `${gate.project}.`), t('Checks read live counts from tasks, bugs and tests.'), t('Snapshot of {when}.', { when: dayTime(gate.checked_at) })].filter(Boolean).join(' ')}</p>
           {lacksLabel && !manager ? <p className="text-xs text-muted-foreground">{t('Some quality labels are missing. An owner or admin can add them in Settings, Fields.')}</p> : null}
-          {gate.can_set_signers && (!gate.tests?.build || gate.tests.build === gate.saved_build) ? <BuildField key={gate.saved_build} saved={gate.saved_build} onSave={(build) => run('build', { build: build.trim() })} /> : null}
+          {gate.can_set_signers ? (gate.tests?.build && gate.tests.build !== gate.saved_build ? <p className="flex items-center gap-2 text-sm text-muted-foreground">{t('Build')}<span className="text-foreground">{gate.tests.build}</span><span className="text-xs">{t('Build from the Test matrix')}</span></p> : <BuildField key={gate.saved_build} saved={gate.saved_build} onSave={(build) => run('build', { build: build.trim() })} />) : null}
         <div className="flex flex-wrap items-center gap-3 rounded-md bg-sunken px-4 py-3 text-sm">
           <VerdictChip state={verdict.state} />
           <span className="font-medium">{t('{pass} of {total} checks pass', { pass: verdict.pass, total: verdict.total })}{verdict.fail ? t(', {fail} fail', { fail: verdict.fail }) : ''}{verdict.wait ? t(', {wait} wait', { wait: verdict.wait }) : ''}</span>

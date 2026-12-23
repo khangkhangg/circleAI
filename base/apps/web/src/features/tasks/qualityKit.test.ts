@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { missingKit, QUALITY_FIELDS, QUALITY_LABELS, QUALITY_STATUSES } from './qualityKit'
 
 test('the kit has the three statuses, six labels and three fields of the QA plan', () => {
-  expect(QUALITY_STATUSES.map((s) => [s.name, s.category])).toEqual([['In QA', 'started'], ['Reopened', 'unstarted'], ['Verified', 'completed']])
+  expect(QUALITY_STATUSES.map((s) => [s.name, s.category])).toEqual([['In QA', 'started'], ['Reopened', 'started'], ['Verified', 'completed']])
   expect(QUALITY_LABELS.map((l) => l.name)).toEqual(['Bug', 'Sev1', 'Sev2', 'Sev3', 'Sev4', 'Requirement'])
   expect(QUALITY_FIELDS.map((f) => [f.name, f.kind])).toEqual([['Severity', 'select'], ['Found in build', 'text'], ['Environment', 'select']])
 })

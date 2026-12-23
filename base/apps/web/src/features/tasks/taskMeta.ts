@@ -36,9 +36,10 @@ export const PROJECT_COLORS = [
 
 /** Category order first, then the position inside the category. */
 export function sortStatuses(statuses: TaskStatusDef[]): TaskStatusDef[] {
-  return [...statuses].sort(
-    (a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) || a.position - b.position,
-  )
+  // Reopened of older projects is unstarted, but it belongs after In Progress; Done stays last of the completed ones.
+  const rank = (s: TaskStatusDef) => CATEGORY_ORDER.indexOf(s.category === 'unstarted' && s.name.trim().toLowerCase() === 'reopened' ? 'started' : s.category)
+  const last = (s: TaskStatusDef) => (s.category === 'completed' && s.name.trim().toLowerCase() === 'done' ? 1 : 0)
+  return [...statuses].sort((a, b) => rank(a) - rank(b) || last(a) - last(b) || a.position - b.position)
 }
 
 /** Statuses of one project, in workflow order. */

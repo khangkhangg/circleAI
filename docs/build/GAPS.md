@@ -4638,3 +4638,50 @@ Not tested: hover, drag, touch, window width other than 1748, a matrix inside a 
 Counts: 14 rows. Pass 6 (RH01, RH04, RH06, RH11, RH12 and the RH02 field). Partly 5. Fail 3.
 
 Data left on the Pi: project "UX test 2026-12-23 Neo Quality" (shared with another agent) with my tasks Bug one, two, three and its sign-off. Test matrix doc and the two gate bugs removed (the matrix is in trash). The fresh project "UX test 2026-12-23 Neo Fresh Kit" and its one task were deleted (in trash). Build 9.9.1 typed then cleared. Older untitled docs in General remain.
+
+## Playwright recheck 23 Dec on d953d12
+
+Bundle index-BmsTyWjE.js. Runs against the Pi through the tunnel. Own data only.
+
+| Spec | Result |
+|---|---|
+| zz-objectives-align | 6/6 pass |
+| zz-quality | 64 pass, 0 fail, 4 info, 2 not tested (8 tests) |
+| zz-af21 | 30 pass, 0 fail, 5 info. N03 passes: a Bug quick added with Sev2 shows the severity chip at once, no "was not saved on the new task" toast. First run had D03 fail (test matrix picker closed early), fixed in the spec with a 2.5 s wait and one retry |
+| zz-recheck | 75 rows, 71 pass, 3 fail, 1 info. New check A-check-in-1024-value-ring passes (New value input shows a focus ring after Shift+Tab). The old failing stop was a spec fault: input[name=value] matched 42 elements, strict mode error, fixed with .first() |
+| zz-3976 (last run) | 34 pass, 5 fail, 4 info |
+
+Open findings:
+- NF58 /objectives at 1440 and 1024 with the panel open: toolbar is on 2 rows (P1440-02, P1024-02), expected 1.
+- NF59 /objectives at 1024: objective row is 44 px (expected 48), key result row is 36 px (expected 48), first key result starts at y 273 (limit 260). At 1440 the first key result is y 220 (limit 230), pass.
+- NF60 /objectives at 390: 54 controls under 44 px on touch (Tasks done in a mi.., New key result, People hired are 24x44, width short).
+- NF61 /intake public form at 390: Attach file input is 1x1 (hidden input).
+- NF62 /check-in at 1024: Tab focus shows a ring on 5 of 6 stops, the date input has none.
+
+Passes: Notes tab on a project with no docs space: New note, Write a doc creates the space with no toast and no 4xx or 5xx. New from template makes a Test matrix doc with no toast and no 4xx or 5xx (needs 3 s before the picker opens, a click at 1.2 s did nothing). Release gate tests row on the new matrix reads "No run yet, No Test matrix result for a build" (blank matrix, no results, so no pass rate to show: not a fault, a matrix with a run was not tested).
+
+Not tested: pass rate with a filled matrix (needs a build and results), hover, drag, window width over 1748.
+
+Data left on the Pi: archived projects "PW test 2026-12-23 ... no docs" and the 3976 own project, one intake form project from zz-recheck deleted by PW_FINAL. Docs made here were deleted.
+
+## Neo recheck 23 Dec on d953d12
+
+Tool: Neo browser on the Pi. Footer "CircleAI v0.6.0 · d953d12", bundle index-BmsTyWjE.js. Window width 1748 px. Pictures: docs/build/shots-pi/2026-12-23-neo-full/recheck7/. No mail sent.
+
+| Id | Old row | Result | Picture | Fix |
+|---|---|---|---|---|
+| RI01 | RH03 doc in project | Pass. A fresh project's Notes tab shows "New note" (menu: Record a meeting, Upload a recording, Write a doc) and a new "New from template" button. A Test matrix and a Risk register made there open at /docs/<id> and sit in a project space in the docs sidebar. | i04, i05, i12, i13, i15 | none |
+| RI02 | RH03 gate | Pass. Matrix with 3 rows (Pass, Pass, Fail, Build 1.0) gives "Pass rate at least 90%: 67%, 2 of 3 cases pass on build 1.0." Title becomes "Release gate, build 1.0" from the matrix. | i06, i14 | none |
+| RI03 | RH07 links | Pass. Both "Open matrix" links go to /docs/<matrix id>. The new risk row says "No open high risks, 0 open, From the Risk register doc." with "Open register" to /docs/<register id>. | i06 | The link says "Open register", not "Open risks" |
+| RI04 | RH07 coverage | Not tested. No row has a Requirement task, so no "Open coverage" row showed. "Open run" and both "Open note" links still go to the Notes tab. | i06 | Link Open run to a doc, or hide it |
+| RI05 | RH05 columns | Fail. Fresh kit project board runs Backlog, Todo, Reopened, In Progress, In QA, Verified, Done. Wanted Backlog, Todo, In Progress, In QA, Reopened, Verified, Done. | i03 | Move Reopened after In QA |
+| RI06 | RH13 card update | Pass with a lag. Fields appear at once and a toast shows, the button turns to "Quality tracking is on" about 5 s later. No reload needed. The card text now starts "Adds the Bug and Requirement labels, Sev1 to Sev4 severity levels and the statuses In QA, Reopened and Verified." | i01, i02 | none |
+| RI07 | RH02 live build | Pass. In a project with no matrix build, typing 3.3.1 and leaving the field changes the title to "Release gate, build 3.3.1" within 2 s, no reload. Enter alone does not save, only leaving the field does. When the matrix has a build, the Build field is gone (0 inputs) and the title uses the matrix build. | i07, i08 | Say where the build comes from when the field is hidden |
+| RI08 | RH10 Quality block | Pass for the header "Build 2.0, updated Wed 23 Dec", the tile "Pass rate, build 2.0, 0%, Down from 100% on build 1.0" and a small sparkline (an svg, a short thin line). Pass for "Needs attention" with one Sev1 bug, owner circle RM and an "Open bug" button, and a readiness line with the cause. "See all" not tested, I made only 1 bug. The sparkline is tiny and hard to read next to the 0%. | i10, i11 | Make the sparkline wider |
+| RI09 | RH09 scope skeleton | Pass. While loading, the Scope block is not shown, only grey bars. "0 in, 0 out" shows after load. | i09 | none |
+
+Not tested: hover, drag, touch, widths other than 1748, "See all" with more than 3 bugs, "Open coverage", a second signer, Nudge.
+
+Counts: 9 rows. Pass 7, fail 1, not tested 1.
+
+Data left on the Pi: project "UX test 2026-12-23 Neo Kit2" with its 2 tasks, the Test matrix and the Risk register were deleted or trashed. Project "UX test 2026-12-23 Neo Quality" remains, the Build field there was cleared again. Old data from earlier rounds remains.

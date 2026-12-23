@@ -47,7 +47,7 @@ function CheckInForm({ result, start, added, shown, onAdded }: { result: KeyResu
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input ref={first} name="value" inputMode="decimal" className="w-32 max-sm:h-11 max-sm:text-base" value={value} onChange={(event) => setValue(event.target.value)} required /></label>
-        <label className="flex flex-col gap-1 text-sm">{t('Date')}<Input name="date" type="date" min={start} max={today} defaultValue={today} className="w-44 max-sm:h-11 max-sm:text-base" /></label>
+        <label className="flex flex-col gap-1 text-sm">{t('Date')}<Input name="date" type="date" min={start} max={today} defaultValue={today} className="w-44 focus-within:shadow-focus max-sm:h-11 max-sm:text-base" /></label>
       </div>
       <div className="flex flex-col gap-1 text-sm">{t('How sure are you?')}<ViewSwitch fill label={t('How sure are you?')} value={confidence} onChange={setConfidence} views={(['on_track', 'at_risk', 'off_track'] as const).map((id) => ({ id, label: CONFIDENCE[id] }))} /></div>
       <label className="flex flex-col gap-1 text-sm">{t('Note, optional')}<Textarea name="note" className="max-sm:min-h-24 sm:h-9 sm:min-h-9" placeholder={t('What changed since the last check-in?')} /></label>

@@ -85,3 +85,16 @@ test('the title line shows the last value and the target, and the note is a tall
   expect(await screen.findByText(/Last 3 on .*\. Target 10\./)).not.toBeNull()
   expect(document.querySelector('textarea[name="note"]')).not.toBeNull()
 })
+
+// Chrome's calendar button is a Tab stop inside the date box: the box is :focus-within there, not :focus
+test('the date box keeps its focus ring when Tab lands on the calendar button', async () => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (/\/auth\/me$/.test(url.pathname)) return Response.json({ id: 'u', display_name: 'u', email: 'u@example.com' })
+    if (/\/objectives$/.test(url.pathname)) return Response.json({ period: '2026-Q4', start: '2026-10-01', end: '2026-12-31', can_edit: true, gone: 50, objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', owner: { id: 'u', name: 'u' }, project_ids: [], on_track: 0, level: 'company', key_results: [result('a', 'u')] }], projects: [], members: [], teams: [] })
+    return Response.json({})
+  }) as typeof fetch
+  renderWithWorkspace(<CheckInPage />, { path: '/check-in' })
+  await screen.findAllByLabelText('New value')
+  expect(document.querySelector('input[name="date"]')?.className).toContain('focus-within:shadow-focus')
+})

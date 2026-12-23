@@ -3861,4 +3861,7 @@ export const vi: Record<string, string> = {
   'Risks with likelihood, impact and owner': 'Rủi ro với khả năng xảy ra, mức tác động và người phụ trách',
   '{field} was not saved on the new task.': '{field} chưa được lưu cho tác vụ mới.',
   'New from template': 'Mới từ mẫu',
+  'Open risks': 'Mở rủi ro',
+  'Build from the Test matrix': 'Phiên bản lấy từ Ma trận kiểm thử',
+  'Pass rate trend, last {n} builds': 'Xu hướng tỷ lệ đạt, {n} bản gần nhất',
 }
