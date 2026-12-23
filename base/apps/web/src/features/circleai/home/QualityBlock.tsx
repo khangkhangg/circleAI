@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { t, tn } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
 import { useQuality, useQualityOn } from '../release/api'
+import { Burnup } from '../release/Burnup'
 import { dayOnly } from '../release/dayTime'
 import { Skeleton } from '@/components/ui/skeleton'
 import { VerdictChip } from '../release/VerdictChip'
@@ -71,9 +72,10 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
         <div className={TILE}>
           <span className="text-xs text-muted-foreground">{t('Blocked tests')}</span>
           <span className="text-2xl font-semibold tabular-nums">{tests.blocked ?? 0}</span>
-          <span className="text-xs text-muted-foreground">{t('Requirement coverage is not tracked yet')}</span>
+          <span className="text-xs text-muted-foreground">{quality.requirements?.total ? t('{covered} of {total} requirements have a test', { covered: quality.requirements.covered, total: quality.requirements.total }) : t('Requirement coverage is not tracked yet')}</span>
         </div>
       </div>
+      <Burnup points={quality.burnup ?? []} />
       {rows.length ? (
         <div className="flex flex-col">
           <span className="py-1 text-xs text-muted-foreground">{t('Needs attention')}</span>
@@ -84,7 +86,7 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
                 <span className="truncate text-sm font-medium">{row.title}</span>
                 <span className="text-xs text-muted-foreground">{row.detail}</span>
               </span>
-              <Button variant="outline" onClick={() => navigate(row.task_id ? `/projects/${projectId}/work?task=${row.task_id}` : release)}>{row.kind === 'bug' ? t('Open bug') : t('Open test')}</Button>
+              <Button variant="outline" onClick={() => navigate(row.task_id ? `/projects/${projectId}/work?task=${row.task_id}` : release)}>{row.kind === 'bug' ? t('Open bug') : row.kind === 'requirement' ? t('Open requirement') : t('Open test')}</Button>
             </div>
           ))}
           {phone && !all && rows.length > 3 ? <Button variant="ghost" className="self-start" onClick={() => setAll(true)}>{t('See all')}</Button> : null}

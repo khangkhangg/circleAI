@@ -12,7 +12,7 @@ export function Rail({ role, user, inbox, onSearch, onRecord, onExpand, current,
   const link = (name: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, count?: number) => (
     <Link to={`/${name}`} aria-label={t(label)} aria-current={current === name ? 'page' : undefined} className={here(name)}>
       <Icon />
-      {count ? <span className="absolute top-0.5 right-0 h-4 min-w-4 rounded-full border border-input bg-surface px-1 text-center text-xs font-medium text-foreground tabular-nums">{count}</span> : null}
+      {count ? <span data-count-dot aria-hidden="true" className="absolute right-1.5 top-1.5 size-2.5 rounded-full border border-surface bg-destructive" /> : null}
     </Link>
   )
   return (

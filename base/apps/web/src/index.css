@@ -861,7 +861,7 @@ html .bn-mobile-formatting-toolbar {
   --spacing-row: var(--row-h);
   --spacing-icon: var(--icon);
   --spacing-sidebar: 260px;
-  --spacing-rail: 64px;
+  --spacing-rail: 72px;
   --spacing-header: 56px;
   --spacing-panel: var(--panel-w);
   --spacing-safe: env(safe-area-inset-bottom, 0px);

@@ -4,12 +4,13 @@ import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { ProjectSquare } from '../components/ProjectSquare'
 import { StatusBadge } from '../components/labels'
 import { Skeleton } from '../components/states'
 import { FromMeetings } from '../inbox/FromMeetings'
 import { useInbox } from '../inbox/api'
 import { fromMeetings } from '../inbox/words'
-import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from '../shell/icons'
+import { PlusIcon } from '../shell/icons'
 import { focusRing } from '../shell/Sidebar'
 import { StatusMenu } from './useWork'
 import { statusOf } from './work'
@@ -24,14 +25,18 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
   const [view, setView] = useState<'all' | 'overdue' | 'today' | 'upcoming'>('all')
   const inboxQuery = useInbox(workspace.id, true)
   const inbox = inboxQuery.data
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const open = records.filter((task) => !['completed', 'cancelled', 'duplicate'].includes(statuses.find((status) => status.id === task.status_id)?.category ?? ''))
   const met = new Set(fromMeetings(inbox?.applied ?? [], new Date().toLocaleDateString('en-CA')).map((entry) => entry.task_id))
   const dayOf = (task: TaskRecord) => task.due_at?.slice(0, 10) ?? ''
   const views = { all: () => true, overdue: (task: TaskRecord) => !!dayOf(task) && dayOf(task) < today, today: (task: TaskRecord) => dayOf(task) === today, upcoming: (task: TaskRecord) => dayOf(task) > today }
   const shown = open.filter(views[view])
-  const groups = projects.map((project) => ({ project, all: shown.filter((task) => task.project_id === project.id) })).map((group) => ({ ...group, rows: group.all.filter((task) => !met.has(task.id)).sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9')) })).filter((group) => group.rows.length)
-  const toggle = (id: string) => setClosed((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })
+  const buckets = [
+    { key: 'overdue', label: t('Overdue'), match: views.overdue },
+    { key: 'today', label: t('Today'), match: views.today },
+    { key: 'upcoming', label: t('Upcoming'), match: views.upcoming },
+    { key: 'none', label: t('No date'), match: (task: TaskRecord) => !dayOf(task) },
+  ]
+  const groups = buckets.map((bucket) => ({ ...bucket, rows: shown.filter((task) => !met.has(task.id) && bucket.match(task)).sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9')) })).filter((group) => group.rows.length)
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col text-base">
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
@@ -52,21 +57,19 @@ export function MyTasks({ records, statuses, projects, milestones, onOpen, onSta
         {inboxQuery.isPending ? <Skeleton /> : <>
         <FromMeetings />
         {groups.length ? <div>
-          {groups.map(({ project, all, rows }) => (
-            <section key={project.id} aria-label={project.name}>
-              <button type="button" aria-expanded={!closed.has(project.id)} onClick={() => toggle(project.id)} className={`flex min-h-row w-full items-center gap-2 border-b border-border px-3 text-left ${focusRing}`}>
-                {closed.has(project.id) ? <ChevronRightIcon /> : <ChevronDownIcon />}<span className="font-semibold">{project.name}</span><span className="text-sm text-muted-foreground">{rows.length < all.length ? t('{length} more', { length: rows.length }) : rows.length}</span>
-              </button>
-              {closed.has(project.id) ? null : rows.map((task) => {
+{groups.map(({ key, label, rows }) => (
+          <section key={key} aria-label={label}>
+            <h2 className={`flex items-center gap-2 px-3 pb-1 pt-4 text-xs font-medium uppercase tracking-wide ${key === 'overdue' ? 'text-danger' : 'text-muted-foreground'}`}>{label}<span className="tabular-nums">{rows.length}</span></h2>
+{rows.map((task) => {
                 const state = statusOf(task, statuses)
                 return (
                   <div key={task.id} role="row" data-task-id={task.id} tabIndex={-1} onClick={() => onOpen(task.id)} className={`box-content flex min-h-row cursor-pointer items-center gap-3 border-b border-border px-2 outline-none hover:bg-hover focus-visible:shadow-focus`}>
                     <StatusMenu task={task} statuses={statuses.filter((status) => status.projectId === task.project_id)} onPick={(statusId) => onStatus(task, statusId)} />
-                    <span className="flex min-w-0 flex-1 items-center gap-2 pl-3">
+                    <span className="flex min-w-0 flex-1 flex-col justify-center py-1 pl-3"><span className="flex min-w-0 items-center gap-2">
                       <button type="button" className={`truncate rounded-sm text-left max-md:whitespace-normal ${focusRing}`}>{task.title}</button>
-                      {state === 'blocked' ? <StatusBadge kind="blocked" /> : null}
+                      {state === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span><span className="flex items-center gap-1.5 text-sm text-muted-foreground"><ProjectSquare id={task.project_id} /><span className="truncate">{projects.find((project) => project.id === task.project_id)?.name}</span></span>
                     </span>
-                    <span className="w-36 shrink-0 tabular-nums">{task.due_at ? day(task.due_at) : ''}</span>
+                    <span className="w-36 shrink-0 tabular-nums">{task.due_at ? <span {...(views.overdue(task) ? { 'data-due-late': '' } : {})} className={views.overdue(task) ? 'rounded-full bg-danger-tint px-2 py-0.5 text-xs font-medium text-danger' : ''}>{day(task.due_at)}</span> : ''}</span>
                     <span className="w-56 shrink-0 truncate text-muted-foreground narrow-list:hidden">{milestones.find((milestone) => milestone.id === task.milestone_id)?.name}</span>
                   </div>
                 )

@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, test } from 'bun:test'
 import { DOC_TEMPLATES } from './templates'
 import { MATRIX_STATUS, setUpMatrix } from './matrix'
+import { setUpTemplate } from './risks'
 
 const original = globalThis.fetch
 afterEach(() => { globalThis.fetch = original })
@@ -40,4 +41,23 @@ test('setUpMatrix renames, adds the columns, counts in the table and adds a boar
   expect((board.config as { group_by: string }).group_by).toBeTruthy()
   const table = bodies.find((body) => JSON.stringify(body).includes('count_all'))!
   expect((table.config as { group_by?: string }).group_by).toBeUndefined()
+})
+
+test('the Risk register is a database template and sets up its columns', async () => {
+  const risks = DOC_TEMPLATES.find((template) => template.id === 'risk-register')!
+  expect(risks.database).toBe(true)
+  const calls: string[] = []
+  const bodies: Record<string, unknown>[] = []
+  let made = 0
+  globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init)
+    calls.push(request.method)
+    if (request.method === 'GET') return Response.json({ database: { id: 'd1' }, properties: [{ id: 'title1', name: 'Name', type: 'title', position: 0, config: {} }, { id: 'tags1', name: 'Tags', type: 'multi_select', position: 1, config: {} }], views: [], rows: [], templates: [] })
+    if (request.method === 'POST') bodies.push((await request.json()) as Record<string, unknown>)
+    made += 1
+    return Response.json({ id: `p${made}`, name: 'x', type: 'text', config: {}, position: made }, { status: 200 })
+  }) as unknown as typeof fetch
+  await setUpTemplate('risk-register', 'w1', 'd1')
+  expect(bodies.map((body) => body.name)).toEqual(['Likelihood', 'Impact', 'Score', 'Owner', 'Mitigation', 'Status'])
+  expect(calls).toContain('DELETE')
 })

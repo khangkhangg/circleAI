@@ -13,13 +13,13 @@ import type { Decision } from './DecisionsPage'
 export function DecisionEdit({ workspaceId, decision, onChanged, onClose }: { workspaceId: string; decision: Decision; onChanged: () => void; onClose: () => void }) {
   const [title, setTitle] = useState(decision.title)
   const [error, setError] = useState('')
-  const save = (body: { title?: string; why?: string }) =>
+  const save = (body: { title?: string; why?: string; why_json?: unknown[] }) =>
     ai(`${workspaceId}/decisions/${decision.id}`, 'PUT', body).then(() => { setError(''); onChanged() }, () => setError(t('Not saved. Try again.')))
   const remove = async () => {
     await ai(`${workspaceId}/decisions/${decision.id}`, 'DELETE')
     onClose()
     onChanged()
-    undoToast(t('Decision deleted'), () => void ai(`${workspaceId}/projects/${decision.project_id}/decisions`, 'POST', { title: decision.title, why: decision.why }).then(onChanged))
+    undoToast(t('Decision deleted'), () => void ai(`${workspaceId}/projects/${decision.project_id}/decisions`, 'POST', { title: decision.title, why: decision.why, why_json: decision.why_json }).then(onChanged))
   }
   return (
     <div className="flex flex-col gap-3">
@@ -41,7 +41,7 @@ export function DecisionEdit({ workspaceId, decision, onChanged, onClose }: { wo
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <RichField id={`decision-why-${decision.id}`} value={decision.why ?? ''} label={t('Why')} placeholder="entry" onSave={(why) => save({ why })} />
+      <RichField id={`decision-why-${decision.id}`} value={decision.why ?? ''} blocks={decision.why_json} label={t('Why')} placeholder="entry" onSave={(why, why_json) => save({ why, why_json })} />
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
     </div>
   )

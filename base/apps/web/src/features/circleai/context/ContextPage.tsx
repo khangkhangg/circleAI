@@ -32,7 +32,7 @@ const SECTIONS = lazy(() => ([
   ['glossary', t('Glossary'), t('Words with one meaning here')],
 ] as const))
 
-interface Entry { id: string; section: string; versions: { text: string; by_name: string; at: string }[]; used_by: { id: string; title: string; by: string; at: string }[] }
+interface Entry { id: string; section: string; versions: { text: string; text_json?: unknown[] | null; by_name: string; at: string }[]; used_by: { id: string; title: string; by: string; at: string }[] }
 interface Context {
   entries: Entry[]; can_edit: boolean
   rules: { access: string; guests: number | null; ai: string; audio_delete_days: number | null; remote: boolean; line: string }
@@ -50,7 +50,7 @@ export function ContextPage() {
   const project = useProjects(workspace.id).data?.find((item) => item.id === projectId)
   const [picked, setPicked] = useState<string>()
   const [closed, setClosed] = useState<string[]>([])
-  const [editing, setEditing] = useState<{ id?: string; text: string }>()
+  const [editing, setEditing] = useState<{ id?: string; text: string; json?: unknown[] | null }>()
   useRailWhile(Boolean(picked))
   const saveNow = async (id: string, body: object) => {
     await ai(`${workspace.id}/context/${id}`, 'PATCH', body)
@@ -140,16 +140,16 @@ export function ContextPage() {
               <div key={index} className="flex flex-col gap-1 border-b border-border pb-2 text-sm">
                 <span>{version.text}</span>
                 <span className="text-muted-foreground">{version.by_name} · {shortDay(version.at)}{index ? '' : t(' · Current')}</span>
-                {index && canEdit ? <Button variant="outline" className="self-start" disabled={act.isPending} onClick={() => act.mutate({ id: open.id, method: 'PATCH', body: { text: version.text } })}>{t('Restore')}</Button> : null}
+                {index && canEdit ? <Button variant="outline" className="self-start" disabled={act.isPending} onClick={() => act.mutate({ id: open.id, method: 'PATCH', body: { text: version.text, text_json: version.text_json } })}>{t('Restore')}</Button> : null}
               </div>
             ))}
             <h3 className="font-semibold">{used(open.used_by.length)}</h3>
             {open.used_by.map((item) => <Link key={item.id} className="text-sm text-primary hover:underline" to={`/projects/${projectId}/decisions`}>{item.title} · {item.by} · {shortDay(item.at)}</Link>)}
             {canEdit ? (
               <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]!.text })}>{t('Edit')}</Button>
+                <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]!.text, json: open.versions[0]!.text_json })}>{t('Edit')}</Button>
                 <Button variant="ghost" onClick={() => {
-                const gone = { section: open.section, text: open.versions[0]!.text }
+                const gone = { section: open.section, text: open.versions[0]!.text, text_json: open.versions[0]!.text_json }
                 act.mutate({ id: open.id, method: 'DELETE' })
                 setPicked(undefined)
                 undoToast(t('Entry removed'), () => act.mutate({ method: 'POST', body: gone }))
@@ -172,7 +172,7 @@ export function ContextPage() {
                   <select name="section" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm" onChange={editing.id ? (event) => void saveNow(editing.id!, { section: event.target.value }) : undefined}>{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
                 </label>
               )}
-              <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key={editing.id ?? 'new'} id={editing.id} text={editing.text} save={editing.id ? (body) => saveNow(editing.id!, body) : undefined} entries={entries} onOpenSimilar={(found) => { setEditing(undefined); setPicked(found) }} /></div>
+              <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key={editing.id ?? 'new'} id={editing.id} text={editing.text} json={editing.json} save={editing.id ? (body) => saveNow(editing.id!, body) : undefined} entries={entries} onOpenSimilar={(found) => { setEditing(undefined); setPicked(found) }} /></div>
               {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
               {editing.id ? <Button type="button" onClick={() => setEditing(undefined)}>{t('Done')}</Button> : <Button type="submit" disabled={act.isPending}>{t('Add')}</Button>}
             </form>
@@ -184,13 +184,15 @@ export function ContextPage() {
 }
 
 /** The entry text: autosaves for an existing entry, else it goes with the form as `text`. */
-function EntryText({ id, text, save, entries, onOpenSimilar }: { entries?: Entry[]; onOpenSimilar?: (id: string) => void; id?: string; text: string; save?: (body: object) => Promise<unknown> }) {
+function EntryText({ id, text, json, save, entries, onOpenSimilar }: { entries?: Entry[]; onOpenSimilar?: (id: string) => void; id?: string; text: string; json?: unknown[] | null; save?: (body: object) => Promise<unknown> }) {
   const [draft, setDraft] = useState(text)
+  const [draftBlocks, setDraftBlocks] = useState<unknown[] | null | undefined>(json)
   const field = useRef<HTMLInputElement>(null)
   return (
     <>
       <input ref={field} type="hidden" name="text" value={draft} />
-      <RichField id={`context-${id ?? 'new'}`} value={text} label={t('Entry')} placeholder="entry" wide onChange={setDraft} onSubmit={id ? undefined : () => field.current?.form?.requestSubmit()} onSave={save ? (markdown) => save({ text: markdown }) : undefined} />
+      <input type="hidden" name="text_json" value={draftBlocks?.length ? JSON.stringify(draftBlocks) : ''} />
+      <RichField id={`context-${id ?? 'new'}`} value={text} blocks={json} label={t('Entry')} placeholder="entry" wide onChange={(markdown, blocks) => { setDraft(markdown); setDraftBlocks(blocks) }} onSubmit={id ? undefined : () => field.current?.form?.requestSubmit()} onSave={save ? (markdown, blocks) => save({ text: markdown, text_json: blocks }) : undefined} />
       {!id && entries && onOpenSimilar ? <SimilarHint entries={entries} text={draft} onOpen={onOpenSimilar} /> : null}
     </>
   )

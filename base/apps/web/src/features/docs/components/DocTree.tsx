@@ -2,7 +2,7 @@ import { useCommand } from '@/shortcuts/useCommand'
 import { LayoutTemplate } from 'lucide-react'
 import { startingMarkdown, titleFor } from '@/features/docs/templates/pendingTemplate'
 import { t } from '@/features/circleai/i18n'
-import { setUpMatrix } from '@/features/docs/templates/matrix'
+import { setUpTemplate } from '@/features/docs/templates/risks'
 import { TemplatePicker } from '@/features/docs/templates/TemplatePicker'
 import type { DocTemplate } from '@/features/docs/templates/templates'
 import { isPaymentRequired } from '@orbit/api/problem'
@@ -237,7 +237,7 @@ export function DocTree({
         if (template) startingMarkdown(page.id, template.markdown)
         if (parentId) expand(parentId)
         setSpaceCollapsed(spaceKey(page), false)
-        void (template?.database ? setUpMatrix(workspaceId, page.id).catch(() => toast.error(t('The matrix columns could not be added. Try again.'))) : Promise.resolve()).then(() => navigate(`/docs/${page.id}`))
+        void (template?.database ? setUpTemplate(template.id, workspaceId, page.id).catch(() => toast.error(t('The matrix columns could not be added. Try again.'))) : Promise.resolve()).then(() => navigate(`/docs/${page.id}`))
       },
       onError: (error) => {
         if (!isPaymentRequired(error)) toast.error(kind === 'database' ? 'Could not create the database. Try again.' : 'Could not create the page. Try again.')

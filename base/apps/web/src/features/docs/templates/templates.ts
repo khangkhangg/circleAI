@@ -43,6 +43,14 @@ export const DOC_TEMPLATES: DocTemplate[] = lazy(() => [
     database: true,
   },
   {
+    id: 'risk-register',
+    name: t('Risk register'),
+    icon: 'fa-solid fa-triangle-exclamation',
+    description: t('Risks with likelihood, impact, score and owner. The Release gate reads it.'),
+    markdown: '',
+    database: true,
+  },
+  {
     id: 'bug',
     name: t('Bug report'),
     icon: 'fa-solid fa-bug',

@@ -51,7 +51,7 @@ test('the card says what the button adds in a paragraph in the body, not in a to
 
 test('a project that has everything shows the button as done and disabled', async () => {
   const fields = ['Severity', 'Found in build', 'Environment'].map((name) => ({ id: name, name }))
-  const { view } = page({ statuses: ['In QA', 'Verified', 'Reopened'], labels: ['Bug', 'Sev1', 'Sev2', 'Sev3', 'Sev4'], fields }, fields.map((field) => field.id))
+  const { view } = page({ statuses: ['In QA', 'Verified', 'Reopened'], labels: ['Bug', 'Sev1', 'Sev2', 'Sev3', 'Sev4', 'Requirement'], fields }, fields.map((field) => field.id))
   const button = await view.findByRole('button', { name: 'Quality tracking is on' })
   expect((button as HTMLButtonElement).disabled).toBe(true)
 })

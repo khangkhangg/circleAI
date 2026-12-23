@@ -317,6 +317,10 @@ def insights(base, period, today=None):
             row(problems, f"quality:drop:{p['id']}", f"{p['name']} pass rate fell to {tests['pass_rate']}%",
                 f"From {before}% on build {tests['previous']['build']} to {tests['pass_rate']}% on build {tests['build']}.",
                 lead, "project", project_id=p["id"])
+        miss = (found.get("requirements") or {}).get("uncovered")
+        if miss:
+            row(problems, f"quality:req:{p['id']}", f"{p['name']} has {plural(miss, 'requirement')} with no test",
+                "Link a test task with Tests, or add a Test matrix row for it.", lead, "project", project_id=p["id"])
         if bugs["old"]:
             row(improvements, f"quality:old:{p['id']}", f"{p['name']} has {plural(bugs['old'], 'bug')} open over {quality.OLD_BUG_DAYS} days",
                 f"The oldest has been open {plural(bugs['oldest_days'], 'day')}.", lead, "project", project_id=p["id"], can_hide=is_admin(reader))

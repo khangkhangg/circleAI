@@ -26,7 +26,7 @@ test('the roadmap has no row of milestone diamonds above the months', () => {
 
 test('a milestone is a thin 6 px line with a filled diamond at its end, as on the board', () => {
   const box = draw()
-  expect(box.querySelectorAll('rect[height="6"].fill-foreground').length).toBeGreaterThan(0)
+  expect(box.querySelectorAll('rect[height="6"][fill="url(#timeline-done)"]').length).toBeGreaterThan(0)
   expect(box.querySelectorAll('path.fill-foreground').length).toBeGreaterThan(0)
   expect(box.querySelector('rect.fill-surface\\/25')).toBeNull()
 })

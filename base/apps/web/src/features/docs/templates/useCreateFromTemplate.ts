@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { t } from '@/features/circleai/i18n'
 import { useCreatePage } from '../api/pages'
-import { setUpMatrix } from './matrix'
+import { setUpTemplate } from './risks'
 import { startingMarkdown, titleFor } from './pendingTemplate'
 import type { DocTemplate } from './templates'
 
@@ -16,7 +16,7 @@ export function useCreateFromTemplate(workspaceId: string) {
     try {
       const created = await createPage.mutateAsync({ title: titleFor(template), ...(template.database ? { kind: 'database' as const } : {}) })
       if (template.markdown) startingMarkdown(created.id, template.markdown)
-      if (template.database) await setUpMatrix(workspaceId, created.id).catch(() => toast.error(t('The matrix columns could not be added. Try again.')))
+      if (template.database) await setUpTemplate(template.id, workspaceId, created.id).catch(() => toast.error(t('The matrix columns could not be added. Try again.')))
       void navigate(`/docs/${created.id}`)
     } catch {
       toast.error('Could not create the page. Try again.')

@@ -31,7 +31,7 @@ import { DecisionEdit } from './DecisionEdit'
 interface Followed { kind: 'change' | 'task'; id?: string; text?: string; title?: string; by?: string; at?: string; owner_ids?: string[]; due?: string | null; status?: string; done: boolean }
 type Ref = { id: string; title: string } | null
 export interface Decision {
-  id: string; project_id: string; title: string; why: string | null; by: string; at: string
+  id: string; project_id: string; title: string; why: string | null; why_json?: unknown[] | null; by: string; at: string
   meeting: { id: string; title: string; met_on: string | null; created_at: string } | null
   quote_at?: number | null
   audio?: boolean
@@ -198,6 +198,7 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
   const off = useOff(workspace.id)
   const [chosen, setChosen] = useState(projectId ?? '')
   const [why, setWhy] = useState('')
+  const [whyBlocks, setWhyBlocks] = useState<unknown[]>()
   const [more, setMore] = useState(false)
   const form = useRef<HTMLFormElement>(null)
   const project = chosen || projects[0]?.id || ''
@@ -213,9 +214,9 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent>
         <DialogHeader><DialogTitle>{t('Add decision')}</DialogTitle></DialogHeader>
-        <form ref={form} className="flex flex-col gap-3" onKeyDownCapture={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); form.current?.requestSubmit() } }} onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), why }) }}>
+        <form ref={form} className="flex flex-col gap-3" onKeyDownCapture={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); form.current?.requestSubmit() } }} onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), why, why_json: whyBlocks }) }}>
           <label className="flex flex-col gap-1 text-sm">{t('Decision')}<Input name="title" required autoFocus /></label>
-          <div className="flex flex-col gap-1 text-sm">{t('Why')}<RichField id="decision-why" value="" label={t('Why')} placeholder="decision" onChange={setWhy} onSubmit={() => form.current?.requestSubmit()} wide /></div>
+          <div className="flex flex-col gap-1 text-sm">{t('Why')}<RichField id="decision-why" value="" label={t('Why')} placeholder="decision" onChange={(markdown, blocks) => { setWhy(markdown); setWhyBlocks(blocks) }} onSubmit={() => form.current?.requestSubmit()} wide /></div>
           {more ? (<>
 {projectId ? null : (
             <label className="flex flex-col gap-1 text-sm">{t('Project')}

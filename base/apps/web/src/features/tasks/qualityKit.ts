@@ -11,6 +11,7 @@ export const QUALITY_LABELS = [
   { name: 'Sev2', color: '#ea580c' },
   { name: 'Sev3', color: '#ca8a04' },
   { name: 'Sev4', color: '#6b7280' },
+  { name: 'Requirement', color: '#2563eb' },
 ]
 
 export const QUALITY_FIELDS = [

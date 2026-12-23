@@ -86,3 +86,13 @@ test('a feature with no tasks and no dates draws no bar and no "0 of 0" stub', (
   expect(nameCells(box).some((cell) => cell.textContent?.includes('Empty'))).toBe(true)
   expect(box.textContent).not.toContain('0 of 0')
 })
+
+test('the finished part of a milestone bar is striped, the rest stays plain', () => {
+  const groups = buildWork([
+    task('x', { milestone_id: 'm3', status_id: 'done', due_at: '2026-12-09T12:00:00Z' }),
+    task('y', { milestone_id: 'm3', status_id: 'doing', due_at: '2026-12-10T12:00:00Z' }),
+  ], new Set(), [ms('m3', '2026-12-18T12:00:00Z')], statuses, today)
+  const box = render(<TimelineView groups={groups} today={today} kind="roadmap" zoom="quarter" jump={0} info={(t) => ({ status: statusOf(t, statuses) })} onOpen={() => {}} proposed={{}} picked={[]} selected={undefined} onPick={() => {}} ticked={new Set()} onTick={() => {}} />).container
+  expect(box.querySelector('pattern#timeline-done')).not.toBeNull()
+  expect(box.querySelectorAll('rect[fill="url(#timeline-done)"]').length).toBe(1)
+})

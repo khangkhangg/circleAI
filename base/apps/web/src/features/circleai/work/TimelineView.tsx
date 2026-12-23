@@ -188,7 +188,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
   const Summary = ({ from, to, share, diamond, late }: { from: number; to: number; share: number; diamond?: boolean; late?: boolean }) => (
     <>
       {to > from ? <rect x={from} y={mid - 3} width={to - from} height={6} rx={3} className="fill-hover stroke-control-edge" /> : null}
-      {to > from && share > 0 ? <rect x={from} y={mid - 3} width={(to - from) * share} height={6} rx={3} className="fill-foreground" /> : null}
+      {to > from && share > 0 ? <rect x={from} y={mid - 3} width={(to - from) * share} height={6} rx={3} fill="url(#timeline-done)" /> : null}
       {late && now > to ? <Hatch from={to + 4} to={now} mid={mid} height={6} /> : null}
       {diamond ? <Diamond x={to} mid={mid} /> : null}
     </>
@@ -408,6 +408,9 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
                   <pattern id="timeline-late" width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                     <rect width={3} height={7} className="fill-destructive opacity-30" />
                   </pattern>
+            <pattern id="timeline-done" width={5} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width={3} height={7} className="fill-foreground" />
+            </pattern>
                 </defs>
                 {arrows.map((arrow) => (
                   <g key={arrow.key} data-link={arrow.key} className={arrow.late ? 'stroke-destructive text-destructive' : 'stroke-muted-foreground text-muted-foreground'}>

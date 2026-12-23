@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { blocksToMarkdown } from './blocksMarkdown'
 import { MarkdownText } from './MarkdownText'
+import { RichField } from './RichField'
 
 afterEach(cleanup)
 
@@ -73,4 +74,17 @@ test('what markdown cannot carry is dropped and listed here; each loss needs a s
 test('a script address never becomes an image', () => {
   const { container } = render(<MarkdownText text="![x](javascript:alert(1))" />)
   expect(container.querySelector('img')).toBeNull()
+})
+
+test('a field opens from its saved blocks, so the colour markdown cannot hold survives a reload', async () => {
+  const saved = [para(text('red', { textColor: 'red' }))]
+  const markdown = blocksToMarkdown(saved)
+  expect(markdown).toBe('red')
+  const view = render(<RichField id="rt" value={markdown} blocks={saved} label="Why" onChange={() => {}} />)
+  const word = await screen.findByText('red')
+  expect(word.getAttribute('data-value')).toBe('red')
+  view.unmount()
+  const old = render(<RichField id="rt2" value={markdown} label="Why" onChange={() => {}} />)
+  await waitFor(() => expect(old.container.querySelector('.bn-editor')).not.toBeNull())
+  expect(old.container.querySelector('[data-style-type="textColor"]')).toBeNull()
 })

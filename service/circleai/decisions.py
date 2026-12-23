@@ -2,6 +2,7 @@
 import uuid
 
 from . import inbox
+from . import rich
 from .notes import Refused, may_read, rows
 from .work import audit
 
@@ -69,6 +70,7 @@ def listing(db, reader, project_id, project_open, orbit, base):
             heard = db.execute("SELECT 1 FROM recordings r WHERE r.note_id = ? AND r.audio_deleted_at IS NULL", (row["meeting"]["id"],)).fetchone()
             at = line[0] if line and heard else None
         out.append({**{key: row[key] for key in ("id", "project_id", "title", "why", "at", "meeting")},
+                    "why_json": rich.load(row["why_json"]),
                     "by": row["by_name"], "quote_at": at, "audio": at is not None, "followed": followed, "state": _state(followed),
                     "replaces": other(by_id.get(row["replaces"])), "replaced_by": other(replaced.get(row["id"])),
                     "entry": {"id": row["entry_id"], "text": entry[0]["text"]} if entry else None})
@@ -100,15 +102,17 @@ def add(db, reader, project_id, body, by_name, project_open):
                                    (str(entry_id), reader.workspace_id, project_id)).fetchone():
         raise Refused(404, "Not found")
     made = _insert(db, reader, project_id, title, str(body.get("why") or "").strip()[:1000] or None, by_name,
-                   note_id, replaces, entry_id)
+                   note_id, replaces, entry_id,
+                   why_json=rich.blocks(body, "why_json"))
     return {"id": made}
 
 
-def _insert(db, reader, project_id, title, why, by_name, note_id=None, replaces=None, entry_id=None, change=None):
+def _insert(db, reader, project_id, title, why, by_name, note_id=None, replaces=None, entry_id=None, change=None,
+            why_json=None):
     made = str(uuid.uuid4())
     db.execute("INSERT INTO decisions (id, workspace_id, project_id, title, why, by_name, note_id, replaces, "
-               "entry_id, change) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-               (made, reader.workspace_id, project_id, title, why, by_name, note_id, replaces, entry_id, change))
+               "entry_id, change, why_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               (made, reader.workspace_id, project_id, title, why, by_name, note_id, replaces, entry_id, change, why_json))
     audit(db, reader.workspace_id, reader.user_id, "decision.add", made)
     return made
 
@@ -132,7 +136,9 @@ def change(db, reader, decision_id, body, project_open):
     if not title:
         raise Refused(400, "Write what was decided")
     why = (str(body.get("why", row["why"]) or "").strip()[:1000]) or None
-    db.execute("UPDATE decisions SET title = ?, why = ? WHERE id = ?", (title, why, row["id"]))
+    why_json = rich.blocks(body, "why_json") if "why" in body else row["why_json"]
+    db.execute("UPDATE decisions SET title = ?, why = ?, why_json = ? WHERE id = ?",
+               (title, why, why_json, row["id"]))
     audit(db, reader.workspace_id, reader.user_id, "decision.change", row["id"])
     return {"ok": True}
 

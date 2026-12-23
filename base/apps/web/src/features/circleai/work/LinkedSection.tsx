@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { StatusMenu } from './useWork'
 import { useCommand } from '@/shortcuts/useCommand'
 import { toast } from 'sonner'
 import { listTaskRelations } from '@orbit/api/generated/sdk.gen'
@@ -25,6 +27,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
   const relations = useTaskRelations(workspaceId, task.id).data ?? []
   const add = useAddTaskRelation(workspaceId, task.id)
   const remove = useRemoveTaskRelation(workspaceId, task.id)
+  const navigate = useNavigate()
   const [adding, setAdding] = useState<Side>()
   const [menuOpen, setMenuOpen] = useState(false)
   useCommand('task.link', () => { if (!readOnly) setMenuOpen(true) })
@@ -33,7 +36,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
     const other = work.all.find((item) => item.id === relation.task.id)
     const due = other?.due_at
     return {
-      id: relation.id, title: relation.task.title, status: other ? statusOf(other, work.statuses) : 'todo',
+      id: relation.id, taskId: relation.task.id, title: relation.task.title, status: other ? statusOf(other, work.statuses) : 'todo',
       owner: other ? work.nameOf(other) : undefined, due: shortDate(due),
       warning: key === 'blocked_by' && due && task.due_at && due > task.due_at ? t('Due after this task') : undefined,
     }
@@ -54,7 +57,7 @@ export function LinkedSection({ task, work, readOnly }: { task: TaskRecord; work
   if (off) return null
   return (
     <>
-      <LinkedTasks menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} blockedBy={side('blocked_by')} blocks={side('blocks')} extra={{ caused_by: side('caused_by'), causes: side('causes'), tests: side('tests'), tested_by: side('tested_by') }} onAdd={readOnly ? undefined : setAdding}
+      <LinkedTasks onOpen={(item) => item.taskId && navigate(`/projects/${work.all.find((other) => other.id === item.taskId)?.project_id ?? task.project_id}/work?task=${item.taskId}`)} statusSlot={(item) => { const other = work.all.find((record) => record.id === item.taskId); return other && !readOnly ? <StatusMenu task={other} statuses={work.statuses} onPick={(id) => void work.patch(other, { status_id: id })} /> : undefined }} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} blockedBy={side('blocked_by')} blocks={side('blocks')} extra={{ caused_by: side('caused_by'), causes: side('causes'), tests: side('tests'), tested_by: side('tested_by') }} onAdd={readOnly ? undefined : setAdding}
         onRemove={readOnly ? undefined : (linked) => {
         const gone = relations.find((relation) => relation.id === linked.id)
         remove.mutate(linked.id, { onError: failed, onSuccess: () => {

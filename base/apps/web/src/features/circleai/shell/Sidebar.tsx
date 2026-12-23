@@ -99,11 +99,11 @@ export function Sidebar({ role, workspace, user, projects, loading, activeProjec
       {guest ? null : <>
 <Link {...at('/inbox')}>
         <InboxIcon />
-        {t('Inbox')}{inbox ? <span className="ml-auto tabular-nums">{inbox}</span> : null}
+        {t('Inbox')}{inbox ? <span className="ml-auto rounded-full bg-danger-tint px-1.5 text-xs font-medium tabular-nums text-danger">{inbox}</span> : null}
       </Link>
       <Link {...at('/my-tasks')}>
         <TasksIcon />
-        {t('My tasks')}{myTasks ? <span className="ml-auto tabular-nums">{myTasks}</span> : null}
+        {t('My tasks')}{myTasks ? <span className="ml-auto rounded-full bg-sunken px-1.5 text-xs font-medium tabular-nums text-muted-foreground">{myTasks}</span> : null}
       </Link>
 </>}
 {guest ? null : <>

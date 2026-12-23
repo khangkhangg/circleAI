@@ -70,3 +70,23 @@ test('while a clip plays its button says Pause', () => {
   render(<PaletteView query="" onQueryChange={() => {}} onClose={() => {}} groups={[{ heading: 'Said in meetings', items: [item] }]} />)
   expect(screen.getByRole('button', { name: 'Pause' }).getAttribute('aria-pressed')).toBe('true')
 })
+
+test('type chips filter the result list and All brings every group back', () => {
+  const item = (id: string, title: string) => ({ id, icon: null, title, onSelect: () => {} })
+  render(<PaletteView query="" onQueryChange={() => {}} onClose={() => {}} groups={[
+    { heading: 'Tasks', items: [item('t1', 'Fix slots'), item('t2', 'Ship it')] },
+    { heading: 'Docs', items: [item('d1', 'Slot guide')] },
+  ]} />)
+  expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'Docs 1' }))
+  expect(screen.queryByText('Fix slots')).toBeNull()
+  expect(screen.getByText('Slot guide')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Docs 1' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'All' }))
+  expect(screen.getByText('Fix slots')).toBeTruthy()
+})
+
+test('one group alone needs no chips', () => {
+  render(<PaletteView query="" onQueryChange={() => {}} onClose={() => {}} groups={[{ heading: 'Tasks', items: [{ id: 'a', icon: null, title: 'One', onSelect: () => {} }] }]} />)
+  expect(screen.queryByRole('button', { name: 'All' })).toBeNull()
+})

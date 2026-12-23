@@ -37,7 +37,7 @@ test('My tasks counts open tasks and groups them by project with the milestone',
   const records = [task('a', 'Records list view', { milestone_id: 'm4', due_at: '2027-01-08T12:00:00Z' }), task('b', 'Old work', { status_id: 'done' })]
   renderWithWorkspace(<MyTasks records={records as never} statuses={statuses as never} projects={[{ id: 'p1', name: 'Meridian' }] as never} milestones={[{ id: 'm4', name: 'M4 Records' }] as never} onOpen={() => {}} onStatus={() => {}} onNew={() => {}} />)
   expect(screen.getByText('1 open, 0 overdue')).toBeTruthy()
-  expect(await screen.findByRole('button', { name: /Meridian/ })).toBeTruthy()
+  expect(await screen.findByText('Meridian')).toBeTruthy()
   expect(screen.getByText('M4 Records')).toBeTruthy()
   expect(screen.getByText('8 Jan 2027')).toBeTruthy()
   expect(screen.queryByText('Old work')).toBeNull()

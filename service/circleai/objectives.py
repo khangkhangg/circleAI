@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
 from . import teams
+from . import rich
 from .notes import Refused, rows
 from .readers import Item, can_read
 from .work import audit, features, under_features
@@ -723,7 +724,11 @@ def my_year(base, year, today=None):
 def history(db, reader, key_result_id):
     """The check-ins of one key result, newest first. The page carries only the last two, so this is read when the panel opens."""
     kr = find_key_result(db, reader, key_result_id)
-    return {"history": rows(db, "SELECT id, value, note, by_name, at, by_id, confidence FROM check_ins WHERE key_result_id = ? ORDER BY id DESC LIMIT 100", kr["id"])}
+    history = rows(db, "SELECT id, value, note, note_json, by_name, at, by_id, confidence FROM check_ins "
+                   "WHERE key_result_id = ? ORDER BY id DESC LIMIT 100", kr["id"])
+    for item in history:
+        item["note_json"] = rich.load(item["note_json"])
+    return {"history": history}
 
 
 def change_key_result(base, key_result_id, body):
@@ -777,8 +782,10 @@ def check_in(db, reader, key_result_id, body, name, today=None):
         if given > (today or date.today()) or not start <= given <= end:
             raise Refused(400, "Pick a date from this period that is not ahead of today")
         at = f"{given.isoformat()}T12:00:00Z"
-    made = db.execute("INSERT INTO check_ins (key_result_id, value, note, by_id, by_name, at, confidence) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                      (key_result_id, value, str(body.get("note") or "").strip()[:500] or None, reader.user_id, name, at, confidence))
+    made = db.execute("INSERT INTO check_ins (key_result_id, value, note, by_id, by_name, at, confidence, note_json) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                      (key_result_id, value, str(body.get("note") or "").strip()[:500] or None, reader.user_id, name, at, confidence,
+         rich.blocks(body, "note_json")))
     audit(db, reader.workspace_id, reader.user_id, "key_result.check_in", key_result_id)
     return {"id": made.lastrowid}
 

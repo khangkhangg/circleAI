@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { cn } from 'cn'
 import { Dialog } from '@base-ui/react/dialog'
 import { Command } from 'cmdk'
 import { PauseIcon, PlayIcon, SearchIcon } from '../shell/icons'
@@ -25,7 +26,11 @@ function Matched({ text, query }: { text: string; query: string }) {
 }
 
 export function PaletteView({ query, onQueryChange, groups, onClose, loading = false, error }: { query: string; onQueryChange: (query: string) => void; groups: PaletteGroup[]; onClose: () => void; loading?: boolean; error?: { message: string; retry: () => void } }) {
-  const shown = groups.filter((group) => group.items.length > 0)
+  const all = groups.filter((group) => group.items.length > 0)
+  // type chips: one per group that has rows; a chip whose group went away falls back to All
+  const [kind, setKind] = useState<string | null>(null)
+  const active = all.some((group) => group.heading === kind) ? kind : null
+  const shown = active ? all.filter((group) => group.heading === active) : all
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose() }}>
       <Dialog.Portal>
@@ -36,7 +41,20 @@ export function PaletteView({ query, onQueryChange, groups, onClose, loading = f
               <SearchIcon />
               <Command.Input autoFocus value={query} onValueChange={onQueryChange} aria-label={t('Search')} placeholder={t('Search tasks, notes and what was said')} className="min-w-0 flex-1 bg-transparent text-lg outline-none" />
             </div>
-            <Command.List className="min-h-0 overflow-y-auto p-1">
+            {all.length > 1 ? (
+            <div role="group" aria-label={t('Filter by type')} className="flex gap-1.5 overflow-x-auto border-b border-border px-4 py-2">
+              {[null, ...all].map((group) => {
+                const heading = group ? group.heading : null
+                return (
+                  <button key={heading ?? 'all'} type="button" aria-pressed={active === heading} onMouseDown={(event) => event.preventDefault()} onClick={() => setKind(heading)}
+                    className={cn('h-7 shrink-0 rounded-full px-3 text-sm font-medium touch:h-11', active === heading ? 'bg-foreground text-background' : 'bg-sunken text-muted-foreground hover:bg-hover')}>
+                    {group ? `${group.heading} ${group.items.length}` : t('All')}
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
+          <Command.List className="min-h-0 overflow-y-auto p-1">
               {error ? (
             <div role="alert" className="flex items-center gap-3 p-4 text-sm text-destructive">
               <span className="min-w-0 flex-1">{error.message}</span>

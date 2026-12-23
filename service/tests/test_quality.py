@@ -9,13 +9,28 @@ from circleai.readers import Reader
 
 HANA, DANIEL, LUKAS = Reader("hana", "w1", "owner"), Reader("daniel", "w1", "member"), Reader("lukas", "w1", "guest")
 TODAY = date(2026, 12, 23)
-LABELS = [{"id": "lb", "name": "Bug"}, *({"id": f"s{i}", "name": f"Sev{i}"} for i in (1, 2, 3, 4))]
+LABELS = [{"id": "lb", "name": "Bug"}, {"id": "lq", "name": "Requirement"}, *({"id": f"s{i}", "name": f"Sev{i}"} for i in (1, 2, 3, 4))]
 RESULT = {"id": "r", "name": "Result", "config": {"options": [{"id": "p", "name": "Pass"}, {"id": "f", "name": "Fail"},
                                                            {"id": "b", "name": "Blocked"}, {"id": "n", "name": "Not run"}]}}
 
 
-def case(title, result, build, at):
-    return {"title": title, "updated_at": at, "values": {"r": result, "b": build}}
+FEATURE = {"id": "fe", "name": "Feature", "type": "select", "config": {"options": [{"id": "fa", "name": "Login"}]}}
+
+
+def case(title, result, build, at, feature=None):
+    return {"title": title, "updated_at": at, "values": {"r": result, "b": build, "fe": feature}}
+
+
+def risk(title, likelihood, impact, status, score=None):
+    return {"title": title, "updated_at": "2026-12-01", "values": {"l": likelihood, "i": impact, "s": status, "n": score}}
+
+
+def risk_table(*rows):
+    options = lambda *names: {"options": [{"id": n.lower(), "name": n} for n in names]}
+    return {"properties": [{"id": "l", "name": "Likelihood", "config": options("Low", "Medium", "High")},
+                           {"id": "i", "name": "Impact", "config": options("Low", "Medium", "High")},
+                           {"id": "n", "name": "Score", "config": {}},
+                           {"id": "s", "name": "Status", "config": options("Open", "Closed")}], "rows": list(rows)}
 
 
 def tasks(*items):
@@ -23,9 +38,13 @@ def tasks(*items):
             for i, (t, ids, made, done) in enumerate(items)]
 
 
-def world(task_items, cases, tracked=True):
+def world(task_items, cases, tracked=True, tested=(), risks=None):
     def orbit(path, method="GET", body=None):
         page = lambda items: {"items": items, "next_cursor": None}
+        if path.endswith("/relations"):
+            return page([{"type": "tests", "direction": "incoming"}] if path.split("/")[-2] in tested else [])
+        if "/databases/rk" in path:
+            return risks
         if "/tasks?" in path:
             return page(task_items)
         if path.endswith("/statuses"):
@@ -39,9 +58,9 @@ def world(task_items, cases, tracked=True):
         if "/fields" in path:
             return page([{"name": "Severity"}] if tracked else [])
         if "/pages" in path:
-            return page([{"id": "m1", "kind": "database", "title": "Test matrix"}])
+            return page([{"id": "m1", "kind": "database", "title": "Test matrix"}] + ([{"id": "rk", "kind": "database", "title": "Risk register"}] if risks else []))
         if "/databases/m1" in path:
-            return {"properties": [RESULT, {"id": "b", "name": "Build", "config": {}}], "rows": cases}
+            return {"properties": [RESULT, FEATURE, {"id": "b", "name": "Build", "config": {}}], "rows": cases}
         return page([{"id": "p1", "name": "Meridian", "created_at": "2026-10-01"}])
     return orbit
 
@@ -72,6 +91,48 @@ class Quality(unittest.TestCase):
         self.assertEqual((tests["build"], tests["pass_rate"], tests["blocked"], tests["not_run"]), ("119", 67, 1, 1))
         self.assertEqual((tests["previous"], tests["trend"]), ({"build": "118", "rate": 50}, [50, 67]))
         self.assertEqual([r["label"] for r in found["attention"]], ["Sev1", "Sev2", "Sev2", "Blocked", "Sev3"])
+
+    def test_requirement_coverage(self):
+        items = tasks(("Sign in", ["lq"], "2026-12-01", False), ("Export", ["lq"], "2026-12-02", False),
+                      ("Reports", ["lq"], "2026-12-03", False), ("Plain", [], "2026-12-03", False))
+        cases = [case("Login works", "p", "119", "2026-12-22", feature="fa")]
+        base = lambda **kw: objectives.Base(self.db, HANA, world(items, cases, **kw), "/b")
+        found = quality.counts(base(tested=("t1",)), "p1", TODAY)
+        # Sign in has no link and Feature "Login" is not its title, Export has a Tests relation, Reports has none
+        self.assertEqual(found["requirements"], {"total": 3, "covered": 1, "uncovered": 2})
+        self.assertEqual([r["title"] for r in found["attention"] if r["kind"] == "requirement"], ["Sign in", "Reports"])
+        row = next(c for c in quality.checklist(found, {}) if c["key"] == "requirements")
+        self.assertEqual((row["state"], row["value"]), ("fail", "1 of 3 covered"))
+        quality._COUNTS.clear()
+        rows = portfolio.insights(self.base(items, cases), "2026-Q4", TODAY)["problems"]
+        self.assertIn("quality:req:p1", {r["key"] for r in rows})
+
+    def test_burnup_counts_scope_and_done_per_week(self):
+        items = tasks(("A", [], "2026-10-01", True), ("B", [], "2026-12-20", False))
+        items[0]["updated_at"] = "2026-12-10"
+        points = quality.burnup(self.base(items, []).work("p1")[0], TODAY)
+        self.assertEqual(len(points), 7)
+        self.assertEqual((points[0]["scope"], points[0]["done"]), (1, 0))
+        self.assertEqual((points[-1]["scope"], points[-1]["done"]), (2, 1))
+
+    def test_no_requirements_is_not_tracked(self):
+        found = quality.counts(self.busy(), "p1", TODAY)
+        self.assertEqual(found["requirements"]["total"], 0)
+        row = next(c for c in quality.checklist(found, {}) if c["key"] == "requirements")
+        self.assertEqual(row["state"], "na")
+
+    def test_risk_register_gate(self):
+        base = lambda risks: objectives.Base(self.db, HANA, world(self.busy_items(), self.busy_cases(), risks=risks), "/b")
+        row = lambda found: next(c for c in quality.checklist(found, {}) if c["key"] == "risks")
+        self.assertEqual(row(quality.counts(base(None), "p1", TODAY))["state"], "na")
+        quality._COUNTS.clear()
+        table = risk_table(risk("Vendor", "high", "high", "open"), risk("Typo", "low", "high", "open"),
+                           risk("Old", "high", "high", "closed"), risk("Scored", "low", "low", "open", score="7"))
+        found = quality.counts(base(table), "p1", TODAY)
+        self.assertEqual(found["risks"], {"found": True, "open_high": 2})
+        self.assertEqual(row(found)["state"], "fail")
+        quality._COUNTS.clear()
+        self.assertEqual(row(quality.counts(base(risk_table(risk("Typo", "low", "high", "open"))), "p1", TODAY))["state"], "pass")
 
     def test_untracked_project_has_no_counts(self):
         self.assertEqual(quality.counts(self.base([], [], tracked=False), "p1", TODAY), {"tracking": False})

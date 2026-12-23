@@ -17,7 +17,8 @@ const ROW = 'flex flex-wrap items-center gap-3 border-b border-border py-3'
 
 const OPEN: Record<string, [string, string]> = {
   serious: ['Open bugs', 'work'], rate: ['Open matrix', 'notes'], blocked: ['Open matrix', 'notes'],
-  requirements: ['Open coverage', 'notes'], regression: ['Open run', 'notes'], rollback: ['Open note', 'notes'], support: ['Open note', 'notes'],
+  requirements: ['Open coverage', 'notes'],
+  risks: ['Open register', 'notes'], regression: ['Open run', 'notes'], rollback: ['Open note', 'notes'], support: ['Open note', 'notes'],
 }
 
 function CheckRow({ check, projectId, onTick }: { check: Check; projectId: string; onTick?: (done: boolean) => void }) {

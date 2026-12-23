@@ -67,3 +67,12 @@ test('a pressed card lifts when the pointer moves, and Esc puts it back', () => 
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(moves).toEqual([])
 })
+
+const ago = (days: number) => new Date(Date.now() - days * 864e5).toISOString()
+const stale = (id: number, status_id: string, days: number) => ({ ...task(id, status_id), updated_at: ago(days) }) as unknown as TaskRecord
+
+test('a card that nobody touched for 7 days says so in an amber chip, a done card never does', () => {
+  render(<BoardView statuses={statuses as never} tasks={[stale(1, 'open', 9), stale(2, 'open', 1), stale(3, 'done', 30)]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns onOpen={() => {}} adding={() => null} />)
+  expect(screen.getAllByText('No updates in 9 days').length).toBe(1)
+  expect(screen.queryByText(/No updates in (1|30) days/)).toBeNull()
+})

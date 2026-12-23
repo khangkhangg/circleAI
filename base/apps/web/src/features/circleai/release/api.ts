@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ai } from '../work/api'
 
-export interface Attention { kind: 'bug' | 'test'; label: string; title: string; task_id: string | null; days: number; detail: string }
+export interface BurnupPoint { day: string; scope: number; done: number }
+
+export interface Attention { kind: 'bug' | 'test' | 'requirement'; label: string; title: string; task_id: string | null; days: number; detail: string }
 export interface Verdict { state: 'ready' | 'at_risk' | 'not_ready'; pass: number; total: number; fail: number; wait: number; reason: string }
 export interface Tests {
   found: boolean; build?: string | null; at?: string; pass_rate?: number | null; cases?: number; passed?: number; blocked?: number
@@ -11,6 +13,8 @@ export interface Quality {
   tracking: boolean
   bugs?: { open: number; by_severity: Record<string, number>; oldest_days: number | null; opened_week: number; closed_week: number }
   tests?: Tests
+  requirements?: { total: number; covered: number; uncovered: number }
+  burnup?: BurnupPoint[]
   attention?: Attention[]
   verdict?: Verdict
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -70,7 +70,7 @@ export function AddSubtask({ onAdd }: { onAdd?: (title: string) => void }) {
   )
 }
 
-export interface LinkedTask { id: string; title: string; status: TaskStatus; owner?: string; due?: string; warning?: string }
+export interface LinkedTask { id: string; title: string; status: TaskStatus; owner?: string; due?: string; warning?: string; taskId?: string }
 
 /** D236: under Sub-tasks. A link never changes a status or a count. */
 export type LinkSide = 'blocked_by' | 'blocks' | 'tests' | 'tested_by' | 'caused_by' | 'causes'
@@ -91,44 +91,79 @@ function narrowScreen() {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 639px)').matches;
 }
 
-/** LT1: one list with a count, one Add link menu, only the types that have links, 5 rows then "Show more", collapsible and remembered. */
-export function LinkedTasks({ blockedBy, blocks, extra = {}, onRemove, onAdd, menuOpen, onMenuOpenChange }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; extra?: Partial<Record<LinkSide, LinkedTask[]>>; onRemove?: (task: LinkedTask) => void; onAdd?: (side: LinkSide) => void; menuOpen?: boolean; onMenuOpenChange?: (open: boolean) => void }) {
-  const groups = [['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks], ['Caused by', 'caused_by', extra.caused_by ?? []], ['Causes', 'causes', extra.causes ?? []], ['Tests', 'tests', extra.tests ?? []], ['Tested by', 'tested_by', extra.tested_by ?? []]] as const;
-  const rows = groups.flatMap(([label, side, tasks]) => tasks.map((task, index) => ({ label, side, task, first: index === 0 })));
-  const [pref, setPref] = useState(savedLinksOpen);
-  const [all, setAll] = useState(false);
-  const open = pref ?? (rows.length > 0 && !(narrowScreen() && rows.length > 3));
+/** LT1: one list with a count, one Add link menu, 5 rows then "Show more", collapsible and remembered. Narrow: starts collapsed over 3 links, bottom sheet menu, type label at the row end. */
+function subscribeNarrow(listener: () => void) {
+  const media = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 639px)') : null
+  media?.addEventListener?.('change', listener)
+  return () => media?.removeEventListener?.('change', listener)
+}
+
+function useNarrow() {
+  return useSyncExternalStore(subscribeNarrow, narrowScreen, () => false)
+}
+
+function LinkSheet({ items, onPick, onClose }: { items: [string, LinkSide][]; onPick: (side: LinkSide) => void; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end">
+      <button type="button" aria-label={t('Close')} className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div role="dialog" aria-label={t('Add link')} className="relative rounded-t-xl bg-background p-2 pb-4 shadow-lg">
+        {items.map(([label, side]) => <button key={side} type="button" className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm hover:bg-hover" onClick={() => onPick(side)}>{t(label)}</button>)}
+      </div>
+    </div>
+  )
+}
+
+export function LinkedTasks({ blockedBy, blocks, extra = {}, onRemove, onAdd, onOpen, statusSlot, menuOpen = false, onMenuOpenChange = () => {} }: { blockedBy: LinkedTask[]; blocks: LinkedTask[]; extra?: Partial<Record<LinkSide, LinkedTask[]>>; onRemove?: (task: LinkedTask) => void; onAdd?: (side: LinkSide) => void; onOpen?: (task: LinkedTask) => void; statusSlot?: (task: LinkedTask) => ReactNode; menuOpen?: boolean; onMenuOpenChange?: (open: boolean) => void }) {
+  const groups = [['Blocked by', 'blocked_by', blockedBy], ['Blocks', 'blocks', blocks], ['Caused by', 'caused_by', extra.caused_by ?? []], ['Causes', 'causes', extra.causes ?? []], ['Tests', 'tests', extra.tests ?? []], ['Tested by', 'tested_by', extra.tested_by ?? []]] as const
+  const rows = groups.flatMap(([label, side, tasks]) => tasks.map((task, index) => ({ label, side, task, first: index === 0 })))
+  const narrow = useNarrow()
+  const [pref, setPref] = useState(savedLinksOpen)
+  const [all, setAll] = useState(false)
+  const open = pref ?? (rows.length > 0 && !(narrow && rows.length > 3))
   const toggle = () => {
-    setPref(!open);
+    setPref(!open)
     try { localStorage.setItem(LINKS_KEY, open ? '0' : '1'); } catch { /* storage off: the choice lasts until reload */ }
-  };
-  const shown = all ? rows : rows.slice(0, LINKS_SHOWN);
+  }
+  const shown = all ? rows : rows.slice(0, LINKS_SHOWN)
+  const lead = rows[0]
+  const more = rows.length - 1
+  const summary = lead ? (more > 0 ? t('{first} and {n} more', { first: `${t(lead.label)} ${lead.task.title}`, n: more }) : `${t(lead.label)} ${lead.task.title}`) : ''
   return (
     <section className="flex flex-col gap-2">
       <div className="flex min-h-row items-center gap-1">
         <button type="button" aria-expanded={open} aria-label={open ? t('Collapse') : t('Expand')} onClick={toggle} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
         <h3 className="text-sm font-medium text-muted-foreground">{t('Linked tasks')}</h3>
         {rows.length ? <span className="text-sm tabular-nums text-muted-foreground">{rows.length}</span> : null}
-        {onAdd ? (
+        {!open && summary ? <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{summary}</span> : null}
+        {onAdd ? (narrow ? (
+          <Button variant="ghost" className="ml-auto" onClick={() => onMenuOpenChange(true)}><PlusIcon />{t('Add link')}</Button>
+        ) : (
           <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
             <DropdownMenuTrigger render={<Button variant="ghost" className="ml-auto" />}><PlusIcon />{t('Add link')}</DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {groups.map(([label, side]) => <DropdownMenuItem key={side} onClick={() => onAdd(side)}>{t(label)}</DropdownMenuItem>)}
             </DropdownMenuContent>
           </DropdownMenu>
-        ) : null}
+        )) : null}
       </div>
+      {onAdd && narrow && menuOpen ? <LinkSheet items={groups.map(([label, side]) => [label, side])} onClose={() => onMenuOpenChange(false)} onPick={(side) => { onMenuOpenChange(false); onAdd(side); }} /> : null}
       {open ? (
         <div className="flex flex-col">
           {shown.map(({ label, side, task, first }, index) => (
             <div key={`${side}-${task.id}`}>
-              {first || index === 0 ? <h4 className="pt-2 text-sm text-muted-foreground">{t(label)}</h4> : null}
-              <div className="flex min-h-row items-center gap-3 border-b border-border">
-                <StatusButton status={task.status} />
-                <span className="flex min-w-0 flex-1 flex-col"><span className="truncate">{task.title}</span>{task.warning ? <span><StatusBadge kind="overdue">{task.warning}</StatusBadge></span> : null}</span>
+              {!narrow && (first || index === 0) ? <h4 className="pt-2 text-sm text-muted-foreground">{t(label)}</h4> : null}
+              <div className={cn('group flex min-h-row items-center gap-3 border-b border-border', onOpen && 'cursor-pointer hover:bg-hover')} onClick={() => onOpen?.(task)}>
+                {statusSlot?.(task) ?? <StatusButton status={task.status} />}
+                <span className="flex min-w-0 flex-1 flex-col"><span className="truncate">{task.title}{task.warning ? <> <StatusBadge kind="overdue">{task.warning}</StatusBadge></> : null}</span></span>
                 {task.owner ? <Avatar name={task.owner} /> : null}
                 <span className="tabular-nums">{task.due}</span>
-                {onRemove ? <Button variant="ghost" size="icon" aria-label={t('Remove link to {title}', { title: task.title })} onClick={() => onRemove(task)}><CloseIcon /></Button> : null}
+                {narrow ? <span className="shrink-0 text-xs text-muted-foreground">{t(label)}</span> : null}
+                {onRemove ? <Button variant="ghost" size="icon" className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100" aria-label={t('Remove link to {title}', { title: task.title })} onClick={(event) => { event.stopPropagation(); onRemove(task); }}><CloseIcon /></Button> : null}
               </div>
             </div>
           ))}
@@ -136,7 +171,7 @@ export function LinkedTasks({ blockedBy, blocks, extra = {}, onRemove, onAdd, me
         </div>
       ) : null}
     </section>
-  );
+  )
 }
 
 /** C49: 1 changed date or scope line, 3 rows at most, no primary button. */
@@ -198,7 +233,7 @@ export function ConditionChip({ field, value, onRemove, valueClass }: { field: s
   )
 }
 
-export interface CardData { title: string; severity?: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number; waiting?: string }
+export interface CardData { title: string; severity?: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number; waiting?: string; idle?: number }
 
 /** C52: status and avatar, then the title, then the feature and date. */
 export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass, statusSlot }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string; statusSlot?: ReactNode }) {
@@ -210,6 +245,7 @@ export function BoardItem({ card, onOpen, onStatus, selected, className, titleCl
         {card.priority ? <span className="flex min-h-control items-center gap-1 text-xs text-muted-foreground">{card.priority}</span> : null}
       </div>
       {card.waiting ? <p className="text-sm text-muted-foreground">{card.waiting}</p> : null}
+      {card.idle ? <span className="w-fit rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{t('No updates in {n} days', { n: card.idle })}</span> : null}
       <div className="flex items-center gap-x-3 overflow-hidden text-sm text-muted-foreground">
         {card.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{card.severity}</span> : null}
         {card.feature ? <span className="min-w-0 truncate">{card.feature}</span> : null}

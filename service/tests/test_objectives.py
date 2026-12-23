@@ -56,6 +56,14 @@ class Objectives(unittest.TestCase):
         with self.assertRaises(Refused):
             objectives.change_key_result(self.base(), kr, {"due": "soon"})
 
+    def test_a_check_in_note_keeps_its_blocks(self):
+        _, kr = self.make()
+        blocks = [{"type": "paragraph", "content": [{"type": "text", "text": "hi", "styles": {"bold": True}}]}]
+        objectives.check_in(self.db, HANA, kr, {"value": 5, "note": "hi", "note_json": blocks}, "Hana Kimura")
+        objectives.check_in(self.db, HANA, kr, {"value": 6, "note": "plain"}, "Hana Kimura")
+        history = objectives.history(self.db, HANA, kr)["history"]
+        self.assertEqual([item["note_json"] for item in history], [None, blocks])
+
     def test_a_typed_value_under_the_expected_one_is_at_risk_and_can_be_undone(self):
         _, kr = self.make()
         self.assertEqual(self.view()["objectives"][0]["key_results"][0]["state"], "no_value")

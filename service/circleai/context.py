@@ -1,7 +1,7 @@
 """The project context page: what people read before they act on a project (D238)."""
 import uuid
 
-from . import decisions, home, providers, settings
+from . import decisions, home, providers, rich, settings
 from .notes import Refused, rows
 from .work import audit
 
@@ -28,8 +28,10 @@ def view(db, reader, project_id, project_open):
     entries = rows(db, "SELECT id, section FROM context_entries WHERE workspace_id = ? AND project_id = ? "
                        "AND removed = 0 ORDER BY rowid", reader.workspace_id, project_id)
     for entry in entries:
-        entry["versions"] = rows(db, "SELECT text, by_name, at FROM context_versions WHERE entry_id = ? "
+        entry["versions"] = rows(db, "SELECT text, text_json, by_name, at FROM context_versions WHERE entry_id = ? "
                                      "ORDER BY id DESC", entry["id"])
+        for version in entry["versions"]:
+            version["text_json"] = rich.load(version["text_json"])
         entry["used_by"] = used.get(entry["id"], [])
     return {"entries": entries, "can_edit": home.can_edit(reader), "rules": _rules(db, reader.workspace_id, project_id)}
 
@@ -55,8 +57,9 @@ def _text(body):
     return text
 
 
-def _version(db, reader, entry_id, text, by_name, action):
-    db.execute("INSERT INTO context_versions (entry_id, text, by_name) VALUES (?, ?, ?)", (entry_id, text, by_name))
+def _version(db, reader, entry_id, text, by_name, action, text_json=None):
+    db.execute("INSERT INTO context_versions (entry_id, text, by_name, text_json) VALUES (?, ?, ?, ?)",
+               (entry_id, text, by_name, text_json))
     audit(db, reader.workspace_id, reader.user_id, action, entry_id)
 
 
@@ -70,13 +73,13 @@ def add(db, reader, project_id, body, by_name, project_open):
     made = str(uuid.uuid4())
     db.execute("INSERT INTO context_entries (id, workspace_id, project_id, section) VALUES (?, ?, ?, ?)",
                (made, reader.workspace_id, project_id, section))
-    _version(db, reader, made, text, by_name, "context.add")
+    _version(db, reader, made, text, by_name, "context.add", rich.blocks(body, "text_json"))
     return {"id": made}
 
 
 def change(db, reader, entry_id, body, by_name, project_open):
     _editable(db, reader, entry_id, project_open)
-    _version(db, reader, entry_id, _text(body), by_name, "context.change")
+    _version(db, reader, entry_id, _text(body), by_name, "context.change", rich.blocks(body, "text_json"))
 
 
 def remove(db, reader, entry_id, project_open):

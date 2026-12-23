@@ -1,4 +1,4 @@
-import { Suspense, type CSSProperties } from 'react'
+import { Suspense, useRef, type CSSProperties } from 'react'
 import { EditorFallback, PageEditor } from '@/features/tasks/components/lazyEditor'
 import { t } from '@/features/circleai/i18n'
 import { blocksToMarkdown } from './blocksMarkdown'
@@ -9,11 +9,14 @@ import { useAutosave } from './useAutosave'
  * as markdown. `onSave` runs a pause after the last edit and on blur, Esc or leaving. Pass `onChange` instead to
  * collect the text into a form. The editor is keyed by `id`, so a different record starts a fresh editor.
  */
-export function RichField({ id, value, onSave, onChange, readOnly = false, framed = true, placeholder = 'description', label, wide = false, onEscape, onSubmit, delay }: {
+export function RichField({ id, value, blocks, onSave, onChange, readOnly = false, framed = true, placeholder = 'description', label, wide = false, onEscape, onSubmit, delay }: {
   id: string
   value: string
-  onSave?: (markdown: string) => Promise<unknown> | void
-  onChange?: (markdown: string) => void
+  /** The saved editor blocks, when the record has them: they keep colours, tables and mentions that markdown drops. */
+  blocks?: unknown[] | null
+  /** The blocks come second: the server keeps markdown for search and old clients, blocks for the next open. */
+  onSave?: (markdown: string, blocks?: unknown[]) => Promise<unknown> | void
+  onChange?: (markdown: string, blocks?: unknown[]) => void
   readOnly?: boolean
   /** Border, padding and a focus ring for dialogs and forms; off where the field is a page body. */
   framed?: boolean
@@ -26,7 +29,8 @@ export function RichField({ id, value, onSave, onChange, readOnly = false, frame
   onSubmit?: () => void
   delay?: number
 }) {
-  const save = useAutosave(value, (text) => onSave?.(text), delay)
+  const latest = useRef<unknown[] | undefined>(undefined)
+  const save = useAutosave(value, (text) => onSave?.(text, latest.current), delay)
   const flush = save.flush
   return (
     <div onBlur={flush} className="flex flex-col gap-1">
@@ -37,6 +41,7 @@ export function RichField({ id, value, onSave, onChange, readOnly = false, frame
           pageId={`rich:${id}`}
           profile="task"
           fileScope={undefined}
+          initialContent={blocks?.length ? blocks : undefined}
           initialMarkdown={value || undefined}
           editable={!readOnly}
           placeholder={placeholder}
@@ -46,7 +51,8 @@ export function RichField({ id, value, onSave, onChange, readOnly = false, frame
           onEscape={() => { flush(); onEscape?.() }}
           onChange={(content) => {
             const markdown = blocksToMarkdown(content)
-            onChange?.(markdown)
+            latest.current = content
+            onChange?.(markdown, content)
             if (onSave) save.change(markdown)
           }}
         />

@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { useState } from 'react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LinkedTasks, type LinkedTask } from './work'
 
@@ -44,4 +45,63 @@ test('the section collapses and the choice is remembered', async () => {
   view.unmount()
   render(<LinkedTasks blockedBy={[task('a', 'Gate')]} blocks={[]} />)
   expect(screen.queryByText('Gate')).toBeNull()
+})
+
+/** The 390 px checks: a matchMedia stand-in with a setter that tells the hook. */
+const realMatchMedia = window.matchMedia
+function setNarrow(narrow: boolean) {
+  const listeners = new Set<() => void>()
+  const media = { matches: narrow, addEventListener: (_: string, fn: () => void) => listeners.add(fn), removeEventListener: (_: string, fn: () => void) => listeners.delete(fn) }
+  window.matchMedia = (() => media) as unknown as typeof window.matchMedia
+  return (value: boolean) => { media.matches = value; listeners.forEach((fn) => fn()) }
+}
+
+function Menu({ links, ...props }: { links: LinkedTask[]; onAdd?: (side: string) => void; onOpen?: (task: LinkedTask) => void; onRemove?: (task: LinkedTask) => void }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  return <LinkedTasks blockedBy={links} blocks={[]} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} {...(props as object)} />
+}
+
+describe('at 390 px', () => {
+  afterEach(() => { window.matchMedia = realMatchMedia })
+
+  test('over 3 links it starts collapsed with a one line summary, then follows the screen width', () => {
+    const set = setNarrow(true)
+    render(<Menu links={['a', 'b', 'c', 'd'].map((id) => task(id, id === 'a' ? 'Gate' : `T ${id}`))} />)
+    expect(screen.getByText('Blocked by Gate and 3 more')).toBeTruthy()
+    expect(screen.queryByText('T b')).toBeNull()
+    act(() => set(false))
+    expect(screen.getByText('T b')).toBeTruthy()
+  })
+
+  test('the Add link menu is a bottom sheet with six types that Esc closes', async () => {
+    setNarrow(true)
+    const added: string[] = []
+    render(<Menu links={[]} onAdd={(side) => added.push(side)} />)
+    await userEvent.click(screen.getByRole('button', { name: /Add link/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Add link' })
+    expect(within(sheet).getAllByRole('button').length).toBe(6)
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /Add link/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tested by' }))
+    expect(added).toEqual(['tested_by'])
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('rows show the type at the right and no group headings', () => {
+    setNarrow(true)
+    render(<Menu links={[task('a', 'Gate')]} />)
+    expect(screen.queryAllByRole('heading', { level: 4 }).length).toBe(0)
+    expect(screen.getAllByText('Blocked by').length).toBe(1)
+  })
+})
+
+test('a row click opens the task, the remove button does not', async () => {
+  const opened: string[] = []
+  const removed: string[] = []
+  render(<Menu links={[task('a', 'Gate')]} onOpen={(item) => opened.push(item.id)} onRemove={(item) => removed.push(item.id)} />)
+  await userEvent.click(screen.getByText('Gate'))
+  await userEvent.click(screen.getByRole('button', { name: /Remove link to Gate/ }))
+  expect(opened).toEqual(['a'])
+  expect(removed).toEqual(['a'])
 })

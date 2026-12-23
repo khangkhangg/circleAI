@@ -20,6 +20,14 @@ const SETTLE = 150; // ms for a dropped or cancelled card to ease into its slot
 
 interface Lift { id: string; w: number; h: number; dx: number; dy: number; x: number; y: number; over: string | null; calm: boolean; settle?: { x: number; y: number } }
 
+/** The days since a card was last touched, once it passes a week and the card is not done. */
+const IDLE_DAYS = 7
+const idleDays = (task: TaskRecord, statuses: TaskStatusDef[]) => {
+  if (statuses.find((status) => status.id === task.status_id)?.category === 'completed') return undefined
+  const days = Math.floor((Date.now() - Date.parse(task.updated_at)) / 864e5)
+  return days >= IDLE_DAYS ? days : undefined
+}
+
 /** Work-board-1440: one column for each status. A card moves by drag (mouse, or a 250 ms touch hold), by Space and the arrow keys, or by its status button (D58). Cards keep their place in a column: the data has no card order, so a drop changes the column only. */
 export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen, onAdd, adding, older, onOlder, ticked, onTick }: {
   statuses: TaskStatusDef[]; tasks: TaskRecord[]; card: (task: TaskRecord) => CardData; emptyColumns: boolean;
@@ -172,7 +180,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
                     onClickCapture={(event) => { if (clicked.current) { event.stopPropagation(); event.preventDefault(); } }}
                   >
                     <BoardItem
-                      card={card(task)}
+                      card={{ ...card(task), idle: idleDays(task, statuses) }}
                       selected={ticked?.has(task.id)}
                       onOpen={() => (onTick ? onTick(task.id) : onOpen(task))}
                       className={cn(onMove && 'cursor-grab active:cursor-grabbing', placeholder?.id === task.id && 'border-dashed opacity-40')}

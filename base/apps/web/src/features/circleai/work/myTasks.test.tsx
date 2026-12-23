@@ -1,0 +1,53 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, render, screen } from '@testing-library/react'
+import { MyTasks } from './MyTasks'
+import { ProjectSquare } from '../components/ProjectSquare'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+
+const originalFetch = globalThis.fetch
+afterEach(() => { cleanup(); globalThis.fetch = originalFetch })
+const quiet = () => { globalThis.fetch = (async () => Response.json({ items: [], next_cursor: null })) as unknown as typeof fetch }
+
+const day = (offset: number) => {
+  const date = new Date()
+  date.setDate(date.getDate() + offset)
+  return `${date.toLocaleDateString('en-CA')}T12:00:00Z`
+}
+const task = (id: string, due: number | null) => ({
+  id, title: `Task ${id}`, status_id: 'todo', project_id: 'p1', milestone_id: null, due_at: due === null ? null : day(due),
+})
+const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted', position: 1, color: '#888888', project_id: 'p1', version: 1 }]
+
+test('my tasks groups by OVERDUE, TODAY and UPCOMING with a project square under each title', async () => {
+  quiet()
+  const records = [task('a', -3), task('b', 0), task('c', 4), task('d', null)]
+  const box = renderWithWorkspace(
+    <MyTasks records={records as never} statuses={statuses as never} projects={[{ id: 'p1', name: 'Meridian' }] as never}
+      milestones={[]} onOpen={() => {}} onStatus={() => {}} onNew={() => {}} />,
+  ).container
+  const heads = (await screen.findAllByRole('heading', { level: 2 })).map((head) => head.textContent)
+  expect(heads).toEqual(['Overdue1', 'Today1', 'Upcoming1', 'No date1'])
+  expect(box.querySelectorAll('[data-project-square]').length).toBe(4)
+  expect(screen.getAllByText('Meridian').length).toBe(4)
+})
+
+test('a late due date is a red chip, a future one is plain text', async () => {
+  quiet()
+  renderWithWorkspace(
+    <MyTasks records={[task('a', -3), task('c', 4)] as never} statuses={statuses as never} projects={[{ id: 'p1', name: 'Meridian' }] as never}
+      milestones={[]} onOpen={() => {}} onStatus={() => {}} onNew={() => {}} />,
+  )
+  await screen.findAllByRole('heading', { level: 2 })
+  const late = document.querySelector('[data-due-late]') as HTMLElement
+  expect(late.className).toContain('text-danger')
+  expect(late.className).toContain('bg-danger-tint')
+  expect(document.querySelectorAll('[data-due-late]').length).toBe(1)
+})
+
+test('a project keeps its square colour', () => {
+  const { container, rerender } = render(<ProjectSquare id="p1" />)
+  const first = container.firstElementChild!.className
+  rerender(<ProjectSquare id="p1" />)
+  expect(container.firstElementChild!.className).toBe(first)
+  expect(first).toMatch(/bg-chart-\d/)
+})

@@ -6,6 +6,7 @@ are kept in the snapshot that the weekly job reads.
 """
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 from . import decisions, switches
@@ -64,33 +65,94 @@ def tracking(base, project_id):
     return all(name.casefold() in labels for name in ("Bug", *SEVERITIES)) and "severity" in fields
 
 
-def _cases(detail):
-    props = {str(p.get("name") or "").casefold(): p for p in detail.get("properties", [])}
-    result, build = props.get("result"), props.get("build")
-    if not result or not build:
-        return []
-    names = {o["id"]: o["name"] for o in (result.get("config") or {}).get("options", [])}
-    found = []
+def _table(detail):
+    """A doc database as (column names, rows): each row has title, day and a cell per column, select names resolved."""
+    props = [(str(p.get("name") or "").casefold(), p) for p in detail.get("properties", [])]
+    rows = []
     for row in detail.get("rows", []):
-        values = row.get("values") or {}
-        raw = values.get(result["id"])
-        raw = raw.get("id") if isinstance(raw, dict) else raw
-        text = values.get(build["id"])
-        found.append({"title": row.get("title") or "", "result": names.get(raw, raw) or "Not run",
-                      "build": text.strip() if isinstance(text, str) else "", "at": _day(row.get("updated_at"))})
+        values, cells = row.get("values") or {}, {}
+        for name, p in props:
+            raw = values.get(p["id"])
+            raw = raw.get("id") if isinstance(raw, dict) else raw
+            options = {o["id"]: o["name"] for o in (p.get("config") or {}).get("options", [])}
+            cells[name] = options.get(raw, raw)
+        rows.append({"title": row.get("title") or "", "at": _day(row.get("updated_at")), "cells": cells})
+    return {n for n, _ in props}, rows
+
+
+def _cases(detail):
+    names, rows = _table(detail)
+    if not {"result", "build"} <= names:
+        return []
+    return [{"title": r["title"], "result": r["cells"]["result"] or "Not run",
+             "build": r["cells"]["build"].strip() if isinstance(r["cells"]["build"], str) else "",
+             "at": r["at"], "feature": str(r["cells"].get("feature") or "").casefold()} for r in rows]
+
+
+def _doc_tables(base, word):
+    """Every doc database this reader can open whose title has `word`. The doc is not tied to a project."""
+    found = []
+    for page in base.read(f"{base.base}/pages"):
+        if page.get("kind") == "database" and word in str(page.get("title") or "").casefold():
+            try:
+                found.append(base.orbit(f"{base.base}/databases/{page['id']}"))
+            except Refused:
+                continue
     return found
 
 
 def matrix_cases(base):
-    """Every row of the Test matrix doc databases this reader can open. The doc is not tied to a project."""
-    found = []
-    for page in base.read(f"{base.base}/pages"):
-        if page.get("kind") == "database" and "test matrix" in str(page.get("title") or "").casefold():
-            try:
-                found += _cases(base.orbit(f"{base.base}/databases/{page['id']}"))
-            except Refused:
-                continue
-    return found
+    """Every row of the Test matrix doc databases this reader can open."""
+    return [c for detail in _doc_tables(base, "test matrix") for c in _cases(detail)]
+
+
+RISK_POINTS = {"low": 1, "medium": 2, "high": 3}
+HIGH_RISK = 6  # shortcut: Likelihood x Impact on a 1 to 9 scale, Score wins when filled in, replace if owners want their own scale
+CLOSED_RISK = ("mitigated", "accepted", "closed")
+
+
+def _open_high_risks(detail):
+    count = 0
+    for r in _table(detail)[1]:
+        c = r["cells"]
+        try:
+            score = float(c.get("score"))
+        except (TypeError, ValueError):
+            score = RISK_POINTS.get(str(c.get("likelihood")).casefold(), 0) * RISK_POINTS.get(str(c.get("impact")).casefold(), 0)
+        count += score >= HIGH_RISK and str(c.get("status") or "").casefold() not in CLOSED_RISK
+    return count
+
+
+def risks(base):
+    """Open high risks in the Risk register docs this reader can open, or not found."""
+    tables = _doc_tables(base, "risk register")
+    return {"found": bool(tables), "open_high": sum(_open_high_risks(d) for d in tables)}
+
+
+BURNUP_WEEKS = 7
+
+
+def burnup(tasks, today):
+    """Tasks done and all tasks per week, oldest first. A done task counts from its last edit, the base app keeps no closing time."""
+    ends = [(today - timedelta(days=7 * i)).isoformat() for i in range(BURNUP_WEEKS - 1, -1, -1)]
+    return [{"day": end, "scope": sum(1 for t in tasks if _day(t.get("created_at")) <= end),
+             "done": sum(1 for t in tasks if t["done"] and _day(t.get("updated_at")) <= end)} for end in ends]
+
+
+def _tested(base, task_id):
+    data = base.orbit(f"{base.base}/tasks/{task_id}/relations")
+    return any(r.get("type") == "tests" for r in (data.get("items", []) if isinstance(data, dict) else data))
+
+
+def requirements(base, tasks, labels, cases):
+    """A requirement is a task with the Requirement label. Covered by a Tests relation or a Test matrix row whose Feature is its title."""
+    wanted = labels.get("requirement")
+    reqs = [t for t in tasks if wanted and wanted in (t.get("label_ids") or [])]
+    features = {c["feature"] for c in cases if c["feature"]}
+    open_ = [t for t in reqs if str(t["title"]).casefold() not in features]
+    with ThreadPoolExecutor(4) as pool:
+        linked = list(pool.map(lambda t: _tested(base, t["id"]), open_))
+    return len(reqs), [t for t, ok in zip(open_, linked) if not ok]
 
 
 def _rate(cases):
@@ -149,7 +211,9 @@ def _counts(base, project_id, today=None):
     open_bugs = [b for b in bugs if not b["done"]]
     week_ago = (today - timedelta(days=7)).isoformat()
     ages = [_age(b.get("created_at"), today) for b in open_bugs]
-    tests = _tests(matrix_cases(base), today)
+    cases = matrix_cases(base)
+    tests = _tests(cases, today)
+    total, missing = requirements(base, tasks, labels, cases)
     found = {"tracking": True, "day": today.isoformat(),
              "bugs": {"open": len(open_bugs), "by_severity": {s: sum(1 for b in open_bugs if sev_of(b) == s) for s in SEVERITIES},
                       "oldest_days": max(ages, default=None),
@@ -158,7 +222,8 @@ def _counts(base, project_id, today=None):
                       "closed_week": sum(1 for b in bugs if b["done"] and _day(b.get("updated_at")) >= week_ago),
                       "old": sum(1 for a in ages if a > OLD_BUG_DAYS)},
              "tests": tests,
-             "requirements_without_test": None}  # not tracked: a test link per requirement costs a read per task
+             "requirements": {"total": total, "covered": total - len(missing), "uncovered": len(missing)},
+             "risks": risks(base), "burnup": burnup(tasks, today)}
     row = lambda b: {"kind": "bug", "label": sev_of(b) or "Bug", "title": b["title"], "task_id": b["id"],
                           "days": _age(b.get("created_at"), today), "detail": f"Open {plural(_age(b.get('created_at'), today), 'day')}"}
     age = lambda b: -_age(b.get("created_at"), today)
@@ -166,12 +231,14 @@ def _counts(base, project_id, today=None):
     old = [row(b) for b in sorted(open_bugs, key=age) if sev_of(b) not in ("Sev1", "Sev2") and _age(b.get("created_at"), today) > OLD_BUG_DAYS]
     blocked = [{"kind": "test", "label": "Blocked", "title": c["title"], "task_id": None, "days": c["days"],
                 "detail": f"Blocked {plural(c['days'], 'day')}"} for c in tests.get("blocked_list", [])]
-    found["attention"] = (serious + blocked + old)[:10]
+    untested = [{"kind": "requirement", "label": "No test", "title": t["title"], "task_id": t["id"],
+                 "days": _age(t.get("created_at"), today), "detail": "Requirement with no test"} for t in missing]
+    found["attention"] = (serious + blocked + untested + old)[:10]
     return found
 
 
 def checklist(found, manual):
-    """The seven gate rows, tied to the counts. State is pass, fail or wait; 'na' rows are not counted."""
+    """The gate rows, tied to the counts. State is pass, fail or wait; 'na' rows are not counted."""
     bugs, tests = found["bugs"], found["tests"]
     serious = bugs["by_severity"]["Sev1"] + bugs["by_severity"]["Sev2"]
     names = [r["title"] for r in found["attention"] if r["kind"] == "bug" and r["label"] in ("Sev1", "Sev2")][:2]
@@ -188,12 +255,24 @@ def checklist(found, manual):
     out.append({"key": "blocked", "title": "No blocked tests", "state": "fail" if blocked else "pass" if tests["found"] else "wait",
                 "value": f"{blocked} blocked" if tests["found"] else "No run yet",
                 "detail": ", ".join(b["title"] for b in tests.get("blocked_list", [])[:2])})
-    out.append({"key": "requirements", "title": "Every requirement has a test", "state": "na", "value": "Not tracked", "detail": ""})
+    req = found.get("requirements") or {}
+    gaps = [r["title"] for r in found.get("attention", []) if r["kind"] == "requirement"][:2]
+    if req.get("total"):
+        out.append({"key": "requirements", "title": "Every requirement has a test", "state": "fail" if req["uncovered"] else "pass",
+                    "value": f"{req['covered']} of {req['total']} covered", "detail": ", ".join(gaps)})
+    else:
+        out.append({"key": "requirements", "title": "Every requirement has a test", "state": "na", "value": "Not tracked", "detail": ""})
     run = tests.get("cases", 0) - tests.get("not_run", 0)
     done = tests["found"] and tests["cases"] and not tests["not_run"]
     out.append({"key": "regression", "title": "Regression run on this build", "state": "pass" if done else "wait",
                 "value": "Complete" if done else f"{run} of {tests.get('cases', 0)} run",
                 "detail": f"{tests['not_run']} not run." if tests.get("not_run") else ""})
+    risk = found.get("risks") or {}
+    if risk.get("found"):
+        out.append({"key": "risks", "title": "No open high risks", "state": "fail" if risk["open_high"] else "pass",
+                    "value": f"{risk['open_high']} open", "detail": "From the Risk register doc."})
+    else:
+        out.append({"key": "risks", "title": "No open high risks", "state": "na", "value": "Not tracked", "detail": ""})
     for key, title in MANUAL.items():
         row = manual.get(key)
         out.append({"key": key, "title": title, "state": "pass" if row else "wait", "value": "Done" if row else "Not yet",
