@@ -4737,3 +4737,98 @@ Also seen: typing in a table cell that was not focused fired the "c" shortcut an
 Counts: 6 rows. Pass 5, partly 1.
 
 Data left on the Pi: project "UX test 2026-12-23 Neo Kit3", its 1 task, its Test matrix and Risk register were deleted or trashed. Older data from earlier rounds remains.
+
+## Playwright recheck 23 Dec on 627a0cd
+
+Bundle index-4f7AvBvp.js. Pi through the tunnel. Own data only.
+
+| Spec | Result |
+|---|---|
+| zz-quality | 65 pass, 0 fail, 4 info, 2 not tested. New row Q59: a fresh Quality kit board has columns Backlog, Todo, In Progress, In QA, Reopened, Verified, Done in that order (pass) |
+| zz-3976 | 39 pass, 0 fail, 4 info (panel at 1440 and 1024, toolbar one row, 48/48 rows at 1024, first key result y <= 280, Link a project button, Notes tab Write a doc and New from template) |
+| zz-af21 | 30 pass, 0 fail, 5 info. K03 Release requirement coverage row passes ("Every requirement has a test, 1 of 1 covered") |
+| zz-recheck | 80 rows, 78 pass, 0 fail, 2 info (A-objectives-390-scroll, G03 two console 401 lines). Status order D02 passes: In QA, Reopened, Verified, Done last |
+
+Spec faults found this round, no app fault: zz-3976 measured /objectives at 1024 while the page still showed skeleton rows (added a wait for [data-objective]), toolbar row count counted two hidden 1x1 inputs in the filter bar (now ignores width 2 px or less), zz-af21 K03 read the Release page before the 10 s quality cache, zz-recheck D02 counted labels from an unpaged list (now paged) and the template picker click at 1.2 s was blocked by the portal (now waits 2.5 s and retries).
+
+Not tested: a filled Test matrix with build results (pass rate), hover, drag, widths over 1748.
+
+Data left on the Pi: my archived "PW test 2026-12-23" projects. Docs I made are deleted. zz-recheck intake form and project deleted by PW_FINAL. Mail: 4 sends to delivered@resend.dev.
+
+## UX full test B documentation 23 Dec (partial, stopped)
+
+Build b5adb4b (/settings). Tool: Neo only, 1748 wide. Pictures were taken and read, but Neo could not write them to disk (error "Tool output root must be an absolute, non-root directory"), so no files exist under shots-pi/2026-12-23-uxB. The Pi was overloaded (load average about 5.9, orbit at 167 percent CPU, each API call 9 to 10 s), so only the first steps of the scenario ran. Counts: passed 3, failed 9, not tested 81 of 93.
+
+| ID | Rubric | Sev | Finding | Fix |
+| --- | --- | --- | --- | --- |
+| UB01 | C02/C51 | high | Projects list showed a skeleton for about 70 s, Notes tab for about 50 s (under load) | Cap list queries, show a "still loading" sentence after 10 s |
+| UB02 | C01 | high | New project showed "Creating..." for about 50 s, and New from template on Notes gave no sign of work for about 3 min before the doc opened | Open the new page at once with an optimistic shell |
+| UB03 | C29 | medium | Doc editor "Add icon" and "Add cover" use emoji glyphs | Use Font Awesome icons |
+| UB04 | C89 | medium | Doc header shows "Saving..." the whole session and never turns to "Saved" within 60 s of the last key | Show "Saved" when the write returns, hide it at rest |
+| UB05 | C30 | medium | Quote text is rgb(125,121,122) on the page colour, about 4.2 to 1 | Darken to 4.5 to 1 or more |
+| UB06 | C27 | medium | Doc page uses 10 px and 30 px text (title 30 px) | Move to 11 and 28 |
+| UB07 | C47/C69 | medium | Docs sidebar repeats about 50 buttons named only "Add child page" with no page name | Add the page name to each aria-label, show on hover |
+| UB08 | C32 | low | Doc header icon buttons (Comments, Full width, Favourite, Page options) have no title tooltip, Comments is 29 px wide | Add titles, 32 px or more |
+| UB09 | C23 | low | Template picker descriptions are cut with an ellipsis (PRD, Test plan) | Wrap to 2 lines or widen the menu |
+| UB10 | C46 | low | Callout block shows a grey box with an empty icon slot on the left | Show an icon or remove the slot |
+
+Passed: C60 (31 characters typed at once into New project, none lost), C44 slash menu shows keys on headings, lists and code, markdown shortcuts (##, -, 1., >) work. Slash menu lists every block type except mention, table of contents and columns (not found).
+Not tested: everything else, including drag handle, block menu, selection toolbar, tables, databases, comments, history, share, search, palette, Decisions and Context rich text, widths 1024 and 390, hover, touch.
+Data left on the Pi: project "UX test 2026-12-23 Aurora docs" with one doc "Aurora booking portal: product spec". Not deleted because each UI step took one minute or more.
+
+## Neo recheck 23 Dec on b5adb4b
+
+Bundle index-Cm270P5m.js, footer "CircleAI v0.6.0 · b5adb4b", window 1748 wide. Pictures in docs/build/shots-pi/2026-12-23-neo-full/recheck9/ (k01 to k17). Project "UX test 2026-12-23 Neo Rich".
+
+| Id | Old row | Result | Picture | Fix |
+|---|---|---|---|---|
+| RK01 | Decision "why" shows markdown symbols | Pass. Bullets and bold show as formatting in the Decisions list. Table not tried | k01 | none |
+| RK02 | Context entry rows show symbols | Pass. Quote block, link and bold show in the Context list | k02 | none |
+| RK03 | Context side panel and History show symbols | Pass. Panel and History both show the quote, link and bold | k03 | none |
+| RK04 | Check-in history shows symbols | Pass. History line shows "slow" in bold. Note: header chip read "On track" while I picked At risk (value 3, target 0), the History line says At risk | k04 | Check which state the header should show |
+| RK05 | Detail line under every check row | Fail in part. Four rows have a detail line. Rollback tested and Support told show only "Not yet" and no link, the board shows a detail line and an Open note or Post note link | k05, k09 | Add detail lines and links to both rows |
+| RK06 | Signed and Pending chips | Pass. Pending before sign off, Signed with date and Undo after | k05, k07 | none |
+| RK07 | No "Sign no-go" on rows | Pass | k05 | none |
+| RK08 | Sentence "Required for go: ... Set by the owner for this project." | Pass | k05 | none |
+| RK09 | Title "Release gate, build N" | Pass. Title changed to "Release gate, build 119" after leaving the Build field. The empty field shows the placeholder "For example 2" | k05, k06 | none |
+| RK10 | Build input small on header right | Pass | k06 | none |
+| RK11 | Past decision card with Evidence and Sign-offs | Pass. Card shows "Evidence: 1 of 6 checks passed on build 119." and "Sign-offs: Maya Okafor". The first line repeats the same count ("1 of 6 checks pass") | k08 | Drop the repeated count from the first line |
+| RK12 | Board nogo compare | Differences. Board has 7 checks (Every requirement has a test), a "What blocks, and who owns it" list with Nudge, signer roles under names (Owner, QA), the hint "Go is off: N checks are red" and a disabled "Needs 3 go sign-offs" button. Pi shows "Required" in place of the role, has 6 checks and no blocker list | k09 | Decide which board parts stay in scope |
+| RK13 | Record go with failing checks | Info. After one sign-off "Record go" turned on with 1 of 6 checks passing and no warning. I pressed it by mistake and a "go" decision was saved on build 119 | k08 | Match the board hint "Go is off" or confirm go is meant to stay soft |
+| RK14 | Linked tasks heading with count | Not shown. Heading reads "Linked tasks" with a grey loading bar and no count when there are no links. Count with links not tested | k12 | Show 0 or hide the bar |
+| RK15 | Full-width "Add linked task" row at the bottom | Pass | k12 | none |
+| RK16 | Menu has 4 options | Pass in count. Order is Blocked by, Blocks, Caused by, Tests. The board order is Blocked by, Blocks, Tests, Caused by. A hint line sits under the list | k10, k13 | Match the board order |
+| RK17 | Link picker finds a task | Fail. After picking Tests and typing "Neo Rich other" the list said "Searching..." for over 40 s. The other task may not exist because the quick-add of it was cut off, not confirmed | k14 | Check search and add an empty or error state |
+| RK18 | Bug chip "Found in build 118" not doubled | Pass. Chip row reads Sev3, Backlog, Found in build 118. Not visible until after reload | k16 | Update the chip row without reload |
+| RK19 | Status menu ends Done, Cancelled, Duplicate | Pass. Order is Backlog, Todo, In Progress, In QA, Reopened, Verified, Done, Cancelled, Duplicate | k15 | none |
+| RK20 | Test plan template text | Not tested. The Pi stopped loading pages (see below) | k17 | |
+| RK21 | Pi load | Fail. After step 18 every project and settings page stayed on the grey skeleton for over 5 minutes, including after reload. The static page answered in 0.3 s so the data calls hang. No red "server is busy" bar was seen | k17 | Check the API on the Pi and the other agent's load |
+
+Not tested: a table in the decision editor, Test plan template text (RK20), link count with links, cleanup of my data (Pi stopped loading), mobile and 1440 width, hover and drag.
+
+Counts: 21 rows, 12 pass, 5 differences or small gaps (RK05, RK11, RK12, RK14, RK16), 2 fails (RK17, RK21), 1 info (RK13), 1 not tested (RK20).
+
+Data left on the Pi: project "UX test 2026-12-23 Neo Rich" (id 01a2a385-23a9-71dc-9837-b6ee091eb06b) with one decision, one Context entry, one "go" decision for build 119, my sign-off, tasks "Neo Rich bug" (with 3 sub-tasks) and possibly "Neo Rich other". Objective "UX test 2026-12-23 Neo Rich objective" with key results "Milestones done by their date" and "Open bugs at release" (one check-in). Also from earlier rounds: project "UX test 2026-12-23 Neo Quality" and old untitled docs in General. Not deleted because pages would not load.
+
+## UX full test C goals and planning 23 Dec (stopped early)
+
+Build: CircleAI v0.6.0 b5adb4b (read on /settings). Tester C, owner role (Maya Okafor), Neo at 1440 wide only. Pi load was 7.3 on 4 cores from the other agents, so API calls took 14 s to over 3 minutes. Only the Objectives page and one key result were walked, so most of the brief was not tested.
+
+| ID | Screen | Rubric | Evidence picture | Severity | Fix |
+|---|---|---|---|---|---|
+| UC01 | Objectives list | C01, C02, C51 | docs/build/shots-pi/2026-12-23-uxC/c-00-objectives-skeleton-over-35s-neo.jpg | high | The list stayed a skeleton for about 4 minutes under load (page had the right shape); fetch the list in one small request and show the rows that arrive first. |
+| UC02 | Key result panel, Edit form | C41 | docs/build/shots-pi/2026-12-23-uxC/c-05-key-result-saving-stale-title-1440-neo.jpg | high | Name, Start and Target did not save on blur or Tab (checked 60 s later, title still "New key result"); Enter saved them. Save on blur as the rule says. |
+| UC03 | Key result panel, Add check-in | C01, C25 | docs/build/shots-pi/2026-12-23-uxC/c-06b-checkin-note-bold-typed-1440-neo.jpg | high | After Add check-in the form cleared but the row, state and history showed nothing for over 3 minutes and no toast; show the new check-in at once and say "Saving". |
+| UC04 | Key result panel | C53, C46 | docs/build/shots-pi/2026-12-23-uxC/c-07-checkin-landed-late-pace-text-and-objective-menu-1440-neo.jpg | medium | Panel says "At risk, 18 of 40, 37 was expected by today" and "Pace today: 91%. Expected by today: 89%" while the bar shows 21%; three different percentages with no link between them, so show one pace figure and explain it. |
+| UC05 | Objective More menu | C44 | docs/build/shots-pi/2026-12-23-uxC/c-07-checkin-landed-late-pace-text-and-objective-menu-1440-neo.jpg | low | Menu items (Details, Move up, Move down, Copy to Q1 2027, Delete objective) show no key hints. |
+| UC06 | Key result Edit form | C42 | docs/build/shots-pi/2026-12-23-uxC/c-04-key-result-unit-menu-1440-neo.jpg | medium | There is no direction field (up or down); Unit has Number, Percent, Money, Done or not. A "lower is better" key result such as bugs cannot be set up front. |
+| UC07 | Objective add flow | C09, C42 | docs/build/shots-pi/2026-12-23-uxC/c-02-objective-created-panel-1440-neo.jpg | low | After Enter the new objective opens its panel and shows five suggestion chips that stay disabled while the first key result saves; the "+" took about 60 s to show a row. Add the row first, save behind it. |
+| UC08 | Key result panel | C13 | docs/build/shots-pi/2026-12-23-uxC/c-04-key-result-unit-menu-1440-neo.jpg | low | The Unit menu opens wider than its select and overhangs the panel edge on the left. |
+| UC09 | Delete objective | C43 | docs/build/shots-pi/2026-12-23-uxC/c-08-objective-deleted-undo-toast-1440-neo.jpg | none | Pass: deleted at once, toast "Deleted objective ..." with an Undo button. |
+| UC10 | Check-in note | C41 | docs/build/shots-pi/2026-12-23-uxC/c-06b-checkin-note-bold-typed-1440-neo.jpg | none | Pass: the note accepts **bold** and shows it in History as bold. |
+
+Counts out of 93: 3 passed (C43 and the bold part of the note), 7 failed, 83 not tested (not enough time at Pi latency).
+
+Not tested: 1024 and 390 widths, hover, drag, Playwright pictures (no spec written), Mine switch, quarter and year picker, filters, Link a project, risk reason, alignment page, check-in page and sheet, review page, My OKRs, empty and start states, project Home, portfolio, Insights, Timeline, Roadmap, Weekly summary, Inbox items, Intake builder, public form and submit, People page, objectives 2 and 3, key results 2 to 3 of each, 3 weeks of check-ins, target change, Linear/Notion verdicts C81 to C93. Also Neo `snapshot`, `read` and `screenshot` returned no text to the caller in this session (tool output root error); only `run` returned text.
+
+Data left on the Pi: none from me. The objective "UX test 2026-12-23 Aurora OKR" and its one key result were deleted. Older "UX test 2026-12-18 Objectives" projects and "UX test 2026-12-22/23 ... objective" rows belong to other testers and were not touched.

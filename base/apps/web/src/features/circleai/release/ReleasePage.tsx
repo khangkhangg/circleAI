@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { t, tn } from '@/features/circleai/i18n'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { plainFailure } from '../components/failure'
@@ -86,6 +87,7 @@ export function ReleasePage() {
   // a project that had the kit before the Requirement label existed gets the label quietly
   useEffect(() => { if (lacksLabel && manager) void kit.run(true).catch(() => {}) }, [lacksLabel, manager]) // eslint-disable-line react-hooks/exhaustive-deps
   const [picking, setPicking] = useState<string[] | null>(null)
+  const [confirmGo, setConfirmGo] = useState(false)
   if (workspace.role === 'guest') return <Navigate to={`/projects/${projectId}/home`} replace />
   if (isMissing(found.error)) return <Navigate to={`/projects/${projectId}/home`} replace />
   if (found.isError) return <div className="p-6"><LoadFailure lead={t('The release gate could not load.')} error={found.error ?? new Error()} onRetry={() => void found.refetch()} /></div>
@@ -135,12 +137,24 @@ export function ReleasePage() {
             </div>
           ) : null}
           <ul>{gate.signers.map((person) => <SignerRow key={person.user_id} person={person} onSign={(vote) => run('sign', { vote })} />)}</ul>
-          {gate.red && gate.can_sign ? <p className="text-xs text-muted-foreground">{tn(gate.red, 'Go is off: {count} check is red', 'Go is off: {count} checks are red')}</p> : null}
+          {gate.red ? <p className="text-xs text-muted-foreground">{tn(gate.red, 'Go is off: {count} check is red', 'Go is off: {count} checks are red')}</p> : null}
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t('Record go needs all {n} sign-offs. Record no-go needs 1.', { n: gate.signers.length })}</span>
             <Button variant={gate.no_go_ok ? 'default' : 'outline'} disabled={!gate.can_record || !gate.no_go_ok} onClick={() => run('record', { verdict: 'no_go' })}>{t('Record no-go')}</Button>
-            <Button disabled={!gate.can_record || !gate.go_ok} onClick={() => run('record', { verdict: 'go' })}>{gate.go_ok ? t('Record go') : goLabel}</Button>
+            <Button disabled={!gate.can_record || !gate.go_ok || (gate.red > 0 && !manager)} onClick={() => (gate.red ? setConfirmGo(true) : run('record', { verdict: 'go' }))}>{gate.go_ok ? t('Record go') : goLabel}</Button>
           </div>
+          <AlertDialog open={confirmGo} onOpenChange={setConfirmGo}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{tn(gate.red, '{count} check is red. Record go anyway?', '{count} checks are red. Record go anyway?')}</AlertDialogTitle>
+                <AlertDialogDescription>{gate.checks.filter((check) => check.state === 'fail').map((check) => check.title).join(', ')}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                <AlertDialogAction onClick={() => run('record', { verdict: 'go', force: true })}>{t('Record go anyway')}</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
         </section>
         {gate.summary ? (
@@ -161,7 +175,7 @@ export function ReleasePage() {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-sm font-medium">{item.title}</span>
                   {item.why ? <span className="text-xs text-muted-foreground">{item.why}</span> : null}
-                {item.evidence?.verdict ? <span className="text-xs text-muted-foreground">{t('Evidence: {pass} of {total} checks passed', { pass: item.evidence.verdict.pass, total: item.evidence.verdict.total })}{item.evidence.build ? t(' on build {build}', { build: item.evidence.build }) : ''}.</span> : null}
+                {item.evidence?.verdict ? <span className="text-xs text-muted-foreground">{item.why?.includes(`${item.evidence.verdict.pass} of ${item.evidence.verdict.total} checks pass`) ? (item.evidence.build ? t('Evidence: build {build}.', { build: item.evidence.build }) : null) : <>{t('Evidence: {pass} of {total} checks passed', { pass: item.evidence.verdict.pass, total: item.evidence.verdict.total })}{item.evidence.build ? t(' on build {build}', { build: item.evidence.build }) : ''}.</>}</span> : null}
                 {item.evidence?.signers?.some((p) => p.state !== 'pending') ? <span className="text-xs text-muted-foreground">{t('Sign-offs: {names}', { names: item.evidence.signers.filter((p) => p.state !== 'pending').map((p) => p.name).join(', ') })}</span> : null}
                 </span>
                 <span className="text-xs text-muted-foreground">{dayTime(item.at)}</span>

@@ -1,5 +1,5 @@
 import { CalendarIcon, CloseIcon, ExternalIcon, MoreIcon, PlusIcon, TargetIcon } from '../shell/icons'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyEvent } from 'react'
 import { RichField } from '../components/RichField'
 import { RichText } from '../components/RichText'
 import { keyResultStatus, todayIso, uniqueResults } from './keyResultStatus'
@@ -26,11 +26,12 @@ import { useOptimisticRemove } from '../home/optimisticRemove'
 import { useRailWhile } from '../shell/panelRail'
 import { useCommand } from '@/shortcuts/useCommand'
 import { PANEL } from '../work/work'
-import { usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
+import { usePlanning, useSave, type CheckIn, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
 import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
 import { LEVELS, LEVEL_NAME, levelName } from './levels'
 import { LevelChip } from './LevelChip'
+import { expectedPercent } from './pace'
 import { popupOpen } from './popups'
 import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
@@ -67,6 +68,7 @@ export function ObjectivesPage() {
   const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`)
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
+  const presetBusy = useRef(new Set<string>())
   const queryClient = useQueryClient()
   const planningKey = ['circleai', 'planning', workspace.id, `objectives?period=${period}`]
   // Gap-9: a key result fed by a project at risk gets a quiet mark
@@ -164,12 +166,30 @@ export function ObjectivesPage() {
   const selected = results.find((result) => result.id === picked.result)
   const objective = data.objectives.find((item) => item.id === picked.objective)
 
-  const checkIn = (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => save.mutate({ path: `key-results/${result.id}/check-ins`, body: { value: value.replace(/[$,%\s]/g, ''), note, note_json: noteJson || undefined, confidence: confidence || undefined } }, {
+  const sendCheckIn = (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => save.mutateAsync({ path: `key-results/${result.id}/check-ins`, body: { value: value.replace(/[$,%\s]/g, ''), note, note_json: noteJson || undefined, confidence: confidence || undefined } }, {
     onSuccess: (made) => {
       setTyping(undefined)
       toast(`${result.name} is now ${value}${result.target === null ? '' : ` of ${amount(result.target, result.unit)}`}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `check-ins/${made.id}`, method: 'DELETE' }) } })
     },
   })
+
+  // the new check-in and the state chip show at once; a refused save puts the old numbers back
+  const checkIn = (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => {
+    const number = Number(value.replace(/[$,%\s]/g, ''))
+    const historyKey = ['circleai', 'planning', workspace.id, `key-results/${result.id}/history`]
+    const old = queryClient.getQueryData<Objectives>(planningKey)
+    const oldHistory = queryClient.getQueryData<{ history: KeyResult['history'] }>(historyKey)
+    if (value.trim() && Number.isFinite(number)) {
+      const entry: CheckIn = { id: -(result.history.length + 1), value: number, note: note || null, note_json: null, by_name: result.owner.name ?? '', by_id: result.owner.id, at: new Date().toISOString(), confidence: (confidence || null) as CheckIn['confidence'] }
+      queryClient.setQueryData<Objectives>(planningKey, (o) => o && { ...o, objectives: o.objectives.map((row) => ({ ...row, key_results: row.key_results.map((item) => item.id === result.id ? { ...item, actual: number, confidence: (confidence || item.confidence) as CheckIn['confidence'], percent: item.target === null || item.target === item.start ? item.percent : Math.round(((number - item.start) / (item.target - item.start)) * 100), history: [entry, ...item.history] } : item) })) })
+      queryClient.setQueryData<{ history: KeyResult['history'] }>(historyKey, (h) => h?.history ? { ...h, history: [entry, ...h.history] } : h)
+    }
+    return sendCheckIn(result, value, note, confidence, noteJson).catch((error) => {
+      queryClient.setQueryData(planningKey, old)
+      queryClient.setQueryData(historyKey, oldHistory)
+      throw error
+    })
+  }
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
@@ -293,7 +313,11 @@ export function ObjectivesPage() {
             ) : null}
             {!item.key_results.length && data.can_edit ? (
                     <div className="flex flex-wrap gap-2 border-b border-border py-2 pl-6">
-                      {PRESETS.map(([id, label]) => <Button key={id} variant="outline" disabled={save.isPending} onClick={() => save.mutate({ path: `objectives/${item.id}/preset`, body: { preset: id } })}>{t(label)}</Button>)}
+                      {PRESETS.map(([id, label]) => <Button key={id} variant="outline" onClick={() => {
+                    if (presetBusy.current.has(item.id)) return // a second tap while the first saves would add the key results twice
+                    presetBusy.current.add(item.id)
+                    save.mutate({ path: `objectives/${item.id}/preset`, body: { preset: id } }, { onSettled: () => presetBusy.current.delete(item.id) })
+                  }}>{t(label)}</Button>)}
                     </div>
                   ) : null}
                 </section>
@@ -399,12 +423,13 @@ function NoteField() {
   )
 }
 
-function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fresh?: boolean; result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => void; onDelete: () => void }) {
+function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fresh?: boolean; result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => Promise<unknown> | void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
   // the page carries the last two check-ins, the whole list is read when the panel opens
   const fullHistory = usePlanning<{ history: KeyResult['history'] }>(workspace.id, `key-results/${result.id}/history`)
   const history = fullHistory.data?.history ?? result.history
   const [round, setRound] = useState(0)
+  const [adding, setAdding] = useState(false)
   const [confidence, setConfidence] = useState('')
   const focus = useSearchParams()[0].get('focus') ?? (fresh ? 'name' : null)
   // a link that says what it is for (a check-in, a new date) lands in that field
@@ -416,6 +441,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
     field?.scrollIntoView?.({ block: 'center' })
   }, [focus, result.id])
   const save = useSave(workspace.id)
+  const expected = expectedPercent(result)
   const [draft, setDraft] = useState({ name: result.name, unit: result.unit as string, how: result.how as string, tag: result.tag ?? '', project_id: result.project_id ?? '', milestone_id: result.milestone_id ?? '', due: result.due ?? '', start: String(result.start), target: String(result.target ?? ''), owner_id: result.owner.id })
   const [initial] = useState(() => JSON.stringify(draft))
   const dirty = JSON.stringify(draft) !== initial
@@ -425,8 +451,16 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
   // C85: no Save button, an edit is saved a moment after the last key
   const saved = useRef('')
   const [expanded, setExpanded] = useState(false)
+  // Esc puts the saved value back (and keeps the panel open) while a field holds an unsaved edit
+  const revert = (key: 'name' | 'start' | 'target') => (event: ReactKeyEvent<HTMLInputElement>) => {
+    const old = String(result[key] ?? '')
+    if (event.key !== 'Escape' || event.currentTarget.value === old) return
+    event.preventDefault()
+    event.stopPropagation()
+    set(key)(old)
+  }
   const persist = () => {
-    if (!dirty || !draft.name.trim()) return
+    if (!dirty || !draft.name.trim() || [draft.start, draft.target].some((n) => n.trim() && Number.isNaN(Number(n)))) return
     const body = { ...draft, tag: draft.tag || null, project_id: draft.project_id || null, due: draft.due || null, milestone_id: draft.milestone_id || null, target: draft.target || null }
     const text = JSON.stringify(body)
     if (text === saved.current) return
@@ -441,24 +475,32 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
     <SidePanel label={t('Key result')} className={expanded ? 'w-full xl:w-2/3' : 'w-full'} actions={<span className="ml-auto flex"><Button variant="ghost" size="icon" aria-label={t('Expand panel')} aria-pressed={expanded} onClick={() => setExpanded(!expanded)}><ExternalIcon /></Button><Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={onClose}><CloseIcon /></Button></span>}>
       <h2 className="text-2xl font-semibold">{result.name}</h2>
       {BADGE[result.state] ? <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[keyResultStatus(result, todayIso())]![0]}>{BADGE[keyResultStatus(result, todayIso())]![1]}</StatusBadge>{result.reason}</p> : null}
-      {result.percent === null ? null : <PaceBar percent={result.percent} pace={data.gone} />}
-      {result.expected === null ? null : <p className="text-sm text-muted-foreground">{t('Pace today:')} {data.gone}{t('%. Expected by today:')} {result.target === null || result.target === result.start ? amount(result.expected, result.unit) : `${Math.round(((result.expected - result.start) / (result.target - result.start)) * 100)}%`}.</p>}
+      {result.percent === null ? null : <PaceBar percent={result.percent} pace={expected ?? data.gone} />}
+      {expected === null || result.percent === null ? null : <p className="text-sm text-muted-foreground">{t('{done}% done, {expected}% expected today', { done: Math.round(result.percent), expected })}</p>}
       {result.how === 'typed' ? null : <p className="text-sm">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
       {history.length ? <h3 className="text-sm font-semibold">{t('History')}</h3> : null}
       {history.map((entry) => <div key={entry.id} className="flex flex-col gap-1 text-sm"><p>{day(entry.at)}, {entry.by_id && entry.by_id !== result.owner.id ? t('entered by {by} for {owner}', { by: entry.by_name, owner: result.owner.name ?? '' }) : entry.by_name}: {amount(entry.value, result.unit)}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>{entry.note ? <RichText blocks={entry.note_json} text={entry.note} /> : null}</div>)}
       {result.can_type ? (
         <form id="check-in-form" className="flex flex-col gap-3" onSubmit={(event: FormEvent<HTMLFormElement>) => {
           event.preventDefault()
-          const form = new FormData(event.currentTarget)
-          onCheckIn(result, String(form.get('value')), String(form.get('note')), confidence, String(form.get('note_json') || ''))
-          event.currentTarget.reset()
-            setRound((n) => n + 1)
-          setConfidence('')
+          if (adding) return
+          const target = event.currentTarget
+          const form = new FormData(target)
+          setAdding(true)
+          // the form keeps what was typed until the save is accepted
+          void Promise.resolve(onCheckIn(result, String(form.get('value')), String(form.get('note')), confidence, String(form.get('note_json') || '')))
+            .then(() => {
+              target.reset()
+              setRound((n) => n + 1)
+              setConfidence('')
+            })
+            .catch(() => {})
+            .finally(() => setAdding(false))
         }}>
           <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input name="value" required inputMode="decimal" className="w-28" /></label>
           <div className="flex flex-col gap-1 text-sm">{t('How sure are you?')}<ViewSwitch label={t('How sure are you?')} value={confidence} onChange={setConfidence} views={(['on_track', 'at_risk', 'off_track'] as const).map((id) => ({ id, label: CONFIDENCE[id] }))} /></div>
           <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">{t('Note, optional')}<NoteField key={round} /></div>
-          <Button type="submit" className="self-start">{t('Add check-in')}</Button>
+          <Button type="submit" className="self-start" disabled={adding}>{adding ? t('Saving') : t('Add check-in')}</Button>
         </form>
       ) : null}
       <h3 className="text-lg font-semibold">{t('Work that moves this')}</h3>
@@ -472,9 +514,9 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
       {data.can_edit ? <h3 className="text-lg font-semibold">{t('Edit')}</h3> : null}
       {data.can_edit ? (
         <form className="flex flex-col gap-1" onSubmit={(event) => { event.preventDefault(); persist() }}>
-          <Row label={t('Name')}><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} required /></Row>
-          <Row label="Start"><Input aria-label={t('Start')} value={draft.start} onChange={(event) => set('start')(event.target.value)} inputMode="decimal" /></Row>
-          {counted ? null : <Row label="Target"><Input aria-label={t('Target')} value={draft.target} onChange={(event) => set('target')(event.target.value)} inputMode="decimal" /></Row>}
+          <Row label={t('Name')}><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} onBlur={persist} onKeyDown={revert('name')} required /></Row>
+          <Row label="Start"><Input aria-label={t('Start')} value={draft.start} onChange={(event) => set('start')(event.target.value)} onBlur={persist} onKeyDown={revert('start')} inputMode="decimal" /></Row>
+          {counted ? null : <Row label="Target"><Input aria-label={t('Target')} value={draft.target} onChange={(event) => set('target')(event.target.value)} onBlur={persist} onKeyDown={revert('target')} inputMode="decimal" /></Row>}
           <Row label={t('Due date')}><div data-focus="due"><DateField label={t('Due date')} bare value={draft.due} onPick={set('due')} /></div></Row>
           {Number(draft.start) > Number(draft.target) && draft.target !== '' ? <p className="text-sm text-muted-foreground">{t('Lower is better')}</p> : null}
           <Row label={t('Tag')}><Choose label={t('Tag')} value={draft.tag} onChange={set('tag')} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} /></Row>

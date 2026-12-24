@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ReleasePage } from './ReleasePage'
@@ -9,13 +9,13 @@ afterEach(() => { globalThis.fetch = original; cleanup() })
 
 const requirement = (state: string, value: string) => ({ key: 'requirements', title: 'Every requirement has a test', state, value, detail: '' })
 
-function show(check: ReturnType<typeof requirement>, extra: object = {}) {
+function show(check: ReturnType<typeof requirement>, extra: object = {}, role: 'owner' | 'member' = 'owner') {
   const gate = { tracking: true, verdict: { state: 'at_risk', pass: 0, fail: 1, wait: 0, total: 1, reason: '' }, tests: { found: false, cases: 0, passed: 0, blocked: 0 }, bugs: { open: 0, by_severity: {}, oldest_days: null, opened_week: 0, closed_week: 0 }, attention: [], project: 'Meridian', launch: null, checked_at: '2026-12-23T00:00:00Z', blockers: [], checks: [check], signers: [], custom_signers: false, red: 0, go_ok: false, go_label: null, no_go_ok: false, can_record: false, can_set_signers: false, can_sign: false, past: [], summary: null, members: [] }
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input instanceof URL ? input.href : typeof input === 'string' ? input : input.url)
     return Response.json(/\/release\b/.test(url) ? { ...gate, ...extra } : { tracking: true })
   }) as typeof fetch
-  renderWithWorkspace(<Routes><Route path="/projects/:projectId/release" element={<ReleasePage />} /></Routes>, { path: '/projects/p1/release' })
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/release" element={<ReleasePage />} /></Routes>, { role, path: '/projects/p1/release' })
 }
 
 test('a project with a requirement shows the coverage row with its count', async () => {
@@ -50,4 +50,25 @@ test('a build from the matrix shows read only with its source', async () => {
   show(requirement('pass', 'ok'), { can_set_signers: true, saved_build: '', tests: { found: true, build: '3.3.1' } })
   expect(await screen.findByText('Build from the Test matrix')).toBeTruthy()
   expect(screen.queryByPlaceholderText('For example 2.4.1')).toBeNull()
+})
+
+test('a red check turns Record go off for a member and asks an owner to confirm', async () => {
+  const fail = { key: 'serious', title: 'No open Sev1 or Sev2 bugs', state: 'fail', value: '2 open', detail: '' }
+  const open = { can_record: true, go_ok: true, red: 1, checks: [fail] }
+  show(fail, open, 'member')
+  expect(await screen.findByText('Go is off: 1 check is red')).toBeTruthy()
+  expect((screen.getByText('Record go').closest('button') as HTMLButtonElement).disabled).toBe(true)
+  cleanup()
+  show(fail, open)
+  const posts: string[] = []
+  const base = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'POST') posts.push(String(init.body))
+    return base(input, init)
+  }) as typeof fetch
+  fireEvent.click(await screen.findByText('Record go'))
+  expect(await screen.findByText('1 check is red. Record go anyway?')).toBeTruthy()
+  expect(screen.getByText('No open Sev1 or Sev2 bugs', { selector: 'p' })).toBeTruthy()
+  fireEvent.click(screen.getByText('Record go anyway'))
+  await waitFor(() => expect(posts).toEqual([JSON.stringify({ verdict: 'go', force: true })]))
 })

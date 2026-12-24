@@ -12,7 +12,7 @@ export function Choose({ label, value, options, onChange, className, icon, title
   return (
     <Select items={options.map(([id, name]) => ({ value: id, label: name }))} value={value} onValueChange={(next) => onChange(next as string)}>
       <SelectTrigger aria-label={t(label)} title={title} className={cn('w-auto min-w-0 max-w-full', className)}>{icon}<SelectValue className="block min-w-0 truncate" /></SelectTrigger>
-      <SelectContent className="w-max" align="end" alignItemWithTrigger={false}>{options.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
+      <SelectContent className="w-max max-w-(--available-width)"align="end" alignItemWithTrigger={false}>{options.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
     </Select>
   )
 }

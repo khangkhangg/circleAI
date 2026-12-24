@@ -11,7 +11,7 @@ const task = (id: string, title: string): LinkedTask => ({ id, title, status: 't
 
 test('only the types that have links show, each under its own heading', () => {
   render(<LinkedTasks blockedBy={[task('a', 'Gate')]} blocks={[]} extra={{ caused_by: [task('b', 'Login change')], tests: [task('c', 'Login page')], tested_by: [task('d', 'Login case')] }} />)
-  expect(screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual(['Blocked by', 'Caused by', 'Tests', 'Tested by'])
+  expect(screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual(['Blocked by', 'Tests', 'Tested by', 'Caused by'])
   expect(screen.getByText('Login change')).toBeTruthy()
 })
 
@@ -109,4 +109,5 @@ test('a row click opens the task, the remove button does not', async () => {
 test('while the links load the header shows a skeleton line', () => {
   render(<LinkedTasks loading blockedBy={[]} blocks={[]} />)
   expect(document.querySelector('[data-slot="skeleton"]')).toBeTruthy()
+  expect(screen.getByText('Linked tasks')).toBeTruthy()
 })

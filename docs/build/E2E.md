@@ -1,5 +1,7 @@
 # End-to-end tests with Playwright
 
+**23 Dec 2026, build 627a0cd:** zz-quality 65/0/4, zz-3976 39/0/4, zz-af21 30/0/5, zz-recheck 78/0/2. See GAPS.md.
+
 **23 Dec 2026, build d953d12:** zz-objectives-align 6/6, zz-quality 64/0/4, zz-af21 30/0/5, zz-recheck 71/3/1, zz-3976 34/5/4. See GAPS.md.
 
 **23 Dec 2026, build 11acec9:** zz-objectives-align 6/6, zz-quality 64/0/4, zz-af21 29/1/5, zz-recheck 75/2/1, zz-3976 26/7/3. See GAPS.md.

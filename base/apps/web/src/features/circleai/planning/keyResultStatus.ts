@@ -6,7 +6,13 @@ type State = KeyResult['state']
  * The one reading of a key result for Home, the panel, the objectives page and the portfolio. With no value it is
  * "not started" until its due date has passed, then "missed". With a value the server's state stands.
  */
-export function keyResultStatus(result: { actual: number | null; due?: string | null; state?: State }, today: string): State {
+export function keyResultStatus(result: { actual: number | null; due?: string | null; state?: State; confidence?: string | null }, today: string): State {
+  const said = result.confidence === 'at_risk' || result.confidence === 'on_track' ? result.confidence : null
+  const status = pace(result, today)
+  return said && (status === 'on_track' || status === 'at_risk') ? said : status
+}
+
+function pace(result: { actual: number | null; due?: string | null; state?: State }, today: string): State {
   if (result.state === 'done' || result.state === 'achieved') return result.state
   if (result.actual === null) return result.due && result.due.slice(0, 10) < today ? 'missed' : 'not_started'
   return !result.state || result.state === 'not_started' || result.state === 'no_value' ? 'on_track' : result.state

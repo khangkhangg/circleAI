@@ -3871,4 +3871,10 @@ export const vi: Record<string, string> = {
   'Sign-offs: {names}': 'Đã ký: {names}',
   'Add linked task': 'Thêm công việc liên kết',
   'On the other task, the label is reversed.': 'Ở công việc kia, nhãn được đảo lại.',
+  'Evidence: build {build}.': 'Bằng chứng: bản {build}.',
+  '{count} check is red. Record go anyway?': '{count} kiểm tra đang đỏ. Vẫn ghi quyết định đi?',
+  '{count} checks are red. Record go anyway?': '{count} kiểm tra đang đỏ. Vẫn ghi quyết định đi?',
+  'Record go anyway': 'Vẫn ghi quyết định đi',
+  '{done}% done, {expected}% expected today': '{done}% đã xong, {expected}% dự kiến đến hôm nay',
+  'Saving': 'Đang lưu',
 }

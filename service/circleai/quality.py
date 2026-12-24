@@ -311,7 +311,7 @@ def checklist(found, manual):
     for key, title in MANUAL.items():
         row = manual.get(key)
         out.append({"key": key, "title": title, "state": "pass" if row else "wait", "value": "Done" if row else "Not yet",
-                    "detail": f"Ticked {_day(row['at'])}." if row else "", "manual": True})
+                    "detail": f"Ticked {_day(row['at'])}." if row else "Manual check. Tick when done.", "manual": True})
     return out
 
 
@@ -483,6 +483,8 @@ def record(db, base, reader, project_id, body, today=None):
         raise Refused(403, "Only a required signer or an admin records this")
     if choice == "go" and not gate["go_ok"]:
         raise Refused(409, gate["go_label"])
+    if choice == "go" and gate["red"] and not (body.get("force") and reader.role in ("owner", "admin")):
+        raise Refused(409, f"{gate['red']} checks are red")
     if choice == "no_go" and not gate["no_go_ok"]:
         raise Refused(409, "Needs one signer to sign no-go")
     switches.require(db, reader.workspace_id, "decisions")

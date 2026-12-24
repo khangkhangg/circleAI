@@ -5,9 +5,13 @@ import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ObjectivesPage } from './ObjectivesPage'
 
 let holdPost = false
+let holdCheckIn = false
+let failCheckIn = false
 const original = globalThis.fetch
 afterEach(() => {
   holdPost = false
+  holdCheckIn = false
+  failCheckIn = false
   cleanup()
   globalThis.fetch = original
 })
@@ -27,7 +31,9 @@ function show(path: string, results = [kr()], ended = false, slow = false) {
     if (init?.method && init.method !== 'GET') {
       calls.push(`${init.method} ${url.pathname} ${init.body ?? ''}`)
       posted = true
-      if (/key-results$/.test(url.pathname)) return Response.json({ id: 'kr9' })
+      if (/check-ins$/.test(url.pathname) && failCheckIn) return new Response('{}', { status: 500 })
+    if (/check-ins$/.test(url.pathname) && holdCheckIn) await new Promise(() => {}) // the save is slow on a busy Pi
+    if (/key-results$/.test(url.pathname)) return Response.json({ id: 'kr9' })
       if (/\/objectives$/.test(url.pathname)) {
         if (holdPost) await new Promise(() => {}) // the save is slow on a busy Pi
         objectives.push({ id: 'o2', name: JSON.parse(String(init.body)).name, visible: 'everyone', on_track: 0, project_ids: [], owner, key_results: [] })
@@ -183,7 +189,7 @@ test('the key result panel has the name heading, History above the Edit block, a
   const history = screen.getByRole('heading', { name: 'History' })
   const edit = screen.getByRole('heading', { name: 'Edit' })
   expect(history.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect(screen.getByText(/Expected by today:/).textContent).toMatch(/Expected by today: 67%\./)
+  expect(screen.getByText(/expected today/).textContent).toMatch(/20% done, 67% expected today/)
 })
 
 test('the objective panel shows the linked projects and the rest behind Show more, with a hint under Risk reason', async () => {
@@ -199,4 +205,56 @@ test('the at risk summary wraps instead of being cut, and the date note goes fir
   const source = await Bun.file(new URL('./ObjectivesPage.tsx', import.meta.url)).text()
   expect(source).not.toContain('min-w-0 truncate text-xl font-semibold')
   expect(source).toContain('title={said.note || undefined}')
+})
+
+for (const [field, value] of [['Name', 'Renamed'], ['Start', '2'], ['Target', '8']] as const) {
+  test(`the ${field} of a key result is saved when focus leaves it, not only on Enter`, async () => {
+    const calls = show(panel)
+    const box = await screen.findByRole('textbox', { name: field })
+    await userEvent.setup().clear(box)
+    await userEvent.setup().type(box, value)
+    fireEvent.blur(box)
+    await waitFor(() => expect(calls.some((call) => call.startsWith('PATCH') && call.includes(value))).toBe(true), { timeout: 400 })
+  })
+}
+
+test('a start that is not a number is not saved on blur', async () => {
+  const calls = show(panel)
+  const box = await screen.findByRole('textbox', { name: 'Start' })
+  await userEvent.setup().clear(box)
+  await userEvent.setup().type(box, 'abc')
+  fireEvent.blur(box)
+  await new Promise((done) => setTimeout(done, 800))
+  expect(calls.some((call) => call.startsWith('PATCH'))).toBe(false)
+})
+
+test('Esc in an edited field puts the saved value back and keeps the panel open', async () => {
+  show(panel)
+  const box = await screen.findByRole('textbox', { name: 'Name' })
+  await userEvent.setup().type(box, 'x')
+  fireEvent.keyDown(box, { key: 'Escape' })
+  expect((box as HTMLInputElement).value).toBe('Result 1')
+  expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeNull()
+})
+
+test('a check-in shows in History at once and the form keeps its value until the save answers', async () => {
+  show(panel)
+  holdCheckIn = true
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('New value'), '5')
+  expect(screen.queryByRole('heading', { name: 'History' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Add check-in' }))
+  expect(await screen.findByRole('heading', { name: 'History' })).not.toBeNull()
+  expect((screen.getByLabelText('New value') as HTMLInputElement).value).toBe('5')
+  expect(screen.getByRole('button', { name: 'Saving' })).toHaveProperty('disabled', true)
+})
+
+test('a refused check-in leaves the form filled and takes the row back out', async () => {
+  show(panel)
+  failCheckIn = true
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('New value'), '5')
+  await user.click(screen.getByRole('button', { name: 'Add check-in' }))
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'History' })).toBeNull())
+  expect((screen.getByLabelText('New value') as HTMLInputElement).value).toBe('5')
 })

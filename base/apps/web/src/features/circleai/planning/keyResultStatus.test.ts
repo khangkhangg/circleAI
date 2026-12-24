@@ -28,3 +28,10 @@ test('the same key result twice shows once, by id and by name, target and due', 
   ]
   expect(uniqueResults(rows).map((row) => row.id)).toEqual(['a', 'c'])
 })
+
+test('the latest check-in confidence wins over the pace for on track and at risk only', () => {
+  const row = { actual: 3, due: '2026-11-01', state: 'on_track' as const }
+  expect(keyResultStatus({ ...row, confidence: 'at_risk' }, today)).toBe('at_risk')
+  expect(keyResultStatus({ ...row, state: 'at_risk', confidence: 'on_track' }, today)).toBe('on_track')
+  expect(keyResultStatus({ ...row, state: 'missed', confidence: 'on_track' }, today)).toBe('missed')
+})

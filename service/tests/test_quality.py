@@ -223,8 +223,13 @@ class Quality(unittest.TestCase):
         self.assertEqual(quality.release(self.db, base(HANA), HANA, "p1", TODAY)["go_label"], "Waiting on Daniel")
         quality.sign(self.db, base(DANIEL), DANIEL, "p1", {})
         self.assertTrue(quality.release(self.db, base(HANA), HANA, "p1", TODAY)["go_ok"])
-        made = quality.record(self.db, base(DANIEL), DANIEL, "p1", {"verdict": "go"}, TODAY)
-        self.assertGreater(made["red"], 0)  # red checks warn, they do not block
+        go = {"verdict": "go"}
+        with self.assertRaises(Refused):  # red checks block go for a non-owner
+            quality.record(self.db, base(DANIEL), DANIEL, "p1", go, TODAY)
+        with self.assertRaises(Refused):  # force needs owner or admin
+            quality.record(self.db, base(DANIEL), DANIEL, "p1", {**go, "force": True}, TODAY)
+        made = quality.record(self.db, base(HANA), HANA, "p1", {**go, "force": True}, TODAY)
+        self.assertGreater(made["red"], 0)
         after = quality.release(self.db, base(HANA), HANA, "p1", TODAY)
         self.assertEqual(after["go_label"], "Waiting on Hana and Daniel")
         self.assertEqual(after["past"][0]["evidence"]["signers"][0]["state"], "go")
@@ -245,7 +250,7 @@ class Quality(unittest.TestCase):
     def test_every_check_row_has_a_detail_line(self):
         found = quality.counts(self.base(self.busy_items(), [case("A", "p", "", "2026-12-22")]), "p1", TODAY)
         rows = {c["key"]: c for c in quality.checklist(found, {}) if c["state"] != "na"}
-        for key in ("serious", "blocked", "regression"):
+        for key in ("serious", "blocked", "regression", "rollback", "support"):
             self.assertTrue(rows[key]["detail"], key)
 
     def test_gate_header_and_blockers(self):

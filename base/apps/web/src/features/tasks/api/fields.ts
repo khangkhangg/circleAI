@@ -129,6 +129,8 @@ export function useSetTaskFieldValue(workspaceId: string, taskId: string) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.taskActivity(workspaceId, taskId) })
       // list rows and board cards show the values too
       void queryClient.invalidateQueries({ queryKey: [...queryKeys.tasks.all(workspaceId), 'query'] })
+      // the task page chip (Found in build) reads the task from the list
+      void queryClient.invalidateQueries({ queryKey: [...queryKeys.tasks.all(workspaceId), 'list'] })
     },
   })
 }
