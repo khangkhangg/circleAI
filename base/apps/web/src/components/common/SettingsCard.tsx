@@ -20,16 +20,16 @@ export function SettingsCard({
   return (
     <section
       className={cn(
-        'm-0 flex w-full min-w-0 flex-col rounded-lg bg-card shadow-[0_0_0_1px_var(--border)]',
+        'm-0 flex w-full min-w-0 flex-col rounded-lg border border-border bg-card',
         className,
       )}
     >
       <header className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-t-lg py-2 pr-2 pl-4 text-sm leading-5 font-medium text-muted-foreground">
         <div className="min-w-0 py-0.5">
           {description ? (
-            <TitleTip title={title} text={description} className="text-sm leading-5 font-medium text-foreground" />
+            <TitleTip title={title} text={description} className="text-base leading-5 font-semibold text-foreground" />
           ) : (
-            <h3 className="text-sm leading-5 font-medium text-foreground">{title}</h3>
+            <h3 className="text-base leading-5 font-semibold text-foreground">{title}</h3>
           )}
         </div>
         {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-foreground">{actions}</div> : null}

@@ -11,6 +11,7 @@ import { useCurrentUser } from '@/features/auth/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useMembers } from '@/features/workspaces/api'
 import { useAllStatuses, useProjects } from '@/features/tasks/api/projects'
+import { statusProjects } from '@/features/tasks/tasksLib'
 import { taskFromRecord, type Task } from '@/features/tasks/api/models'
 import { useTasks } from '@/features/tasks/api/tasks'
 import { notificationCopy, notificationTarget, useNotifications } from '@/features/inbox/api'
@@ -81,7 +82,6 @@ export function HomePage() {
   const { workspace } = useWorkspace()
   const me = useCurrentUser()
   const projects = useProjects(workspace.id)
-  const statuses = useAllStatuses(workspace.id, projects.data ?? [])
   const members = useMembers(workspace.id)
   const pageTree = usePageTree(workspace.id, !docsHidden)
   const notifications = useNotifications(workspace.id, true)
@@ -89,6 +89,9 @@ export function HomePage() {
   // each card shows the first rows of its Tasks page; the overdue page has no assignee, so the card adds it
   const overdue = useTasks(workspace.id, { view: 'overdue', assignee_id: myId, sort: 'due_date', order: 'asc', limit: CARD_LIMIT })
   const thisWeek = useTasks(workspace.id, { view: 'my_week', sort: 'due_date', order: 'asc', limit: CARD_LIMIT })
+  // UE02: statuses only for the projects whose rows the cards draw
+  const cardTasks = [...(overdue.data?.pages[0]?.items ?? []), ...(thisWeek.data?.pages[0]?.items ?? [])]
+  const statuses = useAllStatuses(workspace.id, statusProjects(projects.data ?? [], cardTasks, null, true, true))
   const firstName = me.data?.display_name.split(' ')[0] ?? 'there'
   const now = new Date()
 

@@ -310,14 +310,14 @@ test('a selected task row is marked and highlighted', () => {
   expect(row.className).toContain('bg-selected')
 })
 
-test('the task panel lists the properties in two columns (label above, as the board) and shows the quote of an applied task', async () => {
+test('the task panel lists the properties as label and value rows, as the full page and shows the quote of an applied task', async () => {
   const proposal = { id: 'p1', kind: 'task', state: 'applied', title: 'Fix it', due: null, words: null, was: null, open_tasks: null, reason: null, decided_by: null, decided_at: null, created_at: '2026-12-14T09:00:00Z', owner: { name: null, person_id: null }, project_id: 'p1', sample: false, lead: false, mine: false, reads: true, can_decide: false, note: { id: 'n1', title: 'Weekly sync', date: '2026-12-14' }, quote: { text: 'I will fix it by Friday', speaker: 'Priya', person_id: null, at: 33 }, private: false, task_id: 't', can_undo: false, undo_ended: null, version: 1, guest_answer: null }
   answer([[/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/proof$/, { proposal }], [/\/features$/, { features: [] }], [/\/tasks\/t$/, item()], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
   renderWithWorkspace(<Routes><Route path="/work/:projectId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes>, { path: '/work/p1' })
   expect(await screen.findByText(/I will fix it by Friday/)).toBeTruthy()
   const grid = (await screen.findByText('Status')).closest('aside')!
-  expect(grid.classList.contains('grid-cols-2')).toBe(true)
-  expect((await screen.findByText('Status')).className).toContain('font-medium')
+  expect(grid.classList.contains('flex-col')).toBe(true)
+  expect((await screen.findByText('Status')).className).toContain('w-24')
   expect(await screen.findByText('Priority')).toBeTruthy()
   expect(screen.getByText('Labels')).toBeTruthy()
   expect(screen.getByRole('heading', { name: /Comments/ }).className).toContain('text-muted-foreground')

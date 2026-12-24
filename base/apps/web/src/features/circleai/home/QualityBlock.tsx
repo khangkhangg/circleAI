@@ -6,7 +6,7 @@ import { SectionTitle } from '../components/SectionTitle'
 import { useQuality, useQualityOn, useRelease } from '../release/api'
 import { Burnup } from '../release/Burnup'
 import { readiness } from './readiness'
-import { dayOnly } from '../release/dayTime'
+import { dayLocal } from '../release/dayTime'
 import { Skeleton } from '@/components/ui/skeleton'
 import { VerdictChip } from '../release/VerdictChip'
 import { Avatar } from '../components/labels'
@@ -49,8 +49,8 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
     <section aria-label={t('Quality')} className="flex flex-col gap-2">
       <div className="flex items-baseline gap-3">
         <SectionTitle>{t('Quality')}</SectionTitle>
-        {tests.build && tests.at ? <span className="text-xs text-muted-foreground">{t('Build {build}, updated {day}', { build: tests.build, day: dayOnly(tests.at) })}</span> : null}
-        <Link to={release} className="ml-auto text-sm text-primary hover:underline">{t('Open Quality report')}</Link>
+        {tests.build && tests.at ? <span className="text-xs text-muted-foreground">{t('Build {build}, updated {day}', { build: tests.build, day: dayLocal(tests.at) })}</span> : null}
+        <Link to={release} className="ml-auto text-sm text-primary hover:underline">{t('Open Release')}</Link>
       </div>
       <div className="grid grid-cols-2 rounded-md border border-border md:grid-cols-4">
         <div className={TILE}>
@@ -103,7 +103,7 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-sunken px-3 py-2 text-sm">
         <span className="font-medium">{t('Release readiness')}</span>
         <VerdictChip state={verdict.state} />
-        <span className="min-w-0 flex-1 text-muted-foreground">{readiness(quality)}</span>
+        <span className="min-w-0 basis-full text-muted-foreground sm:flex-1 sm:basis-0">{readiness(quality)}</span>
         <Link to={release} className="text-sm text-primary hover:underline">{t('Open Release')}</Link>
       </div>
     </section>

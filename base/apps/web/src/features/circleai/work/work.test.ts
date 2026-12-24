@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
-import { buildWork, childrenToDetach } from './work'
+import { buildWork, planState, childrenToDetach } from './work'
 
 const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted' }, { id: 'doing', name: 'In progress', category: 'started' }, { id: 'done', name: 'Done', category: 'completed' }, { id: 'no', name: 'Cancelled', category: 'cancelled' }, { id: 'stuck', name: 'Blocked', category: 'started' }]
 const task = (id: string, extra: Partial<TaskRecord> = {}) => ({ id, title: id, status_id: 'todo', parent_task_id: null, milestone_id: null, due_at: null, blocked: false, ...extra }) as TaskRecord
@@ -16,9 +16,9 @@ const tasks = [
   task('step', { parent_task_id: 'alone' }),
 ]
 
-test('counts leave out features only, sub-tasks count', () => {
+test('counts leave out features and sub-tasks (UA13)', () => {
   const [group] = buildWork(tasks, new Set(['feature']), [m3], statuses, today)
-  expect([group.done, group.total]).toEqual([2, 4])
+  expect([group.done, group.total]).toEqual([2, 3])
   expect(group.features.map((f) => [f.done, f.total])).toEqual([[1, 2]])
   expect(group.tasks.map((t) => t.id)).toEqual(['alone', 'step'])
 })
@@ -90,14 +90,14 @@ const piShape = () => {
   return { ms, all: [...features, ...level2, ...level3], marked: new Set(features.map((f) => f.id)) }
 }
 
-test('Pi shape: three levels count at any depth, 66 of 288, and every group adds up', () => {
+test('Pi shape: three levels count at any depth, 66 of 169, and every group adds up', () => {
   const { ms, all, marked } = piShape()
   const groups = buildWork(all, marked, ms, statuses, today)
-  expect(groups.reduce((sum, g) => sum + g.total, 0)).toBe(288)
+  expect(groups.reduce((sum, g) => sum + g.total, 0)).toBe(169)
   expect(groups.reduce((sum, g) => sum + g.done, 0)).toBe(66)
   ms.forEach((m, k) => {
     const own = Array.from({ length: 154 }, (_, i) => i).filter((i) => i % 7 === k)
-    expect(groups.find((g) => g.milestone?.id === m.id)!.total).toBe(own.length + own.filter((i) => i < 119).length)
+    expect(groups.find((g) => g.milestone?.id === m.id)!.total).toBe(own.length)
   })
   expect(groups.find((g) => !g.milestone)!.total).toBe(15)
 })
@@ -106,5 +106,13 @@ test('a cycle or a parent outside the project cannot hide a task or loop', () =>
   const all = [task('a', { parent_task_id: 'b' }), task('b', { parent_task_id: 'a' }), task('c', { parent_task_id: 'elsewhere', milestone_id: 'm3' })]
   const [group] = buildWork(all, new Set(), [m3], statuses, today).filter((g) => g.milestone)
   expect(group.total).toBe(1)
-  expect(buildWork(all, new Set(), [m3], statuses, today).reduce((sum, g) => sum + g.total, 0)).toBe(3)
+  expect(buildWork(all, new Set(), [m3], statuses, today).reduce((sum, g) => sum + g.total, 0)).toBe(1)
+  expect(buildWork(all, new Set(), [m3], statuses, today).reduce((sum, g) => sum + g.tasks.length, 0)).toBe(3)
+})
+
+test('one state for a plan: started when a task is under way, done only when all are, risk first (UA13)', () => {
+  expect(planState(0, 5, true, false, false)).toBe('started')
+  expect(planState(0, 5, false, false, false)).toBe('not-started')
+  expect(planState(5, 5, true, false, false)).toBe('done')
+  expect(planState(1, 5, true, false, true)).toBe('at-risk')
 })

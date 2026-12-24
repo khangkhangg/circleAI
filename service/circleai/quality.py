@@ -5,6 +5,7 @@ Test matrix doc database), so a person never gets a count they could not open. O
 are kept in the snapshot that the weekly job reads.
 """
 import json
+import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
@@ -79,13 +80,29 @@ def _table(detail):
         values, cells = row.get("values") or {}, {}
         for name, p in props:
             raw = values.get(p["id"])
-            raw = raw.get("id") if isinstance(raw, dict) else raw
+            raw = (raw[:1] or [None])[0] if isinstance(raw, list) else raw  # multi-select or rich value: first item
+            raw = raw.get("id") or raw.get("value") or raw.get("name") if isinstance(raw, dict) else raw
+            raw = raw if isinstance(raw, (str, int, float, type(None))) else None  # never an unhashable key
             options = {o["id"]: o["name"] for o in (p.get("config") or {}).get("options", [])}
             cells[name] = options.get(raw, raw)
-        rows.append({"title": row.get("title") or "", "at": _day(row.get("updated_at")), "cells": cells})
+        rows.append({"title": row.get("title") or "", "at": str(row.get("updated_at") or ""), "cells": cells})
     return {n for n, _ in props}, rows
 
 
+def _skip_broken(empty):
+    """A doc that cannot be read counts as empty, so one bad page never fails the whole page."""
+    def wrap(fn):
+        def run(detail):
+            try:
+                return fn(detail)
+            except (AttributeError, KeyError, TypeError, ValueError):
+                logging.getLogger(__name__).warning("quality: skipped unreadable doc %s", detail.get("page_id"), exc_info=True)
+                return empty
+        return run
+    return wrap
+
+
+@_skip_broken([])
 def _cases(detail):
     names, rows = _table(detail)
     if not {"result", "build"} <= names:
@@ -121,6 +138,7 @@ HIGH_RISK = 6  # shortcut: Likelihood x Impact on a 1 to 9 scale, Score wins whe
 CLOSED_RISK = ("mitigated", "accepted", "closed")
 
 
+@_skip_broken(0)
 def _open_high_risks(detail):
     count = 0
     for r in _table(detail)[1]:
@@ -133,10 +151,15 @@ def _open_high_risks(detail):
     return count
 
 
+@_skip_broken(0)
+def _risk_rows(detail):
+    return len(_table(detail)[1])
+
+
 def risks(base, project_id):
     """Open high risks in this project's Risk register docs, or not found."""
     tables = _doc_tables(base, project_id, "risk register")
-    return {"found": bool(tables), "open_high": sum(_open_high_risks(d) for d in tables),
+    return {"found": bool(tables), "rows": sum(_risk_rows(d) for d in tables), "open_high": sum(_open_high_risks(d) for d in tables),
             "risk_id": tables[0]["page_id"] if tables else None}
 
 
@@ -294,7 +317,7 @@ def checklist(found, manual):
     gaps = [r["title"] for r in found.get("attention", []) if r["kind"] == "requirement"][:2]
     if req.get("total"):
         out.append({"key": "requirements", "title": "Every requirement has a test", "state": "fail" if req["uncovered"] else "pass",
-                    "value": f"{req['covered']} of {req['total']} covered", "detail": ", ".join(gaps)})
+                    "value": f"{req['covered']} of {req['total']} covered", "detail": ", ".join(gaps) + ". Covered when a matrix row's Feature matches the requirement title."})
     else:
         out.append({"key": "requirements", "title": "Every requirement has a test", "state": "na", "value": "Not tracked", "detail": ""})
     run = tests.get("cases", 0) - tests.get("not_run", 0)
@@ -303,15 +326,15 @@ def checklist(found, manual):
                 "value": "Complete" if done else f"{run} of {tests.get('cases', 0)} run",
                 "detail": f"{tests['not_run']} not run." if tests.get("not_run") else f"All {tests.get('cases', 0)} cases ran." if done else "Run the Test matrix first."})
     risk = found.get("risks") or {}
-    if risk.get("found"):
+    if risk.get("found") and risk.get("rows"):
         out.append({"key": "risks", "title": "No open high risks", "state": "fail" if risk["open_high"] else "pass",
                     "value": f"{risk['open_high']} open", "detail": "From the Risk register doc."})
     else:
-        out.append({"key": "risks", "title": "No open high risks", "state": "na", "value": "Not tracked", "detail": ""})
+        out.append({"key": "risks", "title": "No open high risks", "state": "na", "value": "No risks listed yet" if risk.get("found") else "Not tracked", "detail": ""})
     for key, title in MANUAL.items():
         row = manual.get(key)
         out.append({"key": key, "title": title, "state": "pass" if row else "wait", "value": "Done" if row else "Not yet",
-                    "detail": f"Ticked {_day(row['at'])}." if row else "Manual check. Tick when done.", "manual": True})
+                    "detail": f"Ticked {row['at']}." if row else "Manual check. Tick when done.", "manual": True})
     return out
 
 

@@ -201,7 +201,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
       {lift && heldTask ? createPortal(
         <div
           aria-hidden
-          className={cn('pointer-events-none fixed left-0 top-0 z-40 shadow-float', settle && 'transition-transform duration-150 ease-out')}
+          className={cn('pointer-events-none fixed left-0 top-0 z-40 shadow-float', settle && 'transition-transform duration-(--dur-fast) ease-out')}
           style={{ width: lift.w, transform: `translate3d(${settle ? settle.x : lift.x - lift.dx}px, ${settle ? settle.y : lift.y - lift.dy}px, 0) scale(${settle || lift.calm ? 1 : 1.02})` }}
         >
           <BoardItem card={card(heldTask)} className="cursor-grabbing" />

@@ -19,6 +19,6 @@ export function ProjectName({ name, onSave, disabled, level: Tag = 'h2' }: { nam
   }
   const title = shown ?? name
   return disabled ? <Tag className="truncate text-xl font-semibold" title={title}>{title}</Tag> : (
-    <Tag className="truncate text-xl font-semibold" title={title}><button type="button" aria-label={title} className="-mx-2 block w-full truncate rounded-md px-2 text-left transition-colors duration-150 hover:bg-hover" onClick={() => setDraft(title)}>{title}</button></Tag>
+    <Tag className="truncate text-xl font-semibold" title={title}><button type="button" aria-label={title} className="-mx-2 block w-full truncate rounded-md px-2 text-left transition-colors duration-(--dur-fast) hover:bg-hover" onClick={() => setDraft(title)}>{title}</button></Tag>
   )
 }

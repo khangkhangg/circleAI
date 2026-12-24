@@ -855,3 +855,11 @@ test('a row shows the chosen custom fields: option chips, numbers, a checked box
     ['Site: https://www.example.com/brief', 'example.com'],
   ])
 })
+
+test('an empty due date is quiet text shown on hover or focus, never an underlined link (UE07)', () => {
+  const view = renderList([task(1)], { statuses: [status, doingStatus] })
+  const label = view.container.querySelector('[data-empty-due]')!
+  expect(label.textContent).toContain('No date')
+  expect(label.closest('button')!.className).toContain('no-underline')
+  expect(label.parentElement!.parentElement!.className).toContain('opacity-0')
+})

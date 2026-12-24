@@ -7,7 +7,7 @@ import { t } from '@/features/circleai/i18n'
 /** C19 side panel on desktop, C40 sheet on the phone: the footer is pinned and Close becomes Back. */
 export function SidePanel({ label, crumb, children, footer, phone, onClose, onOpen, actions, className }: { crumb?: ReactNode; label: string; children: ReactNode; footer?: ReactNode; phone?: boolean; onClose?: () => void; onOpen?: () => void; actions?: ReactNode; className?: string }) {
   return (
-    <section aria-label={t(label)} className={cn('flex h-full min-h-0 flex-col bg-surface', className)}>
+    <section aria-label={t(label)} className={cn('flex h-full min-h-0 min-w-0 max-w-full flex-col overflow-x-hidden bg-surface', className)}>
       <header className="flex h-header shrink-0 items-center gap-2 border-b border-border px-4 text-muted-foreground">
         {phone ? <Button variant="ghost" onClick={onClose}>{t('Back')}</Button> : <span className="flex min-w-16 flex-1 items-center gap-1 overflow-hidden text-sm">{crumb ?? <span className="shrink-0 whitespace-nowrap">{t(label)}</span>}</span>}
         {actions ?? (

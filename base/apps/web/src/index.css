@@ -284,7 +284,7 @@
 
 /* new filter chip: 150ms fade + scale(0.97 → 1) on the strong ease-out; removal is instant */
 @theme {
-  --animate-filter-chip-enter: filter-chip-enter 150ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-filter-chip-enter: filter-chip-enter var(--dur-fast) cubic-bezier(0.23, 1, 0.32, 1) both;
 
   @keyframes filter-chip-enter {
     from {
@@ -760,13 +760,13 @@ html .bn-mobile-formatting-toolbar {
 .work-list [class*='grid-cols-'] {
   transition: grid-template-columns var(--dur-base) var(--ease-out);
 }
-@container work (width < 56rem) {
+@container work (width < 48rem) {
   .work-list > * { --work-columns: 44px minmax(0, 1fr) 128px; --group-columns: minmax(0, 1fr) 128px 128px 44px; --task-columns: 44px minmax(0, 1fr) 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 128px; --scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem); }
 }
 @media (max-width: 40rem) {
   :root { --memory-columns: minmax(0, 1fr) 48px 96px; }
 }
-@custom-variant narrow-list (@container work (width < 56rem));
+@custom-variant narrow-list (@container work (width < 48rem));
 
 /* dark values for Orbit's Appearance setting; no board draws dark, so the pairs are only contrast checked */
 :root.dark {
@@ -895,7 +895,7 @@ html .bn-mobile-formatting-toolbar {
 /* Vietnamese dates are longer, so the milestone date column is wider */
 html[lang='vi'] { --milestone-columns: minmax(0, 1fr) 132px 200px 128px; }
 html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px 128px; }
-@container work (width < 56rem) { html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 144px 128px; } }
+@container work (width < 48rem) { html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 144px 128px; } }
 
 /* task side panel: slides 16px and fades in */
 @theme {

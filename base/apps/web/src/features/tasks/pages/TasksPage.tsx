@@ -59,7 +59,7 @@ import { NewProjectModal } from '@/features/tasks/components/NewProjectModal'
 import { ProjectLock } from '@/features/tasks/components/ProjectLock'
 import { ProjectMark } from '@/components/common/ProjectMark'
 import { taskUnavailableDescription } from '@/features/tasks/taskAvailability'
-import { quickSearchTasks, resolveStatusId, statusProjects } from '@/features/tasks/tasksLib'
+import { cappedProjects, quickSearchTasks, resolveStatusId, statusProjects } from '@/features/tasks/tasksLib'
 import { TaskTimeline, type TimelineHandle } from '@/features/tasks/timeline/TaskTimeline'
 import { TimelineControls } from '@/features/tasks/timeline/TimelineControls'
 import { useTimelineZoom } from '@/features/tasks/timeline/useTimelineZoom'
@@ -215,8 +215,8 @@ function WorkspaceTasksPage() {
   const tasks = useMemo(() => records.map((record) => taskFromRecord(record, projects.find((project) => project.id === record.project_id))), [projects, records])
   const visibleTasks = useMemo(() => quickSearchTasks(tasks, search), [tasks, search])
   // a project page knows its project's milestones and cycles; other pages load those the loaded tasks name
-  const milestones = useProjectsMilestones(workspace.id, projectFilter ? [projectFilter] : tasks.flatMap((task) => (task.milestoneId ? [task.projectId] : [])))
-  const cycles = useProjectsCycles(workspace.id, projectFilter ? [projectFilter] : tasks.flatMap((task) => (task.cycleId ? [task.projectId] : [])))
+  const milestones = useProjectsMilestones(workspace.id, projectFilter ? [projectFilter] : cappedProjects(tasks.flatMap((task) => (task.milestoneId ? [task.projectId] : []))))
+  const cycles = useProjectsCycles(workspace.id, projectFilter ? [projectFilter] : cappedProjects(tasks.flatMap((task) => (task.cycleId ? [task.projectId] : []))))
   // tasks the activity feed may name: the loaded rows, relations and sub-issues
   const knownNumbers = new Map<string, number>([
     ...records.map((record) => [record.id, record.number] as const),
@@ -464,7 +464,7 @@ function WorkspaceTasksPage() {
                     <DropdownMenuItem onClick={() => navigate('/tasks-import/trello')}><Import />{t('Import from Trello')}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <PaneTitle className="max-[899px]:flex-1 max-sm:order-first max-sm:basis-full">{viewTitle}</PaneTitle>
+                <PaneTitle page render={<h1 />} className="max-[899px]:flex-1 max-sm:order-first max-sm:basis-full">{viewTitle}</PaneTitle>
                 <div className="flex-1 max-[899px]:hidden" />
               </>
             )}

@@ -76,7 +76,7 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
   const severityValue = severityField ? severity || picked?.values?.Severity : undefined
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{t(label)}</Button>
   return (
-    <form className="flex min-h-row flex-wrap items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), picked && severity && severityField ? { ...picked, values: { ...picked.values, Severity: severity } } : picked); setTemplate(''); setSeverity(''); event.currentTarget.reset(); field.focus() }}>
+    <form className="flex min-h-row flex-wrap items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), picked && severity && severityField ? { ...picked, values: { ...picked.values, Severity: severity } } : picked); setTemplate(''); setSeverity(''); field.value = ''; field.focus() }}>
       <Input name="title" className="min-w-40 flex-1" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
       {label === 'Add line' ? null : (
         <DropdownMenu>
@@ -337,7 +337,7 @@ export function WorkPage() {
           }}
           onMove={guest ? undefined : (task, id) => void work.patch(task, { status_id: id })}
           onAdd={guest ? undefined : (id) => setAdding(t('status {id}', { id }))}
-          adding={(id) => adding === t('status {id}', { id }) ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { status_id: id }, false, template) }} /> : null} />
+          adding={(id) => adding === t('status {id}', { id }) ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template) => void work.add(title, { status_id: id }, false, template)} /> : null} />
       )
     }
     if (view === 'timeline') return <TimelineView groups={groups} today={today} zoom={zoom} jump={jump} proposed={proposed} onOpen={openTask} links={showLinks ? links : []} ticked={selecting ? ticked : undefined} onTick={tick}
@@ -387,7 +387,7 @@ export function WorkPage() {
                           onAdd={guest ? undefined : () => { setAdding(feature.task.id); if (!isOpen) toggle(feature.task.id) }}
                           feature={{ name: feature.task.title, owner: shows(t('Owner')) ? work.nameOf(feature.task) : undefined, done: feature.done, total: feature.total, badge: feature.badge === 'not-started' || feature.badge === 'started' ? undefined : feature.badge, reason: feature.reason }} />
                         {isOpen ? nestRows(feature.children.filter(listed), work.all, folded, feature.task.id).map((item) => row(item, true)) : null}
-                        {adding === feature.task.id ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { parent_task_id: feature.task.id }, false, template) }} /> : null}
+                        {adding === feature.task.id ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template) => void work.add(title, { parent_task_id: feature.task.id }, false, template)} /> : null}
                       </div>
                     )
                   })}
@@ -399,7 +399,7 @@ export function WorkPage() {
                   {guest ? null : <Button variant="ghost" onClick={() => setAdding(id)}><PlusIcon />{t('Add task')}</Button>}
                 </div>
               ) : null}
-              {adding === id ? <AddRow start label="New task" onAdd={(title, template) => { setAdding(undefined); void work.add(title, { milestone_id: group.milestone?.id }, false, template) }} /> : null}
+              {adding === id ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template) => void work.add(title, { milestone_id: group.milestone?.id }, false, template)} /> : null}
                   {guest ? null : <div><AddRow label="New feature" onAdd={(title, template) => void work.add(title, { milestone_id: group.milestone?.id }, true, template)} /></div>}
                 </>
               ) : null}
@@ -425,7 +425,7 @@ export function WorkPage() {
         gone={objectives?.gone ?? 0}
         linkProject={chip('project', projectId, work.project?.name ?? '', t('Link project'))}
       />}
-      {missing ? null : <div className={cn('flex items-center gap-2 whitespace-nowrap py-2', picked ? 'overflow-x-auto' : 'flex-wrap')}>
+      {missing ? null : <div className={cn('flex items-center gap-2 whitespace-nowrap py-2', 'flex-wrap')}>
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />
             <DropdownMenuContent>
@@ -505,7 +505,7 @@ export function WorkPage() {
         ]} /></div> : null}
       {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => setFilter({})}>{t('Clear filters')}</Button>} /> : null}
     </div>
-    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel border-l border-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
+    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full border-lborder-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
     </div>
   )
 }

@@ -380,7 +380,7 @@ function ProjectSettingsMenu({ projectId }: { projectId: string }) {
   return projectSettingsGroups(workspace).map((group) => (
     <nav key={group.label} aria-label={group.label} className="flex flex-col gap-2">
       <h2 className="px-1 text-xs font-medium text-muted-foreground">{group.label}</h2>
-      <ul className="overflow-hidden rounded-lg bg-card shadow-[0_0_0_1px_var(--border)]">
+      <ul className="overflow-hidden rounded-lg bg-card border border-border">
         {group.items.map((item) => (
           <li key={item.section} className="not-first:border-t">
             <Link to={projectSettingsPath(projectId, item.section)} className="flex min-h-12 items-center gap-3 px-4 text-sm font-medium text-foreground active:bg-muted">

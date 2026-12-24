@@ -39,7 +39,7 @@ import { PanelCrumb, type Link } from './PanelCrumb'
 import { DescriptionField } from './DescriptionField'
 import { EmptyState, LoadFailure, PageLoading, Skeleton } from '../components/states'
 import { SidePanel } from '../components/overlays'
-import { BlockedIcon, CalendarIcon, ChevronRightIcon, CloseIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon } from '../shell/icons'
+import { BlockedIcon, CalendarIcon, ChevronRightIcon, ClipIcon, CloseIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon } from '../shell/icons'
 import { StatusMenu, useWork } from './useWork'
 import { AddRow } from './WorkPage'
 import { draftFromTask } from '../templates/fromTask'
@@ -116,7 +116,7 @@ export function DateField({ label, value, onPick, disabled, bare, icon, inline ,
 
 const Section = ({ title, meta, action, children }: { title: string; meta?: ReactNode; action?: ReactNode; children: ReactNode }) => (
   <section className="flex min-w-0 flex-col gap-2">
-    <h2 className="flex items-baseline gap-3 text-sm font-medium text-muted-foreground">{title} {meta ? <span className="text-sm font-normal text-muted-foreground">{meta}</span> : null}{action ? <span className="ml-auto text-base font-normal">{action}</span> : null}</h2>
+    <h2 className="flex items-baseline gap-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}{meta ? <span className="text-sm font-normal text-muted-foreground">{meta}</span> : null}{action ? <span className="ml-auto text-base font-normal">{action}</span> : null}</h2>
     {children}
   </section>
 )
@@ -131,8 +131,8 @@ export function Comments({ task, workspaceId, nameOf, events, attach, members = 
   const myName = myId ? nameOf(myId) : undefined
   const [emoji, setEmoji] = useState(false)
   const [draft, setDraft] = useState('')
-  const at = /(?:^|\s)@([^\s@]*)$/.exec(draft)
-  const mention = at ? members.filter((member) => member.name.toLowerCase().includes(at[1].toLowerCase())).slice(0, 5) : null
+  const at = /(?:^|\s)@([^@\n]*)$/.exec(draft)
+  const mention = at ? members.filter((member) => member.name.toLowerCase().includes(at[1].toLowerCase())).slice(0, 5) : []
   const put = (change: (text: string) => string) => {
     const box = input.current!
     box.value = change(box.value)
@@ -155,7 +155,7 @@ export function Comments({ task, workspaceId, nameOf, events, attach, members = 
         if (text) send.mutate({ bodyJson: linkMentions([{ type: 'paragraph', content: [{ type: 'text', text: trimMentionSpaces(text, members), styles: {} }] }], members) as unknown[] }, { onSuccess: () => { form.reset(); setDraft('') } })
       }}>
         <div className="flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label>{emoji ? <div className="flex gap-1">{['\u{1F44D}', '\u{1F389}', '\u2705', '\u{1F440}', '\u2764\uFE0F'].map((mark) => <Button key={mark} type="button" variant="ghost" onClick={() => put((text) => text + mark)}>{mark}</Button>)}</div> : null}
-          {mention ? <ul role="listbox" aria-label={t('Mention')} className="rounded-md border border-border bg-surface p-1 shadow-float">{mention.map((member) => <li key={member.id}><button type="button" role="option" className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm hover:bg-hover" onClick={() => put((text) => text.replace(/@[^\s@]*$/, `@${member.name} `))}><Avatar name={member.name} />{member.name}</button></li>)}</ul> : null}<div className="flex w-full items-start gap-2">{myName ? <Avatar name={myName} /> : null}<Textarea ref={input} rows={1} id="comment-box" onKeyDown={(event) => {
+          {mention && (mention.length > 0 || at?.[1] === '') ? <ul role="listbox" aria-label={t('Mention')} className="rounded-md border border-border bg-surface p-1 shadow-float">{mention.map((member) => <li key={member.id}><button type="button" role="option" className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm hover:bg-hover" onClick={() => put((text) => text.replace(/@[^@\n]*$/, `@${member.name} `))}><Avatar name={member.name} />{member.name}</button></li>)}</ul> : null}<div className="flex w-full items-start gap-2">{myName ? <Avatar name={myName} /> : null}<Textarea ref={input} rows={1} id="comment-box" onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault()
                 event.currentTarget.form?.requestSubmit()
@@ -313,7 +313,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const inStrip = narrow && !panel
   // in the panel and the strip the label sits above its field (board: Tasks-table-panel-1440)
   // a project with quality tracking gets the board's boxed controls, label above box, on the full page too
-  const stacked = inStrip || Boolean(panel) || Boolean(severityField)
+  const stacked = inStrip || Boolean(severityField)
   const picker = (field: string, name: string, options: { value: string; label: string; icon: ReactNode }[], current: string, onPick: (value: string) => void, key: string) => {
     const recent = recents(work.workspace.id, field)
     const items = [...recent.flatMap((id) => options.filter((option) => option.value === id).map((option) => ({ ...option, group: t('Recent') }))), ...options.filter((option) => !recent.includes(option.value))]
@@ -408,7 +408,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} inline={!stacked} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
   const addedFact = fact('Added by', `${addedBy}, ${shortDay(task.created_at)}`)
   const properties = (
-    <aside className={cn('w-full shrink-0', panel ? 'grid grid-cols-2 gap-x-4 gap-y-3' : 'flex flex-col gap-1 w-72 border-l border-border pl-6')}>
+    <aside className={cn('w-full shrink-0', panel ? 'flex min-w-0 flex-col gap-y-1' : 'flex flex-col gap-1 w-72 border-l border-border pl-6')}>
       {statusField}{ownerField}{dueField}{startField}{panel ? <div className="col-span-2">{featureField}</div> : null}{priorityField}{labelsField}{panel ? null : featureField}{milestoneField}{kitFields}{addedFact}
     </aside>
   )
@@ -547,7 +547,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const place = ids.indexOf(taskId)
   const actions = (
       <>
-        <Button variant="ghost" className="shrink-0" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon />{t('Open full page')}</Button>
+        <Button variant="ghost" size="icon" title={t('Open full page')} className="shrink-0" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon /><span className="sr-only">{t('Open full page')}</span></Button>
         {panel && place >= 0 ? <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground">{t('{n1} of {n2}', { n1: place + 1, n2: ids.length })}</span> : null}
         {menu}
         <Button variant="ghost" size="icon" aria-label={t('Close panel')} className="shrink-0 max-panel:size-11" onClick={panel.onClose}><CloseIcon /></Button>
@@ -561,7 +561,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       at = work.all.find((item) => item.id === at!.parent_task_id)
     }
     const crumb = panel ? <div className="flex min-w-0 shrink-0 items-center gap-1 text-sm text-muted-foreground"><PanelCrumb project={project?.name} chain={chain} identifier={identifier} onOpen={(id) => (panel.onMove ? panel.onMove(id) : navigate(`/work/${projectId}/${id}`))} /></div> : undefined
-    const copy = <Button variant="ghost" size="sm" className="shrink-0" onClick={() => void navigator.clipboard.writeText(taskIdUrl(identifier, window.location.origin)).then(() => toast.success(t('Link copied.')), () => toast.error(t('Could not copy to the clipboard.')))}>{t('Copy link')}</Button>
+    const copy = <Button variant="ghost" size="icon" title={t('Copy link')} className="shrink-0" onClick={() => void navigator.clipboard.writeText(taskIdUrl(identifier, window.location.origin)).then(() => toast.success(t('Link copied.')), () => toast.error(t('Could not copy to the clipboard.')))}><ClipIcon /><span className="sr-only">{t('Copy link')}</span></Button>
     return <SidePanel label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={<>{copy}{actions}</>}>{crumb}{main}{panel || feature ? null : properties}</SidePanel>
   }
 

@@ -20,3 +20,9 @@ test('the progress column is dropped when no scope line has a feature', () => {
   expect(document.querySelector('.grid-cols-\\(--scope-columns-bare\\)')).not.toBeNull()
   expect(document.querySelector('.grid-cols-\\(--scope-columns\\)')).toBeNull()
 })
+
+test('Scope and changes links to the project scope page by absolute path', () => {
+  const home = { isError: false, refetch: () => {}, data: { scope: [], can_edit: false } }
+  renderWithWorkspace(<ScopeSection projectId="p1" home={home as never} action={{ mutate: () => {}, mutateAsync: async () => ({}) } as never} features={[]} onPick={() => {}} />, { path: '/projects/p1/scope' })
+  expect(screen.getByRole('link', { name: 'Scope and changes' }).getAttribute('href')).toBe('/projects/p1/scope')
+})

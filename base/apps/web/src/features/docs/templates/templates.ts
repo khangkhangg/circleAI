@@ -45,7 +45,7 @@ export const DOC_TEMPLATES: DocTemplate[] = lazy(() => [
     id: 'test-matrix',
     name: t('Test matrix'),
     icon: 'fa-solid fa-table-cells',
-    description: t('Test cases with a Result column'),
+    description: t("Test cases with a Result column. A requirement counts as covered when a row's Feature matches its title."),
     markdown: '',
     database: true,
   },

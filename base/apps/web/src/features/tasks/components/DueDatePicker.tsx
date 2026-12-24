@@ -47,13 +47,13 @@ export function DueDatePicker({ task, status, empty = 'label', className, onOpen
               <Button
                 type="button"
                 variant="link"
-                className="h-auto p-0 text-[length:inherit] font-normal"
+                className="h-auto p-0 text-[length:inherit] font-normal no-underline"
                 aria-label={task.dueAt ? t('Due date') : t('Set due date')}
               >
                 {task.dueAt ? <DueDateChip task={task} status={status} className="hover:text-foreground" /> : null}
                 {!task.dueAt && empty === 'icon' ? <Calendar aria-hidden className="size-3.5 text-muted-foreground/70 hover:text-foreground" /> : null}
                 {!task.dueAt && empty === 'label' ? (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-muted-foreground/50 transition-colors group-hover/row:text-muted-foreground hover:text-foreground">
+                  <span data-empty-due className="inline-flex items-center gap-1 whitespace-nowrap text-muted-foreground/50 transition-colors group-hover/row:text-muted-foreground hover:text-foreground">
                     <Calendar aria-hidden className="size-[1.1em]" />
                     {t('No date')}
                   </span>

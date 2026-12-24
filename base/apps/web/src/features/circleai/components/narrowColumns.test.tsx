@@ -5,7 +5,7 @@ import { TableHeader, TaskRow } from './lists'
 
 afterEach(cleanup)
 const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
-const narrow = css.slice(css.indexOf('@container work (width < 56rem) {'), css.indexOf('@media (max-width: 40rem)'))
+const narrow = css.slice(css.indexOf('@container work (width < 48rem) {'), css.indexOf('@media (max-width: 40rem)'))
 
 test('at a narrow list width the Owner and Progress tracks leave the grid so the title gets the room', () => {
   expect(narrow).toContain('--work-columns: 44px minmax(0, 1fr) 128px;')

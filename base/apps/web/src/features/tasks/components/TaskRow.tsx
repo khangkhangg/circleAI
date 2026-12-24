@@ -172,7 +172,7 @@ export function TaskRow({ task, statuses, labels, users, assignees, project, mil
       {has('milestone') ? <span className="flex w-[5.5rem] shrink-0 max-[1099px]:hidden"><MilestoneChip milestone={milestone} className="max-w-full text-xs" /></span> : null}
       {has('cycle') ? <span className="flex w-[4.5rem] shrink-0 max-[1099px]:hidden"><CycleChip cycle={cycle} className="max-w-full text-xs" /></span> : null}
       {has('estimate') ? <span className="flex w-12 shrink-0 max-[640px]:hidden"><EstimateChip task={task} className="text-xs" /></span> : null}
-      {has('due_date') ? <DueDatePicker task={task} status={status} className="w-[4.25rem] shrink-0 text-xs" /> : null}
+      {has('due_date') ? <DueDatePicker task={task} status={status} className="w-[4.25rem] shrink-0 text-xs [&_[data-empty-due]]:opacity-0 group-hover/row:[&_[data-empty-due]]:opacity-100 group-focus-within/row:[&_[data-empty-due]]:opacity-100 touch:[&_[data-empty-due]]:opacity-100" /> : null}
       {/* at most two circles (28px) so the slot stays narrow */}
       {has('assignee') ? <AssigneePicker task={task} users={users} max={assignees.length > 2 ? 1 : 2} className="w-7 justify-end" /> : null}
       {has('created') ? <DateStamp property="created" iso={task.createdAt} className="min-w-[44px] text-right text-xs text-muted-foreground/70 max-[480px]:hidden" /> : null}

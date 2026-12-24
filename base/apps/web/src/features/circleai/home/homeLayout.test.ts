@@ -55,7 +55,7 @@ test('the milestone columns are defined on :root, so every row grid on Home has 
   const css = await read('../../../index.css')
   expect(/:root\s*\{[^}]*--milestone-columns:/.test(css)).toBe(true)
   expect(css).toMatch(/\.work-list\s*\{\s*container:\s*work \/ inline-size/)
-  expect(css).toContain('@custom-variant narrow-list (@container work (width < 56rem))')
+  expect(css).toContain('@custom-variant narrow-list (@container work (width < 48rem))')
   const features = page.slice(page.indexOf('group.features.map'))
   expect(features).toContain("cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b")
   expect(features).toContain('<span aria-hidden className={SLOT} />')

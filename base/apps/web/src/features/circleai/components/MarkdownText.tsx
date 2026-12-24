@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 const MARKS = /(\*\*[^*]+\*\*|~~[^~]+~~|<u>[^<]+<\/u>|_[^_]+_|`[^`]+`|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\$[^$]+\$)/g
 
 // An image address that cannot run script: web or same-site only.
+const BULLET = /^\s*(?:- \[[ x]\] |[-*] )(.*)$/
+const NUMBER = /^\s*(\d+)\. (.*)$/
 const safeUrl = (url: string) => /^(https?:\/\/|\/)/.test(url)
 
 function inline(text: string): ReactNode[] {
@@ -66,16 +68,29 @@ export function MarkdownText({ text }: { text: string }) {
       continue
     }
     if (!line.trim()) continue
-    const bullet = /^\s*(?:- \[[ x]\] |- )(.*)$/.exec(line)
-    const number = /^\s*(\d+)\. (.*)$/.exec(line)
+    const bullet = BULLET.exec(line)
+    const number = NUMBER.exec(line)
     const heading = /^(#{1,6})\s+(.*)$/.exec(line)
     const quote = /^>\s?(.*)$/.exec(line)
+    if (bullet || number) {
+      const ordered = !bullet
+      const items: string[] = []
+      for (; at < lines.length; at++) {
+        const found = (ordered ? NUMBER : BULLET).exec(lines[at])
+        if (!found) break
+        items.push(found[found.length - 1])
+      }
+      at--
+      const Tag = ordered ? 'ol' : 'ul'
+      out.push(<Tag key={at} className={`ml-4 ${ordered ? 'list-decimal' : 'list-disc'}`}>{items.map((item, index) => <li key={index}>{inline(item)}</li>)}</Tag>)
+      continue
+    }
     out.push(
       <span
         key={at}
         className={`block ${heading ? `${HEADING_SIZE[Math.min(heading[1].length, 3) - 1]} font-semibold` : ''} ${quote ? 'border-l-2 border-border pl-2' : ''}`}
       >
-        {bullet ? <>{'• '}{inline(bullet[1])}</> : number ? <>{`${number[1]}. `}{inline(number[2])}</> : inline(heading ? heading[2] : quote ? quote[1] : line)}
+        {inline(heading ? heading[2] : quote ? quote[1] : line)}
       </span>,
     )
   }

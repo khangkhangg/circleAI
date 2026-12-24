@@ -95,7 +95,15 @@ export function ProjectsPage() {
     document.addEventListener('keydown', close)
     return () => document.removeEventListener('keydown', close)
   }, [picked])
-  if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
+  if (found.isError) {
+    // UE03: the page keeps its header when the list fails
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <PageHeader page="projects" />
+        <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
+      </div>
+    )
+  }
   // Archive and Undo change the list at once; the server's list catches up after
   const data = found.data && { ...found.data, projects: [...found.data.projects.filter((row) => !archiveRemoval.hidden.has(viewKey(row))), ...[...archiveRemoval.ghosts.values()].filter((row) => Boolean(row.archived) === archived)] }
   if (!data) return <PageLoading title={t('Projects')} />
@@ -247,7 +255,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose, onArch
             selected={row.lead ? [row.lead.id] : []}
             options={data.members.map((member) => ({ value: member.id, label: member.name ?? '', icon: <Avatar name={member.name ?? ''} /> }))}
             onSelect={(lead_id) => save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id } })}
-            trigger={<Button variant="ghost" className="-ml-2 h-8 gap-2 font-normal transition-colors duration-150">{row.lead ? <Avatar name={row.lead.name ?? ''} /> : null}{row.lead?.name ?? t('No lead')}</Button>}
+            trigger={<Button variant="ghost" className="-ml-2 h-8 gap-2 font-normal transition-colors duration-(--dur-fast)">{row.lead ? <Avatar name={row.lead.name ?? ''} /> : null}{row.lead?.name ?? t('No lead')}</Button>}
           />
         ) : row.lead?.name ?? t('No lead')}</Row>
       <Row label="Dates">{row.due ? t('Due {n1}', { n1: day(row.due, true) }) : t('No due date')}</Row>

@@ -155,8 +155,8 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
           />
         ) : items.length === 0 ? (
           tab === 'unread'
-            ? <EmptyState size="sm" icon={BellOutline} title={t('No unread notifications')} description={t("You're all caught up.")} />
-            : <EmptyState size="sm" icon={BellOutline} title={t("You're all caught up")} description={t('Assignments and mentions appear here.')} />
+            ? <EmptyState size="sm" icon={BellOutline} title={t('No unread notifications')} description={t('Mentions and assignments are all read. Things to decide are in Inbox.')} />
+            : <EmptyState size="sm" icon={BellOutline} title={t('No notifications')} description={t('Assignments and mentions appear here. Things to decide are in Inbox.')} />
         ) : (
           // the last row's border would double the footer's
           <div className="[&>[data-slot=notification-row]:last-child_button]:border-b-0">

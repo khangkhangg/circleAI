@@ -41,13 +41,18 @@ function featureOf(task: TaskRecord, all: readonly TaskRecord[], statuses: Statu
   const done = children.filter((child) => statusOf(child, statuses) === 'done').length
   const late = children.filter((child) => overdueDays(child, statuses, today)).length
   const blocked = children.filter((child) => statusOf(child, statuses) === 'blocked').length
-  const badge: BadgeKind = late || blocked ? 'at-risk' : children.length && done === children.length ? 'done' : children.some((child) => statusOf(child, statuses) !== 'todo') ? 'started' : 'not-started'
+  const badge = planState(done, children.length, children.some((child) => statusOf(child, statuses) !== 'todo'), blocked > 0, late > 0)
   const reason = late ? t('{n1} overdue', { n1: plural(late, 'task') }) : blocked ? t('{n1} blocked', { n1: plural(blocked, 'task') }) : undefined
   const risky = children.filter((child) => (late ? overdueDays(child, statuses, today) > 0 : statusOf(child, statuses) === 'blocked'))
-  return { task, children, done, total: children.length, badge, reason, riskTask: (late || blocked) && risky.length === 1 ? risky[0]!.title : undefined }
+  const top = children.filter((child) => child.parent_task_id === task.id)
+  return { task, children, done: top.filter((child) => statusOf(child, statuses) === 'done').length, total: top.length, badge, reason, riskTask: (late || blocked) && risky.length === 1 ? risky[0]!.title : undefined }
 }
 
-/** Milestone groups. Counts hold every task, sub-tasks too; only feature containers are left out (D102 revised 2). */
+/** One state for a plan or a milestone, from its tasks, so Home and the timeline use the same words. */
+export const planState = (done: number, total: number, started: boolean, blocked: boolean, late: boolean): BadgeKind =>
+  blocked || late ? 'at-risk' : total > 0 && done >= total ? 'done' : started ? 'started' : 'not-started'
+
+/** Milestone groups. Counts hold top-level tasks only (UA13): sub-tasks are not counted, and feature containers are left out. */
 export function buildWork(tasks: readonly TaskRecord[], featureIds: ReadonlySet<string>, milestones: readonly TaskMilestone[], statuses: Statuses, today: string): Group[] {
   const roots = tasks.filter((task) => !task.parent_task_id && !dropped(task, statuses))
   // a child counts in its own milestone, else in its feature's; the sim and real imports set it on the child only
@@ -81,7 +86,7 @@ export function buildWork(tasks: readonly TaskRecord[], featureIds: ReadonlySet<
     const features = made.filter((x) => x.feature.children.some((child) => mine(x, child)) || (known(x.root.milestone_id) === key && !x.feature.children.length) || (!x.feature.children.length && homeOf(x) === key))
       .map((x) => featureOf(x.root, tasks.filter((t) => !under(t, x.root.id) || mine(x, t)), statuses, today))
     const alone = tasks.filter((task) => !dropped(task, statuses) && !featureIds.has(task.id) && !inMade(task) && effective(task) === key)
-    const counted = [...made.flatMap((x) => x.feature.children.filter((child) => mine(x, child))), ...alone]
+    const counted = [...made.flatMap((x) => x.feature.children.filter((child) => mine(x, child) && child.parent_task_id === x.root.id)), ...alone.filter((task) => !byId.has(task.parent_task_id ?? ''))]
     return { milestone, features, tasks: alone, total: counted.length, done: counted.filter((task) => statusOf(task, statuses) === 'done').length, blocked: counted.filter((task) => statusOf(task, statuses) === 'blocked').length }
   })
   return groups.filter((group) => group.milestone || group.features.length || group.tasks.length)

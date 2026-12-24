@@ -51,3 +51,10 @@ test('a posted comment shows the mentioned member as a chip', async () => {
   const chip = await screen.findByText('@Maya Okafor')
   expect(chip.closest('[data-slot="page-mention"]')).not.toBeNull()
 }, 30_000)
+
+test('the suggestion list stays open for a name with a space (UA20)', async () => {
+  open([])
+  const box = (await screen.findByPlaceholderText('Write a comment')) as HTMLTextAreaElement
+  await userEvent.setup().type(box, 'hi @Maya Ok')
+  expect(await screen.findByRole('option', { name: /Maya Okafor/ })).toBeTruthy()
+})

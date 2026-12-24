@@ -200,7 +200,7 @@ export function ObjectivesPage() {
         <div data-objectives-main className="@container flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-3 pt-1">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <section aria-label={t('Where the period stands')} className="flex min-w-0 flex-1 items-baseline gap-x-4 basis-xl">
-            <h1 className="shrink-0 text-base font-semibold">
+            <h1 className="shrink-0 text-xl font-semibold">
               {said.line}
           </h1>
           {said.risk.length ? (

@@ -6,9 +6,17 @@ import { usePageTree } from '@/features/docs/api/pages'
 import { useTeamspaces } from '@/features/docs/api/teamspaces'
 import { childrenOf, pageTitle, type TreePage } from '@/features/docs/pageTree'
 import { statusesQuery } from '@/features/tasks/api/projects'
+import { STATUS_PROJECTS_CAP } from '@/features/tasks/tasksLib'
 import { useTasks } from '@/features/tasks/api/tasks'
 import { isClosedCategory } from '@/features/tasks/taskMeta'
 import type { Doc } from './model'
+
+/** UE02: the statuses of the 10 projects holding most of my tasks, not one request per project. A task in any other project counts as open. */
+export function busiestProjects(tasks: readonly { project_id: string }[]): string[] {
+  const counts = new Map<string, number>()
+  for (const task of tasks) counts.set(task.project_id, (counts.get(task.project_id) ?? 0) + 1)
+  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, STATUS_PROJECTS_CAP).map(([id]) => id)
+}
 
 export function docTree(pages: (TreePage & { title: string })[], teamspaceId: string, parentId: string | null = null): Doc[] {
   return childrenOf(pages, parentId)
@@ -27,7 +35,7 @@ export function useSidebarData(workspaceId: string, userId: string, projectIds: 
     return () => clearTimeout(timer)
   }, [])
   const mine = useTasks(workspaceId, { assignee_id: userId }, { exhaustive: true, enabled: !guest && userId !== '' && settled }).data?.pages.flatMap((page) => page.items) ?? []
-  const statuses = useQueries({ queries: [...new Set(mine.map((task) => task.project_id))].map((id) => statusesQuery(workspaceId, id)) }).flatMap((query) => query.data ?? [])
+  const statuses = useQueries({ queries: busiestProjects(mine).map((id) => statusesQuery(workspaceId, id)) }).flatMap((query) => query.data ?? [])
   const open = mine.filter((task) => !isClosedCategory(statuses.find((status) => status.id === task.status_id)?.category))
   const teamspaces = useTeamspaces(workspaceId, !guest).data ?? []
   const pages = usePageTree(workspaceId, !guest && settled).data ?? []

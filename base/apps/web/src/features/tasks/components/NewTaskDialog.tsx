@@ -83,7 +83,6 @@ interface NewTaskDialogProps {
 export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescription = '', onClose, onOpenTask }: NewTaskDialogProps) {
   const { workspace } = useWorkspace()
   const projects = useProjects(workspace.id).data ?? []
-  const statuses = useAllStatuses(workspace.id, projects).data
   const members = useTeamMembers(workspace.id).data ?? []
   const labelsQuery = useLabels(workspace.id)
   const labels = labelsQuery.data ?? []
@@ -147,6 +146,8 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
   const pageProject = /\/projects\/([^/]+)/.exec(useLocation().pathname)?.[1]
   const onPage = projects.find((candidate) => candidate.id === pageProject)
   const project = projects.find((candidate) => candidate.id === draft.projectId) ?? pickTarget(onPage, projects)
+  // UE02: statuses of the chosen project only, not one request per project
+  const statuses = useAllStatuses(workspace.id, project ? [project] : []).data
   // a Duplicate status needs a canonical task, which a new task cannot have yet
   const statusOptions = project ? projectStatuses(statuses, project.id).filter((option) => option.category !== 'duplicate') : []
   const status = statusOptions.find((option) => option.id === draft.statusId)

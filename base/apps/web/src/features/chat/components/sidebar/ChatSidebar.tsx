@@ -311,7 +311,7 @@ export function ChatSidebar() {
         </SidebarListHeader>
       ) : (
         <PaneHeader className="gap-1 pr-2">
-          <PaneTitle render={<h1 />} className="flex-1">
+          <PaneTitle page render={<h1 />} className="flex-1">
             Chat
           </PaneTitle>
           <Tip label="Custom theme" side="bottom">

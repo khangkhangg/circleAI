@@ -81,3 +81,12 @@ test('on a page with no project, text that matches nothing still offers New task
   fireEvent.change(await screen.findByLabelText('Search'), { target: { value: 'zzqx' } })
   expect(await screen.findByRole('option', { name: /New task/ })).toBeTruthy()
 })
+
+test('typing "inb" puts the Inbox page group before a project switch (UE04)', async () => {
+  const project = { id: 'p1', name: 'Align private probe', key: 'AP', color: '', version: 1 }
+  globalThis.fetch = (async (url: string) => new Response(JSON.stringify(String(url).includes('/projects') && !String(url).includes('/projects/') ? { items: [project], next_cursor: null } : { items: [], lines: [], hits: [], next_cursor: null }), { status: 200, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch
+  open()
+  fireEvent.change(await screen.findByLabelText('Search'), { target: { value: 'inb' } })
+  const options = await screen.findAllByRole('option')
+  expect(options[0]!.textContent).toContain('Inbox')
+})

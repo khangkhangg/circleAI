@@ -105,6 +105,12 @@ class Quality(unittest.TestCase):
         found = quality.counts(self.busy(), "p1", TODAY)
         self.assertEqual((found["tests"]["build"], found["tests"]["matrix_id"]), ("119", "m1"))
 
+    def test_odd_matrix_cells_never_fail_the_counts(self):
+        cases = [case("A", ["p"], "119", "2026-12-16"), case("B", {"id": "f"}, ["x"], "2026-12-16"),
+                 case("C", None, "119", "2026-12-22", feature=["fa"]), case("D", [], "119", "2026-12-22")]
+        found = quality.counts(self.base([], cases), "p1", TODAY)
+        self.assertEqual((found["tests"]["cases"], found["tests"]["passed"], found["tests"]["failed"]), (3, 1, 0))
+
     def test_typed_build_fills_an_empty_matrix_build(self):
         db = self.db
         quality.set_build(db, HANA, "p1", {"build": " 7.2 "})
@@ -170,10 +176,13 @@ class Quality(unittest.TestCase):
         table = risk_table(risk("Vendor", "high", "high", "open"), risk("Typo", "low", "high", "open"),
                            risk("Old", "high", "high", "closed"), risk("Scored", "low", "low", "open", score="7"))
         found = quality.counts(base(table), "p1", TODAY)
-        self.assertEqual(found["risks"], {"found": True, "open_high": 2, "risk_id": "rk"})
+        self.assertEqual(found["risks"], {"found": True, "rows": 4, "open_high": 2, "risk_id": "rk"})
         self.assertEqual(row(found)["state"], "fail")
         quality._COUNTS.clear()
         self.assertEqual(row(quality.counts(base(risk_table(risk("Typo", "low", "high", "open"))), "p1", TODAY))["state"], "pass")
+        quality._COUNTS.clear()
+        empty = row(quality.counts(base(risk_table()), "p1", TODAY))
+        self.assertEqual((empty["state"], empty["value"]), ("na", "No risks listed yet"))
 
     def test_untracked_project_has_no_counts(self):
         self.assertEqual(quality.counts(self.base([], [], tracked=False), "p1", TODAY), {"tracking": False})

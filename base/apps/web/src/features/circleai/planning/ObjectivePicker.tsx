@@ -25,7 +25,7 @@ export function ObjectivePicker({ options, selected, onChange, disabled, bare = 
     )
   }
   return (
-    <div className="flex min-w-64 flex-wrap items-center gap-1 rounded-md border border-control-edge bg-surface p-1 transition-colors duration-150 hover:bg-hover">
+    <div className="flex min-w-64 flex-wrap items-center gap-1 rounded-md border border-control-edge bg-surface p-1 transition-colors duration-(--dur-fast) hover:bg-hover">
       {chosen.map((item) => (
         <span key={item.id} className="flex min-h-6 max-w-full items-center gap-1 rounded-md bg-sunken pl-2 text-sm">
           <span title={item.name} className="truncate">{item.name}</span>

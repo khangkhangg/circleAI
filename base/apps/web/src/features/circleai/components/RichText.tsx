@@ -52,20 +52,18 @@ function table(block: Node): ReactNode {
 }
 
 function render(blocks: readonly unknown[]): ReactNode[] {
-  const out: ReactNode[] = []
-  let number = 0
+  const out: { list?: 'ul' | 'ol'; start?: number; el: ReactNode }[] = []
   blocks.forEach((value, at) => {
     const block = value as Node
     const props = (block.props ?? {}) as Record<string, any>
     const children = Array.isArray(block.children) && block.children.length
       ? <div className="ml-4 flex flex-col gap-1">{render(block.children)}</div> : null
-    number = block.type === 'numberedListItem' ? (props.start ?? number + 1) : 0
     const body = inline(block.content)
     let node: ReactNode
     switch (block.type) {
       case 'heading': node = <span className={`block font-semibold ${HEADING[Math.min(Number(props.level) || 1, 3) - 1]}`}>{body}</span>; break
-      case 'bulletListItem': case 'toggleListItem': node = <span className="block">{'• '}{body}</span>; break
-      case 'numberedListItem': node = <span className="block">{`${number}. `}{body}</span>; break
+      case 'toggleListItem': node = <span className="block">{'• '}{body}</span>; break
+      case 'bulletListItem': case 'numberedListItem': node = <span>{body}</span>; break
       case 'checkListItem': node = <span className="block"><input type="checkbox" checked={!!props.checked} readOnly aria-label={props.checked ? t('Done') : t('Not done')} className="mr-1.5 align-middle" />{body}</span>; break
       case 'quote': node = <span className="block border-l-2 border-border pl-2 text-muted-foreground">{body}</span>; break
       case 'codeBlock': node = <span className="block whitespace-pre-wrap rounded-md bg-sunken px-2 py-1 font-mono text-sm">{body}</span>; break
@@ -73,10 +71,22 @@ function render(blocks: readonly unknown[]): ReactNode[] {
       case 'table': node = table(block); break
       default: node = body ? <span className="block">{body}</span> : null
     }
-    if (node) out.push(<div key={at} className="flex flex-col gap-1">{node}{children}</div>)
-    else if (children) out.push(<div key={at}>{children}</div>)
+    const list = block.type === 'bulletListItem' ? 'ul' : block.type === 'numberedListItem' ? 'ol' : undefined
+    if (list) out.push({ list, start: Number(props.start) || undefined, el: <li key={at}>{node}{children}</li> })
+    else if (node) out.push({ el: <div key={at} className="flex flex-col gap-1">{node}{children}</div> })
+    else if (children) out.push({ el: <div key={at}>{children}</div> })
   })
-  return out
+  // Consecutive list items become one real list.
+  const grouped: ReactNode[] = []
+  for (let at = 0; at < out.length; at++) {
+    const { list, start, el } = out[at]
+    if (!list) { grouped.push(el); continue }
+    const run = [el]
+    while (out[at + 1]?.list === list) run.push(out[++at].el)
+    const Tag = list
+    grouped.push(<Tag key={at} start={list === 'ol' ? start : undefined} className={`ml-4 ${list === 'ul' ? 'list-disc' : 'list-decimal'}`}>{run}</Tag>)
+  }
+  return grouped
 }
 
 /** Saved editor blocks as read-only text, or the markdown copy when the record has no blocks. */

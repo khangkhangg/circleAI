@@ -9,7 +9,7 @@ import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DoneIcon, ProgressIcon,
 import { focusRing } from '../shell/Sidebar'
 import type { Link } from './links'
 import { fitShift, isoDay, scale, SCALES, side, sortedByStart, timelineRows, type Row, type Zoom } from './timeline'
-import { shortDate, waitingFor, type Feature, type Group } from './work'
+import { planState, shortDate, waitingFor, type Feature, type Group } from './work'
 import { locale, t, tn } from '@/features/circleai/i18n'
 import { shortDay } from '../inbox/words'
 
@@ -182,7 +182,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   }
 
   /** The state of a milestone or feature in one word, for the row text. */
-const stateWord = (done: number, total: number, blocked: boolean, late: boolean) => total > 0 && done >= total ? t('Done') : blocked ? t('At risk') : late ? t('Late') : t('On track')
+const stateWord = (done: number, total: number, blocked: boolean, late: boolean, started: boolean) => { const kind = planState(done, total, started, blocked, late); return kind === 'done' ? t('Done') : kind === 'at-risk' ? (blocked ? t('At risk') : t('Late')) : kind === 'started' ? t('Started') : t('Not started') }
 
 /** The bar of a milestone or a feature: the done part black, the rest pale. */
   const Summary = ({ from, to, share, diamond, late }: { from: number; to: number; share: number; diamond?: boolean; late?: boolean }) => (
@@ -213,7 +213,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
     const nextAt = next ? x(next) + px / 2 : undefined
     const count = `${group.done} of ${group.total}`
     const lateIn = [...group.features.flatMap((feature) => feature.children), ...group.tasks].some((task) => info(task).late)
-    const word = stateWord(group.done, group.total, group.blocked > 0, lateIn)
+    const word = stateWord(group.done, group.total, group.blocked > 0, lateIn, [...group.features.flatMap((feature) => feature.children), ...group.tasks].some((task) => info(task).status !== 'todo'))
     const text = `${word}, ${count}${group.milestone?.target_at ? t(', due {day}', { day: shortDay(group.milestone.target_at.slice(0, 10)) }) : ''}${next ? t('. Proposed {n1}', { n1: dayMonth(next) }) : ''}`
     const end = nextAt === undefined ? to : Math.max(to, nextAt)
     return (
@@ -237,7 +237,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean)
     // the roadmap draws an open feature's late tasks as rows, so it names them only when closed
     const flagged = late > 0 && (!roadmap || !open)
     const lastDue = feature.children.flatMap((task) => task.due_at ? [task.due_at.slice(0, 10)] : []).sort().at(-1)
-    const word = stateWord(feature.done, feature.total, feature.children.some((task) => info(task).status === 'blocked'), late > 0)
+    const word = stateWord(feature.done, feature.total, feature.children.some((task) => info(task).status === 'blocked'), late > 0, feature.children.some((task) => info(task).status !== 'todo'))
     const text = `${word}, ${feature.done} of ${feature.total}${flagged ? t(', {late} overdue', { late }) : ''}${lastDue ? t(', due {day}', { day: shortDay(lastDue) }) : ''}`
     const marks = open ? [] : chips(feature)
     const end = late ? Math.max(to, now) : to

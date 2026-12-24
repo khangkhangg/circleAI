@@ -13,7 +13,7 @@ import { CheckIcon, CloseIcon, TodoIcon } from '../shell/icons'
 import { Blockers } from './Blockers'
 import { Input } from '@/components/ui/input'
 import { useQualityKit } from '@/features/tasks/useQualityKit'
-import { dayOnly, dayTime, fullDay } from './dayTime'
+import { dayTime, fullDay, stampDays } from './dayTime'
 import { useRelease, useReleaseAction, type Check, type Signer } from './api'
 import { VerdictChip } from './VerdictChip'
 
@@ -43,10 +43,10 @@ function CheckRow({ check, projectId, docs, onTick }: { check: Check; projectId:
   return (
     <li className={ROW}>
       <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${check.state === 'pass' ? 'bg-ok-tint' : check.state === 'fail' ? 'bg-destructive/10' : check.state === 'na' ? 'bg-muted' : 'bg-warn-tint'}`}><Icon className={`size-4 ${tone}`} aria-hidden /></span>
-      <span className="w-60 shrink-0 text-sm">{t(check.title)}</span>
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="min-w-0 flex-1 text-sm sm:w-60 sm:flex-none sm:shrink-0">{t(check.title)}</span>
+      <span className="flex min-w-0 basis-full flex-col sm:flex-1 sm:basis-0">
         <span className="text-sm font-medium">{check.value}</span>
-        {check.detail ? <span className="text-xs text-muted-foreground">{check.detail.replace(/\d{4}-\d{2}-\d{2}/g, dayOnly)}</span> : null}
+        {check.detail ? <span className="text-xs text-muted-foreground">{stampDays(check.detail)}</span> : null}
       </span>
       {open && (docs[check.key] || open[1] !== 'notes') ? <Link to={docs[check.key] ? `/docs/${docs[check.key]}` : `/projects/${projectId}/${open[1]}`} className="text-sm text-primary hover:underline">{t(open[0])}</Link> : null}
       {onTick ? <Button variant="ghost" onClick={() => onTick(check.state !== 'pass')}>{check.state === 'pass' ? t('Undo') : t('Mark done')}</Button> : null}
@@ -59,7 +59,7 @@ function SignerRow({ person, onSign }: { person: Signer; onSign: (vote: 'go' | '
   return (
     <li className={ROW}>
       <Avatar name={person.name} />
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 basis-full flex-col sm:flex-1 sm:basis-0">
         <span className="text-sm"><span className="font-medium">{person.name}</span>, {person.role}</span>
         {person.at ? <span className="text-xs text-muted-foreground">{dayTime(person.at)}</span> : null}
       </span>
@@ -172,7 +172,7 @@ export function ReleasePage() {
           <ul>
             {gate.past.map((item) => (
               <li key={item.decision_id} className={ROW}>
-                <span className="flex min-w-0 flex-1 flex-col">
+                <span className="flex min-w-0 basis-full flex-col sm:flex-1 sm:basis-0">
                   <span className="text-sm font-medium">{item.title}</span>
                   {item.why ? <span className="text-xs text-muted-foreground">{item.why}</span> : null}
                 {item.evidence?.verdict ? <span className="text-xs text-muted-foreground">{item.why?.includes(`${item.evidence.verdict.pass} of ${item.evidence.verdict.total} checks pass`) ? (item.evidence.build ? t('Evidence: build {build}.', { build: item.evidence.build }) : null) : <>{t('Evidence: {pass} of {total} checks passed', { pass: item.evidence.verdict.pass, total: item.evidence.verdict.total })}{item.evidence.build ? t(' on build {build}', { build: item.evidence.build }) : ''}.</>}</span> : null}

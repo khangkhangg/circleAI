@@ -3877,4 +3877,8 @@ export const vi: Record<string, string> = {
   'Record go anyway': 'Vẫn ghi quyết định đi',
   '{done}% done, {expected}% expected today': '{done}% đã xong, {expected}% dự kiến đến hôm nay',
   'Saving': 'Đang lưu',
+  'No notifications': 'Chưa có thông báo',
+  'Mentions and assignments are all read. Things to decide are in Inbox.': 'Bạn đã đọc hết lượt nhắc và việc được giao. Việc cần quyết định nằm trong Hộp thư.',
+  'Assignments and mentions appear here. Things to decide are in Inbox.': 'Việc được giao và lượt nhắc sẽ hiện ở đây. Việc cần quyết định nằm trong Hộp thư.',
+  "Test cases with a Result column. A requirement counts as covered when a row's Feature matches its title.": 'Các ca kiểm thử có cột Kết quả. Yêu cầu được tính là có test khi Tính năng của một dòng trùng với tên yêu cầu.',
 }

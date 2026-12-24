@@ -317,7 +317,7 @@ function DomainCard({
   }
 
   return (
-    <section ref={card} className="m-0 flex w-full min-w-0 scroll-mt-4 flex-col rounded-lg bg-card shadow-[0_0_0_1px_var(--border)]">
+    <section ref={card} className="m-0 flex w-full min-w-0 scroll-mt-4 flex-col rounded-lg bg-card border border-border">
       <div className={cn('flex min-h-12 w-full items-center gap-3 pr-3 hover:bg-muted/40', open ? 'rounded-t-lg' : 'rounded-lg')}>
         <button
           type="button"

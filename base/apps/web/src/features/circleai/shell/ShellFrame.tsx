@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { PanelRail } from './panelRail'
 import { PhoneBar } from './PhoneBar'
+import { DoneIcon, SettingsIcon, WarnIcon } from './icons'
 import { Rail } from './Rail'
 import { Sidebar, type SidebarProps } from './Sidebar'
 import { t } from '@/features/circleai/i18n'
@@ -34,7 +35,13 @@ export function ShellFrame({ sidebar, panelOpen = false, header, panel, children
   const [paged, setPaged] = useState(false)
   const beside = panelOpen || paged
   const rail = collapsed || narrow || (compact && beside)
-  const current = /\/inbox\b/.test(pathname) ? 'inbox' : /\/my-tasks\b/.test(pathname) ? 'my-tasks' : undefined
+  const current = /\/inbox\b/.test(pathname) ? 'inbox' : /\/my-tasks\b/.test(pathname) ? 'my-tasks' : /^\/projects/.test(pathname) ? 'projects' : /^\/docs/.test(pathname) ? 'docs' : undefined
+  const moreLinks = [
+    ...(sidebar.links ?? []).filter((link) => link.to !== '/docs'),
+    { to: '/objectives', label: t('Objectives'), icon: <DoneIcon className="size-5" /> },
+    { to: '/insights', label: t('Insights'), icon: <WarnIcon className="size-5" /> },
+    { to: '/settings', label: t('Settings'), icon: <SettingsIcon className="size-5" /> },
+  ]
   const expand = () => (narrow || beside ? setOverlay(true) : setCollapsed(false))
 
   return (
@@ -70,7 +77,7 @@ export function ShellFrame({ sidebar, panelOpen = false, header, panel, children
           </div>
         </div>
       </div>
-      {phone ? <PhoneBar role={sidebar.role} current={current} inbox={sidebar.inbox} myTasks={sidebar.myTasks} onRecord={sidebar.onRecord} /> : null}
+      {phone ? <PhoneBar role={sidebar.role} current={current} inbox={sidebar.inbox} myTasks={sidebar.myTasks} onRecord={sidebar.onRecord} links={moreLinks} /> : null}
     </div>
   )
 }

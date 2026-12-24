@@ -7,7 +7,7 @@ export function TitleTip({ title, text, as = 'h3', className }: { title: string;
   return (
     <>
       <HelpTip text={text} side="bottom">
-        {createElement(as, { tabIndex: 0, className: cn('w-fit cursor-pointer underline underline-offset-4', className) }, title)}
+        {createElement(as, { tabIndex: 0, className: cn('w-fit cursor-help', className) }, title)}
       </HelpTip>
       <p className="sr-only">{text}</p>
     </>

@@ -42,10 +42,10 @@ test('bullet, numbered and checklist items with nesting', () => {
     { type: 'numberedListItem', content: [run('two')] },
     { type: 'checkListItem', props: { checked: true }, content: [run('done')] },
   ])
-  expect(container.textContent).toContain('• dot')
-  expect(container.textContent).toContain('• inner')
-  expect(container.textContent).toContain('1. one')
-  expect(container.textContent).toContain('2. two')
+  expect(container.querySelector('ul > li')?.textContent).toContain('dot')
+  expect(container.querySelector('ul ul > li')?.textContent).toBe('inner')
+  expect(container.querySelector('ol > li')?.textContent).toBe('one')
+  expect(container.querySelectorAll('ol > li').length).toBe(2)
   expect((container.querySelector('input') as HTMLInputElement).checked).toBe(true)
 })
 

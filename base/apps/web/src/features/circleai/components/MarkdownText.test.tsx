@@ -10,7 +10,8 @@ test('bullets, numbers and inline marks read as formatted text, not raw markdown
   expect(screen.getByText('soft').tagName).toBe('EM')
   expect(container.textContent).toContain('a point')
   expect(container.textContent).not.toContain('- a point')
-  expect(container.textContent).toContain('1. first')
+  expect(container.querySelectorAll('ul > li').length).toBe(2)
+  expect(container.querySelector('ol > li')?.textContent).toBe('first')
 })
 
 test('a link keeps its address', () => {

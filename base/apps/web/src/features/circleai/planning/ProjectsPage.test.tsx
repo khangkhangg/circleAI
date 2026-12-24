@@ -90,3 +90,10 @@ test('a project archived from the list shows in the Archived view at once, and U
   await user.click(await screen.findByRole('button', { name: 'Undo' }))
   await waitFor(() => expect(calls.at(-1)).toEndWith('{"archived":false}'))
 })
+
+test('a failed list keeps the page header and offers Try again (UE03)', async () => {
+  globalThis.fetch = (async () => new Response(JSON.stringify({ error: 'down' }), { status: 500, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Projects' })).toBeTruthy()
+})

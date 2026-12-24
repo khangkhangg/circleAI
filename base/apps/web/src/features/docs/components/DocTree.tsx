@@ -577,7 +577,7 @@ export function DocTree({
         </SidebarListHeader>
       ) : (
         <PaneHeader className="max-[899px]:min-h-11 max-[899px]:px-2 max-[899px]:py-1.5">
-          <PaneTitle>Documents</PaneTitle>
+          <PaneTitle page render={<h1 />}>Documents</PaneTitle>
           <span className="flex-1" />
           {optionsMenu(<Button type="button" variant="ghost" size="icon-sm" aria-label="Documents options" />)}
           <TemplatePicker onPick={(template) => handleCreate(null, undefined, 'page', template)} trigger={<Button type="button" variant="ghost" size="icon" aria-label="New from template" disabled={createPage.isPending}><LayoutTemplate className="size-4" /></Button>} />
