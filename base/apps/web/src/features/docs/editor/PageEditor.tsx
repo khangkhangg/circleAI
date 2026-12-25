@@ -49,12 +49,16 @@ import { EditorReferencePreview } from './EditorReferencePreview'
 import { PageMentionNamesContext, type PageMentionOptions } from './pageMentions'
 import { BlockSideMenuController } from './BlockSideMenu'
 import { ThemedBlockNoteView } from './ThemedBlockNoteView'
+import { blockNoteMenu } from './menuComponents'
 import { commentsApi, threadsQueryOptions } from '../comments/api'
 import { commentComponents } from '../comments/components'
 import { commentEditorSchema, MentionCandidatesContext, MentionNamesContext, type MentionCandidate } from '../comments/mentions'
 import { CommentMembersContext } from '../comments/mentionContext'
 import { COMMENT_PLACEHOLDERS } from '../comments/dictionary'
 import { COMMENT_POPUP_ATTR, FloatingThreadCard, NewCommentCard } from '../comments/ThreadCard'
+import { CommentDeleteContext } from '../comments/deleteContext'
+import { useDeferredDelete } from '@/features/circleai/planning/useDeferredDelete'
+import { useCoarsePointer } from '@/features/chat/components/messages/environment'
 import { ThreadList } from '../comments/ThreadList'
 import { NoCommentsThreadStore, OrbitThreadStore, type OrbitThreadStoreOptions } from '../comments/threadStore'
 
@@ -94,7 +98,7 @@ export interface PageEditorComments {
   /** Who the "@" picker offers (members who can see the page). */
   mentionable: readonly MentionCandidate[]
   /** Where the Comments panel's thread list renders (null: panel closed). */
-  panel: { container: HTMLElement; filter: 'open' | 'resolved' } | null
+  panel: { container: HTMLElement; filter: 'open' | 'resolved'; composer?: HTMLElement | null } | null
   /** Select (and scroll to) this thread once it is loaded; `onThreadShown` fires after. */
   showThreadId?: string | null
   onThreadShown?: () => void
@@ -235,6 +239,8 @@ function PageEditorInner({
     latest.setComments(comments)
   })
   // One store per editor instance (the editor is keyed by page and document).
+  const deferredDelete = useDeferredDelete()
+  const coarse = useCoarsePointer()
   const [threadStore] = useState(() => createThreadStore(comments, queryClient, latest))
   // BlockNote caches resolved users, so wait for the member list instead of answering "unknown" early.
   const [membersReady] = useState(() => {
@@ -314,8 +320,11 @@ function PageEditorInner({
     threadStore,
     schema: commentEditorSchema,
     resolveUsers: userResolver(membersReady.promise, latest),
-    // Comment fields are multi-line: Enter is a new line, Cmd/Ctrl+Enter sends.
-    submitOnEnter: false,
+    // Comment fields are multi-line.
+    // Enter sends and Shift+Enter starts a new line; a touch keyboard keeps Enter as a new line.
+  submitOnEnter: !coarse,
+  // The browser's own "discard this comment?" box is replaced by keeping the draft (floatingComposerOptions).
+  confirmBeforeDiscard: false,
   })
   const editor: PageEditorInstance = useCreateBlockNote(
     collab
@@ -534,6 +543,8 @@ function PageEditorInner({
     }
   }
 
+  const menus = useMemo(() => ({ DropdownMenu: blockNoteMenu(() => editor.undo()) }), [editor])
+
   if (collab && !threadsSettled) {
     return (
       <div className="flex justify-center py-10" data-testid="editor-loading">
@@ -542,11 +553,23 @@ function PageEditorInner({
     )
   }
 
+  // Clicking away from a new comment that has text keeps it open; an empty one closes.
+  const floatingComposerOptions = {
+    useFloatingOptions: {
+      onOpenChange: (open: boolean) => {
+        if (open || document.querySelector('[data-new-comment] [contenteditable="true"]')?.textContent?.trim()) return
+        editor.getExtension(CommentsExtension)?.stopPendingComment()
+        editor.focus()
+      },
+    },
+  }
+
   return (
     <PageEditorContext value={context}>
       <PageMentionNamesContext value={mentionNames}>
       <div className="contents" onClickCapture={onClickCapture} onDoubleClick={onDoubleClick} onKeyDownCapture={onKeyDownCapture}>
         <ThemedBlockNoteView
+          shadCNComponents={menus}
           editor={editor}
           editable={mountEditable}
           theme={theme}
@@ -641,21 +664,23 @@ function PageEditorInner({
             <MentionNamesContext value={names}>
               <MentionCandidatesContext value={comments?.mentionable ?? []}>
                 <CommentMembersContext value={membersById}>
+          <CommentDeleteContext value={deferredDelete}>
                 <ComponentsContext.Provider value={commentComponents}>
-                  <FloatingComposerController floatingComposer={NewCommentCard} />
+                  <FloatingComposerController floatingComposer={NewCommentCard} floatingUIOptions={floatingComposerOptions} />
                   {/* With the Comments panel open, threads show there only (a floating card for the same selected
                       thread would fight the panel for focus and dismiss itself on every click in the panel). */}
                   {comments?.panel ? null : <FloatingThreadController floatingThread={FloatingThreadCard} floatingUIOptions={floatingThreadOptions} />}
                   {comments?.panel
                     ? createPortal(
                         <div className="bn-shadcn" data-slot="comment-thread-list" data-color-scheme={theme} data-filter={comments.panel.filter}>
-                          <ThreadList filter={comments.panel.filter} />
+                          <ThreadList filter={comments.panel.filter} composerHost={comments.panel.composer} />
                         </div>,
                         comments.panel.container,
                       )
                     : null}
                 </ComponentsContext.Provider>
-                </CommentMembersContext>
+                </CommentDeleteContext>
+          </CommentMembersContext>
               </MentionCandidatesContext>
             </MentionNamesContext>
           ) : null}

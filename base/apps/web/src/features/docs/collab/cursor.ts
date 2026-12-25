@@ -8,22 +8,27 @@ export function inkOn(color: string): string {
   return luminance <= 0.179 ? '#fff' : '#0d0d0d'
 }
 
+/** CSSOM properties, not a `style` attribute: the production CSP (`style-src 'self'`) blocks the attribute. */
+function paint(element: HTMLElement, color: string) {
+  element.style.backgroundColor = color
+  element.style.color = inkOn(color)
+}
+
 /**
  * Someone else's caret: BlockNote's markup and classes (its CSS shows the name flag while they type and on hover),
  * plus `data-collab-user` so the header avatars can scroll to it.
  */
 export function renderCollabCursor(user: { id?: unknown; name: string; color: string }): HTMLElement {
-  const style = `background-color: ${user.color}; color: ${inkOn(user.color)}`
   const cursor = document.createElement('span')
   cursor.className = 'bn-collaboration-cursor__base'
   if (typeof user.id === 'string') cursor.dataset.collabUser = user.id
   const caret = document.createElement('span')
   caret.className = 'bn-collaboration-cursor__caret'
   caret.contentEditable = 'false'
-  caret.setAttribute('style', style)
+  paint(caret, user.color)
   const label = document.createElement('span')
   label.className = 'bn-collaboration-cursor__label'
-  label.setAttribute('style', style)
+  paint(label, user.color)
   label.textContent = user.name
   caret.append(label)
   // word joiners keep the caret from breaking the line around it

@@ -13,6 +13,7 @@ import { cn } from 'cn'
 import { ThemedBlockNoteView } from '../editor/ThemedBlockNoteView'
 import { TaskMenu } from '../editor/MentionMenu'
 import { EditorReferencePreview } from '../editor/EditorReferencePreview'
+import { MentionPicker } from './MentionPicker'
 import { TabCompletesSuggestion } from '../editor/TabCompletesSuggestion'
 import { insertMention, mentionItems, type CommentEditorInstance } from './mentions'
 import { MentionCandidatesContext } from './mentionContext'
@@ -75,6 +76,8 @@ export const CommentEditor = forwardRef<HTMLDivElement, CommentEditorProps>(func
       {editable ? (
         <SuggestionMenuController
           triggerCharacter="@"
+          suggestionMenuComponent={MentionPicker}
+          floatingUIOptions={{ useFloatingOptions: { placement: 'top-start' } }}
           getItems={async (query) => mentionItems(candidates, query, (candidate) => insertMention(commentEditor, candidate))}
         />
       ) : null}

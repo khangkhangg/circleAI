@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { render } from '@/test/render'
 import { PropertyRow } from './PropertyRow'
 
@@ -46,9 +48,36 @@ test('blur saves', () => {
   expect(calls).toEqual(['save'])
 })
 
-test('readOnly disables the value button', () => {
+test('readOnly is plain muted text: no button, no tab stop, still named by its label', () => {
   render(<PropertyRow label="Id" readOnly renderEditor={() => null}>7</PropertyRow>)
-  expect((screen.getByRole('button', { name: 'Id' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.queryByRole('button')).toBeNull()
+  const value = screen.getByRole('group', { name: 'Id' })
+  expect(value.textContent).toBe('7')
+  expect(value.className).toContain('text-muted-foreground')
+  expect(value.className).not.toContain('opacity')
+  expect(value.getAttribute('tabindex')).toBeNull()
+})
+
+function ratio(a: string, b: string) {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (bl ?? 0)
+  }
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+  return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05)
+}
+
+test('muted value text has 4.5:1 on the panel and page background in light and dark', () => {
+  const css = readFileSync(join(import.meta.dir, '..', '..', 'index.css'), 'utf8')
+  expect(css).toMatch(/--muted-foreground:\s*var\(--text-2\)/)
+  for (const head of [':root', ':root.dark']) {
+    const body = [...css.matchAll(/^([^\n{]+) \{([^}]*)\}/gm)].find((m) => m[1] === head && m[2]?.includes('--text-2: #'))?.[2] ?? ''
+    const hex = (name: string) => body.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6})`))?.[1] ?? ''
+    for (const bg of ['surface', 'bg']) expect(ratio(hex('text-2'), hex(bg))).toBeGreaterThanOrEqual(4.5)
+  }
 })
 
 function row(onSave: () => unknown) {

@@ -136,7 +136,7 @@ export function DocTreeItem({
             type="button"
             variant="ghost"
             size="icon-xs"
-            className="size-5 text-muted-foreground/70 [&>svg]:transition-transform [&>svg]:duration-[120ms] data-[expanded=true]:[&>svg]:rotate-90"
+            className="size-5 text-muted-foreground/70 [&>svg]:transition-transform [&>svg]:duration-(--dur-fast) data-[expanded=true]:[&>svg]:rotate-90"
             data-expanded={expanded}
             aria-label={expanded ? 'Collapse' : 'Expand'}
             onClick={(e) => {

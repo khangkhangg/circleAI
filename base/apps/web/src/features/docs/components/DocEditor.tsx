@@ -1,4 +1,8 @@
-import { useCommand } from '@/shortcuts/useCommand'
+import { useBindings, useCommand } from '@/shortcuts/useCommand'
+import { shortcutText } from '@/shortcuts/shortcutText'
+import { useIsPhone } from '@/features/chat/pages/useChatViewport'
+import { ActionSheet } from '@/components/ui/ActionSheet'
+import { writeClipboard } from '@/lib/clipboard'
 import { pageColumnClass, useDocWidth } from '@/features/docs/docWidth'
 import { isEmptyRichText } from '@/features/tasks/lib/richText'
 import { takeStarting } from '@/features/docs/templates/pendingTemplate'
@@ -9,7 +13,7 @@ import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, u
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ArrowLeft, ArrowSwapHorizontal, Check, Copy, Download, MoreH as Ellipsis, FolderMove, Grid, History, Lock, Star, Trash as Trash2, Unlock, People as Users } from 'reicon-react'
+import { ArrowLeft, ArrowSwapHorizontal, Check, Copy, Download, MoreH as Ellipsis, FolderMove, Grid, History, Link2, Lock, Star, Trash as Trash2, Unlock, People as Users } from 'reicon-react'
 import { cn } from 'cn'
 import { apiClient, UNAUTHORIZED_EVENT } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
@@ -19,10 +23,9 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -79,7 +82,11 @@ import type { PageEditorHandle } from '@/features/docs/editor/PageEditor'
 import type { PageRef } from '@/features/docs/editor/pageEditorContext'
 import { CoverBanner } from './CoverBanner'
 import { CoverSourcePanel } from './CoverSourcePanel'
+import { fetchPageVersions } from '@/features/docs/api/pageVersions'
 import { PageHistoryPane } from './PageHistoryPane'
+import { VersionPreview, type VersionPreviewData } from './VersionPreview'
+import { usePanelOpener } from './docPanel'
+import { undoToast } from '@/features/circleai/home/undoToast'
 import { MoveToDialog } from './MoveToDialog'
 import { PageLinkDialog } from './PageLinkDialog'
 import { DatabasePage } from '@/features/docs/database/DatabasePage'
@@ -197,8 +204,28 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   const [linkKind, setLinkKind] = useState<'page' | 'database' | null>(null)
   const [moveOpen, setMoveOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyPreview, setHistoryPreview] = useState<VersionPreviewData | null>(null)
+  const panelOpener = usePanelOpener()
+  // One right panel at a time; closing one returns focus to the control that opened it.
+  const openComments = () => {
+    panelOpener.remember()
+    setHistoryOpen(false)
+    setCommentsOpen(true)
+  }
+  const openHistory = () => {
+    panelOpener.remember()
+    setCommentsOpen(false)
+    setHistoryOpen(true)
+  }
+  const closePanel = () => {
+    setCommentsOpen(false)
+    setHistoryOpen(false)
+    panelOpener.restore()
+  }
+  const toggleHistory = () => (historyOpen ? closePanel() : openHistory())
+  const toggleComments = () => (commentsOpen ? closePanel() : openComments())
   // A database has no history; the peek has no room for it (the full row page has it).
-  useCommand('docs.history', () => setHistoryOpen((open) => !open), { enabled: !isDatabase && !peek })
+  useCommand('docs.history', () => toggleHistory(), { enabled: !isDatabase && !peek })
   const [fullWidth, setFullWidth] = useState(page.full_width)
   const setPageLock = useSetPageLock(workspaceId)
   /** Locked pages are read-only here (the server refuses edits too, see `POST .../lock`). */
@@ -221,6 +248,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [commentsFilter, setCommentsFilter] = useState<CommentsFilter>('open')
   const [commentsList, setCommentsList] = useState<HTMLDivElement | null>(null)
+  const [commentsComposer, setCommentsComposer] = useState<HTMLDivElement | null>(null)
   const [peekSlot, setPeekSlot] = useState<HTMLDivElement | null>(null)
   const [searchParams, setSearchParams] = useSearchParams()
   // A database page has no comments and no body: on `/docs/<database>?row=<row>&thread=<id>` the deep links belong to
@@ -232,6 +260,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   useEffect(() => {
     if (!threadParam) return
     setShowThreadId(threadParam)
+    setHistoryOpen(false)
     setCommentsOpen(true)
     setSearchParams(
       (current) => {
@@ -579,6 +608,17 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
    * takes the restored metadata. The content needs nothing here: the server replaces the collaborative document and
    * every open editor (this one included) receives it live. Errors are toasted; resolves to whether it worked.
    */
+  // The restore stored the page as it was; Undo restores that stored version.
+  const undoRestore = async () => {
+    try {
+      const { items } = await fetchPageVersions(apiClient, workspaceId, pageId)
+      const previous = items.find((item) => item.kind === 'restore')
+      if (!previous) throw new Error('No version to go back to')
+      await restoreFromHistory(previous)
+    } catch {
+      toast.error('Could not undo the restore. Open Version history to restore it by hand.')
+    }
+  }
   const restoreFromHistory = async (version: PageVersionSummary): Promise<boolean> => {
     await saver.flush()
     if (saver.hasUnsavedChanges() || saver.state.status === 'conflict' || saver.state.status === 'error') {
@@ -591,7 +631,10 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       saver.discard(restored.version)
       applyServerPage(restored)
       setHistoryOpen(false)
-      toast.success(`Restored the version from ${dayLabel(version.created_at).toLowerCase()}, ${timeOfDay(version.created_at)}.`)
+      undoToast(
+        `Restored the version from ${dayLabel(version.created_at).toLowerCase()}, ${timeOfDay(version.created_at)}.`,
+        () => void undoRestore(),
+      )
       return true
     } catch (error) {
       if (isPageVersionConflict(error)) {
@@ -604,11 +647,6 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     }
   }
 
-  const readCurrent = () => ({
-    title: titleRef.current,
-    icon,
-    content: editorRef.current?.getContent() ?? page.content,
-  })
 
   // A database row and its sub-pages are not in the tree: their targets come from the server's sub-page list.
   const subPages = serverSubPages.data
@@ -857,7 +895,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         </div>
       ) : null}
       <Input
-        className="mb-2 h-auto w-full rounded-none border-0 bg-transparent p-0 text-3xl leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-3xl max-[899px]:mb-2 max-[899px]:text-xl! dark:bg-transparent"
+        className="mb-2 h-auto w-full rounded-none border-0 bg-transparent p-0 text-3xl touch:text-3xl leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-3xl max-[899px]:mb-2 max-[899px]:text-xl! dark:bg-transparent"
         value={title}
         readOnly={readOnly}
         autoFocus={peek?.focusTitle}
@@ -875,6 +913,26 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       />
     </>
   )
+
+  const historyKeys = useBindings()['docs.history']
+  const phone = useIsPhone()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const copyLink = () => {
+    void writeClipboard(`${window.location.origin}/docs/${pageId}`).then(
+      () => toast.success('Link copied.'),
+      () => toast.error('Could not copy the link.'),
+    )
+  }
+  const sheetActions = [
+    { label: 'Copy link', onClick: copyLink },
+    ...(pageActions ? [{ label: 'Duplicate', onClick: () => pageActions.duplicate(pageId, false) }] : []),
+    ...(onRequestMove && teamspaces ? [{ label: 'Move to…', onClick: () => setMoveOpen(true) }] : []),
+    { label: 'Export as Markdown', onClick: () => void downloadPageMarkdown({ workspaceId, pageId, title: displayTitle, includeChildren: false }) },
+    { label: 'Export as PDF', onClick: () => printPage(displayTitle) },
+    ...(isDatabase ? [] : [{ label: 'Version history', onClick: openHistory }]),
+    { label: locked ? 'Unlock page' : 'Lock page', onClick: () => toggleLock(!locked) },
+    { label: 'Move to trash', danger: true, onClick: () => onRequestTrash(pageId) },
+  ]
 
   return (
     <>
@@ -958,7 +1016,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 aria-label={counts.open > 0 ? `Comments (${counts.open} open)` : 'Comments'}
                 aria-pressed={commentsOpen}
                 data-comments-toggle=""
-                onClick={() => setCommentsOpen((open) => !open)}
+                onClick={toggleComments}
               >
                 <CommentIcon className="size-4" />
                 {counts.open > 0 ? (
@@ -1002,6 +1060,14 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                   </Button>
                 </Tip>
               )}
+{phone ? (
+                <>
+                  <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Page options" onClick={() => setSheetOpen(true)}>
+                    <Ellipsis className="size-4" />
+                  </Button>
+                  <ActionSheet open={sheetOpen} onOpenChange={setSheetOpen} title="Page options" actions={sheetActions} />
+                </>
+              ) : (
               <DropdownMenu>
                 <Tip label="Page options" side="bottom">
                   <DropdownMenuTrigger
@@ -1011,104 +1077,108 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                   </DropdownMenuTrigger>
                 </Tip>
                 <DropdownMenuContent align="end" className="w-auto max-w-64 min-w-44">
-                  {onRequestMove && teamspaces ? (
-                    <>
-                      <DropdownMenuGroup>
-                        <DropdownMenuLabel>Move to</DropdownMenuLabel>
-                        {spaceTargets.map((target) => (
-                          <DropdownMenuItem
-                            key={target}
-                            disabled={target === space && !page.database_id}
-                            onClick={() => onRequestMove(pageId, { kind: 'space', space: target })}
-                          >
-                            {target === PRIVATE_SPACE ? <Lock className="size-[14px]" /> : <Users className="size-[14px]" />}
-                            <span className="min-w-0 flex-1 truncate">{spaceLabel(target, teamspaces)}</span>
-                            {target === space ? <Check className="size-[14px] text-muted-foreground" aria-label="Current space" /> : null}
-                          </DropdownMenuItem>
-                        ))}
-                        <DropdownMenuItem onClick={() => setMoveOpen(true)}>
-                          <FolderMove className="size-[14px]" />
-                          Page or database…
-                        </DropdownMenuItem>
-                      </DropdownMenuGroup>
-                      <DropdownMenuSeparator />
-                    </>
-                  ) : null}
-                  {template ? null : (
-                    <DropdownMenuItem onClick={() => setFavorite(!favorite)}>
-                      <Star className="size-[14px]" weight={favorite ? 'Filled' : 'Outline'} />
-                      {favoriteLabel}
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuCheckboxItem checked={fullWidth} onCheckedChange={toggleFullWidth}>
-                    <ArrowSwapHorizontal className="size-[14px]" />
-                    Full width
-                  </DropdownMenuCheckboxItem>
-                  {isDatabase ? null : (
-                    <DropdownMenuCheckboxItem
-                      checked={widthPref === 'wide'}
-                      disabled={fullWidth}
-                      onCheckedChange={(on) => setWidthPref(on ? 'wide' : 'text')}
-                    >
-                      <ArrowSwapHorizontal className="size-[14px]" />
-                      Wide text column
-                    </DropdownMenuCheckboxItem>
-                  )}
-                  <DropdownMenuItem disabled={setPageLock.isPending} onClick={() => toggleLock(!locked)}>
-                    {locked ? <Unlock className="size-[14px]" /> : <Lock className="size-[14px]" />}
-                    {locked ? 'Unlock page' : 'Lock page'}
+                <DropdownMenuItem onClick={copyLink}>
+                  <Link2 className="size-[14px]" />
+                  Copy link
+                </DropdownMenuItem>
+                {pageActions ? (
+                  <DropdownMenuItem onClick={() => pageActions.duplicate(pageId, false)}>
+                    <Copy className="size-[14px]" />
+                    Duplicate
                   </DropdownMenuItem>
-                  {isDatabase ? null : (
-                    <DropdownMenuItem onClick={() => setHistoryOpen(true)}>
-                      <History className="size-[14px]" />
-                      Version history
-                    </DropdownMenuItem>
-                  )}
-                  {isDatabase ? null : (
-                    <DropdownMenuItem disabled={readOnly} onClick={() => void onCreateSubpage('database').then(onOpenPage, () => {})}>
-                      <Grid className="size-[14px]" />
-                      New database
-                    </DropdownMenuItem>
-                  )}
-                  {pageActions ? (
-                    <DropdownMenuItem onClick={() => pageActions.duplicate(pageId, false)}>
-                      <Copy className="size-[14px]" />
-                      Duplicate
-                    </DropdownMenuItem>
-                  ) : null}
-                  {pageActions && hasChildren ? (
-                    <DropdownMenuItem onClick={() => pageActions.duplicate(pageId, true)}>
-                      <Copy className="size-[14px]" />
-                      Duplicate with sub-pages
-                    </DropdownMenuItem>
-                  ) : null}
+                ) : null}
+                {pageActions && hasChildren ? (
+                  <DropdownMenuItem onClick={() => pageActions.duplicate(pageId, true)}>
+                    <Copy className="size-[14px]" />
+                    Duplicate with sub-pages
+                  </DropdownMenuItem>
+                ) : null}
+                {onRequestMove && teamspaces ? (
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
-                      <Download className="size-[14px]" />
-                      Export
+                      <FolderMove className="size-[14px]" />
+                      Move to
                     </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="min-w-44">
-                      <DropdownMenuItem
-                        onClick={() => void downloadPageMarkdown({ workspaceId, pageId, title: displayTitle, includeChildren: false })}
-                      >
-                        Markdown
-                      </DropdownMenuItem>
-                      {hasChildren ? (
+                    <DropdownMenuSubContent className="max-h-64 min-w-44 overflow-y-auto">
+                      {spaceTargets.map((target) => (
                         <DropdownMenuItem
-                          onClick={() => void downloadPageMarkdown({ workspaceId, pageId, title: displayTitle, includeChildren: true })}
+                          key={target}
+                          disabled={target === space && !page.database_id}
+                          onClick={() => onRequestMove(pageId, { kind: 'space', space: target })}
                         >
-                          Markdown with sub-pages
+                          {target === PRIVATE_SPACE ? <Lock className="size-[14px]" /> : <Users className="size-[14px]" />}
+                          <span className="min-w-0 flex-1 truncate">{spaceLabel(target, teamspaces)}</span>
+                          {target === space ? <Check className="size-[14px] text-muted-foreground" aria-label="Current space" /> : null}
                         </DropdownMenuItem>
-                      ) : null}
-                      <DropdownMenuItem onClick={() => printPage(displayTitle)}>
-                        PDF
+                      ))}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => setMoveOpen(true)}>
+                        <FolderMove className="size-[14px]" />
+                        Page or database…
                       </DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onRequestTrash(pageId)}>
-                    <Trash2 className="size-[14px]" />
-                    Move to trash
+                ) : null}
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <Download className="size-[14px]" />
+                    Export
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="min-w-44">
+                    <DropdownMenuItem onClick={() => void downloadPageMarkdown({ workspaceId, pageId, title: displayTitle, includeChildren: false })}>
+                      Markdown
+                    </DropdownMenuItem>
+                    {hasChildren ? (
+                      <DropdownMenuItem onClick={() => void downloadPageMarkdown({ workspaceId, pageId, title: displayTitle, includeChildren: true })}>
+                        Markdown with sub-pages
+                      </DropdownMenuItem>
+                    ) : null}
+                    <DropdownMenuItem onClick={() => printPage(displayTitle)}>PDF</DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                {isDatabase ? null : (
+                  <DropdownMenuItem onClick={openHistory}>
+                    <History className="size-[14px]" />
+                    Version history
+                    {historyKeys ? <DropdownMenuShortcut aria-hidden>{shortcutText(historyKeys)}</DropdownMenuShortcut> : null}
                   </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                {template ? null : (
+                  <DropdownMenuItem onClick={() => setFavorite(!favorite)}>
+                    <Star className="size-[14px]" weight={favorite ? 'Filled' : 'Outline'} />
+                    {favoriteLabel}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuCheckboxItem checked={fullWidth} onCheckedChange={toggleFullWidth}>
+                  <ArrowSwapHorizontal className="size-[14px]" />
+                  Full width
+                </DropdownMenuCheckboxItem>
+                {isDatabase ? null : (
+                  <DropdownMenuCheckboxItem
+                    checked={widthPref === 'wide'}
+                    disabled={fullWidth}
+                    onCheckedChange={(on) => setWidthPref(on ? 'wide' : 'text')}
+                  >
+                    <ArrowSwapHorizontal className="size-[14px]" />
+                    Wide text column
+                  </DropdownMenuCheckboxItem>
+                )}
+                <DropdownMenuItem disabled={setPageLock.isPending} onClick={() => toggleLock(!locked)}>
+                  {locked ? <Unlock className="size-[14px]" /> : <Lock className="size-[14px]" />}
+                  {locked ? 'Unlock page' : 'Lock page'}
+                </DropdownMenuItem>
+                {isDatabase ? null : (
+                  <DropdownMenuItem disabled={readOnly} onClick={() => void onCreateSubpage('database').then(onOpenPage, () => {})}>
+                    <Grid className="size-[14px]" />
+                    New database
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onClick={() => onRequestTrash(pageId)}>
+                  <Trash2 className="size-[14px]" />
+                  Move to trash
+                </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <div className="px-1.5 py-1 text-xs leading-5 text-muted-foreground" title={new Date(lastEdited.edit.at).toLocaleString()}>
                     <p className="truncate" data-last-edited="">
@@ -1120,6 +1190,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                   </div>
                 </DropdownMenuContent>
               </DropdownMenu>
+              )}
             </>
           )}
         </div>
@@ -1164,6 +1235,9 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
           </div>
         ) : null}
         <div className="relative flex min-h-0 min-w-0 flex-1">
+            {historyPreview && historyOpen && !isDatabase ? (
+              <VersionPreview preview={historyPreview} resolvePage={resolvePage} onOpenPage={onOpenPage} onBack={closePanel} />
+            ) : null}
         {isDatabase ? (
           <DatabasePage
             workspaceId={workspaceId}
@@ -1178,7 +1252,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
             data-print-root=""
             onMouseDown={(event) => editorRef.current?.selectBlockBeside(event.nativeEvent)}
             // The peek is narrow: room for the editor's block handles (-54px) on both sides.
-            className={cn('min-h-0 flex-1 overflow-y-auto', fullWidth ? 'px-0' : 'px-6', 'pt-8 pb-24 max-[899px]:px-3 max-[899px]:pt-[18px] max-[899px]:pb-14', peek && 'px-[60px]')}
+            className={cn('min-h-0 flex-1 overflow-x-hidden overflow-y-auto', fullWidth ? 'px-0' : 'px-6', 'pt-8 pb-24 max-[899px]:px-3 max-[899px]:pt-[18px] max-[899px]:pb-14', peek && 'px-[60px]')}
           >
             {coverBlock}
             <div className={cn('mx-auto', pageColumnClass(fullWidth, widthPref))} data-full-width={fullWidth || undefined}>
@@ -1209,7 +1283,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                         userId: selfId,
                         members: membersQuery.data ?? null,
                         mentionable: mentionableMembers(membersQuery.data ?? [], byId.get(pageId) ?? page, selfId),
-                        panel: commentsOpen && commentsList ? { container: commentsList, filter: commentsFilter } : null,
+                        panel: commentsOpen && commentsList ? { container: commentsList, filter: commentsFilter, composer: commentsComposer } : null,
                         showThreadId,
                         onThreadShown: () => setShowThreadId(null),
                         onError: (action) =>
@@ -1264,7 +1338,10 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
             resolvedCount={counts.resolved}
             loading={threadsQuery.isPending}
             listRef={setCommentsList}
-            onClose={() => setCommentsOpen(false)}
+            composerRef={setCommentsComposer}
+            error={threadsQuery.isError}
+            onRetry={() => void threadsQuery.refetch()}
+            onClose={closePanel}
           />
         ) : null}
         </div>
@@ -1294,11 +1371,9 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         <PageHistoryPane
           workspaceId={workspaceId}
           pageId={pageId}
-          readCurrent={readCurrent}
-          resolvePage={resolvePage}
-          onOpenPage={onOpenPage}
+          onPreview={setHistoryPreview}
           onRestore={restoreFromHistory}
-          onClose={() => setHistoryOpen(false)}
+          onClose={closePanel}
         />
       ) : null}
     </>

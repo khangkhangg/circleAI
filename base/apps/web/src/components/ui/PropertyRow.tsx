@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { CheckIcon } from '@/features/circleai/shell/icons'
 
@@ -23,6 +23,7 @@ export function PropertyRow({
 }) {
   const [editing, setEditing] = useState(false)
   const [savedAt, setSavedAt] = useState(0)
+  const labelId = useId()
   const valueRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -54,9 +55,12 @@ export function PropertyRow({
 
   return (
     <div className={cn('flex min-h-row items-center gap-2', className)}>
-      <span className="w-(--panel-label) shrink-0 text-sm text-muted-foreground">{label}</span>
+      <span id={labelId} className="w-(--panel-label) shrink-0 text-sm text-muted-foreground">{label}</span>
       <div className="relative min-w-0 flex-1">
-        {editing ? (
+        {readOnly ? (
+          // plain text, not a disabled button: no tab stop, hover fill or dimming; the group name is the label
+          <div role="group" aria-labelledby={labelId} className="flex min-h-control items-center px-2 text-sm text-muted-foreground">{children}</div>
+        ) : editing ? (
           <div
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
@@ -76,10 +80,9 @@ export function PropertyRow({
           <button
             ref={valueRef}
             type="button"
-            disabled={readOnly}
             aria-label={label}
             onClick={() => setEditing(true)}
-            className="flex min-h-control w-full items-center rounded-md px-2 text-left text-sm outline-none transition-colors duration-base ease-out motion-reduce:transition-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent disabled:hover:bg-transparent"
+            className="flex min-h-control w-full items-center rounded-md px-2 text-left text-sm outline-none transition-colors duration-base ease-out motion-reduce:transition-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
           >
             {children}
           </button>

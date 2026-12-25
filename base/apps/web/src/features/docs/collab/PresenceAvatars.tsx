@@ -11,7 +11,7 @@ function PresenceAvatar({ person }: { person: Collaborator }) {
   return (
     <Avatar
       size="sm"
-      className="size-6 after:border-transparent motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:duration-150"
+      className="size-6 after:border-transparent motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:duration-(--dur-fast)"
       data-presence-user={person.id}
       data-editing={person.editing || undefined}
       aria-label={person.name}
@@ -21,7 +21,7 @@ function PresenceAvatar({ person }: { person: Collaborator }) {
       }}
     >
       {person.avatarUrl ? <AvatarImage src={person.avatarUrl} alt="" /> : null}
-      <AvatarFallback className="text-[0.625rem] font-semibold" style={{ backgroundColor: person.color, color: inkOn(person.color) }}>
+      <AvatarFallback className="text-xs font-semibold" style={{ backgroundColor: person.color, color: inkOn(person.color) }}>
         {initials(person.name) || '?'}
       </AvatarFallback>
     </Avatar>
@@ -74,7 +74,7 @@ export function PresenceAvatars({
           <TooltipTrigger
             render={
               <AvatarGroupCount
-                className="size-6 text-[0.625rem] font-semibold"
+                className="size-6 text-xs font-semibold"
                 aria-label={`${rest.length} more: ${rest.map((person) => person.name).join(', ')}`}
                 tabIndex={0}
               />

@@ -6,7 +6,7 @@ import { CommentsExtension } from '@blocknote/core/comments'
 import { useExtension, useExtensionState, useThreads } from '@blocknote/react'
 import { ThreadCard } from './ThreadCard'
 
-export function ThreadList({ filter }: { filter: 'open' | 'resolved' }) {
+export function ThreadList({ filter, composerHost }: { filter: 'open' | 'resolved'; composerHost?: HTMLElement | null }) {
   const comments = useExtension(CommentsExtension)
   const { selectedThreadId, threadPositions } = useExtensionState(CommentsExtension)
   const threads = useThreads()
@@ -37,6 +37,7 @@ export function ThreadList({ filter }: { filter: 'open' | 'resolved' }) {
           orphaned={orphaned}
           selected={thread.id === selectedThreadId}
           variant="panel"
+            replyHost={composerHost}
           onSelect={onSelect}
         />
       ))}

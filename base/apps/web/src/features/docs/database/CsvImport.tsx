@@ -116,7 +116,7 @@ export function CsvImportFlow({
         <div
           data-slot="drop-zone"
           data-drop-over={dropOver || undefined}
-          className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-8 text-center transition-[background-color,border-color] duration-150 ease-out data-drop-over:border-primary data-drop-over:bg-primary/5"
+          className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-8 text-center transition-[background-color,border-color] duration-(--dur-fast) ease-out data-drop-over:border-primary data-drop-over:bg-primary/5"
           onDragOver={(event) => {
             if (!event.dataTransfer.types.includes('Files')) return
             event.preventDefault()

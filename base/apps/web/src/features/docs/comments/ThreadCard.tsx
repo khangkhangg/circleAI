@@ -2,13 +2,17 @@
 // BlockNote's stock comment UI but keep its data flow: threads come from the comments extension's thread store,
 // bodies are comment-editor BlockNote documents (mentions, formatting), saves go through `CommentEditorSubmitExtension`.
 import { memo, use, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { CommentEditorSubmitExtension, CommentsExtension, type CommentData, type ThreadData } from '@blocknote/core/comments'
 import { useBlockNoteEditor, useCreateBlockNote, useExtension, type FloatingComposer, type ThreadProps } from '@blocknote/react'
 import type { ComponentProps } from 'react'
-import { CheckCircle, Edit, MoreH, RotateLeft, Trash } from 'reicon-react'
+import { CheckCircle, Edit, RotateLeft, Trash } from 'reicon-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { CommentDeleteContext } from './deleteContext'
+import { Kbd } from '@/components/ui/kbd'
+import { t } from '@/features/circleai/i18n'
+import { undoToast } from '@/features/circleai/home/undoToast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Tip } from '@/components/common/Tip'
 import { UserAvatar } from '@/components/common/UserAvatar'
@@ -25,6 +29,7 @@ export const FORMER_MEMBER = 'Former member'
 
 /** Popups opened from a card (menus) carry this, so the floating thread does not treat clicks there as "outside". */
 export const COMMENT_POPUP_ATTR = 'data-comment-popup'
+
 
 /** "just now", "5m ago", "3d ago", then a short date. */
 function commentTime(date: Date): string {
@@ -68,18 +73,25 @@ export interface ThreadCardProps {
   replyEditor?: AnyCommentEditor
   /** Panel cards: select the thread (scrolls to and highlights its anchor). */
   onSelect?: (threadId: string) => void
+  /** Panel cards: where the selected thread's reply field is pinned (the Comments panel footer). */
+  replyHost?: HTMLElement | null
 }
 
-export const ThreadCard = memo(function ThreadCard({ thread, selected = false, orphaned = false, variant, replyEditor, onSelect }: ThreadCardProps) {
+export const ThreadCard = memo(function ThreadCard({ thread, selected = false, orphaned = false, variant, replyEditor, onSelect, replyHost }: ThreadCardProps) {
   const comments = useExtension(CommentsExtension)
   const store = comments.threadStore
   const quote = (thread.metadata as OrbitThreadMetadata | undefined)?.quote?.trim() ?? ''
   const { name: resolvedByName } = useMember(thread.resolvedBy)
   const canToggle = thread.resolved ? store.auth.canUnresolveThread(thread) : store.auth.canResolveThread(thread)
-  const toggleResolved = quietly(() =>
-    thread.resolved ? store.unresolveThread({ threadId: thread.id }) : store.resolveThread({ threadId: thread.id }),
-  )
+  const toggleResolved = () => {
+    const was = thread.resolved
+    const apply = (resolve: boolean) =>
+      quietly(() => (resolve ? store.resolveThread({ threadId: thread.id }) : store.unresolveThread({ threadId: thread.id })))
+    apply(!was)
+    undoToast(t(was ? 'Thread reopened' : 'Thread resolved'), () => apply(was))
+  }
 
+  const deleted = use(CommentDeleteContext)
   const select = (event: MouseEvent<HTMLElement>) => {
     if (!onSelect) return
     // Buttons and menus inside the card act on their own.
@@ -87,10 +99,18 @@ export const ThreadCard = memo(function ThreadCard({ thread, selected = false, o
     onSelect(thread.id)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (!onSelect || event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+    if (event.target !== event.currentTarget) return
+    if (event.key === 'r' && canToggle) {
+      event.preventDefault()
+      toggleResolved()
+      return
+    }
+    if (!onSelect || (event.key !== 'Enter' && event.key !== ' ')) return
     event.preventDefault()
     onSelect(thread.id)
   }
+
+  if (deleted.hidden.has(thread.id)) return null
 
   return (
     <article
@@ -146,12 +166,14 @@ export const ThreadCard = memo(function ThreadCard({ thread, selected = false, o
             >
               {thread.resolved ? <RotateLeft className="size-4" /> : <CheckCircle className="size-4" />}
             </TooltipTrigger>
-            <TooltipContent>{thread.resolved ? 'Reopen' : 'Resolve'}</TooltipContent>
+            <TooltipContent>
+                {thread.resolved ? 'Reopen' : 'Resolve'} <Kbd>R</Kbd>
+              </TooltipContent>
           </Tooltip>
         ) : null}
       </header>
       <div className={cn('flex flex-col gap-3', thread.resolved && 'opacity-70')}>
-        {thread.comments.map((comment) =>
+        {thread.comments.filter((comment) => !deleted.hidden.has(comment.id)).map((comment) =>
           comment.deletedAt ? (
             <p key={comment.id} className="pl-8 text-xs text-muted-foreground italic">
               Comment deleted
@@ -174,7 +196,13 @@ export const ThreadCard = memo(function ThreadCard({ thread, selected = false, o
           </time>
         </p>
       ) : null}
-      {!thread.resolved && store.auth.canAddComment(thread) ? <ReplyArea threadId={thread.id} editor={replyEditor} /> : null}
+      {!thread.resolved && store.auth.canAddComment(thread) ? (
+          variant === 'panel' && replyHost ? (
+            selected ? createPortal(<ReplyArea threadId={thread.id} editor={replyEditor} />, replyHost, thread.id) : null
+          ) : (
+            <ReplyArea threadId={thread.id} editor={replyEditor} />
+          )
+        ) : null}
     </article>
   )
 })
@@ -184,8 +212,7 @@ function CommentRow({ thread, comment }: { thread: ThreadData; comment: CommentD
   const store = comments.threadStore
   const { name, member } = useMember(comment.userId)
   const [editing, setEditing] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const editor = useCreateBlockNote({
+    const editor = useCreateBlockNote({
     initialContent: comment.body,
     trailingBlock: false,
     dictionary: commentEditorDictionary(COMMENT_PLACEHOLDERS.edit_comment),
@@ -202,6 +229,15 @@ function CommentRow({ thread, comment }: { thread: ThreadData; comment: CommentD
   })
   const canEdit = store.auth.canUpdateComment(comment)
   const canDelete = store.auth.canDeleteComment(comment)
+  const deleted = use(CommentDeleteContext)
+  // The first comment is the thread: deleting it takes the replies along, and Undo brings them all back.
+  const wholeThread = thread.comments.find((item) => !item.deletedAt)?.id === comment.id && store.auth.canDeleteThread(thread)
+  const remove = () =>
+    deleted.remove({
+      id: wholeThread ? thread.id : comment.id,
+      message: t(wholeThread ? 'Thread deleted' : 'Comment deleted'),
+      send: () => (wholeThread ? store.deleteThread({ threadId: thread.id }) : store.deleteComment({ threadId: thread.id, commentId: comment.id })),
+    })
   const edited = comment.updatedAt.getTime() !== comment.createdAt.getTime()
   const cancelEdit = () => {
     editor.replaceBlocks(editor.document, comment.body)
@@ -209,7 +245,21 @@ function CommentRow({ thread, comment }: { thread: ThreadData; comment: CommentD
   }
 
   return (
-    <div className="group/comment flex gap-2" data-comment-id={comment.id}>
+    <div
+      className="group/comment relative flex gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      data-comment-id={comment.id}
+      tabIndex={canEdit || canDelete ? 0 : undefined}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget || editing) return
+        if (event.key === 'e' && canEdit) {
+          event.preventDefault()
+          setEditing(true)
+        } else if ((event.key === 'Delete' || event.key === 'Backspace') && canDelete) {
+          event.preventDefault()
+          remove()
+        }
+      }}
+    >
       <MemberAvatar userId={comment.userId} size={24} />
       <div className="min-w-0 flex-1">
         <div className="flex h-6 items-center gap-1.5">
@@ -221,42 +271,48 @@ function CommentRow({ thread, comment }: { thread: ThreadData; comment: CommentD
             {edited ? ' · edited' : ''}
           </time>
           <span className="flex-1" />
-          {(canEdit || canDelete) && !editing ? (
-            <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
-              <Tip label="Comment actions">
-                <DropdownMenuTrigger
-                  render={
+{(canEdit || canDelete) && !editing ? (
+              <div
+                role="toolbar"
+                aria-label={t('Comment actions')}
+                data-comment-toolbar=""
+                className="absolute -top-4 right-0 flex h-9 items-center gap-0.5 rounded-lg border border-border bg-popover px-1 opacity-0 shadow-sm transition-opacity group-focus-within/comment:opacity-100 group-hover/comment:opacity-100 touch:h-11 touch:opacity-100"
+              >
+                {canEdit ? (
+                  <Tip
+                    label={
+                      <>
+                        {t('Edit')} <Kbd>E</Kbd>
+                      </>
+                    }
+                  >
+                    <Button type="button" variant="ghost" size="icon-xs" className="size-7 touch:size-9" aria-label={t('Edit')} onClick={() => setEditing(true)}>
+                      <Edit className="size-4" />
+                    </Button>
+                  </Tip>
+                ) : null}
+                {canDelete ? (
+                  <Tip
+                    label={
+                      <>
+                        {t('Delete')} <Kbd>Del</Kbd>
+                      </>
+                    }
+                  >
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      className={cn(
-                        'text-muted-foreground opacity-0 group-hover/comment:opacity-100 group-focus-within/comment:opacity-100 focus-visible:opacity-100 max-[899px]:opacity-100',
-                        menuOpen && 'opacity-100',
-                      )}
-                      aria-label="Comment actions"
-                    />
-                  }
-                >
-                  <MoreH className="size-4" />
-                </DropdownMenuTrigger>
-              </Tip>
-              {menuOpen ? (
-                <DropdownMenuContent align="end" className="w-36" {...{ [COMMENT_POPUP_ATTR]: '' }}>
-                  {canEdit ? (
-                    <DropdownMenuItem onClick={() => setEditing(true)}>
-                      <Edit /> Edit
-                    </DropdownMenuItem>
-                  ) : null}
-                  {canDelete ? (
-                    <DropdownMenuItem variant="destructive" onClick={quietly(() => store.deleteComment({ threadId: thread.id, commentId: comment.id }))}>
-                      <Trash /> Delete
-                    </DropdownMenuItem>
-                  ) : null}
-                </DropdownMenuContent>
-              ) : null}
-            </DropdownMenu>
-          ) : null}
+                      className="size-7 text-destructive touch:size-9"
+                      aria-label={t('Delete')}
+                      onClick={remove}
+                    >
+                      <Trash className="size-4" />
+                    </Button>
+                  </Tip>
+                ) : null}
+              </div>
+            ) : null}
         </div>
         {editing ? (
           <CommentComposer editor={editor} kind="edit" submitLabel="Save" label="Edit comment" onCancel={cancelEdit} autoFocus className="mt-1" />

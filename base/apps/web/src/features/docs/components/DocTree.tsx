@@ -689,7 +689,7 @@ export function DocTree({
                         {teamspace.icon ? <Emoji value={teamspace.icon} /> : <Users className="size-[15px]" />}
                       </span>
                       <ChevronRight
-                        className={cn('invisible absolute size-3 transition-transform duration-[120ms] group-hover/row:visible', open && 'rotate-90')}
+                        className={cn('invisible absolute size-3 transition-transform duration-(--dur-fast) group-hover/row:visible', open && 'rotate-90')}
                         aria-hidden="true"
                       />
                     </span>
@@ -700,7 +700,7 @@ export function DocTree({
                         <span className="min-w-0 truncate">{teamspace.name}</span>
                         {teamspace.is_default && teamspaces.length > 1 ? (
                           <span
-                            className="shrink-0 rounded-sm bg-muted px-1 text-[0.625rem] leading-4 font-medium text-muted-foreground"
+                            className="shrink-0 rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
                             title="New pages go to this teamspace by default. Move another teamspace to the top to change it."
                           >
                             Default
@@ -887,7 +887,7 @@ function TeamspaceProject({ project }: { project: { name: string; color: string 
   if (!project) return null
   return (
     <span
-      className="inline-flex min-w-0 shrink items-center gap-1 rounded-sm bg-muted px-1 text-[0.625rem] leading-4 font-medium text-muted-foreground"
+      className="inline-flex min-w-0 shrink items-center gap-1 rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
       title={`Docs of the project ${project.name}`}
     >
       <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: project.color }} aria-hidden="true" />

@@ -36,7 +36,7 @@ export function Comments({ kind, id }: { kind: 'objective' | 'project'; id: stri
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }}
-          className="border-0 bg-transparent px-1 shadow-none focus-visible:shadow-none"
+          className="min-h-10 border-0 bg-transparent px-1 shadow-none focus-visible:shadow-none"
         />
         <div className="flex items-center gap-2">
           <span className="mr-auto text-xs text-muted-foreground">{text.trim() ? t('Ctrl+Enter to add') : ''}</span>

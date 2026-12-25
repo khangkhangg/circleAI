@@ -64,8 +64,14 @@ export function CommentComposer({
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape' || !onCancel) return
-    // Escape closes an open "@" picker first.
-    if (editor.getExtension(SuggestionMenu)?.shown()) return
+    // Escape closes an open "@" picker and nothing else: the text stays and no box asks about it.
+    const picker = editor.getExtension(SuggestionMenu)
+    if (picker?.shown()) {
+      event.preventDefault()
+      event.stopPropagation()
+      picker.closeMenu()
+      return
+    }
     event.preventDefault()
     // Keep BlockNote's popover from treating it as "dismiss" (that asks before discarding typed text).
     event.stopPropagation()

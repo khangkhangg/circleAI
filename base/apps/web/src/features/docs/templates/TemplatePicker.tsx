@@ -48,7 +48,10 @@ export function TemplatePicker({
   )
 }
 
-/** The empty page: every non-database template as a chip (Blank is the empty page itself), and a search. */
+/** The empty page shows this many chips; the rest sit behind "More templates". */
+const CHIP_LIMIT = 5
+
+/** The empty page: the first few templates as chips (Blank is the empty page itself), and a search for the rest. */
 export function TemplateChips({
   onPick,
   onCreate,
@@ -61,7 +64,7 @@ export function TemplateChips({
   return (
     <div role="group" aria-label="Start with a template" className="flex flex-wrap items-center gap-2 py-3 text-sm text-muted-foreground">
       <span>Start with a template</span>
-      {DOC_TEMPLATES.filter((template) => template.id !== 'blank' && !template.database).map((template) => (
+      {DOC_TEMPLATES.filter((template) => template.id !== 'blank' && !template.database).slice(0, CHIP_LIMIT).map((template) => (
         <Button key={template.id} type="button" variant="outline" size="sm" disabled={disabled} onClick={() => onPick(template)}>
           <i className={template.icon} aria-hidden />
           {template.name}

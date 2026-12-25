@@ -51,7 +51,7 @@ export function ThemedBlockNoteView<B extends BlockSchema, I extends InlineConte
         '[&_.bn-side-menu_.bn-button_svg]:size-[18px]! [&_.bn-side-menu_.bn-button:has([data-test=dragHandleAdd])_svg]:size-4!',
         '[&_.bn-toggle-button>svg]:size-4! [&_.bn-toggle-add-block-button]:ml-5!',
         // The open state turns the mark 90°. Animate that turn. Reduced motion: no turn.
-        '[&_.bn-toggle-button]:transition-transform! [&_.bn-toggle-button]:duration-150! [&_.bn-toggle-button]:ease-[cubic-bezier(0.23,1,0.32,1)]! motion-reduce:[&_.bn-toggle-button]:transition-none!',
+        '[&_.bn-toggle-button]:transition-transform! [&_.bn-toggle-button]:duration-(--dur-fast)! [&_.bn-toggle-button]:ease-[cubic-bezier(0.23,1,0.32,1)]! motion-reduce:[&_.bn-toggle-button]:transition-none!',
         // Edit link (and the same form for a caption or a file name) wraps a full
         // Input in a second bordered box: popover, black `bg-background`, then
         // `dark:bg-input/30`. The outer box is the field. The inner input has no chrome.

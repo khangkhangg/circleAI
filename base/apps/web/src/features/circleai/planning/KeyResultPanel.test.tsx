@@ -249,3 +249,33 @@ test('the breadcrumb names the objective and the Key result label', async () => 
   expect((await screen.findByRole('link', { name: 'Make booking easy' })).getAttribute('href')).toContain('objective=o')
   expect(screen.getByText('Key result')).not.toBeNull()
 })
+
+test('status, owner and period chips sit under the title', async () => {
+  open()
+  const meta = (await screen.findByText('Q4 2026')).closest('[data-meta]') as HTMLElement
+  expect(meta.textContent).toContain('Daniel Reyes')
+  expect(meta.textContent).toMatch(/On track|At risk|Missed|Not started|No value yet|Done|Achieved/)
+})
+
+test('a check-in row is one line: the note is cut with the full text in a tooltip and opens on click', async () => {
+  const note = 'Phone line closed and the booking page now takes deposits'
+  history = [entry(2, 33, { note, confidence: 'at_risk' })]
+  open({ result: kr({ history }) })
+  const cut = await screen.findByTitle(note)
+  expect(cut.className).toContain('truncate')
+  expect(cut.getAttribute('aria-expanded')).toBe('false')
+  await userEvent.setup().click(cut)
+  expect(cut.getAttribute('aria-expanded')).toBe('true')
+  expect(screen.getAllByText(note)).toHaveLength(2)
+  expect(screen.getByTitle('At risk').className).toContain('rounded-full')
+})
+
+test('the C hint is hidden on touch, section heads use the panel heading and read-only rows are not faded', async () => {
+  const source = await Bun.file(new URL('./KeyResultPanel.tsx', import.meta.url)).text()
+  expect(source).toContain('touch:hidden"><Kbd>C</Kbd>')
+  expect(source).toContain('PANEL_HEADING')
+  open({ role: 'member' })
+  expect((await screen.findByRole('heading', { name: 'Details' })).className).toContain('text-sm')
+  expect(screen.queryByRole('button', { name: 'Nudge' })).toBeNull()
+  expect(document.querySelector('[class*="opacity-50"]')).toBeNull()
+})

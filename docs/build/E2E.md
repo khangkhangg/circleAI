@@ -1,5 +1,7 @@
 # End-to-end tests with Playwright
 
+**25 Dec 2026, build e16e1fa:** zz-csv-import 18/0/1, zz-workload-2 23/0/5, zz-help-request 13/0/0, zz-key-result-panel 17/0/1, zz-task-panel 19/0/1, zz-record-go 18/0/3, new zz-milestone-panel 10/0/0, zz-decision-peek 7/0/0, zz-objective-panel 6/0/1, zz-task-header 6/0/2. See GAPS.md.
+
 **25 Dec 2026, build 2d71206:** zz-calendar 18/0/1, zz-csv-import 9/7/3 (import run 500), zz-backups 4/0/1, zz-record-go 18/0/3, zz-key-result-panel 13/4/1, zz-task-panel 19/0/1, zz-workload-2 24/0/4, zz-help-request 9/1/0, zz-workload 24/0/1, zz-quality 65/0/4, zz-release-scope 16/0/4. See GAPS.md.
 
 **25 Dec 2026, build 8f8a4e3:** zz-workload 22/0/3, zz-quality 64/1, zz-3976 39/0/4, zz-full2 73/0/4, zz-objectives-align 6/6, new zz-help-request 6/2/1 (accept and decline 400). See GAPS.md.

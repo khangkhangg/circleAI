@@ -239,3 +239,25 @@ test('opening a page records one visit after a short dwell', async () => {
   await waitFor(() => expect(calls.filter((call) => call.path === '/pages/first/visit')).toHaveLength(1), { timeout: 3000 })
   expect(calls.find((call) => call.path === '/pages/first/visit')?.method).toBe('POST')
 })
+
+test('the page menu lists the actions first, hints history, keeps Move to in a submenu and shows delete in red', async () => {
+  const ref = { current: page() }
+  const { view } = setup(ref)
+  await editorEditable(view, true)
+  await openMenu(view)
+  const rows = (await view.findAllByRole('menuitem')).map((row) => row.textContent ?? '')
+  const at = (label: string) => rows.findIndex((text) => text.startsWith(label))
+  expect(at('Copy link')).toBe(0)
+  for (const [first, second] of [['Copy link', 'Duplicate'], ['Duplicate', 'Move to'], ['Move to', 'Export'], ['Export', 'Version history'], ['Version history', 'Move to trash']]) {
+    expect(at(first)).toBeGreaterThanOrEqual(0)
+    expect(at(first)).toBeLessThan(at(second))
+  }
+  // A teamspace is not a row of the menu itself: it sits behind "Move to".
+  expect(view.queryByRole('menuitem', { name: /General/ })).toBeNull()
+  expect(rows[at('Version history')]).toMatch(/Version history.+H/)
+  const trash = view.getByRole('menuitem', { name: 'Move to trash' })
+  expect(trash.getAttribute('data-variant')).toBe('destructive')
+  expect(trash.className).toContain('min-h-8')
+  expect(trash.className).toContain('pointer-coarse:min-h-11')
+  expect(view.getByRole('menu').className).toContain('overflow-y-auto')
+})

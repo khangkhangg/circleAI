@@ -162,6 +162,12 @@ test('a new objective opens its panel before the slow page refetch answers', asy
   expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
 })
 
+test('a picked key result that is not in the list yet shows the panel skeleton', async () => {
+  show('/objectives?period=2026-Q4&result=late', [kr()])
+  expect(await screen.findByText('Grow')).toBeTruthy()
+  expect(document.querySelector('[data-panel] .animate-skeleton-in')).not.toBeNull()
+})
+
 test('the plus on an objective opens the new key result with its name focused, before the refetch answers', async () => {
   show('/objectives?period=2026-Q4', [kr()], false, true)
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Add to Grow' }))

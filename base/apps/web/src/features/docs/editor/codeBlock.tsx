@@ -71,7 +71,7 @@ function CodeTools({ editor, id, language, children }: { editor: CodeBlockEditor
           <SelectTrigger
             size="sm"
             aria-label="Language"
-            className="w-auto bg-background/90 text-xs transition-opacity duration-150 focus-visible:opacity-100 data-popup-open:opacity-100 hover-fine:opacity-0 hover-fine:group-hover:opacity-100 dark:bg-background/90"
+            className="w-auto bg-background/90 text-xs transition-opacity duration-(--dur-fast) focus-visible:opacity-100 data-popup-open:opacity-100 hover-fine:opacity-0 hover-fine:group-hover:opacity-100 dark:bg-background/90"
           >
             <SelectValue />
           </SelectTrigger>
@@ -114,7 +114,7 @@ function SourcePreview({ editor, id, language }: { editor: CodeBlockEditor; id: 
           <Tabs
             value={mode}
             onValueChange={(value) => setChosen(value)}
-            className="transition-opacity duration-150 focus-within:opacity-100 hover-fine:opacity-0 hover-fine:group-hover:opacity-100"
+            className="transition-opacity duration-(--dur-fast) focus-within:opacity-100 hover-fine:opacity-0 hover-fine:group-hover:opacity-100"
           >
             <TabsList className="group-data-horizontal/tabs:h-7">
               <TabsTrigger value="edit" className="px-2 text-[0.6875rem]">

@@ -17,6 +17,8 @@ import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { t } from '@/features/circleai/i18n'
 import { writeClipboard } from '@/lib/clipboard'
+import { PANEL_HEADING } from '../components/SectionTitle'
+import { StatusBadge } from '../components/labels'
 import { CheckIcon, CloseIcon, MoreIcon, PlusIcon } from '../shell/icons'
 import { useSave, type Objective, type Objectives } from './api'
 import { Comments } from './Comments'
@@ -30,9 +32,9 @@ const VISIBLE: [string, string][] = [['everyone', 'Everyone'], ['admins', 'Owner
 function Head({ title, count, action }: { title: string; count?: number; action?: React.ReactNode }) {
   return (
     <div className="flex min-h-control items-center gap-2">
-      <h3 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+      <h3 className={cn('flex items-center gap-2', PANEL_HEADING)}>
         {title}
-        {count ? <span className="font-normal">{count}</span> : null}
+        {count ? <span className="font-normal text-muted-foreground">{count}</span> : null}
       </h3>
       <span className="ml-auto">{action}</span>
     </div>
@@ -75,7 +77,7 @@ function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next:
       >
         <PlusIcon />
         <span className="flex-1">{t('Add a key result')}</span>
-        <Kbd>C</Kbd>
+        <span className="touch:hidden"><Kbd>C</Kbd></span>
       </button>
     )
   }
@@ -230,6 +232,13 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
         <section aria-label={t('Progress')} className="flex items-center gap-4 rounded-xl bg-sunken p-4">
           <Ring percent={percent} pace={null} />
           <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+{objective.state ? (
+<span className="order-last">
+<StatusBadge kind={objective.state === 'at_risk' ? 'at-risk' : 'on-track'}>
+{objective.state === 'at_risk' ? t('At risk') : t('On track')}
+</StatusBadge>
+</span>
+) : null}
             <span className="text-xl font-semibold tabular-nums">{results.length ? t('{n1} of {n2}', { n1: objective.on_track, n2: results.length }) : t('No key results yet')}</span>
             {results.length ? <span className="text-sm text-muted-foreground">{t('key results on track')}</span> : null}
           </p>

@@ -49,5 +49,6 @@ test('a search box shows above 8 options and filters the list', async () => {
 test('read only shows the value without a list', () => {
   render(<ChoiceRow label="Unit" value="a" options={few} onChange={() => {}} readOnly />)
   expect(screen.getByText('Alpha')).toBeTruthy()
-  expect((screen.getByRole('button', { name: 'Unit' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.queryByRole('button')).toBeNull()
+  expect(screen.getByRole('group', { name: 'Unit' })).toBeTruthy()
 })

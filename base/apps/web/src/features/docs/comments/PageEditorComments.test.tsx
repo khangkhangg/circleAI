@@ -2,6 +2,8 @@
 // live highlights, unknown/resolved ones turn orphan, and the Comments panel lists the page's threads.
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { toast } from 'sonner'
+import { Toaster } from '@/components/ui/sonner'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BlockNoteEditor } from '@blocknote/core'
 import { CommentsExtension } from '@blocknote/core/comments'
@@ -213,9 +215,9 @@ describe('comments in the collaborative editor', () => {
     expect(card.querySelector('[data-thread-quote]')?.textContent).toBe('Anchored')
     expect([...card.querySelectorAll('[data-comment-author]')].map((node) => node.textContent)).toEqual(['Ann', 'Bob Stone'])
     // Only the signed-in author's comment offers Edit/Delete.
-    expect(card.querySelectorAll('button[aria-label="Comment actions"]')).toHaveLength(1)
+    expect(card.querySelectorAll('[data-comment-toolbar]')).toHaveLength(1)
     expect(card.querySelector('button[aria-label="Resolve"]')).toBeTruthy()
-    expect(card.querySelector('[data-reply-trigger]')?.textContent).toBe('Reply…')
+    expect(card.querySelector('[data-reply-trigger]')?.textContent).toBe('Reply\u2026')
     expect(card.hasAttribute('data-orphaned')).toBe(false)
     view.unmount()
     container.remove()
@@ -265,5 +267,58 @@ describe('comments in the collaborative editor', () => {
     expect(card.querySelector('[data-reply-trigger]')).toBeNull()
     view.unmount()
     container.remove()
+  })
+
+  test('deleting a comment hides its thread at once; Undo brings it back and the thread stays', async () => {
+    toast.dismiss()
+    const toaster = render(<Toaster />)
+    const container = document.createElement('div')
+    document.body.append(container)
+    const { view } = await renderCollab({ panel: { container, filter: 'open' } })
+    await waitFor(() => expect(container.querySelector('[data-thread-card]')).toBeTruthy())
+    fireEvent.click(container.querySelector('button[aria-label="Delete"]')!)
+    expect(container.querySelector('[data-thread-card]')).toBeNull()
+    const undo = await waitFor(() => {
+      const button = [...document.querySelectorAll('button')].find((item) => item.textContent === 'Undo')
+      expect(button).toBeTruthy()
+      return button!
+    })
+    fireEvent.click(undo)
+    await waitFor(() => expect(container.querySelector('[data-thread-card]')).toBeTruthy())
+    view.unmount()
+    toaster.unmount()
+    container.remove()
+  })
+
+  test('Resolve gives a toast with Undo', async () => {
+    toast.dismiss()
+    const toaster = render(<Toaster />)
+    const container = document.createElement('div')
+    document.body.append(container)
+    const { view } = await renderCollab({ panel: { container, filter: 'open' } })
+    await waitFor(() => expect(container.querySelector('[data-thread-card]')).toBeTruthy())
+    fireEvent.click(container.querySelector('button[aria-label="Resolve"]')!)
+    await waitFor(() => expect(document.body.textContent).toContain('Thread resolved'))
+    expect([...document.querySelectorAll('button')].some((item) => item.textContent === 'Undo')).toBe(true)
+    view.unmount()
+    toaster.unmount()
+    container.remove()
+  })
+
+  test('the selected card has its reply field pinned in the panel footer', async () => {
+    const container = document.createElement('div')
+    const composer = document.createElement('div')
+    document.body.append(container, composer)
+    const { view } = await renderCollab({ panel: { container, filter: 'open', composer } })
+    await waitFor(() => expect(container.querySelector('[data-thread-card]')).toBeTruthy())
+    expect(composer.querySelector('[data-reply-trigger]')).toBeNull()
+    await act(async () => {
+      fireEvent.click(container.querySelector('[data-comment-author]')!)
+    })
+    await waitFor(() => expect(composer.querySelector('[data-reply-trigger]')?.textContent).toBe('Reply\u2026'))
+    expect(container.querySelector('[data-reply-trigger]')).toBeNull()
+    view.unmount()
+    container.remove()
+    composer.remove()
   })
 })

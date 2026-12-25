@@ -1,15 +1,18 @@
-import { Comment as CommentIcon, X } from 'reicon-react'
-import { cn } from 'cn'
+import { Comment as CommentIcon } from 'reicon-react'
+import { PanelShell } from '@/components/ui/PanelShell'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Tip } from '@/components/common/Tip'
-import { LoadingText } from '@/components/ui/spinner'
+import { t } from '@/features/circleai/i18n'
+import { useIsPhone } from '@/features/chat/pages/useChatViewport'
+import { useDocPanelClass, useEscapeClose } from '../components/docPanel'
 
 export type CommentsFilter = 'open' | 'resolved'
 
 /**
- * The page's "Comments" panel: Open / Resolved tabs over the thread list. The list itself (`ThreadList`, which needs
- * the editor) is portalled into `listRef` by the page editor.
+ * The page's "Comments" panel on the shared panel shell: Open / Resolved tabs, the thread list
+ * (`ThreadList`, which needs the editor, is portaled into `listRef` by the page editor) and, for
+ * the selected thread, its reply field pinned at the bottom (portaled into `composerRef`).
  */
 export function CommentsPanel({
   filter,
@@ -17,7 +20,10 @@ export function CommentsPanel({
   openCount,
   resolvedCount,
   loading,
+  error = false,
+  onRetry,
   listRef,
+  composerRef,
   onClose,
 }: {
   filter: CommentsFilter
@@ -25,71 +31,97 @@ export function CommentsPanel({
   openCount: number
   resolvedCount: number
   loading: boolean
+  error?: boolean
+  onRetry?: () => void
   listRef: (element: HTMLDivElement | null) => void
+  composerRef?: (element: HTMLDivElement | null) => void
   onClose: () => void
 }) {
+  const phone = useIsPhone()
+  const panelClass = useDocPanelClass()
+  useEscapeClose(onClose)
+  const total = openCount + resolvedCount
   const empty = filter === 'open' ? openCount === 0 : resolvedCount === 0
+  const showList = !loading && !error
+
   return (
-    <aside
-      aria-label="Comments"
-      data-comments-panel=""
-      data-print-hide=""
-      className="flex w-[340px] shrink-0 animate-in flex-col border-l border-border bg-background duration-150 ease-out fade-in max-[1099px]:absolute max-[1099px]:inset-y-0 max-[1099px]:right-0 max-[1099px]:z-20 max-[1099px]:shadow-xl max-[1099px]:duration-200 max-[1099px]:slide-in-from-right-4 max-[599px]:w-full motion-reduce:animate-none"
-    >
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-3">
-        <span className="text-[0.8125rem] font-semibold text-foreground">Comments</span>
-        <span className="flex-1" />
-        <Tip label="Close" side="bottom">
-          <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Close comments" onClick={onClose}>
-            <X className="size-4" />
-          </Button>
-        </Tip>
-      </div>
-      <Tabs className="shrink-0 gap-0 px-2 pt-2" value={filter} onValueChange={(value) => onFilterChange(value as CommentsFilter)}>
-        <TabsList className="w-full">
-          {(['open', 'resolved'] as const).map((item) => {
-            const count = item === 'open' ? openCount : resolvedCount
-            return (
-              <TabsTrigger key={item} value={item} className="gap-1.5 text-[0.8125rem]">
-                {item === 'open' ? 'Open' : 'Resolved'}
-                <span
-                  className={cn(
-                    'min-w-[18px] rounded-full px-1 text-center text-[0.6875rem] leading-4 font-semibold tabular-nums',
-                    item === 'open' && count > 0 && filter === 'open'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-foreground/8 text-muted-foreground dark:bg-foreground/10',
-                  )}
-                >
-                  {count}
-                </span>
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
-      </Tabs>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
-        {empty ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-16 text-center" data-comments-empty={filter}>
+    <div data-comments-panel="" data-print-hide="" className={phone ? undefined : panelClass}>
+      <PanelShell
+        label="Comments"
+        phone={phone}
+        onClose={onClose}
+        crumb={
+          <span className="flex items-center gap-2">
+            <span className="shrink-0 whitespace-nowrap">{t('Comments')}</span>
+            {total > 0 ? (
+              <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground" data-comments-count="">
+                {total}
+              </span>
+            ) : null}
+          </span>
+        }
+        footer={
+          showList && !empty && filter === 'open' ? (
+            <>
+              <div ref={composerRef} data-comments-composer="" className="peer empty:hidden" />
+              <p className="hidden text-xs text-muted-foreground peer-empty:block">{t('Select a comment to reply.')}</p>
+            </>
+          ) : undefined
+        }
+      >
+        <SegmentedControl
+          label={t('Comments')}
+          value={filter}
+          onValueChange={(value) => onFilterChange(value as CommentsFilter)}
+          className="shrink-0 [&_button]:h-9 touch:[&_button]:h-11"
+          options={[
+            { value: 'open', label: `${t('Open')} ${openCount}` },
+            { value: 'resolved', label: `${t('Resolved')} ${resolvedCount}` },
+          ]}
+        />
+        {loading ? (
+          <div className="flex flex-col gap-4" data-comments-skeleton="" aria-busy="true" aria-label={t('Loading comments...')}>
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="flex gap-2">
+                <Skeleton className="size-6 shrink-0 rounded-full" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-3 w-1/3" />
+                  <Skeleton className="h-3 w-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {error ? (
+          <div role="alert" className="flex flex-col items-start gap-2 text-sm text-muted-foreground" data-comments-error="">
+            <p>{t('Could not load the comments.')}</p>
+            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              {t('Retry')}
+            </Button>
+          </div>
+        ) : null}
+        {showList && empty ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-10 text-center" data-comments-empty={filter}>
             <span className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <CommentIcon className="size-[18px]" aria-hidden="true" />
+              <CommentIcon className="size-4" aria-hidden="true" />
             </span>
-            {loading ? (
-              <p className="text-[0.8125rem] text-muted-foreground"><LoadingText>Loading comments…</LoadingText></p>
-            ) : filter === 'open' ? (
+            {filter === 'open' ? (
               <>
-                <p className="text-[0.8125rem] font-medium text-foreground">No open comments</p>
-                <p className="max-w-[260px] text-xs leading-[1.125rem] text-muted-foreground">Select text and click Comment to start a thread.</p>
+                <p className="text-sm font-medium">{t('No open comments')}</p>
+                <p className="max-w-60 text-xs leading-[1.125rem] text-muted-foreground">
+                  {t('Select text and click Comment to start a thread.')}
+                </p>
               </>
             ) : (
               <>
-                <p className="text-[0.8125rem] font-medium text-foreground">No resolved comments</p>
-                <p className="max-w-[240px] text-xs leading-[1.125rem] text-muted-foreground">Resolved threads show up here.</p>
+                <p className="text-sm font-medium">{t('No resolved comments')}</p>
+                <p className="max-w-60 text-xs leading-[1.125rem] text-muted-foreground">{t('Resolved threads show up here.')}</p>
               </>
             )}
           </div>
         ) : null}
-        <div ref={listRef} hidden={empty} />
-      </div>
-    </aside>
+        <div ref={listRef} hidden={!showList || empty} />
+      </PanelShell>
+    </div>
   )
 }

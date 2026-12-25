@@ -5412,3 +5412,71 @@ Linear and Notion pages were not opened (not verified); the verdicts use the rub
 - Objective detail panel, objective delete confirm (passed in the earlier run, not repeated), rebuilt Check-in page against its board, My OKRs against its board.
 - Touch behaviour (Playwright touch is emulated only), screen reader, dark mode, drag, Linear and Notion pages.
 - Data left on the Pi: none from this test.
+
+## Playwright recheck 25 Dec on e16e1fa
+
+Counts (pass/fail/info): zz-csv-import 18/0/1 (NF71 fixed: 4 created, 1 skipped, warnings list, errors CSV), zz-workload-2 23/0/5 (NF73 fixed), zz-help-request 13/0/0 (NF70 and NF72 fixed), zz-key-result-panel 17/0/1 (K06, K13, K14 pass), zz-task-panel 19/0/1, zz-record-go 18/0/3, new zz-milestone-panel 10/0/0, zz-decision-peek 7/0/0, zz-objective-panel 6/0/1, zz-task-header 6/0/2.
+
+No open app bugs from this round. INFO: O01 objective title inline edit not confirmed (the title is not a text box until clicked, my focus check found no input, see shots-pi/2026-12-25-op/op-open.png). H05 header border after scroll not confirmed (border 0px before and after, the test task scrolls only a little), H06 no toast seen after Copy link. X10 changed: with NF73 fixed member1 has other movable tasks, so Rebalance now gives suggestions (4), none of them my tasks.
+Spec fixes: zz-csv-import expands the "1 warning" row, zz-workload-2 X10 looks at my task ids only, zz-help-request and zz-record-go wait for the answer, new specs zz-milestone-panel, zz-decision-peek, zz-objective-panel (pill is "Add a key result", the key result opens the Key result panel without result= in the address), zz-task-header.
+Data on the Pi: PW test 2026-12-25 projects archived, objectives deleted, member1 capacity default.
+
+## UX test L document panels 25 Dec 2026 (build e16e1fa)
+
+Tester: Claude (Sonnet 5.5), 25 Dec 2026, Pi through localhost:5275, owner account (Maya Okafor). Widths: 1440 and 1024 and 390 by Playwright pictures (spec `e2e/playwright/uxL-docs.spec.js`), 1613 by Neo. Hover, tab order and the reply and resolve steps by Playwright, the rest by Neo. Pictures: `docs/build/shots-pi/2026-12-25-uxL/` (Playwright). Neo pictures were looked at but Neo could not write them to disk ("Tool output root must be an absolute, non-root directory"), so rows that rest on Neo say "Neo, not saved".
+Own data: doc "UX test 2026-12-25 doc" with 1 table, 2 comments. Comments deleted, doc moved to Trash (Undo toast seen), not purged. No email sent, nobody invited, no mention posted.
+Not present in the app (so not tested): share dialog, outline or table of contents, page properties sidebar, image and file attachment panel (not reached), import dialogs and export submenu items (not opened), meeting proposals. Guest and member roles not run.
+Board: `Panels-docs-*-1440.dc.html` exist but their pictures are not in `shots-pi/canvas/boards`, so every screen is "not judged" against its board.
+
+### Findings
+
+| ID | Screen | Check | Evidence | Sev | Fix |
+|---|---|---|---|---|---|
+| UL01 | Version history | C86, C13 | `history-1440.png`, `history-1024.png`: panel is 590 px at 1440 (677 px at 1613), 382 px at 1024, over the 520 limit. It covers the top bar from y=0, shrinks the page to 168 px at 1024 and cuts the title ("UX test 2026-12-"). Body text breaks one word per line | high | Put it on `PanelShell`, 440 px max, under the top bar, and let the page keep 480 px or overlay it |
+| UL02 | Comments plus history | C86 | Neo, not saved (1613 wide): both asides open at once, page column 108 px, text one letter per line | high | One side panel at a time: opening history closes comments |
+| UL03 | Comments, history | C08, C86 | Playwright log: "comments after Esc 1440 1", "history after Esc 1440 1": the aside is still in the page after Escape at 1440, 1024 and 390 | high | Escape closes the top panel and returns focus to its button |
+| UL04 | Comments | C43 | Neo, not saved: Delete in the "..." menu removes the only comment and its thread at once, no confirm, no Undo toast | high | Delete with an Undo toast for 5 s |
+| UL05 | Comment compose | C08 | Neo, not saved: Esc in the @ picker raises a browser `confirm()` ("Are you sure you want to discard this comment?") and the picker stays open | high | Esc closes only the picker. Replace `confirm()` with the Undo pattern |
+| UL06 | Comments panel | C86, C13 | `comment-hover-1440.png`: old hand-built panel, 340 px, no expand button, header 13 px, quote 11 px, "Open" and "Resolved" tabs 25 px tall (`tiny` list), Resolve button 28 px. Heading, tabs and cards do not use `PanelShell` or the new tab look | medium | Rebuild on `PanelShell`, `SegmentedControl` (32 px), 14 px text |
+| UL07 | Comments | C43, C54 | Playwright log: Resolve shows only a "Saved" toast, no Undo. Resolved thread moves to the Resolved tab with "Resolved by Maya Okafor" (good) | medium | Add Undo to the Resolve toast |
+| UL08 | Comments | C23 | `comments-1440.png`: empty state has text but no button. "Select text and click Comment" gives no way to start | low | Add a "Comment on selection" hint with the key or hide until text is selected |
+| UL09 | Comment mention picker | C61, C69 | Neo, not saved: the picker (3 people, 24 px avatars) covers the Comment button of its own composer, shows user names like `circleai.member1`, no selected-row fill | medium | Open it above the composer, show role or email only, add active-row fill |
+| UL10 | Page options menu | C41, C44, C81 | `options-1440.png`: menu is 854 px tall and starts with "Move to" and a list of every teamspace (14 rows here) before the 10 real actions. Rows are 28 px. 0 of 27 rows show a key. Radius 6 | high | Move "Move to" into a submenu, rows 32 px, radius 12, keys for Lock page and Version history |
+| UL11 | Page options menu | C44 | The comment "..." menu has icons (Edit, Delete) and the table row menu has none. Danger rows differ: "Move to trash" is red with icon, "Delete row" is plain, "Delete" is plain | medium | One menu style: icons on all rows, danger rows red |
+| UL12 | Table in doc | C37, C43, C81 | Neo, not saved: row grip 17x17 px and column grip 17x17 px appear only inside the focused cell. Row menu "Delete row" gives no toast or Undo (Ctrl+Z works). Cells 120x35 px, borders `#ddd` hard-coded (not a token), first row not styled as header, table is 361 px wide in a 932 px page | medium | Grips 24 px, header row weight 600, token border colour, delete row with Undo toast |
+| UL13 | Table in doc, 390 | C39, C91 | `doc-390.png`: table runs past the right edge, last column cut with no scroll cue | medium | Wrap in a scroll box with edge fade, or stack at 390 |
+| UL14 | Slash menu | C06, C81 | Neo, not saved: menu 433x839 px, 40 rows with two lines each (54 px rows), 13 px headings at weight 500, shortcut chips on 6 rows. Filter "table" works and Enter inserts (good) | low | Cap at 360 px height with scroll, one line rows for the first 8 |
+| UL15 | New doc page | C63, C70 | Neo, not saved: 10 bordered pill chips ("PRD", "Test plan", ... "More templates") under the empty title. Rubric allows 5 | medium | Show 4 chips and a "More templates" link |
+| UL16 | Template picker | C91, C25, C32 | `templates-1440.png`, `templates-390.png`: dialog has no accessible name (`aria-label` null). Title left, description right-aligned 300 px away. At 390 it is anchored at the left, cut at the right edge, descriptions clipped to "An empty pa", list clipped at the bottom row | high | Name the dialog, make it a bottom sheet at 390, put the description under the title |
+| UL17 | Template picker | C08, C31 | Neo: Esc closes it and focus returns to "New from template" (pass). Search box has a filled grey background that reads heavier than the rows | low | Use the plain field look |
+| UL18 | Doc page header | C61, C26 | `doc-390.png`: page title is 15 px weight 700 at 390, smaller than the body line it sits above on desktop (28 px at 1440, 20 px top-bar crumb). Title is not the first thing the eye hits at 390 | medium | Title 24 px at 390 |
+| UL19 | Doc list | C27 | Measured: teamspace chips "Default", "Meridian patient portal" use 10 px (`text-[0.625rem]`) in 8 rows. Scale allows 11 to 28 | low | Use 11 px |
+| UL20 | Doc rows | C03 | Measured: row action wrapper uses `transition-duration` 150 ms. Allowed 120, 200, 320 | low | Use `--dur-fast` |
+| UL21 | Docs page | C70, C91 | `doc-1440.png` Neo: a horizontal scrollbar thumb shows under the editor on every doc although nothing overflows (scrollWidth equals clientWidth) | low | Hide the empty scroller |
+| UL22 | Version history | C23, C41 | Empty state "No versions yet" has no action. Rows (restore) not seen because the new doc had no versions: restore and version preview not tested | medium | Not tested with data: test on a doc with versions |
+| UL23 | Doc page | C13 | Console error on every doc page load: "Applying inline style violates the following Content Security Policy directive style-src 'self'" (the shared Playwright check fails on it) | medium | Find the inline style (editor or tooltip) and move it to a class |
+| UL24 | Doc page header | C32, C37 | Neo measure: icon buttons are 32 px with labels ("Comments", "Full width", "Add to favorites", "Page options"). At 1440 about 176 controls are under 44 px but touch is not on at 1440, so this is fine. At 390 the three header buttons pass | low | none |
+
+### Visual pass (steps 0 and 8)
+
+First viewport at 1440 (`doc-1440.png`): the title (28 px, 600) is the first thing the eye hits, then the pale "Add icon, Add cover" row. The document column is quiet, one accent (blue plus button), few borders. That part reads like Notion.
+What breaks the calm: the left list (33 px rows, 3 chips per team row), the comments and history panels (older look, small tabs, no shell), and the page options menu (long, dense).
+At 390 the doc page works (bottom bar, back arrow) but the title shrinks and the table is cut.
+
+### Look and feel verdicts
+
+| Area | Verdict | Picture | Number | Fix |
+|---|---|---|---|---|
+| Doc page body | Looks like Notion | `doc-1440.png` | title 28/600, left edge 514 for all blocks | none |
+| Doc list | Partly | `list-1440.png` | rows 33 px, chips 10 px | drop chips, 32 px rows |
+| Comments panel | Dated | `comment-hover-1440.png` | 340 px, tabs 25 px, no shell | UL06 |
+| Version history | Dated | `history-1440.png` | 590 px, covers top bar | UL01 |
+| Page options menu | Dated | `options-1440.png` | 854 px tall, 27 rows, 0 keys | UL10 |
+| Slash menu | Partly | Neo, not saved | 433x839, 40 rows | UL14 |
+| Template picker | Dated | `templates-390.png` | no name, clipped | UL16 |
+| Table cell menu | Dated | Neo, not saved | 120x32 rows, no icons | UL11, UL12 |
+
+### Counts (of the 93 rows)
+
+Rows with a finding: C03, C08, C13, C23, C25, C26, C27, C31, C32, C37, C39, C41, C43, C44, C54, C61, C63, C69, C70, C81, C86, C91 (22 failed). Passed on a picture or measure: C01, C02, C05 (Esc closes picker and menu, comment shortcut Ctrl+Enter), C28, C30, C36, C38, C40, C42, C45, C47, C49 to C53, C60, C85, C89 (about 20 passed). Not tested: the other rows (about 51), because they belong to other screens, roles or Neo cannot do them.
+Not tested for this scope: member and guest roles, Vietnamese strings, version restore, image and file attach, export items, import dialogs, slow network skeletons, `J` and `K` keys on the doc list, drag of blocks.

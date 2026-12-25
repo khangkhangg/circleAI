@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from 'bun:test'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { TemplateChips, TemplatePicker } from './TemplatePicker'
 
 afterEach(cleanup)
@@ -61,4 +61,13 @@ test('the sidebar picker (not in place) finds Test matrix and Test plan', async 
   fireEvent.change(search, { target: { value: 'test plan' } })
   expect(screen.queryByText("Test cases with a Result column. A requirement counts as covered when a row's Feature matches its title.")).toBeNull()
   expect(screen.getAllByRole('option').length).toBeGreaterThan(0)
+})
+
+test('the empty page offers at most 5 chips plus More templates, and the list is a named dialog', async () => {
+  render(<TemplateChips onPick={mock()} />)
+  const group = screen.getByRole('group', { name: 'Start with a template' })
+  const chips = within(group).getAllByRole('button').filter((button) => button.textContent !== 'More templates')
+  expect(chips.length).toBeLessThanOrEqual(5)
+  fireEvent.click(screen.getByRole('button', { name: 'More templates' }))
+  expect((await screen.findByRole('dialog', { name: 'Templates' })).getAttribute('aria-label')).toBe('Templates')
 })

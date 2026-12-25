@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { CommentsPanel } from './CommentsPanel'
 
 afterEach(cleanup)
@@ -12,6 +12,7 @@ function renderPanel(overrides: Partial<Parameters<typeof CommentsPanel>[0]> = {
     resolvedCount: 0,
     loading: false,
     listRef: mock(() => {}),
+    composerRef: mock(() => {}),
     onClose: mock(() => {}),
     ...overrides,
   }
@@ -21,31 +22,64 @@ function renderPanel(overrides: Partial<Parameters<typeof CommentsPanel>[0]> = {
 describe('CommentsPanel', () => {
   test('explains how to start a thread when nothing is open', () => {
     const { view } = renderPanel()
-    expect(view.getByRole('complementary', { name: 'Comments' })).toBeTruthy()
+    expect(view.getByRole('region', { name: 'Comments' })).toBeTruthy()
     expect(view.getByText('No open comments')).toBeTruthy()
     expect(view.getByText('Select text and click Comment to start a thread.')).toBeTruthy()
   })
 
-  test('shows the loading state', () => {
+  test('shows a skeleton shaped like rows while loading', () => {
     const { view } = renderPanel({ loading: true })
-    expect(view.getByText('Loading comments…')).toBeTruthy()
+    const skeleton = view.container.querySelector('[data-comments-skeleton]')
+    expect(skeleton?.children).toHaveLength(3)
+    expect(view.queryByText('No open comments')).toBeNull()
   })
 
-  test('shows counts per tab and hands the list container to the editor when there are threads', () => {
+  test('a failed load offers Retry', () => {
+    const onRetry = mock(() => {})
+    const { view } = renderPanel({ error: true, onRetry })
+    fireEvent.click(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(view.queryByText('No open comments')).toBeNull()
+  })
+
+  test('header shows the total and the tabs show their own counts', () => {
     const { view, props } = renderPanel({ openCount: 2, resolvedCount: 1 })
+    expect(view.container.querySelector('[data-comments-count]')?.textContent).toBe('3')
+    expect(view.getByRole('radio', { name: /Open\s*2/ }).getAttribute('aria-checked')).toBe('true')
+    expect(view.getByRole('radio', { name: /Resolved\s*1/ })).toBeTruthy()
     expect(view.queryByText(/No open comments/)).toBeNull()
-    expect(view.getByRole('tab', { name: /Open\s*2/ })).toBeTruthy()
-    expect(view.getByRole('tab', { name: /Resolved\s*1/ })).toBeTruthy()
-    expect(view.getByRole('tab', { name: /Open/ }).getAttribute('aria-selected')).toBe('true')
     expect(props.listRef).toHaveBeenCalled()
+    expect(view.container.querySelector('[data-comments-composer]')).toBeTruthy()
   })
 
-  test('switches to resolved threads and closes', () => {
+  test('tabs are 36 px, 44 on touch', () => {
+    const { view } = renderPanel()
+    expect(view.getByRole('radiogroup').className).toContain('[&_button]:h-9')
+    expect(view.getByRole('radiogroup').className).toContain('touch:[&_button]:h-11')
+  })
+
+  test('switches to resolved threads and closes', async () => {
     const { view, props } = renderPanel({ openCount: 1 })
-    fireEvent.click(view.getByRole('tab', { name: /Resolved/ }))
+    fireEvent.click(view.getByRole('radio', { name: /Resolved/ }))
     expect(props.onFilterChange).toHaveBeenCalledWith('resolved')
-    fireEvent.click(view.getByRole('button', { name: 'Close comments' }))
-    expect(props.onClose).toHaveBeenCalled()
+    fireEvent.click(view.getByRole('button', { name: 'Close panel' }))
+    await waitFor(() => expect(props.onClose).toHaveBeenCalledTimes(1))
+  })
+
+  test('Escape closes the panel', () => {
+    const { props } = renderPanel({ openCount: 1 })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(props.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('Escape leaves a panel alone while a menu is open', () => {
+    const { props } = renderPanel({ openCount: 1 })
+    const menu = document.createElement('div')
+    menu.setAttribute('role', 'menu')
+    document.body.append(menu)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    menu.remove()
+    expect(props.onClose).not.toHaveBeenCalled()
   })
 
   test('the resolved tab has its own empty state', () => {

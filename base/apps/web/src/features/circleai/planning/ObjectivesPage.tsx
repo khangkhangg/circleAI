@@ -22,6 +22,7 @@ import { KR_COLS, KeyResultRow } from '../components/okr'
 import { EmptyState, ListSkeleton, LoadFailure, PageLoading } from '../components/states'
 import { useOptimisticRemove } from '../home/optimisticRemove'
 import { PanelSkeleton, ResultPanel } from './KeyResultPanel'
+import { PanelPending } from './PanelPending'
 import { ObjectivePanel } from './ObjectivePanel'
 import { useDeferredDelete } from './useDeferredDelete'
 import { useRailWhile } from '../shell/panelRail'
@@ -346,7 +347,12 @@ export function ObjectivesPage() {
           )}
         </div>
       </div>
-      {selected || objective ? (
+      {!selected && !objective && (picked.result || picked.objective) ? (
+<div data-panel className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
+<PanelPending settled={!found.isFetching} onClose={closePanel} />
+</div>
+) : null}
+{selected || objective ? (
         <div data-panel className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
           <EscapeCloses onClose={closePanel} />
           {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={closePanel} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />

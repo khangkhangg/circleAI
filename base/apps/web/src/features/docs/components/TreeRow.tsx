@@ -15,7 +15,7 @@ export function TreeRowActions({ className, onClick, ...props }: ComponentProps<
     <span
       data-slot="tree-row-actions"
       className={cn(
-        'relative z-20 flex shrink-0 items-center gap-0.5 transition-opacity duration-150 ease-out',
+        'relative z-20 flex shrink-0 items-center gap-0.5 transition-opacity duration-(--dur-fast) ease-out',
         // Idle on a mouse: width 0, so the title is not cut early for buttons the user cannot see.
         'hover-fine:w-0 hover-fine:min-w-0 hover-fine:overflow-hidden hover-fine:opacity-0',
         'hover-fine:group-hover/row:w-auto hover-fine:group-hover/row:min-w-min hover-fine:group-hover/row:overflow-visible hover-fine:group-hover/row:opacity-100',

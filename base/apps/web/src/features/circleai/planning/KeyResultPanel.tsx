@@ -20,6 +20,7 @@ import { t } from '@/features/circleai/i18n'
 import { CheckIcon, ChevronRightIcon, MoreIcon, PlusIcon } from '../shell/icons'
 import { RichField } from '../components/RichField'
 import { RichText } from '../components/RichText'
+import { PANEL_HEADING } from '../components/SectionTitle'
 import { StatusBadge } from '../components/labels'
 import { DateField } from '../work/ItemPage'
 import { usePlanning, useSave, type CheckIn, type KeyResult, type Objectives } from './api'
@@ -32,7 +33,7 @@ import { toast } from 'sonner'
 import { writeClipboard } from '@/lib/clipboard'
 import { parseNumber, plain, typed } from './parseNumber'
 import { popupOpen } from './popups'
-import { amount, day } from './words'
+import { amount, day, periodName } from './words'
 
 type Draft = { name: string; unit: string; how: string; tag: string; project_id: string; milestone_id: string; due: string; start: string; target: string; owner_id: string }
 type Confidence = NonNullable<CheckIn['confidence']>
@@ -48,22 +49,13 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.matches('input,textarea,select,[contenteditable]') || Boolean(target.closest('[contenteditable]')))
 const sign = (n: number) => `${n > 0 ? '+' : ''}${Math.round(n * 100) / 100}`
 
-// shortcut: no notify route in service/circleai yet, so the button stays off until one exists
-function NudgeButton() {
-  return (
-    <Button type="button" variant="ghost" size="sm" disabled title={t('Coming soon')}>
-      {t('Nudge')}
-    </Button>
-  )
-}
-
 function Section({ title, count, action, children }: { title: string; count?: number; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex min-h-control items-center gap-2">
-        <h3 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+        <h3 className={cn('flex items-center gap-2', PANEL_HEADING)}>
           {title}
-          {count ? <span className="font-normal">{count}</span> : null}
+          {count ? <span className="font-normal text-muted-foreground">{count}</span> : null}
         </h3>
         <span className="ml-auto">{action}</span>
       </div>
@@ -229,7 +221,7 @@ function Composer({ result, expected, open, setOpen, onCheckIn, onAdded }: { res
       >
         {ticked ? <CheckIcon className="animate-tick text-ok" /> : <PlusIcon />}
         <span className="flex-1">{t('Add a check-in')}</span>
-        <Kbd>C</Kbd>
+        <span className="touch:hidden"><Kbd>C</Kbd></span>
       </button>
     )
   }
@@ -274,6 +266,53 @@ function Composer({ result, expected, open, setOpen, onCheckIn, onAdded }: { res
   )
 }
 
+const CHIP = 'inline-flex h-5 items-center rounded-md bg-sunken px-1.5 text-xs'
+
+/** One line: value, change, confidence dot, the note cut short (full text in the tooltip, opens on click) and the date at the right. */
+function Entry({ entry, unit, who, change, fresh }: { entry: CheckIn; unit: string; who: string; change: number | null; fresh: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <li className={cn('flex flex-col', fresh && 'animate-appear')}>
+      <div className="flex min-h-8 items-center gap-2 text-sm touch:min-h-11">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-sunken text-muted-foreground">
+          <CheckIcon className="size-3.5" />
+        </span>
+        <p className="shrink-0 whitespace-nowrap">
+          {who}: {amount(entry.value, unit)}
+        </p>
+        {change === null ? null : <span className={CHIP}>{sign(change)}</span>}
+        {entry.confidence ? (
+          <span
+            title={CONFIDENCE[entry.confidence]}
+            className={cn('size-2 shrink-0 rounded-full', CONFIDENCES.find(({ id }) => id === entry.confidence)?.dot)}
+          >
+            <span className="sr-only">{CONFIDENCE[entry.confidence]}</span>
+          </span>
+        ) : null}
+        {entry.note ? (
+          <button
+            type="button"
+            title={entry.note}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="min-w-0 flex-1 truncate text-left text-xs text-muted-foreground hover:text-foreground"
+          >
+            {entry.note}
+          </button>
+        ) : (
+          <span className="flex-1" />
+        )}
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{day(entry.at)}</span>
+      </div>
+      {open && entry.note ? (
+        <div className="mb-2 ml-8 border-l-2 border-border pl-3 text-sm">
+          <RichText blocks={entry.note_json} text={entry.note} />
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
 /** Newest first, three shown; each row says who, when, the change, how sure and the note. */
 function Timeline({ result, history, freshFirst }: { result: KeyResult; history: CheckIn[]; freshFirst: boolean }) {
   const [all, setAll] = useState(false)
@@ -286,27 +325,7 @@ function Timeline({ result, history, freshFirst }: { result: KeyResult; history:
           const change = before ? entry.value - before.value : null
           const who = entry.by_id && entry.by_id !== result.owner.id ? t('entered by {by} for {owner}', { by: entry.by_name, owner: result.owner.name ?? '' }) : entry.by_name
           return (
-            <li key={entry.id} className={cn('relative flex gap-3 pb-4', i === 0 && freshFirst && 'animate-appear')}>
-              {i === rows.length - 1 ? null : <span aria-hidden className="absolute bottom-0 left-3 top-6 w-px bg-border" />}
-              <span className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-sunken text-muted-foreground">
-                <CheckIcon />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <p>
-                    {who}: {amount(entry.value, result.unit)}
-                  </p>
-                  {change === null ? null : <span className="inline-flex h-5 items-center rounded-md bg-sunken px-1.5 text-xs tabular-nums">{sign(change)}</span>}
-                  {entry.confidence ? <span className="inline-flex h-5 items-center rounded-md bg-sunken px-1.5 text-xs">{CONFIDENCE[entry.confidence]}</span> : null}
-                </div>
-                <p className="text-xs text-muted-foreground">{day(entry.at)}</p>
-                {entry.note ? (
-                  <div className="border-l-2 border-border pl-3 text-sm">
-                    <RichText blocks={entry.note_json} text={entry.note} />
-                  </div>
-                ) : null}
-              </div>
-            </li>
+            <Entry key={entry.id} entry={entry} unit={result.unit} who={who} change={change} fresh={i === 0 && freshFirst} />
           )
         })}
       </ol>
@@ -570,9 +589,11 @@ export function ResultPanel({
             </div>
             </div>
           ) : <h2 className="line-clamp-2 break-words text-xl font-semibold">{result.name}</h2>}
-          <p className="flex flex-wrap items-center gap-2 text-sm">
+          <p data-meta className="flex flex-wrap items-center gap-2 text-sm">
             {result.state ? <StatusBadge kind={kind}>{label}</StatusBadge> : null}
-            {result.reason ? <span className="text-muted-foreground">{result.reason}</span> : null}
+            <span className={CHIP}>{result.owner.name}</span>
+<span className={CHIP}>{periodName(data.period)}</span>
+{result.reason ? <span className="text-muted-foreground">{result.reason}</span> : null}
           </p>
           {canEdit ? null : <p className="text-sm text-muted-foreground">{t('Read only. {owner} owns this.', { owner: result.owner.name ?? '' })}</p>}
         </div>
@@ -588,12 +609,17 @@ export function ResultPanel({
                 <span className="w-24 shrink-0 text-sm text-muted-foreground">{t('Owner')}</span>
                 <span className="flex items-center gap-2 px-2 text-sm">
                   {result.owner.name}
-                  <NudgeButton />
                 </span>
               </div>
             )}
             <div data-focus="due">
-              <DateField label={t('Due date')} value={draft.due} onPick={(due) => apply({ due })} disabled={!canEdit} inline dense />
+              {canEdit ? (
+<DateField label={t('Due date')} value={draft.due} onPick={(due) => apply({ due })} disabled={!canEdit} inline dense />
+) : (
+<PropertyRow label={t('Due date')} readOnly renderEditor={() => null}>
+{result.due ? day(result.due) : t('None')}
+</PropertyRow>
+)}
             </div>
             <ChoiceRow label={t('Tag')} value={draft.tag} onChange={(tag) => apply({ tag })} readOnly={!canEdit} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} />
             {counted ? null : (

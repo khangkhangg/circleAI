@@ -108,7 +108,7 @@ export function SearchPicker({
     <Popover open={open} onOpenChange={setOpen} modal={asSheet}>
       {tip ? <Tip label={tip}><PopoverTrigger ref={triggerRef} render={trigger} /></Tip> : <PopoverTrigger ref={triggerRef} render={trigger} />}
       <MenuSurfaceContext value={sheet}>
-        {asSheet ? <PopoverPrimitive.Portal><PopoverPrimitive.Backdrop className="fixed inset-0 z-40 bg-foreground/20" onMouseDown={(event) => event.preventDefault()} /></PopoverPrimitive.Portal> : null}<PopoverContent align="start" initialFocus={touch ? false : undefined} finalFocus={triggerRef} className={cn('w-max min-w-64 max-w-md gap-0 p-0', className)}>
+        {asSheet ? <PopoverPrimitive.Portal><PopoverPrimitive.Backdrop className="fixed inset-0 z-40 bg-foreground/20" onMouseDown={(event) => event.preventDefault()} /></PopoverPrimitive.Portal> : null}<PopoverContent aria-label={label} align="start" initialFocus={touch ? false : undefined} finalFocus={triggerRef} className={cn('w-max min-w-64 max-w-md gap-0 p-0', className)}>
         <Command label={label} shouldFilter={false}>
           <CommandInput autoFocus={!touch} aria-label={label} placeholder={placeholder} value={query} onValueChange={setQuery} />
           <CommandList>

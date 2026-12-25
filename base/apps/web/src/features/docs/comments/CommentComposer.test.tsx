@@ -1,7 +1,7 @@
 // The comment field: a textarea-like BlockNote comment editor with Cancel and a primary submit button.
 import { afterEach, beforeAll, describe, expect, mock, test } from 'bun:test'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
-import { BlockNoteEditor } from '@blocknote/core'
+import { BlockNoteEditor, SuggestionMenu } from '@blocknote/core'
 import { CommentEditorSubmitExtension } from '@blocknote/core/comments'
 import { CommentComposer } from './CommentComposer'
 import { commentEditorSchema } from './mentions'
@@ -71,5 +71,28 @@ describe('CommentComposer', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
     fireEvent.click(view.getByRole('button', { name: 'Cancel' }))
     expect(onCancel).toHaveBeenCalledTimes(2)
+  })
+
+  test('Escape in the "@" picker closes only the picker; the next Escape cancels', async () => {
+    const { view, editor, onCancel, field, type } = renderComposer()
+    await waitFor(() => expect(field()).toBeTruthy())
+    await type('Hello ')
+    const picker = editor.getExtension(SuggestionMenu)!
+    await act(async () => {
+      picker.openSuggestionMenu('@')
+    })
+    expect(picker.shown()).toBe(true)
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    await act(async () => {
+      field().dispatchEvent(event)
+    })
+    expect(picker.shown()).toBe(false)
+    expect(event.defaultPrevented).toBe(true)
+    expect(onCancel).not.toHaveBeenCalled()
+    expect(editor.document.length).toBeGreaterThan(0)
+    expect(field().textContent).toContain('Hello')
+    fireEvent.keyDown(field(), { key: 'Escape', code: 'Escape', keyCode: 27 })
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    view.unmount()
   })
 })

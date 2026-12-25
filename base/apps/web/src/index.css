@@ -518,6 +518,33 @@
 [data-slot='page-editor'] [data-content-type='table'] .tableWrapper { max-width: 100%; overflow-x: auto; }
 [data-slot='page-editor'] [data-content-type='table'] table { table-layout: auto; width: max-content; min-width: 100%; overflow: visible; }
 [data-slot='page-editor'] [data-content-type='table'] :is(td, th) { min-width: 120px; }
+
+/* Cells use the border token (BlockNote paints #ddd), and a header cell reads as one. */
+[data-slot='page-editor'] .bn-editor [data-content-type='table'] :is(td, th) {
+  border-color: var(--border);
+}
+[data-slot='page-editor'] .bn-editor [data-content-type='table'] th {
+  font-weight: 600;
+  background: var(--muted);
+}
+/* Row and column grips: 24 px, 44 on touch. */
+[data-slot='page-editor'] .bn-table-handle {
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+}
+[data-slot='page-editor'] .bn-table-handle:hover {
+  background: var(--accent);
+}
+@media (any-pointer: coarse) {
+  [data-slot='page-editor'] .bn-table-handle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 [data-slot='page-editor'] [data-content-type='database'] { max-width: 100%; overflow-x: auto; }
 
 /* Empty-block hints (List, Heading, Toggle) read as plain muted text, not italic. */
@@ -1033,3 +1060,7 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 @container (min-width: 48rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 7.5rem minmax(0, 8rem) 3rem; } }
 @container (min-width: 56rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 6.5rem 7.5rem minmax(0, 12rem) 3rem; } }
 @container (min-width: 64rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 9rem 7.5rem minmax(0, 12rem) 3rem; } }
+
+/* Document side panels (Comments, Version history): 380 px, 340 px at iPad widths */
+:root { --doc-panel-w: 380px; }
+@media (max-width: 1199px) { :root { --doc-panel-w: 340px; } }

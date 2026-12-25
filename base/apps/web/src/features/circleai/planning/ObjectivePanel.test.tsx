@@ -26,7 +26,7 @@ function show(page: React.ReactNode = <ObjectivesPage />) {
     if (/\/objectives$/.test(url.pathname)) {
       return Response.json({
         period: '2026-Q4', ended: false, end: '2026-12-31', closed: null, can_edit: true, can_reopen: false, starts_in: 0, days_left: 0, gone: 100,
-        objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', level: 'company', on_track: 1, project_ids: ['p1'], owner, key_results: [result] }],
+        objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', level: 'company', state: 'on_track', on_track: 1, project_ids: ['p1'], owner, key_results: [result] }],
         projects: [{ id: 'p1', name: 'Hotel PMS' }, { id: 'p2', name: 'Portal' }], members: [owner],
       })
     }
@@ -42,6 +42,13 @@ test('the objective panel uses the shared shell: expand, close, borderless title
   expect(screen.getByRole('button', { name: 'Close panel' })).toBeTruthy()
   expect(screen.getByLabelText('Name').className).not.toContain('border ')
   expect(screen.getByText('1 of 1')).toBeTruthy()
+})
+
+test('the objective panel shows the status chip and a short comment box', async () => {
+  show()
+  const comment = await screen.findByLabelText('Comment')
+  expect(comment.className).toContain('min-h-10')
+  expect(document.querySelector('[data-panel] .order-last')?.textContent).toBe('On track')
 })
 
 test('the add pill sends the typed name', async () => {
