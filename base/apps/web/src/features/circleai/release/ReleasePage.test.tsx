@@ -72,3 +72,38 @@ test('a red check turns Record go off for a member and asks an owner to confirm'
   fireEvent.click(screen.getByText('Record go anyway'))
   await waitFor(() => expect(posts).toEqual([JSON.stringify({ verdict: 'go', force: true })]))
 })
+
+const gate0 = { tracking: true, verdict: { state: 'at_risk', pass: 0, fail: 1, wait: 0, total: 1, reason: '' }, tests: { found: false, cases: 0, passed: 0, blocked: 0 }, bugs: { open: 0, by_severity: {}, oldest_days: null, opened_week: 0, closed_week: 0 }, attention: [], project: 'Meridian', launch: null, checked_at: '2026-12-23T00:00:00Z', blockers: [], checks: [], signers: [], custom_signers: false, red: 0, go_ok: false, go_label: null, no_go_ok: false, can_record: false, can_set_signers: false, can_sign: false, past: [], summary: null, members: [] }
+const serve = (rel: object | null | undefined, releases: object) => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input instanceof URL ? input.href : typeof input === 'string' ? input : input.url)
+    if (/\/releases\b/.test(url)) return Response.json(releases)
+    if (/\/release\b/.test(url)) return Response.json({ ...gate0, ...(rel === undefined ? {} : { release: rel }) })
+    return Response.json({ tracking: true })
+  }) as typeof fetch
+}
+const noPage = async (role: 'owner' | 'member') => {
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/release" element={<ReleasePage />} /></Routes>, { role, path: '/projects/p1/release' })
+ 
+  expect(await screen.findByText('No release yet')).toBeTruthy()
+}
+
+test('a new project with no release opens for owner and member', async () => {
+  for (const role of ['owner', 'member'] as const) {
+    serve(null, { releases: [], history: [] })
+    await noPage(role)
+    cleanup()
+  }
+})
+
+test('one release exists but the gate has no release', async () => {
+  const r = { id: 'r1', name: 'v1', launch_date: null, status: 'planned', milestone_ids: [] }
+  serve(undefined, { releases: [r], history: [] })
+  await noPage('owner')
+})
+
+test('no releases but history has rows', async () => {
+  const h = { release_id: 'gone', at: '2026-12-01T00:00:00Z', who: 'Ann', scope: { milestones: [], label: null }, cleared: [] }
+  serve(undefined, { releases: [], history: [h] })
+  await noPage('owner')
+})

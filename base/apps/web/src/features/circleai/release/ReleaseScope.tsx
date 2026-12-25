@@ -55,7 +55,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
   const labelValue = label ?? current?.label ?? ''
   const changed = picked !== null || label !== null
   const owner = (id: string) => records.find((r) => r.id !== current?.id && r.milestone_ids.includes(id))
-  const save = (sure: boolean) => act.mutate({ method: 'PUT', rest: `/${current!.id}/scope`, body: { milestone_ids: ids, label: labelValue, confirm: sure } },
+  const save = (sure: boolean) => act.mutate({ method: 'PUT', rest: `/${current?.id}/scope`, body: { milestone_ids: ids, label: labelValue, confirm: sure } },
     { onSuccess: () => { setPicked(null); setLabel(null); setConfirm(false) } })
 
   return (
@@ -83,7 +83,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
             <DropdownMenuContent>
               <DropdownMenuItem onClick={() => setEditing(current)}>{t('Rename or change date')}</DropdownMenuItem>
               {(['planned', 'shipped', 'cancelled'] as const).filter((s) => s !== current.status).map((s) => (
-                <DropdownMenuItem key={s} onClick={() => act.mutate({ method: 'PATCH', rest: `/${current.id}`, body: { status: s } })}>{t('Mark as {status}', { status: t(STATUS[s]).toLowerCase() })}</DropdownMenuItem>
+                <DropdownMenuItem key={s} onClick={() => act.mutate({ method: 'PATCH', rest: `/${current?.id}`, body: { status: s } })}>{t('Mark as {status}', { status: t(STATUS[s]).toLowerCase() })}</DropdownMenuItem>
               ))}
               <DropdownMenuItem onClick={() => setRemoving(true)}>{t('Delete release')}</DropdownMenuItem>
             </DropdownMenuContent>
@@ -121,8 +121,8 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
               <Button variant="ghost" onClick={() => { setPicked(null); setLabel(null) }}>{t('Cancel')}</Button>
             </div>
           ) : null}
-          {list.data?.history.find((h) => h.release_id === current.id) ? (() => {
-            const last = list.data.history.find((h) => h.release_id === current.id)!
+          {list.data?.history.find((h) => h.release_id === current?.id) ? (() => {
+            const last = list.data.history.find((h) => h.release_id === current?.id)!
             return <p className="text-xs text-muted-foreground">{last.cleared.length ? t('Scope changed by {who}, which cleared the sign-offs of {names}.', { who: last.who, names: last.cleared.join(', ') }) : t('Scope changed by {who}.', { who: last.who })}</p>
           })() : null}
           {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
@@ -153,7 +153,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => act.mutate({ method: 'DELETE', rest: `/${current!.id}` }, { onSuccess: () => onSelect('') })}>{t('Delete release')}</AlertDialogAction>
+            <AlertDialogAction onClick={() => act.mutate({ method: 'DELETE', rest: `/${current?.id}` }, { onSuccess: () => onSelect('') })}>{t('Delete release')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
