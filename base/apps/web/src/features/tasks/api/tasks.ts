@@ -633,7 +633,9 @@ export function useUpdateTaskComment(workspaceId: string, taskId: string) {
       const { data } = await updateComment({ client: apiClient, path: { workspace_id: workspaceId, task_id: taskId, comment_id: commentId }, body: { body_json: bodyJson as Array<Record<string, unknown>>, expected_version: version }, throwOnError: true })
       return required(data, 'Update comment response was empty.')
     },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.comments(workspaceId, taskId) }),
+    // returned, so the mutation settles after the refetch: the next edit sends the fresh version
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.comments(workspaceId, taskId) }),
+    onError: () => { toast.error(t('Could not save the comment')) },
   })
 }
 

@@ -54,8 +54,15 @@ export function RebalanceDialog({ query, members, only, onEdit, onClose }: {
 
   const undo = async (done: Applied[]) => {
     try {
-      for (const one of done) if (one.apply_id) await rebalanceUndo(workspaceId, one.apply_id)
-      toast.success(t('Moves undone'))
+      let restored = 0, skipped = 0, failed = 0
+      for (const one of done) if (one.apply_id) {
+        const result = await rebalanceUndo(workspaceId, one.apply_id)
+        restored += result.restored?.length ?? 0
+        skipped += result.skipped?.length ?? 0
+        failed += result.failed?.length ?? 0
+      }
+      if (skipped + failed > 0) toast.warning(t('Moves undone: {n1} restored, {n2} skipped, {n3} failed', { n1: restored, n2: skipped, n3: failed }))
+      else toast.success(t('Moves undone'))
     } catch (error) {
       toast.error(plainFailure(error as Error), { duration: Infinity, closeButton: true })
     }

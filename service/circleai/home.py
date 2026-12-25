@@ -3,7 +3,7 @@ import uuid
 from datetime import date
 
 from . import decisions
-from .notes import Refused, rows
+from .notes import orbit_list, Refused, rows
 from .work import audit
 
 
@@ -88,7 +88,7 @@ def set_date(db, reader, base, project_id, milestone_id, body, orbit, by_name):
         new = date.fromisoformat(body.get("date")).isoformat()
     except (TypeError, ValueError):
         raise Refused(400, "Pick a date") from None
-    found = next((m for m in orbit(f"{base}/projects/{project_id}/milestones")["items"] if m["id"] == milestone_id), None)
+    found = next((m for m in orbit_list(orbit(f"{base}/projects/{project_id}/milestones")) if m["id"] == milestone_id), None)
     if not found:
         raise Refused(404, "Not found")
     orbit(f"{base}/projects/{project_id}/milestones/{milestone_id}", "PATCH", {"expected_version": found["version"], "target_at": f"{new}T12:00:00.000Z"})

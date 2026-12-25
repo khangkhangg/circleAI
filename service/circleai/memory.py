@@ -9,7 +9,7 @@ import urllib.parse
 
 from . import decisions, inbox, providers, settings, switches
 from .context import ai_off
-from .notes import Refused, fold, may_read, rows
+from .notes import orbit_list, Refused, fold, may_read, rows
 from .work import features
 
 KINDS = ("Meeting notes", "Interviews", "1:1 notes", "Voice memos", "Docs", "Features", "Tasks", "Decisions", "Context", "Scope",
@@ -133,8 +133,8 @@ def collect(db, reader, project_id, orbit, base, project_open):
         add(note["id"], NOTE_KINDS[note["type"]], note["title"], f"/notes/{note['id']}", note["met_on"] or note["created_at"],
             lines, private=private[note["id"]], note_id=note["id"], changed=note["created_at"], mine=note["created_by"] == reader.user_id)
 
-    spaces = {space["id"] for space in orbit(f"{base}/teamspaces")["items"] if space.get("project_id") == project_id}
-    live = [page for page in (orbit(f"{base}/pages")["items"] if spaces else []) if page.get("teamspace_id") in spaces and not page.get("private")]
+    spaces = {space["id"] for space in orbit_list(orbit(f"{base}/teamspaces")) if space.get("project_id") == project_id}
+    live = [page for page in (orbit_list(orbit(f"{base}/pages")) if spaces else []) if page.get("teamspace_id") in spaces and not page.get("private")]
     stored = "SELECT text FROM memory_passages WHERE workspace_id = ? AND source_id = ? {} ORDER BY seq"
     version_of = lambda page: f"{page.get('version')}:{page.get('updated_at')}"
     kept = lambda page: [row[0] for row in db.execute(stored.format("AND version = ?"), (reader.workspace_id, page["id"], version_of(page)))]
@@ -158,7 +158,7 @@ def collect(db, reader, project_id, orbit, base, project_open):
             keep(db, *where, page["id"], version, texts)
         sources.append({"id": page["id"], "kind": "Docs", "title": page.get("title") or "Untitled", "link": f"/docs/{page['id']}",
                         "at": page.get("updated_at") or "", "passages": [{"text": t, "seq": i} for i, t in enumerate(texts)]})
-    statuses = {s["id"]: s["name"] for s in orbit(f"{base}/projects/{project_id}/statuses")["items"]}
+    statuses = {s["id"]: s["name"] for s in orbit_list(orbit(f"{base}/projects/{project_id}/statuses"))}
     marked = set(features(db, *where))
     tasks = list(inbox.project_tasks(orbit, base, project_id))
     stale = [task["id"] for task in tasks if not _stored_comments(db, reader.workspace_id, task["id"])[1]]
@@ -188,7 +188,7 @@ def collect(db, reader, project_id, orbit, base, project_open):
         state = "In scope" if line["in_scope"] else f"Moved to {line['moved_to']}" if line["moved_to"] else "Out of scope"
         add(line["id"], "Scope", line["title"], f"/projects/{project_id}/scope", line["changed"] or line["created_at"],
             [f"Scope: {line['title']}. {state}."], changes=line["changes"])
-    for milestone in orbit(f"{base}/projects/{project_id}/milestones")["items"]:
+    for milestone in orbit_list(orbit(f"{base}/projects/{project_id}/milestones")):
         due = f" Due {milestone['target_at'][:10]}." if milestone.get("target_at") else ""
         add(milestone["id"], "Milestones", milestone["name"], f"/projects/{project_id}/home", milestone.get("updated_at"),
             [f"Milestone: {milestone['name']}.{due}"])

@@ -19,14 +19,29 @@ export function Comments({ kind, id }: { kind: 'objective' | 'project'; id: stri
   return (
     <section className="flex flex-col gap-2">
       {found.data?.comments.map((comment) => <CommentLine key={comment.id} author={comment.author} at={day(comment.created_at)}>{comment.body}</CommentLine>)}
-      <form className="flex flex-col items-start gap-2" onSubmit={(event) => {
-        event.preventDefault()
-        const form = event.currentTarget
-        const body = String(new FormData(form).get('comment') ?? '').trim()
-        if (body) save.mutate({ path, body: { body } }, { onSuccess: () => { form.reset(); setText('') } })
-      }}>
-        <label className="flex w-full flex-col gap-1 text-sm font-medium">{t('Comment')}<Textarea name="comment" rows={3} value={text} onChange={(event) => setText(event.target.value)} /></label>
-        <Button type="submit" disabled={save.isPending || !text.trim()}>{t('Comment')}</Button>
+      <form
+        className="flex flex-col gap-2 rounded-xl border border-control-edge bg-surface p-3 focus-within:ring-2 focus-within:ring-primary"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const form = event.currentTarget
+          const body = String(new FormData(form).get('comment') ?? '').trim()
+          if (body) save.mutate({ path, body: { body } }, { onSuccess: () => { form.reset(); setText('') } })
+        }}
+      >
+        <Textarea
+          name="comment"
+          rows={2}
+          aria-label={t('Comment')}
+          placeholder={t('Write a comment')}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }}
+          className="border-0 bg-transparent px-1 shadow-none focus-visible:shadow-none"
+        />
+        <div className="flex items-center gap-2">
+          <span className="mr-auto text-xs text-muted-foreground">{text.trim() ? t('Ctrl+Enter to add') : ''}</span>
+          <Button type="submit" size="sm" className="touch:min-h-11" disabled={save.isPending || !text.trim()}>{t('Comment')}</Button>
+        </div>
       </form>
     </section>
   )

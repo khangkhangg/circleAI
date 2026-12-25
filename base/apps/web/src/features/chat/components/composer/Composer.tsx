@@ -233,8 +233,9 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
       return
     }
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !coarse) {
+      const forced = event.ctrlKey || event.metaKey
       // In a code block that is still open, `Enter` is a new line of code.
-      if (inOpenCodeBlock(event.currentTarget.value, event.currentTarget.selectionStart)) return
+      if (!forced && inOpenCodeBlock(event.currentTarget.value, event.currentTarget.selectionStart)) return
       event.preventDefault()
       void submit()
       return
@@ -301,7 +302,7 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
         <div
           data-slot="composer-box"
           data-replying={replyTo ? '' : undefined}
-          className="flex max-h-[50cqh] flex-col rounded-lg border border-input bg-background data-replying:rounded-t-none dark:bg-input/30"
+          className="flex max-h-[50cqh] flex-col rounded-xl border border-input bg-background transition-shadow duration-base ease-out motion-reduce:transition-none focus-within:shadow-focus data-replying:rounded-t-none dark:bg-input/30"
         >
           <ComposerInput
             ref={input}
@@ -316,7 +317,7 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
             aria-controls={emoji.open ? emojiListId : undefined}
             aria-activedescendant={emoji.open ? `${emojiListId}-${emoji.activeIndex}` : undefined}
             placeholder={inThread ? 'Reply…' : `Message ${title}`}
-            className="min-h-10 shrink resize-none rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-base leading-[1.5] focus-visible:ring-0 md:text-base dark:bg-transparent"
+            className="min-h-10 shrink resize-none rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-base leading-[1.5] focus-visible:shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
             onChange={onChange}
             onKeyDown={onKeyDown}
             onPaste={onPaste}
@@ -343,13 +344,13 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
               }}
             />
             <Tip label="Attach files">
-              <Button variant="ghost" size="icon" aria-label="Attach files" onClick={() => filePicker.current?.click()}>
+              <Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label="Attach files" onClick={() => filePicker.current?.click()}>
                 <Paperclip2 className="size-5" />
               </Button>
             </Tip>
             <Popover open={emojiOpen} onOpenChange={setEmojiOpen} modal={false}>
               <Tip label="Add emoji">
-                <PopoverTrigger render={<Button variant="ghost" size="icon" aria-label="Add emoji" />}>
+                <PopoverTrigger render={<Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label="Add emoji" />}>
                   <SmileCircle className="size-5" />
                 </PopoverTrigger>
               </Tip>
@@ -366,7 +367,7 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
             {stickers.length > 0 ? (
               <Popover open={stickerOpen} onOpenChange={setStickerOpen} modal={false}>
                 <Tip label="Send a sticker">
-                  <PopoverTrigger render={<Button variant="ghost" size="icon" aria-label="Send a sticker" />}>
+                  <PopoverTrigger render={<Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label="Send a sticker" />}>
                     <Sticker className="size-5" />
                   </PopoverTrigger>
                 </Tip>
@@ -378,16 +379,22 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
               </Popover>
             ) : null}
             <Tip label="Mention someone">
-              <Button variant="ghost" size="icon" aria-label="Mention someone" onClick={() => startMention('@')}>
+              <Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label="Mention someone" onClick={() => startMention('@')}>
                 <At className="size-5" />
               </Button>
             </Tip>
             <Tip label="Mention a channel or task">
-              <Button variant="ghost" size="icon" aria-label="Mention a channel or task" onClick={() => startMention('#')}>
+              <Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label="Mention a channel or task" onClick={() => startMention('#')}>
                 <Hashtag className="size-5" />
               </Button>
             </Tip>
-            <span className="flex-1" />
+            <span
+              data-slot="composer-hint"
+              className="min-w-0 flex-1 truncate px-2 text-xs text-muted-foreground transition-opacity duration-base ease-out motion-reduce:transition-none max-[899px]:hidden"
+              style={{ opacity: text.trim() === '' ? 0 : 1 }}
+            >
+              Enter to send, Shift+Enter for a new line
+            </span>
             {remaining <= COUNTER_FROM ? (
               <span
                 data-slot="composer-counter"
@@ -402,6 +409,7 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
               <Button
                 variant={canSend ? 'default' : 'ghost'}
                 size="icon"
+                className="size-9 touch:size-control"
                 aria-label="Send message"
                 disabled={!canSend}
                 onClick={() => void submit()}

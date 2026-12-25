@@ -1,8 +1,15 @@
-/** A cell that starts with = + - or @ is a formula in a spreadsheet, so those characters are cut off on export. */
-const cell = (value: string | number) => `"${String(value).replace(/^[=+\-@\s]+/, '').replace(/"/g, '""')}"`
+const BOM = '\ufeff'
 
+/** A cell that starts with = + - @ is a formula in a spreadsheet: a quote goes in front, unless it is a plain number. */
+const cell = (value: string | number) => {
+  const text = String(value)
+  const risky = /^[\t\r]/.test(text) || (/^[=+\-@]/.test(text) && Number.isNaN(Number(text)))
+  return `"${(risky ? `'${text}` : text).replace(/"/g, '""')}"`
+}
+
+/** The BOM makes Excel read the file as UTF-8, so Vietnamese reasons stay readable. */
 export function errorsCsv(failed: { row: number; reason: string }[], warnings: { row: number; reason: string }[] = []): string {
-  if (!warnings.length) return ['Row,Reason', ...failed.map((f) => `${f.row},${cell(f.reason)}`)].join('\r\n')
+  if (!warnings.length) return BOM + ['Row,Reason', ...failed.map((f) => `${f.row},${cell(f.reason)}`)].join('\r\n')
   const line = (kind: string) => (f: { row: number; reason: string }) => `${f.row},${cell(f.reason)},${kind}`
-  return ['Row,Reason,Kind', ...failed.map(line('error')), ...warnings.map(line('warning'))].join('\r\n')
+  return BOM + ['Row,Reason,Kind', ...failed.map(line('error')), ...warnings.map(line('warning'))].join('\r\n')
 }

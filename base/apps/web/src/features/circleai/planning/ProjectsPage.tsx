@@ -80,6 +80,11 @@ export function ProjectsPage() {
   useRailWhile(Boolean(picked) && !overlay && layout !== 'timeline')
   const order = useRef<string[]>([])
   useEffect(() => { if (picked) rememberProject(picked) }, [picked])
+  // the open panel is in the address, so a link to it works
+  useEffect(() => {
+    if ((params.get('project') ?? undefined) === picked) return
+    setParams((old) => { const next = new URLSearchParams(old); if (picked) next.set('project', picked); else next.delete('project'); return next }, { replace: true })
+  }, [picked, params, setParams])
   useEffect(() => {
     if (!picked) return
     const close = (event: KeyboardEvent) => {
@@ -244,6 +249,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, onClose, onArch
   return (
     <SidePanel label={t('Project')} actions={<Button variant="ghost" className="ml-auto size-8 min-w-0 p-0" aria-label={t('Close panel')} onClick={onClose}><CloseIcon className="size-4" /></Button>}>
       <Button variant="ghost" className="self-start" render={<Link to={`/projects/${row.id}/home`} />} nativeButton={false}>{t('Open project')}</Button>
+      {admin ? <Button variant="ghost" className="self-start" render={<Link to={`/tasks/projects/${row.id}/settings`} />} nativeButton={false}>{t('Project settings')}</Button> : null}
       <ProjectName name={row.name} disabled={!admin} onSave={(name) => renameProject.mutateAsync({ expected_version: record?.version ?? 0, key: record?.key ?? '', color: record?.color ?? '', name }).then(() => queryClient.invalidateQueries({ queryKey: ['circleai'] }))} />
       <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[row.state]} />{row.reason}</p>
       {projectFlags(row, ['late', 'links']).length ? <p className="flex flex-wrap gap-x-3">{projectFlags(row, ['late', 'links'])}</p> : null}

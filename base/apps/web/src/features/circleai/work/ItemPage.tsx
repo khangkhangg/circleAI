@@ -45,7 +45,9 @@ import { PANEL_HEADING } from '../components/SectionTitle'
 import { DescriptionField } from './DescriptionField'
 import { EmptyState, LoadFailure, PageLoading, Skeleton } from '../components/states'
 import { SidePanel } from '../components/overlays'
-import { BlockedIcon, CalendarIcon, CheckIcon, ChevronRightIcon, ClipIcon, CloseIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon } from '../shell/icons'
+import { ColorDot } from '@/components/common/ColorDot'
+import { PanelShell } from '@/components/ui/PanelShell'
+import { BlockedIcon, CalendarIcon, CheckIcon, ChevronRightIcon, ClipIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon } from '../shell/icons'
 import { StatusMenu, useWork } from './useWork'
 import { AddRow } from './WorkPage'
 import { draftFromTask } from '../templates/fromTask'
@@ -396,6 +398,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const labelIds = task.label_ids ?? []
   // with the Severity field the Sev labels stay out of sight: the field is the one source
   const shownLabels = severityField ? withoutSevLabels(allLabels) : allLabels
+  const labelRows = shownLabels.filter((label) => labelIds.includes(label.id))
   const hiddenIds = labelIds.filter((id) => !shownLabels.some((label) => label.id === id))
   const shownIds = labelIds.filter((id) => !hiddenIds.includes(id))
   const labelsField = (
@@ -407,7 +410,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         labelIds={shownIds}
         labels={shownLabels}
         onChange={(ids) => set({ label_ids: [...ids, ...hiddenIds] })}
-        trigger={<Button variant="ghost" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={PROP_VALUE}><span className="truncate">{shownLabels.filter((label) => shownIds.includes(label.id)).map((label) => displayKitName(label.name)).join(', ') || noLabels}</span><Caret /></Button>}
+        trigger={<Button variant="ghost" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={PROP_VALUE}><span className="flex min-w-0 flex-wrap items-center gap-x-2">{(labelRows.length && labelRows.map((label) => <span key={label.id} className="inline-flex min-w-0 items-center gap-1"><ColorDot color={label.color} /><span className="truncate">{displayKitName(label.name)}</span></span>)) || noLabels}</span><Caret /></Button>}
       />
     </PropRow>
   )
@@ -561,6 +564,9 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     </div>
   )
 
+  const project = projects?.find((item) => item.id === task.project_id)
+  const identifier = taskIdentifier(task.id, project, task.number)
+  const copy = <Button variant="ghost" size="icon" title={t('Copy link')} className="shrink-0" onClick={() => void navigator.clipboard.writeText(taskIdUrl(identifier, window.location.origin)).then(() => toast.success(t('Link copied.')), () => toast.error(t('Could not copy to the clipboard.')))}><ClipIcon /><span className="sr-only">{t('Copy link')}</span></Button>
   if (panel) {
     const ids = panel ? [...document.querySelectorAll<HTMLElement>('[role="row"][data-task-id]')].map((row) => row.dataset.taskId) : []
   const place = ids.indexOf(taskId)
@@ -569,32 +575,26 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <Button variant="ghost" size="icon" title={t('Open full page')} className="shrink-0" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon /><span className="sr-only">{t('Open full page')}</span></Button>
         {panel && place >= 0 ? <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground">{t('{n1} of {n2}', { n1: place + 1, n2: ids.length })}</span> : null}
         {menu}
-        <Button variant="ghost" size="icon" aria-label={t('Close panel')} className="shrink-0 max-panel:size-11" onClick={panel.onClose}><CloseIcon /></Button>
       </>
     )
-    const project = projects?.find((item) => item.id === task.project_id)
-  const identifier = taskIdentifier(task.id, project, task.number)
   const chain: Link[] = []
     for (let at = parent, step = 0; at && step < 8; step += 1) {
       chain.unshift({ id: at.id, key: taskIdentifier(at.id, project, at.number), title: at.title })
       at = work.all.find((item) => item.id === at?.parent_task_id)
     }
     const crumb = panel ? <div className="flex min-w-0 shrink-0 items-center gap-1 text-sm text-muted-foreground"><PanelCrumb project={project?.name} chain={chain} identifier={identifier} onOpen={(id) => (panel.onMove ? panel.onMove(id) : navigate(`/work/${projectId}/${id}`))} /></div> : undefined
-    const copy = <Button variant="ghost" size="icon" title={t('Copy link')} className="shrink-0" onClick={() => void navigator.clipboard.writeText(taskIdUrl(identifier, window.location.origin)).then(() => toast.success(t('Link copied.')), () => toast.error(t('Could not copy to the clipboard.')))}><ClipIcon /><span className="sr-only">{t('Copy link')}</span></Button>
-    return <SidePanel label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={<>{copy}{actions}</>}>{crumb}{main}{panel || feature ? null : properties}</SidePanel>
+    return <PanelShell label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={<>{copy}{actions}</>} crumb={crumb} onClose={panel.onClose}>{main}{panel || feature ? null : properties}</PanelShell>
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-y-auto">
-      <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
-        <Button variant="ghost" size="icon" aria-label={t('Back to Work')} onClick={() => navigate(workPage)}>&larr;</Button>
-        <Breadcrumb items={[{ label: work.project?.name ?? 'Project', to: workPage }, ...(parent ? [{ label: parent.title, to: `/work/${projectId}/${parent.id}` }] : isFeature && milestone ? [{ label: milestone.name, to: workPage }] : []), { label: task.title }]} />
-        <span className="ml-auto flex items-center gap-2">{feature && !guest ? <Button title={t('Add a task to this feature')} onClick={() => setAdding(true)}><PlusIcon />{t('New task')}</Button> : null}{menu}</span>
-      </header>
-      <div className="flex min-w-0 max-w-full items-start gap-6 p-6">
-        {main}
-        {feature || inStrip ? null : properties}
-      </div>
-    </div>
+    <PanelShell
+      label={isFeature ? t('Feature') : t('Task')}
+      className="w-full min-w-0 max-w-full flex-1"
+      crumb={<Breadcrumb items={[{ label: work.project?.name ?? 'Project', to: workPage }, ...(parent ? [{ label: parent.title, to: `/work/${projectId}/${parent.id}` }] : isFeature && milestone ? [{ label: milestone.name, to: workPage }] : []), { label: task.title }]} />}
+      actions={<>{copy}{feature && !guest ? <Button title={t('Add a task to this feature')} onClick={() => setAdding(true)}><PlusIcon />{t('New task')}</Button> : null}{menu}</>}
+      onClose={() => navigate(workPage)}
+    >
+      <div className="flex min-w-0 max-w-full items-start gap-6 p-2">{main}{feature || inStrip ? null : properties}</div>
+    </PanelShell>
   )
 }

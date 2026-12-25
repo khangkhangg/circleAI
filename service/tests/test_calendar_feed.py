@@ -114,3 +114,53 @@ class CalendarFeedTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MembershipFailureTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.path = Path(self.dir.name) / "orbit.sqlite"
+        db = sqlite3.connect(self.path)
+        db.execute("CREATE TABLE workspaces (id TEXT, deleted_at TEXT)")
+        db.execute("CREATE TABLE memberships (workspace_id TEXT, user_id TEXT)")
+        db.execute("INSERT INTO workspaces VALUES ('w1', NULL)")
+        db.execute("INSERT INTO memberships VALUES ('w1', 'maya')")
+        db.commit()
+        db.close()
+        env = mock.patch.dict(os.environ, {"CIRCLEAI_ORBIT_DB": str(self.path)})
+        env.start()
+        self.addCleanup(env.stop)
+        calendar_feed._members.clear()
+        calendar_feed._warned[0] = None
+        self.clock = [1000.0]
+        clock = mock.patch.object(calendar_feed.time, "monotonic", lambda: self.clock[0])
+        clock.start()
+        self.addCleanup(clock.stop)
+
+    def break_db(self):
+        self.path.write_bytes(b"not a database" * 100)
+
+    def test_a_failing_check_keeps_the_last_answer_for_10_minutes_then_denies(self):
+        self.assertTrue(calendar_feed._is_member("maya", "w1"))
+        self.break_db()
+        self.clock[0] += 6 * 60  # cache expired, the check must run and fail
+        with self.assertLogs("circleai.calendar_feed", "WARNING"):
+            self.assertTrue(calendar_feed._is_member("maya", "w1"))
+        self.clock[0] += 5 * 60
+        self.assertFalse(calendar_feed._is_member("maya", "w1"))
+
+    def test_the_warning_is_logged_once_a_minute(self):
+        self.break_db()
+        with self.assertLogs("circleai.calendar_feed", "WARNING") as logs:
+            for _ in range(3):
+                calendar_feed._is_member("maya", "w1")
+            self.clock[0] += 61
+            calendar_feed._is_member("maya", "w1")
+        self.assertEqual(len(logs.records), 2)
+
+    def test_unset_env_still_allows(self):
+        with mock.patch.dict(os.environ):
+            del os.environ["CIRCLEAI_ORBIT_DB"]
+            self.assertTrue(calendar_feed._is_member("anyone", "w9"))
+

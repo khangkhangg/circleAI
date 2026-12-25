@@ -1,7 +1,10 @@
 import { afterAll, afterEach, beforeAll, expect, mock, test } from 'bun:test'
+import { useState, type ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import type { WorkspaceRole } from '@orbit/api/generated/types.gen'
+import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
+import { useCommand } from '@/shortcuts/useCommand'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import type { CheckIn, KeyResult, Objectives } from './api'
 import { paceLine } from './KeyResultProgress'
@@ -198,4 +201,30 @@ test('the title clamps to two lines at rest and is a one-line input to edit', as
   open()
   expect((await screen.findByRole('textbox', { name: 'Name' })).tagName).toBe('INPUT')
   expect(document.querySelector('h2')?.className).toContain('line-clamp-2')
+})
+
+test('C opens the check-in composer, not the New task dialog, after clicking inside the panel', async () => {
+  const newTask = mock(() => {})
+  function Probe() {
+    useCommand('task.create', newTask)
+    return null
+  }
+  // the panel opens after the app has mounted, so the global listener was added first, as in the page
+  function Later({ children }: { children: ReactNode }) {
+    const [on, setOn] = useState(false)
+    return on ? children : <button type="button" onClick={() => setOn(true)}>Open panel</button>
+  }
+  const result = kr()
+  renderWithWorkspace(
+    <ShortcutProvider>
+      <Probe />
+      <Later><ResultPanel result={result} data={objectives(result, true)} onClose={mock(() => {})} onCheckIn={mock(async () => {}) as never} onDelete={mock(() => {})} /></Later>
+    </ShortcutProvider>,
+  )
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Open panel' }))
+  await user.click(await screen.findByText('Details'))
+  await user.keyboard('c')
+  expect(await screen.findByLabelText('New value')).toBeTruthy()
+  expect(newTask).not.toHaveBeenCalled()
 })

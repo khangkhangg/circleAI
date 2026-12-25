@@ -79,7 +79,7 @@ export function PropertyRow({
             disabled={readOnly}
             aria-label={label}
             onClick={() => setEditing(true)}
-            className="flex min-h-control w-full items-center rounded-md px-2 text-left text-sm outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent disabled:hover:bg-transparent"
+            className="flex min-h-control w-full items-center rounded-md px-2 text-left text-sm outline-none transition-colors duration-base ease-out motion-reduce:transition-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent disabled:hover:bg-transparent"
           >
             {children}
           </button>

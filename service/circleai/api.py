@@ -218,7 +218,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and path == "admin/backups":
             return {"backups": backup.entries(folder)}
         if method == "GET" and path.startswith("admin/backups/drill/"):
-            found = backup.DRILLS.get(path.rsplit("/", 1)[1])
+            found = backup.drill_status(self.db(), path.rsplit("/", 1)[1])
             if not found:
                 raise Refused(404, "Not found")
             return found
@@ -228,7 +228,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise Refused(404, "No verified backup yet")
             if os.environ.get("CIRCLEAI_DRILL_SYNC"):  # tests wait for the answer
                 return backup.drill(latest, quiet=True)
-            started = backup.start_drill(latest)
+            started = backup.start_drill(latest, self.server.db_path)
             if not started:
                 raise Refused(409, "A restore drill is already running")
             return backup.Accepted({"id": started, "status": "running"})
@@ -860,7 +860,13 @@ class Handler(BaseHTTPRequestHandler):
         body = self.json_body(limit=csv_import.MAX_BYTES * 3)
         if step == "preview":
             return csv_import.preview(db, self.orbit, self.base, reader, project_id, body.get("csv_text"))
-        return csv_import.run(db, self.orbit, self.base, reader, project_id, body)
+        try:
+            return csv_import.run(db, self.orbit, self.base, reader, project_id, body)
+        except (Refused, OSError):
+            raise
+        except Exception:
+            traceback.print_exc()  # goes to service.log
+            raise Refused(500, "The import could not finish. Try again.")
 
     def project_open(self, project_id):
         if not re.fullmatch(r"[\w-]+", str(project_id)):

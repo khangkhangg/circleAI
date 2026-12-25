@@ -47,13 +47,15 @@ const Owner = ({ name }: { name?: string }) => (name ? <span className="rounded-
 const Waiting = ({ reason }: { reason: string }) => <span className="flex min-w-0 items-center gap-1 font-medium text-destructive"><BlockedIcon className="size-3 shrink-0" /><span className="truncate">{reason}</span></span>
 
 /** Roadmap-default-1440 and Work-timeline-1440: a Gantt chart of milestones, features and tasks. */
-export function TimelineView({ groups, today, info, onOpen, links = [], kind = 'work', zoom = 'month', jump = 0, proposed = {}, only, picked = [], selected, onPick, ticked, onTick }: {
+export function TimelineView({ groups, today, info, onOpen, links = [], kind = 'work', zoom = 'month', jump = 0, proposed = {}, only, picked = [], selected, onPick, ticked, onTick, onOpenMilestone }: {
   groups: Group[]; today: string; info: (task: TaskRecord) => Info; onOpen: (task: TaskRecord) => void; links?: readonly Link[]
   kind?: 'roadmap' | 'work'; zoom?: Zoom; jump?: number; proposed?: Record<string, string>; only?: ReadonlySet<string>
   /** the tasks of the chosen chain, and the one that was pressed */
   picked?: readonly string[]; selected?: string; onPick?: (task: TaskRecord) => void
   /** set while selecting, and each task has a checkbox */
   ticked?: ReadonlySet<string>; onTick?: (id: string) => void
+  /** Roadmap: a milestone's name opens its panel. */
+  onOpenMilestone?: (id: string) => void
 }) {
   const roadmap = kind === 'roadmap'
   const box = useRef<HTMLDivElement>(null)
@@ -331,7 +333,8 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean,
   const nameCell = (row: Row) => {
     if (row.kind === 'milestone') {
       const title = row.group.milestone?.name ?? t('No milestone')
-      return <div className={cn(cell, 'bg-sunken pl-2 font-semibold')}>{chevron(row.id, row.open, title)}<span className="truncate">{title}</span></div>
+      const milestoneId = row.group.milestone?.id
+      return <div className={cn(cell, 'bg-sunken pl-2 font-semibold')}>{chevron(row.id, row.open, title)}{onOpenMilestone && milestoneId ? <button type="button" data-milestone-row={milestoneId} className={cn('truncate rounded-sm text-left', focusRing)} onClick={() => onOpenMilestone(milestoneId)}>{title}</button> : <span className="truncate">{title}</span>}</div>
     }
     if (row.kind === 'feature') {
       return (

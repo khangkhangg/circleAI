@@ -1,5 +1,7 @@
 # End-to-end tests with Playwright
 
+**25 Dec 2026, build 2d71206:** zz-calendar 18/0/1, zz-csv-import 9/7/3 (import run 500), zz-backups 4/0/1, zz-record-go 18/0/3, zz-key-result-panel 13/4/1, zz-task-panel 19/0/1, zz-workload-2 24/0/4, zz-help-request 9/1/0, zz-workload 24/0/1, zz-quality 65/0/4, zz-release-scope 16/0/4. See GAPS.md.
+
 **25 Dec 2026, build 8f8a4e3:** zz-workload 22/0/3, zz-quality 64/1, zz-3976 39/0/4, zz-full2 73/0/4, zz-objectives-align 6/6, new zz-help-request 6/2/1 (accept and decline 400). See GAPS.md.
 
 **25 Dec 2026, build 13640a3/5c16f6b:** zz-recheck 78/0/2, zz-quality 62/2/5, zz-b5 20/0/1, zz-3976 38/1/4, zz-full2 71/1/5, zz-objectives-align 5/1, new zz-release-scope 16/0/4 and zz-workload 18/4/3. See GAPS.md.

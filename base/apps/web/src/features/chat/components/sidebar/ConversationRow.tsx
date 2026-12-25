@@ -80,7 +80,7 @@ export function ConversationRow({
         ) : (
           <ConversationIcon conversation={conversation} people={people} currentUserId={currentUserId} size={conversation.kind === 'dm' ? 20 : 18} />
         )}
-        <ChatRowName>{title}</ChatRowName>
+        <Tip label={title} side="right"><ChatRowName>{title}</ChatRowName></Tip>
       </ChatRowLink>
       <ChatRowEnd>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>

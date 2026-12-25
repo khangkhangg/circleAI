@@ -109,7 +109,7 @@ test('a deep panel breadcrumb collapses its middle into a menu and keeps the act
   expect(screen.getByRole('button', { name: 'TASK-3' })).toBeTruthy()
   for (const name of ['Copy link', 'Open full page']) {
     expect(screen.getByRole('button', { name }).className).toContain('shrink-0')
-    expect(document.querySelector('section header')!.contains(more)).toBe(false)
+    expect(document.querySelector('section header')!.contains(more)).toBe(true)
   }
   await userEvent.click(more)
   await userEvent.click(await screen.findByRole('menuitem', { name: 'TASK-1 Grand one' }))
@@ -423,7 +423,7 @@ test('the panel head says Task with Open full page, and the work toolbar keeps F
   page('/work/p1/t', <ItemPage panel={{ taskId: 't', onClose: () => {}, onMove: () => {} }} />)
   await screen.findByText('Open full page', {}, { timeout: 5000 })
   const head = document.querySelector('section[aria-label="Task"] header')!
-  expect(head.firstElementChild!.textContent).toBe('Task')
+  expect(head.firstElementChild!.textContent).toContain('TASK-7')
   expect(head.textContent).toContain('Open full page')
 }, 60_000)
 

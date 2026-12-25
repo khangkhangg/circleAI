@@ -1,14 +1,15 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { CloseIcon, ExternalIcon, MoreIcon } from '../shell/icons'
 import { t } from '@/features/circleai/i18n'
 
 /** C19 side panel on desktop, C40 sheet on the phone: the footer is pinned and Close becomes Back. */
-export function SidePanel({ label, crumb, children, footer, phone, onClose, onOpen, actions, className }: { crumb?: ReactNode; label: string; children: ReactNode; footer?: ReactNode; phone?: boolean; onClose?: () => void; onOpen?: () => void; actions?: ReactNode; className?: string }) {
+export function SidePanel({ label, crumb, children, footer, phone, onClose, onOpen, actions, scrollBorder, className }: { crumb?: ReactNode; label: string; children: ReactNode; footer?: ReactNode; phone?: boolean; onClose?: () => void; onOpen?: () => void; actions?: ReactNode; scrollBorder?: boolean; className?: string }) {
+  const [scrolled, setScrolled] = useState(false)
   return (
     <section aria-label={t(label)} className={cn('flex h-full min-h-0 min-w-0 max-w-full flex-col overflow-x-hidden bg-surface', className)}>
-      <header className="flex h-header shrink-0 items-center gap-2 border-b border-border px-4 text-muted-foreground">
+      <header className={cn('flex h-header shrink-0 items-center gap-2 border-b px-4 text-muted-foreground', scrollBorder && !scrolled ? 'border-transparent' : 'border-border')}>
         {phone ? <Button variant="ghost" onClick={onClose}>{t('Back')}</Button> : <span className="flex min-w-16 flex-1 items-center gap-1 overflow-hidden text-sm">{crumb ?? <span className="shrink-0 whitespace-nowrap">{t(label)}</span>}</span>}
         {actions ?? (
           <>
@@ -18,7 +19,7 @@ export function SidePanel({ label, crumb, children, footer, phone, onClose, onOp
           </>
         )}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden p-4">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden p-4" onScroll={scrollBorder ? (event) => setScrolled(event.currentTarget.scrollTop > 0) : undefined}>{children}</div>
       {footer ? <footer className="shrink-0 border-t border-border p-4">{footer}</footer> : null}
     </section>
   )

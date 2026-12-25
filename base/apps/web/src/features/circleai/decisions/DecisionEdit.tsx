@@ -10,7 +10,9 @@ import { ai } from '../work/api'
 import type { Decision } from './DecisionsPage'
 
 /** The open decision: its text and why edit in place, and the menu copies the link or deletes it with Undo. */
-export function DecisionEdit({ workspaceId, decision, onChanged, onClose }: { workspaceId: string; decision: Decision; onChanged: () => void; onClose: () => void }) {
+export function DecisionEdit({ workspaceId, decision, readOnly = false, onChanged, onClose }: {
+  readOnly?: boolean
+  workspaceId: string; decision: Decision; onChanged: () => void; onClose: () => void }) {
   const [title, setTitle] = useState(decision.title)
   const [error, setError] = useState('')
   const save = (body: { title?: string; why?: string; why_json?: unknown[] }) =>
@@ -21,6 +23,7 @@ export function DecisionEdit({ workspaceId, decision, onChanged, onClose }: { wo
     onChanged()
     undoToast(t('Decision deleted'), () => void ai(`${workspaceId}/projects/${decision.project_id}/decisions`, 'POST', { title: decision.title, why: decision.why, why_json: decision.why_json }).then(onChanged))
   }
+  if (readOnly) return <h2 className="text-xl font-semibold">{decision.title}</h2>
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">

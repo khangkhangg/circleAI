@@ -48,5 +48,12 @@ test('UG11: pickers are bottom sheets and checkboxes have a 44 px hit area at ph
   const picker = await Bun.file(new URL('../../../components/common/SearchPicker.tsx', import.meta.url)).text()
   expect(picker).toContain('max-sm:!fixed')
   expect(picker).toContain('max-sm:min-h-12')
-  expect(await read('../components/work.tsx')).toContain('size-5 after:-inset-3')
+  expect(await read('../components/work.tsx')).toContain('touch:after:-inset-3')
+})
+
+test('UG25: closing the task peek replaces the history entry and focuses the row that opened it', async () => {
+  const page = await read('./WorkPage.tsx')
+  expect(page).toContain("old.delete('task'); return old }, { replace: true })")
+  expect(page).toContain('[role="row"][data-task-id="${id}"]')
+  expect(page).toContain('?.focus()')
 })

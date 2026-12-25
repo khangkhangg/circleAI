@@ -131,7 +131,7 @@ test('Cmd or Ctrl+Enter adds the decision from the title box and from the Why ed
     fireEvent.click((await screen.findAllByRole('button', { name: 'Add decision' }))[0]!)
     const title = await screen.findByRole('textbox', { name: 'Decision' })
     fireEvent.change(title, { target: { value: 'Ship on Friday' } })
-    const target = where === 'title' ? title : (document.querySelector('[role="dialog"] [contenteditable="true"]') as HTMLElement)
+    const target = where === 'title' ? title : (document.querySelector('form [contenteditable="true"]') as HTMLElement)
     expect(target).toBeTruthy()
     target.focus()
     fireEvent.keyDown(target, { key: 'Enter', ctrlKey: true })
@@ -141,3 +141,51 @@ test('Cmd or Ctrl+Enter adds the decision from the title box and from the Why ed
     cleanup()
   }
 }, 20_000)
+
+const withTask = { ...decision, followed: [{ kind: 'task', id: 'k1', title: 'Write the brief', text: 'Write the brief', owner_ids: [], status: 'To do', due: null, done: false }] } as Decision
+const projects = [/\/projects$/, { items: [{ id: 'p1', workspace_id: 'workspace-1', name: 'Atlas', key: 'ATL' }], next_cursor: null }] as [RegExp, unknown]
+
+test('a row opens the decision panel with its status and tasks, and Esc closes it onto the row', async () => {
+  answer([[/\/decisions$/, { decisions: [withTask], ai_off: false }], projects])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions' })
+  const row = await screen.findByRole('button', { name: 'Upload moves to phase 2' })
+  fireEvent.click(row)
+  expect(await screen.findByRole('textbox', { name: 'Decision' })).toBeTruthy()
+  expect(screen.getAllByText('Write the brief')).toHaveLength(2)
+  expect(screen.getAllByText('Not started')).toHaveLength(2)
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Decision' })).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(row))
+})
+
+test('Add decision is a side panel: Enter in the title saves and Esc cancels', async () => {
+  const posts: string[] = []
+  answer([[/\/decisions$/, { decisions: [], ai_off: false }], projects])
+  const keep = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if ((init?.method ?? (input instanceof Request ? input.method : 'GET')) === 'POST') { posts.push(String(init?.body)); return Response.json({ id: 'new1' }) }
+    return keep(input, init)
+  }) as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions' })
+  const add = (await screen.findAllByRole('button', { name: 'Add decision' }))[0]
+  fireEvent.click(add)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.keyDown(await screen.findByRole('textbox', { name: 'Decision' }), { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Decision' })).toBeNull())
+  fireEvent.click(add)
+  const title = await screen.findByRole('textbox', { name: 'Decision' })
+  fireEvent.change(title, { target: { value: 'Ship on Friday' } })
+  fireEvent.keyDown(title, { key: 'Enter' })
+  await waitFor(() => expect(posts.length).toBe(1))
+  expect(posts[0]).toContain('Ship on Friday')
+  toast.dismiss()
+})
+
+test('a guest reads the decision and cannot add or edit', async () => {
+  answer([[/\/decisions$/, { decisions: [decision], ai_off: false }], projects])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions', role: 'guest' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Upload moves to phase 2' }))
+  expect(await screen.findByRole('heading', { name: 'Upload moves to phase 2' })).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: 'Decision' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Add decision' })).toBeNull()
+})

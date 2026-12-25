@@ -4,6 +4,7 @@ import json
 import time
 import re
 import uuid
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
 from . import objectives, teams
@@ -17,6 +18,7 @@ SCALE = {"week": 1, "month": 4.33, "quarter": 13, "year": 52}
 MISSING_ESTIMATE = 1  # a task without an estimate counts as 1 point or 1 hour
 TREND = 6
 MAX_PROJECTS = 50
+MAX_SCAN = 200  # shortcut: only the 200 most recently updated projects are read to pick the 50, raise it if a workspace outgrows that
 SPRINT_DAYS = 14  # shortcut: a sprint without a cycle in Orbit is 2 calendar weeks, replace when every project has cycles
 
 
@@ -250,9 +252,9 @@ def team(db, base, reader, query, today=None):
 def _team(db, base, reader, query, today=None):
     today = today or date.today()
     who = _members_of(db, base, reader, query)
-    project_ids = _projects(base, query.get("project_id"))
+    project_ids, tasks, scope = _scope(base, who, query.get("project_id"))
     period, start, end, weeks, cycles = _range(query, base, project_ids, today)
-    tasks, unit = _tasks(base, project_ids), unit_of(db, reader.workspace_id)
+    unit = unit_of(db, reader.workspace_id)
     stored = {r[0]: r[1] for r in db.execute("SELECT user_id, amount FROM member_capacity WHERE workspace_id = ?", (reader.workspace_id,))}
     back = []  # the periods before this one, oldest first, ending at the one before
     edge = start
@@ -271,11 +273,26 @@ def _team(db, base, reader, query, today=None):
         members.append({"user": base.person(uid), "capacity": capacity, **measured,
                         "objectives": _summary(_objectives(base, uid, period, start, today, memo)), "trend": trend})
     return {"unit": unit, "period": period, "from": start.isoformat(), "to": end.isoformat(), "members": members,
-            "truncated": not query.get("project_id") and len(base.projects) > MAX_PROJECTS}
+            **scope}
 
 
 def member(db, base, reader, user_id, query, today=None):
     return _cached("member", base, reader, query, today, lambda: _member(db, base, reader, user_id, query, today), user_id)
+
+
+def _scope(base, who, project_id=None):
+    """The projects the numbers cover, with their tasks, and what was left out. Without a project filter these are
+    the MAX_PROJECTS where `who` have the most open estimated tasks."""
+    if project_id:
+        ids = _projects(base, project_id)
+        return ids, _tasks(base, ids), {"truncated": False, "total_projects": 1, "left_out": []}
+    recent = sorted(base.projects, key=lambda p: base.projects[p].get("updated_at") or "", reverse=True)[:MAX_SCAN]
+    tasks = _tasks(base, recent)
+    open_ = Counter(t["project_id"] for t in tasks if not t["done"] and t.get("estimate") is not None and set(t.get("assignee_ids") or []) & set(who))
+    order = sorted(recent, key=lambda p: -open_[p])  # stable, so a tie keeps the newest first; projects with none fill any spare room
+    ids = order[:MAX_PROJECTS]
+    left = [base.projects[p].get("name") or p for p in order[MAX_PROJECTS:] if open_[p]]
+    return ids, [t for t in tasks if t["project_id"] in ids], {"truncated": bool(left), "total_projects": len(ids) + len(left), "left_out": left[:10]}
 
 
 def _member(db, base, reader, user_id, query, today=None):
@@ -283,9 +300,8 @@ def _member(db, base, reader, user_id, query, today=None):
     _who(base, reader, user_id)
     if user_id not in base.members:
         raise Refused(404, "Not found")
-    project_ids = _projects(base, query.get("project_id"))
+    project_ids, tasks, _ = _scope(base, _members_of(db, base, reader, query), query.get("project_id"))
     period, start, end, _, _ = _range(query, base, project_ids, today)
-    tasks = _tasks(base, project_ids)
     measured, done = _measure(tasks, user_id, start, end, today)
     by_week = {}
     for t in tasks:
@@ -400,7 +416,8 @@ def _matrix(db, base, reader, query, today=None):
     """Members by objectives: each cell is that person's key results on the objective."""
     today = today or date.today()
     who = _members_of(db, base, reader, query)
-    period, start, *_ = _range(query, base, _projects(base, query.get("project_id")), today)
+    project_ids, _, _ = _scope(base, who, query.get("project_id"))
+    period, start, *_ = _range(query, base, project_ids, today)
     cells, memo = {}, {}
     for uid in who:
         for o, krs in _objectives(base, uid, period, start, today, memo):
@@ -437,7 +454,7 @@ def rebalance(db, base, reader, query, today=None):
     """Smallest unblocked tasks move from over-capacity people to those with most room, never past 90%."""
     today = today or date.today()
     found = team(db, base, reader, query, today)
-    tasks = _tasks(base, _projects(base, query.get("project_id")))
+    tasks = _scope(base, [m["user"]["id"] for m in found["members"]], query.get("project_id"))[1]
     s, e, t0 = found["from"], found["to"], today.isoformat()
     soon = (today + timedelta(days=1)).isoformat()
     load = {m["user"]["id"]: m["load"] for m in found["members"]}

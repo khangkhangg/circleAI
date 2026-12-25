@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import decisions, home, inbox, mail, settings
-from .notes import Refused, may_read, rows
+from .notes import orbit_list, Refused, may_read, rows
 from .readers import Item, Reader, can_read
 from .work import audit, features, under_features
 
@@ -116,7 +116,7 @@ def _snapshot(db, reader, project_id, task_ids, decision_ids, feature_ids, proje
     project = next((p for p in _projects(orbit, base) if p["id"] == project_id), None)
     if not project:
         raise Refused(404, "Not found")
-    statuses = {s["id"]: s for s in orbit(f"{base}/projects/{project_id}/statuses")["items"]}
+    statuses = {s["id"]: s for s in orbit_list(orbit(f"{base}/projects/{project_id}/statuses"))}
     tasks = {t["id"]: t for t in inbox.project_tasks(orbit, base, project_id)}
     marked = set(features(db, reader.workspace_id, project_id))
     category = lambda task: statuses.get(task["status_id"], {}).get("category")
@@ -129,7 +129,7 @@ def _snapshot(db, reader, project_id, task_ids, decision_ids, feature_ids, proje
     due = lambda some: min((t["due_at"][:10] for t in some if t.get("due_at") and open_(t)), default=None)
     milestones = [{"id": m["id"], "name": m["name"], "due": m.get("target_at"),
                    **done([t for t in counted if t.get("milestone_id") == m["id"]])}
-                  for m in orbit(f"{base}/projects/{project_id}/milestones")["items"]]
+                  for m in orbit_list(orbit(f"{base}/projects/{project_id}/milestones"))]
     # D89: a blocked task counts only in the current milestone
     current = next((m["id"] for m in milestones if m["done"] < m["total"]), None)
     stuck = lambda t: blocked(t) and current is not None and t.get("milestone_id") == current

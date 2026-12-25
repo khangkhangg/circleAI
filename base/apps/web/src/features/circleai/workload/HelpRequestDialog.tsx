@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -14,6 +14,7 @@ import { useTeamMembers } from '@/features/workspaces/api'
 import { plainFailure } from '../components/failure'
 import { ai } from '../work/api'
 import { useProjects } from '@/features/tasks/api/projects'
+import { taskRecordQuery } from '@/features/tasks/api/tasks'
 import { useTaskQuery } from '@/features/views/api/taskQuery'
 import { PRESET_FILTERS, pageViewState } from '@/features/views/viewState'
 import { unitWord, useWeekLoad } from './hooks'
@@ -29,12 +30,15 @@ export function HelpRequestDialog({ taskIds = [], onClose }: { taskIds?: string[
   const open = useTaskQuery(workspaceId, PRESET_FILTERS.mine, pageViewState('preset:mine').display)
   const projects = useProjects(workspaceId).data
   const [search, setSearch] = useState('')
-  const tasks = open.tasks
-    .filter((task) => task.title.toLowerCase().includes(search.trim().toLowerCase()))
-    .sort((a, b) => (b.due_at ?? '').localeCompare(a.due_at ?? ''))
-    .slice(0, 50)
-  const [to, setTo] = useState('')
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set(taskIds))
+  // preselected tasks may not be mine, open or in the first page: fetch them by id so they are always listed
+  const preselected = useQueries({ queries: taskIds.map((id) => taskRecordQuery(workspaceId, id)) })
+  const extra = preselected.flatMap((query) => (query.data && !open.tasks.some((task) => task.id === query.data?.id) ? [query.data] : []))
+  const tasks = [...open.tasks, ...extra]
+    .filter((task) => picked.has(task.id) || task.title.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => (b.due_at ?? '').localeCompare(a.due_at ?? ''))
+    .filter((task, index) => index < 50 || picked.has(task.id))
+  const [to, setTo] = useState('')
   const [message, setMessage] = useState('')
   const shift = tasks.filter((task) => picked.has(task.id)).reduce((sum, task) => sum + (task.estimate ?? 0), 0)
   const unit = week ? unitWord(week.unit) : ''
@@ -54,16 +58,17 @@ export function HelpRequestDialog({ taskIds = [], onClose }: { taskIds?: string[
   })
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent>
+      <DialogContent className="flex flex-col gap-3 overflow-hidden">
         <DialogHeader><DialogTitle>{t('Ask for help')}</DialogTitle></DialogHeader>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden">
         <Select items={members.map((member) => ({ value: member.id, label: member.name }))} value={to} onValueChange={(id) => setTo(String(id ?? ''))}>
           <SelectTrigger aria-label={t('Ask')} className="w-full"><SelectValue placeholder={t('Pick a teammate or manager')} /></SelectTrigger>
           <SelectContent>{members.map((member) => <SelectItem key={member.id} value={member.id}>{member.name}</SelectItem>)}</SelectContent>
         </Select>
-        <fieldset className="flex max-h-48 flex-col overflow-y-auto">
+        <fieldset className="flex min-w-0 flex-col">
           <legend className="text-sm font-medium">{t('Tasks to hand over')}</legend>
-          <Input aria-label={t('Search my tasks')} placeholder={t('Search my tasks')} value={search} onChange={(event) => setSearch(event.target.value)} className="mb-1 h-8" />
-          {open.isLoading ? null : tasks.length ? null : <p className="py-2 text-sm text-muted-foreground">{t('You have no open tasks.')}</p>}
+          <Input aria-label={t('Search my tasks')} placeholder={t('Search my tasks')} value={search} onChange={(event) => setSearch(event.target.value)} className="mb-1 h-8 w-full min-w-0" />
+          {open.isLoading || preselected.some((query) => query.isLoading) ? null : tasks.length ? null : <p className="py-2 text-sm text-muted-foreground">{t('You have no open tasks.')}</p>}
           {tasks.map((task) => (
             <label key={task.id} className="flex min-h-11 items-center gap-2 text-sm">
               <Checkbox checked={picked.has(task.id)} onCheckedChange={(on) => setPicked((old) => { const next = new Set(old); if (on) next.add(task.id); else next.delete(task.id); return next })} />
@@ -81,7 +86,8 @@ export function HelpRequestDialog({ taskIds = [], onClose }: { taskIds?: string[
             {to ? <><dt>{members.find((member) => member.id === to)?.name}</dt><dd>{effect(to, 1)} {unit}</dd></> : null}
           </dl>
         ) : null}
-        <div className="flex justify-end gap-2">
+        </div>
+        <div className="flex shrink-0 justify-end gap-2">
           <Button variant="ghost" className="min-h-11" onClick={onClose}>{t('Cancel')}</Button>
           <Button className="min-h-11" disabled={!to || !picked.size || send.isPending} onClick={() => send.mutate()}>{t('Send request')}</Button>
         </div>

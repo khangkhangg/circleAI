@@ -48,8 +48,8 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
 /** C47: a box, the title and a More menu. Another owner shows as an avatar. */
 export function SubtaskRow({ title, done, owner: who, due, onToggle, actions, className, moreClass }: { title: string; done: boolean; owner?: string; due?: string; onToggle?: (done: boolean) => void; actions?: [string, () => void][]; className?: string; moreClass?: string }) {
   return (
-    <div className={cn('flex min-h-row items-center gap-3 border-b border-border px-3', className)}>
-      <Checkbox aria-label={title} className="size-5 after:-inset-3" checked={done} onCheckedChange={onToggle} disabled={!onToggle} />
+    <div className={cn('flex min-h-row items-center gap-3 border-b border-border px-3 touch:min-h-11', className)}>
+      <Checkbox aria-label={title} className="size-5 after:-inset-x-2 after:-inset-y-1 touch:after:-inset-3" checked={done} onCheckedChange={onToggle} disabled={!onToggle} />
       <span className={cn('strike-fade min-w-0 flex-1 truncate', done && 'is-done text-muted-foreground')}>{title}</span>
       {due ? <span className="shrink-0 rounded-md bg-hover px-2 text-xs tabular-nums text-muted-foreground">{due}</span> : null}
       {who ? <Avatar name={who} /> : null}

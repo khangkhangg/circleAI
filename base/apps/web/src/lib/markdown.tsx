@@ -19,6 +19,9 @@ import { isMentionBoundary, mentionedUserId, type MentionToken } from './mention
 
 /* ---------- inline (the chat reference linkify / mentionify / renderMarkdownText) ---------- */
 
+// A link to a page of this app may be written as a path.
+const absUrl = (url: string) => (url.startsWith('/') ? window.location.origin + url : url)
+
 function safeHref(url: string): string {
   return /^https?:\/\//i.test(url) ? url : '#'
 }
@@ -201,7 +204,7 @@ export type MarkdownOptions = { chat?: boolean }
  */
 export function renderMarkdownText(text: string, keyPrefix: string, mentionTokens: MentionToken[] = [], options: MarkdownOptions = {}): React.ReactNode[] {
   const tokenRegex =
-    /(\\[!-/:-@[-`{-~]|<https?:\/\/[^\s<>]+>|<img\b[^>]*>|!\[[^\]\n]*\]\(https?:\/\/[^\s)]+\)|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>]*[^\s<>*_~]|:[a-z0-9_+-]+:|`[^`]+`|\|\|.+?\|\||\*\*\*[^*]+?\*\*\*|\*\*(?!\*)(?:[^*]|\*(?!\*))+?\*\*|__(?!_)(?:[^_]|_(?!_))+?__|~~[^~]+?~~|\*[^*\s](?:[^*]|\*\*[^*]+?\*\*)*?\*(?!\*)|\*[^*\s][^*]*?\*|(?<!\w)_[^_\s](?:[^_]|_(?=\w))*?_(?!\w))/g
+    /(\\[!-/:-@[-`{-~]|<https?:\/\/[^\s<>]+>|<img\b[^>]*>|!\[[^\]\n]*\]\(https?:\/\/[^\s)]+\)|\[[^\]\n]+\]\((?:https?:\/\/|\/(?!\/))[^\s)]+\)|https?:\/\/[^\s<>]*[^\s<>*_~]|:[a-z0-9_+-]+:|`[^`]+`|\|\|.+?\|\||\*\*\*[^*]+?\*\*\*|\*\*(?!\*)(?:[^*]|\*(?!\*))+?\*\*|__(?!_)(?:[^_]|_(?!_))+?__|~~[^~]+?~~|\*[^*\s](?:[^*]|\*\*[^*]+?\*\*)*?\*(?!\*)|\*[^*\s][^*]*?\*|(?<!\w)_[^_\s](?:[^_]|_(?=\w))*?_(?!\w))/g
   const parts: React.ReactNode[] = []
   let lastIndex = 0
   let tokenIndex = 0
@@ -245,16 +248,16 @@ export function renderMarkdownText(text: string, keyPrefix: string, mentionToken
         ? <img key={key} src={proxiedImageUrl(src, window.location.origin)} alt={alt} loading="lazy" className="my-2 block h-auto max-w-full rounded-md" />
         : token)
     } else if (token.startsWith('[')) {
-      const linkMatch = token.match(/^\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/)
+      const linkMatch = token.match(/^\[([^\]\n]+)\]\(((?:https?:\/\/|\/(?!\/))[^\s)]+)\)$/)
       if (linkMatch) {
         // the label is already a link: the host puts no link of its own inside it
         const label = <MarkdownTextContext value={null}>{renderMarkdownText(linkMatch[1], `${key}-link`, mentionTokens, options)}</MarkdownTextContext>
-        const path = internalPath(linkMatch[2])
+        const path = internalPath(absUrl(linkMatch[2]))
         parts.push(
           path ? (
-            <InternalLink key={key} url={linkMatch[2]} path={path}>{label}</InternalLink>
+            <InternalLink key={key} url={absUrl(linkMatch[2])} path={path}>{label}</InternalLink>
           ) : (
-            <a key={key} href={safeHref(linkMatch[2])} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+            <a key={key} href={safeHref(absUrl(linkMatch[2]))} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
               {label}
             </a>
           ),

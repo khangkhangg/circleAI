@@ -133,7 +133,7 @@ function SectionHeader({
         type="button"
         variant="ghost"
         size="xs"
-        className="min-w-0 flex-1 justify-start gap-1 px-2 font-normal text-muted-foreground transition-none select-none aria-expanded:bg-transparent aria-expanded:text-muted-foreground hover:aria-expanded:bg-muted"
+        className="min-w-0 flex-1 justify-start gap-1 px-2 text-sm font-semibold text-muted-foreground transition-none select-none aria-expanded:bg-transparent aria-expanded:text-muted-foreground hover:aria-expanded:bg-muted"
         aria-expanded={!collapsed}
         onClick={onToggle}
         onPointerDown={onDragStart}

@@ -5,7 +5,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 from . import decisions, switches
-from .notes import Refused, may_read, rows
+from .notes import orbit_list, Refused, may_read, rows
 
 PRIVATE = {"one_to_one": "a private 1:1", "voice_memo": "a private voice memo"}
 
@@ -38,7 +38,7 @@ RECENT_TASKS = 30
 def base_events(reader, project_id, orbit):
     """Status changes and doc edits, read from the base app with the reader's own sign-in."""
     base = f"/api/v1/workspaces/{reader.workspace_id}"
-    statuses = {s["id"]: s["name"][:1] + s["name"][1:].lower() for s in orbit(f"{base}/projects/{project_id}/statuses")["items"]}
+    statuses = {s["id"]: s["name"][:1] + s["name"][1:].lower() for s in orbit_list(orbit(f"{base}/projects/{project_id}/statuses"))}
     tasks, cursor = [], ""
     while cursor is not None:
         page = orbit(f"{base}/tasks?project_id={project_id}&limit=100{cursor}")
@@ -47,7 +47,7 @@ def base_events(reader, project_id, orbit):
     # shortcut: 1 call for each of the last changed tasks, use a project activity API when the base app has one
     recent = sorted(tasks, key=lambda t: t.get("updated_at", ""), reverse=True)[:RECENT_TASKS]
     with ThreadPoolExecutor(6) as pool:
-        histories = list(pool.map(lambda t: orbit(f"{base}/tasks/{t['id']}/activity?limit=100")["items"], recent))
+        histories = list(pool.map(lambda t: orbit_list(orbit(f"{base}/tasks/{t['id']}/activity?limit=100")), recent))
     events = []
     for task, history in zip(recent, histories):
         for entry in history:
@@ -55,9 +55,9 @@ def base_events(reader, project_id, orbit):
             if entry.get("action") == "task.updated" and change:
                 events.append(event(entry["occurred_at"], f'moved "{task["title"]}" to {statuses.get(change.get("to"), "another status")}',
                                     f"/tasks/{task['id']}", entry.get("actor_id")))
-    spaces = {s["id"] for s in orbit(f"{base}/teamspaces")["items"] if s.get("project_id") == project_id}
+    spaces = {s["id"] for s in orbit_list(orbit(f"{base}/teamspaces")) if s.get("project_id") == project_id}
     if spaces:
-        docs = sorted((p for p in orbit(f"{base}/pages")["items"] if p.get("teamspace_id") in spaces and not p.get("private")),
+        docs = sorted((p for p in orbit_list(orbit(f"{base}/pages")) if p.get("teamspace_id") in spaces and not p.get("private")),
                       key=lambda p: p["updated_at"], reverse=True)
         with ThreadPoolExecutor(6) as pool:  # only one page names its last editor, the list does not
             editors = list(pool.map(lambda p: orbit(f"{base}/pages/{p['id']}").get("updated_by_user"), docs[:RECENT_TASKS]))

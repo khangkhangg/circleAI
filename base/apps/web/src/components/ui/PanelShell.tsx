@@ -13,6 +13,7 @@ export function PanelShell({
   crumb,
   primary,
   menu,
+  actions,
   footer,
   phone,
   onClose,
@@ -24,6 +25,7 @@ export function PanelShell({
   crumb?: ReactNode
   primary?: ReactNode
   menu?: ReactNode
+  actions?: ReactNode
   footer?: ReactNode
   phone?: boolean
   onClose: () => void
@@ -36,6 +38,7 @@ export function PanelShell({
   return (
     <div data-phone={phone ? '' : undefined} className={cn(leaving ? 'translate-x-4 opacity-0 transition duration-(--dur-fast) ease-out motion-reduce:transition-none' : 'animate-panel-enter', 'h-full min-h-0', phone && 'fixed inset-0 z-50 bg-surface', className)}>
       <SidePanel
+        scrollBorder
         label={label}
         crumb={crumb}
         phone={phone}
@@ -45,6 +48,7 @@ export function PanelShell({
           <>
             <span className="ml-auto flex items-center gap-1">{primary}</span>
             {menu}
+          {actions}
             {onExpand ? (
               <Button variant="ghost" size="icon" className={hit} aria-label={t('Expand panel')} onClick={onExpand}>
                 <ExpandIcon />

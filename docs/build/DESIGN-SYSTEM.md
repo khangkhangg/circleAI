@@ -116,7 +116,7 @@ Each pattern gives its anatomy and numbers a tester can measure. "Built" is the 
 1. Header: breadcrumb `Project / Milestone / key`, copy link button, `N of M` with `J` and `K`, More menu, Close X (44 px on touch).
 2. Title first: 24 px, inline edit, no box until hover, saves on blur and shows "Saved" that fades.
 3. Property rows: one column, label left (96 px, 13 px medium muted), value right, rows 32 px (a hover fill, no boxes). Rows are Status, Priority, Owner, Due, Start, Labels, Feature, Milestone. Each value opens a picker.
-4. Sections in this order: Sub-tasks, Description, Linked tasks, Comments and activity. Section headings are 13 px medium muted. The title is the only large text.
+4. Sections in this order: Sub-tasks, Description, Linked tasks, Comments and activity. Section headings are 14 px semibold sentence case. The title is the only large text.
 5. The panel is 440 px (400 below 1200). It never scrolls sideways.
 
 ### C4. Full task page (built)
@@ -276,7 +276,7 @@ How to use it. For each check, walk the screen, take a screenshot of the proof, 
 | ID | Check | What to look at | Pass rule | Sev |
 | --- | --- | --- | --- | --- |
 | C12 | Header | Open a task in the panel and on the full page | Breadcrumb `Project / Milestone / key`, a copy link button, `N of M`, a Close X. Close is 44 px on touch | medium |
-| C13 | Order and layout | Read the panel top to bottom | Title is the first item under the top bar (24 px, no box). Then one column of property rows (label 96 px, value right, 32 px rows). Then Sub-tasks, Description, Linked, Comments. No section heading above 13 px | high |
+| C13 | Order and layout | Read the panel top to bottom | Title is the first item under the top bar (24 px, no box). Then one column of property rows (label 96 px, value right, 32 px rows). Then Sub-tasks, Description, Linked, Comments. No section heading above 14 px | high |
 | C14 | Comment box | Click the box at 1440 and at 390 | At least 300 px wide at both widths, a placeholder, grows with text, `Mod+Enter` sends, the button is disabled until text exists | high |
 | C15 | Pickers and no sideways scroll | Open Owner, Status, Due. Check the panel | Search field, icons or avatars, a check on the current value, "Recent" group, "No owner" row. The panel's scrollWidth equals clientWidth | medium |
 

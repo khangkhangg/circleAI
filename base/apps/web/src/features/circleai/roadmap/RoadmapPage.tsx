@@ -3,7 +3,12 @@ import { useEffect, useState } from 'react'
 import { PageTitle } from '../components/PageTitle'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { cn } from 'cn'
-import type { TaskRecord } from '@orbit/api/generated/types.gen'
+import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
+import { useDeleteMilestone } from '@/features/tasks/api/milestones'
+import { Peek } from '../planning/Peek'
+import { focusRow, usePanelEscape } from '../planning/panelEscape'
+import { useDeferredDelete } from '../planning/useDeferredDelete'
+import { MilestonePanel } from './MilestonePanel'
 import { Switch } from '@/components/ui/switch'
 import { useOff } from '../switches'
 import { useLinks, useProposed } from '../work/useLinks'
@@ -41,6 +46,19 @@ export function RoadmapPage() {
   useEffect(() => { if (urlZoom && urlZoom in SCALES && urlZoom !== zoom) setZoomState(urlZoom as Zoom) }, [urlZoom])
   const [jump, setJump] = useState(0)
   const [selected, setSelected] = useState<string>()
+  const removal = useDeferredDelete()
+  const del = useDeleteMilestone(work.workspace.id, projectId)
+  const milestones = work.milestones.filter((milestone) => !removal.hidden.has(milestone.id))
+  const openId = search.get('milestone') ?? ''
+  // the milestone panel lives in the address, so Back closes it and a link opens it
+  const setMilestone = (id: string | null, replace = false) =>
+    setSearch((old) => { const next = new URLSearchParams(old); if (id) next.set('milestone', id); else next.delete('milestone'); return next }, { replace })
+  const closePanel = () => { setMilestone(null, true); focusRow(`[data-milestone-row="${openId}"]`) }
+  usePanelEscape(Boolean(openId), closePanel)
+  const removeMilestone = (milestone: TaskMilestone) => {
+    setMilestone(null, true)
+    removal.remove({ id: milestone.id, message: t('Deleted milestone {name}', { name: milestone.name }), send: () => del.mutateAsync(milestone) })
+  }
   useEffect(() => {
     const clear = (event: KeyboardEvent) => event.key === 'Escape' && setSelected(undefined)
     window.addEventListener('keydown', clear)
@@ -51,8 +69,8 @@ export function RoadmapPage() {
   if (work.failed) return <LoadFailure error={work.error ?? new Error()} onRetry={work.failed} />
   if (work.loading) return <PageLoading title={t('Roadmap')} />
   const today = new Date().toLocaleDateString('en-CA')
-  const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today)
-  if (!work.milestones.length) return <div className="flex flex-1 flex-col gap-4 p-6"><PageTitle>{t('Roadmap')}</PageTitle><EmptyState title={t('No milestones yet')} sentence={t('Add milestones on the project Home, and they show here on weeks.')} /></div>
+  const groups = buildWork(work.all, work.featureIds, milestones, work.statuses, today)
+  if (!milestones.length) return <div className="flex flex-1 flex-col gap-4 p-6"><PageTitle>{t('Roadmap')}</PageTitle><EmptyState title={t('No milestones yet')} sentence={t('Add milestones on the project Home, and they show here on weeks.')} /></div>
 
   const byId = new Map(work.all.map((task) => [task.id, task]))
   const stuck = work.all.filter((task) => statusOf(task, work.statuses) === 'blocked' && waitingFor(task.description))
@@ -81,7 +99,9 @@ export function RoadmapPage() {
     Object.keys(proposed).length > 0 && <><span aria-hidden="true" className="text-base">&#9671;</span>{t('Proposed date')}</>,
   ].filter(Boolean)
 
+  const panelMilestone = milestones.find((milestone) => milestone.id === openId)
   return (
+    <div className="flex min-h-0 min-w-0 flex-1">
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5">
       <PageTitle>{said.line}</PageTitle>
       <p className="text-sm text-muted-foreground">{only ? t('{size} tasks of {total} have a link or are blocked.', { size: keep.size, total }) : said.note}</p>
@@ -90,7 +110,7 @@ export function RoadmapPage() {
         {linksOff ? null : <label className="ml-2 flex min-h-control items-center gap-2 text-sm"><Switch checked={only} onCheckedChange={setOnly} />{t('Only linked and blocked')}</label>}
       </div>
       <TimelineView kind="roadmap" zoom={zoom} jump={jump} links={links} proposed={proposed} only={only ? keep : undefined} picked={picked} selected={selected} onPick={pick}
-        groups={groups} today={today} onOpen={open}
+        groups={groups} today={today} onOpen={open} onOpenMilestone={(id) => setMilestone(id)}
         info={(task) => ({ status: statusOf(task, work.statuses), late: overdueDays(task, work.statuses, today), owner: work.nameOf(task) })} />
       <ul aria-label={t('Legend')} className="flex flex-wrap gap-x-6 gap-y-1 py-2 text-xs text-muted-foreground">
         {legend.map((item, index) => <li key={index} className="flex items-center gap-2">{item}</li>)}
@@ -127,6 +147,24 @@ export function RoadmapPage() {
           ) : <p className="border-y border-border px-2 py-3 text-sm text-muted-foreground">{t('Nothing is blocking anything here.')}</p>}
         </section>
       )}
+    </div>
+      {panelMilestone ? (
+        <Peek onClose={closePanel}>
+          <MilestonePanel
+            milestone={panelMilestone}
+            workspaceId={work.workspace.id}
+            projectId={projectId}
+            projectName={work.project?.name ?? ''}
+            tasks={work.all.filter((task) => task.milestone_id === panelMilestone.id)}
+            statuses={work.statuses}
+            today={today}
+            canEdit={work.workspace.role !== 'guest'}
+            onClose={closePanel}
+            onDelete={removeMilestone}
+            onOpenTask={open}
+          />
+        </Peek>
+      ) : null}
     </div>
   )
 }

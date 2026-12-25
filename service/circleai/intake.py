@@ -12,7 +12,7 @@ from pathlib import Path
 from datetime import date, datetime, timedelta, timezone
 
 from . import altcha, home, inbox, mail, shares
-from .notes import Refused, rows
+from .notes import orbit_list, Refused, rows
 from .work import audit
 
 KINDS = ("bug", "change", "question")
@@ -85,7 +85,7 @@ def _values(reader, body, orbit, base, project_id):
     if "fields" in body:
         out["fields_json"] = json.dumps(_fields(body["fields"]))
     if body.get("milestone_id") is not None:
-        found = orbit(f"{base}/projects/{project_id}/milestones")["items"]
+        found = orbit_list(orbit(f"{base}/projects/{project_id}/milestones"))
         if not any(m["id"] == body["milestone_id"] for m in found):
             raise Refused(404, "No such milestone")
     if "milestone_id" in body:

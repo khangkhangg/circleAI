@@ -219,6 +219,11 @@ export function WorkPage() {
   useCommand('list.undo', undoLastRemove)
   useCommand('list.open', openCursor)
   useCommand('list.openEnter', openCursor)
+  // closing replaces the entry the open pushed, so Back leaves the list; the row that opened it gets focus again
+  const closePeek = (id: string) => {
+    setParams((old) => { old.delete('task'); return old }, { replace: true })
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[role="row"][data-task-id="${id}"]`)?.focus())
+  }
   const openTask = (task: TaskRecord) => setParams((old) => { old.set('task', task.id); return old })
   const choices: Record<Field, [string, string][]> = {
     status: work.statuses.map((status) => [status.id, displayKitName(status.name)]),
@@ -505,7 +510,7 @@ export function WorkPage() {
         ]} /></div> : null}
       {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => setFilter({})}>{t('Clear filters')}</Button>} /> : null}
     </div>
-    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full border-lborder-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => setParams((old) => { old.delete('task'); return old }) }} /></div> : null}
+    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full border-lborder-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => closePeek(picked) }} /></div> : null}
     </div>
   )
 }

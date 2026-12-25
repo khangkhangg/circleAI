@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from . import extract, quotes
 from .transcript import Segment
-from .notes import Refused, may_name, may_read, rows
+from .notes import orbit_list, Refused, may_name, may_read, rows
 from .work import audit
 
 RESTORE_DAYS = 30
@@ -259,7 +259,7 @@ def day(value):
 
 
 def first_status(orbit, base, project_id):
-    statuses = orbit(f"{base}/projects/{project_id}/statuses")["items"]
+    statuses = orbit_list(orbit(f"{base}/projects/{project_id}/statuses"))
     unstarted = [s for s in statuses if s["category"] == "unstarted"]
     # the boards start a new task as "To do", which the base app lists after "Backlog"
     return next((s for s in unstarted if s.get("name", "").replace(" ", "").lower() == "todo"), (unstarted or statuses)[0])["id"]
@@ -267,7 +267,7 @@ def first_status(orbit, base, project_id):
 
 def target_of(orbit, base, project_id, name):
     """The milestone, else the task, that a date change names."""
-    for milestone in orbit(f"{base}/projects/{project_id}/milestones")["items"]:
+    for milestone in orbit_list(orbit(f"{base}/projects/{project_id}/milestones")):
         if milestone["name"].casefold() == name.casefold():
             return "milestone", milestone, milestone["target_at"]
     for task in project_tasks(orbit, base, project_id):

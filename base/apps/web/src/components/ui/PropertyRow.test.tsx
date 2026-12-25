@@ -84,3 +84,9 @@ test('Saved waits for a promise and is not shown when it fails', async () => {
   expect(screen.queryByText('Saved')).toBeNull()
   await waitFor(() => expect(screen.getByText('Saved')).toBeTruthy())
 })
+
+test('the value button fades its hover background over the base duration, off under reduced motion', () => {
+  setup()
+  const cls = screen.getByRole('button', { name: 'Owner' }).className
+  for (const token of ['transition-colors', 'duration-base', 'ease-out', 'motion-reduce:transition-none']) expect(cls).toContain(token)
+})

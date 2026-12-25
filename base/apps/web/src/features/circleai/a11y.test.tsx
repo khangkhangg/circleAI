@@ -113,16 +113,15 @@ test('a row menu opens by keyboard, moves with the arrows and closes with Esc', 
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 })
 
-test('the Add decision dialog has a title, takes focus and gives it back on Esc', async () => {
+test('the Add decision panel has a title, takes focus and gives it back on Esc', async () => {
   mode = 'ok'
   at('/projects/:projectId/decisions', <DecisionsPage />, '/projects/p1/decisions')
   fireEvent.click((await screen.findAllByRole('button', { name: 'Add decision' }))[0]!)
-  const dialog = await screen.findByRole('dialog')
-  expect(computeAccessibleName(dialog)).toContain('Add decision')
-  await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
-  fireEvent.keyDown(document.activeElement ?? dialog, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-add-decision]')))
+  const title = await screen.findByRole('textbox', { name: 'Decision' })
+    await waitFor(() => expect(document.activeElement).toBe(title))
+    fireEvent.keyDown(title, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Decision' })).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-add-decision]')))
 }, 20_000)
 
 const audit = () => {

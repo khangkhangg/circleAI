@@ -4,6 +4,7 @@ person, so the events are copied into the token row while that person is signed 
 import contextlib
 import hashlib
 import json
+import logging
 import os
 import secrets
 import sqlite3
@@ -56,6 +57,8 @@ def status(db, reader):
 
 
 MEMBER_MINUTES = 5
+GRACE_MINUTES = 10  # how long the last answer is kept when the Orbit database cannot be read
+_warned = [None]  # monotonic time of the last warning
 _members = {}  # (user, workspace) -> (checked at, is a member)
 
 
@@ -73,8 +76,13 @@ def _is_member(user_id, workspace_id):
             member = bool(base.execute(
                 "SELECT 1 FROM memberships m JOIN workspaces w ON w.id = m.workspace_id "
                 "WHERE m.workspace_id = ? AND m.user_id = ? AND w.deleted_at IS NULL", (workspace_id, user_id)).fetchone())
-    except sqlite3.Error:
-        return True
+    except sqlite3.Error as error:
+        now = time.monotonic()
+        if _warned[0] is None or now - _warned[0] >= 60:
+            _warned[0] = now
+            logging.getLogger(__name__).warning("calendar membership check failed: %s", error)
+        # keep the last answer for the grace period, then deny; never checked means deny
+        return bool(hit) and now - hit[0] < GRACE_MINUTES * 60 and hit[1]
     _members[(user_id, workspace_id)] = (time.monotonic(), member)
     return member
 

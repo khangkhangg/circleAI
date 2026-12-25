@@ -31,7 +31,8 @@ const show = (path: string, gate?: Promise<void>) => {
 
 test('deleting an objective needs no confirm and the 10 s Undo restores it', async () => {
   const calls = show('/objectives?period=2026-Q4&objective=o')
-  await userEvent.setup().click(await screen.findByRole('button', { name: 'Delete objective' }))
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'More' }))
+    await userEvent.setup().click(await screen.findByRole('menuitem', { name: 'Delete objective' }))
   await waitFor(() => expect(calls).toContain('DELETE /ai/workspaces/workspace-1/objectives/o'))
   expect(screen.queryByRole('dialog') === null).toBe(true)
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Undo' }))
@@ -73,7 +74,8 @@ test('a key result is back on screen at once after Undo and nothing was sent', a
 test('an objective is back on screen at once after Undo, before the restore answers', async () => {
   const { gate, release } = pause()
   show('/objectives?period=2026-Q4&objective=o', gate)
-  await userEvent.setup().click(await screen.findByRole('button', { name: 'Delete objective' }))
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'More' }))
+    await userEvent.setup().click(await screen.findByRole('menuitem', { name: 'Delete objective' }))
   await waitFor(() => expect(screen.queryAllByText('Grow')).toHaveLength(0))
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Undo' }))
   await waitFor(() => expect(screen.getAllByText('Grow').length).toBeGreaterThan(0))

@@ -7,7 +7,7 @@ import urllib.parse
 from datetime import date, timedelta
 
 from .inbox import day, first_status
-from .notes import Refused
+from .notes import orbit_list, Refused
 from .work import audit, mark
 
 CHECKS = ["Collect evidence", "Test the control", "Record findings"]
@@ -137,7 +137,7 @@ def current(orbit, base, project_id):
         page = orbit(f"{base}/tasks?project_id={project_id}&limit=100{cursor}")
         tasks |= {t["id"]: t for t in page["items"]}
         cursor = page.get("next_cursor") and "&cursor=" + urllib.parse.quote(page["next_cursor"])
-    found = orbit(f"{base}/projects/{project_id}/milestones")["items"]
+    found = orbit_list(orbit(f"{base}/projects/{project_id}/milestones"))
     return tasks, {m["id"]: m for m in found}
 
 

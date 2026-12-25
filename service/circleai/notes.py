@@ -28,6 +28,18 @@ class Refused(Exception):
         self.status, self.message = status, message
 
 
+def orbit_list(payload, more=None):
+    """Orbit lists come as a plain list, {items: [...]} or {data: [...]}; more(cursor) fetches the next page."""
+    found = []
+    for _ in range(20):  # shortcut: stops after 20 pages, raise it if a list is ever longer
+        page = payload if isinstance(payload, dict) else {"items": payload}
+        found += page.get("items") or page.get("data") or []
+        if not (page.get("next_cursor") and more):
+            break
+        payload = more(page["next_cursor"])
+    return found
+
+
 def fold(text):
     """Text as search compares it: any case, and Vietnamese marks typed either way. SQLite's lower() is ASCII only."""
     return unicodedata.normalize("NFC", str(text or "")).casefold()

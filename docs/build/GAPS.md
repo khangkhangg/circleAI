@@ -5255,3 +5255,70 @@ Counts: findings UH01 to UH20 (13 failed or weak, 2 fine, 5 not tested or no pan
 Not tested: Neo (not used), hover, touch, error and slow network states, long text, Vietnamese, member role (only the owner was run), objective panel and objective detail page, check-in sheet from My OKRs, milestone panel, project settings, cycle and period picker, Review, serves picker, key result edit save/cancel, saved chip. Several of these have no panel in the app (roadmap rows, decisions, project).
 
 Data left on the Pi: none from this test. Objective "UX test 2026-12-25 planning obj" and its key result were created and deleted (Undo of the key result delete checked first). Older UX test projects from earlier rounds are untouched. No email sent.
+
+## Playwright recheck 25 Dec on 2d71206 (seven new specs)
+
+Counts (pass/fail/info): zz-calendar 18/0/1, zz-csv-import 9/7/3, zz-backups 4/0/1, zz-record-go 18/0/3, zz-key-result-panel 13/4/1 (last full run, 3 selector fails left, see below), zz-task-panel 19/0/1, zz-workload-2 24/0/4, zz-help-request 9/1/0, zz-workload 24/0/1, zz-quality 65/0/4, zz-release-scope 16/0/4.
+
+App bugs (certain selector or API):
+- NF71 csv import run: POST /ai/workspaces/{ws}/projects/{pid}/import/run answers 500, so rows I13, I14, I16, I17, I18, I20, I21 fail ("Step 3 of 3 The import could not finish"). service.log: TypeError "string indices must be integers, not 'str'" at csv_import.py line 166 in _lookup, the labels answer from the base API is a page object ({items, next_cursor}), the code loops over its keys. Preview works (200). Picture: docs/build/shots-pi/2026-12-25-csv/ (csv-step1.png and csv-step2-mapping.png).
+- NF72 Ask for help dialog layout at 1440: the dialog is narrower than its content. The teammate and task search boxes run past the right edge, the Send request button is cut off and the content scrolls sideways. Row A-02/A-03, role member1, page /work/{pid}/{task}. Pictures: shots-pi/2026-12-25-hr/hr-A-sent.png, shots-pi/2026-12-25-wl2/wl2-ask-dialog.png.
+- NF70 confirmed (row A-03): a task with no estimate and no date is not in the dialog list, so from its own page the task is preselected in the menu but missing in the list and Send request stays disabled. Picture shots-pi/2026-12-25-hr/hr-A-sent.png.
+- NF73 workload page reads only the first 50 projects: with no project filter a task in a newer project does not count (member1 showed 0 of 30 with tasks in a newer project, with the project filter the same tasks show). Row X53 (0 rows vs 4) and X40 to X43 before I added the project filter. Pictures: shots-pi/2026-12-25-wl2/wl2-member-panel.png.
+
+Rows INFO that need a product answer:
+- C05 calendar: the note says the link is shown once, the page text says "It is shown only once". Wording only, confirm.
+- X03/X04/X11 rebalance: member1 over capacity next week (3 tasks of 8 points, capacity 5) gives 0 suggestions on the Week range, reason "Nothing can move: the tasks of people over capacity are due within a day". Should rebalance look past the visible range?
+- X44 member panel lists only tasks in the chosen range plus overdue, not Next week or Later groups. Is that intended?
+- B10 backups are off (CIRCLEAI_BACKUP_DIR not set), list and restore not tested.
+- G21b record with force: answer body has no "forced" flag text in the response, only in the history. G26 an admin forcing a go while a sign-off waits gets 409 "Waiting on Maya Okafor". G40 all-green record needs a project with a passing run, not tested.
+- K07 choice rows keep a 1px border colour at rest rgb(228,228,223), not transparent. T06 the hint column sits left of the value x when the date shows.
+
+Spec fixes I made (not app changes): signinAs renamed signInAs in all seven, date-only due_at changed to full ISO time, zz-calendar assigns its task to the owner (the feed only lists tasks assigned to me), zz-csv-import opens Fields (not General) for Import tasks and uses the last Import tasks button and waits 2.5 s, zz-backups finds the Backups heading as text, zz-record-go reads the record body and the history verdict no_go, zz-key-result-panel clicks the Details label (not the name) before pressing C, zz-task-panel checks the border colour (a transparent 1px border is fine), zz-workload-2 sets the estimate through the service route (PUT /ai/workspaces/{ws}/tasks/{id}/estimate with {value}), uses the project filter, waits 32 s for the 30 s cache, waits for the panel list and for the Rebalance reason, and searches the Ask for help list for its tasks, zz-help-request waits for the Status button before opening the menu.
+
+Not tested: backups list and restore, all-green record go, key result panel rows K06, K13, K14 (transition 0 s, C key from a clicked label, Confidence radios not found, selectors still unverified), objective detail on a phone, error and slow network states.
+Data left on the Pi: PW test 2026-12-25 projects, tasks, notes from the specs (member1 capacity back to the default 10).
+
+Key result panel rows on 2d71206 (zz-key-result-panel): K06-Target and K06-Start fail (rows change colour on hover with 0 s transition, the rule says 100 to 250 ms, PropertyRow has no transition class). K13 fail (probable app bug, page /objectives with the panel open, role owner): pressing C after clicking inside the panel opens the New task dialog, not the check-in composer, picture shots-pi/2026-12-25-krp/krp-composer.png. K14 (Confidence radios) fails only because K13 did not open the composer.
+
+## UX test J objective panel and chat thread 25 Dec
+
+### Chat thread
+
+Pictures in `docs/build/shots-pi/2026-12-25-uxK/` (Neo screenshot of the thread at 1440, Playwright `zz-uxK-chat.spec.js` for 1440, 1024, 390, hover, slash, mention, growth, draft). Channel `ux-test-intake-12-17-15-07`. Nothing was sent. Not tested: member and guest roles, attachments, thread side panel, offline state, unread marker (the channel had none).
+
+| ID | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| UK01 | Message text | A labeled link written as a path, `[Open in Inbox](/inbox?tab=tickets)`, showed as raw text in all 6 messages (chat-1440.png) | high | fixed in `lib/markdown.tsx`, test added |
+| UK02 | Composer | Textarea drew its own square blue focus box inside the rounded container (chat-mention-1440.png) | medium | fixed: container takes a rounded focus ring, radius 10 |
+| UK03 | Day chip at 390 | Two "Thu, Dec 17, 2026" chips drawn on each other at the top (chat-390.png) | medium | fixed: floating chip hides while the inline chip is at the top |
+| UK04 | Hover toolbar | 7 buttons of 32 px each on a fine pointer, 3 emoji plus 4 actions, no labels beyond tooltips (chat-hover-1440.png) | low | not changed, matches the 32 px control size |
+| UK05 | Sidebar | Long channel names cut to "ux-test-intake-12-17-14-..." with no tooltip check made | low | not changed |
+| UK06 | Composer | Passes: draft kept after reload at 3 widths, Shift+Enter adds a line (box grew 40 to 77 px), mention picker and send button state work, no sideways scroll at 1440, 1024, 390, all targets 44 px at 390 | pass | |
+
+## UX test J objective panel and chat thread 25 Dec 2026
+
+Pictures: docs/build/shots-pi/2026-12-25-uxJ/objective-panel-1440.jpg (old panel) and key-result-panel-1440.jpg (target). Only 1440 was shot on the Pi (1024 and 390 were not run). Chat thread findings are written by the other reviewer.
+
+| ID | Area | Problem | Sev |
+| --- | --- | --- | --- |
+| UJ1 | Objective panel header | Plain "Objective" label and a text "Close panel" button, no breadcrumb, no expand, no More menu. The key result panel has all four. | high |
+| UJ2 | Title | Bordered Name input at rest. Key result panel shows plain 20/28 text that becomes an input on hover. | high |
+| UJ3 | Properties | Owner, Visible to, Level, Team, Parent were bordered select boxes of mixed widths. Risk reason was a bordered input. Key result panel uses borderless rows with a 6 rem label column. | high |
+| UJ4 | Progress | No progress block at all. The key results the objective rolls up were not in the panel. | high |
+| UJ5 | Projects | Toggle list of every project ("Show 305 more" on the Pi), no list of what is linked. | high |
+| UJ6 | Footer | Comment box and a full-width Comment button, then a red "Delete objective" text link at the bottom. | medium |
+| UJ7 | Feedback | No Saved chip, no way to add a key result from the panel, C did nothing in the panel. | medium |
+
+Built (not yet seen on the Pi, unit tests only): `planning/ObjectivePanel.tsx` on PanelShell, PropertyRow, ChoiceRow and InlineEditableTitle. It has the Saved chip, a rollup bar, compact key result rows (click opens the result), a pill that expands to add a key result (C is scoped to the panel), and linked projects with a Link picker. Delete is in the More menu. It keeps the existing hide at once with Undo, not a confirm dialog, because `objectiveDelete.test.tsx` says the owner ruled no confirm. Not done: a progress ring (Ring is not exported from KeyResultProgress), Comments box restyle, objective-level check-ins.
+
+Chat thread redesign pass (25 Dec, same sub-heading). Design note: `docs/build/PANELS-chat.md`. Role runs: `shots-pi/2026-12-25-uxK-member1` (thread opens, composer works, no sideways scroll) and `-guest` (private channel: calm "This conversation is not available" state, pass). New code is not on the Pi, so rows below are verified by unit tests only.
+
+| ID | Area | Change | Severity | Status |
+|---|---|---|---|---|
+| UK07 | Hover toolbar | Radius 10, fades in with the shared appear motion, tooltips name R, T and Right arrow | low | built, unit tested |
+| UK08 | Composer | 36 px icon buttons (44 px on touch), quiet hint line, Ctrl or Cmd+Enter always sends | medium | built, unit tested |
+| UK09 | First load | Skeleton rows in the list and the thread instead of a lone spinner | low | built, unit tested |
+| UK10 | Sidebar | Headings 14 px semibold, name tooltip on rows (closes UK05) | low | built, unit tested |
+| UK11 | Thread pane | Enters with `animate-panel-enter` | low | built |
+| UK12 | Not done | Header border after scroll, reaction quick-add, thread in PanelShell, arrival motion, error and offline picture | medium | open |

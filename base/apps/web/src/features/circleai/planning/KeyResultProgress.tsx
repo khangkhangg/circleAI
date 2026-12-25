@@ -54,7 +54,7 @@ export function Sparkline({ values, className }: { values: number[]; className?:
 }
 
 /** Percent of target in a ring with a tick where the period stands today. */
-function Ring({ percent, pace }: { percent: number; pace: number | null }) {
+export function Ring({ percent, pace }: { percent: number; pace: number | null }) {
   const shown = useCountUp(Math.round(percent))
   const arc = (Math.min(Math.max(shown, 0), 100) / 100) * CIRC
   const angle = pace === null ? null : (Math.min(Math.max(pace, 0), 100) / 100) * 360

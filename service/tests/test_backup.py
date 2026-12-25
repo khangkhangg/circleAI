@@ -249,8 +249,23 @@ class Routes(Base):
                 time.sleep(0.1)
             self.assertEqual((status, found["status"], found["report"]["ok"]), (200, "done", True))
             self.assertEqual(self.call("owner", "GET", "/ai/admin/backups/drill/nope")[0], 404)
-            with mock.patch.dict(backup.DRILLS, {"x": {"id": "x", "status": "running"}}):
-                self.assertEqual(self.call("owner", "POST", "/ai/admin/backups/drill")[0], 409)
+            self.mark("x", "running", backup._stamp(1))
+            self.assertEqual(self.call("owner", "POST", "/ai/admin/backups/drill")[0], 409)
+
+    def mark(self, drill_id, state, started, report=None):
+        db = connect(str(self.live))
+        db.execute("INSERT INTO drill_runs (id, state, report, started_at) VALUES (?, ?, ?, ?)",
+                   (drill_id, state, report, started))
+        db.close()
+
+    def test_drill_status_is_read_from_the_database_not_process_memory(self):
+        self.mark("y", "done", backup._stamp(), '{"report": {"ok": true}}')
+        status, found = self.call("owner", "GET", "/ai/admin/backups/drill/y")
+        self.assertEqual((status, found["status"], found["report"]), (200, "done", {"ok": True}))
+
+    def test_a_drill_running_for_over_15_minutes_does_not_block_a_new_one(self):
+        self.mark("old", "running", backup._stamp(16))
+        self.assertIsNotNone(backup.start_drill(str(next(self.dest.glob("*.sqlite"))), str(self.live)))
 
     @unittest.skipUnless(os.name == "posix", "file modes are a POSIX thing")
     def test_backup_files_are_private(self):

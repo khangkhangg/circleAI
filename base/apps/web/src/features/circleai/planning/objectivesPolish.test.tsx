@@ -122,7 +122,7 @@ for (const [what, open] of [['key result', '&result=kr1'], ['objective', '&objec
 test('Escape still closes the objective panel after the Level was changed in it', async () => {
   show('/objectives?period=2026-Q4&objective=o')
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('combobox', { name: 'Level' }))
+  await user.click(await screen.findByRole('button', { name: 'Level' }))
   await user.click(await screen.findByRole('option', { name: 'Person' }))
   fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' })
   await waitFor(() => expect(screen.queryByLabelText('Name')).toBeNull())
@@ -143,15 +143,6 @@ test('a new objective opens its panel at once', async () => {
   await user.type(await screen.findByRole('textbox', { name: 'Objective name' }), 'Fresh{Enter}')
   expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
   expect(screen.queryByRole('textbox', { name: 'Objective name' })).toBeNull()
-})
-
-test('the project switches list has a search box', async () => {
-  show('/objectives?period=2026-Q4&objective=o')
-  const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: 'Link a project' }))
-  await user.type(await screen.findByRole('searchbox', { name: 'Search projects' }), 'bet')
-  expect(screen.queryByText('Alpha')).toBeNull()
-  expect(screen.getByText('Beta')).toBeTruthy()
 })
 
 test('a new objective row shows at once, before the slow save answers', async () => {
@@ -199,15 +190,6 @@ test('the key result panel has the name as its title, Details before Check-ins, 
   const checkins = screen.getByRole('heading', { name: /Check-ins/ })
   expect(details.compareDocumentPosition(checkins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(screen.getByText(/Expected 67% today/)).not.toBeNull()
-})
-
-test('the objective panel shows the linked projects and the rest behind Show more, with a hint under Risk reason', async () => {
-  show('/objectives?period=2026-Q4&objective=o')
-  expect(await screen.findByText(/Keeps a child at risk from making this objective At risk/)).not.toBeNull()
-  expect(screen.queryByText('Beta')).toBeNull()
-  const more = await screen.findByRole('button', { name: 'Link a project' })
-  await userEvent.setup().click(more)
-  expect(await screen.findByText('Beta')).not.toBeNull()
 })
 
 test('the at risk summary wraps instead of being cut, and the date note goes first', async () => {

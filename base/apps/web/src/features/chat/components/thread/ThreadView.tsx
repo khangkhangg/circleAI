@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
 import { useChatContext } from '../../api/chatContext'
 import { chatKeys } from '../../api/keys'
 import { useMarkThreadRead } from '../../api/mutations'
@@ -14,6 +14,7 @@ import { ConnectionLine, TypingLine } from '../composer/StatusLines'
 import { useReplyTarget } from '../composer/useReplyTarget'
 import { useDelayed, useWindowFocused } from '../messages/environment'
 import { restoreFocusAfterThread } from '../messages/focusReturn'
+import { MessageSkeleton } from '../messages/MessageSkeleton'
 import { MessageList, type MessageListHandle } from '../messages/MessageList'
 import { firstLine } from '../messages/messageText'
 import { conversationTitle, useChatPeople } from '../messages/people'
@@ -173,7 +174,7 @@ export function ThreadView({ conversationId, rootId, variant, focusMessageId, ca
       data-variant={variant}
       aria-label="Thread"
       // A size container: the composer grows to half of this column's height (`50cqh`).
-      className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background [container-type:size]"
+      className={cn('relative flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background [container-type:size]', variant === 'pane' && 'animate-panel-enter')}
       onKeyDown={onKeyDown}
     >
       <ThreadHeader
@@ -211,9 +212,7 @@ export function ThreadView({ conversationId, rootId, variant, focusMessageId, ca
         </div>
       ) : (
         // First load: blank for 300ms, then a quiet spinner.
-        <div aria-busy="true" className="flex flex-1 items-center justify-center">
-          {showSpinner ? <Spinner className="text-muted-foreground" /> : null}
-        </div>
+        <div aria-busy="true" className="flex-1">{showSpinner ? <MessageSkeleton /> : null}</div>
       )}
     </section>
   )

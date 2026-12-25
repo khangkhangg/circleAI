@@ -5,11 +5,11 @@ import io
 import json
 import re
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 
 from .inbox import day
-from .notes import Refused, fold, rows
+from .notes import orbit_list, Refused, fold, rows
 from .objectives import now
 
 MAX_BYTES = 2 * 1024 * 1024
@@ -144,20 +144,16 @@ def _task(row, mapping, lookup, status_map, assignee_map, order="dmy"):
 
 
 def _lookup(orbit, base, project_id):
-    statuses = orbit(f"{base}/projects/{project_id}/statuses")["items"]
+    statuses = orbit_list(orbit(f"{base}/projects/{project_id}/statuses"))
     people = {}
-    cursor = ""
-    for _ in range(10):  # up to 1,000 members
-        page = orbit(f"{base}/members?limit=100{cursor}")
-        for m in page.get("items", []):
-            for key in (m.get("email"), m.get("name"), m.get("display_name")):
-                if key:
-                    people.setdefault(fold(key), m["user_id"])
-        if not page.get("next_cursor"):
-            break
-        cursor = f"&cursor={page['next_cursor']}"
+    members = orbit_list(orbit(f"{base}/members?limit=100"), lambda c: orbit(f"{base}/members?limit=100&cursor={c}"))
+    for m in members:
+        for key in (m.get("email"), m.get("name"), m.get("display_name")):
+            if key:
+                people.setdefault(fold(key), m["user_id"])
     try:
-        labels = orbit(f"{base}/projects/{project_id}/labels")
+        path = f"{base}/projects/{project_id}/labels"
+        labels = orbit_list(orbit(path), lambda c: orbit(f"{path}?cursor={c}"))
     except Exception:  # a project with no label list still imports
         labels = []
     return {"first": statuses[0]["id"] if statuses else None,
@@ -171,13 +167,23 @@ def row_hash(project_id, row, n=0):
 
 
 def _claim(db, project_id, digest, import_id):
-    """A pending claim older than 10 minutes is a crashed run's and is free again."""
+    """A pending claim older than 10 minutes is a crashed run's and is free again.
+    Returns False when the row is taken or already imported, else (True, task id of a dead run or None)."""
     if db.execute("INSERT OR IGNORE INTO csv_import_rows (project_id, row_hash, import_id, created_at, state, claimed_at) "
                   "VALUES (?, ?, ?, ?, 'pending', ?)", (project_id, digest, import_id, now(), now())).rowcount:
-        return True
+        return True, None
     stale = (datetime.now(timezone.utc) - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    return bool(db.execute("UPDATE csv_import_rows SET import_id = ?, claimed_at = ? WHERE project_id = ? AND row_hash = ? "
-                           "AND state = 'pending' AND claimed_at < ?", (import_id, now(), project_id, digest, stale)).rowcount)
+    if not db.execute("UPDATE csv_import_rows SET import_id = ?, claimed_at = ? WHERE project_id = ? AND row_hash = ? "
+                      "AND state = 'pending' AND claimed_at < ?", (import_id, now(), project_id, digest, stale)).rowcount:
+        return False
+    return True, db.execute("SELECT task_id FROM csv_import_rows WHERE project_id = ? AND row_hash = ?",
+                            (project_id, digest)).fetchone()[0]
+
+
+def _touch(db, project_id, import_id):
+    """Keeps this run's unfinished claims from looking crashed while a long import goes on."""
+    db.execute("UPDATE csv_import_rows SET claimed_at = ? WHERE project_id = ? AND import_id = ? AND state = 'pending'",
+               (now(), project_id, import_id))
 
 
 def run(db, orbit, base, reader, project_id, body):
@@ -201,7 +207,14 @@ def run(db, orbit, base, reader, project_id, body):
         same = seen[json.dumps(row, sort_keys=True)] = seen.get(json.dumps(row, sort_keys=True), -1) + 1
         digest = row_hash(project_id, row, same)
         claimed = body_["title"] and _claim(db, project_id, digest, import_id)
+        if number % 100 == 0:
+            _touch(db, project_id, import_id)
         if not claimed:
+            skipped += 1
+            continue
+        if claimed[1]:  # a dead run already made this task: record it, do not make another
+            db.execute("UPDATE csv_import_rows SET state = 'done' WHERE project_id = ? AND row_hash = ? AND import_id = ?",
+                       (project_id, digest, import_id))
             skipped += 1
             continue
         if bad_status and bad_status not in unknown:
@@ -217,17 +230,30 @@ def run(db, orbit, base, reader, project_id, body):
         except Exception as error:
             return None, str(error) or "Orbit refused the task."
 
-    with ThreadPoolExecutor(WORKERS) as pool:
-        outcomes = list(pool.map(create, jobs))
     created = 0
-    for (number, digest, _), (task_id, reason) in zip(jobs, outcomes):
-        if reason:  # free the claim so the same file can be run again for the rows that failed
-            db.execute("DELETE FROM csv_import_rows WHERE project_id = ? AND row_hash = ?", (project_id, digest))
-            failed.append({"row": number, "reason": reason})
-        else:
-            created += 1
-            db.execute("UPDATE csv_import_rows SET task_id = ?, state = 'done' WHERE project_id = ? AND row_hash = ?",
-                       (task_id, project_id, digest))
+    with ThreadPoolExecutor(WORKERS) as pool:
+        futures = {pool.submit(create, job): job for job in jobs}
+        try:
+            for count, future in enumerate(as_completed(futures), 1):
+                number, digest, _ = futures[future]
+                task_id, reason = future.result()
+                # every statement names import_id: a run that lost its claim must not touch the new owner's row
+                if reason:
+                    # free the claim so the same file can be run again for the rows that failed
+                    db.execute("DELETE FROM csv_import_rows WHERE project_id = ? AND row_hash = ? AND import_id = ?",
+                               (project_id, digest, import_id))
+                    failed.append({"row": number, "reason": reason})
+                else:
+                    created += 1
+                    db.execute("UPDATE csv_import_rows SET task_id = ?, state = 'done' "
+                               "WHERE project_id = ? AND row_hash = ? AND import_id = ?",
+                               (task_id, project_id, digest, import_id))
+                if count % 100 == 0:
+                    _touch(db, project_id, import_id)
+        except BaseException:
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
+    failed.sort(key=lambda f: f["row"])
     done = {"import_id": import_id, "created": created, "skipped": skipped, "failed": failed,
             "warnings": warnings, "unknown_statuses": unknown,
             "first_status": lookup["first_name"]}

@@ -9,7 +9,7 @@ import time
 import uuid
 
 from . import inbox, mail, memory, providers, settings
-from .notes import Refused, csv_safe, may_read, rows
+from .notes import orbit_list, Refused, csv_safe, may_read, rows
 from .readers import STAFF, Reader
 from .work import audit
 
@@ -253,7 +253,7 @@ def save(db, reader, question_id, body, orbit, base, project_open):
     """Save as a doc for the team, or write it again when the team may not read all of it."""
     row = mine(db, reader, question_id, project_open)
     project_id = row["project_id"]
-    space = next((s["id"] for s in orbit(f"{base}/teamspaces")["items"] if s.get("project_id") == project_id), None)
+    space = next((s["id"] for s in orbit_list(orbit(f"{base}/teamspaces")) if s.get("project_id") == project_id), None)
     if not space:
         raise Refused(409, "This project has no doc space yet")
     found, sentences, closed = checked(db, reader, row, orbit, base, project_open, lambda s: not s["private"])

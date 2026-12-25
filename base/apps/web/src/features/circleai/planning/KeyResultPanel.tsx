@@ -429,10 +429,12 @@ export function ResultPanel({
     const open = (event: KeyboardEvent) => {
       if (event.key?.toLowerCase() !== 'c' || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || isTyping(event.target) || popupOpen()) return
       event.preventDefault()
+      event.stopPropagation() // the global C (New task) must not also run
       setComposing(true)
     }
-    document.addEventListener('keydown', open)
-    return () => document.removeEventListener('keydown', open)
+    // window capture runs before the shortcut engine's document listener
+    window.addEventListener('keydown', open, true)
+    return () => window.removeEventListener('keydown', open, true)
   }, [result.can_type])
 
   const [kind, label] = BADGE[keyResultStatus(result, todayIso())] ?? ['declined', '']

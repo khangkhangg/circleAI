@@ -19,18 +19,16 @@ import { Avatar, StatusBadge } from '../components/labels'
 import { followNote } from './confidence'
 import { GroupHeader } from '../components/lists'
 import { KR_COLS, KeyResultRow } from '../components/okr'
-import { SidePanel } from '../components/overlays'
 import { EmptyState, ListSkeleton, LoadFailure, PageLoading } from '../components/states'
 import { useOptimisticRemove } from '../home/optimisticRemove'
 import { ResultPanel } from './KeyResultPanel'
+import { ObjectivePanel } from './ObjectivePanel'
 import { useDeferredDelete } from './useDeferredDelete'
 import { useRailWhile } from '../shell/panelRail'
 import { useCommand } from '@/shortcuts/useCommand'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type CheckIn, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
-import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
-import { LEVELS, LEVEL_NAME, levelName } from './levels'
 import { LevelChip } from './LevelChip'
 
 import { PeriodRing } from './PeriodRing'
@@ -40,9 +38,9 @@ import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods }
 import { t, lazy } from '@/features/circleai/i18n'
 import { writeClipboard } from '@/lib/clipboard'
 import { parseNumber, plain, typed } from './parseNumber'
+import { useRevealNew } from './useRevealNew'
 
 const PRESETS: [string, string][] = lazy(() => ([['deliver', t('Deliver on time')], ['income', t('Grow income')], ['hire', t('Hire')], ['ship', t('Ship a release')], ['keep', t('Keep clients')]]))
-const VISIBLE: [string, string][] = [['everyone', 'Everyone'], ['admins', 'Owners and admins']]
 
 const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time') && !result.project_id
 const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? t('Typed {n1}', { n1: day(result.history[0].at) }) : t('Typed'))
@@ -90,6 +88,7 @@ export function ObjectivesPage() {
   const [closing, setClosing] = useState(false)
   const { remove, hidden, ghosts } = useOptimisticRemove<Objective>()
   const krDelete = useDeferredDelete()
+  const reveal = useRevealNew()
   const del = (kind: 'objectives' | 'key-results', item: { id: string; name: string }) => {
     if (item.id.startsWith('pending-')) return // the create has not answered yet, so the row has no real id
     const message = kind === 'objectives' ? t('Deleted objective "{n1}"', { n1: item.name }) : t('Deleted key result "{n1}"', { n1: item.name })
@@ -227,6 +226,7 @@ export function ObjectivesPage() {
               onSuccess: (made) => {
                 queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((row) => (row.id === pending ? rowFor(String(made.id), old.members) : row)) })
                 setPicked({ objective: String(made.id) })
+                reveal(String(made.id))
               },
               onError: () => queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.filter((row) => row.id !== pending) }),
             })
@@ -265,7 +265,7 @@ export function ObjectivesPage() {
                       <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
                     </span>} /></h2></div>
                   <span data-col="owner" className="w-14 shrink-0"><Avatar name={item.owner.name ?? 'Former member'} /></span>
-                  {data.can_edit ? <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" aria-label={t('Add to {name}', { name: item.name })} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => {
+                  {data.can_edit ? <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" data-add-kr aria-label={t('Add to {name}', { name: item.name })} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => {
                     queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((row) => row.id === item.id ? { ...row, key_results: [...row.key_results, { id: String(made.id), name: 'New key result', unit: 'number', how: 'typed', start: 0, target: null, actual: null, percent: null, expected: null, due: null, direction: 'up', history: [], owner: row.owner, source: null, project_id: null, milestone_id: null, objective_id: row.id, state: 'no_value', reason: null, can_type: true } as unknown as KeyResult] } : row) })
                     setPicked({ result: String(made.id), fresh: true })
                   } })}><PlusIcon /></Button> : <span className="w-control" />}
@@ -326,7 +326,9 @@ export function ObjectivesPage() {
         <div data-panel className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
           <EscapeCloses onClose={() => setPicked({})} />
           {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
-            : <ObjectivePanel key={objective?.id} objective={objective!} data={data} onClose={() => setPicked({})} onDelete={() => del('objectives', objective!)} />}
+            : <ObjectivePanel key={objective?.id} objective={objective!} data={data} onClose={() => setPicked({})} onDelete={() => del('objectives', objective!)}
+          onOpenResult={(id) => setPicked({ result: id })}
+          onAdd={(name) => save.mutate({ path: `objectives/${objective?.id}/key-results`, body: { name } }, { onSuccess: (made) => { void found.refetch(); setPicked({ result: String(made.id), fresh: true }) } })} />}
         </div>
       ) : null}
       <Dialog open={newKr} onOpenChange={(open) => { if (!open) closeKr() }}>
@@ -400,49 +402,3 @@ function EscapeCloses({ onClose }: { onClose: () => void }) {
 }
 
 const ROWS_SHOWN = 5
-
-const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{t(label)}</span><span className="min-w-0 flex-1">{children}</span></div>
-
-function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Objective; data: Objectives; onClose: () => void; onDelete: () => void }) {
-  const { workspace } = useWorkspace()
-  const save = useSave(workspace.id)
-  const [search, setSearch] = useState('')
-  const [allProjects, setAllProjects] = useState(false)
-  const queryClient = useQueryClient()
-  const change = (body: object) => {
-    // the new level or parent shows at once, and the refetch after the save puts the old one back if it was refused
-    queryClient.setQueryData<Objectives>(['circleai', 'planning', workspace.id, `objectives?period=${data.period}`], (old) => old && { ...old, objectives: old.objectives.map((row) => (row.id === objective.id ? { ...row, ...body } : row)) })
-    save.mutate({ path: `objectives/${objective.id}`, method: 'PATCH', body })
-  }
-  return (
-    <SidePanel label={t('Objective')} actions={<Button variant="ghost" className="ml-auto" onClick={onClose}>{t('Close panel')}</Button>}>
-      {data.can_edit
-        ? <Input aria-label={t('Name')} defaultValue={objective.name} onBlur={(event) => { if (event.target.value !== objective.name) change({ name: event.target.value }) }} />
-        : <h2 className="text-2xl font-semibold">{objective.name}</h2>}
-      <Row label="Period">{periodName(data.period)}</Row>
-      <Row label={t('Owner')}>{data.can_edit ? <Choose label={t('Owner')} value={objective.owner.id} onChange={(owner_id) => change({ owner_id })} options={data.members.map((member) => [member.id, member.name ?? ''])} /> : objective.owner.name}</Row>
-      <Row label="Visible to">{data.can_edit ? <Choose label={t('Visible to')} value={objective.visible} onChange={(visible) => change({ visible })} options={VISIBLE} /> : VISIBLE.find(([id]) => id === objective.visible)![1]}</Row>
-      {data.can_edit ? (
-        <>
-          <Row label={t('Level')}><Choose label={t('Level')} value={objective.level ?? 'company'} onChange={(level) => change({ level, team_id: level === 'team' ? (data.teams ?? [])[0]?.id : null, parent_id: null })} options={LEVELS.filter((level) => level !== 'team' || (data.teams ?? []).length > 0 || objective.level === 'team').map((level): [string, string] => [level, LEVEL_NAME[level]])} /></Row>
-          {objective.level === 'team' ? <Row label={t('Team')}><Choose label={t('Team')} value={objective.team_id ?? ''} onChange={(team_id) => change({ team_id })} options={(data.teams ?? []).map((team): [string, string] => [team.id, team.name])} /></Row> : null}
-          {objective.level && objective.level !== 'company' ? <Row label={t('Parent')}><Choose label={t('Parent')} value={objective.parent_id ?? ''} onChange={(id) => change({ parent_id: id || null })} options={[['', t('No parent')], ...data.objectives.filter((other) => other.id !== objective.id && LEVELS.indexOf(other.level) < LEVELS.indexOf(objective.level)).map((other): [string, string] => [other.id, other.name])]} /></Row> : null}
-          <Row label={t('Risk reason')}><Input aria-label={t('Risk reason')} placeholder={t('Why a child at risk is fine')} defaultValue={objective.risk_reason ?? ''} onBlur={(event) => { if (event.target.value !== (objective.risk_reason ?? '')) change({ risk_reason: event.target.value }) }} /></Row>
-          <p className="pl-31 text-xs text-muted-foreground">{t('Keeps a child at risk from making this objective At risk. Its own key results still count.')}</p>
-        </>
-      ) : <Row label={t('Level')}>{levelName(objective, (data.teams ?? []))}</Row>}
-      <h3 className="text-sm font-semibold">{t('Projects')}</h3>
-      {allProjects ? <Input type="search" aria-label={t('Search projects')} placeholder={t('Search projects')} value={search} onChange={(event) => setSearch(event.target.value)} /> : null}
-      {data.projects.filter((project) => (allProjects ? project.name.toLowerCase().includes(search.trim().toLowerCase()) : objective.project_ids.includes(project.id))).map((project) => (
-        <label key={project.id} className="flex min-h-control items-center gap-3 text-sm">
-          <Switch disabled={!data.can_edit} checked={objective.project_ids.includes(project.id)}
-            onCheckedChange={(on) => change({ project_ids: on ? [...objective.project_ids, project.id] : objective.project_ids.filter((id) => id !== project.id) })} />
-          {project.name}
-        </label>
-      ))}
-      {data.projects.length > objective.project_ids.length ? <Button variant="ghost" className="self-start" onClick={() => setAllProjects(!allProjects)}>{allProjects ? t('Show fewer') : !objective.project_ids.length ? t('Link a project') : t('Show {n1} more', { n1: data.projects.length - objective.project_ids.length })}</Button> : null}
-      <Comments key={objective.id} kind="objective" id={objective.id} />
-      {data.can_edit ? <Button variant="ghost" className="self-start text-destructive hover:bg-danger-tint" onClick={onDelete}>{t('Delete objective')}</Button> : null}
-    </SidePanel>
-  )
-}

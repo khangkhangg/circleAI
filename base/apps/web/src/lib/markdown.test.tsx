@@ -249,3 +249,9 @@ test('an underscore inside a word starts no italic', () => {
   expect(Array.from(view.container.querySelectorAll('em')).map((em) => em.textContent)).toEqual(['italic'])
   expect(view.container.textContent).toBe('snake_case_name and italic')
 })
+
+test('a labeled link written as a path opens that page of the app', () => {
+  const view = preview('[Open in Inbox](/inbox?tab=tickets)')
+  const link = view.getByRole('link', { name: 'Open in Inbox' })
+  expect(link.getAttribute('href')).toBe('/inbox?tab=tickets')
+})

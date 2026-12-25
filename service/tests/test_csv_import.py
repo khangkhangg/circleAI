@@ -1,4 +1,5 @@
 import unittest
+import unittest.mock
 from datetime import datetime, timedelta, timezone
 
 from circleai import csv_import
@@ -189,3 +190,72 @@ class CsvImportTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HookedOrbit(FakeOrbit):
+    """Calls `hook` on the first POST, and raises `boom` from the nth POST on."""
+    def __init__(self, hook=None, boom=None, **kwargs):
+        super().__init__(**kwargs)
+        self.hook, self.boom, self.posts = hook, boom, 0
+
+    def __call__(self, path, method="GET", body=None):
+        if method == "POST":
+            self.posts += 1
+            if self.hook and self.posts == 1:
+                self.hook()
+            if self.boom and self.posts >= self.boom:
+                raise KeyboardInterrupt
+        return super().__call__(path, method, body)
+
+
+class CsvClaimTest(CsvImportTest):
+    def rows(self, count):
+        return "Title\n" + "".join(f"Task {n}\n" for n in range(count))
+
+    def claims(self):
+        return self.db.execute("SELECT row_hash, import_id, state, task_id, claimed_at FROM csv_import_rows "
+                               "ORDER BY row_hash").fetchall()
+
+    def test_each_row_is_done_as_soon_as_its_task_exists(self):
+        orbit = HookedOrbit(boom=4)
+        with unittest.mock.patch.object(csv_import, "WORKERS", 1):
+            with self.assertRaises(KeyboardInterrupt):
+                self.run_import(self.rows(8), orbit=orbit)
+        done = [c for c in self.claims() if c[2] == "done"]
+        self.assertEqual(len(done), 3)
+        self.assertTrue(all(c[3] for c in done))
+        self.assertEqual(len(self.claims()) - len(done), 5)  # the rest stay pending, none has a task
+
+    def test_a_takeover_of_a_claim_that_already_has_a_task_marks_it_done_without_creating(self):
+        self.run_import(self.rows(1))
+        digest = self.claims()[0][0]
+        self.db.execute("UPDATE csv_import_rows SET state = 'pending', task_id = 't9', "
+                        "claimed_at = '2000-01-01T00:00:00Z'")
+        orbit = FakeOrbit()
+        found = self.run_import(self.rows(1), orbit=orbit)
+        self.assertEqual((orbit.posted(), found["created"], found["skipped"]), ([], 0, 1))
+        self.assertEqual(self.claims()[0][2:4], ("done", "t9"))
+
+    def test_a_late_run_cannot_delete_or_finish_another_runs_claim(self):
+        def take_over():
+            self.db.execute("UPDATE csv_import_rows SET claimed_at = '2000-01-01T00:00:00Z'")
+            for digest, *_ in self.claims():
+                self.assertTrue(csv_import._claim(self.db, "p1", digest, "run-b"))
+        with unittest.mock.patch.object(csv_import, "WORKERS", 1):
+            found = self.run_import(self.rows(3), orbit=HookedOrbit(hook=take_over, fail_on="Task 2"))
+        self.assertEqual(found["failed"][0]["row"], 4)
+        self.assertEqual({(c[1], c[2], c[3]) for c in self.claims()}, {("run-b", "pending", None)})
+
+    def test_a_long_run_refreshes_its_claims_every_100_rows(self):
+        before = {}
+        def note():
+            before.update({c[0]: c[4] for c in self.claims()})
+        ticks = iter(range(10 ** 6))
+        with unittest.mock.patch.object(csv_import, "WORKERS", 1), \
+                unittest.mock.patch.object(csv_import, "now", lambda: f"t{next(ticks):07d}"):
+            with self.assertRaises(KeyboardInterrupt):
+                self.run_import(self.rows(250), orbit=HookedOrbit(hook=note, boom=230))
+        pending = [c for c in self.claims() if c[2] == "pending"]
+        self.assertTrue(pending)
+        self.assertTrue(all(c[4] > before[c[0]] for c in pending))
+

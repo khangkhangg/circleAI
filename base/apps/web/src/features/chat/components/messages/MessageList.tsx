@@ -28,6 +28,7 @@ import { dayChip, isSameDay } from '../../lib/time'
 import { useDelayed, useIsPhone } from './environment'
 import { ForwardDialog } from '../dialogs/ForwardDialog'
 import { ReportDialog } from '../dialogs/ReportDialog'
+import { MessageSkeleton } from './MessageSkeleton'
 import { MessageItem } from './MessageItem'
 import { MessageListContext, type MessageListContextValue } from './messageListContext'
 import { MessageActionSheet, MessageMenu } from './MessageMenu'
@@ -282,6 +283,15 @@ export function MessageList({
 
   const quickEmojis = quickReactions(allMessages, currentUserId)
   const overlayMessage = overlay ? allMessages.find((message) => message.id === overlay.messageId) : undefined
+
+  // The inline chip of the same day is still at the top: a second one would sit on it.
+  function dayChipAtTop(list: HTMLElement | null): boolean {
+    const top = list?.getBoundingClientRect().top ?? 0
+    return [...(list?.querySelectorAll('[data-slot="day-chip"]') ?? [])].some((chip) => {
+      const y = chip.getBoundingClientRect().top - top
+      return y > -8 && y < 40
+    })
+  }
 
   function rowElement(messageId: string): HTMLElement | null {
     return scroller.current?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(messageId)}"]`) ?? null
@@ -605,7 +615,7 @@ export function MessageList({
             {hasNewer ? 'Jump to latest' : newCount === 1 ? '1 new message' : `${newCount} new messages`}
           </Button>
         ) : null}
-        {dayAbove?.type === 'message' && dayAbove.day !== undefined && (virtualizer.scrollOffset ?? 0) > 0 ? (
+        {dayAbove?.type === 'message' && dayAbove.day !== undefined && (virtualizer.scrollOffset ?? 0) > 0 && !dayChipAtTop(scroller.current) ? (
           <div data-slot="day-chip-floating" className="pointer-events-none absolute inset-x-0 top-2 z-[5] flex justify-center py-2">
             <span className="rounded-full border border-border bg-background px-3 py-0.5 text-xs font-medium text-muted-foreground">{dayChip(dayAbove.day)}</span>
           </div>
@@ -623,9 +633,7 @@ export function MessageList({
         >
           {loading ? (
             showSpinner ? (
-              <div className="flex h-full items-center justify-center">
-                <Spinner className="text-muted-foreground" />
-              </div>
+              <MessageSkeleton />
             ) : null
           ) : (
             <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>

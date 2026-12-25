@@ -1,4 +1,5 @@
-import { useContext, useState, type ReactElement, type ReactNode } from 'react'
+import { useContext, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
+import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
 import { cn } from 'cn'
 import { CheckMark } from '@/components/common/CheckMark'
 import { Tip } from '@/components/common/Tip'
@@ -6,8 +7,17 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { MenuSurfaceContext } from '@/components/ui/menuSurface'
 
+const BELOW_SM = '(max-width: 639px)'
+const matches = (query: string) => typeof window.matchMedia === 'function' && window.matchMedia(query).matches
+const subscribeSheet = (listener: () => void) => {
+  if (typeof window.matchMedia !== 'function') return () => {}
+  const media = window.matchMedia(BELOW_SM)
+  media.addEventListener('change', listener)
+  return () => media.removeEventListener('change', listener)
+}
+
 /** UG11: at phone width the list is a bottom sheet with 48 px options. */
-const SHEET = 'max-sm:w-full max-sm:max-w-none max-sm:max-h-96 max-sm:rounded-b-none max-sm:rounded-t-xl'
+const SHEET = 'max-sm:pb-safe max-sm:w-full max-sm:max-w-none max-sm:max-h-96 max-sm:rounded-b-none max-sm:rounded-t-xl'
 const SHEET_SLOT = 'max-sm:!fixed max-sm:!inset-x-0 max-sm:!bottom-0 max-sm:!top-auto max-sm:!w-full max-sm:!transform-none'
 
 export interface SearchPickerOption {
@@ -81,6 +91,10 @@ export function SearchPicker({
   const [inner, setInner] = useState(false)
   const open = controlled ?? inner
   const [query, setQuery] = useState('')
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const asSheet = useSyncExternalStore(subscribeSheet, () => matches(BELOW_SM), () => false)
+  // the on-screen keyboard would cover the sheet, so a touch screen opens it without focus in the field
+  const touch = matches('(pointer: coarse)')
   const setOpen = (next: boolean) => {
     setInner(next)
     if (!next) setQuery('') // every way of closing, a pick included, clears the search
@@ -91,11 +105,12 @@ export function SearchPicker({
   const sheet = { ...parentSurface, className: cn(parentSurface?.className, SHEET), positionerClassName: cn(parentSurface?.positionerClassName, SHEET_SLOT) }
   const shown = options.filter((option) => matchesSearch(query, [option.label, ...(option.keywords ?? [])]))
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      {tip ? <Tip label={tip}><PopoverTrigger render={trigger} /></Tip> : <PopoverTrigger render={trigger} />}
-      <MenuSurfaceContext value={sheet}><PopoverContent align="start" className={cn('w-max min-w-64 max-w-md gap-0 p-0', className)}>
+    <Popover open={open} onOpenChange={setOpen} modal={asSheet}>
+      {tip ? <Tip label={tip}><PopoverTrigger ref={triggerRef} render={trigger} /></Tip> : <PopoverTrigger ref={triggerRef} render={trigger} />}
+      <MenuSurfaceContext value={sheet}>
+        {asSheet ? <PopoverPrimitive.Portal><PopoverPrimitive.Backdrop className="fixed inset-0 z-40 bg-foreground/20" onMouseDown={(event) => event.preventDefault()} /></PopoverPrimitive.Portal> : null}<PopoverContent align="start" initialFocus={touch ? false : undefined} finalFocus={triggerRef} className={cn('w-max min-w-64 max-w-md gap-0 p-0', className)}>
         <Command label={label} shouldFilter={false}>
-          <CommandInput autoFocus aria-label={label} placeholder={placeholder} value={query} onValueChange={setQuery} />
+          <CommandInput autoFocus={!touch} aria-label={label} placeholder={placeholder} value={query} onValueChange={setQuery} />
           <CommandList>
             <CommandEmpty className="py-4 text-xs text-muted-foreground">{emptyText}</CommandEmpty>
             {shown.length > 0 ? [...new Set(shown.map((option) => option.group ?? ''))].map((group) => (

@@ -3,7 +3,7 @@ import uuid
 
 from . import inbox
 from . import rich
-from .notes import Refused, may_read, rows
+from .notes import orbit_list, Refused, may_read, rows
 from .work import audit
 
 
@@ -51,7 +51,7 @@ def listing(db, reader, project_id, project_open, orbit, base):
         if links:
             pid = row["project_id"]
             if pid not in projects:
-                statuses = orbit(f"{base}/projects/{pid}/statuses")["items"]
+                statuses = orbit_list(orbit(f"{base}/projects/{pid}/statuses"))
                 completed = {s["id"] for s in statuses if s["category"] == "completed"}
                 tasks = {t["id"]: t for t in inbox.project_tasks(orbit, base, pid)}
                 projects[pid] = tasks, completed, {s["id"]: s["name"] for s in statuses}

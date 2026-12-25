@@ -5,12 +5,13 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { RichText } from '../components/RichText'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { PanelShell } from '@/components/ui/PanelShell'
+import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { Input } from '@/components/ui/input'
 import { useProjects } from '@/features/tasks/api/projects'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
-import { SidePanel } from '../components/overlays'
+import { focusRow, usePanelEscape } from '../planning/panelEscape'
 import { EmptyState, LoadFailure, PageLoading, isMissing, MissingProject } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { dayTime, shortDay } from '../inbox/words'
@@ -70,6 +71,10 @@ export function DecisionsPage() {
   const [state, setState] = useState('all')
   const clip = useClip()
   useRailWhile(Boolean(picked))
+  const phone = useIsPhone()
+  const guest = workspace.role === 'guest'
+  const closePicked = () => { const id = picked; setPicked(undefined); if (id) focusRow(`[data-decision-row="${id}"]`) }
+  usePanelEscape(Boolean(picked) && !adding, closePicked)
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['circleai', 'decisions'] })
   if (off.includes('decisions')) return <Navigate to={projectId ? `/projects/${projectId}/home` : '/projects'} replace />
   if (isMissing(found.error)) return <MissingProject />
@@ -120,7 +125,7 @@ export function DecisionsPage() {
       {item.entry ? <p className="text-sm">{t('Based on')} <Link className="text-primary hover:underline" to={`/projects/${item.project_id}/context`}>{item.entry.text}</Link></p> : null}
     </>
   )
-  const add = <Button data-add-decision onClick={() => setAdding(true)}><PlusIcon />{t('Add decision')}</Button>
+  const add = guest ? null : <Button data-add-decision onClick={() => { setPicked(undefined); setAdding(true) }}><PlusIcon />{t('Add decision')}</Button>
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -148,7 +153,7 @@ export function DecisionsPage() {
                     {shortDay(item.at) !== (index ? shortDay(shown[index - 1]?.at) : '') ? <h2 className="text-base"><GroupHeader heading={false} name={shortDay(item.at)} open={!closed.includes(shortDay(item.at))} onToggle={() => setClosed((days) => (days.includes(shortDay(item.at)) ? days.filter((day) => day !== shortDay(item.at)) : [...days, shortDay(item.at)]))} /></h2> : null}
                     {closed.includes(shortDay(item.at)) ? null : <>
                     <div className="flex flex-wrap items-center gap-3">
-                      <button type="button" className="min-h-control text-left font-medium hover:underline" onClick={() => setPicked(item.id)}>{item.title}</button>
+                      <button type="button" data-decision-row={item.id} className="min-h-control text-left font-medium hover:underline" onClick={() => setPicked(item.id)}>{item.title}</button>
                       <span className="ml-auto"><StatusBadge kind={STATE.find(([word]) => item.state.startsWith(word))?.[1] ?? 'not-started'}>{item.state}</StatusBadge></span>
                     </div>
                     {facts(item)}
@@ -162,17 +167,17 @@ export function DecisionsPage() {
           ) : <><PageTitle>{t('Decisions')}</PageTitle><EmptyState art title={t('No decisions yet')} sentence={t('Decisions appear after a meeting is recorded and reviewed.')} action={<span className="flex flex-wrap justify-center gap-2"><Button variant="outline" render={<Link to="/notes/upload" />} nativeButton={false}>{t('Record a meeting')}</Button>{add}</span>} /></>}
         </div>
       </div>
-      {open ? (
+      {open && !adding ? (
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
-          <SidePanel label={t('Decision')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>{t('Close panel')}</Button>}>
-            <DecisionEdit key={open.id} workspaceId={workspace.id} decision={open} onChanged={refresh} onClose={() => setPicked(undefined)} />
+          <PanelShell label={t('Decision')} phone={phone} className="w-full" onClose={closePicked} crumb={<span className="truncate text-sm text-muted-foreground">{projectName(open.project_id)} / {t('Decisions')}</span>}>
+            <DecisionEdit key={open.id} workspaceId={workspace.id} decision={open} readOnly={guest} onChanged={refresh} onClose={() => setPicked(undefined)} />
             {facts(open)}
-            <p className="text-sm">{t('State {state}', { state: open.state })}</p>
+            <p className="text-sm"><StatusBadge kind={STATE.find(([word]) => open.state.startsWith(word))?.[1] ?? 'not-started'}>{open.state}</StatusBadge></p>
             <p className="text-sm">{t('Project')} {projectName(open.project_id)}</p>
             {followed(open)}
-            {open.followed.length ? <AddTask workspaceId={workspace.id} decisionId={open.id} onAdded={refresh} /> : null}
+            {open.followed.length && !guest ? <AddTask workspaceId={workspace.id} decisionId={open.id} onAdded={refresh} /> : null}
             {open.meeting ? <Button variant="outline" className="self-start" render={<Link to={`/notes/${open.meeting.id}`} />} nativeButton={false}>{t('Open meeting')}</Button> : null}
-          </SidePanel>
+          </PanelShell>
         </div>
       ) : null}
       {adding ? <AddDecision projectId={projectId} decisions={all} onClose={closeAdd} onAdded={() => { closeAdd(); void refresh() }} /> : null}
@@ -202,6 +207,7 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
   const [whyBlocks, setWhyBlocks] = useState<unknown[]>()
   const [more, setMore] = useState(false)
   const form = useRef<HTMLFormElement>(null)
+  const phone = useIsPhone()
   const project = chosen || projects[0]?.id || ''
   const notes = useNotes(workspace.id, project || undefined).data?.notes ?? []
   const entries = useQuery({ queryKey: ['circleai', 'context', workspace.id, project], queryFn: () => ai<{ entries: { id: string; versions: { text: string }[] }[] }>(`${workspace.id}/projects/${project}/context`), enabled: Boolean(project) && !off.includes('context'), retry: false }).data?.entries ?? []
@@ -212,11 +218,9 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
     </label>
   ) : null)
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>{t('Add decision')}</DialogTitle></DialogHeader>
-        <form ref={form} className="flex flex-col gap-3" onKeyDownCapture={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); form.current?.requestSubmit() } }} onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), why, why_json: whyBlocks }) }}>
-          <label className="flex flex-col gap-1 text-sm">{t('Decision')}<Input name="title" required autoFocus /></label>
+    <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}><PanelShell label={t('Add decision')} phone={phone} className="w-full" onClose={onClose}>
+        <form ref={form} onKeyDown={(event) => { if (event.key === 'Escape') onClose() }} className="flex flex-col gap-3" onKeyDownCapture={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); form.current?.requestSubmit() } }} onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), why, why_json: whyBlocks }) }}>
+          <label className="flex flex-col gap-1 text-sm">{t('Decision')}<Input name="title" required autoFocus onKeyDown={(event) => { if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); form.current?.requestSubmit() } }} /></label>
           <div className="flex flex-col gap-1 text-sm">{t('Why')}<RichField id="decision-why" value="" label={t('Why')} placeholder="decision" onChange={(markdown, blocks) => { setWhy(markdown); setWhyBlocks(blocks) }} onSubmit={() => form.current?.requestSubmit()} wide /></div>
           {more ? (<>
 {projectId ? null : (
@@ -232,7 +236,6 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
 {save.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(save.error)}</p> : null}
           <Button type="submit" disabled={save.isPending || !project}>{t('Add decision')}</Button>
         </form>
-      </DialogContent>
-    </Dialog>
+    </PanelShell></div>
   )
 }

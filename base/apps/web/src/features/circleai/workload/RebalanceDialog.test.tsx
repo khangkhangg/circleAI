@@ -60,3 +60,28 @@ test('Accept refetches the numbers before the Undo toast, which stays 10 seconds
   expect(log.slice(log.indexOf('apply') + 1, -1)).toContain('get')
   spy.mockRestore()
 })
+
+test.each([
+  [{ restored: [], skipped: [{ task_id: 't1', reason: 'changed_since' }], failed: [] }, 'Moves undone: 0 restored, 1 skipped, 0 failed'],
+  [{ restored: ['t1'], skipped: [], failed: ['t2', 't3'] }, 'Moves undone: 1 restored, 0 skipped, 2 failed'],
+])('Undo with skipped or failed tasks warns with the counts', async (undone, text) => {
+  let undo: (() => void) | undefined
+  const success = spyOn(toast, 'success').mockImplementation(((_: unknown, opts?: { action?: { onClick: () => void } }) => { undo = opts?.action?.onClick; return 1 }) as never)
+  const warning = spyOn(toast, 'warning').mockImplementation((() => 2) as never)
+  const move = { from_user: 'a', to_user: 'b', task_ids: ['t1'], points: 4, from_before: 12, from_after: 8, to_before: 2, to_after: 6, reason: 'x' }
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input)
+    if (url.endsWith('/undo')) return Response.json(undone)
+    if (init?.method === 'POST') return Response.json({ apply_id: 'z', moved: ['t1'], failed: [] })
+    return Response.json({ unit: 'points', suggestions: [move] })
+  }) as unknown as typeof fetch
+  const members = [{ user: { id: 'a', name: 'Ana' }, capacity: 10, load: 12 }, { user: { id: 'b', name: 'Ben' }, capacity: 10, load: 2 }]
+  renderWithWorkspace(<RebalanceDialog query={{ period: 'week', from: '', team: '' }} members={members as never} onEdit={() => {}} onClose={() => {}} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Accept' }))
+  await waitFor(() => expect(undo).toBeDefined())
+  undo?.()
+  await waitFor(() => expect(warning).toHaveBeenCalledWith(text))
+  expect(success).toHaveBeenCalledTimes(1)
+  success.mockRestore()
+  warning.mockRestore()
+})

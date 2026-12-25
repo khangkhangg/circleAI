@@ -53,3 +53,23 @@ test('closing plays a 120 ms exit before it unmounts, and reduced motion skips i
     document.documentElement.classList.remove('reduce-motion')
   }
 })
+
+test('actions slot shows before Expand and Close', () => {
+  render(
+    <PanelShell label="Task" actions={<button>Copy link</button>} onClose={() => {}} onExpand={() => {}}>
+      Body
+    </PanelShell>,
+  )
+  const names = screen.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'))
+  expect(names.slice(0, 3)).toEqual(['Copy link', 'Expand panel', 'Close panel'])
+})
+
+test('header gets a bottom border only after the body scrolls', () => {
+  render(<PanelShell label="Task" onClose={() => {}}>Body</PanelShell>)
+  const header = document.querySelector('header')!
+  expect(header.className).not.toContain('border-border')
+  const body = screen.getByText('Body')
+  body.scrollTop = 10
+  fireEvent.scroll(body)
+  expect(header.className).toContain('border-border')
+})

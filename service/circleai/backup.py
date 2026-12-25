@@ -27,7 +27,7 @@ class Accepted(dict):
     """A reply for work that carries on in the background (HTTP 202)."""
 
 
-DRILLS, _DRILL_LOCK = {}, threading.Lock()
+DRILL_MINUTES = 15  # a running row older than this is a dead drill and no longer blocks
 
 
 def _create(path, mode=0o600):
@@ -275,25 +275,46 @@ def drill(backup_file, quiet=False):
     return report
 
 
-def start_drill(backup_file):
-    """Run the drill in a thread. Returns its id, or None while another drill runs."""
-    with _DRILL_LOCK:
-        if any(d["status"] == "running" for d in DRILLS.values()):
+def _stamp(minutes=0):
+    return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def start_drill(backup_file, db_path):
+    """Run the drill in a thread. Returns its id, or None while another drill runs (any process)."""
+    drill_id = uuid.uuid4().hex
+    db = connect(db_path)
+    try:
+        # one statement, so two workers cannot both pass the check
+        if not db.execute(
+            "INSERT INTO drill_runs (id, state, started_at) SELECT ?, 'running', ? "
+            "WHERE NOT EXISTS (SELECT 1 FROM drill_runs WHERE state = 'running' AND started_at > ?)",
+            (drill_id, _stamp(), _stamp(DRILL_MINUTES))).rowcount:
             return None
-        for old in [k for k, d in DRILLS.items() if d["status"] != "running"][:-19]:
-            del DRILLS[old]
-        drill_id = uuid.uuid4().hex
-        DRILLS[drill_id] = {"id": drill_id, "status": "running"}
+        db.execute("DELETE FROM drill_runs WHERE id NOT IN "
+                   "(SELECT id FROM drill_runs ORDER BY started_at DESC LIMIT 20)")
+    finally:
+        db.close()
 
     def work():
         try:
-            state = {"status": "done", "report": drill(backup_file, quiet=True)}
+            state, report = "done", {"report": drill(backup_file, quiet=True)}
         except Exception as error:
-            state = {"status": "failed", "error": str(error)}
-        with _DRILL_LOCK:
-            DRILLS[drill_id].update(state)
+            state, report = "failed", {"error": str(error)}
+        conn = connect(db_path)
+        try:
+            conn.execute("UPDATE drill_runs SET state = ?, report = ? WHERE id = ?",
+                         (state, json.dumps(report), drill_id))
+        finally:
+            conn.close()
     threading.Thread(target=work, daemon=True).start()
     return drill_id
+
+
+def drill_status(db, drill_id):
+    found = db.execute("SELECT state, report FROM drill_runs WHERE id = ?", (drill_id,)).fetchone()
+    if not found:
+        return None
+    return {"id": drill_id, "status": found[0], **json.loads(found[1] or "{}")}
 
 
 def main(argv=None):
