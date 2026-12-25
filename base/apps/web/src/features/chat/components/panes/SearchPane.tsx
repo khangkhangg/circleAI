@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { useState } from 'react'
 import { Paperclip2, Search4 } from 'reicon-react'
 import { Button } from '@/components/ui/button'
@@ -37,17 +38,17 @@ export function SearchPane({ conversationId, query }: { conversationId: string; 
   // the same rule as the hook: nothing is searched until there is a query or a filter
   const searching = text !== '' || authorId !== ANYONE || hasFile
   const hits = search.data?.pages.flatMap((page) => page.items) ?? []
-  const authorOptions = [{ value: ANYONE, label: 'Anyone' }, ...[...members].sort((a, b) => a.name.localeCompare(b.name)).map((member) => ({ value: member.id, label: member.name }))]
+  const authorOptions = [{ value: ANYONE, label: t('Anyone') }, ...[...members].sort((a, b) => a.name.localeCompare(b.name)).map((member) => ({ value: member.id, label: member.name }))]
 
   return (
-    <RightPane title="Search">
-      <div role="group" aria-label="Filters" className="flex shrink-0 flex-wrap items-center gap-1.5 border-b p-2">
+    <RightPane title={t('Search')}>
+      <div role="group" aria-label={t('Filters')} className="flex shrink-0 flex-wrap items-center gap-1.5 border-b p-2">
         <Toggle variant="outline" size="sm" pressed={thisConversation} onPressedChange={setThisConversation}>
-          This conversation
+          {t('This conversation')}
         </Toggle>
         <Select items={authorOptions} value={authorId} onValueChange={(value) => setAuthorId(value as string)}>
-          <SelectTrigger size="sm" aria-label="From a member" className="w-auto max-w-44">
-            <SelectValue>{(value: string) => (value === ANYONE ? 'From…' : `From ${members.find((member) => member.id === value)?.name ?? 'a member'}`)}</SelectValue>
+          <SelectTrigger size="sm" aria-label={t('From a member')} className="w-auto max-w-44">
+            <SelectValue>{(value: string) => (value === ANYONE ? t('From…') : t('From {name}', { name: members.find((member) => member.id === value)?.name ?? t('a member') }))}</SelectValue>
           </SelectTrigger>
           <SelectContent align="start" alignItemWithTrigger={false} className="w-auto min-w-44">
             {authorOptions.map((option) => (
@@ -58,32 +59,32 @@ export function SearchPane({ conversationId, query }: { conversationId: string; 
           </SelectContent>
         </Select>
         <Toggle variant="outline" size="sm" pressed={hasFile} onPressedChange={setHasFile}>
-          Has file
+          {t('Has file')}
         </Toggle>
       </div>
       <RightPaneBody>
         {!searching ? (
-          <RightPaneEmpty icon={Search4} title="Search messages" description="Type in the search field of the conversation, or choose a filter." />
+          <RightPaneEmpty icon={Search4} title={t('Search messages')} description={t('Type in the search field of the conversation, or choose a filter.')} />
         ) : search.isPending ? (
           <RightPaneLoading />
         ) : search.isError ? (
-          <RightPaneError title="The search results could not be loaded." onRetry={() => void search.refetch()} />
+          <RightPaneError title={t('The search results could not be loaded.')} onRetry={() => void search.refetch()} />
         ) : hits.length === 0 ? (
           <RightPaneEmpty
             icon={Search4}
-            title={text ? `No results for "${text}"` : 'No results'}
-            description={thisConversation ? 'Nothing matches in this conversation.' : 'Try other words or remove a filter.'}
+            title={text ? t('No results for "{text}"', { text }) : t('No results')}
+            description={thisConversation ? t('Nothing matches in this conversation.') : t('Try other words or remove a filter.')}
             action={
               thisConversation ? (
                 <Button variant="outline" size="sm" onClick={() => setThisConversation(false)}>
-                  Search all conversations
+                  {t('Search all conversations')}
                 </Button>
               ) : null
             }
           />
         ) : (
           <>
-            <ul aria-label="Search results" className="flex flex-col gap-1">
+            <ul aria-label={t('Search results')} className="flex flex-col gap-1">
               {hits.map((hit) => (
                 <li key={hit.message.id}>
                   <SearchResult
@@ -100,7 +101,7 @@ export function SearchPane({ conversationId, query }: { conversationId: string; 
             </ul>
             {search.hasNextPage ? (
               <Button variant="outline" size="sm" className="mx-auto mt-2" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()}>
-                {search.isFetchingNextPage ? 'Loading…' : 'Load more'}
+                {search.isFetchingNextPage ? t('Loading…') : t('Load more')}
               </Button>
             ) : null}
           </>
@@ -155,7 +156,7 @@ function SearchResult({ hit, members, conversations, conversation, currentUserId
       {files > 0 ? (
         <span className="flex items-center gap-1 text-xs text-muted-foreground">
           <Paperclip2 aria-hidden className="size-3.5" />
-          {files === 1 ? message.attachments[0].fileName : `${files} files`}
+          {files === 1 ? message.attachments[0].fileName : t('{count} files', { count: files })}
         </span>
       ) : null}
     </Button>

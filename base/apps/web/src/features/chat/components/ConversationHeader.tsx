@@ -21,6 +21,7 @@ import { ConversationMenuItems } from './sidebar/ConversationMenuItems'
 import { useConversationActions } from './sidebar/useConversationActions'
 import { ProfileTrigger } from '@/components/common/ProfileTrigger'
 import { Badge } from '@/components/ui/badge'
+import { t } from '@/features/circleai/i18n'
 
 /** A header button that shows a right pane and closes it again; pressed while its pane is open. */
 function PaneToggle({ label, pressed, className, onToggle, children }: { label: string; pressed: boolean; className?: string; onToggle: () => void; children: ReactNode }) {
@@ -76,9 +77,9 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
           </ProfileTrigger>
         </PaneTitle>
         {hasGuests ? (
-          <Tip label="This channel has guests: people from outside the workspace" side="bottom">
+          <Tip label={t('This channel has guests: people from outside the workspace')} side="bottom">
             <Badge data-slot="conversation-guests" variant="outline" tabIndex={0} className="text-muted-foreground">
-              Has guests
+              {t('Has guests')}
             </Badge>
           </Tip>
         ) : null}
@@ -110,16 +111,16 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
             <Search4 />
           </InputGroupAddon>
           {/* keyed by the query, so the field follows `?q=` (back, forward, a closed pane) without an effect */}
-          <InputGroupInput key={query} ref={searchInput} name="q" type="search" defaultValue={query} placeholder="Search" aria-label={`Search in ${title}`} autoComplete="off" />
+          <InputGroupInput key={query} ref={searchInput} name="q" type="search" defaultValue={query} placeholder={t('Search')} aria-label={t('Search in {title}', { title })} autoComplete="off" />
         </InputGroup>
       </form>
-      <Tip label="Close search" side="bottom">
+      <Tip label={t('Close search')} side="bottom">
         <Button
           type="button"
           variant="ghost"
           size="icon"
           className="hidden text-muted-foreground group-data-searching/header:inline-flex"
-          aria-label="Close search"
+          aria-label={t('Close search')}
           onClick={() => setSearching(false)}
         >
           <Xmark size={20} />
@@ -127,13 +128,13 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
       </Tip>
 
       <div className="flex shrink-0 items-center gap-2 group-data-searching/header:hidden max-[899px]:gap-0.5 @max-[620px]/header:gap-0.5">
-        <Tip label="Search" side="bottom">
+        <Tip label={t('Search')} side="bottom">
           <Button
             type="button"
             variant="ghost"
             size="icon"
             className="hidden text-muted-foreground @max-[620px]/header:inline-flex"
-            aria-label="Search"
+            aria-label={t('Search')}
             onClick={() => {
               setSearching(true)
               // the field is displayed by this state change: focus it once it is
@@ -143,36 +144,36 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
             <Search4 size={20} />
           </Button>
         </Tip>
-        <PaneToggle label="Threads" pressed={openPane === 'threads'} className="max-[899px]:hidden" onToggle={toggle('threads')}>
+        <PaneToggle label={t('Threads')} pressed={openPane === 'threads'} className="max-[899px]:hidden" onToggle={toggle('threads')}>
           <Layer size={20} />
         </PaneToggle>
-        <PaneToggle label="Pinned messages" pressed={openPane === 'pins'} className="max-[899px]:hidden" onToggle={toggle('pins')}>
+        <PaneToggle label={t('Pinned messages')} pressed={openPane === 'pins'} className="max-[899px]:hidden" onToggle={toggle('pins')}>
           <PinTack size={20} />
         </PaneToggle>
-        <PaneToggle label="Files" pressed={openPane === 'files'} className="max-[899px]:hidden" onToggle={toggle('files')}>
+        <PaneToggle label={t('Files')} pressed={openPane === 'files'} className="max-[899px]:hidden" onToggle={toggle('files')}>
           <Paperclip2 size={20} />
         </PaneToggle>
-        <PaneToggle label="Members" pressed={openPane === 'members'} onToggle={toggle('members')}>
+        <PaneToggle label={t('Members')} pressed={openPane === 'members'} onToggle={toggle('members')}>
           <People size={20} />
         </PaneToggle>
         <DropdownMenu>
-          <Tip label="Options" side="bottom">
-            <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={`Options for ${title}`} />}>
+          <Tip label={t('Options')} side="bottom">
+            <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label={t('Options for {title}', { title })} />}>
               <MoreH size={20} />
             </DropdownMenuTrigger>
           </Tip>
           <DropdownMenuContent align="end" className="w-auto min-w-48">
             <DropdownMenuItem className="min-[900px]:hidden" onClick={toggle('threads')}>
               <Layer size={16} />
-              Threads
+              {t('Threads')}
             </DropdownMenuItem>
             <DropdownMenuItem className="min-[900px]:hidden" onClick={toggle('pins')}>
               <PinTack size={16} />
-              Pinned messages
+              {t('Pinned messages')}
             </DropdownMenuItem>
             <DropdownMenuItem className="min-[900px]:hidden" onClick={toggle('files')}>
               <Paperclip2 />
-              Files
+              {t('Files')}
             </DropdownMenuItem>
             <DropdownMenuSeparator className="min-[900px]:hidden" />
             <ConversationMenuItems actions={actions} placement="header" onEdit={() => setEditOpen(true)} />

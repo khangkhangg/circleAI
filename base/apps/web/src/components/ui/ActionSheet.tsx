@@ -27,7 +27,7 @@ export function ActionSheet({ open, onOpenChange, title, actions }: {
               }}
               className={cn(
                 'h-12 w-full px-4 text-left text-sm outline-none hover:bg-hover focus-visible:shadow-focus',
-                action.danger && 'text-danger',
+                action.danger && 'text-destructive',
               )}
             >
               {action.label}

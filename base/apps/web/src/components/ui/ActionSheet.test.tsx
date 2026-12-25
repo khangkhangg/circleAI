@@ -20,7 +20,7 @@ test('rows are 48 px buttons, one runs and closes the sheet, Escape closes it', 
   render(<Harness />)
   const row = await screen.findByRole('button', { name: 'Copy link' })
   expect(row.className).toContain('h-12')
-  expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('text-danger')
+  expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('text-destructive')
   expect(document.querySelector('[data-slot="action-sheet"]')?.className).toContain('safe-area-inset-bottom')
   await user.click(row)
   expect(ran).toEqual(['copy'])

@@ -21,13 +21,14 @@ import { GroupHeader } from '../components/lists'
 import { KR_COLS, KeyResultRow } from '../components/okr'
 import { EmptyState, ListSkeleton, LoadFailure, PageLoading } from '../components/states'
 import { useOptimisticRemove } from '../home/optimisticRemove'
-import { ResultPanel } from './KeyResultPanel'
+import { PanelSkeleton, ResultPanel } from './KeyResultPanel'
 import { ObjectivePanel } from './ObjectivePanel'
 import { useDeferredDelete } from './useDeferredDelete'
 import { useRailWhile } from '../shell/panelRail'
 import { useCommand } from '@/shortcuts/useCommand'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type CheckIn, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
+import { distinctKeyResults } from './myKeyResults'
 import { Choose, PageHeader } from './common'
 import { LevelChip } from './LevelChip'
 
@@ -83,6 +84,16 @@ export function ObjectivesPage() {
   const [picked, setPicked] = useState<{ result?: string; objective?: string; fresh?: boolean }>({ result: params.get('result') ?? undefined, objective: params.get('objective') ?? undefined })
   useEffect(() => { if (picked.objective) document.querySelector(`[data-objective="${picked.objective}"]`)?.scrollIntoView?.({ block: 'nearest' }) }, [picked.objective])
   const [typing, setTyping] = useState<string>()
+  // the panel links (?result=, ?objective=) are read when they change, and closing drops them, so reload and Back do not reopen the panel
+  const urlResult = params.get('result')
+  const urlObjective = params.get('objective')
+  useEffect(() => {
+    if (urlResult || urlObjective) setPicked({ result: urlResult ?? undefined, objective: urlObjective ?? undefined })
+  }, [urlResult, urlObjective])
+  const closePanel = () => {
+    setPicked({})
+    setParams((old) => { old.delete('result'); old.delete('objective'); return old }, { replace: true })
+  }
   const [typingTarget, setTypingTarget] = useState<string>()
   const [adding, setAdding] = useState(params.get('new') === '1')
   const [closing, setClosing] = useState(false)
@@ -131,32 +142,45 @@ export function ObjectivesPage() {
   useCommand('objective.downArrow', () => moveCursor(1))
   useCommand('objective.upArrow', () => moveCursor(-1))
   useCommand('objective.open', cursor ? () => setPicked({ result: cursor }) : null)
-  useCommand('objective.close', picked.result || picked.objective ? () => setPicked({}) : cursor || ticked.length ? () => { setCursor(undefined); setTicked([]) } : null)
+  useCommand('objective.close', picked.result || picked.objective ? closePanel : cursor || ticked.length ? () => { setCursor(undefined); setTicked([]) } : null)
   useCommand('objective.edit', cursor ? editCursor : null)
   useCommand('objective.select', cursor ? () => setTicked((ids) => (ids.includes(cursor) ? ids.filter((id) => id !== cursor) : [...ids, cursor])) : null)
   useCommand('objective.filter', () => document.querySelector<HTMLElement>('[data-filter-bar] button, [data-filter-bar] input')?.focus())
   useCommand('objective.new', found.data?.can_edit && !picked.result ? () => setAdding(true) : null)
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   // the data can hold the same key result twice: show it once
-  const data = found.data && { ...found.data, objectives: [...found.data.objectives.filter((objective) => !hidden.has(objective.id)), ...ghosts.values()].map((objective) => ({
+  const live = found.data
+    ? [...found.data.objectives.filter((objective) => !hidden.has(objective.id)), ...ghosts.values()].map((objective) => ({
         ...objective,
-        key_results: uniqueResults([
-          ...objective.key_results.filter((result) => !krDelete.hidden.has(result.id)),
-        ]),
-      })) }
+        key_results: objective.key_results.filter((result) => !krDelete.hidden.has(result.id)),
+      }))
+    : []
+  const data = found.data && { ...found.data, objectives: live.map((objective) => ({ ...objective, key_results: uniqueResults(objective.key_results) })) }
   if (!data) return (
+    // a linked panel keeps its column from the first paint, so the list does not reflow when the panel arrives
+    <div className="flex min-h-0 min-w-0 flex-1">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
     <PageLoading title={t('Objectives')}>
       <div className="flex flex-col gap-4">
         <div aria-hidden className="h-control w-1/3 rounded-md bg-sunken" />
         {[0, 1, 2].map((group) => <ListSkeleton key={group} rows={3} bar="h-control w-1/2 rounded-md bg-sunken" />)}
       </div>
     </PageLoading>
+    </div>
+    {urlResult || urlObjective ? (
+      <div data-panel className={cn('flex min-h-0 min-w-0 flex-col bg-surface max-panel:hidden', PANEL)}>
+        <PanelSkeleton />
+      </div>
+    ) : null}
+    </div>
   )
 
   const results = data.objectives.flatMap((objective) => objective.key_results)
   const shown = (result: KeyResult) => (view === 'all' || result.state === 'at_risk') && (!mine || result.owner.id === me)
   const objectives = data.objectives.filter((objective) => (view === 'all' && !mine) || objective.key_results.some(shown) || (mine && objective.owner.id === me))
-  const said = headline(data)
+  // every count on this page is by id, so a key result listed under two objectives counts once
+  const everyResult = distinctKeyResults(live)
+  const said = headline({ ...data, objectives: live })
   const selected = results.find((result) => result.id === picked.result)
   const objective = data.objectives.find((item) => item.id === picked.objective)
 
@@ -206,7 +230,7 @@ export function ObjectivesPage() {
           ) : null}
             </section>
           <div data-filter-bar className="flex flex-wrap items-center gap-2">
-            <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: results.length })], ['risk', t('At risk {length}', { length: results.filter((result) => result.state === 'at_risk').length })]]} />
+            <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: everyResult.length })], ['risk', t('At risk {length}', { length: everyResult.filter((result) => result.state === 'at_risk').length })]]} />
             <label className="flex min-h-control items-center gap-2 text-sm touch:min-h-11"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
             {ticked.length ? <span className="text-sm text-muted-foreground">{t('{n1} selected', { n1: ticked.length })}</span> : null}
             <Choose icon={<CalendarIcon />} title={said.note || undefined} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
@@ -324,9 +348,9 @@ export function ObjectivesPage() {
       </div>
       {selected || objective ? (
         <div data-panel className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
-          <EscapeCloses onClose={() => setPicked({})} />
-          {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
-            : <ObjectivePanel key={objective?.id} objective={objective!} data={data} onClose={() => setPicked({})} onDelete={() => del('objectives', objective!)}
+          <EscapeCloses onClose={closePanel} />
+          {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={closePanel} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
+            : <ObjectivePanel key={objective?.id} objective={objective!} data={data} onClose={closePanel} onDelete={() => del('objectives', objective!)}
           onOpenResult={(id) => setPicked({ result: id })}
           onAdd={(name) => save.mutate({ path: `objectives/${objective?.id}/key-results`, body: { name } }, { onSuccess: (made) => { void found.refetch(); setPicked({ result: String(made.id), fresh: true }) } })} />}
         </div>

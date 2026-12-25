@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
@@ -56,7 +57,7 @@ export function MessageEditor({ message }: { message: Message }) {
         ref={input}
         value={text}
         rows={1}
-        aria-label="Edit message"
+        aria-label={t('Edit message')}
         aria-invalid={tooLong || undefined}
         className="max-h-[40cqh] min-h-9 resize-none bg-background focus-visible:border-input focus-visible:ring-0"
         onChange={(event) => setText(event.target.value)}
@@ -64,16 +65,16 @@ export function MessageEditor({ message }: { message: Message }) {
       />
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Button size="sm" disabled={!canSave} onClick={save}>
-          Save
+          {t('Save')}
         </Button>
         <Button size="sm" variant="ghost" onClick={endEdit}>
-          Cancel
+          {t('Cancel')}
         </Button>
         {tooLong ? (
-          <span className="text-destructive">{body.length - maxLength} characters over the limit</span>
+          <span className="text-destructive">{t('{count} characters over the limit', { count: body.length - maxLength })}</span>
         ) : (
           <span className="max-[899px]:hidden">
-            <Kbd>Enter</Kbd> to save, <Kbd>Esc</Kbd> to cancel
+            <Kbd>Enter</Kbd> {t('to save,')} <Kbd>Esc</Kbd> {t('to cancel')}
           </span>
         )}
       </div>

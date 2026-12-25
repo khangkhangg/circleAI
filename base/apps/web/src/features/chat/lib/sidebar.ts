@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import type { Category, Conversation, ConversationState, FollowedThread, Message } from '../api/types'
 
 export interface RowBadge {
@@ -176,7 +177,7 @@ export function buildSidebarSections(
     sections.push({
       key: 'favorites',
       kind: 'favorites',
-      title: 'Favorites',
+      title: t('Favorites'),
       category: null,
       conversations: [
         ...favorites.filter((conversation) => conversation.kind !== 'dm').sort((a, b) => a.name.localeCompare(b.name)),
@@ -197,7 +198,7 @@ export function buildSidebarSections(
     sections.push({
       key: 'channels',
       kind: 'channels',
-      title: 'Channels',
+      title: t('Channels'),
       category: null,
       conversations: uncategorized.sort(byPosition),
     })
@@ -205,7 +206,7 @@ export function buildSidebarSections(
   sections.push({
     key: 'dms',
     kind: 'dms',
-    title: 'Direct messages',
+    title: t('Direct messages'),
     category: null,
     conversations: rest
       .filter((conversation) => conversation.kind === 'dm')

@@ -1,3 +1,4 @@
+import { t, tn } from '@/features/circleai/i18n'
 import { splitEmoji } from '@/lib/twemoji'
 import type { Message } from '../../api/types'
 import { isOwnMessage } from '../../lib/bot'
@@ -102,14 +103,14 @@ export function quickReactions(messages: readonly Message[], userId: string | nu
 /** "Ada is typing", "Ada and Grace are typing", then "Several people are typing". Empty when nobody types. */
 export function typingLabel(names: readonly string[]): string {
   if (names.length === 0) return ''
-  if (names.length === 1) return `${names[0]} is typing`
-  if (names.length === 2) return `${names[0]} and ${names[1]} are typing`
-  return 'Several people are typing'
+  if (names.length === 1) return t('{name} is typing', { name: names[0] ?? '' })
+  if (names.length === 2) return t('{a} and {b} are typing', { a: names[0] ?? '', b: names[1] ?? '' })
+  return t('Several people are typing')
 }
 
 /** "1 reply", "4 replies". */
 export function replyCountLabel(count: number): string {
-  return count === 1 ? '1 reply' : `${count} replies`
+  return tn(count, '{count} reply', '{count} replies', { count })
 }
 
 /** Messages of other members that came after the message with `lastKey`; none when that message is gone. */

@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useChatContext } from '../../api/chatContext'
 import { REPORT_NOTE_MAX, REPORT_REASONS, useReportMessage } from '../../api/moderation'
 import type { Message } from '../../api/types'
+import { t } from '@/features/circleai/i18n'
 
 /** Reports a message to the workspace owners and admins: a reason and an optional note. Mounted while open. */
 export function ReportDialog({ message, onClose }: { message: Message; onClose: () => void }) {
@@ -28,19 +29,19 @@ export function ReportDialog({ message, onClose }: { message: Message; onClose: 
       { messageId: message.id, reason, note },
       {
         onSuccess: () => {
-          toast.success('Thank you. Workspace owners and admins will look at your report.')
+          toast.success(t('Thank you. Workspace owners and admins will look at your report.'))
           onClose()
         },
-        onError: () => toast.error('Could not send the report. Try again.'),
+        onError: () => toast.error(t('Could not send the report. Try again.')),
       },
     )
   }
 
   return (
-    <Modal title="Report message" onClose={onClose} className="sm:max-w-md" dismissible={!report.isPending}>
+    <Modal title={t('Report message')} onClose={onClose} className="sm:max-w-md" dismissible={!report.isPending}>
       <form className="grid gap-4" onSubmit={submit}>
         <FieldSet>
-          <FieldLegend variant="label">Reason</FieldLegend>
+          <FieldLegend variant="label">{t('Reason')}</FieldLegend>
           <RadioGroup value={reason} onValueChange={(value) => setReason(value as ChatReportReason)}>
             {Object.entries(REPORT_REASONS).map(([value, label]) => (
               <Label key={value} className="font-normal">
@@ -52,14 +53,14 @@ export function ReportDialog({ message, onClose }: { message: Message; onClose: 
         </FieldSet>
         <Field>
           <FieldLabel htmlFor={noteId} className="items-center gap-1.5">
-            Note <InfoTip text="Optional. Tell the workspace owners and admins more about the problem." />
+            {t('Note')} <InfoTip text={t('Optional. Tell the workspace owners and admins more about the problem.')} />
           </FieldLabel>
           <Textarea id={noteId} rows={3} maxLength={REPORT_NOTE_MAX} value={note} onChange={(event) => setNote(event.target.value)} />
         </Field>
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" disabled={report.isPending} />}>Cancel</DialogClose>
+          <DialogClose render={<Button type="button" variant="outline" disabled={report.isPending} />}>{t('Cancel')}</DialogClose>
           <Button type="submit" disabled={!reason || report.isPending}>
-            Report
+            {t('Report')}
           </Button>
         </DialogFooter>
       </form>

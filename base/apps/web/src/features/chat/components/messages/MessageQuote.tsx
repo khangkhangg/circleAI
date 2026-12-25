@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { EmojiText } from '@/components/common/Emoji'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { extractPreview, wordlessPreview } from '@/lib/messagePreview'
@@ -38,7 +39,7 @@ export function MessageQuote({ message, active }: { message: Message; active: bo
           </span>
         </button>
       ) : (
-        <span className="truncate leading-5 italic">Original message was deleted</span>
+        <span className="truncate leading-5 italic">{t('Original message was deleted')}</span>
       )}
     </div>
   )

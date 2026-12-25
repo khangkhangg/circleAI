@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { useContext, useEffect, useState } from 'react'
 import { Cpu } from 'reicon-react'
 import { proxiedImageUrl } from '@orbit/editor/outsideUrl'
@@ -40,7 +41,7 @@ export function BotAvatar({ bot, size = 24 }: { bot: Pick<MessageBot, 'name' | '
 export function BotBadge() {
   return (
     <span data-slot="bot-badge" className="shrink-0 rounded-sm bg-muted px-1 py-px text-2xs leading-4 font-semibold tracking-wide text-muted-foreground uppercase">
-      App
+      {t('App')}
     </span>
   )
 }

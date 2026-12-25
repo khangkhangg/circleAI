@@ -10,6 +10,7 @@ import type { Conversation } from '@/features/chat/api/types'
 import { useChatNavigation } from '@/features/chat/useChatNavigation'
 import { chatErrorMessage } from './channelLib'
 import { NewChannelDialog } from './NewChannelDialog'
+import { t, tn } from '@/features/circleai/i18n'
 
 interface BrowseChannelsDialogProps {
   open: boolean
@@ -28,8 +29,8 @@ export function BrowseChannelsDialog({ open, onOpenChange }: BrowseChannelsDialo
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Browse channels</DialogTitle>
-            <DialogDescription>Public channels in this workspace.</DialogDescription>
+            <DialogTitle>{t('Browse channels')}</DialogTitle>
+            <DialogDescription>{t('Public channels in this workspace.')}</DialogDescription>
           </DialogHeader>
           <ChannelList
             onDone={() => onOpenChange(false)}
@@ -69,7 +70,7 @@ function ChannelList({ onDone, onCreate }: { onDone: () => void; onCreate: (name
       try {
         await joinChannel.mutateAsync(channel.id)
       } catch (error) {
-        toast.error(chatErrorMessage(error, `Could not join #${channel.name}. Try again.`, { forbidden: `You cannot join #${channel.name}.`, not_found: `#${channel.name} no longer exists.` }))
+        toast.error(chatErrorMessage(error, t('Could not join #{name}. Try again.', { name: channel.name }), { forbidden: t('You cannot join #{name}.', { name: channel.name }), not_found: t('#{name} no longer exists.', { name: channel.name }) }))
         return
       }
     }
@@ -80,23 +81,23 @@ function ChannelList({ onDone, onCreate }: { onDone: () => void; onCreate: (name
   if (conversations.isError) {
     return (
       <div role="alert" className="flex min-h-40 flex-col items-center justify-center gap-2.5 text-sm">
-        <p>The channels could not be loaded.</p>
+        <p>{t('The channels could not be loaded.')}</p>
         <Button variant="outline" size="sm" onClick={() => void conversations.refetch()}>
-          Try again
+          {t('Try again')}
         </Button>
       </div>
     )
   }
 
   return (
-    <Command shouldFilter={false} label="Browse channels" className="h-auto gap-1 bg-transparent p-0">
-      <CommandInput autoFocus placeholder="Search channels…" value={search} onValueChange={setSearch} />
+    <Command shouldFilter={false} label={t('Browse channels')} className="h-auto gap-1 bg-transparent p-0">
+      <CommandInput autoFocus placeholder={t('Search channels…')} value={search} onValueChange={setSearch} />
       <CommandList className="h-80 max-h-[50dvh]">
         {conversations.isPending ? null : (
           <CommandEmpty className="flex flex-col items-center gap-2.5 py-10">
-            <span>No channels match</span>
+            <span>{t('No channels match')}</span>
             <Button variant="outline" size="sm" onClick={() => onCreate(search)}>
-              Create channel
+              {t('Create channel')}
             </Button>
           </CommandEmpty>
         )}
@@ -113,12 +114,12 @@ function ChannelList({ onDone, onCreate }: { onDone: () => void; onCreate: (name
               <span className="truncate font-medium">{channel.name}</span>
               {channel.topic ? <span className="truncate text-xs text-muted-foreground">{channel.topic}</span> : null}
               <span className="text-xs text-muted-foreground">
-                {channel.memberIds.length === 1 ? '1 member' : `${channel.memberIds.length} members`}
-                {channel.isMember ? ' · Joined' : null}
+                {tn(channel.memberIds.length, '{count} member', '{count} members')}
+                {channel.isMember ? ` · ${t('Joined')}` : null}
               </span>
             </span>
             <span className={buttonVariants({ variant: 'outline', size: 'xs' })}>
-              {channel.isMember ? 'Open' : 'Join'}
+              {channel.isMember ? t('Open') : t('Join')}
             </span>
           </CommandItem>
         ))}

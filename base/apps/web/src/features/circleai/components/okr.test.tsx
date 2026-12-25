@@ -114,10 +114,10 @@ test('the value and target share one right-aligned tabular cell', () => {
 test('a long key result name truncates inside its own cell and the Actual column keeps its width', () => {
   const { container } = render(<KeyResultRow name="OTA certification passed by week 24 with a very long name" actual="" target="100" percent={0} pace={0} owner="Maya" source="" note="" onEdit={() => {}} onOpen={() => {}} />)
   const cell = container.querySelector('[data-col="name"]')!
-  expect(cell.className).toContain('min-w-0')
+  expect(cell.className).toContain('min-w-36')
   expect(cell.querySelector('span')!.className).toContain('truncate')
   const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
-  const track = css.match(/\.kr-cols \{ --kr-columns: minmax\(0, 1fr\) ([\d.]+)rem/)![1]
+  const track = css.match(/\.kr-cols \{ --kr-columns: minmax\(9rem, 1fr\) ([\d.]+)rem/)![1]
   expect(Number(track)).toBeGreaterThanOrEqual(9.5)
 })
 

@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { Forward } from 'reicon-react'
 import { shortDate } from '@/lib/format'
 import { useConversations } from '../../api/queries'
@@ -25,7 +26,7 @@ export function MessageForward({ message, origin, active }: { message: Message; 
     <div data-slot="message-forward" className="min-w-0">
       <div className="flex items-center gap-1 text-xs text-muted-foreground italic">
         <Forward aria-hidden="true" className="size-3.5" />
-        Forwarded
+        {t('Forwarded')}
       </div>
       <div className="border-l-4 border-muted-foreground/40 pl-3">
         <MessageBody message={message} />

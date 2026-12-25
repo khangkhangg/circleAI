@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { Fragment, useContext, useState, type ReactNode } from 'react'
 import { Attachments } from '@/components/common/Attachments'
 import { Button } from '@/components/ui/button'
@@ -114,7 +115,7 @@ export function MessageBody({ message }: { message: Message }) {
       ) : null}
       {long ? (
         <Button variant="link" size="xs" className="mt-0.5 h-6 px-0" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? 'Show less' : 'Show more'}
+          {expanded ? t('Show less') : t('Show more')}
         </Button>
       ) : null}
       {message.sticker && !stickerGone ? (

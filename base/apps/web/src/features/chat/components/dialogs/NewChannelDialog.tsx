@@ -16,6 +16,7 @@ import { useChatNavigation } from '@/features/chat/useChatNavigation'
 import { useMembers } from '@/features/workspaces/api'
 import { CHANNEL_NAME_MAX, channelNameFinal, channelNameInput, chatErrorMessage, pickablePeople } from './channelLib'
 import { MemberPicker } from './MemberPicker'
+import { t } from '@/features/circleai/i18n'
 
 const NO_CATEGORY = 'none'
 
@@ -34,8 +35,8 @@ export function NewChannelDialog({ open, onOpenChange, defaultCategoryId, defaul
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New channel</DialogTitle>
-          <DialogDescription>Channels keep a conversation about one topic in one place.</DialogDescription>
+          <DialogTitle>{t('New channel')}</DialogTitle>
+          <DialogDescription>{t('Channels keep a conversation about one topic in one place.')}</DialogDescription>
         </DialogHeader>
         <NewChannelForm defaultCategoryId={defaultCategoryId ?? null} defaultName={defaultName ?? ''} onDone={() => onOpenChange(false)} />
       </DialogContent>
@@ -60,7 +61,7 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
 
   const finalName = channelNameFinal(name)
   const nameTaken = createChannel.error instanceof ChatError && createChannel.error.code === 'conflict'
-  const categoryOptions = [{ value: NO_CATEGORY, label: 'No category' }, ...categories.map((item) => ({ value: item.id, label: item.name }))]
+  const categoryOptions = [{ value: NO_CATEGORY, label: t('No category') }, ...categories.map((item) => ({ value: item.id, label: item.name }))]
   // the categories can still load when the dialog opens, and the default one can be gone
   const categoryValue = categoryOptions.some((option) => option.value === category) ? category : NO_CATEGORY
 
@@ -91,7 +92,7 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
     >
       <Field data-invalid={nameTaken || undefined}>
         <FieldLabel htmlFor={nameId}>
-          Name <InfoTip text="Lowercase, with hyphens in place of spaces." />
+          {t('Name')} <InfoTip text={t('Lowercase, with hyphens in place of spaces.')} />
         </FieldLabel>
         <InputGroup>
           <InputGroupAddon>
@@ -114,16 +115,16 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
             }}
           />
         </InputGroup>
-        {nameTaken ? <FieldError>A channel with this name already exists.</FieldError> : null}
+        {nameTaken ? <FieldError>{t('A channel with this name already exists.')}</FieldError> : null}
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={topicId}>Topic</FieldLabel>
-        <Input id={topicId} value={topic} maxLength={250} placeholder="What this channel is about" onChange={(event) => setTopic(event.target.value)} />
+        <FieldLabel htmlFor={topicId}>{t('Topic')}</FieldLabel>
+        <Input id={topicId} value={topic} maxLength={250} placeholder={t('What this channel is about')} onChange={(event) => setTopic(event.target.value)} />
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={categoryId}>Category</FieldLabel>
+        <FieldLabel htmlFor={categoryId}>{t('Category')}</FieldLabel>
         <Select items={categoryOptions} value={categoryValue} onValueChange={(value) => setCategory(value as string)}>
           <SelectTrigger id={categoryId}>
             <SelectValue />
@@ -139,7 +140,7 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
       </Field>
 
       <FieldSet className="gap-0">
-        <FieldLegend variant="label">Visibility</FieldLegend>
+        <FieldLegend variant="label">{t('Visibility')}</FieldLegend>
         <ToggleGroup
           variant="outline"
           orientation="vertical"
@@ -154,16 +155,16 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
           <ToggleGroupItem value="public" className="h-auto flex-col items-start gap-0.5 py-2 whitespace-normal">
             <span className="flex items-center gap-1.5">
               <Hashtag aria-hidden />
-              Public
+              {t('Public')}
             </span>
-            <span className="text-xs font-normal text-muted-foreground">Everyone in the workspace is in it.</span>
+            <span className="text-xs font-normal text-muted-foreground">{t('Everyone in the workspace is in it.')}</span>
           </ToggleGroupItem>
           <ToggleGroupItem value="private" className="h-auto flex-col items-start gap-0.5 py-2 whitespace-normal">
             <span className="flex items-center gap-1.5">
               <Lock aria-hidden />
-              Private
+              {t('Private')}
             </span>
-            <span className="text-xs font-normal text-muted-foreground">Only the people you add can see it.</span>
+            <span className="text-xs font-normal text-muted-foreground">{t('Only the people you add can see it.')}</span>
           </ToggleGroupItem>
         </ToggleGroup>
       </FieldSet>
@@ -171,22 +172,22 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
       {kind === 'private' ? (
         <Field>
           <FieldLabel>
-            Add people <InfoTip text="You are a member already. You can add more people later." />
+            Add people <InfoTip text={t('You are a member already. You can add more people later.')} />
           </FieldLabel>
-          <MemberPicker label="Add people" people={pickablePeople(members, currentUserId)} selectedIds={memberIds} onChange={setMemberIds} />
+          <MemberPicker label={t('Add people')} people={pickablePeople(members, currentUserId)} selectedIds={memberIds} onChange={setMemberIds} />
         </Field>
       ) : null}
 
       {createChannel.isError && !nameTaken ? (
         <p role="alert" className="text-sm text-destructive">
-          {chatErrorMessage(createChannel.error, 'The channel was not created. Try again.', { not_found: 'This category no longer exists. Choose another one.' })}
+          {chatErrorMessage(createChannel.error, t('The channel was not created. Try again.'), { not_found: t('This category no longer exists. Choose another one.') })}
         </p>
       ) : null}
 
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
         <Button type="submit" disabled={!finalName || createChannel.isPending}>
-          {createChannel.isPending ? 'Creating…' : 'Create channel'}
+          {createChannel.isPending ? t('Creating…') : t('Create channel')}
         </Button>
       </DialogFooter>
     </form>

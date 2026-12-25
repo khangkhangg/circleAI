@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { useEffect, useRef, type MouseEvent, type TouchEvent } from 'react'
 import { PinTack } from 'reicon-react'
 import { UserAvatar } from '@/components/common/UserAvatar'
@@ -26,19 +27,19 @@ const PRESS_SLOP = 10
 /** "Sending" shows only when the send takes a while (offline, reconnecting), so a normal send does not flash it. */
 function SendingNote() {
   const slow = useDelayed(true, 1000)
-  return <span className={slow ? 'text-xs text-muted-foreground' : 'sr-only'}>Sending</span>
+  return <span className={slow ? 'text-xs text-muted-foreground' : 'sr-only'}>{t('Sending')}</span>
 }
 
 function FailedNote({ message }: { message: Message }) {
   const { retry, discard } = useMessageList()
   return (
     <div role="alert" data-slot="message-failed" className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-destructive">
-      <span>Not sent.{message.sendError ? ` ${message.sendError}` : null}</span>
+      <span>{t('Not sent.')}{message.sendError ? ` ${message.sendError}` : null}</span>
       <Button variant="link" size="xs" className="h-6 px-0 text-destructive" onClick={() => retry(message)}>
-        Try again
+        {t('Try again')}
       </Button>
       <Button variant="link" size="xs" className="h-6 px-0 text-muted-foreground" onClick={() => discard(message)}>
-        Delete
+        {t('Delete')}
       </Button>
     </div>
   )
@@ -137,7 +138,7 @@ export function MessageItem({ message, groupStart, editing, active, tone, menuOp
               <BotAvatar bot={bot} size={phone ? 30 : 36} />
             </span>
           ) : groupStart ? (
-            <ProfileTrigger userId={author?.id} name={author?.name ?? 'Unknown'} kind="avatar" tabIndex={-1} className="mt-0.5 flex self-start">
+            <ProfileTrigger userId={author?.id} name={author?.name ?? t('Unknown')} kind="avatar" tabIndex={-1} className="mt-0.5 flex self-start">
               <UserAvatar user={author} name="?" size={phone ? 30 : 36} />
             </ProfileTrigger>
           ) : (
@@ -162,8 +163,8 @@ export function MessageItem({ message, groupStart, editing, active, tone, menuOp
                 </>
               ) : (
                 // `Tab` reaches one message row (the arrow keys move between rows), so only its name is a tab stop
-                <ProfileTrigger userId={author?.id} name={author?.name ?? 'Unknown'} tabIndex={active ? 0 : -1} className="truncate font-medium text-foreground">
-                  <span data-slot="message-author">{author?.name ?? 'Unknown'}</span>
+                <ProfileTrigger userId={author?.id} name={author?.name ?? t('Unknown')} tabIndex={active ? 0 : -1} className="truncate font-medium text-foreground">
+                  <span data-slot="message-author">{author?.name ?? t('Unknown')}</span>
                 </ProfileTrigger>
               )}
               {!bot && author?.role === 'Guest' ? <GuestBadge className="self-center" /> : null}
@@ -173,7 +174,7 @@ export function MessageItem({ message, groupStart, editing, active, tone, menuOp
               {message.sendState === 'sending' ? <SendingNote /> : null}
             </div>
           ) : message.sendState === 'sending' ? (
-            <span className="sr-only">Sending</span>
+            <span className="sr-only">{t('Sending')}</span>
           ) : null}
           {message.threadRootId && !inThread ? (
             <button

@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import type { PresenceMap } from '@/features/realtime/presence'
 
 interface Member {
@@ -21,10 +22,10 @@ export function memberGroups<T extends Member>(people: readonly T[], presence: P
   // idle and do not disturb count as online: only somebody who shows as offline is not in the map
   const here = sorted.filter((person) => presence.has(person.id))
   return [
-    { label: 'Owner', online: true, people: here.filter((person) => person.role === 'Owner') },
-    { label: 'Admin', online: true, people: here.filter((person) => person.role === 'Admin') },
-    { label: 'Online', online: true, people: here.filter((person) => person.role === 'Member') },
-    { label: 'Guests', online: true, people: here.filter((person) => person.role === 'Guest') },
-    { label: 'Offline', online: false, people: sorted.filter((person) => !presence.has(person.id)) },
+    { label: t('Owner'), online: true, people: here.filter((person) => person.role === 'Owner') },
+    { label: t('Admin'), online: true, people: here.filter((person) => person.role === 'Admin') },
+    { label: t('Online'), online: true, people: here.filter((person) => person.role === 'Member') },
+    { label: t('Guests'), online: true, people: here.filter((person) => person.role === 'Guest') },
+    { label: t('Offline'), online: false, people: sorted.filter((person) => !presence.has(person.id)) },
   ].filter((group) => group.people.length > 0)
 }

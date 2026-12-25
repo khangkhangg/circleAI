@@ -2,6 +2,7 @@ import { Xmark } from 'reicon-react'
 import { Attachments } from '@/components/common/Attachments'
 import { Button } from '@/components/ui/button'
 import type { Upload } from './useUploads'
+import { t } from '@/features/circleai/i18n'
 
 /** The files in a composer: uploaded ones as attachments, the others as rows with progress or the failure. */
 export function ComposerUploads({
@@ -34,11 +35,11 @@ export function ComposerUploads({
           data-status={upload.status}
           className="flex max-w-md items-center gap-2 rounded-md border border-border py-1 pr-1 pl-2.5 text-xs data-[status=failed]:border-destructive/40"
         >
-          <span className="min-w-0 flex-1 truncate font-medium">{upload.file.name || 'Pasted file'}</span>
+          <span className="min-w-0 flex-1 truncate font-medium">{upload.file.name || t('Pasted file')}</span>
           {upload.status === 'uploading' ? (
             <span
               role="progressbar"
-              aria-label={`Uploading ${upload.file.name}`}
+              aria-label={t('Uploading {name}', { name: upload.file.name })}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(upload.progress * 100)}
@@ -48,16 +49,16 @@ export function ComposerUploads({
             </span>
           ) : (
             <span role="alert" className="flex shrink-0 items-center gap-1.5 text-destructive">
-              {upload.storageFull ? 'The workspace storage is full.' : 'Upload failed.'}
+              {upload.storageFull ? t('The workspace storage is full.') : t('Upload failed.')}
               <Button variant="link" size="xs" className="h-6 px-0 text-destructive" onClick={() => onRetry(upload.id)}>
-                Try again
+                {t('Try again')}
               </Button>
             </span>
           )}
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={upload.status === 'uploading' ? `Cancel upload of ${upload.file.name}` : `Remove ${upload.file.name}`}
+            aria-label={upload.status === 'uploading' ? t('Cancel upload of {name}', { name: upload.file.name }) : t('Remove {name}', { name: upload.file.name })}
             onClick={() => onRemove(upload.id)}
           >
             <Xmark />

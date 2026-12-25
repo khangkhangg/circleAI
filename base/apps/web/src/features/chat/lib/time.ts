@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { dayLabel, fullDate, relativeTime, timeOfDay } from '@/lib/format'
 
 const iso = (ms: number) => new Date(ms).toISOString()
@@ -22,7 +23,7 @@ export function dayChip(ms: number): string {
 export function relativeAgo(ms: number): string {
   if (Date.now() - ms >= 7 * 24 * 60 * 60_000) return relativeTime(iso(ms))
   const short = relativeTime(iso(ms))
-  return short === 'now' ? 'just now' : `${short} ago`
+  return short === 'now' ? t('just now') : t('{time} ago', { time: short })
 }
 
 /** Date and time, for tooltips and the accessible name of a time. */

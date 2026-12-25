@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { useCreateCategory, useRenameCategory } from '@/features/chat/api/mutations'
 import type { Category } from '@/features/chat/api/types'
 import { chatErrorMessage } from './channelLib'
+import { t } from '@/features/circleai/i18n'
 
 interface CategoryDialogProps {
   open: boolean
@@ -20,7 +21,7 @@ export function CategoryDialog({ open, onOpenChange, category }: CategoryDialogP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{category ? 'Rename category' : 'New category'}</DialogTitle>
+          <DialogTitle>{category ? t('Rename category') : t('New category')}</DialogTitle>
         </DialogHeader>
         <CategoryForm category={category} onDone={() => onOpenChange(false)} />
       </DialogContent>
@@ -57,14 +58,14 @@ function CategoryForm({ category, onDone }: { category?: Category; onDone: () =>
       }}
     >
       <Field data-invalid={mutation.isError || undefined}>
-        <FieldLabel htmlFor={nameId}>Name</FieldLabel>
+        <FieldLabel htmlFor={nameId}>{t('Name')}</FieldLabel>
         <Input
           id={nameId}
           autoFocus
           required
           autoComplete="off"
           maxLength={60}
-          placeholder="Projects"
+          placeholder={t('Projects')}
           value={name}
           aria-invalid={mutation.isError || undefined}
           onChange={(event) => {
@@ -74,18 +75,18 @@ function CategoryForm({ category, onDone }: { category?: Category; onDone: () =>
         />
         {mutation.isError ? (
           <FieldError>
-            {chatErrorMessage(mutation.error, category ? 'The category was not renamed. Try again.' : 'The category was not created. Try again.', {
-              conflict: 'A category with this name already exists.',
-              forbidden: 'Only workspace owners and admins can change categories.',
-              not_found: 'This category no longer exists.',
+            {chatErrorMessage(mutation.error, category ? t('The category was not renamed. Try again.') : t('The category was not created. Try again.'), {
+              conflict: t('A category with this name already exists.'),
+              forbidden: t('Only workspace owners and admins can change categories.'),
+              not_found: t('This category no longer exists.'),
             })}
           </FieldError>
         ) : null}
       </Field>
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
         <Button type="submit" disabled={!trimmed || mutation.isPending}>
-          {category ? 'Rename category' : 'Create category'}
+          {category ? t('Rename category') : t('Create category')}
         </Button>
       </DialogFooter>
     </form>

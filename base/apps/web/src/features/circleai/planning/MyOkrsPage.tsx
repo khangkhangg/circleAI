@@ -41,7 +41,7 @@ export function MyOkrsPage() {
       <div className="flex min-h-0 flex-1 flex-wrap content-start gap-8 overflow-y-auto px-6 py-4">
         <div className="flex min-w-0 flex-1 basis-96 flex-col gap-4">
           <h1 className="text-xl font-semibold">{t('My OKRs, {period}', { period: periodName(period) })}</h1>
-          <p className="text-sm text-muted-foreground">{me?.display_name ? `${me.display_name}. ` : ''}{tn(mine.length, '{count} key result is yours', '{count} key results are yours')}{mine.length > typedCount ? ` ${t('{n1} take a typed check-in.', { n1: typedCount })}` : ''}</p>
+          <p className="text-sm text-muted-foreground">{me?.display_name ? `${me.display_name}. ` : ''}{tn(mine.length, '{count} key result is yours', '{count} key results are yours')}{mine.length > typedCount ? `. ${t('{n1} take a typed check-in.', { n1: typedCount })}` : '.'}</p>
           {due ? (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warn p-4 text-sm">
           <ClockIcon className="size-4 shrink-0" aria-hidden />

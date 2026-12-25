@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { Button } from '@/components/ui/button'
 import { useDismissEphemeral } from '../../api/mutations'
 import { useEphemeralMessages } from '../../api/queries'
@@ -21,9 +22,9 @@ export function EphemeralMessages({ conversationId }: { conversationId: string }
             <div className="flex items-center gap-2">
               <span className="truncate font-medium text-foreground">{message.bot?.name}</span>
               <BotBadge />
-              <span className="shrink-0 text-xs text-muted-foreground">Only visible to you</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{t('Only visible to you')}</span>
               <Button type="button" variant="ghost" size="xs" className="ml-auto text-muted-foreground" onClick={() => dismiss(message)}>
-                Dismiss
+                {t('Dismiss')}
               </Button>
             </div>
             <MessageBody message={{ ...message, bot: message.bot && { ...message.bot, interactive: false } }} />

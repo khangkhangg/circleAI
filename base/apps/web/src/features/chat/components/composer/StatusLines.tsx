@@ -2,6 +2,7 @@ import { useChatContext } from '../../api/chatContext'
 import { useConnectionStatus, useTyping } from '../../api/liveStore'
 import { typingLabel } from '../messages/messageText'
 import { useChatPeople } from '../messages/people'
+import { t } from '@/features/circleai/i18n'
 
 /**
  * Who is typing: up to two names, then "Several people are typing". The line keeps its height and only its opacity
@@ -11,7 +12,7 @@ export function TypingLine({ conversationId, threadRootId = null }: { conversati
   const { currentUserId } = useChatContext()
   const people = useChatPeople()
   const typing = useTyping(conversationId, threadRootId)
-  const names = typing.filter((id) => id !== currentUserId).map((id) => people.byId.get(id)?.name ?? 'Someone')
+  const names = typing.filter((id) => id !== currentUserId).map((id) => people.byId.get(id)?.name ?? t('Someone'))
   const label = typingLabel(names)
   return (
     <div
@@ -30,7 +31,7 @@ export function ConnectionLine() {
   if (status === 'connected') return null
   return (
     <div role="status" data-slot="connection-line" className="shrink-0 px-4 pb-1 text-xs text-muted-foreground max-[899px]:px-3">
-      Reconnecting… Messages you send now are sent when you are back online.
+      {t('Reconnecting… Messages you send now are sent when you are back online.')}
     </div>
   )
 }

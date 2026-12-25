@@ -1,4 +1,5 @@
 import { Forward, Message as MessageIcon, MoreH, Reply, SmileCircle } from 'reicon-react'
+import { t } from '@/features/circleai/i18n'
 import { Emoji } from '@/components/common/Emoji'
 import { Tip } from '@/components/common/Tip'
 import { Button } from '@/components/ui/button'
@@ -27,20 +28,20 @@ export function MessageToolbar({ message }: { message: Message }) {
   return (
     <div
       role="toolbar"
-      aria-label="Message actions"
+      aria-label={t('Message actions')}
       data-slot="message-toolbar"
-      className="absolute -top-5 right-4 z-10 hidden items-center gap-0.5 rounded-xl border border-border bg-background p-0.5 shadow-sm animate-appear group-focus-visible/message:flex group-has-[:focus-visible]/message:flex group-data-menu-open/message:flex hover-fine:group-hover/message:flex max-[899px]:hidden!"
+      className="absolute -top-5 right-4 z-10 hidden items-center gap-0.5 rounded-xl border border-border bg-background p-0.5 shadow-sm [&_button]:size-9 animate-appear group-focus-visible/message:flex group-has-[:focus-visible]/message:flex group-data-menu-open/message:flex hover-fine:group-hover/message:flex max-[899px]:hidden!"
     >
       {quickEmojis.map((emoji) => (
-        <Button key={emoji} variant="ghost" size="icon" className="text-base" aria-label={`React with ${emoji}`} onClick={() => react(message, emoji)}>
+        <Button key={emoji} variant="ghost" size="icon" className="text-base" aria-label={t('React with {emoji}', { emoji })} onClick={() => react(message, emoji)}>
           <Emoji value={emoji} />
         </Button>
       ))}
-      <Tip label={<Hint keys="R">Add reaction</Hint>}>
+      <Tip label={<Hint keys="R">{t('Add reaction')}</Hint>}>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Add reaction"
+          aria-label={t('Add reaction')}
           aria-haspopup="dialog"
           onClick={(event) => openPicker(message, event.currentTarget, 'end')}
         >
@@ -48,29 +49,29 @@ export function MessageToolbar({ message }: { message: Message }) {
         </Button>
       </Tip>
       {reply ? (
-        <Tip label="Reply">
-          <Button variant="ghost" size="icon" aria-label="Reply" onClick={() => reply(message)}>
+        <Tip label={t('Reply')}>
+          <Button variant="ghost" size="icon" aria-label={t('Reply')} onClick={() => reply(message)}>
             <Reply className="size-5" />
           </Button>
         </Tip>
       ) : null}
       {inThread ? null : (
-        <Tip label={<Hint keys="T">Reply in thread</Hint>}>
-          <Button variant="ghost" size="icon" aria-label="Reply in Thread" onClick={() => openThread(message)}>
+        <Tip label={<Hint keys="T">{t('Reply in thread')}</Hint>}>
+          <Button variant="ghost" size="icon" aria-label={t('Reply in thread')} onClick={() => openThread(message)}>
             <MessageIcon className="size-5" />
           </Button>
         </Tip>
       )}
-      <Tip label="Forward">
-        <Button variant="ghost" size="icon" aria-label="Forward" aria-haspopup="dialog" onClick={() => forward(message)}>
+      <Tip label={t('Forward')}>
+        <Button variant="ghost" size="icon" aria-label={t('Forward')} aria-haspopup="dialog" onClick={() => forward(message)}>
           <Forward className="size-5" />
         </Button>
       </Tip>
-      <Tip label={<Hint keys="Right arrow">More actions</Hint>}>
+      <Tip label={<Hint keys="Right arrow">{t('More actions')}</Hint>}>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="More actions"
+          aria-label={t('More actions')}
           aria-haspopup="menu"
           onClick={(event) => openMenu(message, event.currentTarget, 'end')}
         >

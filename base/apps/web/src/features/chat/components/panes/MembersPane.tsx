@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Crown, People, User as UserIcon, UserAdd } from 'reicon-react'
@@ -46,7 +47,7 @@ export function MembersPane({ conversationId }: { conversationId: string }) {
     if (openDm.isPending) return
     openDm.mutate(person.id === currentUserId ? [] : [person.id], {
       onSuccess: (dm) => openConversation(dm.id),
-      onError: (error) => toast.error(dmErrorMessage(error, `Could not open the conversation with ${person.name}. Try again.`)),
+      onError: (error) => toast.error(dmErrorMessage(error, t('Could not open the conversation with {name}. Try again.', { name: person.name }))),
     })
   }
 
@@ -55,14 +56,14 @@ export function MembersPane({ conversationId }: { conversationId: string }) {
       { conversationId, userId: person.id },
       {
         onError: (error) =>
-          toast.error(chatErrorMessage(error, `Could not remove ${person.name}. Try again.`, { forbidden: 'Only the channel creator and workspace owners and admins can remove people.' })),
+          toast.error(chatErrorMessage(error, t('Could not remove {name}. Try again.', { name: person.name }), { forbidden: t('Only the channel creator and workspace owners and admins can remove people.') })),
       },
     )
   }
 
   return (
     <RightPane
-      title="Members"
+      title={t('Members')}
       actions={conversation && canAddPeople(conversation, currentUser) ? <AddPeople conversation={conversation} people={addablePeople(conversation, members, currentUserId)} /> : null}
     >
       <RightPaneBody className="pt-0">
@@ -70,14 +71,14 @@ export function MembersPane({ conversationId }: { conversationId: string }) {
           <RightPaneLoading />
         ) : conversationQuery.isError || membersQuery.isError ? (
           <RightPaneError
-            title="The members could not be loaded."
+            title={t('The members could not be loaded.')}
             onRetry={() => {
               void conversationQuery.refetch()
               void membersQuery.refetch()
             }}
           />
         ) : people.length === 0 ? (
-          <RightPaneEmpty icon={People} title="No members to show" description="Open a conversation from the sidebar to see who is in it." />
+          <RightPaneEmpty icon={People} title={t('No members to show')} description={t('Open a conversation from the sidebar to see who is in it.')} />
         ) : (
           groups.map((group) => (
             <section key={group.label} aria-label={`${group.label}, ${group.people.length}`} data-online={group.online} className="group/members">
@@ -92,7 +93,7 @@ export function MembersPane({ conversationId }: { conversationId: string }) {
                       key={person.id}
                       className="group flex items-center gap-1 rounded-md transition-colors duration-150 ease-out focus-within:bg-muted hover-fine:hover:bg-muted group-data-[online=false]/members:opacity-40 group-data-[online=false]/members:focus-within:opacity-100 group-data-[online=false]/members:hover-fine:hover:opacity-100"
                     >
-                      <Tip label={person.id === currentUserId ? 'Message yourself' : `Message ${person.name}`}>
+                      <Tip label={person.id === currentUserId ? t('Message yourself') : t('Message {name}', { name: person.name })}>
                         <Button
                           variant="ghost"
                           className="h-[42px] min-w-0 flex-1 justify-start gap-3 px-2 text-base font-medium text-muted-foreground group-focus-within:text-foreground hover:bg-transparent hover-fine:group-hover:text-foreground dark:hover:bg-transparent"
@@ -105,7 +106,7 @@ export function MembersPane({ conversationId }: { conversationId: string }) {
                               {person.role === 'Owner' ? (
                                 <>
                                   <Crown className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
-                                  <span className="sr-only">Workspace owner</span>
+                                  <span className="sr-only">{t('Workspace owner')}</span>
                                 </>
                               ) : person.role === 'Guest' ? (
                                 <GuestBadge />
@@ -119,7 +120,7 @@ export function MembersPane({ conversationId }: { conversationId: string }) {
                           </span>
                         </Button>
                       </Tip>
-                      <Tip label="View profile">
+                      <Tip label={t('View profile')}>
                         <ProfileTrigger
                           userId={person.id}
                           name={person.name}
@@ -128,7 +129,7 @@ export function MembersPane({ conversationId }: { conversationId: string }) {
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              aria-label="View profile"
+                              aria-label={t('View profile')}
                               className="mr-1 shrink-0 text-muted-foreground focus-visible:opacity-100 hover-fine:opacity-0 hover-fine:group-hover:opacity-100 hover-fine:group-focus-within:opacity-100"
                             />
                           }
@@ -141,11 +142,11 @@ export function MembersPane({ conversationId }: { conversationId: string }) {
                           variant="ghost"
                           size="sm"
                           className="mr-1 text-muted-foreground focus-visible:opacity-100 hover-fine:opacity-0 hover-fine:group-hover:opacity-100 hover-fine:group-focus-within:opacity-100"
-                          aria-label={`Remove ${person.name}`}
+                          aria-label={t('Remove {name}', { name: person.name })}
                           disabled={removeMember.isPending}
                           onClick={() => remove(person)}
                         >
-                          Remove
+                          {t('Remove')}
                         </Button>
                       ) : null}
                     </li>
@@ -177,9 +178,9 @@ function AddPeople({ conversation, people }: { conversation: Conversation; peopl
         },
         onError: (error) =>
           toast.error(
-            chatErrorMessage(error, 'Could not add people. Try again.', {
-              forbidden: 'Only the channel creator and workspace owners and admins can add people to a private channel.',
-              not_found: 'One of these people is no longer in the workspace.',
+            chatErrorMessage(error, t('Could not add people. Try again.'), {
+              forbidden: t('Only the channel creator and workspace owners and admins can add people to a private channel.'),
+              not_found: t('One of these people is no longer in the workspace.'),
             }),
           ),
       },
@@ -194,19 +195,19 @@ function AddPeople({ conversation, people }: { conversation: Conversation; peopl
         if (!next) setSelectedIds([])
       }}
     >
-      <Tip label="Add people" side="bottom">
+      <Tip label={t('Add people')} side="bottom">
         <PopoverTrigger
           render={
-            <Button variant="ghost" size="icon" aria-label="Add people">
+            <Button variant="ghost" size="icon" aria-label={t('Add people')}>
               <UserAdd className="size-5" />
             </Button>
           }
         />
       </Tip>
       <PopoverContent align="end" className="w-80">
-        <MemberPicker autoFocus label={`Add people to #${conversation.name}`} people={people} selectedIds={selectedIds} onChange={setSelectedIds} />
+        <MemberPicker autoFocus label={t('Add people to #{name}', { name: conversation.name })} people={people} selectedIds={selectedIds} onChange={setSelectedIds} />
         <Button disabled={selectedIds.length === 0 || addMembers.isPending} onClick={submit}>
-          {selectedIds.length > 1 ? `Add ${selectedIds.length} people` : 'Add people'}
+          {selectedIds.length > 1 ? t('Add {count} people', { count: selectedIds.length }) : t('Add people')}
         </Button>
       </PopoverContent>
     </Popover>

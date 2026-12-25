@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { EmojiPicker } from '@/components/common/EmojiPicker'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent } from '@/components/ui/popover'
+import { t, tn } from '@/features/circleai/i18n'
 import { Spinner } from '@/components/ui/spinner'
 import { wordlessPreview } from '@/lib/messagePreview'
 import { useChatContext } from '../../api/chatContext'
@@ -95,6 +96,8 @@ interface MessageListProps {
   onReply?: (message: Message) => void
   /** Focus leaves the list for the composer (an edit that started there ends, or `↓` past the latest message). */
   onFocusComposer: () => void
+  /** Whether the list is scrolled off its top; the thread header shows its border then. */
+  onScrolledChange?: (scrolled: boolean) => void
 }
 
 type Overlay = { kind: 'menu' | 'picker' | 'sheet'; messageId: string; anchor: MenuAnchor; align: 'start' | 'end' }
@@ -184,6 +187,7 @@ export function MessageList({
   onMarkUnread,
   onReply,
   onFocusComposer,
+  onScrolledChange,
 }: MessageListProps) {
   // The virtualizer is one object that changes inside: the React Compiler must not keep what is read from it.
   'use no memo'
@@ -206,6 +210,8 @@ export function MessageList({
   })
   const [atBottom, setAtBottom] = useState(false)
   const [newCount, setNewCount] = useState(0)
+  // Rows that arrived after the first load fade in; the first page and older pages do not.
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set())
   // The space above a list that is shorter than the pane, so a conversation's messages are at the bottom.
   const [fill, setFill] = useState(0)
   // The list follows new messages only from the render after the newest page came: the page itself must not move it.
@@ -382,6 +388,7 @@ export function MessageList({
   function measure() {
     const element = scroller.current
     const state = track.current
+    if (element) onScrolledChange?.(element.scrollTop > 0)
     if (!element || !state.positioned) return
     const fromBottom = element.scrollHeight - element.scrollTop - element.clientHeight
     state.fromBottom = fromBottom
@@ -455,15 +462,16 @@ export function MessageList({
     } else if (lastKey !== state.lastKey && !hasNewer) {
       const arrived = messagesAfter(messages, state.lastKey, messageKey, currentUserId)
       const sentNow = last?.authorId === currentUserId && last.sendState === 'sending'
+    if (arrived.length > 0) setFresh((current) => new Set([...current, ...arrived.map(messageKey)]))
       // The virtualizer follows new messages while the list is at the bottom; the user's own message always brings
       // it there.
       if (sentNow) virtualizer.scrollToEnd()
       else if (!state.atBottom && arrived.length > 0) setNewCount((count) => count + arrived.length)
       const newest = arrived[arrived.length - 1]
-      if (announce && newest && hidden(newest)) setAnnouncement('Message from a person you blocked')
+      if (announce && newest && hidden(newest)) setAnnouncement(t('Message from a person you blocked'))
       else if (announce && newest) {
         const text = firstLine(decodeMentions(newest.body, people.members, people.channels), 200)
-        setAnnouncement(`${authorName(people, newest.authorId, newest.bot?.name, 'Someone')}: ${text || wordlessPreview(Boolean(newest.stickerId)).toLowerCase()}`)
+        setAnnouncement(`${authorName(people, newest.authorId, newest.bot?.name, t('Someone'))}: ${text || wordlessPreview(Boolean(newest.stickerId)).toLowerCase()}`)
       }
     }
     state.lastKey = lastKey
@@ -601,7 +609,7 @@ export function MessageList({
             onClick={jumpToFirstUnread}
           >
             <ArrowUp />
-            Jump to first unread
+            {t('Jump to first unread')}
           </Button>
         ) : null}
         {hasNewer || (!atBottom && newCount > 0) ? (
@@ -612,7 +620,7 @@ export function MessageList({
             onClick={hasNewer ? onJumpToLatest : () => virtualizer.scrollToEnd()}
           >
             <ArrowDown />
-            {hasNewer ? 'Jump to latest' : newCount === 1 ? '1 new message' : `${newCount} new messages`}
+            {hasNewer ? t('Jump to latest') : tn(newCount, '1 new message', '{count} new messages')}
           </Button>
         ) : null}
         {dayAbove?.type === 'message' && dayAbove.day !== undefined && (virtualizer.scrollOffset ?? 0) > 0 && !dayChipAtTop(scroller.current) ? (
@@ -647,7 +655,7 @@ export function MessageList({
                 const item = items[virtual.index]
                 return (
                   // `flow-root` keeps the margins of a row inside its measured box.
-                  <div key={virtual.key} ref={virtualizer.measureElement} data-index={virtual.index} className="absolute left-0 flow-root w-full" style={{ top: virtual.start }}>
+                  <div key={virtual.key} ref={virtualizer.measureElement} data-index={virtual.index} className={`absolute left-0 flow-root w-full${fresh.has(String(virtual.key)) ? ' animate-appear motion-reduce:animate-none' : ''}`} style={{ top: virtual.start }}>
                     {item.type === 'head' ? (
                       start
                     ) : item.type === 'root' && root ? (

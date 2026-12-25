@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { useState, type PointerEvent } from 'react'
 import { Edit, MoreH } from 'reicon-react'
 import { Button } from '@/components/ui/button'
@@ -84,14 +85,14 @@ export function ConversationRow({
       </ChatRowLink>
       <ChatRowEnd>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <Tip label="Options">
+          <Tip label={t('Options')}>
             <DropdownMenuTrigger
               render={
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={`Options for ${title}`}
+                  aria-label={t('Options for {title}', { title })}
                   className="text-muted-foreground transition-none hover-fine:opacity-0 hover-fine:group-focus-within/row:opacity-100 hover-fine:group-hover/row:opacity-100 hover-fine:aria-expanded:opacity-100"
                 />
               }

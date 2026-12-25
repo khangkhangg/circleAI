@@ -228,3 +228,24 @@ test('C opens the check-in composer, not the New task dialog, after clicking ins
   expect(await screen.findByLabelText('New value')).toBeTruthy()
   expect(newTask).not.toHaveBeenCalled()
 })
+
+test('the progress card has the 28 px value, a pace chip and a sparkline of the check-ins', async () => {
+  history = [entry(3, 33), entry(2, 28), entry(1, 20)]
+  open({ result: kr({ history: history.slice(0, 2) }) })
+  expect((await screen.findByText('33%')).className).toContain('text-2xl')
+  expect(screen.getByText(/points? (behind|ahead)|On pace/).className).toContain('rounded-md')
+  expect(document.querySelector('polyline')).not.toBeNull()
+})
+
+test('the due date reads like the other property rows: borderless at rest', async () => {
+  open()
+  const button = await screen.findByRole('button', { name: 'Due date' })
+  expect(button.className).toContain('border-transparent')
+  expect(button.className).not.toContain('bg-sunken')
+})
+
+test('the breadcrumb names the objective and the Key result label', async () => {
+  open()
+  expect((await screen.findByRole('link', { name: 'Make booking easy' })).getAttribute('href')).toContain('objective=o')
+  expect(screen.getByText('Key result')).not.toBeNull()
+})

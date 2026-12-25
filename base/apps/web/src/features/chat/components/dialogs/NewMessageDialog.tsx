@@ -8,6 +8,7 @@ import { useChatNavigation } from '@/features/chat/useChatNavigation'
 import { useMembers } from '@/features/workspaces/api'
 import { dmErrorMessage, messageablePeople } from './channelLib'
 import { MemberPicker } from './MemberPicker'
+import { t } from '@/features/circleai/i18n'
 
 interface NewMessageDialogProps {
   open: boolean
@@ -23,8 +24,8 @@ export function NewMessageDialog({ open, onOpenChange }: NewMessageDialogProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New message</DialogTitle>
-          <DialogDescription>Choose one person, several for a group conversation, or yourself for notes.</DialogDescription>
+          <DialogTitle>{t('New message')}</DialogTitle>
+          <DialogDescription>{t('Choose one person, several for a group conversation, or yourself for notes.')}</DialogDescription>
         </DialogHeader>
         <NewMessageForm onDone={() => onOpenChange(false)} />
       </DialogContent>
@@ -62,7 +63,7 @@ function NewMessageForm({ onDone }: { onDone: () => void }) {
     >
       <MemberPicker
         autoFocus
-        label="To"
+        label={t('To')}
         people={messageablePeople(members, conversations, currentUserId)}
         selectedIds={selectedIds}
         onChange={(ids) => {
@@ -72,13 +73,13 @@ function NewMessageForm({ onDone }: { onDone: () => void }) {
       />
       {openDm.isError ? (
         <p role="alert" className="text-sm text-destructive">
-          {dmErrorMessage(openDm.error, 'The conversation was not opened. Try again.', { not_found: 'One of these people is no longer in the workspace.' })}
+          {dmErrorMessage(openDm.error, t('The conversation was not opened. Try again.'), { not_found: t('One of these people is no longer in the workspace.') })}
         </p>
       ) : null}
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
         <Button type="submit" disabled={selectedIds.length === 0 || openDm.isPending}>
-          Open conversation
+          {t('Open conversation')}
         </Button>
       </DialogFooter>
     </form>

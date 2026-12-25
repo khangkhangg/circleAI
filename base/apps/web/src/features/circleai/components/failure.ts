@@ -3,6 +3,9 @@ import { t } from '@/features/circleai/i18n'
 
 const NETWORK = /failed to fetch|networkerror|load failed|network request failed/i
 
+/** A lost connection or a server fault may pass on a second try; a refusal will not. */
+export const canRetry = (error: Error) => error instanceof TypeError || NETWORK.test(error.message) || Number((error as { status?: unknown }).status) >= 500
+
 /** A failed save in plain words: a lost connection, a refusal that has its own words, or a general failure. */
 export function plainFailure(error: Error & { problem?: unknown }): string {
   if (error instanceof TypeError || NETWORK.test(error.message)) return t('Could not reach the server. Check your connection.')

@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { Hashtag, Lock } from 'reicon-react'
 import { UserAvatar, UserAvatarStack } from '@/components/common/UserAvatar'
 import type { Conversation } from '@/features/chat/api/types'
@@ -31,7 +32,7 @@ export function ConversationIcon({
     return (
       <span data-slot="conversation-icon" className="flex shrink-0 items-center justify-center text-muted-foreground" style={{ width: size, height: size }}>
         <Icon size={Math.round(size * 0.9)} weight={filled ? 'Filled' : 'Outline'} aria-hidden="true" />
-        {conversation.kind === 'private' ? <span className="sr-only">Private channel</span> : null}
+        {conversation.kind === 'private' ? <span className="sr-only">{t('Private channel')}</span> : null}
       </span>
     )
   }

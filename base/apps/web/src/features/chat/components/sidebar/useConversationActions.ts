@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { toast } from 'sonner'
 import { confirmAction } from '@/components/common/confirmAction'
 import { useChatContext } from '@/features/chat/api/chatContext'
@@ -32,7 +33,7 @@ export function useConversationActions(conversation: Conversation) {
   const id = conversation.id
   const channel = conversation.kind !== 'dm'
   const canManage = channel && !conversation.archived && (admin || conversation.createdBy === currentUserId)
-  const failed = (action: string) => () => void toast.error(`Could not ${action}. Try again.`)
+  const failed = (action: string) => () => void toast.error(t('Could not {action}. Try again.', { action }))
 
   return {
     state,
@@ -41,35 +42,35 @@ export function useConversationActions(conversation: Conversation) {
     canArchive: canManage && !conversation.isDefault,
     // every workspace member is in a public channel (#general too): only a private one can be left
     canLeave: conversation.kind === 'private' && conversation.isMember,
-    markRead: () => markRead.mutate(id, { onError: failed('mark as read') }),
-    toggleFavorite: () => setFavorite.mutate({ conversationId: id, favorite: !state?.favorite }, { onError: failed(state?.favorite ? 'remove the star' : 'add the star') }),
-    setNotify: (notify: NotifyLevel) => setNotify.mutate({ conversationId: id, notify }, { onError: failed('change the notification setting') }),
+    markRead: () => markRead.mutate(id, { onError: failed(t('mark as read')) }),
+    toggleFavorite: () => setFavorite.mutate({ conversationId: id, favorite: !state?.favorite }, { onError: failed(state?.favorite ? t('remove the star') : t('add the star')) }),
+    setNotify: (notify: NotifyLevel) => setNotify.mutate({ conversationId: id, notify }, { onError: failed(t('change the notification setting')) }),
     copyLink: () => {
       writeClipboard(`${window.location.origin}${conversationPath(id)}`)
-        .then(() => toast.success('Link copied'))
-        .catch(failed('copy the link'))
+        .then(() => toast.success(t('Link copied')))
+        .catch(failed(t('copy the link')))
     },
     leave: async () => {
       // leaving a private channel removes it for the user: they need an invitation to come back
       if (conversation.kind === 'private') {
         const confirmed = await confirmAction({
-          title: `Leave ${conversation.name}?`,
-          description: 'This is a private channel. To come back, a member has to add you again.',
-          confirmLabel: 'Leave channel',
+          title: t('Leave {name}?', { name: conversation.name }),
+          description: t('This is a private channel. To come back, a member has to add you again.'),
+          confirmLabel: t('Leave channel'),
           danger: true,
         })
         if (!confirmed) return
       }
-      leaveChannel.mutate(id, { onError: failed('leave the channel') })
+      leaveChannel.mutate(id, { onError: failed(t('leave the channel')) })
     },
     archive: async () => {
       const confirmed = await confirmAction({
-        title: `Archive #${conversation.name}?`,
-        description: 'The channel becomes read-only and leaves the sidebar for everyone. Its messages stay searchable.',
-        confirmLabel: 'Archive channel',
+        title: t('Archive #{name}?', { name: conversation.name }),
+        description: t('The channel becomes read-only and leaves the sidebar for everyone. Its messages stay searchable.'),
+        confirmLabel: t('Archive channel'),
         danger: true,
       })
-      if (confirmed) archiveChannel.mutate(id, { onError: failed('archive the channel') })
+      if (confirmed) archiveChannel.mutate(id, { onError: failed(t('archive the channel')) })
     },
   }
 }

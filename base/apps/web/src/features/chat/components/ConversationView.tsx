@@ -16,6 +16,9 @@ import { useWindowFocused } from './messages/environment'
 import { MessageList, type MessageListHandle } from './messages/MessageList'
 import { conversationTitle, useChatPeople } from './messages/people'
 import { onMarkedUnread } from './messages/unreadSignal'
+import { MessageListError } from './messages/MessageListError'
+import { queryLostConnection } from '@/lib/connection'
+import { t } from '@/features/circleai/i18n'
 import { EphemeralMessages } from './messages/EphemeralMessages'
 
 function hasFiles(event: DragEvent): boolean {
@@ -147,17 +150,16 @@ function ConversationColumn({ conversation, state, focusMessageId }: ColumnProps
       onDrop={onDrop}
     >
       {query.isError ? (
-        <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <p className="text-sm text-muted-foreground">Could not load the messages of {title}.</p>
-          <Button variant="outline" onClick={() => void query.refetch()}>
-            Try again
-          </Button>
-        </div>
+        <MessageListError
+          text={t('Could not load the messages of {title}.', { title })}
+          offline={queryLostConnection(query)}
+          onRetry={() => void query.refetch()}
+        />
       ) : (
         <MessageList
           key={`${view.around ?? 'latest'}-${view.turn}`}
           ref={list}
-          label={`Messages in ${title}`}
+          label={t('Messages in {title}', { title })}
           messages={messages}
           loading={query.isPending}
           hasOlder={query.hasPreviousPage}

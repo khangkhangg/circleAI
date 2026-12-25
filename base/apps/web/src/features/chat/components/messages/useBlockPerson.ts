@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { toast } from 'sonner'
 import { confirmAction } from '@/components/common/confirmAction'
 import { useBlockedIds, useSetBlocked } from '../../api/moderation'
@@ -9,22 +10,22 @@ export function useBlockPerson() {
 
   async function block(userId: string, name: string) {
     const confirmed = await confirmAction({
-      title: `Block ${name}?`,
-      description: 'Chat hides their messages from you. They cannot send you direct messages. You can unblock them in Account settings.',
-      confirmLabel: 'Block',
+      title: t('Block {name}?', { name }),
+      description: t('Chat hides their messages from you. They cannot send you direct messages. You can unblock them in Account settings.'),
+      confirmLabel: t('Block'),
       danger: true,
     })
     if (!confirmed) return
     setBlocked(
       { userId, blocked: true },
-      { onSuccess: () => toast.success(`You blocked ${name}.`), onError: () => toast.error(`Could not block ${name}. Try again.`) },
+      { onSuccess: () => toast.success(t('You blocked {name}.', { name })), onError: () => toast.error(t('Could not block {name}. Try again.', { name })) },
     )
   }
 
   function unblock(userId: string, name: string) {
     setBlocked(
       { userId, blocked: false },
-      { onSuccess: () => toast.success(`You unblocked ${name}.`), onError: () => toast.error(`Could not unblock ${name}. Try again.`) },
+      { onSuccess: () => toast.success(t('You unblocked {name}.', { name })), onError: () => toast.error(t('Could not unblock {name}. Try again.', { name })) },
     )
   }
 

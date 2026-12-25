@@ -14,6 +14,10 @@ import { ConnectionLine, TypingLine } from '../composer/StatusLines'
 import { useReplyTarget } from '../composer/useReplyTarget'
 import { useDelayed, useWindowFocused } from '../messages/environment'
 import { restoreFocusAfterThread } from '../messages/focusReturn'
+import { MessageListError } from '../messages/MessageListError'
+import { queryLostConnection } from '@/lib/connection'
+import { t } from '@/features/circleai/i18n'
+import { useExitTransition } from '@/components/ui/useExitTransition'
 import { MessageSkeleton } from '../messages/MessageSkeleton'
 import { MessageList, type MessageListHandle } from '../messages/MessageList'
 import { firstLine } from '../messages/messageText'
@@ -39,11 +43,12 @@ interface ThreadBodyProps {
   state: ThreadState | undefined
   focusMessageId?: string | null
   announce: boolean
+  onScrolledChange: (scrolled: boolean) => void
   list: RefObject<MessageListHandle | null>
 }
 
 /** The messages and the composer. Mounted when the thread has loaded, so what it captures on open stays. */
-function ThreadBody({ conversation, root, state, focusMessageId, announce, list }: ThreadBodyProps) {
+function ThreadBody({ conversation, root, state, focusMessageId, announce, list, onScrolledChange }: ThreadBodyProps) {
   const thread = useThread(root.id)
   const { workspaceId } = useChatContext()
   const queryClient = useQueryClient()
@@ -83,7 +88,7 @@ function ThreadBody({ conversation, root, state, focusMessageId, announce, list 
     <>
       <MessageList
         ref={list}
-        label="Thread"
+        label={t('Thread')}
         inThread
         root={root}
         messages={replies}
@@ -99,6 +104,7 @@ function ThreadBody({ conversation, root, state, focusMessageId, announce, list 
         initialFromBottom={initialFromBottom}
         focusMessageId={focusMessageId}
         announce={announce}
+        onScrolledChange={onScrolledChange}
         onAtBottomChange={setAtBottom}
         // The newest replies left the list in a long scroll back: the thread loads again from its end.
         onJumpToLatest={() => void queryClient.resetQueries({ queryKey: chatKeys.thread(workspaceId, rootId), exact: true })}
@@ -127,7 +133,7 @@ function ThreadBody({ conversation, root, state, focusMessageId, announce, list 
         </>
       ) : (
         <p data-slot="thread-notice" className="shrink-0 border-t border-border px-4 py-3 text-sm text-muted-foreground max-[899px]:px-3">
-          {conversation.archived ? 'This channel is archived. You can read it, but you cannot send messages.' : 'Join the channel to reply.'}
+          {conversation.archived ? t('This channel is archived. You can read it, but you cannot send messages.') : t('Join the channel to reply.')}
         </p>
       )}
     </>
@@ -151,6 +157,9 @@ export function ThreadView({ conversationId, rootId, variant, focusMessageId, ca
   const state = followed ?? page?.state ?? undefined
   const showSpinner = useDelayed(thread.isPending, 300)
 
+  const [scrolled, setScrolled] = useState(false)
+  const [leaving, leave] = useExitTransition(close)
+
   function close() {
     forgetThreadScroll(rootId)
     if (variant === 'pane') closePane()
@@ -172,12 +181,13 @@ export function ThreadView({ conversationId, rootId, variant, focusMessageId, ca
     <section
       data-slot="thread-view"
       data-variant={variant}
-      aria-label="Thread"
+      aria-label={t('Thread')}
       // A size container: the composer grows to half of this column's height (`50cqh`).
-      className={cn('relative flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background [container-type:size]', variant === 'pane' && 'animate-panel-enter')}
+      className={cn('relative flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background [container-type:size]', variant === 'pane' && (leaving ? 'translate-x-4 opacity-0 transition duration-(--dur-fast) ease-out motion-reduce:transition-none' : 'animate-panel-enter'))}
       onKeyDown={onKeyDown}
     >
       <ThreadHeader
+          scrolled={scrolled}
         conversationId={conversationId}
         rootId={rootId}
         variant={variant}
@@ -186,7 +196,7 @@ export function ThreadView({ conversationId, rootId, variant, focusMessageId, ca
         following={state?.following ?? false}
         canResize={canResize}
         onResize={() => keepThreadScroll(rootId, list.current?.distanceFromBottom() ?? 0)}
-        onClose={close}
+        onClose={variant === 'pane' ? leave : close}
       />
       {root && conversation ? (
         <ThreadBody
@@ -196,20 +206,19 @@ export function ThreadView({ conversationId, rootId, variant, focusMessageId, ca
           state={state}
           focusMessageId={focusMessageId}
           announce={variant === 'full'}
+          onScrolledChange={setScrolled}
           list={list}
         />
       ) : thread.isError ? (
-        <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <p className="text-sm text-muted-foreground">Could not load this thread. It may have been deleted.</p>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => void thread.refetch()}>
-              Try again
-            </Button>
-            <Button variant="ghost" onClick={close}>
-              Close thread
-            </Button>
-          </div>
-        </div>
+        <MessageListError
+          text={t('Could not load this thread. It may have been deleted.')}
+          offline={queryLostConnection(thread)}
+          onRetry={() => void thread.refetch()}
+        >
+          <Button variant="ghost" onClick={close}>
+            {t('Close thread')}
+          </Button>
+        </MessageListError>
       ) : (
         // First load: blank for 300ms, then a quiet spinner.
         <div aria-busy="true" className="flex-1">{showSpinner ? <MessageSkeleton /> : null}</div>

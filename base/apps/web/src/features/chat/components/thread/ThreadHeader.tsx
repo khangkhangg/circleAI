@@ -1,5 +1,7 @@
 import { ArrowLeft, Bell, BellOff, Maximize4, Minimize, MoreH, Xmark } from 'reicon-react'
 import { toast } from 'sonner'
+import { cn } from 'cn'
+import { t } from '@/features/circleai/i18n'
 import { PaneHeader, PaneTitle } from '@/components/common/Pane'
 import { Tip } from '@/components/common/Tip'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -12,9 +14,9 @@ import { writeClipboard } from '@/lib/clipboard'
 
 function FollowButton({ rootId, following }: { rootId: string; following: boolean }) {
   const { mutate: setFollow, isPending } = useSetThreadFollow()
-  const label = following ? 'Unfollow thread' : 'Follow thread'
+  const label = following ? t('Unfollow thread') : t('Follow thread')
   return (
-    <Tip label={following ? 'Following. You are notified of new replies.' : 'Follow to be notified of new replies'} side="bottom">
+    <Tip label={following ? t('Following. You are notified of new replies.') : t('Follow to be notified of new replies')} side="bottom">
       <Button
         variant="ghost"
         size="icon"
@@ -24,7 +26,7 @@ function FollowButton({ rootId, following }: { rootId: string; following: boolea
         onClick={() =>
           setFollow(
             { rootId, following: !following },
-            { onError: () => toast.error(following ? 'Could not unfollow the thread. Try again.' : 'Could not follow the thread. Try again.') },
+            { onError: () => toast.error(following ? t('Could not unfollow the thread. Try again.') : t('Could not follow the thread. Try again.')) },
           )
         }
       >
@@ -45,6 +47,8 @@ interface ThreadHeaderProps {
   following: boolean
   /** Shows expand (pane) or collapse (full). */
   canResize: boolean
+  /** The message list is scrolled: only then does the header show its bottom border. */
+  scrolled: boolean
   /** Runs before expand or collapse navigates, to hand over the scroll position. */
   onResize: () => void
   onClose: () => void
@@ -59,6 +63,7 @@ export function ThreadHeader({
   rootLine,
   following,
   canResize,
+  scrolled,
   onResize,
   onClose,
 }: ThreadHeaderProps) {
@@ -66,16 +71,16 @@ export function ThreadHeader({
 
   if (variant === 'pane') {
     return (
-      <PaneHeader data-slot="thread-header" className="gap-1">
+      <PaneHeader data-slot="thread-header" className={cn('gap-1', !scrolled && 'border-transparent')}>
         <PaneTitle render={<h2 />} className="flex-1">
-          Thread
+          {t('Thread')}
         </PaneTitle>
         {canResize ? (
           <Tip label="Open in full view" side="bottom">
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Open thread in full view"
+              aria-label={t('Open thread in full view')}
               onClick={() => {
                 onResize()
                 expandThread(rootId)
@@ -86,8 +91,8 @@ export function ThreadHeader({
           </Tip>
         ) : null}
         <FollowButton rootId={rootId} following={following} />
-        <Tip label="Close thread" side="bottom">
-          <Button variant="ghost" size="icon" aria-label="Close thread" onClick={onClose}>
+        <Tip label={t('Close thread')} side="bottom">
+          <Button variant="ghost" size="icon" aria-label={t('Close thread')} onClick={onClose}>
             <Xmark className="size-5" />
           </Button>
         </Tip>
@@ -96,8 +101,8 @@ export function ThreadHeader({
   }
 
   return (
-    <PaneHeader data-slot="thread-header" className="gap-1">
-      <Button variant="ghost" size="icon" className="min-[900px]:hidden" aria-label="Back" onClick={onClose}>
+    <PaneHeader data-slot="thread-header" className={cn('gap-1', !scrolled && 'border-transparent')}>
+      <Button variant="ghost" size="icon" className="min-[900px]:hidden" aria-label={t('Back')} onClick={onClose}>
         <ArrowLeft className="size-5" />
       </Button>
       <Breadcrumb className="min-w-0 flex-1">
@@ -114,19 +119,19 @@ export function ThreadHeader({
           <BreadcrumbSeparator className="shrink-0" />
           <BreadcrumbItem className="min-w-0">
             <BreadcrumbPage className="truncate">
-              <span className="font-semibold">Thread</span>
+              <span className="font-semibold">{t('Thread')}</span>
               {rootLine ? <span className="text-muted-foreground"> · “{rootLine}”</span> : null}
             </BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
       {canResize ? (
-        <Tip label="Show in the side pane" side="bottom">
+        <Tip label={t('Show in the side pane')} side="bottom">
           <Button
             variant="ghost"
             size="icon"
             className="max-[899px]:hidden"
-            aria-label="Show thread in the side pane"
+            aria-label={t('Show thread in the side pane')}
             onClick={() => {
               onResize()
               collapseThread(rootId)
@@ -138,8 +143,8 @@ export function ThreadHeader({
       ) : null}
       <FollowButton rootId={rootId} following={following} />
       <DropdownMenu>
-        <Tip label="Thread actions" side="bottom">
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Thread actions" />}>
+        <Tip label={t('Thread actions')} side="bottom">
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('Thread actions')} />}>
             <MoreH className="size-5" />
           </DropdownMenuTrigger>
         </Tip>
@@ -147,15 +152,15 @@ export function ThreadHeader({
           <DropdownMenuItem
             onClick={() => {
               writeClipboard(`${window.location.origin}${threadPath(conversationId, rootId)}`).then(
-                () => toast.success('Link copied'),
-                () => toast.error('Could not copy. Try again.'),
+                () => toast.success(t('Link copied')),
+                () => toast.error(t('Could not copy. Try again.')),
               )
             }}
           >
-            Copy link
+            {t('Copy link')}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => openConversation(conversationId, rootId)}>Show in {conversationTitle}</DropdownMenuItem>
-          <DropdownMenuItem onClick={onClose}>Close thread</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => openConversation(conversationId, rootId)}>{t('Show in {title}', { title: conversationTitle })}</DropdownMenuItem>
+          <DropdownMenuItem onClick={onClose}>{t('Close thread')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </PaneHeader>

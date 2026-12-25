@@ -1,3 +1,4 @@
+import { t, tn } from '@/features/circleai/i18n'
 import { Messages2 } from 'reicon-react'
 import { UserAvatarStack } from '@/components/common/UserAvatar'
 import { Button } from '@/components/ui/button'
@@ -19,16 +20,16 @@ export function ThreadsPane({ conversationId }: { conversationId: string }) {
   const roots = [...(threads.data ?? [])].sort((a, b) => (b.lastReplyAt ?? b.createdAt) - (a.lastReplyAt ?? a.createdAt))
 
   return (
-    <RightPane title="Threads">
+    <RightPane title={t('Threads')}>
       <RightPaneBody>
         {threads.isPending ? (
           <RightPaneLoading />
         ) : threads.isError ? (
-          <RightPaneError title="The threads could not be loaded." onRetry={() => void threads.refetch()} />
+          <RightPaneError title={t('The threads could not be loaded.')} onRetry={() => void threads.refetch()} />
         ) : roots.length === 0 ? (
-          <RightPaneEmpty icon={Messages2} title="No threads yet" description="Reply to a message to start one." />
+          <RightPaneEmpty icon={Messages2} title={t('No threads yet')} description={t('Reply to a message to start one.')} />
         ) : (
-          <ul aria-label="Threads" className="flex flex-col gap-1">
+          <ul aria-label={t('Threads')} className="flex flex-col gap-1">
             {roots.map((root) => {
               const repliers = root.replyUserIds.slice(0, 3).flatMap((id) => members.find((member) => member.id === id) ?? [])
               return (
@@ -40,8 +41,8 @@ export function ThreadsPane({ conversationId }: { conversationId: string }) {
                   </div>
                   <Button variant="ghost" size="sm" className="-ml-2 w-fit max-w-full gap-2" onClick={() => openThreadPane(conversationId, root.id)}>
                     {repliers.length > 0 ? <UserAvatarStack users={repliers} size={18} max={3} /> : null}
-                    <span>{root.replyCount === 1 ? '1 reply' : `${root.replyCount} replies`}</span>
-                    {root.lastReplyAt ? <span className="truncate font-normal text-muted-foreground">Last reply {relativeAgo(root.lastReplyAt)}</span> : null}
+                    <span>{tn(root.replyCount, '{count} reply', '{count} replies')}</span>
+                    {root.lastReplyAt ? <span className="truncate font-normal text-muted-foreground">{t('Last reply')} {relativeAgo(root.lastReplyAt)}</span> : null}
                   </Button>
                 </li>
               )

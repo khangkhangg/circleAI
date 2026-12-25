@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import type { ReactNode } from 'react'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import type { Message } from '@/features/chat/api/types'
@@ -35,11 +36,11 @@ export function MessageByline({ message, members, children, profile = false }: M
         </>
       ) : (
         <>
-          <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? 'Unknown'} kind="avatar" tabIndex={-1} className="flex shrink-0">
+          <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? t('Unknown')} kind="avatar" tabIndex={-1} className="flex shrink-0">
             <UserAvatar user={author} name="?" size={20} />
           </ProfileTrigger>
-          <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? 'Unknown'} className="truncate font-medium text-foreground">
-            {author?.name ?? 'Unknown'}
+          <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? t('Unknown')} className="truncate font-medium text-foreground">
+            {author?.name ?? t('Unknown')}
           </ProfileTrigger>
           {author?.role === 'Guest' ? <GuestBadge /> : null}
         </>

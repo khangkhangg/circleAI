@@ -41,6 +41,7 @@ import { StickerPicker } from './StickerPicker'
 import { useAutosize } from './useAutosize'
 import { useEmojiAutocomplete } from './useEmojiAutocomplete'
 import { useUploads } from './useUploads'
+import { t, tn } from '@/features/circleai/i18n'
 
 /** The counter shows when this few characters are left. */
 const COUNTER_FROM = 200
@@ -110,8 +111,8 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
   const everyone = inThread
     ? []
     : [
-        { id: '!channel', name: 'channel', handle: 'everyone here' },
-        { id: '!here', name: 'here', handle: 'everyone online' },
+        { id: '!channel', name: 'channel', handle: t('everyone here') },
+        { id: '!here', name: 'here', handle: t('everyone online') },
       ]
   const { taskKeys } = useChatHost()
   const mention = useMentionAutocomplete([...candidates, ...everyone], text, setText, input, undefined, undefined, people.channels, workspaceId)
@@ -140,9 +141,9 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
     const mentions = extractMentions(body)
     if (!inThread && (mentions.channel || mentions.here) && conversation.memberIds.length >= CONFIRM_FROM_MEMBERS) {
       const confirmed = await confirmAction({
-        title: `Notify ${conversation.memberIds.length} people?`,
-        description: `${mentions.channel ? '@channel' : '@here'} sends a notification to everyone in ${title}${mentions.channel ? '' : ' who is online'}.`,
-        confirmLabel: 'Send',
+        title: tn(conversation.memberIds.length, 'Notify {count} person?', 'Notify {count} people?'),
+        description: mentions.channel ? t('@channel sends a notification to everyone in {title}.', { title }) : t('@here sends a notification to everyone in {title} who is online.', { title }),
+        confirmLabel: t('Send'),
       })
       if (!confirmed) {
         input.current?.focus()
@@ -270,7 +271,7 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
             activeIndex={mention.activeIndex}
             onSelect={mention.insert}
             onHover={mention.setActiveIndex}
-            hint={mention.emptyTaskQuery ? 'Type a task title or ID, like ENG-12' : undefined}
+            hint={mention.emptyTaskQuery ? t('Type a task title or ID, like ENG-12') : undefined}
             loading={mention.searchingTasks}
           />
         ) : emoji.open ? (
@@ -282,13 +283,13 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
             className="flex items-center gap-2 rounded-t-lg border border-b-0 border-input bg-muted/40 pl-3 text-xs text-muted-foreground"
           >
             <span className="min-w-0 flex-1 truncate">
-              Replying to <span className="font-medium text-foreground">{authorName(people, replyTo.authorId, replyTo.bot?.name)}</span>
+              {t('Replying to')} <span className="font-medium text-foreground">{authorName(people, replyTo.authorId, replyTo.bot?.name)}</span>
             </span>
-            <Tip label="Cancel reply">
+            <Tip label={t('Cancel reply')}>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Cancel reply"
+                aria-label={t('Cancel reply')}
                 onClick={() => {
                   onClearReply?.()
                   input.current?.focus()
@@ -313,10 +314,10 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
             renderPreview={(reference) => <ComposerReferencePreview reference={reference} conversation={conversation} />}
             previewHidden={mention.open || emoji.open}
             rows={1}
-            aria-label={inThread ? 'Reply in Thread' : `Message ${title}`}
+            aria-label={inThread ? t('Reply in thread') : t('Message {title}', { title })}
             aria-controls={emoji.open ? emojiListId : undefined}
             aria-activedescendant={emoji.open ? `${emojiListId}-${emoji.activeIndex}` : undefined}
-            placeholder={inThread ? 'Reply…' : `Message ${title}`}
+            placeholder={inThread ? t('Reply…') : t('Message {title}', { title })}
             className="min-h-10 shrink resize-none rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-base leading-[1.5] focus-visible:shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
             onChange={onChange}
             onKeyDown={onKeyDown}
@@ -343,14 +344,14 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
                 event.target.value = ''
               }}
             />
-            <Tip label="Attach files">
-              <Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label="Attach files" onClick={() => filePicker.current?.click()}>
+            <Tip label={t('Attach files')}>
+              <Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label={t('Attach files')} onClick={() => filePicker.current?.click()}>
                 <Paperclip2 className="size-5" />
               </Button>
             </Tip>
             <Popover open={emojiOpen} onOpenChange={setEmojiOpen} modal={false}>
-              <Tip label="Add emoji">
-                <PopoverTrigger render={<Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label="Add emoji" />}>
+              <Tip label={t('Add emoji')}>
+                <PopoverTrigger render={<Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label={t('Add emoji')} />}>
                   <SmileCircle className="size-5" />
                 </PopoverTrigger>
               </Tip>
@@ -366,8 +367,8 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
             </Popover>
             {stickers.length > 0 ? (
               <Popover open={stickerOpen} onOpenChange={setStickerOpen} modal={false}>
-                <Tip label="Send a sticker">
-                  <PopoverTrigger render={<Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label="Send a sticker" />}>
+                <Tip label={t('Send a sticker')}>
+                  <PopoverTrigger render={<Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label={t('Send a sticker')} />}>
                     <Sticker className="size-5" />
                   </PopoverTrigger>
                 </Tip>
@@ -378,13 +379,13 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
                 ) : null}
               </Popover>
             ) : null}
-            <Tip label="Mention someone">
-              <Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label="Mention someone" onClick={() => startMention('@')}>
+            <Tip label={t('Mention someone')}>
+              <Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label={t('Mention someone')} onClick={() => startMention('@')}>
                 <At className="size-5" />
               </Button>
             </Tip>
-            <Tip label="Mention a channel or task">
-              <Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label="Mention a channel or task" onClick={() => startMention('#')}>
+            <Tip label={t('Mention a channel or task')}>
+              <Button variant="ghost" size="icon" className="size-9 touch:size-control" aria-label={t('Mention a channel or task')} onClick={() => startMention('#')}>
                 <Hashtag className="size-5" />
               </Button>
             </Tip>
@@ -393,24 +394,24 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
               className="min-w-0 flex-1 truncate px-2 text-xs text-muted-foreground transition-opacity duration-base ease-out motion-reduce:transition-none max-[899px]:hidden"
               style={{ opacity: text.trim() === '' ? 0 : 1 }}
             >
-              Enter to send, Shift+Enter for a new line
+              {t('Enter to send, Shift+Enter for a new line')}
             </span>
             {remaining <= COUNTER_FROM ? (
               <span
                 data-slot="composer-counter"
                 data-over={remaining < 0 ? '' : undefined}
-                aria-label={remaining < 0 ? `${-remaining} characters over the limit` : `${remaining} characters left`}
+                aria-label={remaining < 0 ? tn(-remaining, '{count} character over the limit', '{count} characters over the limit') : tn(remaining, '{count} character left', '{count} characters left')}
                 className="px-1 text-xs text-muted-foreground tabular-nums data-over:font-medium data-over:text-destructive"
               >
                 {remaining}
               </span>
             ) : null}
-            <Tip label="Send message">
+            <Tip label={t('Send message')}>
               <Button
                 variant={canSend ? 'default' : 'ghost'}
                 size="icon"
                 className="size-9 touch:size-control"
-                aria-label="Send message"
+                aria-label={t('Send message')}
                 disabled={!canSend}
                 onClick={() => void submit()}
               >
@@ -424,9 +425,9 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
         <div className="flex flex-col gap-1 pt-1.5 text-xs text-muted-foreground">
           <label className="flex w-fit items-center gap-2">
             <Checkbox checked={alsoInChannel} onCheckedChange={setAlsoInChannel} />
-            Also send to {conversation.kind === 'dm' ? 'this conversation' : title}
+            {t('Also send to {name}', { name: conversation.kind === 'dm' ? t('this conversation') : title })}
           </label>
-          {globalMention ? <p data-slot="composer-note">@channel and @here do nothing in a thread.</p> : null}
+          {globalMention ? <p data-slot="composer-note">{t('@channel and @here do nothing in a thread.')}</p> : null}
         </div>
       ) : null}
     </div>

@@ -93,16 +93,21 @@ export function paceLine(percent: number | null, expected: number | null): strin
 export function ProgressHeader({ result, expected, trend }: { result: KeyResult; expected: number | null; trend: number[] }) {
   const percent = result.percent
   const reason = paceLine(percent, expected)
+  const behind = percent !== null && expected !== null && Math.round(expected - percent) > 0
   return (
     <section aria-label={t('Progress')} className="@container flex items-center gap-4 rounded-xl bg-sunken p-4">
       {percent === null ? null : <Ring percent={percent} pace={expected} />}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-xl font-semibold tabular-nums">{result.actual === null ? t('No value yet') : amount(result.actual, result.unit)}</span>
+          <span className="text-2xl font-semibold tabular-nums">{result.actual === null ? t('No value yet') : amount(result.actual, result.unit)}</span>
           {result.target === null ? null : <span className="text-sm text-muted-foreground">{t('of {target} target', { target: amount(result.target, result.unit) })}</span>}
         </p>
-        {reason ? <p className="text-sm text-muted-foreground">{reason}</p> : null}
-        {expected === null ? null : <p className="text-sm text-muted-foreground">{t('Expected {percent}% today', { percent: expected })}</p>}
+        {reason || expected !== null ? (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            {reason ? <span className={cn('inline-flex h-5 items-center rounded-md px-1.5 text-xs font-medium', behind ? 'bg-warn-tint text-warn' : 'bg-ok-tint text-ok')}>{reason}</span> : null}
+            {expected === null ? null : t('Expected {percent}% today', { percent: expected })}
+          </p>
+        ) : null}
       </div>
       <Sparkline values={trend} className="@max-sm:hidden" />
     </section>

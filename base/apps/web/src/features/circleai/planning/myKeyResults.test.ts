@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { KeyResult, Objective } from './api'
-import { myKeyResults, typedKeyResults } from './myKeyResults'
+import { distinctKeyResults, myKeyResults, typedKeyResults } from './myKeyResults'
 
 const kr = (id: string, owner: string, extra: Partial<KeyResult> = {}) =>
   ({ id, name: id, owner: { id: owner, name: owner }, can_type: true, history: [], ...extra }) as unknown as KeyResult
@@ -18,4 +18,10 @@ test('mine is every key result I own, check-in lists the typed open ones, and a 
   expect(mine[0]?.objective.id).toBe('o3')
   expect(typedKeyResults(mine).map(({ result }) => result.id)).toEqual(['typed', 'child'])
   expect(myKeyResults(objectives, undefined)).toEqual([])
+})
+
+test('every count is by id: one key result listed under two objectives, or on two lists, counts once', () => {
+  const objectives = [objective('o1', 'me', [kr('a', 'me'), kr('b', 'you')]), objective('o2', 'me', [kr('a', 'me'), kr('c', 'me')])]
+  expect(distinctKeyResults(objectives).map(({ id }) => id)).toEqual(['a', 'b', 'c'])
+  expect(myKeyResults(objectives, 'me').length).toBe(2)
 })

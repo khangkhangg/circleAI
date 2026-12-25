@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import type { ComponentProps } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft } from 'reicon-react'
@@ -69,7 +70,7 @@ export function ChatBackLink({ className }: { className?: string }) {
     <Link
       data-slot="chat-back-link"
       to={CHAT_PATH}
-      aria-label="Back to conversations"
+      aria-label={t('Back to conversations')}
       className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'hidden text-muted-foreground max-[899px]:inline-flex', className)}
     >
       <ArrowLeft className="size-5" />

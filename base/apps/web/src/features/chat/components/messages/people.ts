@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { useMembers } from '@/features/workspaces/api'
 import type { User } from '@/features/workspaces/models'
 import { buildMentionTokens, type MentionToken } from '@/lib/mentions'
@@ -49,7 +50,7 @@ export function useChatPeople(): ChatPeople {
 }
 
 /** The author name to show: the integration's name when one posted the message, else the member's. */
-export function authorName(people: ChatPeople, authorId: string, botName?: string | null, fallback = 'Unknown'): string {
+export function authorName(people: ChatPeople, authorId: string, botName?: string | null, fallback = t('Unknown')): string {
   return botName ?? people.byId.get(authorId)?.name ?? fallback
 }
 
@@ -57,6 +58,6 @@ export function authorName(people: ChatPeople, authorId: string, botName?: strin
 export function conversationTitle(conversation: Conversation, people: ChatPeople, currentUserId: string | null): string {
   if (conversation.kind !== 'dm') return `#${conversation.name}`
   const others = conversation.memberIds.filter((id) => id !== currentUserId)
-  const names = (others.length > 0 ? others : conversation.memberIds).map((id) => people.byId.get(id)?.name ?? 'Unknown')
+  const names = (others.length > 0 ? others : conversation.memberIds).map((id) => people.byId.get(id)?.name ?? t('Unknown'))
   return names.join(', ')
 }

@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { useEffect, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { Xmark } from 'reicon-react'
@@ -35,8 +36,8 @@ function RightPane({ title, actions, children }: RightPaneProps) {
         <PaneTitle render={<h2 />}>{title}</PaneTitle>
         <div className="ml-auto flex items-center gap-2">
           {actions}
-          <Tip label="Close" side="bottom">
-            <Button variant="ghost" size="icon" aria-label={`Close ${title.toLowerCase()}`} onClick={closePane}>
+          <Tip label={t('Close')} side="bottom">
+            <Button variant="ghost" size="icon" aria-label={t('Close {title}', { title: title.toLowerCase() })} onClick={closePane}>
               <Xmark className="size-5" />
             </Button>
           </Tip>
@@ -72,11 +73,11 @@ function RightPaneError({ title, onRetry }: { title: string; onRetry: () => void
     <Empty role="alert">
       <EmptyHeader>
         <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>Check your connection and try again.</EmptyDescription>
+        <EmptyDescription>{t('Check your connection and try again.')}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button variant="outline" size="sm" onClick={onRetry}>
-          Try again
+          {t('Try again')}
         </Button>
       </EmptyContent>
     </Empty>

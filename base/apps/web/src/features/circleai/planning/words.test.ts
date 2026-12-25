@@ -7,7 +7,7 @@ test('the period menu crosses the year', () => {
 })
 
 test('the headline counts what is on track and names what is at risk', () => {
-  const data = { period: '2026-Q4', closed: null, starts_in: 0, ended: false, days_left: 28, gone: 70, objectives: [{ on_track: 1, key_results: [{ name: 'A', state: 'on_track' }, { name: 'B', state: 'at_risk' }] }] }
+  const data = { period: '2026-Q4', closed: null, starts_in: 0, ended: false, days_left: 28, gone: 70, objectives: [{ on_track: 1, key_results: [{ id: 'a', name: 'A', state: 'on_track' }, { id: 'b', name: 'B', state: 'at_risk' }] }] }
   const said = headline(data as never)
   expect(said.line).toBe('Q4 2026: 1 of 2 key results on track.')
   expect(said.risk.map((result) => result.name)).toEqual(['B'])

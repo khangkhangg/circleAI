@@ -8,6 +8,7 @@ import { presenceOf, usePresence } from '@/features/realtime/presence'
 import type { User } from '@/features/workspaces/models'
 import { matchPeople } from './channelLib'
 import { GuestBadge } from '@/components/common/GuestBadge'
+import { t } from '@/features/circleai/i18n'
 
 interface MemberPickerProps {
   /** The people on offer, in the order to show them (see `pickablePeople`). */
@@ -24,7 +25,7 @@ interface MemberPickerProps {
  * Search field, chips for the chosen people and a list to choose from. Enter or a click toggles a person; Backspace in
  * an empty field removes the last chip. Shared by the new channel and new message dialogs and by "Add people".
  */
-export function MemberPicker({ people, selectedIds, onChange, label, placeholder = 'Search people…', autoFocus = false }: MemberPickerProps) {
+export function MemberPicker({ people, selectedIds, onChange, label, placeholder = t('Search people…'), autoFocus = false }: MemberPickerProps) {
   const [search, setSearch] = useState('')
   const presence = usePresence()
   const selected = selectedIds.flatMap((id) => people.find((person) => person.id === id) ?? [])
@@ -37,13 +38,13 @@ export function MemberPicker({ people, selectedIds, onChange, label, placeholder
   return (
     <Command data-slot="member-picker" shouldFilter={false} label={label} className="h-auto gap-1 bg-transparent p-0">
       {selected.length > 0 ? (
-        <ul aria-label="Chosen people" className="flex flex-wrap gap-1 px-1 pb-1">
+        <ul aria-label={t('Chosen people')} className="flex flex-wrap gap-1 px-1 pb-1">
           {selected.map((person) => (
             <li key={person.id}>
               <Badge variant="secondary" className="h-6 max-w-48 gap-1.5 pr-0 pl-1">
                 <UserAvatar user={person} size={16} />
                 <span className="truncate">{person.name}</span>
-                <Button type="button" variant="ghost" size="icon-xs" className="rounded-full" aria-label={`Remove ${person.name}`} onClick={() => toggle(person.id)}>
+                <Button type="button" variant="ghost" size="icon-xs" className="rounded-full" aria-label={t('Remove {name}', { name: person.name })} onClick={() => toggle(person.id)}>
                   <Xmark />
                 </Button>
               </Badge>
@@ -61,7 +62,7 @@ export function MemberPicker({ people, selectedIds, onChange, label, placeholder
         }}
       />
       <CommandList className="max-h-52">
-        <CommandEmpty className="text-muted-foreground">{people.length === 0 ? 'There is nobody to add' : 'No people match'}</CommandEmpty>
+        <CommandEmpty className="text-muted-foreground">{people.length === 0 ? t('There is nobody to add') : t('No people match')}</CommandEmpty>
         {results.map((person) => {
           const chosen = selectedIds.includes(person.id)
           return (
@@ -78,7 +79,7 @@ export function MemberPicker({ people, selectedIds, onChange, label, placeholder
               <span className="truncate">{person.name}</span>
               {person.role === 'Guest' ? <GuestBadge /> : null}
               <span className="truncate text-xs text-muted-foreground">@{person.handle}</span>
-              {chosen ? <span className="sr-only">Chosen</span> : null}
+              {chosen ? <span className="sr-only">{t('Chosen')}</span> : null}
             </CommandItem>
           )
         })}

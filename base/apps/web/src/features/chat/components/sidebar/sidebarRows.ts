@@ -1,3 +1,4 @@
+import { t, tn } from '@/features/circleai/i18n'
 import type { Conversation, NotifyLevel } from '@/features/chat/api/types'
 import type { RowBadge, SidebarSection } from '@/features/chat/lib/sidebar'
 
@@ -57,12 +58,11 @@ export function visibleRows(
 export function rowLabel(title: string, badge: RowBadge, notify: NotifyLevel | undefined, draft = false): string {
   const parts = [title]
   if (badge.count > 0) {
-    const noun = notify === 'all' ? 'message' : 'mention'
-    parts.push(`${badge.count} unread ${noun}${badge.count === 1 ? '' : 's'}`)
+    parts.push(notify === 'all' ? tn(badge.count, '{count} unread message', '{count} unread messages') : tn(badge.count, '{count} unread mention', '{count} unread mentions'))
   } else if (badge.bold) {
-    parts.push('unread')
+    parts.push(t('unread'))
   }
-  if (notify === 'muted') parts.push('muted')
-  if (draft) parts.push('draft')
+  if (notify === 'muted') parts.push(t('muted'))
+  if (draft) parts.push(t('draft'))
   return parts.join(', ')
 }

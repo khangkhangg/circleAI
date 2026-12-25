@@ -5322,3 +5322,93 @@ Chat thread redesign pass (25 Dec, same sub-heading). Design note: `docs/build/P
 | UK10 | Sidebar | Headings 14 px semibold, name tooltip on rows (closes UK05) | low | built, unit tested |
 | UK11 | Thread pane | Enters with `animate-panel-enter` | low | built |
 | UK12 | Not done | Header border after scroll, reaction quick-add, thread in PanelShell, arrival motion, error and offline picture | medium | open |
+
+
+## UX test | key result panel 25 Dec 2026 (build 2d71206)
+
+- Build read on /settings: `CircleAI v0.6.0 · 2d71206`. Pi load before start: 1.98, 2.78, 2.76 (under 4). Pi tunnel `http://localhost:5275`.
+- Tester: Claude. Date 25 Dec 2026. Widths 1440, 1024, 390 (Playwright) and 1613 (Neo, cannot resize). Roles: owner (Maya Okafor), member1, member2, guest.
+- Pictures: `docs/build/shots-pi/2026-12-25-uxl/`. Files `neo-*.jpg` came from Neo (screenshot, click_at, evaluate_in_page; Neo `snapshot` fails with "Tool output root must be an absolute, non-root directory", so no refs). Files `kr-*`, `checkin-*` and `board-*` came from Playwright (hover, widths, computed style, roles). Boards had no jpg, so the .dc.html files were rendered with Playwright.
+- Own data: objective "UX test 2026-12-25 objective" with key results "bookings online" (3 check-ins), "empty one", "undo one", "undo two". All deleted at the end (checked by API: 0 left). No task was created (the New task dialog opened by `C` was closed unsent).
+- Specs added: `e2e/playwright/zz-uxJ-seed.spec.js` (plant, remove), `zz-uxJ-measure.spec.js`, `zz-uxJ-act.spec.js`, `zz-uxJ-extra.spec.js`, `zz-uxJ-checkin.spec.js`, `zz-uxJ-boards.spec.js`.
+
+### Visual pass (before rubric rows), 1440
+
+Top to bottom of the panel (picture `kr-1440-full.png`, Neo `neo-kr-1613-panel.jpg`): a 56 px header with only the objective name, then a 20 px semibold title, one amber "At risk" chip and a grey sentence. The eye hits the title first, then the ring card (grey fill, ring 64 px). Details is a calm list of 32 px rows with no borders, except Due date, which is a grey filled box with a border and a calendar icon, so it is the loudest row in the list. Work that moves this is a dashed box (empty here). Check-ins is a vertical timeline, each entry 80 to 108 px tall with a long sentence ("entered by Maya Okafor for Role Member One: 33"), chips under it and a quoted note. The composer pill is pinned at the bottom with a quiet "C" key hint. Left edges: one column at x 1017, check-in text indented to 1053. Flat: the progress card has no trend line and the big number (20 px) is the same size as the title. Compared with the board (`board-Okr-key-result-panel-1440.png`): the board has a breadcrumb, tag, due and owner chips, a 28 px value with a sparkline, and short check-in rows. Linear/Notion principles (calm document, hierarchy by size and weight, quiet controls, one accent) are met by the Details list, header buttons and composer, and missed by Due date, the history rows and the flat progress card.
+
+Measured at 1440 (`kr-1440.json`): panel 439 wide, header 56, title 20/28/600, section heads 12/16/600 grey, rows 32, label x 1017 and value x 1121, font sizes 12, 13, 14, 20, weights 400, 500, 600, durations 0.075 s and 0.17 s only, no box-shadow, ring 64 px, card radius 10, padding 16, 0 polylines (no sparkline), big number 20 px, layout shift 0.006.
+
+### Findings
+
+| ID | Screen | Rubric check | Evidence picture | Sev | Fix | Linear or Notion reference |
+|---|---|---|---|---|---|---|
+| UI01 | Panel, `C` key | C07, C05 | `neo-kr-1613-c-opens-new-task.jpg`, `kr-1440-c-dialog.png`, `kr-1440-c-from-button.png` | medium | The pill shows "C" but pressing `C` with the panel open (focus on panel text or on a row button) opens the global New task dialog and not the composer (composer count 0, dialog 1). Make the panel claim `C` while it is open, or drop the hint. | Linear shows only keys that work |
+| UI02 | Panel, Due date row | C83, C85, C69 | `kr-1440-full.png`, `kr-390-full.png` | medium | Due date is the only row with a 1 px border, fill rgb(245,245,242) and 0.17 s transition at rest; the other 6 rows are borderless with 0 s. Use the same PropertyRow look and show the picker on click. | Notion property rows are borderless |
+| UI03 | Panel, progress card | board point 3, C61 | `kr-1440-full.png` vs `board-Okr-key-result-panel-1440.png` | medium | No sparkline (0 polylines), big number is 20 px/600 where the board says 28/36, and the card says "33 of 40 target" instead of "33% of 40% target" with a "3 points behind" chip. Build the card as drawn. | Linear shows trend next to the number |
+| UI04 | Panel, header | C13, C50, board point 1 | `kr-1440-viewport.png` | medium | The header shows only the objective name. The board shows Objectives > objective > Key result, so nothing says this is a key result. Add the trail and the "Key result" label. | Notion breadcrumb |
+| UI05 | Panel, status line | board point 2 | `kr-1440-full.png` | low | The board has status, Tag, Due and Owner chips under the title. Live has only the status chip and a sentence (the rest only in Details). | |
+| UI06 | Panel, Check-ins | board point 6, C81 | `kr-1440-full.png`, `kr-390-full.png` | low | Rows are 80 to 108 px with a long "entered by X for Y: 33" sentence, delta and confidence as separate chips. The board has value, delta, confidence on one line, the person under it and the date on the right. | Linear activity feed is one line per event |
+| UI07 | Panel, More menu and phone sheet | board right column | `neo-kr-1613-delete-toast.jpg`, `kr-390-more-sheet.png` | low | Menu has 2 items (Copy link, Delete key result). The board has Copy link, Open in full page, Archive, a divider and a red Delete. Delete is black here. | |
+| UI08 | Delete toast | board right column, C43 | `neo-kr-1613-delete-toast.jpg` | low | Works: gone at once, Undo for 6.67 s measured (toast gone at 6.7 s), Undo restores it (deferred delete, final after the toast ends). Looks different: white card bottom right with the full name, the board is a dark pill, centred, "Key result deleted". | |
+| UI09 | Panel, Close | C52 | Neo, URL checked in page | medium | Closing the panel keeps `result=<id>` in the URL, so reload or Back opens it again. Clear `result` on close. | Linear peek: closing clears the link |
+| UI10 | Panel, failed save | C01, C42 | `kr-1440-error.png` | low | Toast says "Could not reach the server. Check your connection." and the typed value and note stay (good), but it has no Retry button; the user must press Ctrl+Enter again (works, 4 to 5 rows). Add "Try again" to the toast. | |
+| UI11 | Composer, decimal comma | C34, C35 | `kr-1440-decimal-comma.png` | medium | "1,5" is refused in the default language: "Enter a number." and Add stays disabled (0 requests). Vietnamese screen text could not be switched without changing settings (not allowed), so the Vietnamese case is not tested. Accept a comma as the decimal mark in both languages. | |
+| UI12 | Objectives, My OKRs, Check-in | C17, C46, C53 | `neo-my-okrs-1613.jpg`, `neo-check-in-1613.jpg` | medium | Objectives says 62 key results, My OKRs says "64 key results are yours 43 take a typed check-in" (64 rows, only 29 distinct names), Check-in says "43 key results are yours", and the API returned 66 for the quarter. The same word "yours" has two numbers, and the My OKRs sentence has no stop between the two facts. | |
+| UI13 | Objectives at 1024 | C04, C38 | `kr-1024-full.png`, `kr-1024.json` | medium | Opening the panel from the link shifts the layout by 0.171 (limit 0.05): the list column goes from 764 to 952 px at 4.5 s. With the panel open the list names are cut to 4 letters ("Task...", "Ne...", "Peo...") and the owner column wraps. Keep the list at least 520 px or overlay the panel. | |
+| UI14 | Panel loading at 1 s | C02, C51 | `kr-1440-loading-1s.png` | low | A generic 5-row list skeleton shows, not the objectives layout, and the panel has no skeleton of its own. | |
+| UI15 | Check-in page, confidence | C33, C37 | `neo-check-in-1613.jpg`, `checkin-390-added.png` | medium | Confidence is three unlabelled coloured circles (green, amber, red): colour is the only signal. At 390 the "Added / Undo" row leaves a 130 px blank gap above it. | |
+| UI16 | Panel phone | C40 | `kr-390-full.png` | low | The composer pill shows a "C" key hint on a touch phone. Hide key hints on touch. | |
+| UI17 | Panel, section heads | C61 | `kr-1440.json` | low | Section heads are 12 px grey, smaller than the 13 and 14 px rows under them; the rubric asks for at least 14 px/600 in `--text`. The board does the same, so decide which one is the rule. | Notion section heads are larger than rows |
+| UI18 | Panel, member read-only | C30 | `kr-1440-member2.png` | low | Whole panel looks faded (title, labels, ring). Contrast not measured. | |
+
+### What passed (measured)
+
+- Panel enter 170 ms, `cubic-bezier(.2,.75,.25,1)` (animation-name `panel-enter`), same as the board. Only 0.075 s and 0.17 s durations in the panel.
+- Rows 32 px (44 px at 1024 and 390), label 96 px, borderless, hover fill rgb(238,238,234), 2 px accent ring with 2 px surface gap on focus (title, rows, buttons). Tab order: More, Expand, Close, Name, Owner, Due date, Tag, Target, Start, Unit, How it is set, Link, Add a check-in.
+- Esc cancels a Target edit, the panel stays open and focus goes back to the Target button. Esc in the composer collapses it. Esc closes the New task dialog.
+- Owner popover 192 px wide, 32 px options, tick on the chosen one, Esc closes it and focus returns to Owner.
+- Confidence control: 36 px, 3 options with words and dots, arrow keys move the choice. Empty value: Add disabled and the form says "Type a number".
+- Ctrl+Enter adds a check-in: it shows in History in 104 to 181 ms, the ring goes 92% to 95%, Saved chip appears in the header and is gone at 3.4 s. A title edit also shows Saved.
+- Header 56 px stays in place when the panel scrolls (11.5 px before and after). At 390 the sheet has Back, More, Expand, a sticky footer pill 44 px high, no sideways scroll, all controls 44 px or taller, and the More sheet rows are 48 px.
+- Roles: member2 sees the panel read-only (Target button disabled, no composer, line "Read only. Role Member One owns this.", Nudge beside Owner) and a direct API check-in answers 403. Guest lands on its private chat channel and never reaches /objectives.
+- Check-in page: 10 rows, "Show 33 more", header "N of M added" (1 of 2 after one Add, 0 of 2 after Undo), rows 48 px at 390.
+
+### Match judgement
+
+| Screen | Board | Result |
+|---|---|---|
+| Key result panel, default, 1440 | `Okr-key-result-panel-1440` (default) | partly (UI03, UI04, UI05, UI06) |
+| Key result panel, empty, 1440 | `Okr-key-result-panel-1440` (empty) | partly (live shows "No value yet" with no ring, board shows a 0% ring) |
+| Hover, focus, popover, composer, error, menu | `Okr-key-result-panel-edit-1440` | partly (UI02, UI07, UI08, UI10) |
+| Motion | `Okr-key-result-motion-1440` | partly (enter matches; composer expand, tick and list motion not measured) |
+| Phone 390 | `Okr-key-result-panel-390` | partly (UI16; sheet, sticky header and footer match) |
+| Member and guest read-only | none | not judged |
+| Check-in page, My OKRs | `board-okr-checkin-1440.jpg`, `board-okr-my-okrs-1440.jpg` exist, not compared side by side | not judged |
+
+### Look and feel vs Linear and Notion (C81 to C93, panel only)
+
+| Area | Verdict | Picture | Measured | Fix |
+|---|---|---|---|---|
+| Header and property list | Looks like Linear/Notion | `kr-1440-full.png` | 56 px header, rows 32, borderless, hover fill, 12/13/14/20 px, weights 400/500/600 | none |
+| Due date control | Dated | `kr-1440-full.png` | border 1 px, fill, calendar icon, 0.17 s | UI02 |
+| Progress card | Partly | `kr-1440-full.png` | ring 64, no sparkline, value 20 px | UI03 |
+| Check-in history | Dated | `kr-1440-full.png` | rows 80 to 108 px, sentence text | UI06 |
+| Composer and confidence | Looks like Linear/Notion | `kr-1440-composer-empty.png` | pill 32 px, card, segmented 36 px, Ctrl+Enter to add | UI01 key |
+| Menus, popover, toast | Partly | `kr-1440-owner-popover.png`, `neo-kr-1613-delete-toast.jpg` | popover 192 px, 32 px options | UI07, UI08 |
+
+Linear and Notion pages were not opened (not verified); the verdicts use the rubric rows and the boards only.
+
+### Counts (rubric rows C01 to C93, only the rows this panel exercises were scored)
+
+- Passed 27: C03, C08, C15, C22, C27, C28, C31, C32, C37, C39, C40, C41, C43, C62, C63, C66, C71, C73, C79, C80, C81, C82, C84, C85, C86, C89, C90.
+- Failed 11: C01, C04, C07, C13, C17, C33, C38, C51, C52, C61, C83.
+- Not tested 55: all other rows (C02, C05, C06, C09 to C12, C14, C16, C18 to C21, C23 to C26, C29, C30, C34 to C36, C42, C44 to C50, C53 to C60, C64, C65, C67 to C70, C72, C74 to C78, C87, C88, C91 to C93). C34 to C36 need Vietnamese screen text, which needs a settings change.
+- Board-only checks that failed: sparkline, big number size, breadcrumb, More menu items, delete toast style (UI03 to UI08).
+
+### Not tested and why
+
+- Vietnamese screen text and "1,5" in Vietnamese (setting change not allowed). Locale `vi-VN` in the browser does not switch the language.
+- Whether a title longer than 2 lines wraps or is cut (the title is an `<input>`; my typed text did not register after Esc, result inconclusive).
+- Objective detail panel, objective delete confirm (passed in the earlier run, not repeated), rebuilt Check-in page against its board, My OKRs against its board.
+- Touch behaviour (Playwright touch is emulated only), screen reader, dark mode, drag, Linear and Notion pages.
+- Data left on the Pi: none from this test.

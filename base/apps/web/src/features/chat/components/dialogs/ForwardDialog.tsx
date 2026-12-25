@@ -15,6 +15,7 @@ import { replaceEmoticons } from '@/features/chat/lib/emoticons'
 import { FORWARD_LIMIT, forwardDestinations, forwardToEach, toggleDestination } from '@/features/chat/lib/forward'
 import { decodeMentions, encodeMentions } from '@/features/chat/lib/mentionTokens'
 import { extractPreview, wordlessPreview } from '@/lib/messagePreview'
+import { t, tn } from '@/features/circleai/i18n'
 
 interface ForwardDialogProps {
   message: Message
@@ -35,8 +36,8 @@ export function ForwardDialog({ message, open, onOpenChange, finalFocus }: Forwa
     <Dialog open={open} onOpenChange={(next) => { if (next || !pending) onOpenChange(next) }}>
       <DialogContent finalFocus={finalFocus} className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Forward message</DialogTitle>
-          <DialogDescription>Choose up to {FORWARD_LIMIT} conversations.</DialogDescription>
+          <DialogTitle>{t('Forward message')}</DialogTitle>
+          <DialogDescription>{t('Choose up to {limit} conversations.', { limit: FORWARD_LIMIT })}</DialogDescription>
         </DialogHeader>
         <ForwardForm message={message} pending={pending} setPending={setPending} onDone={() => onOpenChange(false)} />
       </DialogContent>
@@ -92,12 +93,12 @@ function ForwardForm({ message, pending, setPending, onDone }: ForwardFormProps)
     const titles = result.sentIds.flatMap((id) => conversations.filter((conversation) => conversation.id === id).map(titleOf))
     if (result.sentIds.length === selectedIds.length) {
       onDone()
-      toast.success(titles.length === 1 ? `Forwarded to ${titles[0]}` : `Forwarded to ${result.sentIds.length} conversations`)
+      toast.success(titles.length === 1 ? t('Forwarded to {title}', { title: titles[0] }) : t('Forwarded to {count} conversations', { count: result.sentIds.length }))
       return
     }
     // The failed destination and those after it stay selected, so Send tries them again.
     const failed = conversations.find((conversation) => conversation.id === selectedIds[result.sentIds.length])
-    const reason = (result.error instanceof ChatError && result.error.message) || 'The message was not forwarded. Try again.'
+    const reason = (result.error instanceof ChatError && result.error.message) || t('The message was not forwarded. Try again.')
     setSelectedIds(selectedIds.filter((id) => !result.sentIds.includes(id)))
     setError(failed ? `${titleOf(failed)}: ${reason}` : reason)
   }
@@ -114,12 +115,12 @@ function ForwardForm({ message, pending, setPending, onDone }: ForwardFormProps)
         <MessageByline message={message} members={people.members} />
         {text ? <p className="line-clamp-2 text-[0.8125rem] wrap-anywhere text-muted-foreground">{text}</p> : null}
         {!text && message.stickerId ? <p className="text-[0.8125rem] text-muted-foreground">{wordlessPreview(true)}</p> : null}
-        {files > 0 ? <p className="text-xs text-muted-foreground">{files === 1 ? '1 file' : `${files} files`}</p> : null}
+        {files > 0 ? <p className="text-xs text-muted-foreground">{tn(files, '{count} file', '{count} files')}</p> : null}
       </div>
-      <Command shouldFilter={false} label="Forward to" className="h-auto gap-1 bg-transparent p-0">
-        <CommandInput autoFocus placeholder="Search channels and people…" value={search} onValueChange={setSearch} />
+      <Command shouldFilter={false} label={t('Forward to')} className="h-auto gap-1 bg-transparent p-0">
+        <CommandInput autoFocus placeholder={t('Search channels and people…')} value={search} onValueChange={setSearch} />
         <CommandList className="h-56 max-h-[40dvh]">
-          <CommandEmpty>No conversations match</CommandEmpty>
+          <CommandEmpty>{t('No conversations match')}</CommandEmpty>
           {destinations.map((conversation) => {
             const checked = selectedIds.includes(conversation.id)
             return (
@@ -142,8 +143,8 @@ function ForwardForm({ message, pending, setPending, onDone }: ForwardFormProps)
         </CommandList>
       </Command>
       <Input
-        aria-label="Message"
-        placeholder="Add an optional message"
+        aria-label={t('Message')}
+        placeholder={t('Add an optional message')}
         maxLength={maxLength}
         value={comment}
         disabled={pending}
@@ -156,11 +157,11 @@ function ForwardForm({ message, pending, setPending, onDone }: ForwardFormProps)
       ) : null}
       <DialogFooter className="sm:items-center">
         <span className="text-xs text-muted-foreground sm:mr-auto">
-          {selectedIds.length} of {FORWARD_LIMIT} selected
+          {t('{count} of {limit} selected', { count: selectedIds.length, limit: FORWARD_LIMIT })}
         </span>
-        <DialogClose disabled={pending} render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose disabled={pending} render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
         <Button type="submit" disabled={selectedIds.length === 0 || pending}>
-          {pending ? 'Sending…' : 'Send'}
+          {pending ? t('Sending…') : t('Send')}
         </Button>
       </DialogFooter>
     </form>

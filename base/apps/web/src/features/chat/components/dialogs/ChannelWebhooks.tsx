@@ -25,13 +25,14 @@ import { authorName, useChatPeople } from '@/features/chat/components/messages/p
 import { relativeAgo } from '@/features/chat/lib/time'
 import { chatErrorMessage } from './channelLib'
 import { writeClipboard } from '@/lib/clipboard'
+import { t } from '@/features/circleai/i18n'
 
 const NAME_MAX = 80
 
 function copy(text: string, done: string) {
   writeClipboard(text).then(
     () => toast.success(done),
-    () => toast.error('Could not copy. Select the text and copy it.'),
+    () => toast.error(t('Could not copy. Select the text and copy it.')),
   )
 }
 
@@ -55,52 +56,51 @@ export function ChannelWebhooks({ conversation }: { conversation: Conversation }
 
   const rotateUrl = async (webhook: ChannelWebhook) => {
     const confirmed = await confirmAction({
-      title: `Make a new URL for ${webhook.name}?`,
-      description: 'The old URL stops working now. Tools that use it must get the new one.',
-      confirmLabel: 'Make new URL',
+      title: t('Make a new URL for {name}?', { name: webhook.name }),
+      description: t('The old URL stops working now. Tools that use it must get the new one.'),
+      confirmLabel: t('Make new URL'),
       danger: true,
     })
     if (!confirmed) return
     rotate.mutate(
       { conversationId: conversation.id, webhookId: webhook.id },
-      { onSuccess: setShown, onError: (error) => toast.error(chatErrorMessage(error, 'Could not make a new URL. Try again.')) },
+      { onSuccess: setShown, onError: (error) => toast.error(chatErrorMessage(error, t('Could not make a new URL. Try again.'))) },
     )
   }
 
   const deleteWebhook = async (webhook: ChannelWebhook) => {
     const confirmed = await confirmAction({
-      title: `Delete ${webhook.name}?`,
-      description: 'Its URL stops working. The messages it posted stay.',
-      confirmLabel: 'Delete',
+      title: t('Delete {name}?', { name: webhook.name }),
+      description: t('Its URL stops working. The messages it posted stay.'),
+      confirmLabel: t('Delete'),
       danger: true,
     })
     if (!confirmed) return
     if (shown?.webhook.id === webhook.id) setShown(null)
     remove.mutate(
       { conversationId: conversation.id, webhookId: webhook.id },
-      { onError: (error) => toast.error(chatErrorMessage(error, 'Could not delete the webhook. Try again.')) },
+      { onError: (error) => toast.error(chatErrorMessage(error, t('Could not delete the webhook. Try again.'))) },
     )
   }
 
   return (
     <div data-slot="channel-webhooks" className="grid gap-4">
       <p className="text-sm text-muted-foreground">
-        Incoming webhooks let tools such as CI, monitoring or ticketing post messages to #{conversation.name}. Each one has a secret URL that takes a
-        JSON message.
+        {t('Incoming webhooks let tools such as CI, monitoring or ticketing post messages to #{name}. Each one has a secret URL that takes a JSON message.', { name: conversation.name })}
       </p>
 
       {shown ? <WebhookUrl created={shown} onDone={() => setShown(null)} /> : null}
 
       {webhooks.isError ? (
         <p role="alert" className="text-sm text-destructive">
-          {chatErrorMessage(webhooks.error, 'Could not load the webhooks. Try again.')}
+          {chatErrorMessage(webhooks.error, t('Could not load the webhooks. Try again.'))}
         </p>
       ) : webhooks.isPending ? null : list.length === 0 && !creating ? (
         <div className="grid justify-items-start gap-3 rounded-lg border border-dashed p-4">
-          <p className="text-sm text-muted-foreground">No incoming webhooks yet.</p>
+          <p className="text-sm text-muted-foreground">{t('No incoming webhooks yet.')}</p>
           <Button type="button" size="sm" onClick={() => setCreating(true)}>
             <Add data-icon="inline-start" />
-            New webhook
+            {t('New webhook')}
           </Button>
         </div>
       ) : (
@@ -135,7 +135,7 @@ export function ChannelWebhooks({ conversation }: { conversation: Conversation }
       ) : list.length > 0 ? (
         <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setCreating(true)}>
           <Add data-icon="inline-start" />
-          New webhook
+          {t('New webhook')}
         </Button>
       ) : null}
     </div>
@@ -157,8 +157,8 @@ function WebhookRow({
 }) {
   const [interactivityOpen, setInteractivityOpen] = useState(false)
   const people = useChatPeople()
-  const creator = authorName(people, webhook.createdBy, null, 'a former member')
-  const used = webhook.lastUsedAt === null ? 'never used' : `last used ${relativeAgo(webhook.lastUsedAt)}`
+  const creator = authorName(people, webhook.createdBy, null, t('a former member'))
+  const used = webhook.lastUsedAt === null ? t('never used') : t('last used {when}', { when: relativeAgo(webhook.lastUsedAt) })
   return (
     <li data-slot="channel-webhook" className="grid gap-2">
       <div className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-muted/50">
@@ -166,15 +166,15 @@ function WebhookRow({
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{webhook.name}</p>
           <p className="truncate text-xs text-muted-foreground">
-            Made by {creator} · {used}
-            {webhook.requestUrl ? ' · buttons on' : ''}
-            {webhook.events ? ' · events on' : ''}
+            {t('Made by {creator} · {used}', { creator, used })}
+            {webhook.requestUrl ? ` · ${t('buttons on')}` : ''}
+            {webhook.events ? ` · ${t('events on')}` : ''}
           </p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Options for ${webhook.name}`} />
+              <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('Options for {name}', { name: webhook.name })} />
             }
           >
             <MoreH />
@@ -182,20 +182,20 @@ function WebhookRow({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={onRename}>
               <Edit />
-              Edit
+              {t('Edit')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={onRotate}>
               <Key />
-              Make new URL
+              {t('Make new URL')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setInteractivityOpen((open) => !open)}>
               <Flash />
-              Interactivity
+              {t('Interactivity')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={onDelete}>
               <Trash />
-              Delete
+              {t('Delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -231,10 +231,10 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
           setRequestUrl(next.requestUrl ?? '')
           toast.success(
             next.events
-              ? 'Clicks and messages go to the request URL.'
+              ? t('Clicks and messages go to the request URL.')
               : next.requestUrl
-                ? 'Buttons send clicks to the request URL.'
-                : 'Buttons and events are off.',
+                ? t('Buttons send clicks to the request URL.')
+                : t('Buttons and events are off.'),
           )
         },
       },
@@ -242,16 +242,16 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
   const loadSecret = async (rotate: boolean) => {
     if (rotate) {
       const confirmed = await confirmAction({
-        title: 'Make a new signing secret?',
-        description: 'Clicks are signed with the new secret at once. The receiver must check them with it.',
-        confirmLabel: 'Make new secret',
+        title: t('Make a new signing secret?'),
+        description: t('Clicks are signed with the new secret at once. The receiver must check them with it.'),
+        confirmLabel: t('Make new secret'),
         danger: true,
       })
       if (!confirmed) return
     }
     signingSecret.mutate(
       { conversationId, webhookId: webhook.id, rotate },
-      { onSuccess: setSecret, onError: (error) => toast.error(chatErrorMessage(error, 'Could not read the signing secret.')) },
+      { onSuccess: setSecret, onError: (error) => toast.error(chatErrorMessage(error, t('Could not read the signing secret.'))) },
     )
   }
 
@@ -266,8 +266,8 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
       >
         <Field data-invalid={save.isError || undefined}>
           <FieldLabel htmlFor={urlId}>
-            Request URL
-            <InfoTip text="A click on a button without a link sends a signed block_actions payload here, as Slack does. Answer through its response_url to replace the message, delete it, or reply." />
+            {t('Request URL')}
+            <InfoTip text={t('A click on a button without a link sends a signed block_actions payload here, as Slack does. Answer through its response_url to replace the message, delete it, or reply.')} />
           </FieldLabel>
           <div className="flex gap-2">
             <Input
@@ -279,11 +279,11 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
               onChange={(event) => setRequestUrl(event.target.value)}
             />
             <Button type="submit" disabled={!requestUrl.trim() || !changed || save.isPending}>
-              {save.isPending ? 'Saving…' : 'Save'}
+              {save.isPending ? t('Saving…') : t('Save')}
             </Button>
           </div>
           {save.isError ? (
-            <FieldError>{chatErrorMessage(save.error, 'The request URL was not saved.', { conflict: 'Use a public https URL.' })}</FieldError>
+            <FieldError>{chatErrorMessage(save.error, t('The request URL was not saved.'), { conflict: t('Use a public https URL.') })}</FieldError>
           ) : null}
         </Field>
       </form>
@@ -293,10 +293,10 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-1.5">
               <label htmlFor={eventsId} className="text-sm font-medium">
-                Send messages as events
+                {t('Send messages as events')}
               </label>
               <InfoTip
-                text={`Each member's message in this channel goes to the request URL as a signed event_callback (app_mention when it names @${webhook.name}). The webhook URL's secret can then also read the channel and its threads.`}
+                text={t("Each member's message in this channel goes to the request URL as a signed event_callback (app_mention when it names @{name}). The webhook URL's secret can then also read the channel and its threads.", { name: webhook.name })}
               />
             </div>
             <Switch
@@ -308,31 +308,31 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
           </div>
 
           <Field>
-            <FieldLabel htmlFor={secretId}>Signing secret</FieldLabel>
+            <FieldLabel htmlFor={secretId}>{t('Signing secret')}</FieldLabel>
             <div className="flex gap-2">
               <InputGroup>
                 <InputGroupInput id={secretId} readOnly value={secret ?? '••••••••••••••••••••••••••••••••'} className="font-mono text-xs" />
                 <InputGroupAddon align="inline-end">
                   {secret ? (
-                    <InputGroupButton aria-label="Copy signing secret" size="icon-xs" onClick={() => copy(secret, 'Signing secret copied')}>
+                    <InputGroupButton aria-label={t('Copy signing secret')} size="icon-xs" onClick={() => copy(secret, t('Signing secret copied'))}>
                       <Copy />
                     </InputGroupButton>
                   ) : (
                     <InputGroupButton size="xs" disabled={signingSecret.isPending} onClick={() => void loadSecret(false)}>
-                      Reveal
+                      {t('Reveal')}
                     </InputGroupButton>
                   )}
                 </InputGroupAddon>
               </InputGroup>
               <Button type="button" variant="outline" disabled={signingSecret.isPending} onClick={() => void loadSecret(true)}>
                 <Key data-icon="inline-start" />
-                Make new
+                {t('Make new')}
               </Button>
             </div>
           </Field>
 
           <div className="grid gap-2">
-            <p className="text-sm font-medium">Last deliveries</p>
+            <p className="text-sm font-medium">{t('Last deliveries')}</p>
             {deliveries.data && deliveries.data.length > 0 ? (
               <ul className="grid gap-1 text-xs">
                 {deliveries.data.map((delivery) => {
@@ -349,7 +349,7 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
                 })}
               </ul>
             ) : (
-              <p className="text-xs text-muted-foreground">Nothing sent yet.</p>
+              <p className="text-xs text-muted-foreground">{t('Nothing sent yet.')}</p>
             )}
           </div>
         </>
@@ -358,13 +358,13 @@ function WebhookInteractivity({ webhook, conversationId, onClose }: { webhook: C
       <div className="flex items-center justify-between gap-2 border-t pt-4">
         {webhook.requestUrl ? (
           <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={save.isPending} onClick={() => submit(null, false)}>
-            Remove request URL
+            {t('Remove request URL')}
           </Button>
         ) : (
           <span />
         )}
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-          Close
+          {t('Close')}
         </Button>
       </div>
     </div>
@@ -417,11 +417,11 @@ function WebhookForm({
       }}
     >
       <Field>
-        <FieldLabel htmlFor={nameId}>Name</FieldLabel>
+        <FieldLabel htmlFor={nameId}>{t('Name')}</FieldLabel>
         <Input id={nameId} autoFocus required maxLength={NAME_MAX} placeholder="CI" value={name} onChange={(event) => setName(event.target.value)} />
       </Field>
       <Field data-invalid={iconInvalid || undefined}>
-        <FieldLabel htmlFor={iconId}>Icon URL (optional)</FieldLabel>
+        <FieldLabel htmlFor={iconId}>{t('Icon URL (optional)')}</FieldLabel>
         <Input
           id={iconId}
           type="url"
@@ -431,22 +431,22 @@ function WebhookForm({
           aria-invalid={iconInvalid || undefined}
           onChange={(event) => setIconUrl(event.target.value)}
         />
-        {iconInvalid ? <FieldError>Use an https:// image URL.</FieldError> : null}
+        {iconInvalid ? <FieldError>{t('Use an https:// image URL.')}</FieldError> : null}
       </Field>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
-          {chatErrorMessage(error, 'The webhook was not saved. Try again.', {
-            conflict: 'A channel can have at most 10 incoming webhooks.',
-            forbidden: 'Only the channel creator and workspace owners and admins can manage webhooks.',
+          {chatErrorMessage(error, t('The webhook was not saved. Try again.'), {
+            conflict: t('A channel can have at most 10 incoming webhooks.'),
+            forbidden: t('Only the channel creator and workspace owners and admins can manage webhooks.'),
           })}
         </p>
       ) : null}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => onDone()}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={!name.trim() || iconInvalid || pending}>
-          {pending ? 'Saving…' : webhook ? 'Save' : 'Create webhook'}
+          {pending ? t('Saving…') : webhook ? t('Save') : t('Create webhook')}
         </Button>
       </div>
     </form>
@@ -460,11 +460,11 @@ function WebhookUrl({ created, onDone }: { created: CreatedWebhook; onDone: () =
   return (
     <div data-slot="webhook-url" className="grid gap-3 rounded-lg border p-3">
       <Field>
-        <FieldLabel htmlFor={urlId}>URL of {created.webhook.name}</FieldLabel>
+        <FieldLabel htmlFor={urlId}>{t('URL of {name}', { name: created.webhook.name })}</FieldLabel>
         <InputGroup>
           <InputGroupInput id={urlId} readOnly value={created.url} className="font-mono text-xs" onFocus={(event) => event.target.select()} />
           <InputGroupAddon align="inline-end">
-            <InputGroupButton aria-label="Copy URL" size="icon-xs" onClick={() => copy(created.url, 'URL copied')}>
+            <InputGroupButton aria-label={t('Copy URL')} size="icon-xs" onClick={() => copy(created.url, t('URL copied'))}>
               <Copy />
             </InputGroupButton>
           </InputGroupAddon>
@@ -472,20 +472,20 @@ function WebhookUrl({ created, onDone }: { created: CreatedWebhook; onDone: () =
       </Field>
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <Danger aria-hidden="true" className="mt-px size-4 shrink-0 text-amber-500" />
-        Copy it now: CircleAI shows this URL only once. Anyone who has it can post to this channel.
+        {t('Copy it now: CircleAI shows this URL only once. Anyone who has it can post to this channel.')}
       </p>
       <div className="grid gap-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium">Try it</span>
-          <Button type="button" variant="ghost" size="xs" onClick={() => copy(example, 'Command copied')}>
+          <span className="text-xs font-medium">{t('Try it')}</span>
+          <Button type="button" variant="ghost" size="xs" onClick={() => copy(example, t('Command copied'))}>
             <Copy data-icon="inline-start" />
-            Copy
+            {t('Copy')}
           </Button>
         </div>
         <pre className="overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre">{example}</pre>
       </div>
       <Button type="button" size="sm" variant="outline" className="justify-self-end" onClick={onDone}>
-        Done
+        {t('Done')}
       </Button>
     </div>
   )

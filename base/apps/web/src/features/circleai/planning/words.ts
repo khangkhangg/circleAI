@@ -1,4 +1,5 @@
 import type { Objectives } from './api'
+import { distinctKeyResults } from './myKeyResults'
 import { locale, t, tn } from '@/features/circleai/i18n'
 
 export const day = (value: string, year = false) => new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }).replace(',', '')
@@ -38,7 +39,7 @@ export const count = (n: number, word: string) => tn(n, `{count} ${word}`, `{cou
 
 export function headline(data: Objectives) {
   const name = periodName(data.period)
-  const results = data.objectives.flatMap((objective) => objective.key_results)
+  const results = distinctKeyResults(data.objectives)
   const quiet = { risk: [], note: '' }
   if (data.closed) {
     const achieved = results.filter((result) => result.state === 'achieved').length

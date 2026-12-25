@@ -92,13 +92,13 @@ export function Field({ label, value, options, onPick, disabled }: {
 }
 
 /** A date in words, with the calendar behind it. */
-export function DateField({ label, value, onPick, disabled, bare, icon, inline, hint, note }: { note?: ReactNode; hint?: string; label: string; value: string | null | undefined; onPick: (day: string) => void; disabled?: boolean; bare?: boolean; icon?: boolean; inline?: boolean }) {
+export function DateField({ label, value, onPick, disabled, bare, icon, inline, dense, hint, note }: { note?: ReactNode; hint?: string; label: string; value: string | null | undefined; onPick: (day: string) => void; disabled?: boolean; bare?: boolean; icon?: boolean; inline?: boolean; dense?: boolean }) {
   const [open, setOpen] = useState(false)
   const [words, setWords] = useState('')
   const picked = value ? new Date(`${dateInInput(value)}T12:00:00`) : undefined
   const pick = (day: string) => { setOpen(false); setWords(''); onPick(day) }
   return (
-    <div className={cn('flex min-w-0 gap-1', inline ? 'min-h-9 items-center gap-2 max-sm:min-h-11 pointer-coarse:min-h-11' : 'flex-col')}>
+    <div className={cn('flex min-w-0 gap-1', inline ? cn(dense ? 'min-h-row' : 'min-h-9', 'items-center gap-2 max-sm:min-h-11 pointer-coarse:min-h-11') : 'flex-col')}>
       <span className={cn(inline ? 'w-(--panel-label) shrink-0 truncate text-sm text-muted-foreground' : 'font-medium', bare && 'sr-only')}>{t(label)}</span>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger render={<Button variant="outline" aria-label={t(label)} title={hint} disabled={disabled} className={cn('w-full justify-start font-normal', bare && 'border-transparent bg-sunken text-base', inline && !bare && cn(PROP_VALUE, 'min-w-0 flex-1'))}>{bare ? <CalendarIcon /> : null}{shortDate(value) || t('No date')}{note ? <span className="truncate text-xs text-muted-foreground">{note}</span> : null}{icon ? <CalendarIcon className="ml-auto" /> : null}{inline && !bare ? <Caret /> : null}</Button>} />

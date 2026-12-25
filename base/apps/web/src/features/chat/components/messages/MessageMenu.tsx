@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { Fragment } from 'react'
 import { Emoji } from '@/components/common/Emoji'
 import { Button } from '@/components/ui/button'
@@ -68,7 +69,7 @@ export function MessageActionSheet({
   return (
     <SideSheet open={open} onOpenChange={onOpenChange}>
       <SideSheetContent
-        aria-label="Message actions"
+        aria-label={t('Message actions')}
         data-slot="message-action-sheet"
         // The list puts focus on the message row; "Edit" then moves it into the edit field.
         finalFocus={false}
@@ -82,7 +83,7 @@ export function MessageActionSheet({
                 variant="secondary"
                 size="icon-lg"
                 className="size-11 rounded-full text-xl"
-                aria-label={`React with ${emoji}`}
+                aria-label={t('React with {emoji}', { emoji })}
                 onClick={() => {
                   onReact(emoji)
                   onOpenChange(false)

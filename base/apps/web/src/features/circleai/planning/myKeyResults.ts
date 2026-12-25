@@ -20,3 +20,8 @@ export function myKeyResults(objectives: Objective[], meId: string | undefined |
 
 /** The ones of mine a typed value can go in: the service sets can_type for typed, open key results. */
 export const typedKeyResults = (mine: Mine[]) => mine.filter(({ result }) => result.can_type)
+
+/** The one count of key results: each id once, wherever it is listed (header counts on Objectives, My OKRs, Check-in). */
+export const distinctKeyResults = (objectives: Objective[]): KeyResult[] => [
+  ...new Map(objectives.flatMap((objective) => objective.key_results).map((result) => [result.id, result])).values(),
+]

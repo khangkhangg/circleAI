@@ -15,6 +15,7 @@ import { useCategories, useConversation } from '@/features/chat/api/queries'
 import { ChatError, type Conversation } from '@/features/chat/api/types'
 import { ChannelWebhooks } from './ChannelWebhooks'
 import { CHANNEL_NAME_MAX, channelNameFinal, channelNameInput, chatErrorMessage } from './channelLib'
+import { t } from '@/features/circleai/i18n'
 
 const NO_CATEGORY = 'none'
 
@@ -31,16 +32,16 @@ export function EditChannelDialog({ conversationId, open, onOpenChange }: EditCh
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit channel</DialogTitle>
+          <DialogTitle>{t('Edit channel')}</DialogTitle>
         </DialogHeader>
         {conversation && conversation.kind !== 'dm' ? (
           <Tabs defaultValue="settings" className="gap-4">
             <TabsList variant="line" className="w-full justify-start gap-1.5 border-b">
               <TabsTrigger value="settings" className="flex-none px-2.5">
-                Settings
+                {t('Settings')}
               </TabsTrigger>
               <TabsTrigger value="integrations" className="flex-none px-2.5">
-                Integrations
+                {t('Integrations')}
               </TabsTrigger>
             </TabsList>
             <TabsContent value="settings">
@@ -51,7 +52,7 @@ export function EditChannelDialog({ conversationId, open, onOpenChange }: EditCh
             </TabsContent>
           </Tabs>
         ) : (
-          <p className="text-sm text-muted-foreground">This channel is not available.</p>
+          <p className="text-sm text-muted-foreground">{t('This channel is not available.')}</p>
         )}
       </DialogContent>
     </Dialog>
@@ -72,7 +73,7 @@ function EditChannelForm({ conversation, onDone }: { conversation: Conversation;
 
   const finalName = channelNameFinal(name)
   const nameTaken = updateChannel.error instanceof ChatError && updateChannel.error.code === 'conflict'
-  const categoryOptions = [{ value: NO_CATEGORY, label: 'No category' }, ...categories.map((item) => ({ value: item.id, label: item.name }))]
+  const categoryOptions = [{ value: NO_CATEGORY, label: t('No category') }, ...categories.map((item) => ({ value: item.id, label: item.name }))]
   const categoryValue = categoryOptions.some((option) => option.value === category) ? category : NO_CATEGORY
 
   const submit = async () => {
@@ -103,7 +104,7 @@ function EditChannelForm({ conversation, onDone }: { conversation: Conversation;
       }}
     >
       <Field data-invalid={nameTaken || undefined}>
-        <FieldLabel htmlFor={nameId}>Name</FieldLabel>
+        <FieldLabel htmlFor={nameId}>{t('Name')}</FieldLabel>
         <InputGroup>
           <InputGroupAddon>
             <Hashtag aria-hidden />
@@ -124,16 +125,16 @@ function EditChannelForm({ conversation, onDone }: { conversation: Conversation;
             }}
           />
         </InputGroup>
-        {nameTaken ? <FieldError>A channel with this name already exists.</FieldError> : null}
+        {nameTaken ? <FieldError>{t('A channel with this name already exists.')}</FieldError> : null}
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={topicId}>Topic</FieldLabel>
-        <Input id={topicId} value={topic} maxLength={250} placeholder="What this channel is about" onChange={(event) => setTopic(event.target.value)} />
+        <FieldLabel htmlFor={topicId}>{t('Topic')}</FieldLabel>
+        <Input id={topicId} value={topic} maxLength={250} placeholder={t('What this channel is about')} onChange={(event) => setTopic(event.target.value)} />
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={categoryId}>Category</FieldLabel>
+        <FieldLabel htmlFor={categoryId}>{t('Category')}</FieldLabel>
         <Select items={categoryOptions} value={categoryValue} onValueChange={(value) => setCategory(value as string)}>
           <SelectTrigger id={categoryId}>
             <SelectValue />
@@ -151,29 +152,29 @@ function EditChannelForm({ conversation, onDone }: { conversation: Conversation;
       <Field orientation="horizontal" data-disabled={conversation.isDefault || undefined}>
         <FieldContent>
           <span className="inline-flex items-center gap-1.5">
-            <FieldLabel htmlFor={privateId}>Private channel</FieldLabel>
+            <FieldLabel htmlFor={privateId}>{t('Private channel')}</FieldLabel>
             {conversation.isDefault ? null : (
-              <InfoTip text={isPrivate ? 'Only the people in it can see it. New people must be added.' : 'Everyone in the workspace is in it.'} />
+              <InfoTip text={isPrivate ? t('Only the people in it can see it. New people must be added.') : t('Everyone in the workspace is in it.')} />
             )}
           </span>
-          {conversation.isDefault ? <FieldDescription>{`#${conversation.name} is the default channel. Everybody is in it, so it cannot be private.`}</FieldDescription> : null}
+          {conversation.isDefault ? <FieldDescription>{t('#{name} is the default channel. Everybody is in it, so it cannot be private.', { name: conversation.name })}</FieldDescription> : null}
         </FieldContent>
         <Switch id={privateId} checked={isPrivate} disabled={conversation.isDefault} onCheckedChange={setIsPrivate} />
       </Field>
 
       {updateChannel.isError && !nameTaken ? (
         <p role="alert" className="text-sm text-destructive">
-          {chatErrorMessage(updateChannel.error, 'The changes were not saved. Try again.', {
-            forbidden: 'Only the channel creator and workspace owners and admins can edit this channel.',
-            not_found: 'This channel or its category no longer exists.',
+          {chatErrorMessage(updateChannel.error, t('The changes were not saved. Try again.'), {
+            forbidden: t('Only the channel creator and workspace owners and admins can edit this channel.'),
+            not_found: t('This channel or its category no longer exists.'),
           })}
         </p>
       ) : null}
 
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" />}>{t('Cancel')}</DialogClose>
         <Button type="submit" disabled={!finalName || updateChannel.isPending}>
-          {updateChannel.isPending ? 'Saving…' : 'Save changes'}
+          {updateChannel.isPending ? t('Saving…') : t('Save changes')}
         </Button>
       </DialogFooter>
     </form>

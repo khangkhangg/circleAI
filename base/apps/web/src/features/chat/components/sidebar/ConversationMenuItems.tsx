@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { Archive, Edit, Link2, Logout, Notification, Star, TickCircle } from 'reicon-react'
 import {
   DropdownMenuItem,
@@ -25,23 +26,23 @@ export function ConversationMenuItems({ actions, placement, onEdit }: { actions:
           {row ? (
             <DropdownMenuItem disabled={state.unreadCount === 0 && state.mentionCount === 0} onClick={actions.markRead}>
               <TickCircle />
-              Mark as read
+              {t('Mark as read')}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem onClick={actions.toggleFavorite}>
             <Star weight={state.favorite ? 'Filled' : 'Outline'} />
-            {state.favorite ? 'Remove star' : 'Star'}
+            {state.favorite ? t('Remove star') : t('Star')}
           </DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <Notification />
-              Notifications
+              {t('Notifications')}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-auto min-w-40">
               <DropdownMenuRadioGroup value={state.notify} onValueChange={(value) => actions.setNotify(value as NotifyLevel)}>
-                <DropdownMenuRadioItem value="all">All messages</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="mentions">Mentions only</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="muted">Muted</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="all">{t('All messages')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="mentions">{t('Mentions only')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="muted">{t('Muted')}</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
@@ -49,14 +50,14 @@ export function ConversationMenuItems({ actions, placement, onEdit }: { actions:
       ) : null}
       <DropdownMenuItem onClick={actions.copyLink}>
         <Link2 />
-        Copy link
+        {t('Copy link')}
       </DropdownMenuItem>
       {actions.canManage ? (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={onEdit}>
             <Edit />
-            Edit channel
+            {t('Edit channel')}
           </DropdownMenuItem>
         </>
       ) : null}
@@ -64,13 +65,13 @@ export function ConversationMenuItems({ actions, placement, onEdit }: { actions:
       {actions.canLeave ? (
         <DropdownMenuItem onClick={() => void actions.leave()}>
           <Logout />
-          Leave channel
+          {t('Leave channel')}
         </DropdownMenuItem>
       ) : null}
       {actions.canArchive ? (
         <DropdownMenuItem variant="destructive" onClick={() => void actions.archive()}>
           <Archive />
-          Archive channel
+          {t('Archive channel')}
         </DropdownMenuItem>
       ) : null}
     </>

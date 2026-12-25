@@ -53,7 +53,7 @@ function CheckInCard({ result, added, onAdded, onUndone }: {
         )
       }}
     >
-      <div className="min-w-0 flex-1 basis-48">
+      <div className="min-w-0 flex-1 basis-48 max-sm:basis-auto">
         <h3 className="truncate text-sm font-medium">{result.name}</h3>
         <p className="truncate text-xs text-muted-foreground">
           {last ? t('Last {value} on {n1}', { value: amount(last.value, result.unit), n1: day(last.at) }) : t('No check-in yet')}
@@ -92,12 +92,12 @@ function CheckInCard({ result, added, onAdded, onUndone }: {
                 type="button"
                 tabIndex={-1}
                 title={CONFIDENCE[id]}
-                aria-label={CONFIDENCE[id]}
-                aria-pressed={confidence === id}
+                  aria-pressed={confidence === id}
                 onClick={() => setConfidence(confidence === id ? '' : id)}
-                className={cn('inline-flex h-control w-control items-center justify-center max-sm:h-row max-sm:w-row', tone)}
+                className={cn('inline-flex h-control w-control items-center justify-center max-sm:h-row max-sm:w-row', tone, confidence === id && 'bg-hover')}
               >
                 <span className={cn('size-4 rounded-full border-2 border-current', confidence === id ? 'bg-current' : 'bg-transparent')} />
+                  <span className="sr-only">{CONFIDENCE[id]}</span>
               </button>
             ))}
           </div>
@@ -175,7 +175,7 @@ export function CheckInPage() {
         <div ref={list} className="flex min-w-0 flex-1 basis-96 flex-col gap-4">
           <p className="text-sm text-muted-foreground">
             {t('Weekly check-in, {n1}', { n1: day(todayIso()) })}.{' '}
-            {tn(mine.length, '{count} key result is yours.', '{count} key results are yours.')}{' '}
+            {tn(mine.length, '{count} key result takes a typed check-in.', '{count} key results take a typed check-in.')}{' '}
             {t('Type a value and press Enter. Esc closes.')}
           </p>
           {mine.length === 0 ? <EmptyState title={t('Nothing to check in')} sentence={t('A key result you own and type by hand shows here.')} /> : null}

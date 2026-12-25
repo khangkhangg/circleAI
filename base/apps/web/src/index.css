@@ -1029,7 +1029,7 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 }
 
 /* Objectives columns: the header, objective rows and key result rows share this template (okr.tsx KR_COLS). Progress shows from 56rem. */
-.kr-cols { --kr-columns: minmax(0, 1fr) 9.5rem 7.5rem 3rem; }
-@container (min-width: 48rem) { .kr-cols { --kr-columns: minmax(0, 1fr) 10rem 7.5rem minmax(0, 8rem) 3rem; } }
-@container (min-width: 56rem) { .kr-cols { --kr-columns: minmax(0, 1fr) 10rem 6.5rem 7.5rem minmax(0, 12rem) 3rem; } }
-@container (min-width: 64rem) { .kr-cols { --kr-columns: minmax(0, 1fr) 10rem 9rem 7.5rem minmax(0, 12rem) 3rem; } }
+.kr-cols { --kr-columns: minmax(9rem, 1fr) 9.5rem 7.5rem 3rem; }
+@container (min-width: 48rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 7.5rem minmax(0, 8rem) 3rem; } }
+@container (min-width: 56rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 6.5rem 7.5rem minmax(0, 12rem) 3rem; } }
+@container (min-width: 64rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 9rem 7.5rem minmax(0, 12rem) 3rem; } }

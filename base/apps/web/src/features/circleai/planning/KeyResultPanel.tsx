@@ -17,7 +17,7 @@ import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { useProjectsMilestones } from '@/features/tasks/api/milestones'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { t } from '@/features/circleai/i18n'
-import { CheckIcon, MoreIcon, PlusIcon } from '../shell/icons'
+import { CheckIcon, ChevronRightIcon, MoreIcon, PlusIcon } from '../shell/icons'
 import { RichField } from '../components/RichField'
 import { RichText } from '../components/RichText'
 import { StatusBadge } from '../components/labels'
@@ -132,11 +132,31 @@ function FieldRow({ label, value, show, readOnly, numeric, onSave, reason }: { l
         {show}
       </PropertyRow>
       {bad ? (
-        <p role="alert" className="pl-28 text-xs text-danger">
+        <p role="alert" className="pl-28 text-xs text-destructive">
           {reason ?? t('Enter a number.')}
         </p>
       ) : null}
     </>
+  )
+}
+
+/** The panel's own loading shape: header, ring card and seven property rows. */
+export function PanelSkeleton() {
+  return (
+    <div aria-hidden className="flex h-full flex-col animate-skeleton-in">
+      <div className="flex h-header shrink-0 items-center border-b border-border px-4">
+        <span className="h-4 w-40 rounded-md bg-hover" />
+      </div>
+      <div className="flex flex-col gap-5 p-5">
+        <div className="flex items-center gap-4 rounded-xl bg-sunken p-4">
+          <span className="size-16 shrink-0 rounded-full bg-hover" />
+          <span className="h-7 w-24 rounded-md bg-hover" />
+        </div>
+        {[0, 1, 2, 3, 4, 5, 6].map((row) => (
+          <span key={row} className="h-8 rounded-md bg-hover" />
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -233,7 +253,7 @@ function Composer({ result, expected, open, setOpen, onCheckIn, onAdded }: { res
         <span className="text-xs font-semibold text-muted-foreground">{t('New value')}</span>
         <input ref={input} name="value" value={value} onChange={(event) => setValue(event.target.value)} inputMode="decimal" className="h-control w-full rounded-md border border-border bg-transparent px-2 outline-none focus-visible:shadow-focus" />
       </label>
-      {bad ? <p role="alert" className="-mt-2 text-xs text-danger">{t('Enter a number.')}</p> : hint ? <p className="-mt-2 text-xs text-muted-foreground">{hint}</p> : null}
+      {bad ? <p role="alert" className="-mt-2 text-xs text-destructive">{t('Enter a number.')}</p> : hint ? <p className="-mt-2 text-xs text-muted-foreground">{hint}</p> : null}
       <SegmentedControl
         label={t('How sure are you?')}
         value={confidence}
@@ -453,7 +473,7 @@ export function ResultPanel({
         {canEdit ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-danger" onClick={onDelete}>
+            <DropdownMenuItem variant="destructive" onClick={onDelete}>
               {t('Delete key result')}
             </DropdownMenuItem>
           </>
@@ -482,7 +502,22 @@ export function ResultPanel({
   return (
     <PanelShell
       label={t('Key result')}
-      crumb={objective?.name}
+      crumb={
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="shrink-0">{t('Objectives')}</span>
+          <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+          {objective ? (
+            <>
+              {/* replace, so Back does not step through the panels one by one */}
+              <Link replace to={`/objectives?period=${data.period}&objective=${objective.id}`} className="min-w-0 truncate hover:underline">
+                {objective.name}
+              </Link>
+              <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+            </>
+          ) : null}
+          <b className="shrink-0 font-medium text-foreground">{t('Key result')}</b>
+        </span>
+      }
       phone={phone}
       className={expanded ? 'w-full xl:w-2/3' : 'w-full'}
       onClose={onClose}
@@ -557,11 +592,8 @@ export function ResultPanel({
                 </span>
               </div>
             )}
-            <div className="flex min-h-row items-center gap-2">
-              <span className="w-24 shrink-0 text-sm text-muted-foreground">{t('Due date')}</span>
-              <div data-focus="due" className="min-w-0 flex-1">
-                <DateField label={t('Due date')} value={draft.due} onPick={(due) => apply({ due })} disabled={!canEdit} bare />
-              </div>
+            <div data-focus="due">
+              <DateField label={t('Due date')} value={draft.due} onPick={(due) => apply({ due })} disabled={!canEdit} inline dense />
             </div>
             <ChoiceRow label={t('Tag')} value={draft.tag} onChange={(tag) => apply({ tag })} readOnly={!canEdit} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} />
             {counted ? null : (

@@ -54,7 +54,7 @@ export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, 
   return (
     <div onClick={onOpen} data-key-result title={note || undefined} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-0', className)}>
       <div className={KR_COLS}>
-        {onOpen ? <button type="button" data-col="name" title={name} className={cn('touch:min-h-11 flex min-w-0 flex-1 items-start touch:items-center rounded-sm pl-6 text-left @xl:basis-auto', focusRing)}><span className="min-w-0 truncate">{name}</span>{tag ? <span className="ml-2 inline-flex shrink-0 rounded-md bg-sunken px-1.5 text-xs text-muted-foreground">{tag}</span> : null}</button> : <span data-col="name" title={name} className="flex min-w-0 flex-1 items-center pl-6 @xl:basis-auto"><span className="min-w-0 truncate">{name}</span></span>}
+        {onOpen ? <button type="button" data-col="name" title={name} className={cn('touch:min-h-11 flex min-w-36 flex-1 items-start touch:items-center rounded-sm pl-6 text-left @xl:basis-auto', focusRing)}><span className="min-w-0 truncate">{name}</span>{tag ? <span className="ml-2 inline-flex shrink-0 rounded-md bg-sunken px-1.5 text-xs text-muted-foreground">{tag}</span> : null}</button> : <span data-col="name" title={name} className="flex min-w-0 flex-1 items-center pl-6 @xl:basis-auto"><span className="min-w-0 truncate">{name}</span></span>}
         <span data-col="actual" onClick={(event) => event.stopPropagation()} className="flex items-center justify-end gap-1 tabular-nums">
           {editing ? <Input aria-label={t('Actual value of {name}', { name })} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-xl:w-20" /> : onEdit ? <Button variant="ghost" className={cn('px-1 font-normal', actual && 'text-foreground')} aria-label={`Actual value of ${name}: ${actual || 'none'}`} onClick={onEdit}>{actual || t('No value yet')}</Button> : <span>{actual}</span>}
           {editingTarget ? <Input aria-label={t('Target of {name}', { name })} defaultValue={targetValue} inputMode="decimal" autoFocus onBlur={onCancelTarget} onKeyDown={(event) => { if (event.key === 'Enter') onSaveTarget?.(event.currentTarget.value); else if (event.key === 'Escape') onCancelTarget?.() }} className="w-20" /> : target ? onEditTarget ? <Button variant="ghost" className="px-1 font-normal" aria-label={t('Target of {name}: {target}', { name, target })} onClick={onEditTarget}>{t('of {target}', { target })}</Button> : <span className="whitespace-nowrap">{t('of {target}', { target })}</span> : null}
@@ -65,9 +65,9 @@ export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, 
           {percent === undefined ? null : <span className="hidden tabular-nums @max-xl:inline">{percent}%</span>}
           <span className="min-w-0 flex-1 truncate">{source}</span>
         </span>
-        <span data-col="owner" className="flex items-center gap-2">
+        <span data-col="owner" className="flex min-w-0 shrink items-center gap-2">
           <Avatar name={owner} />
-          <span className="hidden @max-xl:inline">{owner}</span>
+          <span className="hidden min-w-0 truncate @max-xl:inline">{owner}</span>
         </span>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import type { ActionElement, AttachmentBlock, ContextElement, MessageBlock } from '@orbit/api/generated/types.gen'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { proxiedImageUrl } from '@orbit/editor/outsideUrl'
@@ -169,7 +170,7 @@ function BlockButton({ element, blockId }: { element: ActionElement; blockId: st
   const actionId = element.action_id
   if (!interactive || !blockId || !actionId) {
     return (
-      <span title="This integration does not take clicks." className="inline-flex max-w-full">
+      <span title={t('This integration does not take clicks.')} className="inline-flex max-w-full">
         <button data-slot="message-block-button" type="button" disabled className={className}>
           {label}
         </button>
@@ -269,7 +270,7 @@ export function MessageBlocks({ blocks, messageId, interactive = false }: { bloc
     clickAction.mutate(
       { messageId, blockId, actionId },
       {
-        onError: (error) => toast.error(error instanceof ChatError && error.message ? error.message : 'The integration did not take the click.'),
+        onError: (error) => toast.error(error instanceof ChatError && error.message ? error.message : t('The integration did not take the click.')),
         onSettled: () => setPending(null),
       },
     )

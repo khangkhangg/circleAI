@@ -4,6 +4,7 @@ import type { CustomStickerRecord } from '@orbit/api/generated/types.gen'
 import { Tip } from '@/components/common/Tip'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { searchStickers } from '@/lib/customSticker'
+import { t } from '@/features/circleai/i18n'
 
 /**
  * The sticker panel of the composer: a search field and the workspace's stickers, four in a row. Each is a button, so
@@ -19,7 +20,7 @@ export function StickerPicker({ stickers, onPick }: { stickers: readonly CustomS
           <InputGroupAddon>
             <Search4 />
           </InputGroupAddon>
-          <InputGroupInput autoFocus type="search" value={search} placeholder="Search stickers" aria-label="Search stickers" autoComplete="off" onChange={(event) => setSearch(event.target.value)} />
+          <InputGroupInput autoFocus type="search" value={search} placeholder={t('Search stickers')} aria-label={t('Search stickers')} autoComplete="off" onChange={(event) => setSearch(event.target.value)} />
         </InputGroup>
       </div>
       {found.length > 0 ? (
@@ -39,7 +40,7 @@ export function StickerPicker({ stickers, onPick }: { stickers: readonly CustomS
           ))}
         </div>
       ) : (
-        <p className="px-3 pb-3 text-sm text-muted-foreground">No stickers match</p>
+        <p className="px-3 pb-3 text-sm text-muted-foreground">{t('No stickers match')}</p>
       )}
     </div>
   )

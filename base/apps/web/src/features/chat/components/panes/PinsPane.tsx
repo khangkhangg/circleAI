@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { toast } from 'sonner'
 import { PinTack } from 'reicon-react'
 import { Button } from '@/components/ui/button'
@@ -26,32 +27,32 @@ export function PinsPane({ conversationId }: { conversationId: string }) {
   const unpin = (message: Message) => {
     setPinned.mutate(
       { message, pinned: false },
-      { onError: (error) => toast.error(chatErrorMessage(error, 'Could not unpin the message. Try again.', { forbidden: 'You cannot unpin messages here.' })) },
+      { onError: (error) => toast.error(chatErrorMessage(error, t('Could not unpin the message. Try again.'), { forbidden: t('You cannot unpin messages here.') })) },
     )
   }
 
   return (
-    <RightPane title="Pinned messages">
+    <RightPane title={t('Pinned messages')}>
       <RightPaneBody>
         {pins.isPending ? (
           <RightPaneLoading />
         ) : pins.isError ? (
-          <RightPaneError title="The pinned messages could not be loaded." onRetry={() => void pins.refetch()} />
+          <RightPaneError title={t('The pinned messages could not be loaded.')} onRetry={() => void pins.refetch()} />
         ) : pins.data.length === 0 ? (
-          <RightPaneEmpty icon={PinTack} title="No pinned messages" description="Pin a message to keep it here." />
+          <RightPaneEmpty icon={PinTack} title={t('No pinned messages')} description={t('Pin a message to keep it here.')} />
         ) : (
-          <ul aria-label="Pinned messages" className="flex flex-col gap-1">
+          <ul aria-label={t('Pinned messages')} className="flex flex-col gap-1">
             {pins.data.map((message) => (
               <li key={message.id} className="flex flex-col gap-1 rounded-lg p-2 hover-fine:hover:bg-muted/50">
                 <MessageByline message={message} members={members} profile />
                 <MessageBody message={message} />
                 <div className="-ml-2 flex items-center gap-1">
                   <Button variant="ghost" size="xs" onClick={() => jump(message)}>
-                    Jump
+                    {t('Jump')}
                   </Button>
                   {canUnpin ? (
                     <Button variant="ghost" size="xs" onClick={() => unpin(message)}>
-                      Unpin
+                      {t('Unpin')}
                     </Button>
                   ) : null}
                 </div>
