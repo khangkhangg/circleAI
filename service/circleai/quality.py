@@ -10,7 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
-from . import decisions, switches
+from . import decisions, releases, switches
 from .notes import Refused, rows as _rows
 from .work import audit
 
@@ -241,13 +241,36 @@ def _severity_field(base, project_id, bugs):
         return {k: v for k, v in pool.map(one, bugs) if v}
 
 
-def counts(base, project_id, today=None):
+class _Scoped:
+    """The base app with only the tasks of one release scope: milestones plus the tasks carrying its label."""
+
+    def __init__(self, base, scope):
+        self._base, self._milestones, self._labels = base, set(scope[0]), set(scope[1])
+
+    def __getattr__(self, name):
+        return getattr(self._base, name)
+
+    def work(self, project_id):
+        tasks, milestones = self._base.work(project_id)
+        return [t for t in tasks if t.get("milestone_id") in self._milestones or self._labels & set(t.get("label_ids") or [])], milestones
+
+
+def _scope(db, base, project_id, release_id):
+    """The release row and its scope as (milestone ids, label ids), or (None, None) without a release."""
+    if not release_id:
+        return None, None
+    rel = releases.get(db, project_id, release_id)
+    label = _label_ids(base, project_id, rel["label"].casefold()) if rel["label"] else []
+    return rel, (tuple(releases.milestone_ids(db, release_id)), tuple(sorted(label)))
+
+
+def counts(base, project_id, today=None, scope=None):
     """The counts for this reader and project, reused for 10 s (the reads are slow on a big project)."""
-    key = (base.reader.workspace_id, base.reader.user_id, project_id, today)
+    key = (base.reader.workspace_id, base.reader.user_id, project_id, today, scope)
     hit = _COUNTS.get(key)
     if hit and time.monotonic() - hit[0] < COUNTS_SECONDS:
         return hit[1]
-    found = _counts(base, project_id, today)
+    found = _counts(_Scoped(base, scope) if scope else base, project_id, today)
     if found["tracking"]:
         _COUNTS[key] = (time.monotonic(), found)
     return found
@@ -372,18 +395,26 @@ def _manual(db, project_id):
     return {r["key"]: r for r in rows(db, "SELECT * FROM quality_checks WHERE project_id = ? AND done = 1", (project_id,))}
 
 
-def view(db, base, reader, project_id, today=None):
+def view(db, base, reader, project_id, today=None, release_id=None):
     """The Home block, and the flag that shows the Release tab."""
     staff(reader)
     today = today or date.today()
-    found = counts(base, project_id, today)
+    rel, scope = _scope(db, base, project_id, release_id)
+    found = counts(base, project_id, today, scope)
     if not found["tracking"]:
         return found
     found = _with_build(db, project_id, found)
+    if rel:
+        seen = {r["task_id"] for r in found["attention"]}
+        # shortcut: attention keeps 10 rows, so a crowded scope can list an inside Sev1 as outside, replace with a task-id count
+        outside = [r["title"] for r in counts(base, project_id, today)["attention"]
+                   if r["kind"] == "bug" and r["label"] == "Sev1" and r["task_id"] not in seen]
+        found = {**found, "outside": outside, "release": {k: rel[k] for k in ("id", "name", "launch_date", "status")}}
     found["verdict"] = verdict(found, _manual(db, project_id))
     people = [s["user_id"] for s in signers(db, base, project_id)]
     name = base.projects.get(project_id, {}).get("name") or ""
-    db.execute("INSERT OR REPLACE INTO quality_snapshots VALUES (?, ?, ?, ?)",
+    # the weekly summary stays about the whole project, so a release view writes no snapshot
+    release_id or db.execute("INSERT OR REPLACE INTO quality_snapshots VALUES (?, ?, ?, ?)",
                (reader.workspace_id, project_id, today.isoformat(),
                 json.dumps({"project": name, "counts": {k: v for k, v in found.items() if k != "attention"},
                             "verdict": found["verdict"], "people": people})))
@@ -419,9 +450,10 @@ def blockers(db, base, reader, project_id, found):
     return out
 
 
-def release(db, base, reader, project_id, today=None):
+def release(db, base, reader, project_id, today=None, release_id=None):
     """Slice 4: the gate page."""
-    found = view(db, base, reader, project_id, today)
+    chosen = releases.get(db, project_id, release_id) if release_id else releases.default(db, project_id)
+    found = view(db, base, reader, project_id, today, chosen and chosen["id"])
     if not found["tracking"]:
         raise Refused(404, "Not found")
     manual = _manual(db, project_id)
@@ -498,7 +530,7 @@ def tick(db, reader, project_id, body):
 
 def record(db, base, reader, project_id, body, today=None):
     """Record go or no-go as a Decision, with the evidence as it stood. Red checks warn, they do not block."""
-    gate = release(db, base, reader, project_id, today)
+    gate = release(db, base, reader, project_id, today, body.get("release"))
     choice = body.get("verdict")
     if choice not in ("go", "no_go"):
         raise Refused(400, "Record go or no-go")
@@ -519,7 +551,7 @@ def record(db, base, reader, project_id, body, today=None):
     why = str(body.get("why") or "").strip()[:600] or auto[:900]
     made = decisions._insert(db, reader, project_id, title, why, base.person(reader.user_id)["name"] or "Someone")
     at = now()
-    evidence = {"at": at, "build": build, "verdict": gate["verdict"], "checks": gate["checks"], "signers": gate["signers"],
+    evidence = {"release": gate.get("release"), "at": at, "build": build, "verdict": gate["verdict"], "checks": gate["checks"], "signers": gate["signers"],
                 "bugs": gate["bugs"], "tests": {k: v for k, v in tests.items() if k != "blocked_list"}, "red": gate["red"]}
     db.execute("INSERT INTO quality_releases VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                (made, reader.workspace_id, project_id, choice, build, json.dumps(evidence), reader.user_id, at))

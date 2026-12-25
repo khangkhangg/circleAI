@@ -26,8 +26,8 @@ test('a long description cannot squeeze the template name into one letter per li
   fireEvent.click(screen.getByRole('button', { name: 'More templates' }))
   const name = (await screen.findAllByText('PRD')).find((node) => node.title === 'PRD')!
   const hint = name.nextElementSibling as HTMLElement
-  expect(hint.className).toContain('truncate')
-  expect(hint.className).toContain('max-w-2/5')
+  expect(hint.className).toContain('line-clamp-2')
+  expect(hint.className).toContain('max-w-1/2')
   expect(name.className).toContain('min-w-0')
 })
 

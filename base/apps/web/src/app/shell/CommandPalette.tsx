@@ -109,7 +109,7 @@ function EntryGlyph({ entry }: { entry: CommandEntry }) {
  * One result row. Each kind reads differently at a glance: a task shows its status, ID and project; a page its emoji,
  * matched words, body snippet and space; a conversation # or a person; navigation and commands their keys.
  */
-function PaletteItem({ entry, query, onSelect }: { entry: CommandEntry; query: string; onSelect: () => void }) {
+function PaletteItem({ entry, query, onSelect, showMeta = true }: { entry: CommandEntry; query: string; onSelect: () => void; showMeta?: boolean }) {
   const bindings = useBindings()
   const keys = entry.command ? bindings[entry.command] : null
   return (
@@ -135,7 +135,7 @@ function PaletteItem({ entry, query, onSelect }: { entry: CommandEntry; query: s
         </span>
       )}
       <CommandShortcut className="max-w-[35%] truncate text-[0.6875rem] tracking-normal whitespace-nowrap text-muted-foreground/70">
-        {entry.command && keys ? <ShortcutKeys keys={keys} /> : entry.meta}
+        {entry.command && keys ? <ShortcutKeys keys={keys} /> : showMeta ? entry.meta : null}
       </CommandShortcut>
     </CommandItem>
   )
@@ -333,8 +333,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const group = (heading: string, entries: CommandEntry[], props: Record<string, string> = {}) =>
     entries.length > 0 ? (
       <CommandGroup key={heading} heading={heading} className="p-0" {...props}>
-        {entries.map((entry) => (
-          <PaletteItem key={entry.id} entry={entry} query={search} onSelect={() => open(entry)} />
+        {entries.map((entry, index) => (
+          <PaletteItem key={entry.id} showMeta={entry.meta !== entries[index - 1]?.meta} entry={entry} query={search} onSelect={() => open(entry)} />
         ))}
       </CommandGroup>
     ) : null

@@ -29,6 +29,8 @@ func (h *routes) registerMeta(r *httpx.Router) {
 	r.Handle("GET "+ws+"/projects/trash/{project_id}", h.getTrashedProject)
 	r.Handle("GET "+ws+"/projects/trash/{project_id}/tasks", h.listTrashedProjectTasks)
 	r.Handle("GET "+project+"/statuses", h.listStatuses)
+	r.HandleUndocumented("GET "+ws+"/statuses", h.listWorkspaceStatuses)
+	r.HandleUndocumented("GET "+ws+"/tasks/counts", h.taskCounts)
 	r.Handle("POST "+project+"/statuses", h.createStatus)
 	r.Handle("POST "+project+"/statuses/reorder", h.reorderStatuses)
 	r.Handle("PATCH "+project+"/statuses/{status_id}", h.updateStatus)
@@ -349,6 +351,30 @@ func (h *routes) listStatuses(c *httpx.Ctx) error {
 		return Problem(err)
 	}
 	return c.OK(result)
+}
+
+func (h *routes) listWorkspaceStatuses(c *httpx.Ctx) error {
+	workspaceID, actorID, err := h.scope(c)
+	if err != nil {
+		return err
+	}
+	items, err := h.store.WorkspaceStatuses(c.Context(), workspaceID, actorID)
+	if err != nil {
+		return Problem(err)
+	}
+	return c.OK(metaPage(items))
+}
+
+func (h *routes) taskCounts(c *httpx.Ctx) error {
+	workspaceID, actorID, err := h.scope(c)
+	if err != nil {
+		return err
+	}
+	items, err := h.store.TaskCounts(c.Context(), workspaceID, actorID)
+	if err != nil {
+		return Problem(err)
+	}
+	return c.OK(metaPage(items))
 }
 
 func (h *routes) createStatus(c *httpx.Ctx) error {

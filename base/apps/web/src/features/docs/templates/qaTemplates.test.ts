@@ -41,6 +41,11 @@ test('setUpMatrix renames, adds the columns, counts in the table and adds a boar
   expect((board.config as { group_by: string }).group_by).toBeTruthy()
   const table = bodies.find((body) => JSON.stringify(body).includes('count_all'))!
   expect((table.config as { group_by?: string }).group_by).toBeUndefined()
+    // seven columns fit the page width, the two long ones start hidden
+    const columns = (table.config as { columns: { hidden: boolean; width: number }[] }).columns
+    expect(columns.filter((column) => !column.hidden)).toHaveLength(7)
+    expect(columns.filter((column) => column.hidden)).toHaveLength(2)
+    expect(columns.filter((column) => !column.hidden).reduce((sum, column) => sum + column.width, 0)).toBeLessThan(700)
 })
 
 test('the Risk register is a database template and sets up its columns', async () => {
@@ -66,5 +71,12 @@ test('the Test plan starts with a line, entry and exit rules and sign-off rows',
   const md = DOC_TEMPLATES.find((template) => template.id === 'test-plan')!.markdown
   expect(md.startsWith('Results of each run')).toBe(true)
   expect(md).toContain('**Exit.** No Sev1 or Sev2 bug is open.')
-  expect(md).toContain('- Owner: Not signed')
+  expect(md).toContain('| Owner |  | Not signed |')
+})
+
+test('the Test plan holds real tables and the templates of the last release carry the New flag', () => {
+  const plan = DOC_TEMPLATES.find((template) => template.id === 'test-plan')!
+  expect(plan.markdown).toContain('| Risk | Likelihood | Impact | Owner |')
+  expect(plan.markdown).toContain('| --- | --- | --- |')
+  expect(DOC_TEMPLATES.filter((template) => template.isNew).map((template) => template.id)).toEqual(['test-plan', 'test-matrix', 'risk-register', 'bug'])
 })

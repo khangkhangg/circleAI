@@ -179,9 +179,9 @@ test('a database row has no "Add child page" and no expand arrow', async () => {
   const { view } = setup({ pages: [...tree, database, page('stray', 'db', 0, 't1', 'Stray')] })
   await view.findByRole('group', { name: 'General' })
   const item = pageRow(view, 'db')
-  expect(within(item).queryByRole('button', { name: 'Add child page' })).toBeNull()
+  expect(within(item).queryByRole('button', { name: /^Add child page/ })).toBeNull()
   expect(within(item).queryByRole('button', { name: 'Expand' })).toBeNull()
-  expect(within(pageRow(view, 'roadmap')).getByRole('button', { name: 'Add child page' })).toBeTruthy()
+  expect(within(pageRow(view, 'roadmap')).getByRole('button', { name: 'Add child page to Roadmap' })).toBeTruthy()
 })
 
 test('a page dropped inside a database becomes its row; a database only reorders next to it', async () => {

@@ -565,6 +565,8 @@ function PageEditorInner({
             // Headings scale with their text: the app's global `h1 { leading-7 }` is a fixed 28px, too short for these
             // headings, so the text ran into the next block. Sizes live in index.css.
             '[&_.bn-editor_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.3]',
+        // BlockNote's quote grey is 4.2:1 on the page; the muted text colour is above 4.5:1.
+        '[&_.bn-editor_[data-content-type=quote]_blockquote]:text-muted-foreground!',
             // Inline links use the app's link style instead of the browser's blue.
             '[&_.bn-editor_a[data-inline-content-type=link]]:text-primary! [&_.bn-editor_a[data-inline-content-type=link]]:underline! [&_.bn-editor_a[data-inline-content-type=link]]:underline-offset-2!',
             // Callout box (CalloutBlock.tsx): the whole `.bn-block`, so nested blocks sit inside it like in Notion. React

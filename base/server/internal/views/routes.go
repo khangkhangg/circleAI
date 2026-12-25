@@ -222,6 +222,9 @@ func (h *routes) getPreference(c *httpx.Ctx) error {
 		return preferenceInstance(c, err)
 	}
 	record, err := h.store.GetPreference(c.Context(), workspaceID, actorID, c.Path("page_key"))
+	if errors.Is(err, tasks.ErrNotFound) {
+		return c.OK(nil) // nothing saved yet is not an error
+	}
 	if err != nil {
 		return preferenceInstance(c, tasks.Problem(err))
 	}

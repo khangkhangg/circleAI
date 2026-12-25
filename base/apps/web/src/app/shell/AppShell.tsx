@@ -42,6 +42,7 @@ import { orderProjects } from '@orbit/api/projectOrder'
 import { useCurrentUser } from '@/features/auth/api'
 import { useProjectOrder, useProjects } from '@/features/tasks/api/projects'
 import { Button } from '@/components/ui/button'
+import { writeBootHint } from '@/features/circleai/shell/bootHint'
 import { ShellFrame } from '@/features/circleai/shell/ShellFrame'
 import { useRecord } from '@/features/circleai/record/context'
 import { RecordProvider, RecordStatus } from '@/features/circleai/record/Record'
@@ -115,6 +116,8 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const user = useCurrentUser().data
+  const hintName = user?.display_name ?? ''
+  useEffect(() => writeBootHint({ workspace: workspace.name, user: hintName }), [workspace.name, hintName])
   const openRecord = useRecord().open
   const projectList = useProjects(workspace.id)
   const projects = orderProjects(projectList.data ?? [], useProjectOrder(workspace.id).data ?? [])

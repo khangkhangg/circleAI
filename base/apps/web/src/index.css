@@ -760,13 +760,17 @@ html .bn-mobile-formatting-toolbar {
 .work-list [class*='grid-cols-'] {
   transition: grid-template-columns var(--dur-base) var(--ease-out);
 }
-@container work (width < 48rem) {
+/* the task side panel at 1440 leaves ~760px: Owner and Progress stay, the columns just tighten */
+@container work (40rem <= width < 48rem) {
+  .work-list > * { --work-columns: 44px minmax(0, 1fr) 96px 150px 150px; --group-columns: minmax(0, 1fr) 150px 128px 40px; --task-columns: 44px minmax(0, 1fr) 96px 128px; }
+}
+@container work (width < 40rem) {
   .work-list > * { --work-columns: 44px minmax(0, 1fr) 128px; --group-columns: minmax(0, 1fr) 128px 128px 44px; --task-columns: 44px minmax(0, 1fr) 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 128px; --scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem); }
 }
 @media (max-width: 40rem) {
   :root { --memory-columns: minmax(0, 1fr) 48px 96px; }
 }
-@custom-variant narrow-list (@container work (width < 48rem));
+@custom-variant narrow-list (@container work (width < 40rem));
 
 /* dark values for Orbit's Appearance setting; no board draws dark, so the pairs are only contrast checked */
 :root.dark {

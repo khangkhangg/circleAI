@@ -63,6 +63,7 @@ export function KitFields({ workspaceId, projectId, taskId, labelNames, disabled
     labelNames.some((name) => name.toLowerCase() === 'bug')
   return (
     <>
+      {fields.length > 0 || needsSetup ? <h3 className="col-span-full mt-2 text-sm font-semibold">{t('Quality')}</h3> : null}
       {fields.map((field) => {
         const value = values.find((item) => item.field_id === field.id)?.value ?? null
         const label = displayKitName(field.name)

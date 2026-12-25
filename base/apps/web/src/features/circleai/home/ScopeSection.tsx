@@ -1,5 +1,6 @@
 import { plainFailure } from '../components/failure'
 import { SectionTitle } from '../components/SectionTitle'
+import { StatTile } from '../components/StatTile'
 import { useEffect, useState, type ClipboardEvent } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -70,7 +71,13 @@ export function ScopeSection({ projectId, home, action, features, onPick, loadin
   const latest = scope.map((line) => ({ line, change: lastMove(line) })).filter((item) => item.change).sort((a, b) => b.change!.at.localeCompare(a.change!.at))[0]
   return (
     <section id="scope" aria-label={t('Scope')} className="flex flex-col">
-      <div className={cn(SECTION_HEAD, 'flex-wrap')}><SectionTitle>{t('Scope')}</SectionTitle><span className="text-sm text-muted-foreground">{scopeCounts(scope)}</span>{latest ? <span className="text-sm text-muted-foreground max-md:order-last max-md:basis-full">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}{projectId ? <Link to={`/projects/${projectId}/scope`} className="ml-auto text-primary hover:underline">{t('Scope and changes')}</Link> : null}</div>
+      <div className={cn(SECTION_HEAD, 'flex-wrap')}><SectionTitle>{t('Scope')}</SectionTitle>{latest ? <span className="text-sm text-muted-foreground max-md:order-last max-md:basis-full">{t('Last change')} {shortDate(latest.change!.at)}: {latest.line.title} {latest.line.in_scope ? t('moved into scope') : `moved ${latest.line.moved_to ? `to ${latest.line.moved_to}` : 'out of scope'}`}</span> : null}{projectId ? <Link to={`/projects/${projectId}/scope`} className="ml-auto text-primary hover:underline">{t('Scope and changes')}</Link> : null}</div>
+      {(
+        <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+          <StatTile label={t('In scope')} value={scope.filter((line) => line.in_scope).length} />
+          <StatTile label={t('Out of scope')} value={scope.filter((line) => !line.in_scope).length} />
+        </div>
+      )}
       {scope.length ? null : <p className="text-muted-foreground">{t('No scope lines yet. Add what is in and out of scope.')}</p>}
       {(scope.length ? [1, 0] : []).map((into) => {
         const lines = scope.filter((line) => line.in_scope === into)

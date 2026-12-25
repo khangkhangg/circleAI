@@ -70,12 +70,8 @@ test('a refused label sync stays silent', async () => {
   expect(toasts).toEqual([])
 }, 60_000)
 
-test('the chip row under the title shows severity, status and labels as chips', async () => {
+test('severity, status and labels show once, as fields under Quality, not again as chips', async () => {
   run(200)
-  const row = await screen.findByLabelText('Task summary', {}, { timeout: 15000 })
-  expect(row.textContent).toContain('Sev3')
-  expect(row.textContent).toContain('Todo')
-  expect(row.textContent).toContain('Bug')
-  expect(row.textContent).not.toContain('Sev1')
-    expect(row.textContent).not.toContain('Backlog') // a label the task does not carry
+  expect(await screen.findByText('Quality', {}, { timeout: 15000 })).toBeTruthy()
+  expect(screen.queryByLabelText('Task summary')).toBeNull()
 }, 60_000)

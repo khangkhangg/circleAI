@@ -333,6 +333,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                 }
               }}
             />
+            {title.trim() ? <p className="text-xs text-muted-foreground">{t('Enter adds details, Ctrl/⌘ + Enter creates')}</p> : null}
             <div
               className="rounded-lg transition-[box-shadow,background-color] data-drop-over:bg-primary/10 data-drop-over:ring-2 data-drop-over:ring-primary/40"
               data-drop-over={dropOver || undefined}

@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import quality, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates
+from . import quality, releases, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates
 from .db import connect
 from .extract import sample_extractor
 from .models import FakeTranscriber
@@ -174,6 +174,8 @@ class Handler(BaseHTTPRequestHandler):
             return activity.feed(self.db(), reader, match[1], self.project_open, self.orbit)
         if re.match(r"(comments|objectives|key-results|check-ins|moves|teams|periods|portfolio|insights|my-year)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
             return self.planning_route(method, path, reader, user)
+        if match := re.fullmatch(r"projects/([\w-]+)/releases(?:/([\w-]+)(/scope)?)?", path):
+            return self.releases_route(method, match, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(quality|release)(?:/(sign|signers|check|record|build))?", path):
             return self.quality_route(method, match, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)(?:/move)?|milestones/([\w-]+)/date)", path):
@@ -385,7 +387,7 @@ class Handler(BaseHTTPRequestHandler):
             objectives.forget(reader)  # the 3 s base copy would hand back the old tasks
             quality.forget(base, project_id)
         if method == "GET" and not action:
-            return quality.view(db, base, reader, project_id) if page == "quality" else quality.release(db, base, reader, project_id)
+            return quality.view(db, base, reader, project_id, None, self.query.get("release")) if page == "quality" else quality.release(db, base, reader, project_id, None, self.query.get("release"))
         if method != "POST" or page != "release":
             raise Refused(404, "Not found")
         body = self.json_body()
@@ -400,6 +402,26 @@ class Handler(BaseHTTPRequestHandler):
                 return quality.record(db, base, reader, project_id, body)
             case "build":
                 return quality.set_build(db, reader, project_id, body)
+        raise Refused(404, "Not found")
+
+    def releases_route(self, method, match, reader, user):
+        project_id, release_id, scope = match.groups()
+        if not self.project_open(project_id):
+            raise Refused(404, "Not found")
+        db = self.db()
+        base = objectives.Base(db, reader, self.orbit, self.base, ttl=BASE_COPY_SECONDS)
+        body = self.json_body() if method in ("POST", "PATCH", "PUT") else {}
+        if method == "GET" and not release_id:
+            return releases.listing(db, base, project_id)
+        if method == "POST" and not release_id:
+            return releases.create(db, reader, project_id, body)
+        if method == "PATCH" and release_id and not scope:
+            return releases.patch(db, reader, project_id, release_id, body)
+        if method == "PUT" and scope:
+            quality.forget(base, project_id)
+            return releases.put_scope(db, base, reader, project_id, release_id, body)
+        if method == "DELETE" and release_id and not scope:
+            return releases.delete(db, reader, project_id, release_id)
         raise Refused(404, "Not found")
 
     def planning_route(self, method, path, reader, user):

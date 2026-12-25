@@ -1,0 +1,162 @@
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { t } from '@/features/circleai/i18n'
+import { useMilestones } from '@/features/tasks/api/milestones'
+import { plainFailure } from '../components/failure'
+import { SectionTitle } from '../components/SectionTitle'
+import { fullDay } from './dayTime'
+import { useReleases, useReleasesAction, type Release, type ReleaseRecord, type ReleaseStatus } from './api'
+
+const STATUS: Record<ReleaseStatus, string> = { planned: 'Planned', shipped: 'Shipped', cancelled: 'Cancelled' }
+
+/** Add or rename a release: a name or version and an optional launch date. */
+function ReleaseDialog({ release, onClose, onSave, error, busy }: { release: ReleaseRecord | null; onClose: () => void; onSave: (body: { name: string; launch_date: string }) => void; error: Error | null; busy: boolean }) {
+  const [name, setName] = useState(release?.name ?? '')
+  const [date, setDate] = useState(release?.launch_date ?? '')
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{release ? t('Edit release') : t('Add release')}</DialogTitle></DialogHeader>
+        <label className="flex flex-col gap-1 text-sm">{t('Name or version')}
+          <Input autoFocus value={name} maxLength={60} placeholder={t('For example v1.4 or Clinic launch')} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">{t('Launch date')}
+          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+        </label>
+        {error ? <p role="alert" className="text-sm text-destructive">{plainFailure(error)}</p> : null}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>{t('Cancel')}</Button>
+          <Button disabled={!name.trim() || busy} onClick={() => onSave({ name, launch_date: date })}>{release ? t('Save') : t('Add release')}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** The release picker (a menu, which is a list at 1440 and a full width list at 390) and the Scope section of the selected release. */
+export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }: { workspaceId: string; projectId: string; gate: Release; manager: boolean; onSelect: (id: string) => void }) {
+  const list = useReleases(workspaceId, projectId)
+  const act = useReleasesAction(workspaceId, projectId)
+  const milestones = useMilestones(workspaceId, projectId).data ?? []
+  const records = list.data?.releases ?? []
+  const current = records.find((r) => r.id === gate.release?.id) ?? null
+  const [editing, setEditing] = useState<ReleaseRecord | 'new' | null>(null)
+  const [picked, setPicked] = useState<string[] | null>(null)
+  const [label, setLabel] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const signed = gate.signers.filter((s) => s.state !== 'pending')
+  const ids = picked ?? current?.milestone_ids ?? []
+  const labelValue = label ?? current?.label ?? ''
+  const changed = picked !== null || label !== null
+  const owner = (id: string) => records.find((r) => r.id !== current?.id && r.milestone_ids.includes(id))
+  const save = (sure: boolean) => act.mutate({ method: 'PUT', rest: `/${current!.id}/scope`, body: { milestone_ids: ids, label: labelValue, confirm: sure } },
+    { onSuccess: () => { setPicked(null); setLabel(null); setConfirm(false) } })
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline" aria-label={t('Release')} />}>
+            {current ? current.name : t('No release yet')}
+            {current ? <span className="text-xs text-muted-foreground">{t(STATUS[current.status])}</span> : null}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="min-w-60">
+            {records.map((r) => (
+              <DropdownMenuItem key={r.id} onClick={() => { setPicked(null); setLabel(null); onSelect(r.id) }}>
+                <span className="flex-1">{r.name}</span>
+                <span className="text-xs text-muted-foreground">{r.launch_date ? fullDay(r.launch_date) : t(STATUS[r.status])}</span>
+              </DropdownMenuItem>
+            ))}
+            {manager ? <DropdownMenuItem onClick={() => setEditing('new')}>{t('New release')}</DropdownMenuItem> : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {current ? <span className="text-xs text-muted-foreground">{current.launch_date ? t('Launch {date}', { date: fullDay(current.launch_date) }) : t('No launch date')}</span> : null}
+        {manager && current ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" aria-label={t('Release actions')} className="ml-auto" />}>{t('Edit')}</DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => setEditing(current)}>{t('Rename or change date')}</DropdownMenuItem>
+              {(['planned', 'shipped', 'cancelled'] as const).filter((s) => s !== current.status).map((s) => (
+                <DropdownMenuItem key={s} onClick={() => act.mutate({ method: 'PATCH', rest: `/${current.id}`, body: { status: s } })}>{t('Mark as {status}', { status: t(STATUS[s]).toLowerCase() })}</DropdownMenuItem>
+              ))}
+              <DropdownMenuItem onClick={() => setRemoving(true)}>{t('Delete release')}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </div>
+      {current ? (
+        <section className="flex flex-col gap-2" aria-label={t('Scope')}>
+          <SectionTitle>{t('Scope')}</SectionTitle>
+          <p className="text-sm text-muted-foreground">{t('A task counts when its milestone is picked. One milestone belongs to one release.')}</p>
+          <ul className="flex flex-col">
+            {milestones.map((m) => {
+              const taken = owner(m.id)
+              return (
+                <li key={m.id} className="flex min-h-9 items-center gap-2 text-sm">
+                  <label className="flex flex-1 items-center gap-2">
+                    <Checkbox disabled={!manager || Boolean(taken)} checked={ids.includes(m.id)}
+                      onCheckedChange={(on) => setPicked(on ? [...ids, m.id] : ids.filter((id) => id !== m.id))} />
+                    {m.name}
+                  </label>
+                  {taken ? <span className="text-xs text-muted-foreground">{t('In {release}', { release: taken.name })}</span> : null}
+                </li>
+              )
+            })}
+          </ul>
+          <label className="flex flex-col gap-1 text-sm">{t('Also include tasks with a label (optional)')}
+            <Input className="max-w-60" disabled={!manager} value={labelValue} maxLength={60} onChange={(event) => setLabel(event.target.value)} />
+          </label>
+          {gate.outside?.length ? (
+            <p className="text-xs text-warn">{t('Open Sev1 outside this release: {names}. This is a warning, it does not change the verdict.', { names: gate.outside.join(', ') })}</p>
+          ) : null}
+          {manager && changed ? (
+            <div className="flex items-center gap-2">
+              <Button disabled={act.isPending} onClick={() => (signed.length ? setConfirm(true) : save(false))}>{t('Save scope')}</Button>
+              <Button variant="ghost" onClick={() => { setPicked(null); setLabel(null) }}>{t('Cancel')}</Button>
+            </div>
+          ) : null}
+          {list.data?.history.find((h) => h.release_id === current.id) ? (() => {
+            const last = list.data.history.find((h) => h.release_id === current.id)!
+            return <p className="text-xs text-muted-foreground">{last.cleared.length ? t('Scope changed by {who}, which cleared the sign-offs of {names}.', { who: last.who, names: last.cleared.join(', ') }) : t('Scope changed by {who}.', { who: last.who })}</p>
+          })() : null}
+          {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
+        </section>
+      ) : null}
+      {editing ? (
+        <ReleaseDialog release={editing === 'new' ? null : editing} busy={act.isPending} error={act.error} onClose={() => setEditing(null)}
+          onSave={(body) => act.mutate(editing === 'new' ? { method: 'POST', body } : { method: 'PATCH', rest: `/${editing.id}`, body },
+            { onSuccess: (made) => { setEditing(null); if (made.id) onSelect(made.id) } })} />
+      ) : null}
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('Change the scope?')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('{names} signed. Saving a new scope clears these sign-offs and they have to sign again.', { names: signed.map((s) => s.name).join(', ') })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => save(true)}>{t('Save and clear sign-offs')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={removing} onOpenChange={setRemoving}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('Delete {name}?', { name: current?.name ?? '' })}</AlertDialogTitle>
+            <AlertDialogDescription>{t('The milestones stay, they just belong to no release.')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => act.mutate({ method: 'DELETE', rest: `/${current!.id}` }, { onSuccess: () => onSelect('') })}>{t('Delete release')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
+}

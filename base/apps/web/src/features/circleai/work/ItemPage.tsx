@@ -1,4 +1,4 @@
-import { buildNumber, displayKitName } from '@/features/circleai/components/kitNames'
+import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { recents, remember } from './recent'
 import { Input } from '@/components/ui/input'
@@ -311,9 +311,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const icon = (name: string, mark: ReactNode) => <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className="flex">{mark}</span><span className="truncate">{name}</span></span>
   const owned: [string, ReactNode][] = [['', t('No owner')], ...work.members.map((member): [string, ReactNode] => [member.id, icon(member.name, <Avatar name={member.name} />)])]
   const inStrip = narrow && !panel
-  // in the panel and the strip the label sits above its field (board: Tasks-table-panel-1440)
-  // a project with quality tracking gets the board's boxed controls, label above box, on the full page too
-  const stacked = inStrip || Boolean(severityField)
+  // the rail shows quiet label-and-value rows; only the narrow strip stacks label over a boxed control
+  const stacked = inStrip
   const picker = (field: string, name: string, options: { value: string; label: string; icon: ReactNode }[], current: string, onPick: (value: string) => void, key: string) => {
     const recent = recents(work.workspace.id, field)
     const items = [...recent.flatMap((id) => options.filter((option) => option.value === id).map((option) => ({ ...option, group: t('Recent') }))), ...options.filter((option) => !recent.includes(option.value))]
@@ -378,18 +377,6 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     <div className={cn('flex min-w-0 gap-1', !stacked ? 'items-center gap-2' : 'flex-col')}>
       <span className={!stacked ? 'w-24 shrink-0 text-sm text-muted-foreground' : 'font-medium'}>{t('Labels')}</span>
       <LabelPicker workspaceId={work.workspace.id} projectId={projectId} labelIds={shownIds} labels={shownLabels} onChange={(ids) => set({ label_ids: [...ids, ...hiddenIds] })} trigger={<Button variant="outline" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={cn('w-full justify-start truncate', !stacked && 'h-8 border-transparent bg-transparent hover:bg-hover')}>{shownIds.length ? shownLabels.filter((label) => shownIds.includes(label.id)).map((label) => displayKitName(label.name)).join(', ') : t('No labels')}</Button>} />
-    </div>
-  )
-  // the chip row under the title, as on the board's task page: severity, status, build found in, labels
-  const sevChip = severityField ? severityFromField(projectFields, task.field_values) : null
-  const buildField = projectFields?.find((field) => field.name.toLowerCase() === 'found in build')
-  const buildChip = buildField ? String((task.field_values ?? []).find((value) => value.field_id === buildField.id)?.value ?? '').trim() : ''
-  const chipRow = (
-    <div aria-label={t('Task summary')} className="flex flex-wrap items-center gap-1.5">
-      {sevChip ? <AiBadge>{sevChip}</AiBadge> : null}
-      <StatusBadge kind={statusOf(task, work.statuses)}>{work.statuses.find((status) => status.id === task.status_id)?.name}</StatusBadge>
-      {buildChip ? <AiBadge>{t('Found in build {build}', { build: buildNumber(buildChip) })}</AiBadge> : null}
-      {shownLabels.filter((label) => shownIds.includes(label.id)).map((label) => <AiBadge key={label.id}>{displayKitName(label.name)}</AiBadge>)}
     </div>
   )
   const kitFields = (
@@ -512,7 +499,6 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const main = featurePage ?? (
     <div className={cn(column, 'flex-1')}>
       {title}
-      {chipRow}
       {panel && !feature ? properties : null}
       {inStrip ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{statusField}{ownerField}{dueField}</div> : null}
       {proof ? (

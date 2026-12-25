@@ -11,6 +11,8 @@ export interface SearchPickerOption {
   /** More text the search matches, such as an email or a project key. */
   keywords?: string[]
   icon?: ReactNode
+  /** A small chip right after the label, such as New. */
+  badge?: ReactNode
   /** Muted text at the end of the row. */
   hint?: ReactNode
   /** Rows with the same group sit under one heading, in first-seen order. */
@@ -102,8 +104,11 @@ export function SearchPicker({
                     >
                       {multiple ? <CheckMark checked={checked} /> : null}
                       {option.icon}
-                      <span title={option.label} className="min-w-0 flex-1 wrap-break-word">{mark(option.label, query)}</span>
-                      {option.hint ? <span className="max-w-2/5 shrink-0 truncate text-xs text-muted-foreground tabular-nums">{option.hint}</span> : null}
+                      <span title={option.label} className="min-w-0 flex-1 wrap-break-word">
+                    {mark(option.label, query)}
+                    {option.badge}
+                  </span>
+                      {option.hint ? <span className="max-w-1/2 shrink-0 line-clamp-2 wrap-break-word text-xs text-muted-foreground tabular-nums">{option.hint}</span> : null}
                     </CommandItem>
                   )
                 })}

@@ -32,6 +32,7 @@ import { Choose, PageHeader } from './common'
 import { LEVELS, LEVEL_NAME, levelName } from './levels'
 import { LevelChip } from './LevelChip'
 import { expectedPercent } from './pace'
+import { PeriodRing } from './PeriodRing'
 import { popupOpen } from './popups'
 import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
@@ -216,6 +217,7 @@ export function ObjectivesPage() {
             <label className="flex min-h-control items-center gap-2 text-sm touch:min-h-11"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
             {ticked.length ? <span className="text-sm text-muted-foreground">{t('{n1} selected', { n1: ticked.length })}</span> : null}
             <Choose icon={<CalendarIcon />} title={said.note || undefined} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+          <PeriodRing period={period} />
           </div>
           </div>
               {adding ? (
@@ -423,6 +425,11 @@ function NoteField() {
   )
 }
 
+// shortcut: no notify route in service/circleai yet, so the button stays off until one exists
+function NudgeButton() {
+  return <Button type="button" variant="ghost" size="sm" disabled title={t('Coming soon')}>{t('Nudge')}</Button>
+}
+
 function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fresh?: boolean; result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => Promise<unknown> | void; onDelete: () => void }) {
   const { workspace } = useWorkspace()
   // the page carries the last two check-ins, the whole list is read when the panel opens
@@ -534,7 +541,7 @@ function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fr
           <Row label="Start">{amount(result.start, result.unit)}</Row>
           <Row label="Target">{result.target === null ? t('Not set') : amount(result.target, result.unit)}</Row>
           <Row label="How it is set">{HOWS.find(([id]) => id === result.how)![1]}</Row>
-          <Row label={t('Owner')}>{result.owner.name}</Row>
+          <Row label={t('Owner')}><span className="flex items-center gap-2">{result.owner.name}<NudgeButton /></span></Row>
       <Row label={t('Tag')}>{data.can_edit ? <Choose label={t('Tag')} value={result.tag ?? ''} onChange={(tag) => save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body: { tag: tag || null } })} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} /> : result.tag ? TAG[result.tag] : t('None')}</Row>
         </div>
       )}

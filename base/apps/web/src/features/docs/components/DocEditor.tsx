@@ -820,7 +820,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
               <PopoverTrigger
                 render={<Button type="button" variant="ghost" size="sm" className="text-muted-foreground/70 hover:text-foreground" />}
               >
-                😀 Add icon
+                <i className="fa-regular fa-face-smile mr-1.5" aria-hidden /> Add icon
               </PopoverTrigger>
               <PopoverContent align="start" className="w-auto gap-0 p-0">
                 <EmojiPicker
@@ -840,7 +840,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
               className="text-muted-foreground/70 hover:text-foreground"
               onClick={() => setCoverPanelOpen((open) => !open)}
             >
-              🖼️ Add cover
+              <i className="fa-regular fa-image mr-1.5" aria-hidden /> Add cover
             </Button>
           ) : null}
         </div>
@@ -857,7 +857,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         </div>
       ) : null}
       <Input
-        className="mb-2 h-auto w-full rounded-none border-0 bg-transparent p-0 text-[1.875rem] leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-[1.875rem] max-[899px]:mb-2 max-[899px]:text-[1.375rem]! dark:bg-transparent"
+        className="mb-2 h-auto w-full rounded-none border-0 bg-transparent p-0 text-3xl leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-3xl max-[899px]:mb-2 max-[899px]:text-xl! dark:bg-transparent"
         value={title}
         readOnly={readOnly}
         autoFocus={peek?.focusTitle}
@@ -954,7 +954,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 type="button"
                 variant="ghost"
                 size="sm"
-                className={cn('gap-1 px-1.5 text-muted-foreground/70', commentsOpen && 'bg-muted text-foreground')}
+                className={cn('min-w-control gap-1 px-1.5 text-muted-foreground/70 pointer-coarse:h-11 pointer-coarse:min-w-11', commentsOpen && 'bg-muted text-foreground')}
                 aria-label={counts.open > 0 ? `Comments (${counts.open} open)` : 'Comments'}
                 aria-pressed={commentsOpen}
                 data-comments-toggle=""
@@ -962,7 +962,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
               >
                 <CommentIcon className="size-4" />
                 {counts.open > 0 ? (
-                  <span className="min-w-4 rounded-full bg-primary px-1 text-center text-[0.625rem] leading-4 font-semibold text-primary-foreground tabular-nums" data-comments-badge="">
+                  <span className="min-w-4 rounded-full bg-primary px-1 text-center text-2xs leading-4 font-semibold text-primary-foreground tabular-nums" data-comments-badge="">
                     {counts.open}
                   </span>
                 ) : null}

@@ -188,8 +188,8 @@ test('while the page still loads the section is a skeleton, not "0 in, 0 out"', 
     <Routes><Route path="/projects/:projectId/home" element={<ScopeSection loading={loading} projectId="p1" home={home} action={{} as never} features={[]} onPick={() => {}} />} /></Routes>
   )
   renderWithWorkspace(view(true), { path: '/projects/p1/home' })
-  expect(screen.queryByText(/0 in, 0 out/)).toBeNull()
+  expect(screen.queryByText('Out of scope')).toBeNull()
   cleanup()
   renderWithWorkspace(view(false), { path: '/projects/p1/home' })
-  expect(screen.getByText(/0 in, 0 out/)).toBeTruthy()
+  expect(screen.getByText('Out of scope')).toBeTruthy()
 })

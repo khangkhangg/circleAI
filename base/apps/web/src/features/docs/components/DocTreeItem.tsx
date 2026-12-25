@@ -188,7 +188,7 @@ export function DocTreeItem({
             </DropdownMenuContent>
           </DropdownMenu>
           {/* The server refuses pages under a database: its rows are created in the database. */}
-          {isDatabase ? null : <TreeCreateMenu tip="Add child page" label="Add child page" onCreate={(kind) => onCreateChild(page.id, kind)} />}
+          {isDatabase ? null : <TreeCreateMenu tip="Add child page" label={`Add child page to ${pageTitle(page)}`} onCreate={(kind) => onCreateChild(page.id, kind)} />}
         </TreeRowActions>
       </div>
       {expanded

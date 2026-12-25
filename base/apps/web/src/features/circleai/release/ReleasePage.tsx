@@ -11,6 +11,7 @@ import { SectionTitle } from '../components/SectionTitle'
 import { Avatar } from '../components/labels'
 import { CheckIcon, CloseIcon, TodoIcon } from '../shell/icons'
 import { Blockers } from './Blockers'
+import { ReleaseScope } from './ReleaseScope'
 import { Input } from '@/components/ui/input'
 import { useQualityKit } from '@/features/tasks/useQualityKit'
 import { dayTime, fullDay, stampDays } from './dayTime'
@@ -79,7 +80,8 @@ function SignerRow({ person, onSign }: { person: Signer; onSign: (vote: 'go' | '
 export function ReleasePage() {
   const { projectId = '' } = useParams()
   const { workspace } = useWorkspace()
-  const found = useRelease(workspace.id, projectId)
+  const [releaseId, setReleaseId] = useState<string | undefined>(undefined)
+  const found = useRelease(workspace.id, projectId, true, releaseId)
   const act = useReleaseAction(workspace.id, projectId)
   const kit = useQualityKit(projectId)
   const manager = workspace.role === 'owner' || workspace.role === 'admin'
@@ -111,6 +113,7 @@ export function ReleasePage() {
         </div>
         <p className="text-sm text-muted-foreground">{[gate.project && (gate.launch ? t('{project}, Launch {date}.', { project: gate.project, date: fullDay(gate.launch) }) : `${gate.project}.`), t('Checks read live counts from tasks, bugs and tests.'), t('Snapshot of {when}.', { when: dayTime(gate.checked_at) })].filter(Boolean).join(' ')}</p>
           {lacksLabel && !manager ? <p className="text-xs text-muted-foreground">{t('Some quality labels are missing. An owner or admin can add them in Settings, Fields.')}</p> : null}
+        <ReleaseScope workspaceId={workspace.id} projectId={projectId} gate={gate} manager={manager} onSelect={(id) => setReleaseId(id || undefined)} />
         <div className="flex flex-wrap items-center gap-3 rounded-md bg-sunken px-4 py-3 text-sm">
           <VerdictChip state={verdict.state} />
           <span className="font-medium">{t('{pass} of {total} checks pass', { pass: verdict.pass, total: verdict.total })}{verdict.fail ? t(', {fail} fail', { fail: verdict.fail }) : ''}{verdict.wait ? t(', {wait} wait', { wait: verdict.wait }) : ''}</span>
@@ -140,8 +143,8 @@ export function ReleasePage() {
           {gate.red ? <p className="text-xs text-muted-foreground">{tn(gate.red, 'Go is off: {count} check is red', 'Go is off: {count} checks are red')}</p> : null}
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t('Record go needs all {n} sign-offs. Record no-go needs 1.', { n: gate.signers.length })}</span>
-            <Button variant={gate.no_go_ok ? 'default' : 'outline'} disabled={!gate.can_record || !gate.no_go_ok} onClick={() => run('record', { verdict: 'no_go' })}>{t('Record no-go')}</Button>
-            <Button disabled={!gate.can_record || !gate.go_ok || (gate.red > 0 && !manager)} onClick={() => (gate.red ? setConfirmGo(true) : run('record', { verdict: 'go' }))}>{gate.go_ok ? t('Record go') : goLabel}</Button>
+            <Button variant={gate.no_go_ok ? 'default' : 'outline'} disabled={!gate.can_record || !gate.no_go_ok} onClick={() => run('record', { verdict: 'no_go', release: gate.release?.id })}>{t('Record no-go')}</Button>
+            <Button disabled={!gate.can_record || !gate.go_ok || (gate.red > 0 && !manager)} onClick={() => (gate.red ? setConfirmGo(true) : run('record', { verdict: 'go', release: gate.release?.id }))}>{gate.go_ok ? t('Record go') : goLabel}</Button>
           </div>
           <AlertDialog open={confirmGo} onOpenChange={setConfirmGo}>
             <AlertDialogContent>
@@ -151,7 +154,7 @@ export function ReleasePage() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-                <AlertDialogAction onClick={() => run('record', { verdict: 'go', force: true })}>{t('Record go anyway')}</AlertDialogAction>
+                <AlertDialogAction onClick={() => run('record', { verdict: 'go', force: true, release: gate.release?.id })}>{t('Record go anyway')}</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

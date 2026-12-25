@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
+import { t } from '@/features/circleai/i18n'
 import { DOC_TEMPLATES, type DocTemplate } from './templates'
 
 /** A database template cannot fill a page that already exists, so it only shows when `onCreate` makes a new page. */
@@ -11,6 +12,7 @@ const options = (hideDatabases: boolean) =>
     keywords: [template.description],
     icon: <i className={template.icon} aria-hidden />,
     hint: template.description,
+  badge: template.isNew ? <span className="ml-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">{t('New')}</span> : undefined,
   }))
 
 /**
@@ -29,7 +31,7 @@ export function TemplatePicker({
   onCreate?: (template: DocTemplate) => void
 }) {
   return (
-    <SearchPicker
+    <SearchPicker className="min-w-[28rem] max-w-[calc(100vw-2rem)]"
       trigger={trigger}
       label="Templates"
       placeholder="Search templates"

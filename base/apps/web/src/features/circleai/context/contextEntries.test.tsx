@@ -47,3 +47,16 @@ test('a rule no decision has used says what Not used yet means', async () => {
   const label = await screen.findByText('Not used yet')
   expect(label.getAttribute('title')).toBe('No decision has cited this rule yet.')
 })
+
+test('an entry with blocks draws the heading and bold run, not raw markdown', async () => {
+  const blocks = [
+    { type: 'heading', props: { level: 2 }, content: [{ type: 'text', text: 'Tone', styles: {} }] },
+    { type: 'paragraph', content: [{ type: 'text', text: 'Plain', styles: { bold: true } }] },
+  ]
+  const rich = { ...context, entries: [{ ...context.entries[0], versions: [{ text: '## Tone\n**Plain**', text_json: blocks, by_name: 'Hana', at: '2026-12-01T00:00:00Z' }] }] }
+  globalThis.fetch = (async (input: RequestInfo | URL) => Response.json(String(input).includes('/context') ? rich : { items: [], next_cursor: null })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/context" element={<ContextPage />} /></Routes>, { path: '/projects/p1/context' })
+  expect((await screen.findByText('Tone')).closest('.font-semibold')).not.toBeNull()
+  expect(screen.getByText('Plain').tagName).toBe('STRONG')
+  expect(screen.queryByText(/##/)).toBeNull()
+})
