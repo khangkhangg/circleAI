@@ -1,7 +1,7 @@
 // Thread store wiring: collaborative editors load the comment mark (anchors survive), marks of known threads are
 // live highlights, unknown/resolved ones turn orphan, and the Comments panel lists the page's threads.
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -276,7 +276,8 @@ describe('comments in the collaborative editor', () => {
     document.body.append(container)
     const { view } = await renderCollab({ panel: { container, filter: 'open' } })
     await waitFor(() => expect(container.querySelector('[data-thread-card]')).toBeTruthy())
-    fireEvent.click(container.querySelector('button[aria-label="Delete"]')!)
+    fireEvent.click(container.querySelector('button[aria-label="More actions"]')!)
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }))
     expect(container.querySelector('[data-thread-card]')).toBeNull()
     const undo = await waitFor(() => {
       const button = [...document.querySelectorAll('button')].find((item) => item.textContent === 'Undo')
@@ -320,5 +321,120 @@ describe('comments in the collaborative editor', () => {
     view.unmount()
     container.remove()
     composer.remove()
+  })
+  /** Answers every comment REST call with the thread in its new state and records `POST threads/<id>/<action>`. */
+  function stubThreadApi() {
+    const original = globalThis.fetch
+    const calls: string[] = []
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const request = input as Request
+      const { pathname } = new URL(request.url)
+      if (pathname.includes('/threads/')) calls.push(`${request.method} ${pathname.split('/').slice(-3).join('/')}`)
+      return Response.json(thread({ resolved: pathname.endsWith('/resolve') }))
+    }) as unknown as typeof fetch
+    return { calls, restore: () => void (globalThis.fetch = original) }
+  }
+
+  const undoButton = () =>
+    waitFor(() => {
+      const button = [...document.body.querySelectorAll('button')].find((item) => item.textContent === 'Undo')
+      expect(button).toBeTruthy()
+      return button!
+    })
+
+  test('Resolve calls resolve and its Undo calls reopen', async () => {
+    toast.dismiss()
+    const toaster = render(<Toaster />)
+    const api = stubThreadApi()
+    const container = document.createElement('div')
+    document.body.append(container)
+    const { view } = await renderCollab({ panel: { container, filter: 'open' } })
+    await waitFor(() => expect(container.querySelector('[data-thread-card]')).toBeTruthy())
+    fireEvent.click(container.querySelector('button[aria-label="Resolve"]')!)
+    await waitFor(() => expect(api.calls).toEqual([`POST threads/${LIVE}/resolve`]))
+    fireEvent.click(await undoButton())
+    await waitFor(() => expect(api.calls).toEqual([`POST threads/${LIVE}/resolve`, `POST threads/${LIVE}/reopen`]))
+    api.restore()
+    view.unmount()
+    toaster.unmount()
+    container.remove()
+  })
+
+  test('Reopen calls reopen and its Undo resolves the thread again', async () => {
+    toast.dismiss()
+    const toaster = render(<Toaster />)
+    const api = stubThreadApi()
+    const container = document.createElement('div')
+    document.body.append(container)
+    const resolved = thread({ resolved: true, resolved_by: 'bob', resolved_at: '2026-09-25T11:00:00Z' })
+    const { view } = await renderCollab({ panel: { container, filter: 'resolved' } }, true, [resolved])
+    await waitFor(() => expect(container.querySelector('[data-thread-card]')).toBeTruthy())
+    fireEvent.click(container.querySelector('button[aria-label="Reopen"]')!)
+    await waitFor(() => expect(api.calls).toEqual([`POST threads/${LIVE}/reopen`]))
+    fireEvent.click(await undoButton())
+    await waitFor(() => expect(api.calls).toEqual([`POST threads/${LIVE}/reopen`, `POST threads/${LIVE}/resolve`]))
+    api.restore()
+    view.unmount()
+    toaster.unmount()
+    container.remove()
+  })
+
+  describe('reply drafts', () => {
+    const other = () =>
+      thread({ id: GONE, quote: 'more', comments: [{ ...threadBase().comments[0], id: 'c5', thread_id: GONE }] })
+    const author = (card: Element | null) => card?.querySelector('[data-comment-author]')
+    const typeInto = (composer: HTMLElement, text: string) =>
+      fireEvent.paste(composer.querySelector('.bn-editor')!, {
+        clipboardData: { types: ['text/plain'], getData: () => text },
+      })
+
+    async function setupDrafts() {
+      const container = document.createElement('div')
+      const composer = document.createElement('div')
+      document.body.append(container, composer)
+      const { view } = await renderCollab({ panel: { container, filter: 'open', composer } }, true, [thread(), other()])
+      await waitFor(() => expect(container.querySelectorAll('[data-thread-card]')).toHaveLength(2))
+      const select = (id: string) =>
+        act(async () => {
+          fireEvent.click(author(container.querySelector(`[data-thread-id="${id}"]`))!)
+        })
+      const cleanup = () => {
+        view.unmount()
+        container.remove()
+        composer.remove()
+      }
+      return { composer, select, cleanup }
+    }
+
+    test('an unsent reply is kept while another thread is selected', async () => {
+      const { composer, select, cleanup } = await setupDrafts()
+      await select(LIVE)
+      fireEvent.click(await waitFor(() => composer.querySelector('[data-reply-trigger]')!))
+      await waitFor(() => expect(composer.querySelector('.bn-editor')).toBeTruthy())
+      typeInto(composer, 'Half a reply')
+      await waitFor(() => expect(composer.textContent).toContain('Half a reply'))
+      await select(GONE)
+      await waitFor(() => expect(composer.textContent).not.toContain('Half a reply'))
+      await select(LIVE)
+      await waitFor(() => expect(composer.textContent).toContain('Half a reply'))
+      cleanup()
+    })
+
+    test('a reply that was sent is not kept', async () => {
+      const api = stubThreadApi()
+      const { composer, select, cleanup } = await setupDrafts()
+      await select(LIVE)
+      fireEvent.click(await waitFor(() => composer.querySelector('[data-reply-trigger]')!))
+      await waitFor(() => expect(composer.querySelector('.bn-editor')).toBeTruthy())
+      typeInto(composer, 'Sent reply')
+      fireEvent.click(await waitFor(() => within(composer).getByRole('button', { name: 'Reply' })))
+      await waitFor(() => expect(api.calls.length).toBe(1))
+      await select(GONE)
+      await select(LIVE)
+      await waitFor(() => expect(composer.querySelector('[data-reply-trigger]')).toBeTruthy())
+      expect(composer.textContent).not.toContain('Sent reply')
+      api.restore()
+      cleanup()
+    })
   })
 })

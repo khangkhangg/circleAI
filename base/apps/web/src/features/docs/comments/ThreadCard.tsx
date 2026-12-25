@@ -1,20 +1,27 @@
 // Orbit's comment thread card (Comments panel and the floating thread) and the new-comment card. They replace
 // BlockNote's stock comment UI but keep its data flow: threads come from the comments extension's thread store,
 // bodies are comment-editor BlockNote documents (mentions, formatting), saves go through `CommentEditorSubmitExtension`.
-import { memo, use, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { memo, use, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { CommentEditorSubmitExtension, CommentsExtension, type CommentData, type ThreadData } from '@blocknote/core/comments'
 import { useBlockNoteEditor, useCreateBlockNote, useExtension, type FloatingComposer, type ThreadProps } from '@blocknote/react'
 import type { ComponentProps } from 'react'
-import { CheckCircle, Edit, RotateLeft, Trash } from 'reicon-react'
+import { CheckCircle, Edit, MoreH, RotateLeft, Trash } from 'reicon-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { CommentDeleteContext } from './deleteContext'
+import { ReplyDraftsContext } from './replyDrafts'
 import { Kbd } from '@/components/ui/kbd'
 import { t } from '@/features/circleai/i18n'
 import { undoToast } from '@/features/circleai/home/undoToast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { Tip } from '@/components/common/Tip'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { fullDate, relativeTime } from '@/lib/format'
 import { CommentComposer, type AnyCommentEditor } from './CommentComposer'
@@ -86,7 +93,7 @@ export const ThreadCard = memo(function ThreadCard({ thread, selected = false, o
   const toggleResolved = () => {
     const was = thread.resolved
     const apply = (resolve: boolean) =>
-      quietly(() => (resolve ? store.resolveThread({ threadId: thread.id }) : store.unresolveThread({ threadId: thread.id })))
+      quietly(() => (resolve ? store.resolveThread({ threadId: thread.id }) : store.unresolveThread({ threadId: thread.id })))()
     apply(!was)
     undoToast(t(was ? 'Thread reopened' : 'Thread resolved'), () => apply(was))
   }
@@ -276,41 +283,39 @@ function CommentRow({ thread, comment }: { thread: ThreadData; comment: CommentD
                 role="toolbar"
                 aria-label={t('Comment actions')}
                 data-comment-toolbar=""
-                className="absolute -top-4 right-0 flex h-9 items-center gap-0.5 rounded-lg border border-border bg-popover px-1 opacity-0 shadow-sm transition-opacity group-focus-within/comment:opacity-100 group-hover/comment:opacity-100 touch:h-11 touch:opacity-100"
+                className="absolute -top-4 right-0 flex h-9 items-center gap-0.5 rounded-lg border border-border bg-popover px-1 opacity-0 shadow-sm transition-opacity group-focus-within/comment:opacity-100 group-hover/comment:opacity-100 touch:h-11 touch:opacity-100 has-[[aria-expanded=true]]:opacity-100"
               >
-                {canEdit ? (
-                  <Tip
-                    label={
-                      <>
-                        {t('Edit')} <Kbd>E</Kbd>
-                      </>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        className="size-7 touch:size-9"
+                        aria-label={t('More actions')}
+                      />
                     }
                   >
-                    <Button type="button" variant="ghost" size="icon-xs" className="size-7 touch:size-9" aria-label={t('Edit')} onClick={() => setEditing(true)}>
-                      <Edit className="size-4" />
-                    </Button>
-                  </Tip>
-                ) : null}
-                {canDelete ? (
-                  <Tip
-                    label={
-                      <>
-                        {t('Delete')} <Kbd>Del</Kbd>
-                      </>
-                    }
-                  >
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      className="size-7 text-destructive touch:size-9"
-                      aria-label={t('Delete')}
-                      onClick={remove}
-                    >
-                      <Trash className="size-4" />
-                    </Button>
-                  </Tip>
-                ) : null}
+                    <MoreH className="size-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-36">
+                    {canEdit ? (
+                      <DropdownMenuItem onClick={() => setEditing(true)}>
+                        <Edit className="size-[14px]" />
+                        {t('Edit')}
+                        <DropdownMenuShortcut aria-hidden>E</DropdownMenuShortcut>
+                      </DropdownMenuItem>
+                    ) : null}
+                    {canDelete ? (
+                      <DropdownMenuItem variant="destructive" onClick={remove}>
+                        <Trash className="size-[14px]" />
+                        {t('Delete')}
+                        <DropdownMenuShortcut aria-hidden>Del</DropdownMenuShortcut>
+                      </DropdownMenuItem>
+                    ) : null}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             ) : null}
         </div>
@@ -326,7 +331,8 @@ function CommentRow({ thread, comment }: { thread: ThreadData; comment: CommentD
 
 /** "Reply…" as a one-line field; the real composer mounts on focus and folds back when left empty. */
 function ReplyArea({ threadId, editor }: { threadId: string; editor?: AnyCommentEditor }) {
-  const [open, setOpen] = useState(false)
+  const drafts = use(ReplyDraftsContext)
+  const [open, setOpen] = useState(() => drafts?.has(threadId) ?? false)
   if (!open) {
     return (
       <button
@@ -349,7 +355,9 @@ function ReplyArea({ threadId, editor }: { threadId: string; editor?: AnyComment
 
 function OwnReplyComposer({ threadId, onClose }: { threadId: string; onClose: () => void }) {
   const comments = useExtension(CommentsExtension)
+  const drafts = use(ReplyDraftsContext)
   const editor = useCreateBlockNote({
+    initialContent: drafts?.get(threadId) as never,
     trailingBlock: false,
     dictionary: commentEditorDictionary(COMMENT_PLACEHOLDERS.comment_reply),
     schema: comments.commentEditorSchema ?? commentEditorSchema,
@@ -363,6 +371,14 @@ function OwnReplyComposer({ threadId, onClose }: { threadId: string; onClose: ()
       }),
     ],
   })
+  // Leaving the thread (or closing the panel) keeps what was typed; sending empties it, so nothing is kept.
+  useEffect(
+    () => () => {
+      if (editor.isEmpty) drafts?.delete(threadId)
+      else drafts?.set(threadId, editor.document)
+    },
+    [drafts, editor, threadId],
+  )
   return <ReplyComposer editor={editor} onClose={onClose} />
 }
 

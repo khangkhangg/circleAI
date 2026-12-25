@@ -504,6 +504,87 @@ test('"Version history" restores a version: metadata from the response, content 
   expect(calls.some((call) => call.method === 'PATCH')).toBeFalse()
 })
 
+const versionRow = (id: string, kind: 'auto' | 'restore', title: string) => ({
+  id,
+  page_id: 'first',
+  kind,
+  title,
+  icon: null,
+  created_at: '2026-09-24T09:30:00Z',
+  created_by: kind === 'restore' ? null : { id: 'user-1', display_name: 'Ada' },
+})
+
+test('"Restore this version" restores it, and its Undo restores the "Before a restore" version', async () => {
+  const stored = versionRow('v1', 'auto', 'Old plan')
+  const before = versionRow('v2', 'restore', 'Plan')
+  const { view, calls } = setup(
+    '/docs/first',
+    (call) => {
+      if (call.path === '/pages') return Response.json({ items: [summary('first', null, 0, 'Plan')] })
+      if (call.path === '/pages/first' && call.method === 'GET') return Response.json(fullPage('first', { title: 'Plan', version: 3 }))
+      if (call.path === '/pages/first/versions') return Response.json({ items: [before, stored], next_cursor: null })
+      if (call.path === '/pages/first/versions/v1') return Response.json({ ...stored, content: [] })
+      if (call.path === '/pages/first/versions/v1/restore') return Response.json(fullPage('first', { title: 'Old plan', version: 4 }))
+      if (call.path === '/pages/first/versions/v2/restore') return Response.json(fullPage('first', { title: 'Plan', version: 5 }))
+    },
+    'owner',
+    { toasts: true },
+  )
+  await view.findByLabelText('Page title')
+  fireEvent.click((await view.findAllByRole('button', { name: 'Page options' })).at(-1)!)
+  fireEvent.click(await view.findByRole('menuitem', { name: /Version history/ }))
+  const pane = await view.findByRole('region', { name: 'Version history' })
+  fireEvent.click((await within(pane).findByText('Ada')).closest('[role="option"]')!)
+  const restore = within(pane).getByRole('button', { name: 'Restore this version' })
+  await waitFor(() => expect(restore.hasAttribute('disabled')).toBe(false))
+  fireEvent.click(restore)
+  await waitFor(() => expect(calls.find((call) => call.path === '/pages/first/versions/v1/restore')?.body).toEqual({ expected_version: 3 }))
+  fireEvent.click(await view.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(calls.find((call) => call.path === '/pages/first/versions/v2/restore')?.body).toEqual({ expected_version: 4 }))
+})
+
+test('Comments and Version history never open together; Escape closes the open one and focus returns to its opener', async () => {
+  const { view } = setup('/docs/first', (call) => {
+    if (call.path === '/pages') return Response.json({ items: [summary('first', null, 0, 'Plan')] })
+    if (call.path === '/pages/first' && call.method === 'GET') return Response.json(fullPage('first', { title: 'Plan' }))
+    if (call.path === '/pages/first/versions') return Response.json({ items: [], next_cursor: null })
+    if (call.path === '/pages/first/threads') return Response.json({ items: [] })
+  })
+  await view.findByLabelText('Page title')
+  const comments = view.container.querySelector('[data-comments-toggle]') as HTMLElement
+  const options = (await view.findAllByRole('button', { name: 'Page options' })).at(-1)!
+  // The tooltip of a keyboard-focused opener takes the first Escape (it prevents the default), the panel the next.
+  const escape = () => {
+    if (!fireEvent.keyDown(document.body, { key: 'Escape' })) fireEvent.keyDown(document.body, { key: 'Escape' })
+  }
+  const openHistory = async () => {
+    options.focus()
+    fireEvent.click(options)
+    fireEvent.click(await view.findByRole('menuitem', { name: /Version history/ }))
+    await view.findByRole('region', { name: 'Version history' })
+    await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull())
+  }
+  const openComments = async () => {
+    comments.focus()
+    fireEvent.click(comments)
+    await view.findByRole('region', { name: 'Comments' })
+  }
+
+  await openComments()
+  await openHistory()
+  expect(view.queryByRole('region', { name: 'Comments' })).toBeNull()
+  escape()
+  await waitForAbsence(() => view.queryByRole('region', { name: 'Version history' }))
+  expect(document.activeElement).toBe(options)
+
+  await openHistory()
+  await openComments()
+  expect(view.queryByRole('region', { name: 'Version history' })).toBeNull()
+  escape()
+  await waitForAbsence(() => view.queryByRole('region', { name: 'Comments' }))
+  expect(document.activeElement).toBe(comments)
+})
+
 // Real-time co-editing (the collab socket is a fake provider; see src/test/fakeCollab.ts).
 
 const text = (value: string) => [{ id: `block-${value}`, type: 'paragraph', props: {}, content: [{ type: 'text', text: value, styles: {} }], children: [] }]

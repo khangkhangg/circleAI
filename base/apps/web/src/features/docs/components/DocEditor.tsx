@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ArrowLeft, ArrowSwapHorizontal, Check, Copy, Download, MoreH as Ellipsis, FolderMove, Grid, History, Link2, Lock, Star, Trash as Trash2, Unlock, People as Users } from 'reicon-react'
 import { cn } from 'cn'
+import { t } from '@/features/circleai/i18n'
 import { apiClient, UNAUTHORIZED_EVENT } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import type { Page, PageKind, PageSummary, PageVersionSummary, Teamspace } from '@orbit/api/generated/types.gen'
@@ -613,16 +614,16 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     try {
       const { items } = await fetchPageVersions(apiClient, workspaceId, pageId)
       const previous = items.find((item) => item.kind === 'restore')
-      if (!previous) throw new Error('No version to go back to')
+      if (!previous) throw new Error(t('No version to go back to'))
       await restoreFromHistory(previous)
     } catch {
-      toast.error('Could not undo the restore. Open Version history to restore it by hand.')
+      toast.error(t('Could not undo the restore. Open Version history to restore it by hand.'))
     }
   }
   const restoreFromHistory = async (version: PageVersionSummary): Promise<boolean> => {
     await saver.flush()
     if (saver.hasUnsavedChanges() || saver.state.status === 'conflict' || saver.state.status === 'error') {
-      toast.error('Your latest edits are not saved yet. Resolve that before restoring a version.')
+      toast.error(t('Your latest edits are not saved yet. Resolve that before restoring a version.'))
       return false
     }
     try {
@@ -632,16 +633,19 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       applyServerPage(restored)
       setHistoryOpen(false)
       undoToast(
-        `Restored the version from ${dayLabel(version.created_at).toLowerCase()}, ${timeOfDay(version.created_at)}.`,
+        t('Restored the version from {day}, {time}.', {
+        day: dayLabel(version.created_at).toLowerCase(),
+        time: timeOfDay(version.created_at),
+      }),
         () => void undoRestore(),
       )
       return true
     } catch (error) {
       if (isPageVersionConflict(error)) {
-        toast.error('This page changed in the meantime. Try again.')
+        toast.error(t('This page changed in the meantime. Try again.'))
         void queryClient.invalidateQueries({ queryKey: queryKeys.pages.detail(workspaceId, pageId) })
       } else {
-        toast.error('Could not restore this version.')
+        toast.error(t('Could not restore this version.'))
       }
       return false
     }
@@ -736,7 +740,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     (databaseId: string) => {
       toast('The database is still in the page tree', {
         action: {
-          label: 'Move to trash',
+          label: t('Move to trash'),
           onClick: () =>
             void fetchPage(apiClient, workspaceId, databaseId).then(
               (database) => trashPage({ pageId: databaseId, version: database.version }),
@@ -786,7 +790,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       { pageId, favorite: next, page: { title, icon, kind: page.kind, database_id: page.database_id } },
       { onError: () => toast.error(next ? 'Could not add the page to favorites.' : 'Could not remove the page from favorites.') },
     )
-  const favoriteLabel = favorite ? 'Remove from favorites' : 'Add to favorites'
+  const favoriteLabel = favorite ? t('Remove from favorites') : t('Add to favorites')
   const mentions = {
     members: membersQuery.data ?? null,
     candidates: pageMentionCandidates(membersQuery.data ?? [], byId.get(pageId) ?? page, selfId),
@@ -919,19 +923,19 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   const [sheetOpen, setSheetOpen] = useState(false)
   const copyLink = () => {
     void writeClipboard(`${window.location.origin}/docs/${pageId}`).then(
-      () => toast.success('Link copied.'),
-      () => toast.error('Could not copy the link.'),
+      () => toast.success(t('Link copied.')),
+      () => toast.error(t('Could not copy the link.')),
     )
   }
   const sheetActions = [
-    { label: 'Copy link', onClick: copyLink },
-    ...(pageActions ? [{ label: 'Duplicate', onClick: () => pageActions.duplicate(pageId, false) }] : []),
-    ...(onRequestMove && teamspaces ? [{ label: 'Move to…', onClick: () => setMoveOpen(true) }] : []),
-    { label: 'Export as Markdown', onClick: () => void downloadPageMarkdown({ workspaceId, pageId, title: displayTitle, includeChildren: false }) },
-    { label: 'Export as PDF', onClick: () => printPage(displayTitle) },
-    ...(isDatabase ? [] : [{ label: 'Version history', onClick: openHistory }]),
-    { label: locked ? 'Unlock page' : 'Lock page', onClick: () => toggleLock(!locked) },
-    { label: 'Move to trash', danger: true, onClick: () => onRequestTrash(pageId) },
+    { label: t('Copy link'), onClick: copyLink },
+    ...(pageActions ? [{ label: t('Duplicate'), onClick: () => pageActions.duplicate(pageId, false) }] : []),
+    ...(onRequestMove && teamspaces ? [{ label: t('Move to…'), onClick: () => setMoveOpen(true) }] : []),
+    { label: t('Export as Markdown'), onClick: () => void downloadPageMarkdown({ workspaceId, pageId, title: displayTitle, includeChildren: false }) },
+    { label: t('Export as PDF'), onClick: () => printPage(displayTitle) },
+    ...(isDatabase ? [] : [{ label: t('Version history'), onClick: openHistory }]),
+    { label: locked ? t('Unlock page') : t('Lock page'), onClick: () => toggleLock(!locked) },
+    { label: t('Move to trash'), danger: true, onClick: () => onRequestTrash(pageId) },
   ]
 
   return (
@@ -1030,13 +1034,13 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
           {peek ? peek.end : (
             <>
               {(
-<Tip label={fullWidth ? 'Normal width' : 'Full width'} side="bottom">
+<Tip label={fullWidth ? t('Normal width') : t('Full width')} side="bottom">
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
                     className="text-muted-foreground/70 max-[899px]:hidden"
-                    aria-label="Full width"
+                    aria-label={t('Full width')}
                     aria-pressed={fullWidth}
                     onClick={toggleFullWidth}
                   >
@@ -1062,16 +1066,16 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
               )}
 {phone ? (
                 <>
-                  <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Page options" onClick={() => setSheetOpen(true)}>
+                  <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('Page options')} onClick={() => setSheetOpen(true)}>
                     <Ellipsis className="size-4" />
                   </Button>
-                  <ActionSheet open={sheetOpen} onOpenChange={setSheetOpen} title="Page options" actions={sheetActions} />
+                  <ActionSheet open={sheetOpen} onOpenChange={setSheetOpen} title={t('Page options')} actions={sheetActions} />
                 </>
               ) : (
               <DropdownMenu>
-                <Tip label="Page options" side="bottom">
+                <Tip label={t('Page options')} side="bottom">
                   <DropdownMenuTrigger
-                    render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Page options" />}
+                    render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('Page options')} />}
                   >
                     <Ellipsis className="size-4" />
                   </DropdownMenuTrigger>
@@ -1079,25 +1083,25 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 <DropdownMenuContent align="end" className="w-auto max-w-64 min-w-44">
                 <DropdownMenuItem onClick={copyLink}>
                   <Link2 className="size-[14px]" />
-                  Copy link
+                  {t('Copy link')}
                 </DropdownMenuItem>
                 {pageActions ? (
                   <DropdownMenuItem onClick={() => pageActions.duplicate(pageId, false)}>
                     <Copy className="size-[14px]" />
-                    Duplicate
+                    {t('Duplicate')}
                   </DropdownMenuItem>
                 ) : null}
                 {pageActions && hasChildren ? (
                   <DropdownMenuItem onClick={() => pageActions.duplicate(pageId, true)}>
                     <Copy className="size-[14px]" />
-                    Duplicate with sub-pages
+                    {t('Duplicate with sub-pages')}
                   </DropdownMenuItem>
                 ) : null}
                 {onRequestMove && teamspaces ? (
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                       <FolderMove className="size-[14px]" />
-                      Move to
+                      {t('Move to')}
                     </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent className="max-h-64 min-w-44 overflow-y-auto">
                       {spaceTargets.map((target) => (
@@ -1114,7 +1118,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={() => setMoveOpen(true)}>
                         <FolderMove className="size-[14px]" />
-                        Page or database…
+                        {t('Page or database…')}
                       </DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
@@ -1122,15 +1126,15 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <Download className="size-[14px]" />
-                    Export
+                    {t('Export')}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent className="min-w-44">
                     <DropdownMenuItem onClick={() => void downloadPageMarkdown({ workspaceId, pageId, title: displayTitle, includeChildren: false })}>
-                      Markdown
+                      {t('Markdown')}
                     </DropdownMenuItem>
                     {hasChildren ? (
                       <DropdownMenuItem onClick={() => void downloadPageMarkdown({ workspaceId, pageId, title: displayTitle, includeChildren: true })}>
-                        Markdown with sub-pages
+                        {t('Markdown with sub-pages')}
                       </DropdownMenuItem>
                     ) : null}
                     <DropdownMenuItem onClick={() => printPage(displayTitle)}>PDF</DropdownMenuItem>
@@ -1139,7 +1143,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 {isDatabase ? null : (
                   <DropdownMenuItem onClick={openHistory}>
                     <History className="size-[14px]" />
-                    Version history
+                    {t('Version history')}
                     {historyKeys ? <DropdownMenuShortcut aria-hidden>{shortcutText(historyKeys)}</DropdownMenuShortcut> : null}
                   </DropdownMenuItem>
                 )}
@@ -1152,7 +1156,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 )}
                 <DropdownMenuCheckboxItem checked={fullWidth} onCheckedChange={toggleFullWidth}>
                   <ArrowSwapHorizontal className="size-[14px]" />
-                  Full width
+                  {t('Full width')}
                 </DropdownMenuCheckboxItem>
                 {isDatabase ? null : (
                   <DropdownMenuCheckboxItem
@@ -1161,28 +1165,28 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                     onCheckedChange={(on) => setWidthPref(on ? 'wide' : 'text')}
                   >
                     <ArrowSwapHorizontal className="size-[14px]" />
-                    Wide text column
+                    {t('Wide text column')}
                   </DropdownMenuCheckboxItem>
                 )}
                 <DropdownMenuItem disabled={setPageLock.isPending} onClick={() => toggleLock(!locked)}>
                   {locked ? <Unlock className="size-[14px]" /> : <Lock className="size-[14px]" />}
-                  {locked ? 'Unlock page' : 'Lock page'}
+                  {locked ? t('Unlock page') : t('Lock page')}
                 </DropdownMenuItem>
                 {isDatabase ? null : (
                   <DropdownMenuItem disabled={readOnly} onClick={() => void onCreateSubpage('database').then(onOpenPage, () => {})}>
                     <Grid className="size-[14px]" />
-                    New database
+                    {t('New database')}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onClick={() => onRequestTrash(pageId)}>
                   <Trash2 className="size-[14px]" />
-                  Move to trash
+                  {t('Move to trash')}
                 </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <div className="px-1.5 py-1 text-xs leading-5 text-muted-foreground" title={new Date(lastEdited.edit.at).toLocaleString()}>
                     <p className="truncate" data-last-edited="">
-                      Last edited by {editedBy}
+                      {t('Last edited by {name}', { name: editedBy })}
                     </p>
                     <p>
                       {dayLabel(editedAt)} at {timeOfDay(editedAt)}

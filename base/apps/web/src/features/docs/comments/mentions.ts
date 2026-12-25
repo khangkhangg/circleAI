@@ -47,7 +47,7 @@ export function mentionItems(
     .slice(0, 8)
     .map((candidate) => ({
       title: candidate.name,
-      subtext: candidate.handle !== candidate.name ? candidate.handle : undefined,
+      subtext: [candidate.email, candidate.role].find((text) => text && text !== candidate.name),
       icon: createElement(UserAvatar, {
         user: { name: candidate.name, color: candidate.color ?? 'var(--muted-foreground)', avatarUrl: candidate.avatarUrl },
         size: 24,

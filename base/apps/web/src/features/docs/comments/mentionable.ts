@@ -4,6 +4,9 @@ export interface MentionCandidate {
   name: string
   /** Secondary text in the picker (e.g. the email handle). */
   handle?: string
+  /** Shown under the name in the picker when it differs. */
+  email?: string
+  role?: string
   /** Avatar color (workspace members carry one). */
   color?: string
   avatarUrl?: string | null

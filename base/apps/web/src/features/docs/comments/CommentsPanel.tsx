@@ -4,6 +4,8 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { t } from '@/features/circleai/i18n'
+import { useBindings } from '@/shortcuts/useCommand'
+import { shortcutText } from '@/shortcuts/shortcutText'
 import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { useDocPanelClass, useEscapeClose } from '../components/docPanel'
 
@@ -38,6 +40,10 @@ export function CommentsPanel({
   onClose: () => void
 }) {
   const phone = useIsPhone()
+  const keys = useBindings()['docs.comment']
+  const hint = keys
+    ? t('Select text in the page and press {keys} to comment', { keys: shortcutText(keys) })
+    : t('Select text in the page, then choose Comment')
   const panelClass = useDocPanelClass()
   useEscapeClose(onClose)
   const total = openCount + resolvedCount
@@ -109,7 +115,7 @@ export function CommentsPanel({
               <>
                 <p className="text-sm font-medium">{t('No open comments')}</p>
                 <p className="max-w-60 text-xs leading-[1.125rem] text-muted-foreground">
-                  {t('Select text and click Comment to start a thread.')}
+                  {hint}
                 </p>
               </>
             ) : (

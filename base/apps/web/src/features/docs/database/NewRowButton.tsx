@@ -8,6 +8,7 @@ import type { ViewConfig } from '@orbit/database/types'
 import { defaultTemplate, type Template } from '@orbit/database/templates'
 import { useDatabaseEnv } from './context'
 import { useCreateTemplate, useDeleteTemplate } from './templateApi'
+import { t } from '@/features/circleai/i18n'
 
 interface NewRowButtonProps {
   templates: readonly Template[]
@@ -64,8 +65,8 @@ export function NewRowButton({ templates, config, onConfig, onNew, onEditTemplat
           <ChevronDown className="size-4" />
         </PopoverTrigger>
         <PopoverContent align="end" className="w-72 gap-0 p-1">
-          <div className="px-2 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">Templates</div>
-          <ul aria-label="Templates" className="flex max-h-80 flex-col overflow-y-auto">
+          <div className="px-2 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">{t('Templates')}</div>
+          <ul aria-label={t('Templates')} className="flex max-h-80 flex-col overflow-y-auto">
             {templates.map((template) => (
               <li key={template.id} className="group/template flex items-center rounded-md hover:bg-accent">
                 <button

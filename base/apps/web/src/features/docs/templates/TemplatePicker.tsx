@@ -33,7 +33,7 @@ export function TemplatePicker({
   return (
     <SearchPicker className="min-w-[28rem] max-w-[calc(100vw-2rem)]"
       trigger={trigger}
-      label="Templates"
+      label={t('Templates')}
       placeholder="Search templates"
       emptyText="No template matches"
       options={options(inPlace && !onCreate)}
@@ -70,7 +70,7 @@ export function TemplateChips({
           {template.name}
         </Button>
       ))}
-      <TemplatePicker inPlace onPick={onPick} onCreate={onCreate} trigger={<Button type="button" variant="outline" size="sm" disabled={disabled}>More templates</Button>} />
+      <TemplatePicker inPlace onPick={onPick} onCreate={onCreate} trigger={<Button type="button" variant="outline" size="sm" disabled={disabled}>{t('More templates')}</Button>} />
     </div>
   )
 }

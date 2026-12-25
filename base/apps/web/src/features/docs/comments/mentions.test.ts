@@ -27,6 +27,19 @@ describe('mention picker', () => {
     expect(insert).toHaveBeenCalledWith(members[2])
   })
 
+  test('rows show the name and, when different, the email or role, never the handle', () => {
+    const people = [
+      { id: 'a', name: 'Ann Lee', handle: 'circleai.member1', email: 'ann@example.com', role: 'Admin' },
+      { id: 'b', name: 'Bob Stone', handle: 'circleai.member2', role: 'Member' },
+      { id: 'c', name: 'Cy', handle: 'circleai.member3', email: 'Cy', role: 'Cy' },
+    ]
+    expect(mentionItems(people, '', mock(() => {})).map((item) => item.subtext)).toEqual([
+      'ann@example.com',
+      'Member',
+      undefined,
+    ])
+  })
+
   test('caps the list at eight entries', () => {
     const many = Array.from({ length: 12 }, (_, index) => ({ id: `u${index}`, name: `User ${index}` }))
     expect(mentionItems(many, 'user', () => {})).toHaveLength(8)

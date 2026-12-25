@@ -14,14 +14,16 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { t } from '@/features/circleai/i18n'
 import { undoToast } from '@/features/circleai/home/undoToast'
 
 /** A row or column delete gives an Undo toast for this long (Ctrl+Z keeps working too). */
 const TABLE_UNDO_MS = 6_000
 
-const DELETE_TOASTS: Record<string, string> = {
-  [en.table_handle.delete_row_menuitem]: 'Row deleted',
-  [en.table_handle.delete_column_menuitem]: 'Column deleted',
+function deleteToast(label: string): string | undefined {
+  if (label === en.table_handle.delete_row_menuitem) return t('Row deleted')
+  if (label === en.table_handle.delete_column_menuitem) return t('Column deleted')
+  return undefined
 }
 
 /** The text of a menu row, past its icon. */
@@ -43,7 +45,7 @@ function Content({ container, ...props }: ComponentProps<typeof DropdownMenuCont
  */
 export function blockNoteMenu(undo: () => void): ShadCNComponents['DropdownMenu'] {
   function Item({ children, onClick, ...props }: ComponentProps<typeof DropdownMenuItem>) {
-    const message = DELETE_TOASTS[labelOf(children)]
+    const message = deleteToast(labelOf(children))
     return (
       <DropdownMenuItem
         {...props}

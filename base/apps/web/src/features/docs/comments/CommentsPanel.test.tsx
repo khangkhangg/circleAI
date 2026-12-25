@@ -24,7 +24,7 @@ describe('CommentsPanel', () => {
     const { view } = renderPanel()
     expect(view.getByRole('region', { name: 'Comments' })).toBeTruthy()
     expect(view.getByText('No open comments')).toBeTruthy()
-    expect(view.getByText('Select text and click Comment to start a thread.')).toBeTruthy()
+    expect(view.getByText(/^Select text in the page and press .*Alt.*M to comment$/)).toBeTruthy()
   })
 
   test('shows a skeleton shaped like rows while loading', () => {

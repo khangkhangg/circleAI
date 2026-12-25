@@ -1,9 +1,11 @@
 // The Comments panel's thread list (portalled into the panel by the page editor): the page's open or resolved
 // threads in document order, threads whose text is gone last. Clicking a card selects its thread, which scrolls the
 // editor to the anchor and highlights it; selecting a highlight in the editor scrolls its card into view.
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CommentsExtension } from '@blocknote/core/comments'
 import { useExtension, useExtensionState, useThreads } from '@blocknote/react'
+import type { AnyCommentEditor } from './CommentComposer'
+import { ReplyDraftsContext } from './replyDrafts'
 import { ThreadCard } from './ThreadCard'
 
 export function ThreadList({ filter, composerHost }: { filter: 'open' | 'resolved'; composerHost?: HTMLElement | null }) {
@@ -11,6 +13,7 @@ export function ThreadList({ filter, composerHost }: { filter: 'open' | 'resolve
   const { selectedThreadId, threadPositions } = useExtensionState(CommentsExtension)
   const threads = useThreads()
   const listRef = useRef<HTMLDivElement>(null)
+  const [drafts] = useState(() => new Map<string, AnyCommentEditor['document']>())
 
   const items = useMemo(() => {
     const shown = [...threads.values()].filter((thread) => thread.resolved === (filter === 'resolved'))
@@ -29,18 +32,20 @@ export function ThreadList({ filter, composerHost }: { filter: 'open' | 'resolve
   }, [selectedThreadId])
 
   return (
-    <div ref={listRef} className="flex flex-col gap-2" data-thread-list={filter}>
-      {items.map(({ thread, orphaned }) => (
-        <ThreadCard
-          key={thread.id}
-          thread={thread}
-          orphaned={orphaned}
-          selected={thread.id === selectedThreadId}
-          variant="panel"
-            replyHost={composerHost}
-          onSelect={onSelect}
-        />
-      ))}
-    </div>
+    <ReplyDraftsContext value={drafts}>
+      <div ref={listRef} className="flex flex-col gap-2" data-thread-list={filter}>
+        {items.map(({ thread, orphaned }) => (
+          <ThreadCard
+            key={thread.id}
+            thread={thread}
+            orphaned={orphaned}
+            selected={thread.id === selectedThreadId}
+            variant="panel"
+              replyHost={composerHost}
+            onSelect={onSelect}
+          />
+        ))}
+      </div>
+    </ReplyDraftsContext>
   )
 }
