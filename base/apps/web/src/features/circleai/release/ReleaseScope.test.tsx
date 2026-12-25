@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ReleasePage } from './ReleasePage'
@@ -29,4 +29,34 @@ test('the picker names the release and the scope warns about an open Sev1 outsid
   expect(await screen.findByText(/Open Sev1 outside this release: Slot freezes/)).toBeTruthy()
   expect(screen.getByLabelText('Release').textContent).toContain('v1.4')
   expect(await screen.findByText(/Scope changed by Maya, which cleared the sign-offs of Hana/)).toBeTruthy()
+})
+
+function serve(extra: { releases: unknown[]; task_counts?: Record<string, number>; task_total?: number }, posts: string[] = []) {
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input instanceof URL ? input.href : typeof input === 'string' ? input : input.url)
+    if (init?.method === 'POST') {
+      posts.push(String(init.body))
+      return Response.json({ made: 'r2' })
+    }
+    if (/\/releases\b/.test(url)) return Response.json({ history: [], ...extra })
+    if (/\/milestones\b/.test(url)) return Response.json({ items: [{ id: 'm1', name: 'Beta', target_at: '2027-02-01', version: 1 }], next_cursor: null })
+    return Response.json(gate)
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/release" element={<ReleasePage />} /></Routes>, { role: 'owner', path: '/projects/p1/release' })
+}
+
+test('with no release a manager gets a primary New release button and Enter saves the dialog', async () => {
+  const posts: string[] = []
+  serve({ releases: [], task_counts: {}, task_total: 0 }, posts)
+  fireEvent.click(await screen.findByRole('button', { name: 'New release' }))
+  const name = await screen.findByPlaceholderText(/For example/)
+  fireEvent.change(name, { target: { value: 'v2' } })
+  fireEvent.keyDown(name, { key: 'Enter' })
+  await waitFor(() => expect(posts.some((body) => body.includes('"name":"v2"'))).toBe(true))
+})
+
+test('scope rows show task counts and a summary of what is outside', async () => {
+  serve({ releases: [{ id: 'r1', name: 'v1.4', launch_date: null, status: 'planned', label: null, milestone_ids: ['m1'] }], task_counts: { m1: 3 }, task_total: 5 })
+  expect(await screen.findByText('3 tasks in scope, 2 outside')).toBeTruthy()
+  expect(screen.getByText('3 tasks')).toBeTruthy()
 })

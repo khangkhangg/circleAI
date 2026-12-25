@@ -295,3 +295,45 @@ func TestEscapeHelpers(t *testing.T) {
 		t.Errorf("LinkDestination %q", got)
 	}
 }
+
+func TestExportColoursAndMergedCellsKeepTheirText(t *testing.T) {
+	cell := func(text, props string) string {
+		return `{"type": "tableCell", "props": ` + props + `, "content": [{"type": "text", "text": "` + text + `", "styles": {"textColor": "red"}}]}`
+	}
+	table := func(rows ...string) string {
+		return `[{"type": "table", "content": {"type": "tableContent", "rows": [` + strings.Join(rows, ",") + `]}}]`
+	}
+	row := func(cells ...string) string { return `{"cells": [` + strings.Join(cells, ",") + `]}` }
+	for _, c := range []struct{ name, blocks, want string }{
+		{"colours stay as plain text", `[{"type": "paragraph", "props": {"textColor": "blue"}, "content": [
+			{"type": "text", "text": "red ", "styles": {"textColor": "red"}},
+			{"type": "text", "text": "on yellow", "styles": {"backgroundColor": "yellow"}}]}]`, "red on yellow\n"},
+		{"rowspan keeps the cell below in its own column", table(
+			row(cell("A", `{"rowspan": 2}`), cell("B", `{}`)), row(cell("C", `{}`))),
+			"| A | B |\n| --- | --- |\n|  | C |\n"},
+		{"colspan writes the text once", table(
+			row(cell("A", `{"colspan": 2}`), cell("B", `{}`)), row(cell("C", `{}`), cell("D", `{}`), cell("E", `{}`))),
+			"| A |  | B |\n| --- | --- | --- |\n| C | D | E |\n"},
+		{"rowspan and colspan together", table(
+			row(cell("X", `{"rowspan": 2, "colspan": 2}`), cell("Y", `{}`)), row(cell("Z", `{}`))),
+			"| X |  | Y |\n| --- | --- | --- |\n|  |  | Z |\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := exportMD(mdTestBlocks(t, c.blocks)); got != c.want {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestTaskSanitizeKeepsColoursAndMergedCellsAsTheyAre(t *testing.T) {
+	blocks := mdTestBlocks(t, `[
+		{"type": "paragraph", "props": {"textColor": "blue"}, "content": [{"type": "text", "text": "hi", "styles": {"textColor": "red"}}]},
+		{"type": "table", "content": {"type": "tableContent", "rows": [{"cells": [
+			{"type": "tableCell", "props": {"colspan": 2, "rowspan": 2, "backgroundColor": "green"}, "content": [{"type": "text", "text": "A", "styles": {}}]}]}]}},
+		{"type": "toggleListItem", "content": [], "children": [{"type": "paragraph", "content": []}]}]`)
+	got := SanitizeBlocksFor(blocks, LinkPolicy{Kind: DocKindTask, WorkspaceID: "w", DocID: "d"})
+	if !Equal(got, blocks) {
+		t.Errorf("sanitized %s, want %s", Marshal(got), Marshal(blocks))
+	}
+}

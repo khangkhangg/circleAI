@@ -47,6 +47,14 @@ class Privacy(unittest.TestCase):
         data = zipfile.ZipFile(io.BytesIO(privacy.export(self.db, self.files, MAYA, lambda _: False)))
         self.assertEqual(json.loads(data.read("guest-replies.json")), [])
 
+    def test_audit_log_csv_does_not_start_a_formula(self):
+        for actor in ("=1+1", "\t@x", "-3"):
+            self.db.execute("INSERT INTO audit_events (workspace_id, actor_id, action, target) "
+                            "VALUES ('w1', ?, 'ask.answer', 'p1')", (actor,))
+        data = zipfile.ZipFile(io.BytesIO(privacy.export(self.db, self.files, MAYA, lambda _: True)))
+        cells = [line.split(",")[1] for line in data.read("audit-log.csv").decode().splitlines()[1:]]
+        self.assertTrue({"'=1+1", "'\t@x", "'-3"} <= set(cells), cells)
+
     def test_members_cannot_read_the_log_or_export(self):
         for call in (lambda: privacy.audit_log(self.db, DANIEL, lambda _: True), lambda: privacy.export(self.db, self.files, DANIEL, lambda _: True)):
             with self.assertRaises(notes.Refused):

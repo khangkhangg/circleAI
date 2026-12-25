@@ -21,6 +21,7 @@ import { ProjectCyclesCard } from '@/features/tasks/components/ProjectCyclesCard
 import { ProjectDocsCard } from '@/features/tasks/components/ProjectDocsCard'
 import { ProjectSettingsRail } from '@/features/tasks/components/ProjectSettingsRail';
 import { IntakeFormsCard } from '@/features/circleai/intake/IntakeFormsCard';
+import { ImportTasksCard } from '@/features/circleai/import/ImportTasksCard';
 import { ProjectMilestonesCard } from '@/features/tasks/components/ProjectMilestonesCard'
 import { ProjectFieldsCard } from '@/features/tasks/components/ProjectFieldsCard'
 import { QualityKitCard } from '@/features/tasks/components/QualityKitCard'
@@ -311,7 +312,7 @@ export function ProjectSettingsPage() {
 
               {section === 'labels' ? <ProjectLabelsCard projectId={project.id} readOnly={!canManage} /> : null}
 
-              {section === 'fields' ? <><ProjectFieldsCard projectId={project.id} readOnly={!canManage} /><QualityKitCard projectId={project.id} readOnly={!canManage} /></> : null}
+              {section === 'fields' ? <><ProjectFieldsCard projectId={project.id} readOnly={!canManage} /><QualityKitCard projectId={project.id} readOnly={!canManage} /><ImportTasksCard projectId={project.id} readOnly={!canManage} /></> : null}
               {section === 'milestones' ? <ProjectMilestonesCard projectId={project.id} /> : null}
           {section === 'intake' ? <IntakeFormsCard projectId={project.id} /> : null}
 

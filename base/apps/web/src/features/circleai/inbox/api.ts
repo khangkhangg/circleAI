@@ -18,7 +18,7 @@ export interface Lines { lines: { seq: number; at: number; speaker: string; text
 /** Proposals from a recording that wait for this person's review. */
 export interface ProposalNotice { kind: 'proposals_waiting'; note_id: string; title: string; count: number; at: string }
 
-export interface Inbox { waiting: Item[]; applied: Item[]; declined: Item[]; unnamed: { note_id: string; title: string; voices: number; drafts: number; project_id?: string }[]; quality_notices?: { project_id: string; week: string; title: string; lines: string[]; at: string }[]; proposal_notices?: ProposalNotice[]; check_ins_due?: { id: string; name: string; days: number }[] }
+export interface Inbox { waiting: Item[]; applied: Item[]; declined: Item[]; unnamed: { note_id: string; title: string; voices: number; drafts: number; project_id?: string }[]; quality_notices?: { project_id: string; week: string; title: string; lines: string[]; at: string }[]; proposal_notices?: ProposalNotice[]; check_ins_due?: { id: string; name: string; days: number }[]; next_cursor?: string | null }
 export interface Edit { title?: string; due?: string; person_id?: string; owner_name?: string; reason?: string; project_id?: string }
 
 export function useInbox(workspaceId: string, applied = false, enabled = true) {

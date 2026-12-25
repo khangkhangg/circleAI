@@ -1,0 +1,31 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { CapacityDialog } from './CapacityDialog'
+
+const original = globalThis.fetch
+afterEach(() => {
+  cleanup()
+  globalThis.fetch = original
+})
+
+test('blank means the default and untouched people are not saved', async () => {
+  const bodies: string[] = []
+  globalThis.fetch = (async (_i: RequestInfo | URL, init?: RequestInit) => {
+    bodies.push(String(init?.body))
+    return Response.json({ saved: 1 })
+  }) as unknown as typeof fetch
+  const members = [
+    { user: { id: 'a', name: 'Ana' }, capacity: 8, load: 0 },
+    { user: { id: 'b', name: 'Ben' }, capacity: 10, load: 0 },
+  ]
+  const settings = { unit: 'points', default_week: 10, set: ['a'], capacity: { a: 8, b: 10 } }
+  renderWithWorkspace(<CapacityDialog members={members as never} unit="points" settings={settings as never} onClose={() => {}} />)
+  const [ana, ben] = (await screen.findAllByRole('spinbutton')) as HTMLInputElement[]
+  expect(ana.value).toBe('8')
+  expect(ben.value).toBe('')
+  fireEvent.change(ana, { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(bodies.length).toBe(1))
+  expect(JSON.parse(bodies[0])).toEqual({ capacities: [{ user_id: 'a', amount: null }] })
+})

@@ -172,7 +172,7 @@ export function DatabaseCalendar({ database, config, rows, onConfig, onAddRow, o
       </div>
       <div className="overflow-hidden rounded-md border border-border" aria-busy={updateValues.isPending} data-dragging={drag ? '' : undefined}>
         <div className="grid grid-cols-7 border-b border-border text-xs text-muted-foreground">
-          {weeks[0]!.map((day) => (
+          {(weeks[0] ?? []).map((day) => (
             <div key={day} className="px-2 py-1">
               {weekdayName(day, ctx.locale)}
             </div>

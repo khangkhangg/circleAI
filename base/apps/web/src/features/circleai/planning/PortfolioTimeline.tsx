@@ -36,7 +36,7 @@ export function Timeline({ data, rows, sections, zoom, compact, onOpen }: { comp
   // the card opens after 300 ms of hover, at once on keyboard focus
   const show = (row: ProjectFacts, el: HTMLElement, wait: number) => {
     window.clearTimeout(timer.current)
-    const scroller = el.parentElement!.parentElement!
+    const scroller = el.parentElement?.parentElement!
     timer.current = window.setTimeout(() => setCard({ row, top: el.offsetTop + el.offsetHeight, left: placeCard((window.innerWidth >= 1280 ? 360 : 300) + 16, scroller.scrollLeft + scroller.clientWidth) }), wait)
   }
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -51,8 +51,8 @@ export function Timeline({ data, rows, sections, zoom, compact, onOpen }: { comp
   const [track, setTrack] = useState(1000)
   useLayoutEffect(() => {
     if (typeof ResizeObserver === 'undefined') return
-    setTrack(strip.current!.clientWidth || 1000)
-    const watch = new ResizeObserver(() => setTrack(strip.current!.clientWidth || 1000))
+    setTrack(strip.current?.clientWidth || 1000)
+    const watch = new ResizeObserver(() => setTrack(strip.current?.clientWidth || 1000))
     watch.observe(strip.current!)
     return () => watch.disconnect()
   }, [])

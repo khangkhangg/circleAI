@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import notes, settings
+from . import backup, notes, settings
 from .db import connect
 
 CLIP = 10
@@ -93,4 +93,10 @@ def run_hourly(db_path, files):
             print(f"Audio deletion failed: {error}", file=sys.stderr)
             if db.in_transaction:
                 db.execute("ROLLBACK")
+        folder = os.environ.get("CIRCLEAI_BACKUP_DIR")  # off unless set
+        if folder:
+            try:
+                backup.nightly(db_path, folder)  # does nothing while a backup under 24 h old exists
+            except Exception as error:
+                print(f"Backup failed: {error}", file=sys.stderr)
         time.sleep(3600)

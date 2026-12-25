@@ -67,10 +67,55 @@ test('a red check turns Record go off for a member and asks an owner to confirm'
     return base(input, init)
   }) as typeof fetch
   fireEvent.click(await screen.findByText('Record go'))
-  expect(await screen.findByText('1 check is red. Record go anyway?')).toBeTruthy()
-  expect(screen.getByText('No open Sev1 or Sev2 bugs', { selector: 'p' })).toBeTruthy()
+  expect(await screen.findByText('1 check is not green. Record go anyway?')).toBeTruthy()
+  expect(screen.getByText(/Not green: No open Sev1 or Sev2 bugs/, { selector: 'p' })).toBeTruthy()
   fireEvent.click(screen.getByText('Record go anyway'))
   await waitFor(() => expect(posts).toEqual([JSON.stringify({ verdict: 'go', force: true })]))
+})
+
+const recorded = () => {
+  const posts: string[] = []
+  const base = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'POST') posts.push(String(init.body))
+    return base(input, init)
+  }) as typeof fetch
+  return posts
+}
+const rows = (...states: string[]) => states.map((state, i) => ({ key: `k${i}`, title: state === 'wait' ? 'Regression run on this build' : `Check ${i}`, state, value: '', detail: '' }))
+const open = { can_record: true, go_ok: true }
+
+test('five green checks and one waiting: Record go asks first, names the waiting check, then records with force', async () => {
+  const checks = rows('pass', 'pass', 'pass', 'pass', 'pass', 'wait')
+  show(checks[0]!, { ...open, checks })
+  await screen.findByText('Record go')
+  const posts = recorded()
+  fireEvent.click(screen.getByText('Record go'))
+  expect(await screen.findByText('1 check is not green. Record go anyway?')).toBeTruthy()
+  expect(screen.getByText(/Not green: Regression run on this build/, { selector: 'p' })).toBeTruthy()
+  expect(document.activeElement?.textContent).toBe('Cancel')
+  expect(posts).toEqual([])
+  fireEvent.click(screen.getByText('Record go anyway'))
+  await waitFor(() => expect(posts).toEqual([JSON.stringify({ verdict: 'go', force: true })]))
+})
+
+test('all green: Record go records at once', async () => {
+  const checks = rows('pass', 'pass')
+  show(checks[0]!, { ...open, checks })
+  await screen.findByText('Record go')
+  const posts = recorded()
+  fireEvent.click(screen.getByText('Record go'))
+  await waitFor(() => expect(posts).toEqual([JSON.stringify({ verdict: 'go' })]))
+  expect(screen.queryByText(/Record go anyway/)).toBeNull()
+})
+
+test('a red and a waiting check are both named in the guard', async () => {
+  const checks = rows('fail', 'wait')
+  show(checks[0]!, { ...open, red: 1, checks })
+  await screen.findByText('Record go')
+  fireEvent.click(screen.getByText('Record go'))
+  expect(await screen.findByText('2 checks are not green. Record go anyway?')).toBeTruthy()
+  expect(screen.getByText(/Not green: Check 0, Regression run on this build/, { selector: 'p' })).toBeTruthy()
 })
 
 const gate0 = { tracking: true, verdict: { state: 'at_risk', pass: 0, fail: 1, wait: 0, total: 1, reason: '' }, tests: { found: false, cases: 0, passed: 0, blocked: 0 }, bugs: { open: 0, by_severity: {}, oldest_days: null, opened_week: 0, closed_week: 0 }, attention: [], project: 'Meridian', launch: null, checked_at: '2026-12-23T00:00:00Z', blockers: [], checks: [], signers: [], custom_signers: false, red: 0, go_ok: false, go_label: null, no_go_ok: false, can_record: false, can_set_signers: false, can_sign: false, past: [], summary: null, members: [] }
@@ -112,4 +157,19 @@ test('with tracking off the page says so and owners get a link to settings', asy
   show(requirement('pass', 'ok'), { tracking: false })
   expect(await screen.findByText('Release tracking is off for this project.')).toBeTruthy()
   expect(screen.getByText('Open project settings').getAttribute('href')).toBe('/tasks/projects/p1/settings')
+})
+
+test('the service answers 404 while tracking is off: the page stays on /release and says so', async () => {
+  globalThis.fetch = (async () => Response.json({ error: 'Not found' }, { status: 404 })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/release" element={<ReleasePage />} /><Route path="/projects/:projectId/home" element={<p>HOME</p>} /></Routes>, { role: 'owner', path: '/projects/p1/release' })
+  expect(await screen.findByText('Release tracking is off for this project.')).toBeTruthy()
+  expect(screen.queryByText('HOME')).toBeNull()
+  expect(screen.getByText('Open project settings').getAttribute('href')).toBe('/tasks/projects/p1/settings')
+})
+
+test('a member sees the off message without the settings link', async () => {
+  globalThis.fetch = (async () => Response.json({ error: 'Not found' }, { status: 404 })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/release" element={<ReleasePage />} /></Routes>, { role: 'member', path: '/projects/p1/release' })
+  expect(await screen.findByText('Release tracking is off for this project.')).toBeTruthy()
+  expect(screen.queryByText('Open project settings')).toBeNull()
 })

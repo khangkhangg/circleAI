@@ -91,11 +91,12 @@ export function ReleasePage() {
   const [picking, setPicking] = useState<string[] | null>(null)
   const [confirmGo, setConfirmGo] = useState(false)
   if (workspace.role === 'guest') return <Navigate to={`/projects/${projectId}/home`} replace />
-  if (isMissing(found.error)) return <Navigate to={`/projects/${projectId}/home`} replace />
-  if (found.isError) return <div className="p-6"><LoadFailure lead={t('The release gate could not load.')} error={found.error ?? new Error()} onRetry={() => void found.refetch()} /></div>
+  // the service answers 404 while tracking is off, so 404 here means off, not a missing project
+  const off = isMissing(found.error) || (found.data ? !found.data.tracking : false)
+  if (found.isError && !off) return <div className="p-6"><LoadFailure lead={t('The release gate could not load.')} error={found.error ?? new Error()} onRetry={() => void found.refetch()} /></div>
   const gate = found.data
-  if (!gate) return <PageLoading title={t('Release')} />
-  if (!gate.tracking)
+  if (!gate && !off) return <PageLoading title={t('Release')} />
+  if (off || !gate?.tracking)
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-2 px-6 py-6">
         <PageTitle>{t('Release')}</PageTitle>
@@ -112,7 +113,8 @@ export function ReleasePage() {
   const run = (action: 'sign' | 'signers' | 'check' | 'record' | 'build', body: object) => act.mutate({ action, body })
   const matrix = gate.tests?.matrix_id
   const docs = { rate: matrix, blocked: matrix, requirements: matrix, risks: gate.risks?.risk_id }
-  const goLabel = gate.go_label ?? t('Record go')
+  const notGreen = gate.checks.filter((check) => check.state === 'fail' || check.state === 'wait').map((check) => check.title)
+    const goLabel = gate.go_label ?? t('Record go')
   const build = gate.tests?.build || gate.saved_build
   const title = build ? t('Release gate, build {build}', { build }) : t('Release gate')
   const buildInput = gate.can_set_signers ? (gate.tests?.build && gate.tests.build !== gate.saved_build ? <p className="flex items-center gap-2 text-sm text-muted-foreground">{t('Build')}<span className="text-foreground">{gate.tests.build}</span><span className="text-xs">{t('Build from the Test matrix')}</span></p> : <BuildField key={gate.saved_build} saved={gate.saved_build} onSave={(build) => run('build', { build: build.trim() })} />) : null
@@ -156,13 +158,13 @@ export function ReleasePage() {
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t('Record go needs all {n} sign-offs. Record no-go needs 1.', { n: gate.signers.length })}</span>
             <Button variant={gate.no_go_ok ? 'default' : 'outline'} disabled={!gate.can_record || !gate.no_go_ok} onClick={() => run('record', { verdict: 'no_go', release: gate.release?.id })}>{t('Record no-go')}</Button>
-            <Button disabled={!gate.can_record || !gate.go_ok || (gate.red > 0 && !manager)} onClick={() => (gate.red ? setConfirmGo(true) : run('record', { verdict: 'go', release: gate.release?.id }))}>{gate.go_ok ? t('Record go') : goLabel}</Button>
+            <Button disabled={!gate.can_record || !gate.go_ok || (notGreen.length > 0 && !manager)} onClick={() => (notGreen.length ? setConfirmGo(true) : run('record', { verdict: 'go', release: gate.release?.id }))}>{gate.go_ok ? t('Record go') : goLabel}</Button>
           </div>
           <AlertDialog open={confirmGo} onOpenChange={setConfirmGo}>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>{tn(gate.red, '{count} check is red. Record go anyway?', '{count} checks are red. Record go anyway?')}</AlertDialogTitle>
-                <AlertDialogDescription>{gate.checks.filter((check) => check.state === 'fail').map((check) => check.title).join(', ')}</AlertDialogDescription>
+                <AlertDialogTitle>{tn(notGreen.length, '{count} check is not green. Record go anyway?', '{count} checks are not green. Record go anyway?')}</AlertDialogTitle>
+                <AlertDialogDescription>{t('Not green: {names}', { names: notGreen.join(', ') })}</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>

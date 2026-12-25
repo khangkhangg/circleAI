@@ -92,7 +92,7 @@ export function DecisionsPage() {
           <span className="text-muted-foreground">
             {done.kind === 'task'
               ? [names(done.owner_ids), done.status, done.due ? t('Due {n1}', { n1: shortDate(done.due) }) : ''].filter(Boolean).map((part) => ` · ${part}`).join('')
-              : t(' · Done · Changed by {by}, {n2}', { by: done.by, n2: shortDay(done.at!) })}
+              : t(' · Done · Changed by {by}, {n2}', { by: done.by, n2: done.at ? shortDay(done.at) : '' })}
           </span>
         </p>
       ))}
@@ -112,7 +112,7 @@ export function DecisionsPage() {
         <div className="flex gap-4 text-sm">
           <span className="w-28 shrink-0 text-muted-foreground">{t('Why')}</span>
           <div className={item.meeting ? 'border-l-2 border-control-edge bg-sunken px-3 py-1' : undefined}>{item.meeting ? `“${item.why}”` : <RichText blocks={item.why_json} text={item.why} />}</div>
-          {item.meeting && item.audio && item.quote_at != null ? <Button variant="outline" onClick={() => clip.toggle(item.meeting!.id, item.quote_at!, 10)}>{clip.second(item.meeting.id, item.quote_at) !== undefined ? <PauseIcon /> : <PlayIcon />}{clip.second(item.meeting.id, item.quote_at) !== undefined ? t('Pause') : t('Play 10 seconds')}</Button> : null}
+          {item.meeting && item.audio && item.quote_at != null ? <Button variant="outline" onClick={() => item.meeting && item.quote_at != null && clip.toggle(item.meeting.id, item.quote_at, 10)}>{clip.second(item.meeting.id, item.quote_at) !== undefined ? <PauseIcon /> : <PlayIcon />}{clip.second(item.meeting.id, item.quote_at) !== undefined ? t('Pause') : t('Play 10 seconds')}</Button> : null}
         </div>
       ) : null}
       {item.replaces ? <p className="text-sm">{t('Replaces {title}', { title: item.replaces.title })}</p> : null}
@@ -145,7 +145,7 @@ export function DecisionsPage() {
               <ul className="flex flex-col">
                 {shown.map((item, index) => (
                   <li key={item.id} className="flex flex-col gap-2 border-b border-border py-3">
-                    {shortDay(item.at) !== (index ? shortDay(shown[index - 1]!.at) : '') ? <h2 className="text-base"><GroupHeader heading={false} name={shortDay(item.at)} open={!closed.includes(shortDay(item.at))} onToggle={() => setClosed((days) => (days.includes(shortDay(item.at)) ? days.filter((day) => day !== shortDay(item.at)) : [...days, shortDay(item.at)]))} /></h2> : null}
+                    {shortDay(item.at) !== (index ? shortDay(shown[index - 1]?.at) : '') ? <h2 className="text-base"><GroupHeader heading={false} name={shortDay(item.at)} open={!closed.includes(shortDay(item.at))} onToggle={() => setClosed((days) => (days.includes(shortDay(item.at)) ? days.filter((day) => day !== shortDay(item.at)) : [...days, shortDay(item.at)]))} /></h2> : null}
                     {closed.includes(shortDay(item.at)) ? null : <>
                     <div className="flex flex-wrap items-center gap-3">
                       <button type="button" className="min-h-control text-left font-medium hover:underline" onClick={() => setPicked(item.id)}>{item.title}</button>
@@ -226,7 +226,7 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
           )}
           {pick('note_id', t('Meeting'), notes.map((note) => ({ id: note.id, title: `${note.title}, ${shortDay(note.created_at)} ${dayTime(note.created_at)}` })))}
           {pick('replaces', 'Replaces', decisions.filter((item) => item.project_id === project && !item.replaced_by))}
-          {pick('entry_id', t('Based on'), entries.map((item) => ({ id: item.id, title: item.versions[0]!.text })))}
+          {pick('entry_id', t('Based on'), entries.map((item) => ({ id: item.id, title: item.versions[0]?.text })))}
           
 </>) : <Button type="button" variant="ghost" className="self-start" onClick={() => setMore(true)}>{t('More')}</Button>}
 {save.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(save.error)}</p> : null}

@@ -9,7 +9,7 @@ import time
 import uuid
 
 from . import inbox, mail, memory, providers, settings
-from .notes import Refused, may_read, rows
+from .notes import Refused, csv_safe, may_read, rows
 from .readers import STAFF, Reader
 from .work import audit
 
@@ -199,10 +199,8 @@ def sources_csv(db, reader, question_id, orbit, base, project_open):
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(["number", "kind", "title", "link", "at"])
-    # a leading = + - @ would run as a formula in a spreadsheet
-    safe = lambda v: "'" + v if v[:1] in ("=", "+", "-", "@") else v
     for s in shown["sources"]:
-        writer.writerow([s["n"], *(safe(str(s.get(k) or "")) for k in ("kind", "title", "link", "at"))])
+        writer.writerow([s["n"], *(csv_safe(str(s.get(k) or "")) for k in ("kind", "title", "link", "at"))])
     return "sources.csv", out.getvalue().encode("utf-8-sig")
 
 

@@ -31,4 +31,5 @@ export function uniqueResults<T extends { id: string; name: string; target?: num
   })
 }
 
-export const todayIso = () => new Date().toISOString().slice(0, 10)
+// The local calendar date: toISOString gives the UTC date, a day behind in UTC+7 before 07:00.
+export const todayIso = () => new Date().toLocaleDateString('en-CA')

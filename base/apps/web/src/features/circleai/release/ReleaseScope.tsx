@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 import { useMilestones } from '@/features/tasks/api/milestones'
 import { plainFailure } from '../components/failure'
 import { SectionTitle } from '../components/SectionTitle'
@@ -18,20 +18,22 @@ const STATUS: Record<ReleaseStatus, string> = { planned: 'Planned', shipped: 'Sh
 function ReleaseDialog({ release, onClose, onSave, error, busy }: { release: ReleaseRecord | null; onClose: () => void; onSave: (body: { name: string; launch_date: string }) => void; error: Error | null; busy: boolean }) {
   const [name, setName] = useState(release?.name ?? '')
   const [date, setDate] = useState(release?.launch_date ?? '')
+  const submit = () => { if (name.trim() && !busy) onSave({ name, launch_date: date }) }
+  const enter = (event: { key: string }) => { if (event.key === 'Enter') submit() }
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent>
         <DialogHeader><DialogTitle>{release ? t('Edit release') : t('Add release')}</DialogTitle></DialogHeader>
         <label className="flex flex-col gap-1 text-sm">{t('Name or version')}
-          <Input autoFocus value={name} maxLength={60} placeholder={t('For example v1.4 or Clinic launch')} onChange={(event) => setName(event.target.value)} />
+          <Input autoFocus value={name} maxLength={60} placeholder={t('For example v1.4 or Clinic launch')} onChange={(event) => setName(event.target.value)} onKeyDown={enter} />
         </label>
         <label className="flex flex-col gap-1 text-sm">{t('Launch date')}
-          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} onKeyDown={enter} />
         </label>
         {error ? <p role="alert" className="text-sm text-destructive">{plainFailure(error)}</p> : null}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>{t('Cancel')}</Button>
-          <Button disabled={!name.trim() || busy} onClick={() => onSave({ name, launch_date: date })}>{release ? t('Save') : t('Add release')}</Button>
+          <Button disabled={!name.trim() || busy} onClick={submit}>{release ? t('Save') : t('Add release')}</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -52,6 +54,8 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
   const [removing, setRemoving] = useState(false)
   const signed = gate.signers.filter((s) => s.state !== 'pending')
   const ids = picked ?? current?.milestone_ids ?? []
+  const counts = list.data?.task_counts ?? {}
+  const inScope = ids.reduce((sum, id) => sum + (counts[id] ?? 0), 0)
   const labelValue = label ?? current?.label ?? ''
   const changed = picked !== null || label !== null
   const owner = (id: string) => records.find((r) => r.id !== current?.id && r.milestone_ids.includes(id))
@@ -76,6 +80,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
             {manager ? <DropdownMenuItem onClick={() => setEditing('new')}>{t('New release')}</DropdownMenuItem> : null}
           </DropdownMenuContent>
         </DropdownMenu>
+        {manager && !records.length ? <Button onClick={() => setEditing('new')}>{t('New release')}</Button> : null}
         {current ? <span className="text-xs text-muted-foreground">{current.launch_date ? t('Launch {date}', { date: fullDay(current.launch_date) }) : t('No launch date')}</span> : null}
         {manager && current ? (
           <DropdownMenu>
@@ -94,7 +99,12 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
         <section className="flex flex-col gap-2" aria-label={t('Scope')}>
           <SectionTitle>{t('Scope')}</SectionTitle>
           <p className="text-sm text-muted-foreground">{t('A task counts when its milestone is picked. One milestone belongs to one release.')}</p>
-          <ul className="flex flex-col">
+          {list.data?.task_total != null ? (
+          <p className="text-sm text-muted-foreground">
+            {t('{scope}, {outside} outside', { scope: tn(inScope, '{count} task in scope', '{count} tasks in scope'), outside: list.data.task_total - inScope })}
+          </p>
+        ) : null}
+        <ul className="flex flex-col">
             {milestones.map((m) => {
               const taken = owner(m.id)
               return (
@@ -104,6 +114,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
                       onCheckedChange={(on) => setPicked(on ? [...ids, m.id] : ids.filter((id) => id !== m.id))} />
                     {m.name}
                   </label>
+              <span className="text-xs tabular-nums text-muted-foreground">{tn(counts[m.id] ?? 0, '{count} task', '{count} tasks')}</span>
                   {taken ? <span className="text-xs text-muted-foreground">{t('In {release}', { release: taken.name })}</span> : null}
                 </li>
               )

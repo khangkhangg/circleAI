@@ -39,13 +39,13 @@ const readOnly: BillingView = {
   trial: null,
 }
 
-function serve(billing: BillingView, requests: Request[] = []) {
+function serve(billing: BillingView, requests: Request[] = [], enabled = true) {
   globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init)
     requests.push(request)
     const path = new URL(request.url).pathname
     if (path === '/api/v1/auth/options') {
-      return Response.json({ registration_open: false, email_enabled: false, passkeys_enabled: false, billing_enabled: true })
+      return Response.json({ registration_open: false, email_enabled: false, passkeys_enabled: false, billing_enabled: enabled })
     }
     if (path.endsWith('/billing/checkout')) return Response.json({ url: 'https://checkout.stripe.test/cs' })
     if (path.endsWith('/billing/portal')) return Response.json({ url: 'https://billing.stripe.test/p' })
@@ -168,4 +168,10 @@ test('without prices from Stripe each plan offers its name and a button', async 
   await waitFor(() => expect(view.getByText('Read-only')).toBeTruthy())
   expect(actions(view).map((button) => button.textContent)).toEqual(['Choose Team', 'Choose Business'])
   expect(view.queryAllByText('Unlimited tasks, pages and members')).toHaveLength(0)
+})
+
+test('a self-hosted install says billing is off instead of redirecting', async () => {
+  serve(readOnly, [], false)
+  const view = renderPage('owner')
+  await waitFor(() => expect(view.getByText('Billing is off. This is a self-hosted install.')).toBeTruthy())
 })

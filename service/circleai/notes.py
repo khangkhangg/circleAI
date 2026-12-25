@@ -18,6 +18,11 @@ MAX_SIZE = 1024 * CHUNK  # 1 GB, so one upload cannot fill the disk
 VIDEO = (".mp4", ".mov", ".webm", ".mkv")
 
 
+def csv_safe(value):
+    """A cell that starts with = + - @ tab or CR would run as a formula in a spreadsheet."""
+    return "'" + value if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+
+
 class Refused(Exception):
     def __init__(self, status, message):
         self.status, self.message = status, message

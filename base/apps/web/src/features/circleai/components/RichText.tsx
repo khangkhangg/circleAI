@@ -39,7 +39,7 @@ function table(block: Node): ReactNode {
     <span className="block overflow-x-auto">
       <table className="border-collapse text-sm">
         <thead>
-          <tr>{(rows[0]!.cells ?? []).map((value, i) => <th key={i} className="min-w-24 border border-border px-2 py-1 text-left font-medium">{cell(value)}</th>)}</tr>
+          <tr>{(rows[0]?.cells ?? []).map((value, i) => <th key={i} className="min-w-24 border border-border px-2 py-1 text-left font-medium">{cell(value)}</th>)}</tr>
         </thead>
         <tbody>
           {rows.slice(1).map((row, r) => (

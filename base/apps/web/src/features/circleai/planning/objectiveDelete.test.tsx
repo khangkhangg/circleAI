@@ -38,13 +38,17 @@ test('deleting an objective needs no confirm and the 10 s Undo restores it', asy
   await waitFor(() => expect(calls).toContain('POST /ai/workspaces/workspace-1/objectives/o/restore'))
 })
 
-test('deleting a key result needs no confirm and Undo restores it', async () => {
+const deleteKeyResult = async () => {
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'More' }))
+  await userEvent.setup().click(await screen.findByRole('menuitem', { name: 'Delete key result' }))
+}
+
+test('deleting a key result needs no confirm, hides it at once and sends nothing until the Undo toast closes', async () => {
   const calls = show('/objectives?period=2026-Q4&result=kr1')
-  await userEvent.setup().click(await screen.findByRole('button', { name: 'Delete key result' }))
-  await waitFor(() => expect(calls).toContain('DELETE /ai/workspaces/workspace-1/key-results/kr1'))
+  await deleteKeyResult()
+  await waitFor(() => expect(screen.queryAllByText('Result 1')).toHaveLength(0))
   expect(screen.queryByRole('dialog') === null).toBe(true)
-  await userEvent.setup().click(await screen.findByRole('button', { name: 'Undo' }))
-  await waitFor(() => expect(calls).toContain('POST /ai/workspaces/workspace-1/key-results/kr1/restore'))
+  expect(calls.some((call) => call.startsWith('DELETE'))).toBe(false)
 })
 
 test('the objective delete toast has a Vietnamese line', () => {
@@ -57,16 +61,14 @@ function pause() {
   return { gate, release }
 }
 
-test('a key result is back on screen at once after Undo, before the restore answers', async () => {
-  const { gate, release } = pause()
-  const calls = show('/objectives?period=2026-Q4&result=kr1', gate)
-  await userEvent.setup().click(await screen.findByRole('button', { name: 'Delete key result' }))
+test('a key result is back on screen at once after Undo and nothing was sent', async () => {
+  const calls = show('/objectives?period=2026-Q4&result=kr1')
+  await deleteKeyResult()
   await waitFor(() => expect(screen.queryAllByText('Result 1')).toHaveLength(0))
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Undo' }))
   await waitFor(() => expect(screen.getAllByText('Result 1').length).toBeGreaterThan(0))
-  expect(calls).toContain('DELETE /ai/workspaces/workspace-1/key-results/kr1')
-  release()
-}, 20_000)
+  expect(calls.some((call) => call.startsWith('DELETE') || call.includes('/restore'))).toBe(false)
+})
 
 test('an objective is back on screen at once after Undo, before the restore answers', async () => {
   const { gate, release } = pause()

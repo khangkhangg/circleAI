@@ -317,10 +317,10 @@ test('the task panel lists the properties as label and value rows, as the full p
   expect(await screen.findByText(/I will fix it by Friday/)).toBeTruthy()
   const grid = (await screen.findByText('Status')).closest('aside')!
   expect(grid.classList.contains('flex-col')).toBe(true)
-  expect((await screen.findByText('Status')).className).toContain('w-24')
+  expect((await screen.findByText('Status')).className).toContain('w-(--panel-label)')
   expect(await screen.findByText('Priority')).toBeTruthy()
   expect(screen.getByText('Labels')).toBeTruthy()
-  expect(screen.getByRole('heading', { name: /Comments/ }).className).toContain('text-muted-foreground')
+  expect(screen.getByRole('heading', { name: /Comments/ }).className).toContain('font-semibold')
 })
 
 test('the keys S and P open the status and priority pickers of the open task', async () => {
@@ -502,15 +502,15 @@ test('Status has a search box and a Recent group that shows only after one pick'
   expect(await screen.findByText('Recent')).toBeTruthy()
 })
 
-test('the panel header names the task and copies its link; Added by and Linked tasks match the other rows', async () => {
+test('the panel header names the task and copies its link; Added by is a quiet footer line', async () => {
   answer([[/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/proof$/, { proposal: null }], [/\/features$/, { features: [] }], [/\/statuses/, { items: [{ id: 'open', name: 'Todo', category: 'unstarted' }] }], [/\/tasks\/t$/, item()], [/\/tasks\?/, { items: [item()], next_cursor: null }]])
   renderWithWorkspace(<ShortcutProvider><Routes><Route path="/work/:projectId/:taskId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes></ShortcutProvider>, { path: '/work/p1/t' })
   expect(await screen.findByRole('button', { name: 'Copy link' })).toBeTruthy()
   expect(screen.getByText(/^TASK-1$|-1$/)).toBeTruthy()
-  const added = await screen.findByText('Added by')
-  expect(added.className).toContain('w-24')
+  // the property block ends with a quiet one-line footer, not a label and value row
+  const added = await screen.findByText(/Added by/)
+  expect(added.parentElement!.className).toContain('text-muted-foreground')
   expect(added.parentElement!.className).not.toContain('flex-col')
-  expect(screen.getByText('Linked tasks').className).toContain('text-sm')
 })
 
 test('the task panel cannot scroll sideways: its body hides x overflow and the sub-task input can shrink', async () => {

@@ -885,17 +885,24 @@ func (c converter) table(content any) string {
 	if !ok {
 		return ""
 	}
+	starts, placed := absoluteColumns(rows)
 	table := make([][]string, 0, len(rows))
-	for _, row := range rows {
+	for rowIndex, row := range rows {
 		var cells []string
 		rowCells, _ := getArray(row, "cells")
-		for _, cell := range rowCells {
+		for cellIndex, cell := range rowCells {
 			inline, span := cell, uint64(1)
 			if object, ok := cell.(map[string]any); ok && get(object, "type") == "tableCell" {
 				inline = object["content"]
 				span = 1
 				if colspan, ok := asU64(get(get(object, "props"), "colspan")); ok {
 					span = min(max(colspan, 1), 64)
+				}
+			}
+			// A cell under a rowspan cell starts further right: its row has fewer cells.
+			if placed && cellIndex < len(starts[rowIndex]) {
+				for len(cells) < starts[rowIndex][cellIndex] {
+					cells = append(cells, "")
 				}
 			}
 			cells = append(cells, strings.TrimSpace(c.inline(inline, modeCell)))

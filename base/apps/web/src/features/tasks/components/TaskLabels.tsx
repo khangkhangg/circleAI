@@ -55,7 +55,7 @@ export function LabelColorPicker({ value, onChange }: { value: string; onChange:
   const checked = LABEL_PALETTE.findIndex((swatch) => swatch.color === value)
   const choose = (index: number) => {
     const next = (index + LABEL_PALETTE.length) % LABEL_PALETTE.length
-    onChange(LABEL_PALETTE[next]!.color)
+    onChange(LABEL_PALETTE[next]?.color)
     swatches.current[next]?.focus()
   }
   return (
@@ -106,7 +106,7 @@ function nextLabelColor(labels: LabelRecord[]): string {
  * settings to rename, recolour or delete (leave it off where leaving the page would lose a draft). Without a project
  * (still loading) nothing can be created.
  */
-export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabels, onChange, trigger, editLink = false }: { workspaceId: string; projectId: string; labelIds: string[]; labels: LabelRecord[]; onChange: (ids: string[]) => void; trigger: ReactElement; editLink?: boolean }) {
+export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabels, onChange, trigger, editLink = false, disabled = false }: { workspaceId: string; projectId: string; labelIds: string[]; labels: LabelRecord[]; onChange: (ids: string[]) => void; trigger: ReactElement; editLink?: boolean; disabled?: boolean }) {
   const navigate = useNavigate()
   const createLabel = useCreateLabel(workspaceId)
   const canManage = useCanIn('projects.manage', projectId)
@@ -133,6 +133,8 @@ export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabel
       // the picker shows the mutation error
     }
   }
+  if (disabled) return trigger
+
   return (
     <Popover onOpenChange={(open) => {
       if (open) setPinned(labelIds)

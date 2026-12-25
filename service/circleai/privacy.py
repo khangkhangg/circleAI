@@ -5,7 +5,7 @@ import json
 import zipfile
 
 from . import mail, notes, providers, settings, shares
-from .notes import Refused, rows
+from .notes import Refused, csv_safe, rows
 from .readers import STAFF
 from .work import audit
 
@@ -137,7 +137,7 @@ def _month_counts_csv(db, workspace_id):
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(["month", "kind", "n"])
-    writer.writerows([r["month"], r["kind"], r["n"]] for r in _question_counts(db, workspace_id))
+    writer.writerows([r["month"], csv_safe(r["kind"]), r["n"]] for r in _question_counts(db, workspace_id))
     return out.getvalue()
 
 
@@ -186,7 +186,7 @@ def export(db, files, reader, project_open):
         writer.writerow(["when", "who", "what"])
         # a private title must not leave in the log either
         outsider = type(reader)("", reader.workspace_id, reader.role)
-        writer.writerows([row["at"], row["actor_id"], row["what"]] for row in audit_log(db, outsider, project_open))
+        writer.writerows([csv_safe(row["at"]), csv_safe(row["actor_id"]), csv_safe(row["what"])] for row in audit_log(db, outsider, project_open))
         made.writestr("audit-log.csv", log.getvalue())
     audit(db, reader.workspace_id, reader.user_id, "data.export", None)
     return out.getvalue()

@@ -33,7 +33,7 @@ function show(fields: unknown[], labelNames: string[], puts: unknown[] = [], onS
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <KitFields workspaceId="w1" projectId="p1" taskId="t1" labelNames={labelNames} disabled={false} stacked onSeverity={onSeverity} />
+        <KitFields workspaceId="w1" projectId="p1" taskId="t1" labelNames={labelNames} disabled={false} onSeverity={onSeverity} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -42,11 +42,11 @@ function show(fields: unknown[], labelNames: string[], puts: unknown[] = [], onS
 test('a project with the kit shows Severity, Found in build and Environment, and saves a pick', async () => {
   const puts: unknown[] = []
   const view = show(KIT, ['Bug'], puts)
-  expect(await view.findByRole('combobox', { name: 'Severity' })).toBeTruthy()
-  expect(view.getByRole('combobox', { name: 'Environment' })).toBeTruthy()
+  expect(await view.findByRole('button', { name: 'Severity' })).toBeTruthy()
+  expect(view.getByRole('button', { name: 'Environment' })).toBeTruthy()
   await waitFor(() => expect((view.getByLabelText('Found in build') as HTMLInputElement).value).toBe('2.4.1'))
   expect(view.queryByText('Set up quality tracking to track severity')).toBeNull()
-  await userEvent.click(view.getByRole('combobox', { name: 'Severity' }))
+  await userEvent.click(view.getByRole('button', { name: 'Severity' }))
   await userEvent.click(await view.findByRole('option', { name: 'Sev2' }))
   await waitFor(() => expect(puts).toEqual([{ value: 'o2' }]))
 })
@@ -65,7 +65,7 @@ test('a task that is not a Bug gets nothing without the kit', async () => {
 test('picking a Severity option tells the page, so the Sev label follows the field', async () => {
   const seen: Array<string | null> = []
   const view = show(KIT, ['Bug'], [], (name) => seen.push(name))
-  await userEvent.click(await view.findByRole('combobox', { name: 'Severity' }))
+  await userEvent.click(await view.findByRole('button', { name: 'Severity' }))
   await userEvent.click(await view.findByRole('option', { name: 'Sev3' }))
   await waitFor(() => expect(seen).toEqual(['Sev3']))
 })

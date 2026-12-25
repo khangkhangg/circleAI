@@ -60,7 +60,7 @@ export function ProviderCard({ part, saved }: { part: 'language' | 'speech'; sav
           {saved.provider !== 'none' ? <Button type="button" variant="outline" disabled={changed || test.isPending} onClick={() => test.mutate({ part })}>{test.isPending ? t('Testing...') : t('Test connection')}</Button> : null}
           {test.isSuccess && !changed ? <span role="status" className="text-sm">{t('Connection works.')}</span> : null}
         </div>
-        {save.error || test.error ? <p role="alert" className="text-sm text-destructive">{(save.error ?? test.error)!.message}</p> : null}
+        {save.error || test.error ? <p role="alert" className="text-sm text-destructive">{(save.error ?? test.error)?.message}</p> : null}
       </form>
     </SettingsCard>
   )

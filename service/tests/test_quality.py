@@ -251,6 +251,22 @@ class Quality(unittest.TestCase):
         self.assertEqual(after["past"][0]["evidence"]["signers"][0]["state"], "go")
         self.assertEqual(after["past"][0]["title"], "Release 119: go")
 
+    def test_record_go_asks_when_a_check_is_waiting(self):
+        base = lambda reader: self.base([], [], reader)
+        quality.sign(self.db, base(HANA), HANA, "p1", {"vote": "go"})
+        gate = quality.release(self.db, base(HANA), HANA, "p1", TODAY)
+        self.assertEqual(gate["red"], 0)
+        self.assertTrue(gate["not_green"])
+        with self.assertRaises(Refused) as caught:
+            quality.record(self.db, base(HANA), HANA, "p1", {"verdict": "go"}, TODAY)
+        self.assertEqual(caught.exception.status, 409)
+        self.assertIn(gate["not_green"][0], caught.exception.message)
+        made = quality.record(self.db, base(HANA), HANA, "p1", {"verdict": "go", "force": True}, TODAY)
+        ev = quality.release(self.db, base(HANA), HANA, "p1", TODAY)["past"][0]["evidence"]
+        self.assertTrue(ev["forced"])
+        self.assertEqual(ev["not_green"], gate["not_green"])
+        self.assertTrue(made["id"])
+
     def test_no_go_needs_one_no_go_signer(self):
         base = lambda reader: self.base(self.busy_items(), self.busy_cases(), reader)
         with self.assertRaises(Refused):

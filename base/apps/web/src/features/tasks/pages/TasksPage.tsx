@@ -421,7 +421,7 @@ function WorkspaceTasksPage() {
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background" data-view={taskId ? 'detail' : 'list'}>
       <TaskCommands tasks={taskId ? (activeTask ? [activeTask] : []) : visibleTasks} users={users} labels={labels} statuses={statusesQuery.data} groupContext={groupContext} currentUserId={currentUser.data?.id ?? ''} />
       {myTasksView ? (
-        <MyTasks records={records} loading={tasksQuery.isLoading || !!pending} statuses={statusesQuery.data} projects={projects} milestones={milestones} onOpen={openTask} onNew={() => openNewTask()}
+        <MyTasks records={records} loading={tasksQuery.isLoading || !!pending} statuses={statusesQuery.data} projects={projects} milestones={milestones} onOpen={(id) => { const projectId = records.find((record) => record.id === id)?.project_id; if (projectId) navigate(`/projects/${projectId}/work?task=${id}`); else openTask(id) }} onNew={() => openNewTask()}
           onStatus={(record, statusId) => updateTask.mutate({ taskId: record.id, body: { status_id: statusId, expected_version: record.version } }, { onError: (error) => toast.error(plainFailure(error)) })} />
       ) : taskId ? (
         <TaskDetail key={taskId} task={activeTask} project={projects.find((project) => project.id === activeTask?.projectId)} state={state} onClose={closeTask} onOpenTask={openTask} onOpenProject={(projectId) => navigate(`/tasks?project=${projectId}`)} />

@@ -105,7 +105,7 @@ export function Tabs({ tabs, value, onChange }: { tabs: Choice[]; value: string;
 /** C27: 3 levels at most, the last one is the current page. */
 export function Breadcrumb({ items }: { items: { label: string; to?: string; className?: string }[] }) {
   return (
-    <nav aria-label={t('Breadcrumb')} className="flex min-w-0 items-center gap-2 text-base">
+    <nav aria-label={t('Breadcrumb')} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-base">
       {items.slice(-3).map((item, index) => (
         <span key={item.label} className="flex min-w-0 items-center gap-2">
           {index ? <ChevronRightIcon className="size-3 text-muted-foreground" /> : null}

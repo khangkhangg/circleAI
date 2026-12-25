@@ -1,17 +1,22 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { useUpdateTask } from '@/features/tasks/api/tasks'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
-import { t } from '@/features/circleai/i18n'
+import { locale, t } from '@/features/circleai/i18n'
 import { DateWords } from '../home/MilestoneEdit'
 import { SidePanel } from '../components/overlays'
 import { Banner, Skeleton } from '../components/states'
 import { plainFailure } from '../components/failure'
+import { todayIso } from '../planning/keyResultStatus'
 import { dateFromInput } from '../work/work'
 import { useSetCapacity, useSetEstimate, useWorkloadMember, type MemberLoad, type Person, type WorkTask } from './api'
-import { unitLabel, type Range, type Unit } from './model'
+import { groupByDue, unitLabel, type Range, type Unit } from './model'
+
+const dueLabel = (key: 'overdue' | 'week' | 'next' | 'later') =>
+  key === 'overdue' ? t('Overdue') : key === 'week' ? t('This week') : key === 'next' ? t('Next week') : t('Later')
 
 export type PanelTab = 'workload' | 'objectives' | 'delivery'
 const TABS: [PanelTab, string][] = [['workload', 'Workload'], ['objectives', 'Objectives'], ['delivery', 'Delivery']]
@@ -19,13 +24,16 @@ type Query = { period: Range; from: string; project_id: string }
 
 function TaskLine({ task, owner, others, unit, workspaceId }: { task: WorkTask; owner: Person; others: Person[]; unit: Unit; workspaceId: string }) {
   const update = useUpdateTask(workspaceId)
+  const queryClient = useQueryClient()
+  // a moved task or a new date changes every load figure, so refetch them all
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['circleai', 'workload', workspaceId] })
   const estimate = useSetEstimate(workspaceId)
   const [dating, setDating] = useState(false)
   // a task read from the workload list carries its version, so the same guard as the Work page applies
-  const patch = (body: { assignee_ids?: string[]; due_at?: string | null }) => update.mutate({ taskId: task.id, body: { expected_version: task.version ?? 0, ...body } })
+  const patch = (body: { assignee_ids?: string[]; due_at?: string | null }) => update.mutate({ taskId: task.id, body: { expected_version: task.version ?? 0, ...body } }, { onSuccess: refresh })
   return (
     <li className="flex flex-wrap items-center gap-2 py-2">
-      <span className="min-w-0 flex-1 truncate">{task.title}</span>
+      <span className="line-clamp-2 min-w-0 flex-1" title={task.title}>{task.title}</span>
       <Input type="number" min={0} aria-label={t('Estimate for {title}', { title: task.title })} className="w-16" defaultValue={task.points}
         onBlur={(event) => { const next = Number(event.target.value); if (event.target.value !== '' && next !== task.points) estimate.mutate({ task_id: task.id, estimate: next }) }} />
       <span className="text-sm text-muted-foreground">{unitLabel(unit)}</span>
@@ -42,8 +50,31 @@ function TaskLine({ task, owner, others, unit, workspaceId }: { task: WorkTask; 
   )
 }
 
+/** Open points per due day for a week or sprint; the board keeps it off the 1024 panel. */
+function DayStrip({ days, unit }: { days: { date: string; points: number }[]; unit: Unit }) {
+  const top = Math.max(1, ...days.map((d) => d.points))
+  const today = todayIso()
+  return (
+    <ul aria-label={t('Points by day')} className="hidden h-20 items-end gap-1 xl:flex">
+      {days.map((d) => (
+        <li key={d.date} title={`${d.date}: ${d.points} ${unitLabel(unit)}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+          <span className="w-full rounded-t bg-accent" style={{ height: `${(d.points / top) * 100}%`, minHeight: d.points ? 2 : 0 }} />
+          <span className={`text-xs ${d.date === today ? 'border-b-2 border-foreground font-medium' : 'text-muted-foreground'}`}>
+            {new Date(`${d.date}T00:00:00`).toLocaleDateString(locale(), { weekday: 'narrow' })}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** The member's side panel: capacity and tasks, key results, and what they delivered. */
-export function MemberPanel({ userId, tab, onTab, filter, onFilter, phone, query, members, unit, onClose }: {
+export function MemberPanel(props: Parameters<typeof MemberPanelBody>[0]) {
+  // the capacity box keeps its own text, so a new member starts with fresh state
+  return <MemberPanelBody key={props.userId} {...props} />
+}
+
+function MemberPanelBody({ userId, tab, onTab, filter, onFilter, phone, query, members, unit, onClose }: {
   userId: string; tab: PanelTab; onTab: (tab: PanelTab) => void; filter: string; onFilter: (filter: string) => void; phone: boolean; query: Query; members: MemberLoad[]; unit: Unit; onClose: () => void
 }) {
   const { workspace } = useWorkspace()
@@ -74,7 +105,7 @@ export function MemberPanel({ userId, tab, onTab, filter, onFilter, phone, query
               <ul aria-label={t('Tasks')} className="divide-y divide-border">
                 {data.tasks.map((task) => (
                   <li key={task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate">{task.title}</span>
+                    <span className="line-clamp-2 min-w-0 flex-1" title={task.title}>{task.title}</span>
                     <span className="text-muted-foreground">{task.project}</span>
                     <span className="tabular-nums text-muted-foreground">{task.due || '\u2013'}</span>
                     <span className="tabular-nums">{task.points} {unitLabel(unit)}</span>
@@ -88,13 +119,13 @@ export function MemberPanel({ userId, tab, onTab, filter, onFilter, phone, query
                 <label htmlFor="panel-capacity" className="text-sm text-muted-foreground">{t('Capacity a week')}</label>
                 <Input id="panel-capacity" type="number" min={0} max={1000} className="w-24" placeholder={String(row?.capacity ?? '')} value={capacity} onChange={(event) => setCapacityText(event.target.value)} onBlur={() => { if (capacity !== '') setCapacity.mutate({ user_id: userId, amount: Number(capacity) }) }} />
                 <span className="text-sm text-muted-foreground">{unitLabel(unit)}</span>
-              </form>
-              {data.weeks.length ? data.weeks.map((w) => (
-                <section key={w.week} aria-label={w.week}>
-                  <h3 className="text-sm font-medium text-muted-foreground">{t('Week of {date}', { date: w.week })}</h3>
-                  <ul className="divide-y divide-border">{w.tasks.map((task) => <TaskLine key={task.id} task={task} owner={data.user} others={people} unit={unit} workspaceId={workspace.id} />)}</ul>
-                </section>
-              )) : <p className="text-muted-foreground">{t('No open tasks with a due date.')}</p>}
+              </form>{data.days?.length ? <DayStrip days={data.days} unit={unit} /> : null}
+              {data.weeks.length ? groupByDue(data.weeks.flatMap((w) => w.tasks), todayIso()).map((group) => (
+            <section key={group.key} aria-label={dueLabel(group.key)}>
+              <h3 className={`text-sm font-medium ${group.key === 'overdue' ? 'text-danger' : 'text-muted-foreground'}`}>{dueLabel(group.key)}</h3>
+              <ul className="divide-y divide-border">{group.tasks.map((task) => <TaskLine key={task.id} task={task} owner={data.user} others={people} unit={unit} workspaceId={workspace.id} />)}</ul>
+            </section>
+          )) : <p className="text-muted-foreground">{t('No open tasks with a due date.')}</p>}
             </>
           ) : tab === 'objectives' ? (
             data.key_results.length ? (

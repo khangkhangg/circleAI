@@ -68,11 +68,11 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   const member = project && workspace.role !== 'guest' ? project : undefined
   const memory = useQuery({
     queryKey: ['circleai', 'memory-search', workspace.id, member?.id, debounced],
-    queryFn: () => ai<{ hits: { text: string; kind: string; title: string; link: string }[] }>(`${workspace.id}/projects/${member!.id}/search?q=${encodeURIComponent(debounced)}`),
+    queryFn: () => ai<{ hits: { text: string; kind: string; title: string; link: string }[] }>(`${workspace.id}/projects/${member?.id}/search?q=${encodeURIComponent(debounced)}`),
     enabled: Boolean(member) && debounced.length >= 3, retry: false,
   }).data?.hits ?? []
   // "Ask" opens a question box only with a model, so without one the typed words would be lost
-  const asks = useQuery({ queryKey: ['circleai', 'ask-state', workspace.id, member?.id], queryFn: () => ai<{ ai: string }>(`${workspace.id}/projects/${member!.id}/asks`), enabled: Boolean(member), retry: false }).data
+  const asks = useQuery({ queryKey: ['circleai', 'ask-state', workspace.id, member?.id], queryFn: () => ai<{ ai: string }>(`${workspace.id}/projects/${member?.id}/asks`), enabled: Boolean(member), retry: false }).data
   const run = (action: () => void) => () => { onClose(); action() }
   const go = (to: string, remember?: { id: string; title: string; meta?: string }) => run(() => {
     if (remember) rememberRecent(workspace.id, { ...remember, to })
@@ -172,7 +172,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     && !(tasks.data ?? []).some((task) => hit.link.endsWith(task.id)) && memory.findIndex((other) => other.link === hit.link) === at
   const more = memory.filter((hit, at) => ['Decisions', 'Scope', 'Milestones', 'Open proposals'].includes(hit.kind) || inText(hit, at))
   // memory hits join the groups of the board: tasks and features under Tasks, the rest under Docs
-  const memoryItem = (hit: (typeof more)[number], at: number): PaletteItem => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: [hit.kind, ['Tasks', 'Features'].includes(hit.kind) ? hit.title : '', project!.name].filter(Boolean).join(', '), onSelect: go(hit.link) })
+  const memoryItem = (hit: (typeof more)[number], at: number): PaletteItem => ({ id: `memory-${at}`, icon: <DocIcon />, title: hit.text, meta: [hit.kind, ['Tasks', 'Features'].includes(hit.kind) ? hit.title : '', project?.name].filter(Boolean).join(', '), onSelect: go(hit.link) })
   const addTo = (heading: string, items: PaletteItem[]) => {
     const group = groups.find((item) => item.heading === heading)
     if (group) group.items.push(...items)
@@ -187,11 +187,11 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     const docs = groups.findIndex((group) => group.heading === t('Docs'))
     if (said > docs && docs >= 0) groups.splice(docs, 0, ...groups.splice(said, 1))
   }
-  groups[0]!.items.push(...matching(pageActions))
+  groups[0]?.items.push(...matching(pageActions))
   const recent = typed ? [] : readRecent(workspace.id)
   if (recent.length) groups.unshift({ heading: t('Recent'), items: recent.map((item) => ({ id: `recent-${item.to}`, icon: <DocIcon />, title: item.title, meta: item.meta, onSelect: go(item.to) })) })
   if (createNow) {
-    const create: PaletteItem = { id: 'create-now', icon: <PlusIcon />, title: t('New task \'{typed}\' in {name}', { typed, name: target!.name }), meta: t('Ctrl Enter'), onSelect: createNow }
+    const create: PaletteItem = { id: 'create-now', icon: <PlusIcon />, title: t('New task \'{typed}\' in {name}', { typed, name: target?.name }), meta: t('Ctrl Enter'), onSelect: createNow }
     const tasksGroup = groups.find((group) => group.heading === t('Tasks'))
     if (tasksGroup) tasksGroup.items.unshift(create)
     else groups.push({ heading: t('Tasks'), items: [create] })

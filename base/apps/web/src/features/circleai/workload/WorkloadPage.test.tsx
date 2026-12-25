@@ -87,11 +87,37 @@ test('Rebalance shows before and after, and Accept applies the move', async () =
   await waitFor(() => expect(seen.some((call) => call.startsWith('POST') && /rebalance\/apply/.test(call))).toBe(true))
 })
 
+test('Rebalance shows the keyed reason, and falls back to the English reason for an unknown key', async () => {
+  const keyed = { ...suggestion, reason: 'English fallback', reason_key: 'over_capacity_move_small', reason_args: { from: 'Maya', to: 'Priya', from_load: 12, from_cap: 10, unit: 'points', to_load: 4, to_cap: 10 } }
+  answer(two, ['maya', 'priya'], (url) => (/\/workload\/rebalance\?/.test(url) ? { suggestions: [keyed, { ...suggestion, from_user: 'priya', to_user: 'maya', reason_key: 'unknown_key' }] } : undefined))
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Rebalance' }))
+  expect(await screen.findByText('Maya is over capacity (12 of 10 points), Priya has room (4 of 10).')).toBeTruthy()
+  expect(screen.getByText('Maya Okafor is over capacity.')).toBeTruthy()
+})
+
+test('the row menu rebalances only that person', async () => {
+  answer(two, ['maya', 'priya'], (url) => (/\/workload\/rebalance\?/.test(url) ? { suggestions: [], blocked_reason: null, blocked: [{ user_id: 'maya', reason: 'blocked' }] } : undefined))
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  fireEvent.click(await screen.findByRole('button', { name: 'More, Maya Okafor' }))
+  fireEvent.click(await screen.findByText('Rebalance this person'))
+  expect(await screen.findByText(/Nothing can move: the open tasks/)).toBeTruthy()
+})
+
 test('Rebalance with no suggestions says nobody is over capacity', async () => {
   answer(two, ['maya', 'priya'], (url) => /workload\/rebalance\?/.test(url) ? { suggestions: [] } : undefined)
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
   fireEvent.click(await screen.findByRole('button', { name: 'Rebalance' }))
   expect(await screen.findByText('Nobody is over capacity')).toBeTruthy()
+})
+
+test('the member panel Workload tab shows a bar strip of points by day', async () => {
+  const days = Array.from({ length: 7 }, (_, n) => ({ date: `2026-12-0${n + 1}`, points: n }))
+  const detail = { user: { id: 'maya', name: 'Maya Okafor' }, weeks: [], key_results: [], features_done: [], features_by_month: {}, tasks: [], days }
+  answer([member('maya', 'Maya Okafor', 12, { overdue: 2 })], ['maya'], (url) => (/\/workload\/member\/maya/.test(url) ? detail : undefined))
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  fireEvent.click(await screen.findByText('Maya Okafor'))
+  expect((await screen.findByLabelText('Points by day')).querySelectorAll('li').length).toBe(7)
 })
 
 test('Overdue opens the member panel on those tasks, and the chip clears the filter', async () => {

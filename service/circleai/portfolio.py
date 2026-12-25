@@ -1,4 +1,5 @@
 """The portfolio (the page named "Projects") and Insights. Rules in code only, so both read the same with the AI off."""
+import time
 from collections import Counter
 from datetime import date, datetime
 
@@ -8,6 +9,9 @@ from .objectives import QUIET_DAYS, amount, gone, is_admin, key_result, now, num
 from .work import audit
 
 DUE_SOON_DAYS = 14
+MAX_PROJECTS = 50  # D181: Projects and Insights read the 50 most recently active
+WORK_SECONDS = 10
+_WORK = {}  # shortcut: per process, a repeat shows a change after 10 s, replace with a shared cache for several processes
 FLAGS = 3  # late and blocked tasks named on a row, the rest are only counted
 PEOPLE = 6  # the lead and the busiest task owners on a row
 
@@ -53,17 +57,31 @@ def milestone_line(base, project_id, milestone, tasks, today):
             "total": len(own), "state": state, "proposed": proposed[0] if proposed else None}
 
 
-def project_rows(base, period, today, only=None, archived=False):
+def project_rows(base, period, today, only=None, archived=False, meta=None):
     db, reader = base.db, base.reader
     start, end = period_range(period)
     kept, objectives = stored(base), goals(base, period, today)
     found = []
-    for project in ranked(base, kept):
-        if only and project["id"] != only:  # one project's page reads only that project from the base app
-            continue
-        if not only and bool(kept.get(project["id"], {}).get("archived_at")) != archived:
-            continue
+    # one project's page reads only that project from the base app
+    shown = [p for p in ranked(base, kept) if p["id"] == only or (not only and bool(kept.get(p["id"], {}).get("archived_at")) == archived)]
+    total = len(shown)
+    if not only and total > MAX_PROJECTS:
+        newest = sorted(shown, key=lambda p: p.get("updated_at") or p.get("created_at") or "", reverse=True)[:MAX_PROJECTS]
+        keep = {p["id"] for p in newest}
+        shown = [p for p in shown if p["id"] in keep]
+    if meta is not None:
+        meta.update(total_projects=total, truncated=len(shown) < total)
+    ids = [p["id"] for p in shown]
+    now = time.monotonic()
+    who = (base.orbit, reader.workspace_id, reader.user_id)
+    for i in ids:
+        hit = _WORK.get(who + (i,))
+        if hit and now - hit[0] < WORK_SECONDS:
+            base.cache[i] = hit[1]
+    base.prefetch(ids)
+    for project in shown:
         tasks, milestones = base.work(project["id"])
+        _WORK[who + (project["id"],)] = (now, (tasks, milestones))
         own = kept.get(project["id"], {})
         due = max((m["target_at"][:10] for m in milestones if m.get("target_at")), default=None)
         done = sum(1 for t in tasks if t["done"])
@@ -119,13 +137,14 @@ def portfolio(base, period, today=None, only=None, archived=False):
     if base.reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
-    found, objectives = project_rows(base, period, today, only, archived)
+    more = {}
+    found, objectives = project_rows(base, period, today, only, archived, more)
     passed, total = gone(period, today)
     valued = [r for r in found if r["value"] is not None and r["cost"] is not None]
     value, cost = sum(r["value"] for r in valued), sum(r["cost"] for r in valued)
     results = [k for o in objectives for k in o["key_results"]]
     return {"period": period, "days_left": total - passed, "starts_in": max((start - today).days, 0),
-            "can_rank": is_admin(base.reader), "projects": found,
+            "can_rank": is_admin(base.reader), **more, "projects": found,
             "objectives": [{"id": o["id"], "name": o["name"], "project_ids": o["project_ids"],
                             "on_track": sum(k["state"] in ("on_track", "done") for k in o["key_results"]),
                             "results": len(o["key_results"])} for o in objectives],

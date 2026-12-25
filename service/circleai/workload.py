@@ -54,10 +54,12 @@ def set_capacity(db, base, reader, user_id, body):
     for item in items:
         if item.get("user_id") not in base.members:
             raise Refused(404, "Not a member of this workspace.")
-        checked.append((reader.workspace_id, item["user_id"], _amount(item.get("amount"))))
+        checked.append((reader.workspace_id, item["user_id"], None if item.get("amount") is None else _amount(item.get("amount"))))  # null: back to the default
+    db.executemany("DELETE FROM member_capacity WHERE workspace_id = ? AND user_id = ?", [c[:2] for c in checked if c[2] is None])
+    checked = [c for c in checked if c[2] is not None]
     db.executemany("INSERT INTO member_capacity (workspace_id, user_id, amount) VALUES (?, ?, ?) "
                    "ON CONFLICT (workspace_id, user_id) DO UPDATE SET amount = excluded.amount", checked)
-    return {"saved": len(checked)}
+    return {"saved": len(items)}
 
 
 def settings(db, base, reader):
@@ -155,11 +157,16 @@ def _measure(tasks, user_id, start, end, today):
             "features_done": sum(1 for t in done if t["feature"])}, done
 
 
-def _objectives(base, user_id, period, start, today):
+def _objectives(base, user_id, period, start, today, memo=None):
+    memo = {} if memo is None else memo
     label = {"year": str(start.year), "quarter": f"{start.year}-Q{(start.month - 1) // 3 + 1}"}.get(period, f"{start:%Y-%m}")
     found = []
-    for objective in objectives.shown(base.db, base.reader, label):
-        mine = [kr for kr in rows(base.db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL", objective["id"])
+    if 'shown' not in memo:
+        memo['shown'] = list(objectives.shown(base.db, base.reader, label))
+    for objective in memo['shown']:
+        if ("kr", objective["id"]) not in memo:
+            memo[("kr", objective["id"])] = rows(base.db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL", objective["id"])
+        mine = [kr for kr in memo[("kr", objective["id"])]
                 if kr["owner_id"] == user_id and objectives.sees(base.reader, objective, kr["unit"])]
         if mine:
             closed = objectives.closing(base.db, base.reader.workspace_id, objective["period"])
@@ -205,9 +212,18 @@ def _projects(base, project_id):
     return [project_id] if project_id else list(base.projects)[:MAX_PROJECTS]
 
 
+def _from(value):
+    try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            raise ValueError
+        return date.fromisoformat(value)
+    except (TypeError, ValueError):
+        raise Refused(400, "The from date must look like 2026-12-31.")
+
+
 def _range(query, base, project_ids, today):
     period = query.get("period") or "week"
-    anchor = date.fromisoformat(query["from"]) if query.get("from") else today
+    anchor = _from(query["from"]) if query.get("from") else today
     cycles = _cycles(base, project_ids) if period == "sprint" else ()
     return (period, *span(period, anchor, cycles), cycles)
 
@@ -215,14 +231,20 @@ def _range(query, base, project_ids, today):
 _TEAM = {}  # shortcut: per process, cleared on any write here; replace with a shared cache for several processes
 
 
-def team(db, base, reader, query, today=None):
-    key = (reader.workspace_id, reader.user_id, query.get("period"), query.get("from"), query.get("team"), query.get("project_id"), today)
+def _cached(kind, base, reader, query, today, make, extra=None):
+    key = (kind, extra, reader.workspace_id, reader.user_id, reader.role, today, tuple(sorted(query.items())))
     hit = _TEAM.get(key)
     if hit and time.monotonic() - hit[0] < 30:
         return hit[1]
-    found = _team(db, base, reader, query, today)
+    found = make()
+    if len(_TEAM) >= 256:
+        del _TEAM[next(iter(_TEAM))]  # oldest first
     _TEAM[key] = (time.monotonic(), found)
     return found
+
+
+def team(db, base, reader, query, today=None):
+    return _cached("team", base, reader, query, today, lambda: _team(db, base, reader, query, today))
 
 
 def _team(db, base, reader, query, today=None):
@@ -237,7 +259,7 @@ def _team(db, base, reader, query, today=None):
     for _ in range(TREND):
         edge = span(period, edge - timedelta(days=1), cycles)[0]
         back.append(edge)
-    members = []
+    members, memo = [], {}
     for uid in who:
         capacity = round(stored.get(uid, DEFAULT_WEEK[unit]) * weeks, 1)
         measured, _ = _measure(tasks, uid, start, end, today)
@@ -247,12 +269,16 @@ def _team(db, base, reader, query, today=None):
             past, _ = _measure(tasks, uid, s, e, today)
             trend.append({"from": s.isoformat(), "load": past["load"], "done": past["done"]})
         members.append({"user": base.person(uid), "capacity": capacity, **measured,
-                        "objectives": _summary(_objectives(base, uid, period, start, today)), "trend": trend})
+                        "objectives": _summary(_objectives(base, uid, period, start, today, memo)), "trend": trend})
     return {"unit": unit, "period": period, "from": start.isoformat(), "to": end.isoformat(), "members": members,
             "truncated": not query.get("project_id") and len(base.projects) > MAX_PROJECTS}
 
 
 def member(db, base, reader, user_id, query, today=None):
+    return _cached("member", base, reader, query, today, lambda: _member(db, base, reader, user_id, query, today), user_id)
+
+
+def _member(db, base, reader, user_id, query, today=None):
     today = today or date.today()
     _who(base, reader, user_id)
     if user_id not in base.members:
@@ -269,7 +295,13 @@ def member(db, base, reader, user_id, query, today=None):
     found = _objectives(base, user_id, period, start, today)
     year = [t for t in tasks if user_id in (t.get("assignee_ids") or []) and t["done"] and t["feature"] and t["finished"][:4] == str(start.year)]
     monthly = {f"{start.year}-{m:02}": sum(1 for t in year if t["finished"][5:7] == f"{m:02}") for m in range(1, 13)}
-    return {"unit": unit_of(db, reader.workspace_id), "user": base.person(user_id), "period": period, "from": start.isoformat(), "to": end.isoformat(),
+    per_day = {}
+    for t in tasks:
+        if user_id in (t.get("assignee_ids") or []) and not t["done"] and t["due"]:
+            per_day[t["due"][:10]] = per_day.get(t["due"][:10], 0) + t["points"]
+    days = [{"date": d.isoformat(), "points": per_day.get(d.isoformat(), 0)}
+            for d in (start + timedelta(days=n) for n in range((end - start).days + 1))] if period in ("week", "sprint") else []
+    return {"unit": unit_of(db, reader.workspace_id), "user": base.person(user_id), "period": period, "from": start.isoformat(), "to": end.isoformat(), "days": days,
             **measured, **_drill(base, query, tasks, user_id, done, today), "weeks": [{"week": w, "tasks": ts} for w, ts in sorted(by_week.items())],
             "key_results": [{"objective": o["name"], "id": k["id"], "name": k["name"], "percent": k["percent"], "state": k["state"], "reason": k["reason"]} for o, krs in found for k in krs],
             "objectives": _summary(found),
@@ -282,15 +314,31 @@ def _notice(db, workspace_id, user_id, text):
                (uuid.uuid4().hex, workspace_id, user_id, text, now()))
 
 
-def notices(db, reader):
-    return {"notices": rows(db, "SELECT id, text, created_at, read_at FROM workload_notice WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 50",
-                            reader.workspace_id, reader.user_id)}
+def notices(db, reader, query=None):
+    unread = "" if (query or {}).get("all") else " AND read_at IS NULL"
+    return {"notices": rows(db, "SELECT id, text, created_at, read_at FROM workload_notice WHERE workspace_id = ? AND user_id = ?"
+                            + unread + " ORDER BY created_at DESC LIMIT 50", reader.workspace_id, reader.user_id)}
+
+
+def notice_read(db, reader, notice_id):
+    if db.execute("UPDATE workload_notice SET read_at = COALESCE(read_at, ?) WHERE id = ? AND workspace_id = ? AND user_id = ?",
+                  (now(), notice_id, reader.workspace_id, reader.user_id)).rowcount != 1:
+        raise Refused(404, "Not found")
+    return {"read": 1}
+
+
+def notices_read_all(db, reader):
+    done = db.execute("UPDATE workload_notice SET read_at = ? WHERE workspace_id = ? AND user_id = ? AND read_at IS NULL",
+                      (now(), reader.workspace_id, reader.user_id))
+    return {"read": done.rowcount}
 
 
 def ask_help(db, base, reader, body):
     to_user, task_id = body.get("to_user"), body.get("task_id")
     if reader.role == "guest" or to_user not in base.members or to_user == reader.user_id:
         raise Refused(400, "Pick a colleague to ask.")
+    if task_id is not None and not (isinstance(task_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", task_id)):
+        raise Refused(400, "That task id is not valid.")
     if task_id:
         task = base.orbit(f"{base.base}/tasks/{task_id}")  # Orbit refuses a task this person cannot open
         if reader.user_id not in (task.get("assignee_ids") or []):
@@ -314,30 +362,52 @@ def decide(db, base, reader, request_id, accept):
     if not found or found[0]["to_user"] != reader.user_id:
         raise Refused(404, "Not found")
     request = found[0]
+    if accept and request["status"] == "accepted":
+        return {"status": "accepted"}  # a repeat click gives the first result and no second notice
     if request["status"] != "open":
         raise Refused(409, "Someone already decided this request.")
+    task = None
     if accept and request["task_id"]:
-        task = base.orbit(f"{base.base}/tasks/{request['task_id']}")
-        base.orbit(f"{base.base}/tasks/{request['task_id']}", "PATCH", {"expected_version": task["version"], "assignee_ids": [reader.user_id]})
+        try:
+            task = base.orbit(f"{base.base}/tasks/{request['task_id']}")
+        except (OSError, Refused):
+            raise Refused(502, "The task could not be read. Try again.")
+        if request["from_user"] not in (task.get("assignee_ids") or []):
+            db.execute("UPDATE help_request SET status = 'stale', decided_at = ? WHERE id = ? AND status = 'open'", (now(), request_id))
+            raise Refused(409, "The task is no longer assigned to the person who asked.")
     state = "accepted" if accept else "declined"
-    db.execute("UPDATE help_request SET status = ?, decided_at = ? WHERE id = ? AND status = 'open'", (state, now(), request_id))
+    if db.execute("UPDATE help_request SET status = ?, decided_at = ? WHERE id = ? AND status = 'open'", (state, now(), request_id)).rowcount != 1:
+        raise Refused(409, "Someone already decided this request.")
+    if task:
+        try:
+            base.orbit(f"{base.base}/tasks/{request['task_id']}", "PATCH", {"expected_version": task["version"], "assignee_ids": [reader.user_id]})
+        except (OSError, Refused):
+            db.execute("UPDATE help_request SET status = 'open', decided_at = NULL WHERE id = ?", (request_id,))
+            raise Refused(502, "The task could not be updated. The request is still open.")
     _notice(db, reader.workspace_id, request["from_user"], f"{base.person(reader.user_id)['name']} {state} your request for help.")
     return {"status": state}
 
 
 def team_list(db, reader):
-    return {"teams": [{"id": t["id"], "name": t["name"], "member_count": len(t["member_ids"])}
-                      for t in teams.listing(db, reader)]}
+    return {"teams": [{"id": t["id"], "name": t["name"], "member_count": len(t["member_ids"])} for t in teams.listing(db, reader)]}
 
 
 def objectives_matrix(db, base, reader, query, today=None):
+    return _cached("matrix", base, reader, query, today, lambda: _matrix(db, base, reader, query, today))
+
+
+def _matrix(db, base, reader, query, today=None):
     """Members by objectives: each cell is that person's key results on the objective."""
     today = today or date.today()
     who = _members_of(db, base, reader, query)
     period, start, *_ = _range(query, base, _projects(base, query.get("project_id")), today)
-    cells = {}
+    cells, memo = {}, {}
     for uid in who:
-        for o, krs in _objectives(base, uid, period, start, today):
+        for o, krs in _objectives(base, uid, period, start, today, memo):
+            if query.get("project_id"):  # only the key results that serve the chosen project
+                krs = [k for k in krs if k.get("project_id") == query["project_id"]]
+                if not krs:
+                    continue
             row = cells.setdefault(o["id"], {"objective_id": o["id"], "title": o["name"], "cells": {}})
             percents = [k["percent"] for k in krs if k["percent"] is not None]
             row["cells"][uid] = {"user_id": uid, "state": _state(krs) if krs else "none",
@@ -373,14 +443,20 @@ def rebalance(db, base, reader, query, today=None):
     load = {m["user"]["id"]: m["load"] for m in found["members"]}
     cap = {m["user"]["id"]: m["capacity"] for m in found["members"]}
     names = {m["user"]["id"]: m["user"]["name"] for m in found["members"]}
-    before, plan = dict(load), {}
+    before, plan, why, by = dict(load), {}, set(), {}
     for src in sorted(load):
+        open_ = [t for t in tasks if src in (t.get("assignee_ids") or []) and not t["done"]]
+        if load[src] > cap[src] and any(t["is_blocked"] for t in _counted(open_, s, e, t0)):
+            why.add("blocked")
+            by.setdefault(src, "blocked")
         mine = [t for t in tasks if src in (t.get("assignee_ids") or []) and not t["done"] and not t["is_blocked"]]
         for t in sorted(_counted(mine, s, e, t0), key=lambda t: (t["points"], t["id"])):
             if load[src] <= cap[src]:
                 break
             room = [u for u in load if u != src and load[u] + t["points"] <= cap[u] * 0.9]
             if t["due"] <= soon or not room:
+                by[src] = "due_soon" if t["due"] <= soon else "no_room"
+                why.add(by[src])
                 continue
             to = min(room, key=lambda u: (load[u] - cap[u], u))
             load[src] -= t["points"]
@@ -391,8 +467,13 @@ def rebalance(db, base, reader, query, today=None):
     for (src, to), move in plan.items():
         move.update(from_before=before[src], from_after=load[src], to_before=before[to], to_after=load[to],
                     reason=f"{names[src]} is over capacity ({before[src]:g} of {cap[src]:g} {found['unit']}), "
-                           f"{names[to]} has room ({before[to]:g} of {cap[to]:g}).")
-    return {"unit": found["unit"], "period": found["period"], "from": s, "to": e, "suggestions": list(plan.values())}
+                    f"{names[to]} has room ({before[to]:g} of {cap[to]:g}).",
+                    reason_key="over_capacity_move_small",
+                    reason_args={"from": names[src], "to": names[to], "from_load": before[src], "from_cap": cap[src],
+                                 "unit": found["unit"], "to_load": before[to], "to_cap": cap[to]})
+    return {"unit": found["unit"], "period": found["period"], "from": s, "to": e, "suggestions": list(plan.values()),
+            "blocked": [{"user_id": u, "reason": r} for u, r in by.items() if u not in {k[0] for k in plan}],
+            "blocked_reason": None if plan else next((r for r in ("due_soon", "no_room", "blocked") if r in why), None)}
 
 
 def _admin(reader):
@@ -421,9 +502,12 @@ def rebalance_apply(db, base, reader, body):
     if not (isinstance(src, str) and isinstance(to, str) and src != to and src in base.members and to in base.members
             and isinstance(ids, list) and ids and all(re.fullmatch(r"[\w-]+", str(i)) for i in ids)):
         raise Refused(400, "Pick two people and the tasks to move.")
-    moved, failed, undo = [], [], []
+    moved, failed, undo, after = [], [], [], {}
     for task_id in ids:
-        old = _reassign(base, task_id, lambda a: list(dict.fromkeys(to if u == src else u for u in a)) if src in a else None)
+        def move(a, task_id=task_id):
+            after[task_id] = list(dict.fromkeys(to if u == src else u for u in a)) if src in a else None
+            return after[task_id]
+        old = _reassign(base, task_id, move)
         if old is None:
             failed.append(task_id)
         else:
@@ -432,8 +516,8 @@ def rebalance_apply(db, base, reader, body):
     apply_id = None
     if moved:
         apply_id = uuid.uuid4().hex
-        db.execute("INSERT INTO rebalance_apply (id, workspace_id, actor, moves, created_at) VALUES (?, ?, ?, ?, ?)",
-                   (apply_id, reader.workspace_id, reader.user_id, json.dumps(undo), now()))
+        db.execute("INSERT INTO rebalance_apply (id, workspace_id, actor, moves, created_at, applied_state) VALUES (?, ?, ?, ?, ?, ?)",
+                   (apply_id, reader.workspace_id, reader.user_id, json.dumps(undo), now(), json.dumps({m: after[m] for m in moved})))
     return {"apply_id": apply_id, "moved": moved, "failed": failed}
 
 
@@ -445,10 +529,26 @@ def rebalance_undo(db, base, reader, body):
         raise Refused(404, "Not found")
     if found[0]["undone_at"]:
         raise Refused(409, "This move was already undone.")
-    restored, failed = [], []
+    applied = json.loads(found[0]["applied_state"]) if found[0]["applied_state"] else None  # None: row from before this was stored
+    claim = "UPDATE rebalance_apply SET undone_at = ? WHERE id = ? AND undone_at IS NULL"
+    if db.execute(claim, (now(), found[0]["id"])).rowcount != 1:
+        raise Refused(409, "This move was already undone.")
+    restored, failed, skipped = [], [], []
     for m in json.loads(found[0]["moves"]):
-        old = _reassign(base, m["task_id"], lambda _, b=m["before"]: b)
-        (failed if old is None else restored).append(m["task_id"])
-    if not failed:
-        db.execute("UPDATE rebalance_apply SET undone_at = ? WHERE id = ?", (now(), found[0]["id"]))
-    return {"apply_id": found[0]["id"], "restored": restored, "failed": failed}
+        changed = []
+
+        def back(cur, m=m, changed=changed):
+            if applied is not None and sorted(cur) != sorted(applied.get(m["task_id"]) or []):
+                changed.append(1)
+                return None
+            return m["before"]
+        old = _reassign(base, m["task_id"], back)
+        if old is not None:
+            restored.append(m["task_id"])
+        elif changed:
+            skipped.append({"task_id": m["task_id"], "reason": "changed_since"})
+        else:
+            failed.append(m["task_id"])
+    if failed:  # let the admin try again
+        db.execute("UPDATE rebalance_apply SET undone_at = NULL WHERE id = ?", (found[0]["id"],))
+    return {"apply_id": found[0]["id"], "restored": restored, "skipped": skipped, "failed": failed}

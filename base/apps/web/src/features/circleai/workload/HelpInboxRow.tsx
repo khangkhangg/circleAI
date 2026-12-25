@@ -6,6 +6,7 @@ import { useTask } from '@/features/tasks/api/tasks'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { plainFailure } from '../components/failure'
 import { ai } from '../work/api'
+import { useDismissNotice } from './api'
 import type { HelpRequest, Notice } from './hooks'
 
 export function HelpInboxRow({ workspaceId, request }: { workspaceId: string; request: HelpRequest }) {
@@ -13,7 +14,7 @@ export function HelpInboxRow({ workspaceId, request }: { workspaceId: string; re
   const task = useTask(workspaceId, request.task_id).data
   const name = useTeamMembers(workspaceId).data?.find((member) => member.id === request.from_user)?.name ?? t('Someone')
   const decide = useMutation({
-    mutationFn: (verb: 'accept' | 'decline') => ai(`${workspaceId}/workload/help-requests/${request.id}/${verb}`, 'POST'),
+    mutationFn: (verb: 'accept' | 'decline') => ai(`${workspaceId}/workload/help-requests/${request.id}/${verb}`, 'POST', {}),
     onSuccess: (_, verb) => {
       toast(verb === 'accept' ? t('Accepted. The task is yours now.') : t('Declined.'))
       void queryClient.invalidateQueries()
@@ -34,6 +35,18 @@ export function HelpInboxRow({ workspaceId, request }: { workspaceId: string; re
   )
 }
 
-export function HelpNotices({ notices }: { notices: Notice[] }) {
-  return <>{notices.map((notice) => <p key={notice.id} className="border-b border-border p-3 text-sm text-muted-foreground">{notice.text}</p>)}</>
+export function HelpNotices({ workspaceId, notices }: { workspaceId: string; notices: Notice[] }) {
+  const dismiss = useDismissNotice(workspaceId)
+  return (
+    <>
+      {notices.map((notice) => (
+        <p key={notice.id} className="flex items-center justify-between gap-2 border-b border-border p-3 text-sm text-muted-foreground">
+          <span>{notice.text}</span>
+          <Button variant="ghost" size="icon" aria-label={t('Dismiss')} disabled={dismiss.isPending} onClick={() => dismiss.mutate(notice.id)}>
+            <i className="fa-solid fa-xmark" aria-hidden />
+          </Button>
+        </p>
+      ))}
+    </>
+  )
 }

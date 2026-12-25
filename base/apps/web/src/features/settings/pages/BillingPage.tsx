@@ -1,6 +1,6 @@
 import { plainFailure } from '@/features/circleai/components/failure'
 import { useEffect, useState } from 'react'
-import { Navigate, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { SettingsCard } from '@/components/common/SettingsCard'
@@ -154,7 +154,7 @@ export function BillingPage() {
     }
   }, [waiting, refetch])
 
-  if (options.data && !enabled) return <Navigate to="/settings" replace />
+  if (options.data && !enabled) return <SettingsCard title={t('Billing')}><p className="text-sm text-muted-foreground">{t('Billing is off. This is a self-hosted install.')}</p></SettingsCard>
   if (loadFailed(query)) return <SettingsCard title={t('Billing')}>{t('Billing is not available right now.')}</SettingsCard>
   if (query.data === undefined) return <SettingsCard title={t('Billing')}>{t('Loading billing.')}</SettingsCard>
   const billing = query.data

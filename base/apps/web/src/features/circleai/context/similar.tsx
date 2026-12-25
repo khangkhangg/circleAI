@@ -17,9 +17,9 @@ export function similarEntry<T extends { text: string }>(items: readonly T[], te
 
 /** Shown before saving, never blocks. */
 export function SimilarHint({ entries, text, onOpen }: { entries: readonly { id: string; versions: readonly { text: string }[] }[]; text: string; onOpen: (id: string) => void }) {
-  const hit = similarEntry(entries.map((entry) => ({ id: entry.id, text: entry.versions[0]!.text })), text)
+  const hit = similarEntry(entries.map((entry) => ({ id: entry.id, text: entry.versions[0]?.text })), text)
   if (!hit) return null
-  const title = hit.text.replace(/[#*_`>-]/g, '').trim().split('\n')[0]!.slice(0, 60)
+  const title = hit.text.replace(/[#*_`>-]/g, '').trim().split('\n')[0]?.slice(0, 60)
   return (
     <p role="status" className="text-sm text-muted-foreground">
       {t('Looks like an existing rule: {title}.', { title })}{' '}

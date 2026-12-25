@@ -10,6 +10,7 @@ import { focusRing } from '../shell/Sidebar'
 import { CalendarIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DocIcon, DoneIcon, MoreIcon, PlusIcon, UndoIcon } from '../shell/icons'
 import { AiBadge, Avatar, MenuButton, ProgressBar, StatusBadge, moveInBar, type BadgeKind } from './labels'
 import { rowState, StatusButton, type TaskStatus } from './lists'
+import { PANEL_HEADING } from './SectionTitle'
 import { t } from '@/features/circleai/i18n'
 
 const owner = (name?: string) => (name ? <span className="flex min-w-0 items-center gap-2"><Avatar name={name} /><span className="truncate narrow-list:sr-only">{name}</span></span> : null)
@@ -48,7 +49,7 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
 export function SubtaskRow({ title, done, owner: who, due, onToggle, actions, className, moreClass }: { title: string; done: boolean; owner?: string; due?: string; onToggle?: (done: boolean) => void; actions?: [string, () => void][]; className?: string; moreClass?: string }) {
   return (
     <div className={cn('flex min-h-row items-center gap-3 border-b border-border px-3', className)}>
-      <Checkbox aria-label={title} checked={done} onCheckedChange={onToggle} disabled={!onToggle} />
+      <Checkbox aria-label={title} className="size-5 after:-inset-3" checked={done} onCheckedChange={onToggle} disabled={!onToggle} />
       <span className={cn('strike-fade min-w-0 flex-1 truncate', done && 'is-done text-muted-foreground')}>{title}</span>
       {due ? <span className="shrink-0 rounded-md bg-hover px-2 text-xs tabular-nums text-muted-foreground">{due}</span> : null}
       {who ? <Avatar name={who} /> : null}
@@ -139,7 +140,7 @@ export function LinkedTasks({ loading = false, blockedBy, blocks, extra = {}, on
     <section className="flex flex-col gap-2">
       <div className="flex min-h-row items-center gap-1">
         <button type="button" aria-expanded={open} aria-label={open ? t('Collapse') : t('Expand')} onClick={toggle} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
-        <h3 className="text-sm font-semibold">{t('Linked tasks')}</h3>
+        <h3 className={PANEL_HEADING}>{t('Linked tasks')}</h3>
         
         {rows.length ? <span className="text-sm tabular-nums text-muted-foreground">{rows.length}</span> : null}
         {!open && summary ? <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{summary}</span> : null}

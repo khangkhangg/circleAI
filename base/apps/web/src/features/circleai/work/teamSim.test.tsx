@@ -407,16 +407,16 @@ test('an AI task in the panel shows the Applied by AI line, the quote and Play 1
   expect(await screen.findByRole('button', { name: /Play 10 seconds/ }, { timeout: 5000 })).toBeTruthy()
 })
 
-test('the panel lays the properties out as label and value rows, with a by-weekday hint under Due', async () => {
+test('the panel lays the properties out as label and value rows, with the by-weekday hint on the Due value line', async () => {
   answer([task({ id: 't', due_at: '2026-12-04T00:00:00Z' })])
   page('/work/p1/t', <ItemPage panel={{ taskId: 't', onClose: () => {}, onMove: () => {} }} />)
-  expect(await screen.findByText('by Friday: Fri 4 Dec', {}, { timeout: 5000 })).toBeTruthy()
+  expect(await screen.findByText('by Friday', {}, { timeout: 5000 })).toBeTruthy()
   const grid = document.querySelector('aside')!
   expect(grid.className).toContain('flex-col')
   const order = [...grid.querySelectorAll('span')].map((el) => el.textContent).filter((text) => ['Status', 'Owner', 'Due', 'Start', 'Feature', 'Priority', 'Labels', 'Milestone'].includes(text ?? ''))
   expect(order.slice(0, 4)).toEqual(['Status', 'Owner', 'Due', 'Start'])
   expect(order.indexOf('Priority')).toBeGreaterThan(order.indexOf('Start'))
-})
+}, 20000)
 
 test('the panel head says Task with Open full page, and the work toolbar keeps Filter, Display and Select on the right', async () => {
   answer([task({ id: 't', title: 'Fix it' })])

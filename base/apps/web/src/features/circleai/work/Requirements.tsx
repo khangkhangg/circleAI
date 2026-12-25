@@ -58,7 +58,7 @@ export function Requirements({ feature, tasks, work, readOnly, onEdit, proposing
   const [editing, setEditing] = useState<string>()
   const lines = requirementLines(feature.description)
   const tasksOf = (line: string) => (facts.data?.links ?? []).filter((link) => link.line === line).flatMap((link) => tasks.find((task) => task.id === link.task_id) ?? [])
-  const open = facts.data ? lines.filter((line) => !tasksOf(line.text).length && !facts.data!.declined.includes(line.text)) : []
+  const open = facts.data ? lines.filter((line) => !tasksOf(line.text).length && !facts.data?.declined.includes(line.text)) : []
 
   async function accept(line: string) {
     const made = await work.add(titles[line]?.trim() || line, { parent_task_id: feature.id })
@@ -81,7 +81,7 @@ export function Requirements({ feature, tasks, work, readOnly, onEdit, proposing
                   <span className="min-w-0 flex-1">{line?.text ?? text}</span>
                 </>
               )}
-              {made.length ? <button type="button" className="inline-flex shrink-0 items-center gap-1 rounded-md bg-hover px-2 text-xs text-muted-foreground" onClick={() => navigate(`/work/${feature.project_id}/${made[0]!.id}`)}>{made.every((task) => statusOf(task, work.statuses) === 'done') ? <DoneIcon className="size-3" /> : <TodoIcon className="size-3" />}{made.length} {made.length === 1 ? t('task') : t('tasks')}, {made.every((task) => statusOf(task, work.statuses) === 'done') ? t('done') : t('to do')}</button> : null}
+              {made.length ? <button type="button" className="inline-flex shrink-0 items-center gap-1 rounded-md bg-hover px-2 text-xs text-muted-foreground" onClick={() => navigate(`/work/${feature.project_id}/${made[0]?.id}`)}>{made.every((task) => statusOf(task, work.statuses) === 'done') ? <DoneIcon className="size-3" /> : <TodoIcon className="size-3" />}{made.length} {made.length === 1 ? t('task') : t('tasks')}, {made.every((task) => statusOf(task, work.statuses) === 'done') ? t('done') : t('to do')}</button> : null}
             </div>
           )
         })}

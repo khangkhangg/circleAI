@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { overCount, roomCount, share, standing, unitLabel } from './model'
+import { groupByDue, overCount, roomCount, share, standing, unitLabel } from './model'
 
 test('standing is over above capacity, near from 80%, free below', () => {
   expect(standing(12, 10)).toBe('over')
@@ -22,4 +22,20 @@ test('the headline counts members over capacity and members with room', () => {
 test('the unit shows as pts or h', () => {
   expect(unitLabel('points')).toBe('pts')
   expect(unitLabel('hours')).toBe('h')
+})
+
+test('tasks group as overdue, this week, next week and later in that order', () => {
+  const tasks = [
+    { id: 'a', due: '2026-12-30' },
+    { id: 'b', due: '2026-12-01' },
+    { id: 'c', due: '2026-12-04' },
+    { id: 'd', due: '2026-12-09' },
+  ]
+  const groups = groupByDue(tasks, '2026-12-03').map((g) => [g.key, g.tasks.map((x) => x.id)])
+  expect(groups).toEqual([
+    ['overdue', ['b']],
+    ['week', ['c']],
+    ['next', ['d']],
+    ['later', ['a']],
+  ])
 })

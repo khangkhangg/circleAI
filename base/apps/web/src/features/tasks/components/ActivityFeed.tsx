@@ -72,7 +72,7 @@ export function ActivityFeed({ task, state, onOpenTask }: ActivityFeedProps) {
   // A run of activity rows between two comments folds on its own: its first and latest rows stay, and
   // "Show N more" takes the place of the rows between them. Comments always show.
   const renderTimeline = (run: TaskActivity[]) => {
-    const runId = run[0]!.id
+    const runId = run[0]?.id
     const expanded = unfolded.includes(runId)
     const hiddenCount = run.length > VISIBLE_ACTIVITY + 1 ? run.length - VISIBLE_ACTIVITY : 0
     const items = expanded || hiddenCount === 0 ? run : [run[0]!, ...run.slice(hiddenCount + 1)]

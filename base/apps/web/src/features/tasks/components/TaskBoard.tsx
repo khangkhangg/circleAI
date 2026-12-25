@@ -219,7 +219,7 @@ export function TaskBoard({ tasks, users, labels, statuses, projects, taskFields
             className="-mb-1 h-auto max-w-full min-w-0 shrink gap-1 self-start p-0 text-[0.6875rem] font-normal text-muted-foreground hover:text-foreground"
             onClick={(event) => {
               event.stopPropagation()
-              onOpen(task.parent!.id)
+              if (task.parent) onOpen(task.parent.id)
             }}
           >
             <span className="truncate">{task.parent.title || 'Untitled'}</span>

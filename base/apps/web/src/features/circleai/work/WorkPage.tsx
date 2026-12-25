@@ -190,7 +190,7 @@ export function WorkPage() {
       if (!(await confirmAction({ title: t('Delete {n1} tasks?', { n1: chosen.length }), description, confirmLabel: t('Delete'), danger: true }))) return
     }
     await Promise.all(chosen.map((task) => work.remove(task)))
-    undoRemove(chosen.map((task) => task.id), chosen[0]!.title)
+    undoRemove(chosen.map((task) => task.id), chosen[0]?.title)
   }
   const deleteTicked = async () => {
     await deleteTasks(work.all.filter((item) => ticked.has(item.id)))

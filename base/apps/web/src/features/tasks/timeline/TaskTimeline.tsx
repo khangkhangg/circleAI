@@ -310,7 +310,7 @@ export function TaskTimeline({ tasks, projects, statuses, users, groupBy, proper
                 groupContext={groupContext}
                 onToggle={(key, open) => setOverrides((prev) => ({ ...prev, [key]: open }))}
                 onOpen={onOpen}
-                onReveal={row.kind === 'task' && row.span ? () => reveal(row.span!.start) : undefined}
+                onReveal={row.kind === 'task' && row.span ? () => { if (row.span) reveal(row.span.start) } : undefined}
               />
               <div
                 className={cn('relative shrink-0', undated && 'cursor-crosshair')}

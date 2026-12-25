@@ -467,6 +467,7 @@ def release(db, base, reader, project_id, today=None, release_id=None):
     can_record = admin or any(p["me"] for p in people)
     go_label = None if not pending else "Waiting on " + (" and ".join(p["name"] for p in pending) if len(pending) < 3 else f"{pending[0]['name']}, {pending[1]['name']} and {len(pending) - 2} more")
     red = sum(1 for c in checklist(found, manual) if c["state"] == "fail")
+    not_green = [c["title"] for c in checklist(found, manual) if c["state"] in ("fail", "wait")]
     past = [{**dict(r), "evidence": json.loads(r["evidence"])} for r in rows(
         db, "SELECT r.*, d.title, d.why FROM quality_releases r JOIN decisions d ON d.id = r.decision_id "
             "WHERE r.project_id = ? ORDER BY r.at DESC, r.rowid DESC LIMIT 20", (project_id,))]
@@ -475,7 +476,7 @@ def release(db, base, reader, project_id, today=None, release_id=None):
     return {**found, "project": base.projects.get(project_id, {}).get("name") or "", "launch": launch or None, "checked_at": now(),
             "blockers": blockers(db, base, reader, project_id, found), "checks": checklist(found, manual), "signers": people, "custom_signers": bool(rows(
                 db, "SELECT 1 FROM quality_signers WHERE project_id = ? LIMIT 1", (project_id,))),
-            "red": red, "go_ok": not pending, "go_label": go_label,
+            "red": red, "not_green": not_green, "go_ok": not pending, "go_label": go_label,
             "no_go_ok": any(p["state"] == "no_go" for p in people), "can_record": can_record,
             "can_set_signers": admin, "can_sign": any(p["me"] for p in people), "past": past,
             "summary": {**json.loads(summary[0]["body"]), "week": summary[0]["week"]} if summary else None,
@@ -538,8 +539,9 @@ def record(db, base, reader, project_id, body, today=None):
         raise Refused(403, "Only a required signer or an admin records this")
     if choice == "go" and not gate["go_ok"]:
         raise Refused(409, gate["go_label"])
-    if choice == "go" and gate["red"] and not (body.get("force") and reader.role in ("owner", "admin")):
-        raise Refused(409, f"{gate['red']} checks are red")
+    forced = bool(gate["not_green"])
+    if choice == "go" and forced and not (body.get("force") and reader.role in ("owner", "admin")):
+        raise Refused(409, "Not green: " + ", ".join(gate["not_green"]))
     if choice == "no_go" and not gate["no_go_ok"]:
         raise Refused(409, "Needs one signer to sign no-go")
     switches.require(db, reader.workspace_id, "decisions")
@@ -552,7 +554,7 @@ def record(db, base, reader, project_id, body, today=None):
     made = decisions._insert(db, reader, project_id, title, why, base.person(reader.user_id)["name"] or "Someone")
     at = now()
     evidence = {"release": gate.get("release"), "at": at, "build": build, "verdict": gate["verdict"], "checks": gate["checks"], "signers": gate["signers"],
-                "bugs": gate["bugs"], "tests": {k: v for k, v in tests.items() if k != "blocked_list"}, "red": gate["red"]}
+                "bugs": gate["bugs"], "tests": {k: v for k, v in tests.items() if k != "blocked_list"}, "red": gate["red"], "forced": forced and choice == "go", "not_green": gate["not_green"] if choice == "go" else []}
     db.execute("INSERT INTO quality_releases VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                (made, reader.workspace_id, project_id, choice, build, json.dumps(evidence), reader.user_id, at))
     db.execute("UPDATE quality_signoffs SET release_id = ? WHERE project_id = ? AND undone = 0 AND release_id IS NULL", (made, project_id))

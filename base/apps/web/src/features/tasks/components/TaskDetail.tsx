@@ -395,7 +395,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                     </PropertyButton>
                   } />
                   <DropdownMenuContent className="w-auto min-w-45">
-                    <DropdownMenuItem onClick={() => openTask(task.parent!.id)}>{t('Open parent')}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => task.parent && openTask(task.parent.id)}>{t('Open parent')}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setParentPicker('set')}>{t('Change parent…')}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => void parentActions.setParent([task], null)}>{t('Remove parent')}</DropdownMenuItem>
                   </DropdownMenuContent>

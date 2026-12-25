@@ -101,7 +101,7 @@ export function NewProjectPage() {
           <fieldset className="flex flex-col">
             <legend className="pb-1 font-medium">{t('Start from')}</legend>
             <RadioGroup value={picked} onValueChange={(next) => { setPicked(String(next)); setRules({}); setAddTasks(true) }} className="gap-0">
-              {presets.data!.presets.map((item) => (
+              {presets.data?.presets.map((item) => (
                 <label key={item.name} className="flex min-h-11 items-center gap-3 border-b border-l-2 border-border border-l-transparent px-2 has-data-checked:border-l-primary has-data-checked:bg-selected"><RadioGroupItem value={item.name} />{item.name}</label>
               ))}
             </RadioGroup>

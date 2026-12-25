@@ -110,14 +110,14 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
       <span className={cn('flex min-w-0 flex-col gap-1 py-1', PAD[(indent ? 2 : 0) + depth])}>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2">
           {fold ? <button type="button" data-fold aria-expanded={fold.open} aria-label={`${fold.open ? t('Collapse') : t('Expand')} ${task.title}`} onClick={(event) => { event.stopPropagation(); fold.onToggle() }} className={cn('inline-flex h-control w-5 shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing)}>{fold.open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}
-          <button type="button" className={cn('min-w-32 max-w-full truncate rounded-sm text-left max-md:min-w-0 max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
+          <button type="button" className={cn('min-w-32 max-w-full truncate rounded-sm text-left max-md:min-w-0 max-md:line-clamp-2 max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
           {task.ai ? <AiBadge /> : null}
           {task.unread ? <StatusBadge kind="new" /> : null}
           {task.badge ? <StatusBadge kind={task.badge} /> : null}
           {task.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{task.severity}</span> : null}
           {task.subtasks ? <span className="text-sm whitespace-nowrap text-muted-foreground">{task.subtasks}</span> : null}
-          {task.parent ? <span className="truncate text-sm text-muted-foreground">{task.parent}</span> : null}
-          {task.note ? <span className="truncate text-sm text-muted-foreground">{task.note}</span> : null}
+          {task.parent ? <span title={task.parent} className="truncate text-sm text-muted-foreground">{task.parent}</span> : null}
+          {task.note ? <span title={task.note} className="truncate text-sm text-muted-foreground">{task.note}</span> : null}
           {task.overdue ? <span className="hidden text-xs text-destructive narrow-list:inline">{task.overdue}</span> : null}
         </span>
         {task.waitsOn || task.blocks ? (
@@ -127,7 +127,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
           </span>
         ) : null}
       </span>
-      <span className="flex min-w-0 items-center gap-2 max-md:hidden narrow-list:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate narrow-list:sr-only">{task.owner}</span></> : null}</span>
+      <span className="flex min-w-0 items-center gap-2 pl-2 max-md:hidden narrow-list:hidden">{task.owner ? <><Avatar name={task.owner} /><span className="truncate narrow-list:sr-only">{task.owner}</span></> : null}</span>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums"><span className="shrink-0 whitespace-nowrap max-md:ml-2">{task.due}</span>{task.overdue ? <span className="text-destructive narrow-list:hidden">{task.overdue}</span> : null}</span>
       {actions?.length ? (
         <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100" onClick={(event) => event.stopPropagation()}>
@@ -204,7 +204,7 @@ export function SectionHeader({ title, meta, action }: { title: string; meta?: R
 }
 
 /** C29: a mention is the name in weight 500 on the hover ground. */
-export function CommentLine({ author, at, children, onReply }: { author: string; at: string; children: ReactNode; onReply?: () => void }) {
+export function CommentLine({ author, at, children, onReply, menu }: { author: string; at: string; children: ReactNode; onReply?: () => void; menu?: ReactNode }) {
   return (
     <div className="group/comment flex gap-2">
       <Avatar name={author} />
@@ -212,6 +212,7 @@ export function CommentLine({ author, at, children, onReply }: { author: string;
         <div><span className="font-medium">{author}</span> <span className="text-sm text-muted-foreground">{at}</span></div>
         <div>{children}</div>
         {onReply ? <Button variant="ghost" className="min-w-0 px-0 opacity-0 focus-visible:opacity-100 group-hover/comment:opacity-100 group-focus-within/comment:opacity-100 touch:opacity-100" onClick={onReply}>{t('Reply')}</Button> : null}
+          {menu}
       </div>
     </div>
   )

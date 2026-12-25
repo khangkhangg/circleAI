@@ -25,3 +25,36 @@ test('a member sees no block', async () => {
   await new Promise((done) => setTimeout(done, 50))
   expect(screen.queryByText('Ana')).toBeNull()
 })
+
+test('with teams there is a Team select that filters the block and is read from storage per person', async () => {
+  const urls: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input)
+    urls.push(url)
+    if (/workload\/teams/.test(url)) return Response.json({ teams: [{ id: 't1', name: 'Platform', member_count: 3 }] })
+    return Response.json({ unit: 'points', members: [member('a', 'Ana', 12), member('b', 'Ben', 9), member('c', 'Cai', 8), member('d', 'Dee', 3), member('e', 'Eli', 1)] })
+  }) as unknown as typeof fetch
+  localStorage.clear()
+  localStorage.setItem('circleai.workload.team.', 't1') // no signed-in user in this test, so the person part is empty
+  renderWithWorkspace(<TeamLoadBlock workspaceId="workspace-1" role="admin" />)
+  expect(await screen.findByRole('combobox', { name: 'Team' })).toBeTruthy()
+  await waitFor(() => expect(urls.some((u) => /workload\?period=week&team=t1/.test(u))).toBe(true))
+})
+
+test('without teams the Team select is hidden', async () => {
+  open('admin')
+  await waitFor(() => expect(screen.getByText('Ana')).toBeTruthy())
+  expect(screen.queryByRole('combobox', { name: 'Team' })).toBeNull()
+})
+
+test('on a project Home the block asks for that project only, like the Workload page', async () => {
+  const urls: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    urls.push(String(input))
+    return Response.json({ unit: 'points', members: [member('a', 'Ana', 12), member('b', 'Ben', 9), member('c', 'Cai', 8), member('d', 'Dee', 3)] })
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<TeamLoadBlock workspaceId="workspace-1" role="admin" projectId="p9" />)
+  await waitFor(() => expect(urls.some((u) => /workload\?period=week.*project_id=p9/.test(u))).toBe(true))
+  expect(screen.getByRole('link', { name: 'Open Workload' }).getAttribute('href')).toBe('/workload?project=p9')
+})
+

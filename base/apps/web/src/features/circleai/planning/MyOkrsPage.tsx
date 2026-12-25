@@ -8,9 +8,10 @@ import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { ClockIcon, LayersIcon, TargetIcon, TasksIcon, TodoIcon } from '../shell/icons'
 import { PageHeader } from './common'
 import { usePlanning, type MyYear, type Objectives } from './api'
-import { BADGE } from './ObjectivesPage'
+import { BADGE } from './resultConstants'
 import { LevelChip } from './LevelChip'
 import { keyResultStatus, todayIso } from './keyResultStatus'
+import { myKeyResults, typedKeyResults } from './myKeyResults'
 import { currentPeriod, day, periodName } from './words'
 
 /** My-OKRs-1440: the key results that are mine, the one that needs a check-in first, and where I help. */
@@ -23,7 +24,8 @@ export function MyOkrsPage() {
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('My OKRs')} />
   const { objectives, gone } = found.data
-  const mine = objectives.flatMap((objective) => objective.key_results.filter((result) => result.owner.id === me?.id).map((result) => ({ result, objective })))
+  const mine = myKeyResults(objectives, me?.id)
+    const typedCount = typedKeyResults(mine).length
   const due = mine.find(({ result }) => result.quiet_days != null)
   const today = todayIso()
   const tasks = objectives.flatMap((objective) => objective.key_results.flatMap((result) => (result.moves ?? []).flatMap((move) => (move.tasks ?? []).filter((task) => !task.done && task.assignee_ids.includes(me?.id ?? '')).map((task) => ({ task, result })))))
@@ -39,7 +41,7 @@ export function MyOkrsPage() {
       <div className="flex min-h-0 flex-1 flex-wrap content-start gap-8 overflow-y-auto px-6 py-4">
         <div className="flex min-w-0 flex-1 basis-96 flex-col gap-4">
           <h1 className="text-xl font-semibold">{t('My OKRs, {period}', { period: periodName(period) })}</h1>
-          <p className="text-sm text-muted-foreground">{me?.display_name ? `${me.display_name}. ` : ''}{tn(mine.length, '{count} key result is yours', '{count} key results are yours')}</p>
+          <p className="text-sm text-muted-foreground">{me?.display_name ? `${me.display_name}. ` : ''}{tn(mine.length, '{count} key result is yours', '{count} key results are yours')}{mine.length > typedCount ? ` ${t('{n1} take a typed check-in.', { n1: typedCount })}` : ''}</p>
           {due ? (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warn p-4 text-sm">
           <ClockIcon className="size-4 shrink-0" aria-hidden />

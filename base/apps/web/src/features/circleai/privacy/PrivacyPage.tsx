@@ -135,7 +135,7 @@ export function PrivacyPage() {
               <h2 className="text-lg font-semibold">{t('Memory and questions')}</h2>
               <p>{t('Memory:')} {summary.memory_projects === 1 ? t('1 project') : t('{memory_projects} projects', { memory_projects: summary.memory_projects })} {t('up to date.')}</p>
               {summary.questions.length === 0 ? <p className="text-muted-foreground">{t('No questions asked yet.')}</p> : [...new Set(summary.questions.map((row) => row.month))].map((month) => (
-                <p key={month}>{new Date(`${month}-01T12:00:00Z`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}: {summary.questions!.filter((row) => row.month === month).map((row) => `${row.n} ${row.kind}`).join(', ')}</p>
+                <p key={month}>{new Date(`${month}-01T12:00:00Z`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}: {summary.questions?.filter((row) => row.month === month).map((row) => `${row.n} ${row.kind}`).join(', ')}</p>
               ))}
             </section>
           ) : null}

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
-import { buildWork, planState, childrenToDetach } from './work'
+import { buildWork, planState, childrenToDetach, withOwner } from './work'
 
 const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted' }, { id: 'doing', name: 'In progress', category: 'started' }, { id: 'done', name: 'Done', category: 'completed' }, { id: 'no', name: 'Cancelled', category: 'cancelled' }, { id: 'stuck', name: 'Blocked', category: 'started' }]
 const task = (id: string, extra: Partial<TaskRecord> = {}) => ({ id, title: id, status_id: 'todo', parent_task_id: null, milestone_id: null, due_at: null, blocked: false, ...extra }) as TaskRecord
@@ -115,4 +115,11 @@ test('one state for a plan: started when a task is under way, done only when all
   expect(planState(0, 5, false, false, false)).toBe('not-started')
   expect(planState(5, 5, true, false, false)).toBe('done')
   expect(planState(1, 5, true, false, true)).toBe('at-risk')
+})
+
+test('picking an owner replaces only the first assignee and keeps the others', () => {
+  expect(withOwner(['a', 'b', 'c'], 'x')).toEqual(['x', 'b', 'c'])
+  expect(withOwner(['a', 'b'], 'b')).toEqual(['b'])
+  expect(withOwner([], 'x')).toEqual(['x'])
+  expect(withOwner(['a', 'b'], '')).toEqual(['b'])
 })

@@ -1,6 +1,10 @@
 import { useState, useSyncExternalStore } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useMembers } from '@/features/workspaces/api'
+import { shortDate } from '@/lib/format'
+import { Avatar } from '../components/labels'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { t, tn } from '@/features/circleai/i18n'
 import { Sparkline } from '../components/StatTile'
@@ -34,7 +38,7 @@ const phoneWatch = (listener: () => void) => {
 
 const link = 'text-sm underline-offset-2 hover:underline focus-visible:underline'
 
-function LoadBar({ m }: { m: MemberLoad }) {
+export function LoadBar({ m }: { m: MemberLoad }) {
   const scale = Math.max(m.load, m.capacity, 1)
   const open = Math.max(m.load - m.done, 0)
   const blocked = Math.min(m.blocked, open) // shortcut: blocked is a task count drawn as points, replace when the service returns blocked points
@@ -42,10 +46,38 @@ function LoadBar({ m }: { m: MemberLoad }) {
   return (
     <div aria-hidden className="relative flex h-2 min-w-24 flex-1 rounded-full bg-hover">
       <span className="h-full rounded-l-full bg-ok" style={{ width: pct(m.done) }} />
-      <span className="h-full bg-accent" style={{ width: pct(open - blocked) }} />
+      <span className="h-full bg-primary" style={{ width: pct(open - blocked) }} />
       <span className="h-full rounded-r-full bg-danger" style={{ width: pct(blocked) }} />
-      <span className="absolute -top-0.5 h-3 w-px bg-foreground" style={{ left: pct(m.capacity) }} />
+      {m.load > m.capacity ? <span data-over className="absolute inset-y-0 right-0 rounded-r-full bg-danger" style={{ left: pct(m.capacity) }} /> : null}
+        <span className="absolute -top-0.5 h-3 w-px bg-foreground" style={{ left: pct(m.capacity) }} />
     </div>
+  )
+}
+
+const MEMBER_COL = 'md:w-44 xl:w-48'
+
+function Legend() {
+  return (
+    <div aria-hidden className="hidden flex-wrap gap-4 border-t border-border px-3 py-2 text-xs text-muted-foreground md:flex">
+      {([['To do', 'bg-primary'], ['Blocked', 'bg-danger'], ['Done', 'bg-ok']] as const).map(([label, tone]) => (
+        <span key={label} className="inline-flex items-center gap-1"><span className={`size-2 rounded-full ${tone}`} />{t(label)}</span>
+      ))}
+    </div>
+  )
+}
+
+function RowMenu({ name, onPanel, onCapacity, onRebalance }: { name: string, onPanel: () => void, onCapacity: () => void, onRebalance: () => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="absolute right-2 top-2 md:static" aria-label={`${t('More')}, ${name}`} />}>
+        <i className="fa-solid fa-ellipsis" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={onPanel}>{t('Open panel')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={onCapacity}>{t('Set capacity')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={onRebalance}>{t('Rebalance this person')}</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -72,6 +104,12 @@ export function WorkloadPage() {
   const filter = FILTERS.includes(params.get('filter') ?? '') ? params.get('filter') ?? '' : ''
   const narrow = useSyncExternalStore(phoneWatch, phoneNow, () => false)
   const [rebalanceOpen, setRebalanceOpen] = useState(false)
+  const [only, setOnly] = useState('')
+  const roles = useMembers(workspace.id).data
+  const roleOf = (id: string) => {
+    const r = Array.isArray(roles) ? roles.find((u) => u.id === id)?.role : ''
+    return r ? t(r.charAt(0).toUpperCase() + r.slice(1)) : ''
+  }
   const query = { period: range, from: '', project_id: project, team }
   const found = useWorkload(workspace.id, query, manager)
   const settings = useWorkloadSettings(workspace.id, manager)
@@ -106,10 +144,11 @@ export function WorkloadPage() {
                 <button key={id} role="tab" type="button" aria-selected={view === id} onClick={() => set({ view: id })} className={`min-h-control border-b-2 px-1 font-medium ${view === id ? 'border-foreground' : 'border-transparent text-muted-foreground'}`}>{t(label)}</button>
               ))}
             </div>
-            <Choose className="ml-auto" label={t('Team')} value={team || 'all'} onChange={(next) => set({ team: next === 'all' ? '' : next })} options={[['all', t('All teams')], ...(teams.data?.teams ?? []).map((x) => [x.id, x.name] as [string, string])]} />
-          <Choose label={t('Project')} value={project || 'all'} onChange={(next) => set({ project: next === 'all' ? '' : next })}
+            <span className="ml-auto text-sm text-muted-foreground">{found.data ? t('{from} to {to}', { from: shortDate(found.data.from), to: shortDate(found.data.to) }) : ''}</span>
+<Choose icon={<span className="text-muted-foreground">{t('Team')}:</span>} label={t('Team')} value={team || 'all'} onChange={(next) => set({ team: next === 'all' ? '' : next })} options={[['all', t('All teams')], ...(teams.data?.teams ?? []).map((x) => [x.id, x.name] as [string, string])]} />
+          <Choose icon={<span className="text-muted-foreground">{t('Project')}:</span>} label={t('Project')} value={project || 'all'} onChange={(next) => set({ project: next === 'all' ? '' : next })}
               options={[['all', t('All projects')], ...(portfolio.data?.projects.map((p) => [p.id, p.name] as [string, string]) ?? [])]} />
-            <Choose label={t('Sort')} value={sort} onChange={(next) => set({ sort: next })} options={SORTS.map(([id, label]) => [id, t(label)] as [string, string])} />
+            <Choose icon={<span className="text-muted-foreground">{t('Sort')}:</span>} label={t('Sort')} value={sort} onChange={(next) => set({ sort: next })} options={SORTS.map(([id, label]) => [id, t(label)] as [string, string])} />
           </div>
           {settings.data && !everyoneSet ? (
             <Banner tone="note" action={<Button variant="outline" onClick={() => setCapacityOpen(true)}>{t('Set capacity')}</Button>}>
@@ -120,30 +159,52 @@ export function WorkloadPage() {
             : !data ? <Skeleton rows={9} />
               : !members.length ? <EmptyState title={t('No members to show')} sentence={t('Invite people to see how the work is shared.')} />
                 : view === 'team' ? (
-                  <ul aria-label={t('Team load')} className="flex flex-col gap-2 md:gap-0 md:divide-y md:divide-border">
-              {members.map((m) => (
-                <li key={m.user.id} className="flex flex-col gap-2 rounded-lg border border-border p-3 md:flex-row md:flex-wrap md:items-center md:gap-x-4 md:gap-y-1 md:rounded-none md:border-0 md:px-0 md:py-3">
-                  <button type="button" onClick={() => open(m.user.id)} className="min-h-control w-40 truncate text-left font-medium hover:underline max-md:w-full">{m.user.name}</button>
-                  <LoadBar m={m} />
-                  <span className="text-sm tabular-nums text-muted-foreground md:w-32">{t('{load} of {cap} {unit}', { load: m.load, cap: m.capacity, unit: unitLabel(unit) })}</span>
-                  <LoadChip m={m} unit={unit} />
-                  <div className="grid grid-cols-3 gap-1 md:contents">
-                    <button type="button" className={`${link} min-h-control ${m.overdue ? 'text-danger' : 'text-muted-foreground'}`} onClick={() => open(m.user.id, 'workload', 'overdue')}>{t('Overdue {n}', { n: m.overdue })}</button>
-                    <button type="button" className={`${link} min-h-control ${m.blocked ? '' : 'text-muted-foreground'}`} onClick={() => open(m.user.id, 'workload', 'blocked')}>{t('Blocked {n}', { n: m.blocked })}</button>
-                    <button type="button" className={`${link} min-h-control`} onClick={() => open(m.user.id, 'delivery', 'features')}>{t('Features done {n}', { n: m.features_done })}</button>
-                  </div>
-                  <button type="button" className={`${link} min-h-control text-left`} onClick={() => open(m.user.id, 'objectives')}>{t('{on} of {total} on track', { on: m.objectives.on_track, total: m.objectives.total })}</button>
-                  <Sparkline history={m.trend.map((x) => x.load)} />
-                </li>
-              ))}
-            </ul>
+                  <>
+              <div aria-hidden className="hidden min-h-10 items-center gap-3 border-b border-border px-3 text-xs text-muted-foreground md:flex">
+                <span className={MEMBER_COL}>{t('Member')}</span>
+                <span className="min-w-0 flex-1">{t('Load')}</span>
+                <span className="w-28" />
+                <span className="w-24" />
+                <span className="w-20">{t('Overdue')}</span>
+                <span className="w-20">{t('Blocked')}</span>
+                <span className="hidden xl:block xl:w-36" />
+                <span className="w-9" />
+              </div>
+              <ul aria-label={t('Team load')} className="flex flex-col gap-2 md:gap-0 md:divide-y md:divide-border">
+                {members.map((m) => (
+                  <li key={m.user.id} className="relative flex flex-col gap-2 rounded-lg border border-border p-3 md:min-h-12 md:flex-row md:items-center md:gap-3 md:rounded-none md:border-0 md:px-3 md:py-1">
+                    <div className={`flex min-w-0 items-center gap-2 ${MEMBER_COL}`}>
+                      <Avatar name={m.user.name} />
+                      <span className="flex min-w-0 flex-col">
+                        <button type="button" onClick={() => open(m.user.id)} className="min-h-control truncate text-left font-medium hover:underline">{m.user.name}</button>
+                        <span className="truncate text-xs text-muted-foreground">{roleOf(m.user.id)}</span>
+                      </span>
+                    </div>
+                    <LoadBar m={m} />
+                    <div className="flex items-center justify-between gap-2 md:contents">
+                      <span className="tabular-nums text-sm text-muted-foreground md:w-28">{t('{load} of {cap} {unit}', { load: m.load, cap: m.capacity, unit: unitLabel(unit) })}</span>
+                      <span className="md:w-24"><LoadChip m={m} unit={unit} /></span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 md:contents">
+                      <button type="button" className={`${link} min-h-control md:w-20 ${m.overdue ? 'text-danger' : 'text-muted-foreground'}`} onClick={() => open(m.user.id, 'workload', 'overdue')}>{t('Overdue {n}', { n: m.overdue })}</button>
+                      <button type="button" className={`${link} min-h-control md:w-20 ${m.blocked ? '' : 'text-muted-foreground'}`} onClick={() => open(m.user.id, 'workload', 'blocked')}>{t('Blocked {n}', { n: m.blocked })}</button>
+                      <button type="button" className={`${link} min-h-control md:hidden 2xl:block 2xl:w-28`} onClick={() => open(m.user.id, 'delivery', 'features')}>{t('Features done {n}', { n: m.features_done })}</button>
+                    </div>
+                    <button type="button" className={`${link} min-h-control text-left md:hidden xl:block xl:w-36`} onClick={() => open(m.user.id, 'objectives')}>{t('{on} of {total} on track', { on: m.objectives.on_track, total: m.objectives.total })}</button>
+                    <span className="md:hidden 2xl:block"><Sparkline history={m.trend.map((x) => x.load)} /></span>
+                    <RowMenu name={m.user.name} onPanel={() => open(m.user.id)} onCapacity={() => setCapacityOpen(true)} onRebalance={() => { setOnly(m.user.id); setRebalanceOpen(true) }} />
+                  </li>
+                ))}
+              </ul>
+              <Legend />
+            </>
                 ) : (
                   <ObjectivesMatrix workspaceId={workspace.id} query={query} members={members} />
                 )}
         </div>
         {memberId ? <MemberPanel userId={memberId} tab={panelTab} onTab={(tab) => set({ tab, filter: '' })} filter={filter} onFilter={(next) => set({ filter: next })} phone={narrow} query={query} members={members} unit={unit} onClose={() => set({ member: '' })} /> : null}
       </div>
-      {rebalanceOpen ? <RebalanceDialog query={{ period: range, from: '', team }} members={members} onEdit={(id) => { setRebalanceOpen(false); open(id) }} onClose={() => setRebalanceOpen(false)} /> : null}
+      {rebalanceOpen ? <RebalanceDialog query={{ period: range, from: '', team }} members={members} only={only} onEdit={(id) => { setRebalanceOpen(false); setOnly(''); open(id) }} onClose={() => { setRebalanceOpen(false); setOnly('') }} /> : null}
       {capacityOpen && data ? <CapacityDialog members={data.members} unit={unit} settings={settings.data} onClose={() => setCapacityOpen(false)} /> : null}
     </div>
   )

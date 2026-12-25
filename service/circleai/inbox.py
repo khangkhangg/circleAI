@@ -14,6 +14,7 @@ from .notes import Refused, may_name, may_read, rows
 from .work import audit
 
 RESTORE_DAYS = 30
+PAGE = 50
 SELECT = ("SELECT p.*, f.seq, f.quote, l.speaker, l.start_s, n.workspace_id, n.project_id, n.title AS note_title, "
           "n.type, n.created_by, n.second_person, n.created_at AS met_at, n.held FROM proposals p "
           "JOIN proofs f ON f.proposal_id = p.id JOIN notes n ON n.id = p.note_id "
@@ -136,7 +137,7 @@ def may_undo(reader, seen):
     return seen["can_decide"] or seen["decided_by"] == reader.user_id
 
 
-def listing(db, reader, project_open, orbit, check_applied=False):
+def listing(db, reader, project_open, orbit, check_applied=False, cursor=None):
     if reader.role == "guest":
         raise Refused(403, "Guests have no inbox here yet")
     oldest = (datetime.now(timezone.utc) - timedelta(days=RESTORE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -148,6 +149,12 @@ def listing(db, reader, project_open, orbit, check_applied=False):
     found = rows(db, SELECT + "WHERE n.workspace_id = ? AND p.state != 'draft' ORDER BY p.created_at DESC, f.seq", reader.workspace_id)
     ahead = {}
     if check_applied:
+        # D190: the applied tab pages at 50, so a long history reads only the page's tasks
+        applied_ids = [r["id"] for r in found if r["state"] in ("applied", "accepted")]
+        first = int(cursor) if str(cursor or "").isdigit() else 0
+        page = set(applied_ids[first:first + PAGE])
+        lists["next_cursor"] = str(first + PAGE) if len(applied_ids) > first + PAGE else None
+        found = [r for r in found if r["state"] not in ("applied", "accepted") or r["id"] in page]
         # one read per applied item is slow with many of them, so they are read 8 at a time
         ids = sorted({latest(db, row["id"])["orbit_id"] for row in found if row["state"] in ("applied", "accepted") and latest(db, row["id"])
                       and latest(db, row["id"])["target"] != "milestone"})

@@ -1,5 +1,7 @@
 # End-to-end tests with Playwright
 
+**25 Dec 2026, build 8f8a4e3:** zz-workload 22/0/3, zz-quality 64/1, zz-3976 39/0/4, zz-full2 73/0/4, zz-objectives-align 6/6, new zz-help-request 6/2/1 (accept and decline 400). See GAPS.md.
+
 **25 Dec 2026, build 13640a3/5c16f6b:** zz-recheck 78/0/2, zz-quality 62/2/5, zz-b5 20/0/1, zz-3976 38/1/4, zz-full2 71/1/5, zz-objectives-align 5/1, new zz-release-scope 16/0/4 and zz-workload 18/4/3. See GAPS.md.
 
 **23 Dec 2026, build b5adb4b:** zz-b5 20/1, zz-objectives-align 6/6, zz-recheck 78/0/2, zz-full2 71/1/5, zz-3976 39/0/4, zz-quality 60/3 (Q03 and Q19 from server bug NF63). See GAPS.md.

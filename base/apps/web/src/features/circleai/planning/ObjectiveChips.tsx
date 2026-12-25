@@ -15,7 +15,7 @@ export function ObjectiveChips({ objectives, rows, picked, onChange }: {
   const [width, setWidth] = useState(1000)
   useLayoutEffect(() => {
     if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(() => setWidth(row.current!.clientWidth || 1000))
+    const watch = new ResizeObserver(() => setWidth(row.current?.clientWidth || 1000))
     watch.observe(row.current!)
     return () => watch.disconnect()
   }, [])

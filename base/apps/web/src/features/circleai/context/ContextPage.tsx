@@ -105,13 +105,13 @@ export function ContextPage() {
               <section key={id} aria-label={name}>
                 <h2 className="text-base"><GroupHeader heading={false} wrap name={name} meta={about} open={!closed.includes(id)} onToggle={() => setClosed((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))} /></h2>
                 {(closed.includes(id) ? [] : entries.filter((item) => item.section === id)).map((item) => {
-                  const text = item.versions[0]!.text
+                  const text = item.versions[0]?.text
                   const term = id === 'glossary' ? text.indexOf(':') + 1 : 0
                   return (
                     <div key={item.id} className="flex flex-wrap items-center gap-x-4 border-b border-border px-3 hover:bg-hover">
                       <button type="button" onClick={() => setPicked(item.id)} className="flex min-h-row min-w-0 flex-1 flex-wrap items-center gap-x-4 py-2 text-left">
-                        <span className="min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}<RichText blocks={term ? null : item.versions[0]!.text_json} text={text.slice(term)} /></span>
-                        <span className="w-56 text-sm text-muted-foreground">{item.versions[0]!.by_name} · {shortDay(item.versions[0]!.at)}</span>
+                        <span className="min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}<RichText blocks={term ? null : item.versions[0]?.text_json} text={text.slice(term)} /></span>
+                        <span className="w-56 text-sm text-muted-foreground">{item.versions[0]?.by_name} · {shortDay(item.versions[0]?.at)}</span>
                       </button>
                       {item.used_by.length
                         ? <Link to={`/projects/${projectId}/decisions`} className="w-36 text-sm text-primary hover:underline">{used(item.used_by.length)}</Link>
@@ -131,9 +131,9 @@ export function ContextPage() {
       {open ? (
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
           <SidePanel label={t('Context entry')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>{t('Close panel')}</Button>}>
-            <h2 className="text-xl font-semibold"><RichText blocks={open.versions[0]!.text_json} text={open.versions[0]!.text} /></h2>
+            <h2 className="text-xl font-semibold"><RichText blocks={open.versions[0]?.text_json} text={open.versions[0]?.text} /></h2>
             <p className="text-sm">{t('Section')} {SECTIONS.find(([id]) => id === open.section)?.[1]}</p>
-            <p className="text-sm">{t('Changed by')} {open.versions[0]!.by_name}, {shortDay(open.versions[0]!.at)}</p>
+            <p className="text-sm">{t('Changed by')} {open.versions[0]?.by_name}, {shortDay(open.versions[0]?.at)}</p>
             <p className="text-sm">{t('Project {name}', { name: project?.name })}</p>
             <h3 className="font-semibold">{t('History')}</h3>
             {open.versions.map((version, index) => (
@@ -147,9 +147,9 @@ export function ContextPage() {
             {open.used_by.map((item) => <Link key={item.id} className="text-sm text-primary hover:underline" to={`/projects/${projectId}/decisions`}>{item.title} · {item.by} · {shortDay(item.at)}</Link>)}
             {canEdit ? (
               <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]!.text, json: open.versions[0]!.text_json })}>{t('Edit')}</Button>
+                <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]?.text, json: open.versions[0]?.text_json })}>{t('Edit')}</Button>
                 <Button variant="ghost" onClick={() => {
-                const gone = { section: open.section, text: open.versions[0]!.text, text_json: open.versions[0]!.text_json }
+                const gone = { section: open.section, text: open.versions[0]?.text, text_json: open.versions[0]?.text_json }
                 act.mutate({ id: open.id, method: 'DELETE' })
                 setPicked(undefined)
                 undoToast(t('Entry removed'), () => act.mutate({ method: 'POST', body: gone }))

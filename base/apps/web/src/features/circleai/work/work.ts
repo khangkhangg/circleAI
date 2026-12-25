@@ -150,3 +150,9 @@ export async function createSubtasks(task: string, titles: string[], create: (ti
 
 // shortcut: Orbit has no field for why a task waits, so it is a "Blocked:" line in the description, until the base app has one
 export const waitingFor = (description?: string | null) => description?.match(/^Blocked: (.*?)\.?\s*$/m)?.[1]
+
+/** The assignee list after the owner (first slot) is picked; the other assignees stay. An empty pick clears only the owner. */
+export const withOwner = (assignees: readonly string[], id: string) => {
+  const rest = assignees.slice(1).filter((other) => other !== id)
+  return id ? [id, ...rest] : rest
+}

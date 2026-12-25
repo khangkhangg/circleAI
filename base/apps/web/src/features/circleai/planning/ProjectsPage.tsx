@@ -152,6 +152,7 @@ export function ProjectsPage() {
                 <Button variant="ghost" onClick={() => { setObjectives([]); setPeople([]) }}>{t('Clear filters')}</Button>
               </p>
             ) : null}
+            {data.truncated ? <p className="text-sm text-muted-foreground">{t('Showing {n1} of {n2} projects', { n1: data.projects.length, n2: data.total_projects })}</p> : null}
           </section>
           <div className="flex flex-wrap items-center gap-2">
             <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All projects {length}', { length: data.projects.length })], ['risk', t('At risk {length}', { length: data.projects.filter((row) => row.state === 'at_risk').length })], ['none', t('No objective {length}', { length: data.projects.filter((row) => !row.serves.length).length })]]} />

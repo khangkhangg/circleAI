@@ -18,8 +18,9 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import quality, releases, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates, workload
+from . import backup, calendar_feed, quality, releases, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates, workload
 from .db import connect
+from . import csv_import
 from .extract import sample_extractor
 from .models import FakeTranscriber
 from .notes import Refused
@@ -43,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
     timeout = 60  # seconds: a client that stops sending or reading is dropped
     def log_message(self, format, *args):
         # a guest link is a key, so it stays out of every log line, whatever the method
-        hide = lambda text: re.sub(r"(guest/|public/intake/)[^\s\"'?#]+", r"\1-", text)
+        hide = lambda text: re.sub(r"(guest/|public/intake/|calendar/)[^\s\"'?#]+", r"\1-", text)
         self.requestline = hide(getattr(self, "requestline", ""))  # newer Pythons log it directly
         super().log_message("%s", hide(format % args))
 
@@ -66,12 +67,16 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and self.path == "/ai/health":
             return self.send(200, {"ok": True})
         url = urllib.parse.urlsplit(self.path)
+        if method == "GET" and re.fullmatch(r"/ai/calendar/[\w-]+\.ics", url.path):
+            return self.calendar_feed()
         if url.path.startswith("/ai/guest/"):
             return self.guest_route(method, url.path.removeprefix("/ai/guest/"))
         if url.path.startswith("/ai/public/intake/"):
             return self.public_intake(method, url.path.removeprefix("/ai/public/intake/"))
         self.query = dict(urllib.parse.parse_qsl(url.query))
         route = re.fullmatch(r"/ai/workspaces/([\w-]+)/(.+)", url.path)
+        if (admin := re.fullmatch(r"/ai/(admin/backups(?:/drill(?:/[\w-]+)?)?)", url.path)) and self.query.get("workspace"):
+            route = (None, self.query["workspace"], admin[1])  # the caller names the workspace whose role counts
         try:
             if not route:
                 raise Refused(404, "Not found")
@@ -81,7 +86,7 @@ class Handler(BaseHTTPRequestHandler):
             elif isinstance(result, tuple):
                 self.send_audio(*result)
             else:
-                self.send(200, result)
+                self.send(202 if isinstance(result, backup.Accepted) else 200, result)
         except Refused as error:
             self.send(error.status, {"error": error.message})
         except urllib.error.HTTPError as error:
@@ -116,8 +121,14 @@ class Handler(BaseHTTPRequestHandler):
         reader = Reader(user["id"], workspace_id, workspace["role"])
         base = f"/api/v1/workspaces/{workspace_id}"
         self.base = base
+        if path in ("admin/backups", "admin/backups/drill") or path.startswith("admin/backups/drill/"):
+            return self.backups_route(method, path, reader)
         if method == "GET" and path == "me":
+            if calendar_feed.stale(self.db(), reader):
+                self.later(lambda other: calendar_feed.refresh(other, self.copy_of_base(other, reader), reader))
             return {"user_id": reader.user_id, "workspace_id": workspace_id, "role": reader.role}
+        if path == "calendar/token":
+            return self.calendar_route(method, reader)
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/features", path)):
             if match[1] == "new":  # the New project page asks before any project exists
                 return {"features": [], "ai": [], "private": {}}
@@ -174,6 +185,8 @@ class Handler(BaseHTTPRequestHandler):
             return activity.feed(self.db(), reader, match[1], self.project_open, self.orbit)
         if path == "workload" or path.startswith("workload/") or re.fullmatch(r"tasks/[\w-]+/estimate", path):
             return self.workload_route(method, path, reader, user)
+        if match := re.fullmatch(r"projects/([\w-]+)/import/(preview|run|[\w-]+)", path):
+            return self.import_route(method, match, reader)
         if re.match(r"(comments|objectives|key-results|check-ins|moves|teams|periods|portfolio|insights|my-year)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/releases(?:/([\w-]+)(/scope)?)?", path):
@@ -187,6 +200,66 @@ class Handler(BaseHTTPRequestHandler):
         if path == "inbox" or path == "inbox/notices/read" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
             return self.inbox_route(method, path, reader, user)
         return self.note_route(method, path, reader, user)
+
+    def copy_of_base(self, db, reader):
+        return objectives.Base(db, reader, self.orbit, self.base, ttl=BASE_COPY_SECONDS)
+
+    def host_origin(self):
+        return f"{self.headers.get('X-Forwarded-Proto') or 'http'}://{self.headers.get('Host', '')}"
+
+    def backups_route(self, method, path, reader):
+        admins = {u for u in os.environ.get("CIRCLEAI_BACKUP_ADMINS", "").replace(" ", "").split(",") if u}
+        if reader.user_id not in admins if admins else (
+                reader.role not in ("owner", "admin") or ("/drill" in path and reader.role != "owner")):
+            raise Refused(403, "No access")
+        folder = os.environ.get("CIRCLEAI_BACKUP_DIR")
+        if not folder:
+            raise Refused(404, "Backups are off")
+        if method == "GET" and path == "admin/backups":
+            return {"backups": backup.entries(folder)}
+        if method == "GET" and path.startswith("admin/backups/drill/"):
+            found = backup.DRILLS.get(path.rsplit("/", 1)[1])
+            if not found:
+                raise Refused(404, "Not found")
+            return found
+        if method == "POST" and path == "admin/backups/drill":
+            latest = backup.newest(folder)
+            if not latest:
+                raise Refused(404, "No verified backup yet")
+            if os.environ.get("CIRCLEAI_DRILL_SYNC"):  # tests wait for the answer
+                return backup.drill(latest, quiet=True)
+            started = backup.start_drill(latest)
+            if not started:
+                raise Refused(409, "A restore drill is already running")
+            return backup.Accepted({"id": started, "status": "running"})
+        raise Refused(404, "Not found")
+
+    def calendar_route(self, method, reader):
+        """The link is made or replaced here and shown once; only its hash is kept."""
+        if method == "GET":
+            return calendar_feed.status(self.db(), reader)
+        self.json_body()  # only this app can send JSON here
+        if method == "DELETE":
+            return calendar_feed.revoke(self.db(), reader)
+        if method != "POST":
+            raise Refused(404, "Not found")
+        made = calendar_feed.create(self.db(), self.copy_of_base(self.db(), reader), reader)
+        return {"url": f"{made['origin'] or self.host_origin()}{made['path']}"}
+
+    def calendar_feed(self):
+        """No sign-in: the token in the link is the key, so it stays out of the log."""
+        self.requestline = "GET /ai/calendar/- HTTP/1.1"
+        token = urllib.parse.urlsplit(self.path).path.removeprefix("/ai/calendar/").removesuffix(".ics")
+        try:
+            data = calendar_feed.feed(self.db(), token, self.host_origin())
+        except Refused as error:
+            return self.send(error.status, {"error": error.message})
+        self.send_response(200)
+        for name, value in (("Content-Type", "text/calendar; charset=utf-8"), ("Cache-Control", "private, no-store"),
+                            ("Content-Length", str(len(data)))):
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(data)
 
     def guest_route(self, method, token):
         """The one path with no sign-in. It reads the service's own copy and never the base app."""
@@ -464,7 +537,11 @@ class Handler(BaseHTTPRequestHandler):
             case ("POST", ["workload", "help-requests", request_id, ("accept" | "decline") as verb]):
                 return workload.decide(db, base, reader, request_id, verb == "accept")
             case ("GET", ["workload", "notices"]):
-                return workload.notices(db, reader)
+                return workload.notices(db, reader, self.query)
+            case ("POST", ["workload", "notices", "read-all"]):
+                return workload.notices_read_all(db, reader)
+            case ("POST", ["workload", "notices", notice_id, "read"]):
+                return workload.notice_read(db, reader, notice_id)
         raise Refused(404, "Not found")
 
     def planning_route(self, method, path, reader, user):
@@ -666,7 +743,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and path == "inbox/notices/read":
             return inbox.read_notices(db, reader)
         if method == "GET" and path == "inbox":
-            return {**inbox.listing(db, reader, is_open, self.orbit, self.query.get("tab") == "applied"), "check_ins_due": objectives.check_ins_due(db, reader)}
+            return {**inbox.listing(db, reader, is_open, self.orbit, self.query.get("tab") == "applied", self.query.get("cursor")), "check_ins_due": objectives.check_ins_due(db, reader)}
         if method == "GET" and (match := re.fullmatch(r"tasks/([\w-]+)/proof", path)):
             # of_task refuses first when the reader cannot open the task
             return {**inbox.of_task(db, reader, match[1], is_open, self.orbit),
@@ -760,6 +837,8 @@ class Handler(BaseHTTPRequestHandler):
         # a form on another site cannot send this type without a preflight
         if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
             raise Refused(400, "Send JSON")
+        if self.headers.get("Content-Length", "0").strip() in ("", "0"):
+            return {}  # accept and decline carry no fields
         try:
             body = json.loads(self.body(limit))
         except (ValueError, RecursionError):
@@ -767,6 +846,21 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             raise Refused(400, "Send JSON")
         return body
+
+    def import_route(self, method, match, reader):
+        """CSV import of tasks. JSON only: a multipart form on another site could be sent with the cookie."""
+        project_id, step = match[1], match[2]
+        if not self.project_open(project_id):
+            raise Refused(404, "Not found")
+        db = self.db()
+        if method == "GET" and step not in ("preview", "run"):
+            return csv_import.result(db, reader, project_id, step)
+        if method != "POST" or step not in ("preview", "run"):
+            raise Refused(404, "Not found")
+        body = self.json_body(limit=csv_import.MAX_BYTES * 3)
+        if step == "preview":
+            return csv_import.preview(db, self.orbit, self.base, reader, project_id, body.get("csv_text"))
+        return csv_import.run(db, self.orbit, self.base, reader, project_id, body)
 
     def project_open(self, project_id):
         if not re.fullmatch(r"[\w-]+", str(project_id)):

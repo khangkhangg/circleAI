@@ -11,13 +11,15 @@ import { unitLabel, type Unit } from './model'
 export function CapacityDialog({ members, unit, settings, onClose }: { members: MemberLoad[]; unit: Unit; settings?: Settings; onClose: () => void }) {
   const { workspace } = useWorkspace()
   const [mode, setMode] = useState(unit)
-  const week = settings?.capacity ?? {}
-  const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries(members.map((m) => [m.user.id, String(week[m.user.id] ?? m.capacity)])))
+  const stored = new Set(settings?.set ?? [])
+  const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries(members.map((m) => [m.user.id, stored.has(m.user.id) ? String(m.capacity) : ''])))
   const setUnit = useSetUnit(workspace.id)
   const save = useSetCapacities(workspace.id)
   const submit = async () => {
     if (mode !== unit) await setUnit.mutateAsync({ unit: mode })
-    await save.mutateAsync({ capacities: members.map((m) => ({ user_id: m.user.id, amount: Number(amounts[m.user.id]) || 0 })) })
+    // blank means the default; people left untouched keep what they had
+    const changed = members.filter((m) => amounts[m.user.id] !== (stored.has(m.user.id) ? String(m.capacity) : ''))
+    if (changed.length) await save.mutateAsync({ capacities: changed.map((m) => ({ user_id: m.user.id, amount: amounts[m.user.id].trim() === '' ? null : Number(amounts[m.user.id]) })) })
     onClose()
   }
   return (
@@ -32,7 +34,7 @@ export function CapacityDialog({ members, unit, settings, onClose }: { members: 
           {members.map((m) => (
             <li key={m.user.id} className="flex items-center gap-3">
               <label htmlFor={`cap-${m.user.id}`} className="min-w-0 flex-1 truncate">{m.user.name}</label>
-              <Input id={`cap-${m.user.id}`} type="number" min={0} max={1000} className="w-24" value={amounts[m.user.id]} onChange={(event) => setAmounts({ ...amounts, [m.user.id]: event.target.value })} />
+              <Input id={`cap-${m.user.id}`} type="number" min={0} max={1000} placeholder={String(settings?.default_week ?? '')} className="w-24" value={amounts[m.user.id]} onChange={(event) => setAmounts({ ...amounts, [m.user.id]: event.target.value })} />
               <span className="w-8 text-sm text-muted-foreground">{unitLabel(mode)}</span>
             </li>
           ))}

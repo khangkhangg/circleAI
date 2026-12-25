@@ -67,7 +67,7 @@ export function RoadmapPage() {
 
   const current = groups.find((group) => group.milestone && group.done < group.total)
   const said = roadmapLines(work.project?.name ?? 'This project', groups.map((group) => ({ name: group.milestone?.name, due: group.milestone?.target_at?.slice(0, 10), done: group.done, total: group.total })), today, {
-    late: late ? { title: byId.get(late.id)!.title, pushes: late.pushes } : undefined,
+    late: late ? { title: byId.get(late.id)?.title ?? '', pushes: late.pushes } : undefined,
     waiting: stuck.filter((task) => !links.some((link) => link.blocked === task.id)).length,
     proposed: proposed[current?.milestone?.name ?? ''],
   })
@@ -106,8 +106,8 @@ export function RoadmapPage() {
                   <tr className="h-8">{['What is stuck', 'Waits on', t('Owner'), t('Due'), 'Pushes'].map((name, index) => <th key={name} className={cn('px-2 font-medium', BLOCKING_COLUMNS[index])}>{name}</th>)}</tr>
                 </thead>
                 {table.map((rows, number) => (
-                  <tbody key={rows[0]!.id}>
-                    <tr className="h-8 border-b border-border text-xs font-semibold"><th colSpan={5} className="px-2">{t('Chain')} {number + 1}. {byId.get(rows[0]!.on ?? rows[0]!.id)?.title}</th></tr>
+                  <tbody key={rows[0]?.id}>
+                    <tr className="h-8 border-b border-border text-xs font-semibold"><th colSpan={5} className="px-2">{t('Chain')} {number + 1}. {byId.get(rows[0]?.on ?? rows[0]?.id)?.title}</th></tr>
                     {rows.map((row) => {
                       const task = byId.get(row.id)!
                       return (

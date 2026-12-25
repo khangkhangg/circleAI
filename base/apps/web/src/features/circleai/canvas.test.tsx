@@ -45,7 +45,7 @@ test('My tasks counts open tasks and groups them by project with the milestone',
 
 test('a task page writes its due date in words, not in a browser date box', async () => {
   item([[/\/features$/, { features: [] }], [/\/tasks\?/, { items: [task('t', 'Fix it', { due_at: '2026-12-04T12:00:00Z' })] }]], 't')
-  expect((await screen.findByRole('button', { name: 'Due' })).textContent).toBe('Fri 4 Dec')
+  expect((await screen.findByRole('button', { name: 'Due' })).textContent).toContain('Fri 4 Dec')
   expect(document.querySelector('input[type="date"]')).toBeNull()
 })
 

@@ -39,6 +39,10 @@ class Releases(unittest.TestCase):
         releases.delete(self.db, HANA, "p1", rid)
         self.assertEqual(releases.listing(self.db, self.base(), "p1")["releases"], [])
 
+    def test_listing_counts_tasks_per_milestone(self):
+        got = releases.listing(self.db, self.base(), "p1")
+        self.assertEqual((got["task_counts"], got["task_total"]), ({"m1": 1, "m2": 2}, len(self.items)))
+
     def test_scope_limits_the_gate_and_warns_about_outside_sev1(self):
         whole = quality.release(self.db, self.base(), HANA, "p1", TODAY)
         self.assertEqual(whole["bugs"]["open"], 3)

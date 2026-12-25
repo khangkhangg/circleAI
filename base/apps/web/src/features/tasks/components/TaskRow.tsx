@@ -136,7 +136,7 @@ export function TaskRow({ task, statuses, labels, users, assignees, project, mil
               className="h-auto max-w-[40%] shrink justify-start p-0 text-[0.8125rem] font-normal text-muted-foreground hover:text-foreground"
               onClick={(event) => {
                 event.stopPropagation()
-                onOpen(task.parent!.id)
+                if (task.parent) onOpen(task.parent.id)
               }}
             >
               <span className="truncate">{task.parent.title || 'Untitled'}</span>

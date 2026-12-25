@@ -1,9 +1,14 @@
-import { useState, type ReactElement, type ReactNode } from 'react'
+import { useContext, useState, type ReactElement, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { CheckMark } from '@/components/common/CheckMark'
 import { Tip } from '@/components/common/Tip'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { MenuSurfaceContext } from '@/components/ui/menuSurface'
+
+/** UG11: at phone width the list is a bottom sheet with 48 px options. */
+const SHEET = 'max-sm:w-full max-sm:max-w-none max-sm:max-h-96 max-sm:rounded-b-none max-sm:rounded-t-xl'
+const SHEET_SLOT = 'max-sm:!fixed max-sm:!inset-x-0 max-sm:!bottom-0 max-sm:!top-auto max-sm:!w-full max-sm:!transform-none'
 
 export interface SearchPickerOption {
   value: string
@@ -75,13 +80,20 @@ export function SearchPicker({
 }) {
   const [inner, setInner] = useState(false)
   const open = controlled ?? inner
-  const setOpen = (next: boolean) => { setInner(next); onOpenChange?.(next) }
   const [query, setQuery] = useState('')
+  const setOpen = (next: boolean) => {
+    setInner(next)
+    if (!next) setQuery('') // every way of closing, a pick included, clears the search
+    onOpenChange?.(next)
+  }
+
+  const parentSurface = useContext(MenuSurfaceContext)
+  const sheet = { ...parentSurface, className: cn(parentSurface?.className, SHEET), positionerClassName: cn(parentSurface?.positionerClassName, SHEET_SLOT) }
   const shown = options.filter((option) => matchesSearch(query, [option.label, ...(option.keywords ?? [])]))
   return (
-    <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery('') }}>
+    <Popover open={open} onOpenChange={setOpen}>
       {tip ? <Tip label={tip}><PopoverTrigger render={trigger} /></Tip> : <PopoverTrigger render={trigger} />}
-      <PopoverContent align="start" className={cn('w-max min-w-64 max-w-md gap-0 p-0', className)}>
+      <MenuSurfaceContext value={sheet}><PopoverContent align="start" className={cn('w-max min-w-64 max-w-md gap-0 p-0', className)}>
         <Command label={label} shouldFilter={false}>
           <CommandInput autoFocus aria-label={label} placeholder={placeholder} value={query} onValueChange={setQuery} />
           <CommandList>
@@ -91,7 +103,7 @@ export function SearchPicker({
                 {shown.filter((option) => (option.group ?? '') === group).map((option) => {
                   const checked = selected.includes(option.value)
                   return (
-                    <CommandItem
+                    <CommandItem className="max-sm:min-h-12"
                       key={option.value}
                       value={option.value}
                       aria-checked={checked}
@@ -118,7 +130,7 @@ export function SearchPicker({
           {query.trim() && matchText ? <p className="px-3 py-1 text-xs text-muted-foreground">{matchText(shown.length, options.length)}</p> : null}
           {typeof footer === 'function' ? footer(() => setOpen(false)) : footer}
         </Command>
-      </PopoverContent>
+      </PopoverContent></MenuSurfaceContext>
     </Popover>
   )
 }

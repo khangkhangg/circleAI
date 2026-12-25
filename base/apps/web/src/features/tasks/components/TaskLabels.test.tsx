@@ -154,3 +154,12 @@ test('the arrow keys move the colour choice, one swatch is a Tab stop', async ()
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}')
   expect(view.getByRole('radio', { name: 'Grey' }).getAttribute('aria-checked')).toBe('true')
 })
+
+test('a disabled picker never opens, so a guest cannot change labels', async () => {
+  const onChange = mock(() => {})
+  const view = renderLabels({ onChange, disabled: true })
+  fireEvent.click(view.getByRole('button', { name: 'Labels' }))
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(view.queryAllByRole('option')).toHaveLength(0)
+  expect(onChange).not.toHaveBeenCalled()
+})

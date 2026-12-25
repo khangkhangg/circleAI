@@ -177,7 +177,7 @@ export function HomePage() {
   const decisions = meeting && known && !off.includes('decisions') ? decided.filter((item) => item.at >= meeting.created_at) : []
   const lines = home.data?.scope ?? []
   const panelLine = lines.find((line) => line.id === picked.line)
-  const panelGroup = milestones.find((group) => group.milestone!.id === picked.milestone)
+  const panelGroup = milestones.find((group) => group.milestone?.id === picked.milestone)
   const open = (id: string) => navigate(`/projects/${projectId}/work?task=${id}`)
 
   const sinceList = meeting && (since.length || decisions.length) ? (
@@ -218,7 +218,9 @@ export function HomePage() {
   )
 
   const row = (group: Group) => {
-    const id = group.milestone!.id
+    const { milestone } = group
+    if (!milestone) return null
+    const id = milestone.id
     const moved = waiting.find((item) => item.kind === 'date_change' && item.task_id === id)
     const isCurrent = group === state.current
     const isOpen = isCurrent !== toggled.has(id)
@@ -241,17 +243,17 @@ export function HomePage() {
     return (
       <div key={id}>
         <div className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
-          <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? t('Close') : t('Open')} ${group.milestone!.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn(SLOT, 'inline-flex items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
+          <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? t('Close') : t('Open')} ${milestone.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn(SLOT, 'inline-flex items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
           {(renaming === id ? (inner: ReactNode) => <div className="min-w-0 flex-1">{inner}</div> : (inner: ReactNode) => <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPicked({ milestone: id })}>{inner}</button>)(
-            <MilestoneRow className="min-h-0 border-0 px-0" countHref={`/projects/${projectId}/work?milestone=${group.milestone!.id}`} name={<InlineName milestone={group.milestone!} canEdit={Boolean(home.data?.can_edit)} editing={renaming === id} saved={savedName === id} onEdit={(on) => setRenaming(on ? id : null)} onSave={(name) => renameMilestone.mutate({ milestoneId: id, body: { name, expected_version: group.milestone!.version } }, { onSuccess: () => setSavedName(id) })} />} due={shortDate(group.milestone!.target_at) || t('No date')} done={group.done} total={group.total}
+            <MilestoneRow className="min-h-0 border-0 px-0" countHref={`/projects/${projectId}/work?milestone=${milestone.id}`} name={<InlineName milestone={milestone} canEdit={Boolean(home.data?.can_edit)} editing={renaming === id} saved={savedName === id} onEdit={(on) => setRenaming(on ? id : null)} onSave={(name) => renameMilestone.mutate({ milestoneId: id, body: { name, expected_version: milestone.version } }, { onSuccess: () => setSavedName(id) })} />} due={shortDate(milestone.target_at) || t('No date')} done={group.done} total={group.total}
               badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id}>{moved?.due ? <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{t('Proposed')} {shortDate(moved.due)}{moved.quote ? <span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{firstName(moved.quote.speaker)}, {clock(moved.quote.at)}</span> : null}</span> : null}</MilestoneRow>
 )}
-        <ItemMenu name={group.milestone!.name} items={[
+        <ItemMenu name={milestone.name} items={[
               { label: t('Open'), onSelect: () => setPicked({ milestone: id }) },
               { label: t('Rename'), onSelect: () => (home.data?.can_edit ? setRenaming(id) : setPicked({ milestone: id })) },
               { label: t('Open on roadmap'), onSelect: () => navigate(`/projects/${projectId}/roadmap?milestone=${id}`) },
               { label: t('Copy link'), onSelect: copyLink(`/projects/${projectId}/roadmap?milestone=${id}`) },
-              ...(home.data?.can_edit ? [{ label: t('Delete'), onSelect: () => void removeMilestone.remove(group.milestone!) }] : []),
+              ...(home.data?.can_edit ? [{ label: t('Delete'), onSelect: () => void removeMilestone.remove(milestone) }] : []),
             ]} />
           </div>
         {isOpen ? (
@@ -317,7 +319,7 @@ export function HomePage() {
               if (pickedServes || ids.length < facts.serves.length) return
               setPickedServes(ids)
               save.mutateAsync({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: ids } }).catch(() => undefined).finally(() => setPickedServes(undefined))
-            }} /> : undefined} serves={pickedServes ? pickedServes.map((id) => facts.serves.find((item) => item.id === id) ?? { id, name: planning.data!.objectives.find((row) => row.id === id)?.name ?? '', key_results: [] }) : [...facts.serves.filter((item) => !serveRemoval.hidden.has(item.id)), ...serveRemoval.ghosts.values()]} period={period} onRemove={facts.can_value ? (id) => {
+            }} /> : undefined} serves={pickedServes ? pickedServes.map((id) => facts.serves.find((item) => item.id === id) ?? { id, name: planning.data?.objectives.find((row) => row.id === id)?.name ?? '', key_results: [] }) : [...facts.serves.filter((item) => !serveRemoval.hidden.has(item.id)), ...serveRemoval.ghosts.values()]} period={period} onRemove={facts.can_value ? (id) => {
             const ids = facts.serves.map((item) => item.id)
             const put = (next: string[]) => save.mutateAsync({ path: `projects/${projectId}/serves`, method: 'PATCH', body: { period, objective_ids: next } })
             // useSave already toasts a failure
@@ -325,7 +327,7 @@ export function HomePage() {
           } : undefined} /> : null}
         {facts && !facts.serves.length && !facts.can_value ? <p className="text-sm text-muted-foreground">{t('This project serves no objective yet')}</p> : null}
           </section>
-            <TeamLoadBlock workspaceId={work.workspace.id} role={work.workspace.role} />
+            <TeamLoadBlock workspaceId={work.workspace.id} role={work.workspace.role} projectId={projectId} />
       <QualityBlock workspaceId={work.workspace.id} projectId={projectId} guest={guest} />
       {first ? (
             <section aria-label={t('Needs a decision')} className="flex flex-col">
@@ -379,7 +381,7 @@ export function HomePage() {
         <section aria-label={t('Milestones')} className="flex flex-col">
             <div className={SECTION_HEAD}><SectionTitle>{t('Milestones')}</SectionTitle><span className={SECTION_NOTE}>{t('{length} of {length2} done', { length: closed.length, length2: milestones.length })}</span>
               <Link to={`/projects/${projectId}/work?view=timeline`} className="ml-auto text-muted-foreground hover:text-foreground hover:underline touch:inline-flex touch:min-h-control touch:items-center">{t('Open timeline')}</Link></div>
-            {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">{t('Done {length}', { length: closed.length })}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone!.name).join(', ')}</span></button> : null}
+            {closed.length ? <button type="button" className="flex min-h-row items-center gap-2 border-y border-border text-left hover:bg-hover" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span className="inline-flex size-control shrink-0 items-center justify-center">{showDone ? <ChevronDownIcon /> : <ChevronRightIcon />}</span><span className="pl-2 font-medium">{t('Done {length}', { length: closed.length })}</span><span className="truncate text-muted-foreground">{closed.map((group) => group.milestone?.name).join(', ')}</span></button> : null}
             {showDone ? closed.map(row) : null}
             {milestones.filter((group) => !closed.includes(group)).map(row)}
           {removeMilestone.error ? <p role="alert" className="text-sm text-destructive">{t('The milestone could not be deleted.')} {plainFailure(removeMilestone.error)}</p> : null}
@@ -400,12 +402,12 @@ export function HomePage() {
         <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL)}>
           {panelLine ? <ScopePanel key={panelLine.id} line={panelLine} canEdit={Boolean(home.data?.can_edit)} action={action} onClose={() => setPicked({})} /> : null}
           {panelGroup ? (
-            <SidePanel key={panelGroup.milestone!.id} label={t('Milestone')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked({})}>{t('Close panel')}</Button>}>
-              <MilestoneName workspaceId={work.workspace.id} projectId={projectId} milestone={panelGroup.milestone!} canEdit={Boolean(home.data?.can_edit)} />
-          <Link to={`/projects/${projectId}/roadmap?milestone=${panelGroup.milestone!.id}`} className={link}>{t('Open on roadmap')}</Link>
-              <p>{panelGroup.milestone!.target_at ? longDate(panelGroup.milestone!.target_at.slice(0, 10)) : t('No date')}</p>
+            <SidePanel key={panelGroup.milestone?.id} label={t('Milestone')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked({})}>{t('Close panel')}</Button>}>
+              {panelGroup.milestone ? <MilestoneName workspaceId={work.workspace.id} projectId={projectId} milestone={panelGroup.milestone} canEdit={Boolean(home.data?.can_edit)} /> : null}
+          <Link to={`/projects/${projectId}/roadmap?milestone=${panelGroup.milestone?.id}`} className={link}>{t('Open on roadmap')}</Link>
+              <p>{panelGroup.milestone?.target_at ? longDate(panelGroup.milestone?.target_at.slice(0, 10)) : t('No date')}</p>
               {home.data?.can_edit ? (
-                <DateWords value={panelGroup.milestone!.target_at ?? null} pending={action.isPending} onSave={(date) => action.mutate({ path: `milestones/${panelGroup.milestone!.id}/date`, method: 'PUT', body: { date } })} />
+                <DateWords value={panelGroup.milestone?.target_at ?? null} pending={action.isPending} onSave={(date) => action.mutate({ path: `milestones/${panelGroup.milestone?.id}/date`, method: 'PUT', body: { date } })} />
               ) : null}
               {action.error ? <p role="alert" className="text-destructive">{plainFailure(action.error)}</p> : null}
               {home.data?.dates.filter((change) => change.milestone_id === picked.milestone).map((change, index) => (

@@ -71,7 +71,7 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     const before = saving.current.get(task.id)?.catch(() => 0) ?? Promise.resolve(0)
     const save = before.then((version) => update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: Math.max(task.version, version) } }))
     saving.current.set(task.id, save.then((record) => record.version))
-    saving.current.get(task.id)!.catch(() => {})
+    saving.current.get(task.id)?.catch(() => {})
     const result = save.catch((error) => {
       if (!silent && !isTaskVersionConflict(error)) failToast(error, () => void patch(task, body).catch(() => {}))
       throw error

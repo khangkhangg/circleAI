@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCurrentUser } from '@/features/auth/api'
 import { t } from '@/features/circleai/i18n'
 import { ai } from '../work/api'
@@ -10,12 +10,13 @@ export interface Load {
 
 export const unitWord = (unit: Load['unit']) => (unit === 'hours' ? t('h') : t('pts'))
 
-export function useWeekLoad(workspaceId: string, enabled = true) {
+export function useWeekLoad(workspaceId: string, enabled = true, team = '', projectId = '') {
   return useQuery({
-    queryKey: ['circleai', 'workload', workspaceId, 'week'],
-    queryFn: () => ai<Load>(`${workspaceId}/workload?period=week`),
+    queryKey: ['circleai', 'workload', workspaceId, 'week', team, projectId],
+    queryFn: () => ai<Load>(`${workspaceId}/workload?period=week${team ? `&team=${encodeURIComponent(team)}` : ''}${projectId ? `&project_id=${encodeURIComponent(projectId)}` : ''}`),
     enabled,
     retry: false,
+    placeholderData: keepPreviousData,
   })
 }
 

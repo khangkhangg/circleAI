@@ -426,7 +426,7 @@ export function TaskList({ tasks, users, labels, statuses, projects, taskFields,
         <TaskPickerDialog
           open
           onOpenChange={(open) => { if (!open) setDuplicatePicker(null) }}
-          title={pickerTitle('duplicate', duplicatePicker.length === 1 ? duplicatePicker[0]!.identifier : duplicatePicker.length)}
+          title={pickerTitle('duplicate', duplicatePicker.length === 1 ? duplicatePicker[0]?.identifier : duplicatePicker.length)}
           statuses={statuses}
           excludeIds={duplicatePicker.map((item) => item.id)}
           excludeDuplicates
@@ -444,7 +444,7 @@ export function TaskList({ tasks, users, labels, statuses, projects, taskFields,
         <TaskPickerDialog
           open
           onOpenChange={(open) => { if (!open) setParentPicker(null) }}
-          title={parentPickerTitle(parentPicker.length === 1 ? parentPicker[0]!.identifier : parentPicker.length)}
+          title={parentPickerTitle(parentPicker.length === 1 ? parentPicker[0]?.identifier : parentPicker.length)}
           statuses={statuses}
           // loaded descendants only; a deeper one is refused by the server (parent_cycle) and explained in a toast
           excludeIds={parentPicker.flatMap((item) => [item.id, ...descendantIds(tree, item.id)])}

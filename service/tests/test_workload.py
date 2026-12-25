@@ -21,6 +21,7 @@ class FakeBase:
 
     def __init__(self, db, reader, tasks):
         self.db, self.reader, self.tasks, self.calls = db, reader, tasks, []
+        self.assignees, self.down = {}, False
         self.projects = {"p1": {"id": "p1", "name": "One"}}
 
     def knows(self, project_id):
@@ -40,7 +41,12 @@ class FakeBase:
 
     def orbit(self, path, method="GET", body=None):
         self.calls.append((method, path, body))
-        return {"version": 3, "assignee_ids": ["maya"]}
+        if method == "PATCH" and self.down:
+            raise OSError("orbit down")
+        tid = path.rsplit("/", 1)[-1]
+        if method == "PATCH" and "assignee_ids" in (body or {}):
+            self.assignees[tid] = body["assignee_ids"]
+        return {"version": 3, "assignee_ids": self.assignees.get(tid, ["maya"])}
 
 
 class WorkloadTest(unittest.TestCase):
@@ -129,6 +135,21 @@ class WorkloadTest(unittest.TestCase):
         self.assertEqual(found["objectives"], [{"objective_id": "o1", "title": "Grow", "members": [
             {"user_id": "maya", "state": "achieved", "percent": 100}, {"user_id": "priya", "state": "none", "percent": None}]}])
 
+    def test_objectives_matrix_keeps_only_the_chosen_projects_key_results(self):
+        base = self.base()
+        krs = [{"state": "done", "percent": 100, "project_id": "p1"}, {"state": "behind", "percent": 20, "project_id": "p2"}]
+        with mock.patch.object(workload, "_objectives", lambda b, uid, *a: [({"id": "o1", "name": "Grow"}, krs)] if uid == "maya" else []):
+            both = workload.objectives_matrix(self.db, base, base.reader, {"period": "month"}, TODAY)
+            only = workload.objectives_matrix(self.db, base, base.reader, {"period": "month", "project_id": "p1"}, TODAY)
+        self.assertEqual(both["objectives"][0]["members"][0]["percent"], 60)
+        self.assertEqual(only["objectives"][0]["members"][0]["percent"], 100)
+
+    def test_null_capacity_goes_back_to_the_default(self):
+        base = self.base()
+        workload.set_capacity(self.db, base, base.reader, "maya", {"amount": 8})
+        workload.set_capacity(self.db, base, base.reader, None, {"capacities": [{"user_id": "maya", "amount": None}]})
+        self.assertEqual(workload.settings(self.db, base, base.reader)["set"], [])
+
     def _busy(self):
         return self.base(tasks=[task("a", "maya", "2026-12-05", 8), task("b", "maya", "2026-12-05", 4),
                                 task("c", "maya", "2026-12-04", 1), task("d", "maya", "2026-12-05", 1, blocked=True)])
@@ -138,6 +159,37 @@ class WorkloadTest(unittest.TestCase):
         found = workload.rebalance(self.db, base, base.reader, {"period": "week"}, TODAY)["suggestions"]
         self.assertEqual([(f["from_user"], f["to_user"], f["task_ids"], f["from_before"], f["from_after"], f["to_after"])
                           for f in found], [("maya", "priya", ["b"], 14, 10, 4)])
+        self.assertEqual(found[0]["reason_key"], "over_capacity_move_small")
+        self.assertEqual(found[0]["reason_args"]["from_load"], 14)
+        self.assertIn("over capacity", found[0]["reason"])
+
+    def test_rebalance_says_why_nothing_moves(self):
+        def reason(*tasks):
+            base = self.base(tasks=list(tasks))
+            return workload.rebalance(self.db, base, base.reader, {"period": "week"}, TODAY)["blocked_reason"]
+
+        self.assertEqual(reason(task("a", "maya", "2026-12-04", 14)), "due_soon")
+        self.assertEqual(reason(task("a", "maya", "2026-12-05", 14, blocked=True)), "blocked")
+        self.assertEqual(reason(task("a", "maya", "2026-12-05", 14), task("b", "priya", "2026-12-05", 8)), "no_room")
+        self.assertIsNone(reason(task("a", "maya", "2026-12-05", 8), task("b", "maya", "2026-12-05", 4)))
+
+    def test_rebalance_lists_each_over_capacity_person_without_a_plan(self):
+        base = self.base(tasks=[task("a", "maya", "2026-12-05", 14, blocked=True), task("b", "priya", "2026-12-05", 14)])
+        found = workload.rebalance(self.db, base, base.reader, {"period": "week"}, TODAY)
+        self.assertEqual(found["blocked"], [{"user_id": "maya", "reason": "blocked"}, {"user_id": "priya", "reason": "no_room"}])
+
+    def test_rebalance_lists_nobody_when_every_over_capacity_person_has_a_plan(self):
+        base = self._busy()
+        self.assertEqual(workload.rebalance(self.db, base, base.reader, {"period": "week"}, TODAY)["blocked"], [])
+
+    def test_empty_post_body_reads_as_empty_object(self):
+        from types import SimpleNamespace
+        from circleai.api import Handler
+        fake = SimpleNamespace(headers={"Content-Type": "application/json", "Content-Length": "0"})
+        self.assertEqual(Handler.json_body(fake), {})
+        fake.headers["Content-Type"] = "text/plain"
+        with self.assertRaises(Refused):
+            Handler.json_body(fake)
 
     def test_rebalance_apply_and_undo(self):
         base = self._busy()
@@ -160,8 +212,120 @@ class WorkloadTest(unittest.TestCase):
             pick("nope")
 
 
+    def _ask(self):
+        asker = self.base(role="member", user="maya")
+        made = workload.ask_help(self.db, asker, asker.reader, {"to_user": "priya", "task_id": "t1"})
+        helper = self.base(role="member", user="priya")
+        return asker, helper, made
+
+    def test_undo_skips_a_task_changed_since(self):
+        base = self._busy()
+        made = workload.rebalance_apply(self.db, base, base.reader, {"from_user": "maya", "to_user": "priya", "task_ids": ["b"]})
+        base.assignees["b"] = ["zed"]
+        n = len(base.calls)
+        undone = workload.rebalance_undo(self.db, base, base.reader, {"apply_id": made["apply_id"]})
+        self.assertEqual((undone["restored"], undone["skipped"]), ([], [{"task_id": "b", "reason": "changed_since"}]))
+        self.assertEqual(base.assignees["b"], ["zed"])
+        self.assertEqual([c for c in base.calls[n:] if c[0] == "PATCH"], [])
+
+    def test_concurrent_undo_loses_with_409(self):
+        base = self._busy()
+        made = workload.rebalance_apply(self.db, base, base.reader, {"from_user": "maya", "to_user": "priya", "task_ids": ["b"]})
+        stale = list(workload.rows(self.db, "SELECT * FROM rebalance_apply WHERE id = ?", made["apply_id"]))
+        workload.rebalance_undo(self.db, base, base.reader, {"apply_id": made["apply_id"]})
+        n = len(base.calls)
+        with mock.patch.object(workload, "rows", return_value=stale):
+            with self.assertRaises(Refused) as e:
+                workload.rebalance_undo(self.db, base, base.reader, {"apply_id": made["apply_id"]})
+        self.assertEqual(e.exception.status, 409)
+        self.assertEqual(len(base.calls), n)
+
+    def test_accept_refused_when_asker_no_longer_owns_the_task(self):
+        asker, helper, made = self._ask()
+        helper.assignees["t1"] = ["zed"]
+        with self.assertRaises(Refused) as e:
+            workload.decide(self.db, helper, helper.reader, made["id"], True)
+        self.assertEqual(e.exception.status, 409)
+        self.assertEqual(workload.rows(self.db, "SELECT status FROM help_request")[0]["status"], "stale")
+        self.assertEqual([c for c in helper.calls if c[0] == "PATCH"], [])
+
+    def test_accept_keeps_request_open_when_orbit_fails(self):
+        asker, helper, made = self._ask()
+        helper.down = True
+        with self.assertRaises(Refused) as e:
+            workload.decide(self.db, helper, helper.reader, made["id"], True)
+        self.assertEqual(e.exception.status, 502)
+        self.assertEqual(workload.rows(self.db, "SELECT status FROM help_request")[0]["status"], "open")
+        helper.down = False
+        self.assertEqual(workload.decide(self.db, helper, helper.reader, made["id"], True), {"status": "accepted"})
+
+    def test_second_accept_returns_first_result_without_new_notice(self):
+        asker, helper, made = self._ask()
+        workload.decide(self.db, helper, helper.reader, made["id"], True)
+        again = workload.decide(self.db, helper, helper.reader, made["id"], True)
+        self.assertEqual(again, {"status": "accepted"})
+        self.assertEqual(len(workload.notices(self.db, asker.reader)["notices"]), 1)
+        self.assertEqual(len([c for c in helper.calls if c[0] == "PATCH"]), 1)
+
+    def test_notices_can_be_read_and_listed_unread_only(self):
+        asker, helper, made = self._ask()
+        workload.decide(self.db, helper, helper.reader, made["id"], False)
+        workload.decide(self.db, helper, helper.reader, workload.ask_help(
+            self.db, asker, asker.reader, {"to_user": "priya", "task_id": "t1"})["id"], False)
+        first = workload.notices(self.db, asker.reader)["notices"]
+        self.assertEqual(len(first), 2)
+        workload.notice_read(self.db, asker.reader, first[0]["id"])
+        self.assertEqual(len(workload.notices(self.db, asker.reader)["notices"]), 1)
+        self.assertEqual(len(workload.notices(self.db, asker.reader, {"all": "1"})["notices"]), 2)
+        workload.notices_read_all(self.db, asker.reader)
+        self.assertEqual(workload.notices(self.db, asker.reader)["notices"], [])
+        with self.assertRaises(Refused):
+            workload.notice_read(self.db, helper.reader, first[1]["id"])
+
+    def test_matrix_and_member_are_cached_and_objectives_fetched_once(self):
+        base = self.base(tasks=[task("a", "maya", "2026-12-04", 3)])
+        with mock.patch.object(base, "work", wraps=base.work) as work:
+            workload.member(self.db, base, base.reader, "maya", {"period": "week"}, TODAY)
+            workload.member(self.db, base, base.reader, "maya", {"period": "week"}, TODAY)
+            self.assertEqual(work.call_count, 1)
+        with mock.patch.object(workload.objectives, "shown", return_value=[]) as shown:
+            workload.objectives_matrix(self.db, base, base.reader, {"period": "month"}, TODAY)
+            workload.objectives_matrix(self.db, base, base.reader, {"period": "month"}, TODAY)
+            self.assertEqual(shown.call_count, 1)
+        workload.set_capacity(self.db, base, base.reader, "maya", {"amount": 8})
+        self.assertEqual(len(workload._TEAM), 0)
+
+    def test_ask_help_rejects_a_task_id_that_is_not_an_id(self):
+        asker = self.base(role="member", user="maya")
+        for bad in ("../x", "a?b", "a/b", 5, "", "x" * 65):
+            with self.assertRaises(Refused) as e:
+                workload.ask_help(self.db, asker, asker.reader, {"to_user": "priya", "task_id": bad})
+            self.assertEqual(e.exception.status, 400)
+
+    def test_cache_is_capped_keyed_by_role_and_validates_from(self):
+        base = self.base()
+        for i in range(300):
+            self.team(base, period="week", **{"from": f"2026-{i % 12 + 1:02d}-{i // 12 + 1:02d}"})
+        self.assertLessEqual(len(workload._TEAM), 256)
+        self.assertEqual(len(self.team(base, period="week")["members"]), 2)
+        demoted = self.base(role="member", user="maya")
+        self.assertEqual(len(self.team(demoted, period="week")["members"]), 1)
+        for bad in ("abc", "20261203", "2026-13-40"):
+            with self.assertRaises(Refused) as e:
+                self.team(base, period="week", **{"from": bad})
+            self.assertEqual(e.exception.status, 400)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+    def test_member_days_for_week_and_sprint_only(self):
+        base = self.base(tasks=[task("a", "maya", "2026-12-04", 3), task("b", "priya", "2026-12-04", 5)])
+        member = lambda period: workload.member(self.db, base, base.reader, "maya", {"period": period}, TODAY)["days"]
+        self.assertEqual(len(member("week")), 7)
+        self.assertEqual({d["date"]: d["points"] for d in member("week")}["2026-12-04"], 3)
+        self.assertEqual(len(member("sprint")), 14)
+        self.assertEqual(member("month"), [])
 
     def test_team_is_cached_and_capped(self):
         base = self.base(tasks=[task("a", "maya", "2026-12-04", 3)])

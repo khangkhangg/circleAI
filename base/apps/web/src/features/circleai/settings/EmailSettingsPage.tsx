@@ -38,7 +38,7 @@ function EmailForm({ saved, onBase }: { saved: Mail; onBase: (base: Mail['base']
         {saved.has_key ? <Button type="button" variant="ghost" onClick={() => save.mutate({ remove_key: true, from, app_url: url })}>{t('Remove key')}</Button> : null}
         {test.data ? <span role="status" className="text-sm">{t('A test email went to {to}.', { to: test.data.to })}</span> : null}
       </div>
-      {save.error || test.error ? <p role="alert" className="text-sm text-destructive">{(save.error ?? test.error)!.message}</p> : null}
+      {save.error || test.error ? <p role="alert" className="text-sm text-destructive">{(save.error ?? test.error)?.message}</p> : null}
     </form>
   )
 }

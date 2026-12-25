@@ -69,7 +69,7 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
           <span className="flex items-center gap-2 text-xl font-semibold tabular-nums">{rate == null ? t('No run yet') : `${rate}%`}<Trend points={tests.trend ?? []} /></span>
           {rate != null && before != null ? (
             <span className="text-xs text-muted-foreground">
-              {rate === before ? t('Same as build {build}', { build: tests.previous!.build }) : rate > before ? t('Up from {rate}% on build {build}', { rate: before, build: tests.previous!.build }) : t('Down from {rate}% on build {build}', { rate: before, build: tests.previous!.build })}
+              {rate === before ? t('Same as build {build}', { build: tests.previous?.build }) : rate > before ? t('Up from {rate}% on build {build}', { rate: before, build: tests.previous?.build }) : t('Down from {rate}% on build {build}', { rate: before, build: tests.previous?.build })}
             </span>
           ) : null}
         </div>

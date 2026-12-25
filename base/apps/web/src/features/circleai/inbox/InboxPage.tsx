@@ -25,7 +25,8 @@ import { useWork } from '../work/useWork'
 import { PANEL, shortDate, statusOf } from '../work/work'
 import { useWidthBelow } from '../shell/ShellFrame'
 import { useRailWhile } from '../shell/panelRail'
-import { useDecide, useInbox, useProposal, useReadProposalNotices, useTaskProof, type Edit, type Item } from './api'
+import { useDecide, useInbox, useProposal, useReadProposalNotices, useTaskProof, type Edit, type Inbox, type Item } from './api'
+import { ai } from '../work/api'
 import { Decision } from './Decision'
 import { Proof } from './Proof'
 import { useTickets } from '../intake/api'
@@ -59,7 +60,7 @@ function Group({ items, meta, children, before }: { items: Item[]; meta: string[
           <p className="text-sm text-muted-foreground">{[...(items[0].note ? [project, shortDay(items[0].note.date)] : []), ...meta].filter(Boolean).join(' · ')}</p>
         </div>
       ) : <GroupHeader wrap name={project ?? t('No project')} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />}
-      {open || phone ? <>{before}{Children.toArray(children).map((child, index) => <Fragment key={items[index]?.id ?? index}>{several && items[index]?.note && items[index].note!.id !== items[index - 1]?.note?.id ? <p className="flex min-h-8 items-center justify-between gap-3 pl-8 pr-3 text-sm text-muted-foreground"><span className="truncate">{items[index].note!.title}</span><span className="shrink-0">{shortDay(items[index].note!.date)}</span></p> : null}{child}</Fragment>)}</> : null}
+      {open || phone ? <>{before}{Children.toArray(children).map((child, index) => <Fragment key={items[index]?.id ?? index}>{several && items[index]?.note && items[index].note?.id !== items[index - 1]?.note?.id ? <p className="flex min-h-8 items-center justify-between gap-3 pl-8 pr-3 text-sm text-muted-foreground"><span className="truncate">{items[index].note?.title}</span><span className="shrink-0">{shortDay(items[index].note?.date)}</span></p> : null}{child}</Fragment>)}</> : null}
     </section>
   )
 }
@@ -100,7 +101,7 @@ function ProposalPanel({ item, onClose, onAccepted }: { item: Item; onClose: () 
         <section className="flex flex-col">
           <h3 className="text-sm text-muted-foreground"><Link to={`/notes/${item.note.id}`} className="text-primary underline">{item.note.title}</Link>, {shortDay(item.note.date)}</h3>
           {data.lines.map((line) => <TranscriptLine key={line.seq} at={clock(line.at)} speaker={line.speaker} text={line.text} backs={line.quoted} className={line.quoted ? 'bg-sunken' : undefined}
-                onPlay={() => clip.toggle(item.note!.id, line.at)} playing={clip.second(item.note!.id, line.at) !== undefined} />)}
+                onPlay={() => item.note && clip.toggle(item.note.id, line.at)} playing={clip.second(item.note?.id ?? '', line.at) !== undefined} />)}
         </section>
       ) : null}
       {item.reads ? <Talk key={item.id} id={item.id} comments={data?.comments ?? []} /> : null}
@@ -194,7 +195,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
       <div id="inbox-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6">
         {bar}
         {help.requests.map((request) => <HelpInboxRow key={request.id} workspaceId={workspace.id} request={request} />)}
-        <HelpNotices notices={help.notices} />
+        <HelpNotices workspaceId={workspace.id} notices={help.notices} />
         <p aria-live="polite" className="sr-only">{live}</p>
         {[...rows, ...declined].some((item) => item.sample) ? <Banner tone="warning">{t('Sample proposals. No language model is installed on this server, so these are not taken from your recording.')}</Banner> : null}
         {notices.map((notice) => (
@@ -277,7 +278,18 @@ function Applied({ bar }: { bar: ReactNode }) {
   const inbox = useInbox(workspace.id, true)
   const decide = useDecide(workspace.id)
   const members = useTeamMembers(workspace.id).data ?? []
-  const still = useKept(inbox.data?.applied ?? [])
+  const [more, setMore] = useState<{ items: Item[]; cursor: string | null | undefined }>({ items: [], cursor: undefined })
+  const [loading, setLoading] = useState(false)
+  const cursor = more.cursor === undefined ? inbox.data?.next_cursor : more.cursor
+  const still = useKept([...(inbox.data?.applied ?? []), ...more.items])
+  const loadMore = () => {
+    if (!cursor) return
+    setLoading(true)
+    ai<Inbox>(`${workspace.id}/inbox?tab=applied&cursor=${cursor}`)
+      .then((page) => setMore((old) => ({ items: [...old.items, ...page.applied], cursor: page.next_cursor ?? null })))
+      .catch((error: Error) => toast.error(plainFailure(error)))
+      .finally(() => setLoading(false))
+  }
   if (!inbox.data && inbox.isError) return <LoadError retry={() => void inbox.refetch()} />
   if (!inbox.data) return <Skeleton rows={3} />
   const items = still.rows
@@ -307,6 +319,7 @@ function Applied({ bar }: { bar: ReactNode }) {
           ))}
         </Group>
       ))}
+      {cursor ? <Button variant="outline" disabled={loading} onClick={loadMore}>{t('Load more')}</Button> : null}
       {items.length ? <p className="text-sm text-muted-foreground">{t('Undo removes a new task, or puts a date back. It ends when a person edits, starts or finishes the task.')}</p>
         : <EmptyState title={t('The AI has applied nothing yet.')} />}
     </div>

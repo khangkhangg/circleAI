@@ -86,7 +86,7 @@ export function DatabaseTimeline({ database, config, rows, onConfig, onAddRow, o
     if (!scroller) return
     setScrollerWidth(scroller.clientWidth)
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => setScrollerWidth(entry!.contentRect.width))
+    const observer = new ResizeObserver(([entry]) => entry && setScrollerWidth(entry.contentRect.width))
     observer.observe(scroller)
     return () => observer.disconnect()
   }, [scroller])
@@ -272,7 +272,7 @@ export function DatabaseTimeline({ database, config, rows, onConfig, onAddRow, o
                         dragging={dragging !== null}
                         onPointerDown={(event, edge) => startDrag(event, row.id, edge)}
                         onPointerMove={moveDrag}
-                        onPointerUp={() => endDrag(row, item.bar!)}
+                        onPointerUp={() => item.bar && endDrag(row, item.bar)}
                         onPointerCancel={() => setDrag(null)}
                       />
                     ) : null}

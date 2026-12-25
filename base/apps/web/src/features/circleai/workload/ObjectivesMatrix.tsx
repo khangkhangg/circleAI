@@ -5,15 +5,17 @@ import { plainFailure } from '../components/failure'
 import { useWorkloadObjectives, type MemberLoad, type ObjectiveCell } from './api'
 import type { Range } from './model'
 
-/** A status dot (a check once achieved) with the percent in its tooltip. */
+const GLYPH = { on_track: 'fa-arrow-trend-up text-ok', at_risk: 'fa-exclamation text-warn', achieved: 'fa-check text-ok', none: 'fa-minus text-muted-foreground' } as const
+const stateName = (state: keyof typeof GLYPH) =>
+  state === 'on_track' ? t('On track') : state === 'at_risk' ? t('At risk') : state === 'achieved' ? t('Achieved') : t('Not started')
+
+/** A status glyph, so the state does not depend on colour, with the percent in its tooltip. */
 function Status({ cell }: { cell?: ObjectiveCell }) {
-  const state = cell?.state ?? 'none'
-  const name = { on_track: t('On track'), at_risk: t('At risk'), achieved: t('Achieved') }[state] ?? t('Not started')
-  const label = cell?.percent == null ? name : `${name}, ${cell.percent}%`
-  const dot = { on_track: 'bg-ok', at_risk: 'bg-warn' }[state] ?? 'bg-muted-foreground/40'
+  const state = cell?.state && cell.state in GLYPH ? (cell.state as keyof typeof GLYPH) : 'none'
+  const label = cell?.percent == null ? stateName(state) : `${stateName(state)}, ${cell.percent}%`
   return (
     <span role="img" title={label} aria-label={label} className="inline-flex size-6 items-center justify-center">
-      {state === 'achieved' ? <i className="fa-solid fa-check text-ok" aria-hidden /> : <span className={`size-2.5 rounded-full ${dot}`} />}
+      <i className={`fa-solid ${GLYPH[state]}`} aria-hidden />
     </span>
   )
 }
@@ -29,18 +31,26 @@ export function ObjectivesMatrix({ workspaceId, query, members }: {
   if (!objectives.length) return <p className="py-3 text-muted-foreground">{t('No objectives in this range.')}</p>
   return (
     <div className="overflow-x-auto">
-      <table aria-label={t('Objectives by member')} className="w-full text-sm">
+      <ul aria-label={t('Legend')} className="flex flex-wrap gap-x-4 gap-y-1 pb-2 text-sm text-muted-foreground">
+        {(['on_track', 'at_risk', 'achieved', 'none'] as const).map((state) => (
+          <li key={state} className="inline-flex items-center gap-1.5">
+            <i className={`fa-solid ${GLYPH[state]}`} aria-hidden />
+            {stateName(state)}
+          </li>
+        ))}
+      </ul>
+      <table aria-label={t('Objectives by member')} className="w-max min-w-full text-sm">
         <thead>
           <tr>
             <th scope="col" className="sticky left-0 bg-surface py-2 pr-4 text-left font-medium text-muted-foreground">{t('Member')}</th>
             {objectives.map((o) => <th key={o.objective_id} scope="col" className="min-w-32 px-2 py-2 text-left font-medium text-muted-foreground">{o.title}</th>)}
-            <th scope="col" className="w-24"><span className="sr-only">{t('Nudge')}</span></th>
+            <th scope="col" className="w-24 font-medium"><span className="sr-only">{t('Nudge')}</span></th>
           </tr>
         </thead>
         <tbody>
           {members.map((m) => (
             <tr key={m.user.id} className="border-t border-border">
-              <th scope="row" className="sticky left-0 bg-surface py-2 pr-4 text-left font-medium">{m.user.name}</th>
+              <th scope="row" className="sticky left-0 whitespace-nowrap bg-surface py-2 pr-4 text-left font-medium">{m.user.name}</th>
               {objectives.map((o) => <td key={o.objective_id} className="px-2 py-2"><Status cell={o.members.find((c) => c.user_id === m.user.id)} /></td>)}
               <td className="py-2 text-right"><Button variant="outline" size="sm" disabled title={t('Coming soon')}>{t('Nudge')}</Button></td>
             </tr>

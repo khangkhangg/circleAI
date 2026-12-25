@@ -1,9 +1,8 @@
-import { CalendarIcon, CloseIcon, ExternalIcon, MoreIcon, PlusIcon, TargetIcon } from '../shell/icons'
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyEvent } from 'react'
-import { RichField } from '../components/RichField'
-import { RichText } from '../components/RichText'
+import { CalendarIcon, MoreIcon, PlusIcon, TargetIcon } from '../shell/icons'
+import { useEffect, useRef, useState } from 'react'
+
 import { keyResultStatus, todayIso, uniqueResults } from './keyResultStatus'
-import { DateField } from '../work/ItemPage'
+
 import { Link, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -13,16 +12,18 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from 'cn'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { useProjectsMilestones } from '@/features/tasks/api/milestones'
+
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useCurrentUser } from '@/features/auth/api'
-import { Avatar, StatusBadge, ViewSwitch, type BadgeKind } from '../components/labels'
-import { CONFIDENCE, followNote } from './confidence'
+import { Avatar, StatusBadge } from '../components/labels'
+import { followNote } from './confidence'
 import { GroupHeader } from '../components/lists'
-import { KR_COLS, KeyResultRow, PaceBar } from '../components/okr'
+import { KR_COLS, KeyResultRow } from '../components/okr'
 import { SidePanel } from '../components/overlays'
 import { EmptyState, ListSkeleton, LoadFailure, PageLoading } from '../components/states'
 import { useOptimisticRemove } from '../home/optimisticRemove'
+import { ResultPanel } from './KeyResultPanel'
+import { useDeferredDelete } from './useDeferredDelete'
 import { useRailWhile } from '../shell/panelRail'
 import { useCommand } from '@/shortcuts/useCommand'
 import { PANEL } from '../work/work'
@@ -31,20 +32,16 @@ import { Comments } from './Comments'
 import { Choose, PageHeader } from './common'
 import { LEVELS, LEVEL_NAME, levelName } from './levels'
 import { LevelChip } from './LevelChip'
-import { expectedPercent } from './pace'
+
 import { PeriodRing } from './PeriodRing'
 import { popupOpen } from './popups'
+import { BADGE, TAG } from './resultConstants'
 import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
+import { writeClipboard } from '@/lib/clipboard'
+import { parseNumber, plain, typed } from './parseNumber'
 
-// a result with no target has nothing to be on track for, so it gets no badge
-export const BADGE: Partial<Record<KeyResult['state'], [BadgeKind, string]>> = lazy(() => ({
-  not_started: ['not-started', t('Not started')], no_value: ['todo', 'No value yet'], done: ['done', t('Done')],
-  on_track: ['on-track', t('On track')], at_risk: ['at-risk', t('At risk')], achieved: ['done', 'Achieved'], missed: ['declined', 'Missed'],
-}))
 const PRESETS: [string, string][] = lazy(() => ([['deliver', t('Deliver on time')], ['income', t('Grow income')], ['hire', t('Hire')], ['ship', t('Ship a release')], ['keep', t('Keep clients')]]))
-const UNITS: [string, string][] = lazy(() => ([['number', 'Number'], ['percent', 'Percent'], ['money', t('Money')], ['done', 'Done or not']]))
-const HOWS: [string, string][] = lazy(() => ([['typed', t('Typed')], ['project', 'Tasks done in a project'], ['milestone', 'Tasks done in a milestone'], ['on_time', 'Milestones done by their date'], ['sum', 'Sum of its quarter key results']]))
 const VISIBLE: [string, string][] = [['everyone', 'Everyone'], ['admins', 'Owners and admins']]
 
 const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time') && !result.project_id
@@ -92,7 +89,7 @@ export function ObjectivesPage() {
   const [adding, setAdding] = useState(params.get('new') === '1')
   const [closing, setClosing] = useState(false)
   const { remove, hidden, ghosts } = useOptimisticRemove<Objective>()
-  const resultRemoval = useOptimisticRemove<{ result: KeyResult; objectiveId: string }>()
+  const krDelete = useDeferredDelete()
   const del = (kind: 'objectives' | 'key-results', item: { id: string; name: string }) => {
     if (item.id.startsWith('pending-')) return // the create has not answered yet, so the row has no real id
     const message = kind === 'objectives' ? t('Deleted objective "{n1}"', { n1: item.name }) : t('Deleted key result "{n1}"', { n1: item.name })
@@ -104,10 +101,7 @@ export function ObjectivesPage() {
       restore: () => save.mutateAsync({ path: `${kind}/${item.id}/restore` }),
     }
     if (kind === 'objectives') remove({ ...call, item: item as Objective })
-    else {
-      const owner = found.data?.objectives.find((objective) => objective.key_results.some((row) => row.id === item.id))
-      resultRemoval.remove({ ...call, item: owner && { result: item as KeyResult, objectiveId: owner.id } })
-    }
+    else krDelete.remove({ id: item.id, message, send: call.send })
     setPicked({})
   }
   useRailWhile(Boolean(picked.result || picked.objective))
@@ -142,14 +136,13 @@ export function ObjectivesPage() {
   useCommand('objective.edit', cursor ? editCursor : null)
   useCommand('objective.select', cursor ? () => setTicked((ids) => (ids.includes(cursor) ? ids.filter((id) => id !== cursor) : [...ids, cursor])) : null)
   useCommand('objective.filter', () => document.querySelector<HTMLElement>('[data-filter-bar] button, [data-filter-bar] input')?.focus())
-  useCommand('objective.new', found.data?.can_edit ? () => setAdding(true) : null)
+  useCommand('objective.new', found.data?.can_edit && !picked.result ? () => setAdding(true) : null)
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   // the data can hold the same key result twice: show it once
   const data = found.data && { ...found.data, objectives: [...found.data.objectives.filter((objective) => !hidden.has(objective.id)), ...ghosts.values()].map((objective) => ({
         ...objective,
         key_results: uniqueResults([
-          ...objective.key_results.filter((result) => !resultRemoval.hidden.has(result.id)),
-          ...[...resultRemoval.ghosts.values()].filter((ghost) => ghost.objectiveId === objective.id).map((ghost) => ghost.result),
+          ...objective.key_results.filter((result) => !krDelete.hidden.has(result.id)),
         ]),
       })) }
   if (!data) return (
@@ -168,7 +161,7 @@ export function ObjectivesPage() {
   const selected = results.find((result) => result.id === picked.result)
   const objective = data.objectives.find((item) => item.id === picked.objective)
 
-  const sendCheckIn = (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => save.mutateAsync({ path: `key-results/${result.id}/check-ins`, body: { value: value.replace(/[$,%\s]/g, ''), note, note_json: noteJson || undefined, confidence: confidence || undefined } }, {
+  const sendCheckIn = (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => save.mutateAsync({ path: `key-results/${result.id}/check-ins`, body: { value: plain(value), note, note_json: noteJson || undefined, confidence: confidence || undefined } }, {
     onSuccess: (made) => {
       setTyping(undefined)
       toast(`${result.name} is now ${value}${result.target === null ? '' : ` of ${amount(result.target, result.unit)}`}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `check-ins/${made.id}`, method: 'DELETE' }) } })
@@ -177,11 +170,11 @@ export function ObjectivesPage() {
 
   // the new check-in and the state chip show at once; a refused save puts the old numbers back
   const checkIn = (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => {
-    const number = Number(value.replace(/[$,%\s]/g, ''))
+    const number = parseNumber(value)
     const historyKey = ['circleai', 'planning', workspace.id, `key-results/${result.id}/history`]
     const old = queryClient.getQueryData<Objectives>(planningKey)
     const oldHistory = queryClient.getQueryData<{ history: KeyResult['history'] }>(historyKey)
-    if (value.trim() && Number.isFinite(number)) {
+    if (number !== null) {
       const entry: CheckIn = { id: -(result.history.length + 1), value: number, note: note || null, note_json: null, by_name: result.owner.name ?? '', by_id: result.owner.id, at: new Date().toISOString(), confidence: (confidence || null) as CheckIn['confidence'] }
       queryClient.setQueryData<Objectives>(planningKey, (o) => o && { ...o, objectives: o.objectives.map((row) => ({ ...row, key_results: row.key_results.map((item) => item.id === result.id ? { ...item, actual: number, confidence: (confidence || item.confidence) as CheckIn['confidence'], percent: item.target === null || item.target === item.start ? item.percent : Math.round(((number - item.start) / (item.target - item.start)) * 100), history: [entry, ...item.history] } : item) })) })
       queryClient.setQueryData<{ history: KeyResult['history'] }>(historyKey, (h) => h?.history ? { ...h, history: [entry, ...h.history] } : h)
@@ -295,14 +288,14 @@ export function ObjectivesPage() {
                       targetValue={result.target === null ? '' : String(result.target)}
                       onEditTarget={data.can_edit ? () => setTypingTarget(result.id) : undefined}
                       onCancelTarget={() => setTypingTarget(undefined)}
-                      onSaveTarget={(value) => { setTypingTarget(undefined); if (value.trim() && Number(value) !== result.target) save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body: { target: value.trim() } }) }} selected={picked.result === result.id || ticked.includes(result.id)}
+                      onSaveTarget={(value) => { setTypingTarget(undefined); if (parseNumber(value) !== null && parseNumber(value) !== result.target) save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body: { target: plain(value) } }) }} selected={picked.result === result.id || ticked.includes(result.id)}
                       onEdit={result.can_type ? () => setTyping(result.id) : unsourced(result) && data.can_edit ? () => setPicked({ result: result.id }) : undefined}
                       onSave={(value) => checkIn(result, value)} onCancel={() => setTyping(undefined)}
                       onOpen={() => setPicked({ result: result.id })} />
                       <span className="w-control shrink-0" />
                       <More name={result.name} items={[
               [t('Open'), () => setPicked({ result: result.id })],
-              [t('Copy link'), () => void navigator.clipboard?.writeText(`${window.location.origin}/objectives?period=${period}&result=${result.id}`).then(() => toast.success(t('Link copied')))],
+              [t('Copy link'), () => void writeClipboard(`${window.location.origin}/objectives?period=${period}&result=${result.id}`).then(() => toast.success(t('Link copied')), () => toast.error(t('Could not copy to the clipboard.')))],
               ...(data.can_edit ? [[t('Set owner'), () => setPicked({ result: result.id })], ['Move up', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'up' } })],
                         ['Move down', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'down' } })],
                         ['Delete key result', () => del('key-results', result)] ] as [string, () => void][] : []),
@@ -333,7 +326,7 @@ export function ObjectivesPage() {
         <div data-panel className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
           <EscapeCloses onClose={() => setPicked({})} />
           {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={() => setPicked({})} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
-            : <ObjectivePanel key={objective!.id} objective={objective!} data={data} onClose={() => setPicked({})} onDelete={() => del('objectives', objective!)} />}
+            : <ObjectivePanel key={objective?.id} objective={objective!} data={data} onClose={() => setPicked({})} onDelete={() => del('objectives', objective!)} />}
         </div>
       ) : null}
       <Dialog open={newKr} onOpenChange={(open) => { if (!open) closeKr() }}>
@@ -360,7 +353,7 @@ export function ObjectivesPage() {
           <DialogTitle>{t('Close')} {periodName(period)}</DialogTitle>
           <form className="flex flex-col gap-3" onSubmit={(event) => {
             event.preventDefault()
-            const values = Object.fromEntries(new FormData(event.currentTarget))
+            const values = Object.fromEntries(Array.from(new FormData(event.currentTarget), ([key, field]) => [key, plain(String(field))]))
             save.mutate({ path: `periods/${period}/close`, body: { values } }, { onSuccess: () => setClosing(false) })
           }}>
             <p className="text-sm text-muted-foreground">{t('Each key result ends as Achieved when it is at or past its target, and as Missed when it is not. Check the final values first. You can reopen the')} {period.includes('-Q') ? t('quarter') : t('year')} {t('for 14 days.')}</p>
@@ -378,8 +371,9 @@ export function ObjectivesPage() {
 
 /** Objectives-close-quarter-1440: the last value, and the word it will end as. */
 function CloseRow({ result }: { result: KeyResult }) {
-  const [value, setValue] = useState(String(result.actual ?? ''))
-  const reached = result.target !== null && value !== '' && (result.target >= result.start ? Number(value) >= result.target : Number(value) <= result.target)
+  const [value, setValue] = useState(result.actual === null ? '' : typed(result.actual))
+  const number = parseNumber(value)
+  const reached = result.target !== null && number !== null && (result.target >= result.start ? number >= result.target : number <= result.target)
   const target = result.target === null ? '' : `of ${amount(result.target, result.unit)}`
   return (
     <div className="flex min-h-row items-center gap-3 border-b border-border text-sm">
@@ -405,150 +399,9 @@ function EscapeCloses({ onClose }: { onClose: () => void }) {
   return null
 }
 
-/** The goal kind a team may put on a key result. The tag is shown as it is, never turned into a hidden scale. */
-const TAG: Record<'committed' | 'stretch', string> = lazy(() => ({ committed: t('Committed'), stretch: t('Stretch') }))
-
-const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{t(label)}</span><span className="min-w-0 flex-1">{children}</span></div>
-
-/** The check-in note: the docs editor, sent with the form as `note`. */
 const ROWS_SHOWN = 5
 
-function NoteField() {
-  const [note, setNote] = useState('')
-  const [noteJson, setNoteJson] = useState('')
-  const field = useRef<HTMLInputElement>(null)
-  return (
-    <>
-      <input ref={field} type="hidden" name="note" value={note} />
-      <input type="hidden" name="note_json" value={noteJson} />
-      <RichField id="check-in-note" value="" label={t('Note, optional')} placeholder="note" onChange={(text, blocks) => { setNote(text); setNoteJson(blocks?.length ? JSON.stringify(blocks) : '') }} onSubmit={() => field.current?.form?.requestSubmit()} />
-    </>
-  )
-}
-
-// shortcut: no notify route in service/circleai yet, so the button stays off until one exists
-function NudgeButton() {
-  return <Button type="button" variant="ghost" size="sm" disabled title={t('Coming soon')}>{t('Nudge')}</Button>
-}
-
-function ResultPanel({ result, data, onClose, onCheckIn, onDelete, fresh }: { fresh?: boolean; result: KeyResult; data: Objectives; onClose: () => void; onCheckIn: (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => Promise<unknown> | void; onDelete: () => void }) {
-  const { workspace } = useWorkspace()
-  // the page carries the last two check-ins, the whole list is read when the panel opens
-  const fullHistory = usePlanning<{ history: KeyResult['history'] }>(workspace.id, `key-results/${result.id}/history`)
-  const history = fullHistory.data?.history ?? result.history
-  const [round, setRound] = useState(0)
-  const [adding, setAdding] = useState(false)
-  const [confidence, setConfidence] = useState('')
-  const focus = useSearchParams()[0].get('focus') ?? (fresh ? 'name' : null)
-  // a link that says what it is for (a check-in, a new date) lands in that field
-  useEffect(() => {
-    if (!focus) return
-    const field = document.querySelector<HTMLElement>(focus === 'due' ? '[data-focus="due"] input, [data-focus="due"] button' : focus === 'name' ? 'input[aria-label="Name"]' : 'input[name="value"]')
-    field?.focus()
-    if (fresh && field instanceof HTMLInputElement) field.select()
-    field?.scrollIntoView?.({ block: 'center' })
-  }, [focus, result.id])
-  const save = useSave(workspace.id)
-  const expected = expectedPercent(result)
-  const [draft, setDraft] = useState({ name: result.name, unit: result.unit as string, how: result.how as string, tag: result.tag ?? '', project_id: result.project_id ?? '', milestone_id: result.milestone_id ?? '', due: result.due ?? '', start: String(result.start), target: String(result.target ?? ''), owner_id: result.owner.id })
-  const [initial] = useState(() => JSON.stringify(draft))
-  const dirty = JSON.stringify(draft) !== initial
-  const milestones = useProjectsMilestones(workspace.id, draft.how === 'milestone' && draft.project_id ? [draft.project_id] : [])
-  const set = (key: keyof typeof draft) => (value: string) => setDraft((current) => ({ ...current, [key]: value }))
-  const counted = ['project', 'milestone', 'on_time'].includes(draft.how)
-  // C85: no Save button, an edit is saved a moment after the last key
-  const saved = useRef('')
-  const [expanded, setExpanded] = useState(false)
-  // Esc puts the saved value back (and keeps the panel open) while a field holds an unsaved edit
-  const revert = (key: 'name' | 'start' | 'target') => (event: ReactKeyEvent<HTMLInputElement>) => {
-    const old = String(result[key] ?? '')
-    if (event.key !== 'Escape' || event.currentTarget.value === old) return
-    event.preventDefault()
-    event.stopPropagation()
-    set(key)(old)
-  }
-  const persist = () => {
-    if (!dirty || !draft.name.trim() || [draft.start, draft.target].some((n) => n.trim() && Number.isNaN(Number(n)))) return
-    const body = { ...draft, tag: draft.tag || null, project_id: draft.project_id || null, due: draft.due || null, milestone_id: draft.milestone_id || null, target: draft.target || null }
-    const text = JSON.stringify(body)
-    if (text === saved.current) return
-    saved.current = text
-    save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body })
-  }
-  useEffect(() => {
-    const id = window.setTimeout(persist, 600)
-    return () => window.clearTimeout(id)
-  }, [draft])
-  return (
-    <SidePanel label={t('Key result')} className={expanded ? 'w-full xl:w-2/3' : 'w-full'} actions={<span className="ml-auto flex"><Button variant="ghost" size="icon" aria-label={t('Expand panel')} aria-pressed={expanded} onClick={() => setExpanded(!expanded)}><ExternalIcon /></Button><Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={onClose}><CloseIcon /></Button></span>}>
-      <h2 className="text-2xl font-semibold">{result.name}</h2>
-      {BADGE[result.state] ? <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge kind={BADGE[keyResultStatus(result, todayIso())]![0]}>{BADGE[keyResultStatus(result, todayIso())]![1]}</StatusBadge>{result.reason}</p> : null}
-      {result.percent === null ? null : <PaceBar percent={result.percent} pace={expected ?? data.gone} />}
-      {expected === null || result.percent === null ? null : <p className="text-sm text-muted-foreground">{t('{done}% done, {expected}% expected today', { done: Math.round(result.percent), expected })}</p>}
-      {result.how === 'typed' ? null : <p className="text-sm">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
-      {history.length ? <h3 className="text-sm font-semibold">{t('History')}</h3> : null}
-      {history.map((entry) => <div key={entry.id} className="flex flex-col gap-1 text-sm"><p>{day(entry.at)}, {entry.by_id && entry.by_id !== result.owner.id ? t('entered by {by} for {owner}', { by: entry.by_name, owner: result.owner.name ?? '' }) : entry.by_name}: {amount(entry.value, result.unit)}{entry.confidence ? ` (${CONFIDENCE[entry.confidence]})` : ''}</p>{entry.note ? <RichText blocks={entry.note_json} text={entry.note} /> : null}</div>)}
-      {result.can_type ? (
-        <form id="check-in-form" className="flex flex-col gap-3" onSubmit={(event: FormEvent<HTMLFormElement>) => {
-          event.preventDefault()
-          if (adding) return
-          const target = event.currentTarget
-          const form = new FormData(target)
-          setAdding(true)
-          // the form keeps what was typed until the save is accepted
-          void Promise.resolve(onCheckIn(result, String(form.get('value')), String(form.get('note')), confidence, String(form.get('note_json') || '')))
-            .then(() => {
-              target.reset()
-              setRound((n) => n + 1)
-              setConfidence('')
-            })
-            .catch(() => {})
-            .finally(() => setAdding(false))
-        }}>
-          <label className="flex flex-col gap-1 text-sm">{t('New value')}<Input name="value" required inputMode="decimal" className="w-28" /></label>
-          <div className="flex flex-col gap-1 text-sm">{t('How sure are you?')}<ViewSwitch label={t('How sure are you?')} value={confidence} onChange={setConfidence} views={(['on_track', 'at_risk', 'off_track'] as const).map((id) => ({ id, label: CONFIDENCE[id] }))} /></div>
-          <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">{t('Note, optional')}<NoteField key={round} /></div>
-          <Button type="submit" className="self-start" disabled={adding}>{adding ? t('Saving') : t('Add check-in')}</Button>
-        </form>
-      ) : null}
-      <h3 className="text-lg font-semibold">{t('Work that moves this')}</h3>
-      {result.moves?.length ? result.moves.map((move) => (
-        <Link key={`${move.kind}${move.ref_id}`} to={move.kind === 'project' ? `/projects/${move.project_id}/work` : `/projects/${move.project_id}/work?${move.kind === 'milestone' ? 'milestone' : 'task'}=${move.ref_id}`} className="flex min-h-control items-center gap-3 text-sm hover:bg-hover">
-          <span className="w-20 shrink-0 text-muted-foreground">{{ project: t('Project'), milestone: t('Milestone'), feature: t('Feature') }[move.kind]}</span>
-          <span className="min-w-0 flex-1 truncate">{move.name}</span>
-          <span className="shrink-0 tabular-nums text-muted-foreground">{t('{done} of {total}', { done: move.done, total: move.total })}</span>
-        </Link>
-      )) : <p className="text-sm text-muted-foreground">{t('Nothing linked yet. Link a project, milestone or feature on the Work page.')}</p>}
-      {data.can_edit ? <h3 className="text-lg font-semibold">{t('Edit')}</h3> : null}
-      {data.can_edit ? (
-        <form className="flex flex-col gap-1" onSubmit={(event) => { event.preventDefault(); persist() }}>
-          <Row label={t('Name')}><Input aria-label={t('Name')} value={draft.name} onChange={(event) => set('name')(event.target.value)} onBlur={persist} onKeyDown={revert('name')} required /></Row>
-          <Row label="Start"><Input aria-label={t('Start')} value={draft.start} onChange={(event) => set('start')(event.target.value)} onBlur={persist} onKeyDown={revert('start')} inputMode="decimal" /></Row>
-          {counted ? null : <Row label="Target"><Input aria-label={t('Target')} value={draft.target} onChange={(event) => set('target')(event.target.value)} onBlur={persist} onKeyDown={revert('target')} inputMode="decimal" /></Row>}
-          <Row label={t('Due date')}><div data-focus="due"><DateField label={t('Due date')} bare value={draft.due} onPick={set('due')} /></div></Row>
-          {Number(draft.start) > Number(draft.target) && draft.target !== '' ? <p className="text-sm text-muted-foreground">{t('Lower is better')}</p> : null}
-          <Row label={t('Tag')}><Choose label={t('Tag')} value={draft.tag} onChange={set('tag')} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} /></Row>
-          <Row label="Unit"><Choose label={t('Unit')} value={draft.unit} onChange={set('unit')} options={UNITS} /></Row>
-          <Row label="How it is set"><Choose label={t('How it is set')} value={draft.how} onChange={set('how')} options={data.period.includes('-Q') ? HOWS.filter(([id]) => id !== 'sum') : HOWS} /></Row>
-          {counted ? <Row label="Project"><Choose label={t('Project')} value={draft.project_id} onChange={set('project_id')} options={[['', 'Pick the project'], ...data.projects.map((project): [string, string] => [project.id, project.name])]} /></Row> : null}
-          {draft.how === 'milestone' && draft.project_id ? <Row label={t('Milestone')}><Choose label={t('Milestone')} value={draft.milestone_id} onChange={set('milestone_id')} options={[['', 'Pick the milestone'], ...milestones.map((milestone): [string, string] => [milestone.id, milestone.name])]} /></Row> : null}
-          <Row label={t('Owner')}><Choose label={t('Owner')} value={draft.owner_id} onChange={set('owner_id')} options={data.members.map((member) => [member.id, member.name ?? ''])} /></Row>
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={onDelete}>{t('Delete key result')}</Button>
-          </div>
-        </form>
-      ) : (
-        <div>
-          <Row label="Start">{amount(result.start, result.unit)}</Row>
-          <Row label="Target">{result.target === null ? t('Not set') : amount(result.target, result.unit)}</Row>
-          <Row label="How it is set">{HOWS.find(([id]) => id === result.how)![1]}</Row>
-          <Row label={t('Owner')}><span className="flex items-center gap-2">{result.owner.name}<NudgeButton /></span></Row>
-      <Row label={t('Tag')}>{data.can_edit ? <Choose label={t('Tag')} value={result.tag ?? ''} onChange={(tag) => save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body: { tag: tag || null } })} options={[['', t('None')], ['committed', TAG.committed], ['stretch', TAG.stretch]]} /> : result.tag ? TAG[result.tag] : t('None')}</Row>
-        </div>
-      )}
-    </SidePanel>
-  )
-}
+const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-control items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted-foreground">{t(label)}</span><span className="min-w-0 flex-1">{children}</span></div>
 
 function ObjectivePanel({ objective, data, onClose, onDelete }: { objective: Objective; data: Objectives; onClose: () => void; onDelete: () => void }) {
   const { workspace } = useWorkspace()

@@ -10,10 +10,12 @@ afterEach(() => {
   globalThis.fetch = original
 })
 
+const bodies: unknown[] = []
+
 function posts() {
   const urls: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (init?.method === 'POST') urls.push(String(input))
+    if (init?.method === 'POST') { urls.push(String(input)); bodies.push(init.body) }
     return Response.json({})
   }) as unknown as typeof fetch
   return urls
@@ -25,7 +27,8 @@ test.each([['Accept', 'accept'], ['Decline', 'decline']])('%s posts to the %s ro
   const urls = posts()
   renderWithWorkspace(<HelpInboxRow workspaceId="workspace-1" request={request} />)
   fireEvent.click(screen.getByRole('button', { name: label }))
-  await waitFor(() => expect(urls.some((u) => u.endsWith(`/workload/help-requests/r1/${verb}`))).toBe(true))
+  await waitFor(() => expect(bodies.at(-1)).toBe('{}'))
+    await waitFor(() => expect(urls.some((u) => u.endsWith(`/workload/help-requests/r1/${verb}`))).toBe(true))
 })
 
 test('unit word is h for hours and pts for points', () => {

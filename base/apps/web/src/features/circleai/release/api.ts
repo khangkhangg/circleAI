@@ -86,7 +86,7 @@ export interface ScopeChange { release_id: string; at: string; who: string; scop
 export function useReleases(workspaceId: string, projectId: string, enabled = true) {
   return useQuery({
     queryKey: ['circleai', 'releases', workspaceId, projectId], retry: false, enabled,
-    queryFn: () => ai<{ releases: ReleaseRecord[]; history: ScopeChange[] }>(path(workspaceId, projectId, 'releases')),
+    queryFn: () => ai<{ releases: ReleaseRecord[]; history: ScopeChange[]; task_counts?: Record<string, number>; task_total?: number }>(path(workspaceId, projectId, 'releases')),
   })
 }
 

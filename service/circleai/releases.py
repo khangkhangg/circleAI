@@ -62,7 +62,11 @@ def listing(db, base, project_id):
         raise Refused(403, "You cannot see this page.")
     found = rows(db, "SELECT * FROM release WHERE project_id = ? ORDER BY launch_date IS NULL, launch_date, created_at, rowid", project_id)
     history = rows(db, "SELECT * FROM release_scope_log WHERE project_id = ? ORDER BY at DESC, rowid DESC LIMIT 20", project_id)
-    return {"releases": [_out(db, r) for r in found],
+    tasks, _ = base.work(project_id)
+    counts = {}
+    for t in tasks:
+        counts[t.get("milestone_id")] = counts.get(t.get("milestone_id"), 0) + 1
+    return {"releases": [_out(db, r) for r in found], "task_counts": {k: n for k, n in counts.items() if k}, "task_total": len(tasks),
             "history": [{"release_id": h["release_id"], "at": h["at"], "who": base.members.get(h["user_id"]) or "Someone",
                          "scope": json.loads(h["scope"]), "cleared": json.loads(h["cleared"])} for h in history]}
 

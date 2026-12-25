@@ -26,6 +26,7 @@ import { MIN_VOLUME, playSound, SOUND_SETS, type SoundSet, useSoundSettings } fr
 import { LoadingText } from '@/components/ui/spinner'
 import { useIsGuest } from '@/features/workspaces/permissions'
 import { t, tn, lazy } from '@/features/circleai/i18n'
+import { CalendarCard } from '@/features/circleai/settings/CalendarCard'
 
 /** `chat`: also shown to a guest, who has only chat. */
 const PREFERENCES: { field: keyof NotificationPrefs; label: string; chat?: true }[] = lazy(() => ([
@@ -245,6 +246,7 @@ export function NotificationsPage() {
       <SettingsCard title={t('Sounds')} description={t('The sound of a new message or mention on this device.')}>
         <Sounds />
       </SettingsCard>
+      <CalendarCard />
     </>
   )
 }

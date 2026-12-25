@@ -89,7 +89,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   useLayoutEffect(() => {
     const element = box.current!
     const measure = () => {
-      const own = names.current!.offsetWidth
+      const own = names.current?.offsetWidth
       if (!own || element.clientWidth <= own) return
       setView(element.clientWidth - own)
       setTall(window.innerWidth < 1280)
@@ -101,7 +101,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   }, [])
   useEffect(() => {
     // the scroll event that follows moves the labels and arrows
-    box.current!.scrollLeft = 0
+    if (box.current) box.current.scrollLeft = 0
   }, [home])
 
   const linked = new Set(links.flatMap((link) => [link.blocker, link.blocked]))
@@ -144,7 +144,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   const narrow = view < 700
   const launchLabel = launch ? `Launch ${dayMonth(launch)}${launchOff ? (narrow ? ', later' : ', off chart') : ''}` : ''
   const launchText = launchOff ? left + view - 16 - launchLabel.length * 7 : (launchAt ?? Infinity) - 45
-  const marks = groups.filter((group) => group.milestone?.target_at && x(group.milestone.target_at) >= left - 8 && x(group.milestone.target_at) <= left + view)
+  const marks = groups.flatMap((group) => { const m = group.milestone; return m?.target_at && x(m.target_at) >= left - 8 && x(m.target_at) <= left + view ? [{ id: m.id, name: m.name, date: m.target_at }] : [] })
 
   const Grid = () => (
     <>
@@ -372,13 +372,13 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean,
             <svg width={width} height={72} aria-hidden="true" className="shrink-0">
             {/* the milestone row: a diamond at each milestone date with its name */}
             {/* a name that would run into the next diamond is cut to fit, or left out */}
-          {!roadmap && [...marks].sort((a, b) => a.milestone!.target_at!.localeCompare(b.milestone!.target_at!)).map((group, index, list) => {
-            const at = x(group.milestone!.target_at!)
+          {!roadmap && [...marks].sort((a, b) => a.date.localeCompare(b.date)).map((mark, index, list) => {
+            const at = x(mark.date)
             const next = list[index + 1]
-            const fit = Math.floor(((next ? x(next.milestone!.target_at!) - 8 : left + view - 4) - at - 12) / 6.5)
-            const name = group.milestone!.name
+            const fit = Math.floor(((next ? x(next.date) - 8 : left + view - 4) - at - 12) / 6.5)
+            const name = mark.name
             const shown = name.length <= fit ? name : fit >= 4 ? `${name.slice(0, fit - 1)}\u2026` : ''
-            return <g key={group.milestone!.id}><title>{name}</title><Diamond x={at} mid={10} />{shown ? <text x={at + 12} y={14} className="fill-foreground text-xs font-medium">{shown}</text> : null}</g>
+            return <g key={mark.id}><title>{name}</title><Diamond x={at} mid={10} />{shown ? <text x={at + 12} y={14} className="fill-foreground text-xs font-medium">{shown}</text> : null}</g>
           })}
             <g transform="translate(0 20)">
               {shownTop.map((item) => <text key={item.day} x={Math.max(at(item.day), left) + 8} y={18} className="fill-foreground font-semibold">{item.text}</text>)}

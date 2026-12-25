@@ -15,7 +15,7 @@ export interface WorkTask { id: string; title: string; project_id: string; due: 
 export interface KeyResultRow { objective: { name: string }; id: string; name: string; percent: number | null; state: string; reason: string | null }
 export interface Feature { id: string; title: string; project_id: string; done: string }
 export interface MemberDetail extends Omit<MemberLoad, 'features_done' | 'trend'> {
-  unit: Unit; weeks: { week: string; tasks: WorkTask[] }[]; key_results: KeyResultRow[]
+  unit: Unit; days?: { date: string; points: number }[]; weeks: { week: string; tasks: WorkTask[] }[]; key_results: KeyResultRow[]
   features_done: Feature[]; features_by_month: Record<string, number>; tasks?: DrillTask[]
 }
 export interface Settings { unit: Unit; default_week: number; set: string[]; capacity: Record<string, number> }
@@ -44,7 +44,7 @@ function useWrite<B extends object>(workspaceId: string, path: (body: B) => stri
 export const useSetCapacity = (workspaceId: string) =>
   useWrite<{ user_id: string; amount: number }>(workspaceId, (body) => `workload/capacity/${body.user_id}`)
 export const useSetCapacities = (workspaceId: string) =>
-  useWrite<{ capacities: { user_id: string; amount: number }[] }>(workspaceId, () => 'workload/capacity')
+  useWrite<{ capacities: { user_id: string; amount: number | null }[] }>(workspaceId, () => 'workload/capacity')
 export const useSetUnit = (workspaceId: string) => useWrite<{ unit: Unit }>(workspaceId, () => 'workload/settings')
 export const useSetEstimate = (workspaceId: string) =>
   useWrite<{ task_id: string; estimate: number | null }>(workspaceId, (body) => `tasks/${body.task_id}/estimate`)
@@ -53,7 +53,7 @@ export interface DrillTask { id: string; title: string; project_id: string; proj
 export interface TeamRef { id: string; name: string; member_count: number }
 export interface ObjectiveCell { user_id: string; state: string; percent: number | null }
 export interface ObjectiveRow { objective_id: string; title: string; members: ObjectiveCell[] }
-export interface Suggestion { from_user: string; to_user: string; task_ids: string[]; points: number; from_before: number; from_after: number; to_before: number; to_after: number; reason: string }
+export interface Suggestion { from_user: string; to_user: string; task_ids: string[]; points: number; from_before: number; from_after: number; to_before: number; to_after: number; reason: string; reason_key?: string; reason_args?: Record<string, string | number> }
 export interface Applied { apply_id: string | null; moved: string[]; failed: string[] }
 
 export const useWorkloadTeams = (workspaceId: string, enabled = true) =>
@@ -63,10 +63,19 @@ export const useWorkloadObjectives = (workspaceId: string, params: { period: Ran
   useQuery({ queryKey: key(workspaceId, 'objectives', params), enabled, retry: false, queryFn: () => ai<{ objectives: ObjectiveRow[] }>(`${workspaceId}/workload/objectives?${query(params)}`) })
 
 export const useRebalance = (workspaceId: string, params: { period: Range; from: string; team: string }, enabled = true) =>
-  useQuery({ queryKey: key(workspaceId, 'rebalance', params), enabled, retry: false, queryFn: () => ai<{ suggestions: Suggestion[] }>(`${workspaceId}/workload/rebalance?${query(params)}`) })
+  useQuery({ queryKey: key(workspaceId, 'rebalance', params), enabled, retry: false, queryFn: () => ai<{ suggestions: Suggestion[]; blocked?: { user_id: string; reason: 'due_soon' | 'blocked' | 'no_room' }[]; blocked_reason?: 'due_soon' | 'blocked' | 'no_room' | null }>(`${workspaceId}/workload/rebalance?${query(params)}`) })
 
 export const rebalanceApply = (workspaceId: string, body: { from_user: string; to_user: string; task_ids: string[] }) =>
   ai<Applied>(`${workspaceId}/workload/rebalance/apply`, 'POST', body)
 
 export const rebalanceUndo = (workspaceId: string, applyId: string) =>
-  ai<{ apply_id: string; restored: string[]; failed: string[] }>(`${workspaceId}/workload/rebalance/undo`, 'POST', { apply_id: applyId })
+  ai<{ apply_id: string; restored: string[]; skipped?: { task_id: string; reason: string }[]; failed: string[] }>(`${workspaceId}/workload/rebalance/undo`, 'POST', { apply_id: applyId })
+
+export const useDismissNotice = (workspaceId: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (noticeId: string) => ai(`${workspaceId}/workload/notices/${noticeId}/read`, 'POST', {}),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: key(workspaceId, 'notices') }),
+    onError: (error: Error) => toast.error(plainFailure(error)),
+  })
+}
