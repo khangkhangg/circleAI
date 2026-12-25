@@ -18,9 +18,11 @@ export function Choose({ label, value, options, onChange, className, icon, title
 }
 
 /** C10a: the workspace pages and the 1 primary button. */
-export function PageHeader({ page, insights, action }: { page: 'projects' | 'objectives' | 'alignment' | 'my-okrs' | 'insights' | 'decisions'; insights?: number; action?: ReactNode }) {
-  const off = useOff(useContext(WorkspaceContext)?.workspace.id ?? '')
-  const pages = [['projects', t('Projects')], ['objectives', 'Objectives'], ['alignment', t('Alignment')], ['my-okrs', t('My OKRs')], ['insights', insights ? t('Insights {insights}', { insights }) : 'Insights'], ...(off.includes('decisions') ? [] : [['decisions', t('Decisions')] as const])] as const
+export function PageHeader({ page, insights, action }: { page: 'projects' | 'objectives' | 'alignment' | 'my-okrs' | 'insights' | 'decisions' | 'workload'; insights?: number; action?: ReactNode }) {
+  const workspace = useContext(WorkspaceContext)?.workspace
+  const off = useOff(workspace?.id ?? '')
+  const manager = workspace?.role === 'owner' || workspace?.role === 'admin'
+  const pages = [['projects', t('Projects')], ['objectives', 'Objectives'], ['alignment', t('Alignment')], ['my-okrs', t('My OKRs')], ['insights', insights ? t('Insights {insights}', { insights }) : 'Insights'], ...(off.includes('decisions') ? [] : [['decisions', t('Decisions')] as const]), ...(manager ? [['workload', t('Workload')] as const] : [])] as const
   return (
     <header className="flex min-h-header flex-wrap items-center gap-4 border-b border-border px-6">
       <nav aria-label={t('Workspace pages')} className="flex min-w-0 items-stretch gap-4 self-stretch overflow-x-auto">

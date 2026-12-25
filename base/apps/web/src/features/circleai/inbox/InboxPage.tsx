@@ -31,6 +31,8 @@ import { Proof } from './Proof'
 import { useTickets } from '../intake/api'
 import { TicketsTab } from '../intake/TicketsTab'
 import { Talk } from './Talk'
+import { HelpInboxRow, HelpNotices } from '../workload/HelpInboxRow'
+import { useHelp } from '../workload/hooks'
 import { acceptedText, dayTime, daysBetween, firstName, inPlace, restoreNote, saidAbout, sentence, shortDay } from './words'
 import { t, tn } from '@/features/circleai/i18n'
 import { undoEnded } from './undoEnded'
@@ -112,7 +114,7 @@ function useKept(listed: Item[]) {
   const found = inPlace(order, listed, kept)
   if (found.order.length > order.length) setOrder(found.order)
   const keep = (item: Item) => setKept((old) => ({ ...old, [item.id]: item }))
-  const drop = (id: string) => setKept(({ [id]: _, ...rest }) => rest)
+  const drop = (id: string) => setKept((old) => Object.fromEntries(Object.entries(old).filter(([key]) => key !== id)))
   return { rows: found.rows, kept, keep, drop }
 }
 
@@ -132,6 +134,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const navigate = useNavigate()
   const phone = useWidthBelow(768)
   const inbox = useInbox(workspace.id)
+  const help = useHelp(workspace.id)
   const projects = useProjects(workspace.id).data
   const projectName = (pid: string) => projects?.find((item) => item.id === pid)?.name ?? ''
   useReadProposalNotices(workspace.id, Boolean(inbox.data?.proposal_notices?.length || inbox.data?.quality_notices?.length))
@@ -190,6 +193,8 @@ function ToDecide({ bar }: { bar: ReactNode }) {
     <div className="flex min-h-0 flex-1">
       <div id="inbox-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6">
         {bar}
+        {help.requests.map((request) => <HelpInboxRow key={request.id} workspaceId={workspace.id} request={request} />)}
+        <HelpNotices notices={help.notices} />
         <p aria-live="polite" className="sr-only">{live}</p>
         {[...rows, ...declined].some((item) => item.sample) ? <Banner tone="warning">{t('Sample proposals. No language model is installed on this server, so these are not taken from your recording.')}</Banner> : null}
         {notices.map((notice) => (
@@ -242,7 +247,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
             </Group>
           )
         })}
-        {!rows.length && !unnamed.length && !notices.length && !due.length ? <div className="pt-6"><EmptyState title={t('Nothing needs your decision.')} /></div> : null}
+        {!rows.length && !unnamed.length && !notices.length && !due.length && !help.requests.length && !help.notices.length ? <div className="pt-6"><EmptyState title={t('Nothing needs your decision.')} /></div> : null}
         {declined.length ? (
           <section className="flex flex-col">
             <Button variant="ghost" className="self-start" aria-expanded={showDeclined} onClick={() => setShowDeclined(!showDeclined)}>{t('Declined {length} · Restore for 30 days', { length: declined.length })}</Button>

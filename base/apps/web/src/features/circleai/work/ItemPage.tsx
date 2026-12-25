@@ -59,6 +59,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, shortDate, statusOf } from './work'
 import { t, tn } from '@/features/circleai/i18n'
+import { HelpRequestDialog } from '../workload/HelpRequestDialog'
 import { useUndoRemove } from './removeUndo'
 
 
@@ -183,6 +184,7 @@ function Progress({ done, total }: { done: number; total: number }) {
 export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => void; onMove?: (id: string) => void } }) {
   const params = useParams()
   const [saved, setSaved] = useState(false)
+  const [helping, setHelping] = useState(false)
   const projectId = params.projectId ?? ''
   const taskId = panel?.taskId ?? params.taskId ?? ''
   const navigate = useNavigate()
@@ -406,13 +408,14 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('More')}><MoreIcon /></Button>} />
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => navigate(`/tasks/${task.id}?all=1`)}>{t('All fields and attachments')}</DropdownMenuItem>
+        {guest ? null : <DropdownMenuItem onClick={() => setHelping(true)}>{t('Ask for help')}</DropdownMenuItem>}
         <DropdownMenuItem onClick={() => run('help.open')}>{t('Keyboard shortcuts')}</DropdownMenuItem>
           {guest || !ownFeature ? null : requirementLines(ownFeature.description).map((line) => <DropdownMenuItem key={line.at} onClick={() => void facts.link(task.id, line.text).catch(() => {})}>{t('Link to requirement: {text}', { text: line.text })}</DropdownMenuItem>)}
         {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(plainFailure(error)) })}>{isFeature ? t('Make it a task') : t('Make it a feature')}</DropdownMenuItem>}
           {guest ? null : <DropdownMenuItem onClick={() => setTemplate(draftFromTask(task, isFeature, children))}>{t('Save as template')}</DropdownMenuItem>}
           {guest ? null : <DropdownMenuItem onClick={() => void deleteIt().catch((error: Error) => toast.error(plainFailure(error)))}>{isFeature ? t('Delete feature, keep its tasks') : t('Delete task')}</DropdownMenuItem>}
         </DropdownMenuContent>
-      </DropdownMenu>{template ? <TemplateForm draft={template} onClose={() => setTemplate(undefined)} /> : null}
+      </DropdownMenu>{helping ? <HelpRequestDialog taskIds={[task.id]} onClose={() => setHelping(false)} /> : null}{template ? <TemplateForm draft={template} onClose={() => setTemplate(undefined)} /> : null}
     </>
   )
   const title = (

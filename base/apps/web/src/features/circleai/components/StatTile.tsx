@@ -5,7 +5,7 @@ const W = 60
 const H = 30
 
 /** The line of a sparkline: 60 by 30, the first point at x 0 and the last at x 60. */
-function Sparkline({ history }: { history: number[] }) {
+export function Sparkline({ history }: { history: number[] }) {
   const low = Math.min(...history)
   const span = Math.max(...history) - low || 1
   const points = history.map((value, index) => `${(index * W) / (history.length - 1)},${H - ((value - low) / span) * H}`).join(' ')

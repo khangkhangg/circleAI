@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import quality, releases, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates
+from . import quality, releases, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates, workload
 from .db import connect
 from .extract import sample_extractor
 from .models import FakeTranscriber
@@ -172,6 +172,8 @@ class Handler(BaseHTTPRequestHandler):
             return "export.zip", data
         if method == "GET" and (match := re.fullmatch(r"projects/([\w-]+)/activity", path)):
             return activity.feed(self.db(), reader, match[1], self.project_open, self.orbit)
+        if path == "workload" or path.startswith("workload/") or re.fullmatch(r"tasks/[\w-]+/estimate", path):
+            return self.workload_route(method, path, reader, user)
         if re.match(r"(comments|objectives|key-results|check-ins|moves|teams|periods|portfolio|insights|my-year)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/releases(?:/([\w-]+)(/scope)?)?", path):
@@ -422,6 +424,37 @@ class Handler(BaseHTTPRequestHandler):
             return releases.put_scope(db, base, reader, project_id, release_id, body)
         if method == "DELETE" and release_id and not scope:
             return releases.delete(db, reader, project_id, release_id)
+        raise Refused(404, "Not found")
+
+    def workload_route(self, method, path, reader, user):
+        if reader.role == "guest":
+            raise Refused(403, "You cannot see this page.")
+        db = self.db()
+        base = objectives.Base(db, reader, self.orbit, self.base, ttl=BASE_COPY_SECONDS)
+        body = self.json_body() if method in ("POST", "PUT") else {}  # a JSON body on every write, which a form on another site cannot send
+        match (method, path.split("/")):
+            case ("GET", ["workload"]):
+                return workload.team(db, base, reader, self.query)
+            case ("GET", ["workload", "member", user_id]):
+                return workload.member(db, base, reader, user_id, self.query)
+            case ("GET", ["workload", "settings"]):
+                return workload.settings(db, base, reader)
+            case ("PUT", ["workload", "settings"]):
+                return workload.set_unit(db, reader, body)
+            case ("PUT", ["workload", "capacity"]):
+                return workload.set_capacity(db, base, reader, None, body)
+            case ("PUT", ["workload", "capacity", user_id]):
+                return workload.set_capacity(db, base, reader, user_id, body)
+            case ("PUT", ["tasks", task_id, "estimate"]):
+                return workload.set_estimate(base, reader, task_id, body)
+            case ("GET", ["workload", "help-requests"]):
+                return workload.help_requests(db, reader)
+            case ("POST", ["workload", "help-requests"]):
+                return workload.ask_help(db, base, reader, body)
+            case ("POST", ["workload", "help-requests", request_id, ("accept" | "decline") as verb]):
+                return workload.decide(db, base, reader, request_id, verb == "accept")
+            case ("GET", ["workload", "notices"]):
+                return workload.notices(db, reader)
         raise Refused(404, "Not found")
 
     def planning_route(self, method, path, reader, user):

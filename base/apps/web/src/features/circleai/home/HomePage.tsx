@@ -32,6 +32,7 @@ import { useCurrentUser } from '@/features/auth/api'
 import { EmptyState, LoadFailure, isMissing, MissingProject } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { useDecide, useInbox } from '../inbox/api'
+import { TeamLoadBlock } from '../workload/TeamLoadBlock'
 import { firstName, sentence } from '../inbox/words'
 import { clock } from '../notes/upload'
 import { QuoteChip } from '../components/proof'
@@ -324,7 +325,8 @@ export function HomePage() {
           } : undefined} /> : null}
         {facts && !facts.serves.length && !facts.can_value ? <p className="text-sm text-muted-foreground">{t('This project serves no objective yet')}</p> : null}
           </section>
-            <QualityBlock workspaceId={work.workspace.id} projectId={projectId} guest={guest} />
+            <TeamLoadBlock workspaceId={work.workspace.id} role={work.workspace.role} />
+      <QualityBlock workspaceId={work.workspace.id} projectId={projectId} guest={guest} />
       {first ? (
             <section aria-label={t('Needs a decision')} className="flex flex-col">
               <div className={cn(SECTION_HEAD, 'border-b border-border')}><SectionTitle>{t('Needs a decision')}</SectionTitle>

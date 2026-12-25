@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { WorkspaceCard } from '@/features/circleai/settings/WorkspaceCard'
+import { WorkloadCard } from '@/features/circleai/workload/WorkloadCard'
 import { UnsavedBar } from '@/components/common/UnsavedBar'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
@@ -46,6 +47,7 @@ export function GeneralPage() {
       </SettingsCard> : null}
 
       <WorkspaceCard />
+      <WorkloadCard />
       <WorkspaceLeave key={workspace.id} />
       {version ? <p className="text-center text-xs text-muted-foreground tabular-nums">CircleAI v{version}{import.meta.env.VITE_COMMIT ? ` · ${String(import.meta.env.VITE_COMMIT).slice(0, 7)}` : ''}</p> : null}
       {dirty ? (

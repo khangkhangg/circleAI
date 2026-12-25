@@ -10,6 +10,7 @@ import { Skeleton } from '../components/states'
 import { FromMeetings } from '../inbox/FromMeetings'
 import { useInbox } from '../inbox/api'
 import { fromMeetings } from '../inbox/words'
+import { MyLoadCard } from '../workload/MyLoadCard'
 import { PlusIcon } from '../shell/icons'
 import { focusRing } from '../shell/Sidebar'
 import { StatusMenu } from './useWork'
@@ -44,6 +45,7 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
         {loading ? null : <span className="text-sm text-muted-foreground">{t('{length} open, {late} overdue', { length: open.length, late: open.filter((task) => views.overdue(task)).length })}</span>}
         <Button className="ml-auto" onClick={onNew}><PlusIcon />{t('New task')}</Button>
       </header>
+      <MyLoadCard workspaceId={workspace.id} />
       <Tabs value={view} onValueChange={(value) => setView(value as typeof view)} className="shrink-0 gap-0 px-6">
         <TabsList variant="line" className="min-h-10 w-full justify-start gap-1.5 border-b px-0">
           {(['all', 'overdue', 'today', 'upcoming'] as const).map((key) => (

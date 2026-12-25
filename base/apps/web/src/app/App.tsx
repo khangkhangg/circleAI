@@ -66,6 +66,7 @@ const MyOkrsPage = lazyPage(() => import('@/features/circleai/planning/MyOkrsPag
 const RoadmapPage = lazyPage(() => import('@/features/circleai/roadmap/RoadmapPage'), 'RoadmapPage')
 const ProjectsPage = lazyPage(() => import('@/features/circleai/planning/ProjectsPage'), 'ProjectsPage')
 const InsightsPage = lazyPage(() => import('@/features/circleai/planning/InsightsPage'), 'InsightsPage')
+const WorkloadPage = lazyPage(() => import('@/features/circleai/workload/WorkloadPage'), 'WorkloadPage')
 const TemplatesPage = lazyPage(() => import('@/features/circleai/templates/TemplatesPage'), 'TemplatesPage')
 const TaskTrashPage = lazyPage(() => import('@/features/tasks/pages/TaskTrashPage'), 'TaskTrashPage')
 const TrashedProjectPage = lazyPage(() => import('@/features/tasks/pages/TaskTrashPreviewPage'), 'TrashedProjectPage')
@@ -215,6 +216,7 @@ export default function App() {
                 <Route path="projects" element={<ProjectsPage />} />
                 <Route path="projects/:projectId" element={<Navigate to="home" replace />} />
                 <Route path="insights" element={<InsightsPage />} />
+          <Route path="workload" element={<WorkloadPage />} />
                 <Route path="projects/:projectId/work" element={<WorkPage />} />
                 <Route path="work/:projectId/:taskId" element={<ItemPage />} />
                 <Route path="notes" element={<NotesPage />} />
