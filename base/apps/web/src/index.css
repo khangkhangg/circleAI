@@ -843,6 +843,7 @@ html .bn-mobile-formatting-toolbar {
   --color-ok-tint: var(--ok-tint);
   --color-warn: var(--warn);
   --color-warn-tint: var(--warn-tint);
+  --color-danger: var(--danger);
   --color-danger-tint: var(--danger-tint);
   --color-amber-200: var(--warn-tint);
   --color-amber-300: var(--warn);

@@ -8,7 +8,7 @@ import { useDeleteTaskComment, useUpdateTaskComment } from '@/features/tasks/api
 import { t } from '@/features/circleai/i18n'
 import { CommentLine } from '../components/lists'
 import { useDeferredDelete } from '../planning/useDeferredDelete'
-import { MoreIcon } from '../shell/icons'
+import { MoreIcon, TrashIcon } from '../shell/icons'
 import { CommentText, trimMentionSpaces } from './CommentText'
 
 type Member = { id: string; name: string }
@@ -40,7 +40,7 @@ export function WorkComment({ comment, author, at, workspaceId, taskId, members,
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-6 min-w-0 opacity-0 focus-visible:opacity-100 group-hover/comment:opacity-100 group-focus-within/comment:opacity-100 touch:opacity-100" aria-label={t('Comment actions')}><MoreIcon /></Button>} />
       <DropdownMenuContent align="end">
         {comment.can_edit ? <DropdownMenuItem onClick={() => { update.reset(); setDraft(comment.body); setEditing(true) }}>{t('Edit')}</DropdownMenuItem> : null}
-        {comment.can_delete ? <DropdownMenuItem className="text-destructive" onClick={del}>{t('Delete')}</DropdownMenuItem> : null}
+        {comment.can_delete ? <DropdownMenuItem variant="destructive" onClick={del}><TrashIcon />{t('Delete')}</DropdownMenuItem> : null}
       </DropdownMenuContent>
     </DropdownMenu>
   ) : null

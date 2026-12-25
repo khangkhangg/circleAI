@@ -28,7 +28,10 @@ import { PANEL, shortDate } from '../work/work'
 import { t, tn } from '@/features/circleai/i18n'
 import { RichField } from '../components/RichField'
 import { undoToast } from '../home/undoToast'
-import { DecisionEdit } from './DecisionEdit'
+import { DecisionEdit, DecisionMenu } from './DecisionEdit'
+import { PropertyRow } from '@/components/ui/PropertyRow'
+import { ChoiceRow } from '@/components/ui/ChoiceRow'
+import { useDeferredDelete } from '../planning/useDeferredDelete'
 
 interface Followed { kind: 'change' | 'task'; id?: string; text?: string; title?: string; by?: string; at?: string; owner_ids?: string[]; due?: string | null; status?: string; done: boolean }
 type Ref = { id: string; title: string } | null
@@ -40,9 +43,10 @@ export interface Decision {
   followed: Followed[]; state: string; replaces: Ref; replaced_by: Ref; entry: { id: string; text: string } | null
 }
 
+/** Hidden until the row is hovered or focused; always shown on touch, where there is no hover. */
+const QUIET = 'self-start [@media(hover:hover)]:opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100'
 const PAGE = 5
 const STATE: [string, BadgeKind][] = [['Done', 'done'], ['In progress', 'in-progress'], ['Not started', 'not-started']]
-const SELECT = 'min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm'
 
 export function headline(shown: readonly Decision[], aiOff: boolean): string {
   const meetings = new Set(shown.flatMap((item) => (item.meeting ? [item.meeting.id] : []))).size
@@ -73,6 +77,11 @@ export function DecisionsPage() {
   useRailWhile(Boolean(picked))
   const phone = useIsPhone()
   const guest = workspace.role === 'guest'
+  const removal = useDeferredDelete()
+  const remove = (item: Decision) => {
+    closePicked()
+    removal.remove({ id: item.id, message: t('Decision deleted'), send: () => ai(`${workspace.id}/decisions/${item.id}`, 'DELETE').then(refresh) })
+  }
   const closePicked = () => { const id = picked; setPicked(undefined); if (id) focusRow(`[data-decision-row="${id}"]`) }
   usePanelEscape(Boolean(picked) && !adding, closePicked)
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['circleai', 'decisions'] })
@@ -80,15 +89,15 @@ export function DecisionsPage() {
   if (isMissing(found.error)) return <MissingProject />
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('Decisions')} />
-  const all = found.data.decisions
+  const all = found.data.decisions.filter((item) => !removal.hidden.has(item.id))
   const rows = all.filter((item) => (project === 'all' || item.project_id === project) && (person === 'all' || item.by === person) && (state === 'all' || item.state.startsWith(state)))
   const shown = rows.slice(0, count)
   const open = all.find((item) => item.id === picked)
   const projectName = (id: string) => projects.find((item) => item.id === id)?.name ?? ''
   const names = (ids: string[] = []) => ids.map((id) => members.find((member) => member.id === id)?.name).filter(Boolean).join(', ')
-  const followed = (item: Decision): ReactNode => (
+  const followed = (item: Decision, inPanel = false): ReactNode => (
     <div className="flex gap-4">
-      <span className="w-28 shrink-0 text-sm text-muted-foreground">{t('What followed')}</span>
+      <span className={`${inPanel ? 'w-(--panel-label)' : 'w-28'} shrink-0 text-sm text-muted-foreground`}>{t('What followed')}</span>
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
       {item.followed.map((done, index) => (
         <p key={done.id ?? index} className="text-sm">
@@ -101,19 +110,23 @@ export function DecisionsPage() {
           </span>
         </p>
       ))}
-      {item.followed.length ? null : <p className="text-sm text-muted-foreground">{t('Nothing followed yet')}</p>}
-      {item.followed.length ? null : <AddTask workspaceId={workspace.id} decisionId={item.id} onAdded={refresh} />}
+      {item.followed.length ? null : (
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-muted-foreground">{t('Nothing followed yet')}</p>
+                <AddTask quiet={!inPanel} workspaceId={workspace.id} decisionId={item.id} onAdded={refresh} />
+              </div>
+            )}
       </div>
     </div>
   )
-  const facts = (item: Decision) => (
+  const facts = (item: Decision, inPanel = false) => (
     <>
       <p className="text-sm text-muted-foreground">
         {item.by} · {shortDay(item.at)}, {dayTime(item.at)}
         {projectId ? '' : ` · ${projectName(item.project_id)}`}
-        {item.meeting ? <> · <Link className="text-primary hover:underline" to={`/notes/${item.meeting.id}`}>{item.meeting.title}</Link></> : null}
+        {item.meeting && !inPanel ? <> · <Link className="text-primary hover:underline" to={`/notes/${item.meeting.id}`}>{item.meeting.title}</Link></> : null}
       </p>
-      {item.why ? (
+      {item.why && !inPanel ? (
         <div className="flex gap-4 text-sm">
           <span className="w-28 shrink-0 text-muted-foreground">{t('Why')}</span>
           <div className={item.meeting ? 'border-l-2 border-control-edge bg-sunken px-3 py-1' : undefined}>{item.meeting ? `“${item.why}”` : <RichText blocks={item.why_json} text={item.why} />}</div>
@@ -149,7 +162,7 @@ export function DecisionsPage() {
               )}
               <ul className="flex flex-col">
                 {shown.map((item, index) => (
-                  <li key={item.id} className="flex flex-col gap-2 border-b border-border py-3">
+                  <li key={item.id} className="group/row flex flex-col gap-1 border-b border-border py-2">
                     {shortDay(item.at) !== (index ? shortDay(shown[index - 1]?.at) : '') ? <h2 className="text-base"><GroupHeader heading={false} name={shortDay(item.at)} open={!closed.includes(shortDay(item.at))} onToggle={() => setClosed((days) => (days.includes(shortDay(item.at)) ? days.filter((day) => day !== shortDay(item.at)) : [...days, shortDay(item.at)]))} /></h2> : null}
                     {closed.includes(shortDay(item.at)) ? null : <>
                     <div className="flex flex-wrap items-center gap-3">
@@ -169,12 +182,25 @@ export function DecisionsPage() {
       </div>
       {open && !adding ? (
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
-          <PanelShell label={t('Decision')} phone={phone} className="w-full" onClose={closePicked} crumb={<span className="truncate text-sm text-muted-foreground">{projectName(open.project_id)} / {t('Decisions')}</span>}>
-            <DecisionEdit key={open.id} workspaceId={workspace.id} decision={open} readOnly={guest} onChanged={refresh} onClose={() => setPicked(undefined)} />
-            {facts(open)}
-            <p className="text-sm"><StatusBadge kind={STATE.find(([word]) => open.state.startsWith(word))?.[1] ?? 'not-started'}>{open.state}</StatusBadge></p>
-            <p className="text-sm">{t('Project')} {projectName(open.project_id)}</p>
-            {followed(open)}
+          <PanelShell label={t('Decision')} phone={phone} className="w-full" onClose={closePicked} menu={guest ? undefined : <DecisionMenu decision={open} onRemove={() => remove(open)} />} crumb={<span className="truncate text-sm text-muted-foreground">{projectName(open.project_id)} / {t('Decisions')}</span>}>
+            <DecisionEdit key={open.id} workspaceId={workspace.id} decision={open} readOnly={guest} onChanged={refresh} />
+            {facts(open, true)}
+            <div className="flex flex-col">
+              <PropertyRow label={t('State')} readOnly renderEditor={() => null}>
+                <StatusBadge kind={STATE.find(([word]) => open.state.startsWith(word))?.[1] ?? 'not-started'}>{open.state}</StatusBadge>
+              </PropertyRow>
+              <PropertyRow label={t('Project')} readOnly renderEditor={() => null}>
+                {projectName(open.project_id)}
+              </PropertyRow>
+              {open.meeting ? (
+                <PropertyRow label={t('Source meeting')} readOnly renderEditor={() => null}>
+                  <Link className="text-primary hover:underline" to={`/notes/${open.meeting.id}`}>
+                    {open.meeting.title}
+                  </Link>
+                </PropertyRow>
+              ) : null}
+            </div>
+            {followed(open, true)}
             {open.followed.length && !guest ? <AddTask workspaceId={workspace.id} decisionId={open.id} onAdded={refresh} /> : null}
             {open.meeting ? <Button variant="outline" className="self-start" render={<Link to={`/notes/${open.meeting.id}`} />} nativeButton={false}>{t('Open meeting')}</Button> : null}
           </PanelShell>
@@ -185,10 +211,10 @@ export function DecisionsPage() {
   )
 }
 
-function AddTask({ workspaceId, decisionId, onAdded }: { workspaceId: string; decisionId: string; onAdded: () => void }) {
+function AddTask({ workspaceId, decisionId, onAdded, quiet = false }: { workspaceId: string; decisionId: string; onAdded: () => void; quiet?: boolean }) {
   const [typing, setTyping] = useState(false)
   const save = useMutation({ mutationFn: (title: string) => ai(`${workspaceId}/decisions/${decisionId}/tasks`, 'POST', { title }), onSuccess: () => { setTyping(false); onAdded() } })
-  if (!typing) return <Button variant="outline" className="self-start" onClick={() => setTyping(true)}><PlusIcon />{t('Add task')}</Button>
+  if (!typing) return <Button variant="outline" className={quiet ? QUIET : 'self-start'} onClick={() => setTyping(true)}><PlusIcon />{t('Add task')}</Button>
   return (
     <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); save.mutate(String(new FormData(event.currentTarget).get('title'))) }}>
       <Input name="title" aria-label={t('Task title')} required autoFocus className="min-w-0 flex-1" />
@@ -205,34 +231,36 @@ function AddDecision({ projectId, decisions, onClose, onAdded }: { projectId?: s
   const [chosen, setChosen] = useState(projectId ?? '')
   const [why, setWhy] = useState('')
   const [whyBlocks, setWhyBlocks] = useState<unknown[]>()
-  const [more, setMore] = useState(false)
+  const [picks, setPicks] = useState<Record<string, string>>({ note_id: '', replaces: '', entry_id: '' })
   const form = useRef<HTMLFormElement>(null)
   const phone = useIsPhone()
   const project = chosen || projects[0]?.id || ''
   const notes = useNotes(workspace.id, project || undefined).data?.notes ?? []
   const entries = useQuery({ queryKey: ['circleai', 'context', workspace.id, project], queryFn: () => ai<{ entries: { id: string; versions: { text: string }[] }[] }>(`${workspace.id}/projects/${project}/context`), enabled: Boolean(project) && !off.includes('context'), retry: false }).data?.entries ?? []
   const save = useMutation({ mutationFn: (body: object) => ai<{ id: string }>(`${workspace.id}/projects/${project}/decisions`, 'POST', body), onSuccess: (made) => { onAdded(); undoToast(t('Decision added'), () => void ai(`${workspace.id}/decisions/${made.id}`, 'DELETE').then(onAdded)) } })
-  const pick = (name: string, label: string, options: { id: string; title: string }[]) => (options.length ? (
-    <label className="flex flex-col gap-1 text-sm">{t(label)}
-      <select name={name} className={SELECT}><option value="">{t('None')}</option>{options.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
-    </label>
-  ) : null)
+  const pick = (name: string, label: string, options: { id: string; title: string }[]) =>
+    options.length ? (
+      <ChoiceRow
+        label={label}
+        value={picks[name] ?? ''}
+        options={[['', t('None')], ...options.map((item): [string, string] => [item.id, item.title])]}
+        onChange={(next) => setPicks((old) => ({ ...old, [name]: next }))}
+      />
+    ) : null
   return (
     <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}><PanelShell label={t('Add decision')} phone={phone} className="w-full" onClose={onClose}>
-        <form ref={form} onKeyDown={(event) => { if (event.key === 'Escape') onClose() }} className="flex flex-col gap-3" onKeyDownCapture={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); form.current?.requestSubmit() } }} onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), why, why_json: whyBlocks }) }}>
+        <form ref={form} onKeyDown={(event) => { if (event.key === 'Escape') onClose() }} className="flex flex-col gap-3" onKeyDownCapture={(event) => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); form.current?.requestSubmit() } }} onSubmit={(event) => { event.preventDefault(); save.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), ...picks, why, why_json: whyBlocks }) }}>
           <label className="flex flex-col gap-1 text-sm">{t('Decision')}<Input name="title" required autoFocus onKeyDown={(event) => { if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); form.current?.requestSubmit() } }} /></label>
           <div className="flex flex-col gap-1 text-sm">{t('Why')}<RichField id="decision-why" value="" label={t('Why')} placeholder="decision" onChange={(markdown, blocks) => { setWhy(markdown); setWhyBlocks(blocks) }} onSubmit={() => form.current?.requestSubmit()} wide /></div>
-          {more ? (<>
+          <>
 {projectId ? null : (
-            <label className="flex flex-col gap-1 text-sm">{t('Project')}
-              <select className={SELECT} value={project} onChange={(event) => setChosen(event.target.value)}>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-            </label>
+            <ChoiceRow label={t('Project')} value={project} options={projects.map((item): [string, string] => [item.id, item.name])} onChange={setChosen} />
           )}
           {pick('note_id', t('Meeting'), notes.map((note) => ({ id: note.id, title: `${note.title}, ${shortDay(note.created_at)} ${dayTime(note.created_at)}` })))}
           {pick('replaces', 'Replaces', decisions.filter((item) => item.project_id === project && !item.replaced_by))}
           {pick('entry_id', t('Based on'), entries.map((item) => ({ id: item.id, title: item.versions[0]?.text })))}
           
-</>) : <Button type="button" variant="ghost" className="self-start" onClick={() => setMore(true)}>{t('More')}</Button>}
+</>
 {save.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(save.error)}</p> : null}
           <Button type="submit" disabled={save.isPending || !project}>{t('Add decision')}</Button>
         </form>

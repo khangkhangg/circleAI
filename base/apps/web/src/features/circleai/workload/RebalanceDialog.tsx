@@ -10,6 +10,7 @@ import { Banner, Skeleton } from '../components/states'
 import { plainFailure } from '../components/failure'
 import { rebalanceApply, rebalanceUndo, useRebalance, type Applied, type MemberLoad, type Suggestion } from './api'
 import { share, type Range } from './model'
+import { ArrowRightIcon } from '../shell/icons'
 
 // Service reason keys, each with its English template (the template is the i18n key).
 const REASONS: Record<string, string> = {
@@ -114,7 +115,7 @@ export function RebalanceDialog({ query, members, only, onEdit, onClose }: {
                       <p key={row.id} className="flex items-center gap-2 text-sm tabular-nums">
                         <span className="w-28 truncate">{person(row.id)?.user.name ?? row.id}</span>
                         <span>{percent(row.id, row.before)}%</span>
-                        <i className="fa-solid fa-arrow-right text-muted-foreground" aria-hidden />
+                        <ArrowRightIcon className="text-muted-foreground" />
                         <span className="font-medium">{percent(row.id, row.after)}%</span>
                       </p>
                     ))}

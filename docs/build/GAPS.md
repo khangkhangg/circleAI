@@ -5549,3 +5549,36 @@ Error and offline states. Populated notifications panel. "Ask for help" dialog (
 
 ### Data left on the Pi
 Deleted: my objective, three key results (k1, k2, k3), my chat root message "UX test 2026-12-25 shell thread root". Left: about 31 reply messages "UX test 2026-12-25 shell reply N" in channel `ux-test-intake-12-17-15-07` (their root is gone, delete from the thread panel if needed). Also my Inbox read state and presence were untouched. Rows named "UX test 2026-12-25 Empty", "Load" and "panels P1" belong to other agents.
+
+
+## Playwright recheck 26 Dec on 36bf452
+
+Pi build 36bf452 (bundle index-Zs79LYNj.js), one spec at a time through `sh e2e/playwright/run.sh <spec>`. Pictures in `docs/build/shots-pi/2026-12-26-pw/`. New spec `e2e/playwright/zz-recheck-1226.spec.js` (own data named `PW test 2026-12-26 ...`).
+
+| Spec | Pass / fail / skipped | Note |
+| --- | --- | --- |
+| zz-task-panel | 19 / 0 / 1 (info) | 2 tests passed |
+| zz-key-result-panel | 17 / 0 / 1 (info), but test 2 fails | Test bug K14: it waits for `[data-slot=segmented-thumb]`, which `SegmentedControl.tsx` draws only when a value is picked, and the new key result has no confidence yet. Times out after 120 s. K15 onward in that test did not run |
+| zz-objective-panel | 6 / 0 / 1 (info) | |
+| zz-task-header | 6 / 0 / 2 (info) | |
+| zz-milestone-panel | 10 / 0 / 0 | |
+| zz-decision-peek | 7 / 0 / 0 | |
+| zz-uxM-roles | 1 test passed | A measure spec with no pass or fail rows |
+| zz-uxM-shell | 2 tests passed, 1 failed (`thread`) | Chat step: the message "shell thread root" is not in the channel any more (its data was removed), so `hover` waits 120 s. Test data fault. 8 steps at 390 wide logged "Page crashed" (the headless browser on this PC), so the 390 pictures are not trustworthy. Two earlier runs were cut by my own timeout and by the network switch (connection refused) and are not counted |
+| zz-recheck-1226 (new) | about 47 pass / 5 fail / 3 info / 2 skip | See below |
+
+### zz-recheck-1226
+
+Pass: doc comments panel opens with Open 2 and Resolved tabs, Resolve and Reopen save (API read back, and the Resolved tab after a reload), comment Delete is red and shows Undo, Undo brings the comment back, page options menu lists its actions, Move to trash is red, the history panel opens and Escape closes it. The Objective panel menu and the Key result menu show a red Delete with a trash icon. Ticket peek is 440 px wide beside the list at 1440 and 1200, a fixed sheet at 1024 and 768 and a full screen sheet at 390, with no sideways scroll. Chat message Delete is red, offers Undo, Undo restores it and it survives a reload. Inbox J and K move, Enter opens, Escape leaves the page.
+
+Fail:
+1. App: the Delete objective item in the three-dot menu on an objective row in the Objectives list is plain text (rgb 27, 27, 24) with no icon, while the same item in the Objective panel menu is red with a trash icon. Picture `objective-menu.png`, panel `objective-panel-menu.png`.
+2. App (uncertain): the phone More sheet at 390 lists Record, Chat, Views, Objectives, Insights, Settings, Search, Members, Notifications, Profile and Log out, but no Switch workspace row. The owner may have one workspace only, which was not checked. Picture `phone-more.png`.
+3. Intermittent, cause not found: Reopen on a resolved thread did not save within 1.5 s in one run (passed with a 5 s wait), so the save can be slow on a busy Pi.
+4. Intermittent: for `?member=<id>` the panel check and the Escape-clears-address check failed in one run and passed in another. Picture `member-panel.png`. Likely timing, not confirmed.
+
+Skipped: Inbox X and E (only real mention rows exist and E would mark them read, so it was not pressed), and X on a Mentions row because there was no mention row.
+
+Not tested: Inbox E archive, X tick, ticket accept keys, Switch workspace with more than one workspace, doc comment on a selected text, phone widths other than 390.
+
+Data: the spec deletes its own docs, tasks, chat channels and objectives and archives its project. Runs that I stopped early left some `PW test 2026-12-26 ...` rows, cleanup is listed in the report.

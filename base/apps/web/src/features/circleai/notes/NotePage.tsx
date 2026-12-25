@@ -9,66 +9,22 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useCurrentUser } from '@/features/auth/api'
-import { SpeakerField } from '../components/more'
 import { HeaderActions } from '../shell/HeaderActions'
 import { ProcessingSteps, TranscriptLine } from '../components/proof'
 import { Banner, EmptyState, PrivacyLine, Skeleton } from '../components/states'
 import { MoreIcon, ChevronRightIcon } from '../shell/icons'
-import { useNote, useNoteAction, type Note } from './api'
+import { useNote, useNoteAction } from './api'
 import { clock } from './upload'
 import { useClip } from './useClip'
 import { DueCell } from './DueCell'
-import { StatusBadge, AiBadge, Avatar } from '../components/labels'
+import { Breadcrumb, StatusBadge, AiBadge, Avatar } from '../components/labels'
+import { useWidthBelow } from '../shell/ShellFrame'
+import { useProjects } from '@/features/tasks/api/projects'
+import { SpeakerPanel } from './SpeakerPanel'
 import { QuoteChip } from '../components/proof'
 import type { Item } from '../inbox/api'
 import { dayTime, firstName, sentence, shortDay } from '../inbox/words'
 import { t, tn } from '@/features/circleai/i18n'
-
-type Name = { name: string; person_id?: string | null }
-
-function Speakers({ note, run, changing, setChanging }: { note: Note; run: ReturnType<typeof useNoteAction>; changing: boolean; setChanging: (on: boolean) => void }) {
-  const { workspace } = useWorkspace()
-  const members = useTeamMembers(workspace.id)
-  const me = useCurrentUser()
-  const [picked, setPicked] = useState<Record<string, Name>>({})
-  const clip = useClip()
-  const open = !note.names_confirmed || changing
-  // a named note keeps no list on the page: Change names sits in the top bar
-  if (!open && note.can_name) return null
-  const labels = [...new Set(note.lines.map((line) => line.speaker))].sort()
-  const people = [...new Set([...note.suggested, ...(members.data ?? []).map((member) => member.name)])]
-  const choose = (label: string, name: string) => setPicked((old) => ({ ...old, [label]: { name, person_id: members.data?.find((member) => member.name === name)?.id } }))
-  const names = Object.fromEntries(labels.flatMap((label) => {
-    const who = picked[label] ?? note.voices[label]
-    return who ? [[label, who]] : []
-  }))
-  const spoke = Object.values(note.voices).some((voice) => voice.person_id === me.data?.id)
-  const recorder = members.data?.find((member) => member.id === note.created_by)
-
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="flex items-center gap-3 text-xl font-semibold">{open ? t('Who spoke?') : t('Who spoke')}{note.can_name && !open ? <Button variant="ghost" onClick={() => setChanging(true)}>{t('Change names')}</Button> : null}</h2>
-      {open && note.can_name ? <p className="text-sm text-muted-foreground">{t('Tasks are given to the person who spoke.')}</p> : null}
-      {open && note.can_name && recorder ? <div role="group" aria-label={t('Recorder')} className="flex flex-wrap items-center gap-3 border-b border-border py-2"><span className="w-20 shrink-0 font-medium">{t('Recorder')}</span><Avatar name={recorder.name} /><span className="text-sm text-muted-foreground">{recorder.name}</span></div> : null}
-      <div>
-        {labels.map((label) => {
-          const sample = note.lines.find((line) => line.speaker === label)!
-          const known = note.voices[label]
-          const choice = picked[label]?.name
-          return (
-            <SpeakerField key={label} label={t(label)} at={clock(sample.start)} sample={sample.text}
-              state={known && (!open || !note.can_name) ? { kind: 'named', name: known.name }
-                : { kind: 'open', people: note.can_name ? people : [], suggested: choice ?? known?.name, me: note.can_name && !spoke && !note.names_confirmed }}
-              onPick={(name) => choose(label, name)} onOutside={(name) => choose(label, name)}
-              onMe={() => run.mutate({ path: 'me', body: { label } })} playing={clip.second(note.id, sample.start) !== undefined} onPlay={() => clip.toggle(note.id, sample.start, 10)} />
-          )
-        })}
-      </div>
-      {note.can_name && open ? <Button className="self-start" disabled={!Object.keys(names).length || run.isPending} onClick={() => { setChanging(false); run.mutate({ path: 'names', body: { names } }) }}>{run.isPending ? t('Confirming...') : t('Confirm names')}</Button> : null}
-      {changing ? <Button variant="ghost" className="self-start" onClick={() => { setChanging(false); setPicked({}) }}>{t('Cancel')}</Button> : null}
-    </section>
-  )
-}
 
 const ITEM_GRID = 'grid gap-2 border-b border-border py-3 sm:grid-cols-(--item-columns)'
 
@@ -110,14 +66,17 @@ export function NotePage() {
   const clip = useClip()
   const me = useCurrentUser().data?.id
   const [transcript, setTranscript] = useState<boolean>()
-  const [changing, setChanging] = useState(false)
+  const [shown, setShown] = useState<boolean>()
+  const sheet = useWidthBelow(1100)
+  const phone = useWidthBelow(768)
+  const projects = useProjects(workspace.id).data
   // the shell draws the project's tabs from the address
   const [search, setSearch] = useSearchParams()
   const project = query.data?.project_id
   useEffect(() => {
     if (project && search.get('project') !== project) setSearch({ project }, { replace: true })
   }, [project, search, setSearch])
-  const run = { ...action, mutate: (input: Parameters<typeof action.mutate>[0]) => action.mutate(input, { onError: (error) => toast.error(plainFailure(error)) }) } as typeof action
+  const run = { ...action, mutate: (input: Parameters<typeof action.mutate>[0], options?: Parameters<typeof action.mutate>[1]) => action.mutate(input, { ...options, onError: (error) => toast.error(plainFailure(error)) }) } as typeof action
   // only a refusal means no access, and anything else is a load that failed
   if (query.isError && !query.data && (query.error as Error & { status?: number }).status !== 404) {
     return <Banner tone="error" action={<Button variant="outline" onClick={() => void query.refetch()}>{t('Try again')}</Button>}>{t('The note could not load. Your changes are safe.')}</Banner>
@@ -135,13 +94,20 @@ export function NotePage() {
   // Note-default keeps the transcript folded under its items
   const open = transcript ?? !items.length
 
+  const unmatched = labels.filter((label) => !note.voices[label]).length
+  const canName = note.can_name && note.lines.length > 0 && !note.held
+  // the panel opens by itself beside a wide note that still needs names; a sheet waits for a tap
+  const panelOpen = canName && (shown ?? (!note.names_confirmed && !sheet))
+  const inProject = projects?.find((item) => item.id === note.project_id)
   return (
-    <main className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
-      {note.can_name && note.names_confirmed && !changing && note.lines.length && !note.held ? <HeaderActions><Button variant="ghost" onClick={() => setChanging(true)}>{t('Change names')}</Button></HeaderActions> : null}
+    <div className="flex min-h-0 flex-1">
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+      {canName && note.names_confirmed && !panelOpen ? <HeaderActions><Button variant="ghost" onClick={() => setShown(true)}>{t('Change names')}</Button></HeaderActions> : null}
       {note.state === 'failed' ? <Banner tone="error" action={<Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button>}>{t('The transcript failed. The audio is safe.')}</Banner> : null}
       <div className="flex flex-col gap-6 p-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{note.title}</h1>
+        {inProject ? <Breadcrumb items={[{ label: inProject.name, to: `/projects/${inProject.id}/work` }, { label: note.title }]} /> : null}
+          <h1 className="font-semibold">{note.title}</h1>
         <p>{shortDay(note.created_at)}, {dayTime(note.created_at)}{note.seconds ? ` to ${dayTime(new Date(Date.parse(note.created_at) + note.seconds * 1000).toISOString())}` : ''}{labels.length ? t(' · {length} speakers', { length: labels.length }) : ''}</p>
         {note.type === 'meeting' ? null : <p className="flex items-center gap-2"><StatusBadge kind="private" />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : t('Private to you')}</p>}
         <PrivacyLine className="px-0" {...privacy} />
@@ -163,7 +129,7 @@ export function NotePage() {
           </span>
         </section>
       ) : null}
-      {note.lines.length && !note.held ? <Speakers note={note} run={run} changing={changing} setChanging={setChanging} /> : null}
+      {canName && !note.names_confirmed && !panelOpen && unmatched ? <Button variant="outline" className="self-start text-warn" onClick={() => setShown(true)}>{tn(unmatched, '{count} speaker not matched', '{count} speakers not matched')}</Button> : null}
         {drafts.length ? <Items title={t('Tasks and changes, {length}', { length: tn(drafts.length, '{count} draft', '{count} drafts') })} items={drafts} noteId={note.id} clip={clip} /> : null}
         {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? t('task or change') : t('tasks and changes')}: {applied.length} {t('applied,')} {waiting.length} {waiting.length === 1 ? t('waits') : t('wait')} {t('for a decision')}</p> : null}
         {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} /> : null}
@@ -193,5 +159,7 @@ export function NotePage() {
       ) : null}
       </div>
     </main>
+    {panelOpen ? <SpeakerPanel note={note} run={run} clip={clip} labels={labels} phone={phone} onClose={() => setShown(false)} /> : null}
+    </div>
   )
 }

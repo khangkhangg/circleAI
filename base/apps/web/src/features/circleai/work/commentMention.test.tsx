@@ -58,3 +58,10 @@ test('the suggestion list stays open for a name with a space (UA20)', async () =
   await userEvent.setup().type(box, 'hi @Maya Ok')
   expect(await screen.findByRole('option', { name: /Maya Okafor/ })).toBeTruthy()
 })
+
+test('the comment composer shows an emoji icon button, not ":)" text', async () => {
+  open([])
+  const button = await screen.findByRole('button', { name: 'Add emoji' })
+  expect(button.querySelector('svg')).not.toBeNull()
+  expect(screen.queryByText(':)')).toBeNull()
+})

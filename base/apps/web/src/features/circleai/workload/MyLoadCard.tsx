@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ProgressBar } from '../components/labels'
 import { HelpRequestDialog } from './HelpRequestDialog'
 import { unitWord, useWeekLoad } from './hooks'
+import { UsersIcon } from '../shell/icons'
 
 /** Your load: this week against your capacity, with the way to ask for help. */
 export function MyLoadCard({ workspaceId }: { workspaceId: string }) {
@@ -34,7 +35,7 @@ export function MyLoadCard({ workspaceId }: { workspaceId: string }) {
       </span>
       {row.overdue ? <span className="text-sm text-danger">{t('{n} overdue', { n: row.overdue })}</span> : null}
       <Button variant="outline" className="ml-auto min-h-11" onClick={() => setAsking(true)}>
-        <i className="fa-regular fa-handshake-angle" aria-hidden />
+        <UsersIcon />
         {t('Ask for help')}
       </Button>
       {asking ? <HelpRequestDialog onClose={() => setAsking(false)} /> : null}

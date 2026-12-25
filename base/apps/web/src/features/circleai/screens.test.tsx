@@ -57,6 +57,7 @@ test('the speaker check lists the recorder, and a draft row says it waits for na
     [/\/notes\/n1$/, { id: 'n1', title: 'Weekly sync', type: 'meeting', state: 'done', created_at: '2026-12-14T09:00:00Z', created_by: 'u1', can_name: true, names_confirmed: false, lines: [{ seq: 1, speaker: 'Speaker 1', start: 0, end: 3, text: 'Hello' }], voices: {}, suggested: [], items: [draft] }],
   ])
   renderWithWorkspace(<Routes><Route path="/notes/:noteId" element={<NotePage />} /></Routes>, { path: '/notes/n1' })
+  fireEvent.click(await screen.findByRole('button', { name: '1 speaker not matched' }))
   const recorder = await screen.findByRole('group', { name: 'Recorder' })
   expect(recorder.textContent).toContain('Maya Okafor')
   expect(screen.getByText('Draft, waiting for names')).toBeTruthy()

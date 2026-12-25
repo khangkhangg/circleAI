@@ -77,7 +77,7 @@ export function FinalFinding({ finding, projectId, period, canEdit = false, load
                 { label: task, onSelect: () => navigate(`/projects/${projectId}/work?result=${result.id}`) },
               ] : []),
               { label: t('Copy link'), onSelect: copyLink(open()) },
-              ...(canEdit ? [{ label: t('Delete'), onSelect: () => void remove(result) }] : []),
+              ...(canEdit ? [{ label: t('Delete'), onSelect: () => void remove(result), danger: true }] : []),
             ]}
           />
         </div>

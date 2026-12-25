@@ -52,7 +52,7 @@ test('on a phone the scope columns fit the width and the change line takes its o
 
 test('the note page never scrolls sideways', () => {
   const note = readFileSync(new URL('../notes/NotePage.tsx', import.meta.url), 'utf8')
-  expect(note).toContain('<main className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto"')
+  expect(note).toContain('<main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto"')
 })
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -80,8 +80,8 @@ test('the applied row on a note opens with a chevron', () => {
 
 test('a named note puts Change names in the top bar and keeps no Who spoke list', () => {
   const note = source('../notes/NotePage.tsx')
-  expect(note).toContain("<HeaderActions><Button variant=\"ghost\" onClick={() => setChanging(true)}>{t('Change names')}</Button></HeaderActions>")
-  expect(note).toContain('if (!open && note.can_name) return null')
+  expect(note).toContain("<HeaderActions><Button variant=\"ghost\" onClick={() => setShown(true)}>{t('Change names')}</Button></HeaderActions>")
+  expect(note).toContain('<SpeakerPanel')
 })
 
 test('the work board can select cards like the list', () => {
@@ -92,7 +92,7 @@ test('the work board can select cards like the list', () => {
 })
 
 test('a long feature task title wraps inside the Breakdown row', () => {
-  expect(source('../work/ItemPage.tsx')).toContain("cn('max-w-full wrap-anywhere rounded-sm py-1 text-left")
+  expect(source('../work/ItemPage.tsx')).toContain("cn('min-w-0 flex-1 line-clamp-2 wrap-anywhere rounded-sm py-1 text-left")
 })
 
 test('the memory panel says when it lists fewer sources than the count', () => {

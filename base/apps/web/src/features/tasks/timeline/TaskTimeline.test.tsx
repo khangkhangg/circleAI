@@ -469,3 +469,8 @@ test('rows and bars show only the chosen display properties', () => {
   expect(icons(none, 'Unstarted')).toBe(0)
   expect(icons(none, 'Urgent')).toBe(0)
 })
+
+test('a dated task row carries role row and its task id so the panel can count and move', () => {
+  const { container } = renderTimeline([task('a', { dueStartAt: local(2026, 9, 1).toISOString(), dueAt: local(2026, 9, 10, 9).toISOString() })])
+  expect(container.querySelector('[role="row"][data-task-id="a"]')).not.toBeNull()
+})

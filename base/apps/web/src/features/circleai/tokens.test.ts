@@ -57,3 +57,20 @@ describe('destructive menu items', () => {
     }
   })
 })
+
+describe('semantic colour classes', () => {
+  test('every bg-/text-/border- danger, ok, warn class used has a theme token', () => {
+    const theme = css.slice(css.indexOf('@theme'))
+    const files = readdirSync(join(src, 'features/circleai'), { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))
+    const missing = new Set<string>()
+    for (const f of files) {
+      const code = readFileSync(join(src, 'features/circleai', f), 'utf8')
+      for (const [, name] of code.matchAll(/\b(?:bg|text|border|ring)-(danger|ok|warn|destructive)(?:-tint)?\b/g)) {
+        if (!theme.includes(`--color-${name}`)) missing.add(name)
+      }
+    }
+    expect([...missing]).toEqual([])
+    expect(theme).toContain('--color-danger: var(--danger)')
+  })
+})

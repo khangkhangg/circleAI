@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { focusRing } from '../shell/Sidebar'
-import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DocIcon, DoneIcon, MoreIcon, PlusIcon, ProgressIcon, TodoIcon } from '../shell/icons'
+import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DocIcon, TrashIcon, DoneIcon, MoreIcon, PlusIcon, ProgressIcon, TodoIcon } from '../shell/icons'
 import { AiBadge, Avatar, ProgressBar, StatusBadge, type BadgeKind } from './labels'
 import { t } from '@/features/circleai/i18n'
 import { SECTION_TITLE } from './SectionTitle'
@@ -83,17 +83,17 @@ export const TASK_GRID = 'grid-cols-(--task-columns)'
 const PAD = ['', 'pl-4', 'pl-8', 'pl-12', 'pl-16']
 
 /** A row action runs at once, or opens a submenu of choices (Owner, Status, Priority...). */
-export type RowAction = [string, (() => void) | [string, () => void][], CommandId?]
+export type RowAction = [string, (() => void) | [string, () => void][], CommandId?, boolean?]
 
 function RowMenuItems({ actions }: { actions: RowAction[] }) {
   return (
     <>
-      {actions.map(([label, run, hint]) => Array.isArray(run) ? (
+      {actions.map(([label, run, hint, danger]) => Array.isArray(run) ? (
         <DropdownMenuSub key={label}>
           <DropdownMenuSubTrigger>{label}{hint ? <Shortcut id={hint} className="ml-auto" /> : null}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>{run.map(([name, pick]) => <DropdownMenuItem key={name} onClick={pick}>{name}</DropdownMenuItem>)}</DropdownMenuSubContent>
         </DropdownMenuSub>
-      ) : <DropdownMenuItem key={label} onClick={run}>{label}</DropdownMenuItem>)}
+      ) : <DropdownMenuItem key={label} variant={danger ? 'destructive' : undefined} onClick={run}>{danger ? <TrashIcon /> : null}{label}</DropdownMenuItem>)}
     </>
   )
 }

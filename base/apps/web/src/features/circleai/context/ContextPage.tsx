@@ -3,7 +3,7 @@ import { HeaderActions } from '../shell/HeaderActions'
 import { SectionTitle } from '../components/SectionTitle'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { undoToast } from '../home/undoToast'
 import { RichText } from '../components/RichText'
 import { Button } from '@/components/ui/button'
@@ -13,8 +13,16 @@ import { RichField } from '../components/RichField'
 import { useProjects } from '@/features/tasks/api/projects'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { GroupHeader } from '../components/lists'
-import { PlusIcon } from '../shell/icons'
-import { SidePanel } from '../components/overlays'
+import { MoreIcon, PlusIcon, TrashIcon } from '../shell/icons'
+import { ChoiceRow } from '@/components/ui/ChoiceRow'
+import { PanelPending } from '../planning/PanelPending'
+import { PanelShell } from '@/components/ui/PanelShell'
+import { PropertyRow } from '@/components/ui/PropertyRow'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useIsPhone } from '@/features/chat/pages/useChatViewport'
+import { usePanelEscape } from '../planning/panelEscape'
+import { useDeferredDelete } from '../planning/useDeferredDelete'
+import { PRESS } from '@/components/ui/press'
 import { EmptyState, LoadFailure, PageLoading, isMissing, MissingProject } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { shortDay } from '../inbox/words'
@@ -48,10 +56,14 @@ export function ContextPage() {
   const { off, known } = useSwitches(workspace.id)
   const found = useQuery({ queryKey: ['circleai', 'context', workspace.id, projectId], queryFn: () => ai<Context>(`${workspace.id}/projects/${projectId}/context`), retry: false, enabled: known && !off.includes('context') })
   const project = useProjects(workspace.id).data?.find((item) => item.id === projectId)
-  const [picked, setPicked] = useState<string>()
+  const [params] = useSearchParams()
+  const [picked, setPicked] = useState<string | undefined>(params.get('open') ?? undefined)
   const [closed, setClosed] = useState<string[]>([])
   const [editing, setEditing] = useState<{ id?: string; text: string; json?: unknown[] | null }>()
   useRailWhile(Boolean(picked))
+  const phone = useIsPhone()
+  const removal = useDeferredDelete()
+  usePanelEscape(Boolean(picked) && !editing, () => setPicked(undefined))
   const saveNow = async (id: string, body: object) => {
     await ai(`${workspace.id}/context/${id}`, 'PATCH', body)
     void queryClient.invalidateQueries({ queryKey: ['circleai', 'context'] })
@@ -69,7 +81,12 @@ export function ContextPage() {
   if (isMissing(found.error)) return <MissingProject />
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('Context')} />
-  const { entries, rules, can_edit: canEdit } = found.data
+  const { rules, can_edit: canEdit } = found.data
+  const entries = found.data.entries.filter((item) => !removal.hidden.has(item.id))
+  const onRemove = (entry: Entry) => {
+    setPicked(undefined)
+    removal.remove({ id: entry.id, message: t('Entry removed'), send: () => act.mutateAsync({ id: entry.id, method: 'DELETE' }) })
+  }
   const open = entries.find((item) => item.id === picked)
   const data = [
     [t('Who can open it'), rules.access === 'invited' ? 'Invited people' : t('Everyone in the workspace'), ''],
@@ -110,12 +127,12 @@ export function ContextPage() {
                   return (
                     <div key={item.id} className="flex flex-wrap items-center gap-x-4 border-b border-border px-3 hover:bg-hover">
                       <button type="button" onClick={() => setPicked(item.id)} className="flex min-h-row min-w-0 flex-1 flex-wrap items-center gap-x-4 py-2 text-left">
-                        <span className="min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}<RichText blocks={term ? null : item.versions[0]?.text_json} text={text.slice(term)} /></span>
-                        <span className="w-56 text-sm text-muted-foreground">{item.versions[0]?.by_name} · {shortDay(item.versions[0]?.at)}</span>
+                        <span className="line-clamp-2 min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}<RichText blocks={term ? null : item.versions[0]?.text_json} text={text.slice(term)} /></span>
+                        <span className="w-40 text-sm text-muted-foreground">{item.versions[0]?.by_name} · {shortDay(item.versions[0]?.at)}</span>
                       </button>
                       {item.used_by.length
-                        ? <Link to={`/projects/${projectId}/decisions`} className="w-36 text-sm text-primary hover:underline">{used(item.used_by.length)}</Link>
-                        : <span title={t('No decision has cited this rule yet.')} className="w-36 text-sm text-muted-foreground">{used(0)}</span>}
+                        ? <Link to={`/projects/${projectId}/decisions`} className="w-28 text-sm text-primary hover:underline">{used(item.used_by.length)}</Link>
+                        : <span title={t('No decision has cited this rule yet.')} className="w-28 text-sm text-muted-foreground">{used(0)}</span>}
                     </div>
                   )
                 })}
@@ -130,11 +147,63 @@ export function ContextPage() {
       </div>
       {open ? (
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
-          <SidePanel label={t('Context entry')} className="w-full" actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>{t('Close panel')}</Button>}>
-            <h2 className="text-xl font-semibold"><RichText blocks={open.versions[0]?.text_json} text={open.versions[0]?.text} /></h2>
-            <p className="text-sm">{t('Section')} {SECTIONS.find(([id]) => id === open.section)?.[1]}</p>
-            <p className="text-sm">{t('Changed by')} {open.versions[0]?.by_name}, {shortDay(open.versions[0]?.at)}</p>
-            <p className="text-sm">{t('Project {name}', { name: project?.name })}</p>
+          <PanelShell
+            label={t('Context entry')}
+            phone={phone}
+            crumb={<span className="truncate text-sm text-muted-foreground">{project?.name ?? ''} / {t('Context')}</span>}
+            onClose={() => setPicked(undefined)}
+            menu={
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className={PRESS} aria-label={t('More')} />}>
+                  <MoreIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onClick={() => void navigator.clipboard?.writeText(`${window.location.origin}/projects/${projectId}/context?open=${open.id}`)}
+                  >
+                    {t('Copy link')}
+                  </DropdownMenuItem>
+                  {canEdit ? (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="destructive" onClick={() => onRemove(open)}>
+                        <TrashIcon />
+                        {t('Remove')}
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            }
+          >
+            {canEdit ? (
+              <EntryText
+                key={open.id}
+                id={open.id}
+                text={open.versions[0]?.text ?? ''}
+                json={open.versions[0]?.text_json}
+                save={(body) => saveNow(open.id, body)}
+                entries={entries}
+                onOpenSimilar={(found) => setPicked(found)}
+              />
+            ) : (
+              <h2 className="text-xl font-semibold"><RichText blocks={open.versions[0]?.text_json} text={open.versions[0]?.text} /></h2>
+            )}
+            <div className="flex flex-col">
+              <ChoiceRow
+                label={t('Section')}
+                value={open.section}
+                options={SECTIONS.map(([id, name]): [string, string] => [id, name])}
+                readOnly={!canEdit}
+                onChange={(next) => void saveNow(open.id, { section: next })}
+              />
+              <PropertyRow label={t('Changed by')} readOnly renderEditor={() => null}>
+                {open.versions[0]?.by_name}, {shortDay(open.versions[0]?.at ?? '')}
+              </PropertyRow>
+              <PropertyRow label={t('Project')} readOnly renderEditor={() => null}>
+                {project?.name}
+              </PropertyRow>
+            </div>
             <h3 className="font-semibold">{t('History')}</h3>
             {open.versions.map((version, index) => (
               <div key={index} className="flex flex-col gap-1 border-b border-border pb-2 text-sm">
@@ -145,36 +214,28 @@ export function ContextPage() {
             ))}
             <h3 className="font-semibold">{used(open.used_by.length)}</h3>
             {open.used_by.map((item) => <Link key={item.id} className="text-sm text-primary hover:underline" to={`/projects/${projectId}/decisions`}>{item.title} · {item.by} · {shortDay(item.at)}</Link>)}
-            {canEdit ? (
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setEditing({ id: open.id, text: open.versions[0]?.text, json: open.versions[0]?.text_json })}>{t('Edit')}</Button>
-                <Button variant="ghost" onClick={() => {
-                const gone = { section: open.section, text: open.versions[0]?.text, text_json: open.versions[0]?.text_json }
-                act.mutate({ id: open.id, method: 'DELETE' })
-                setPicked(undefined)
-                undoToast(t('Entry removed'), () => act.mutate({ method: 'POST', body: gone }))
-              }}>{t('Remove')}</Button>
-              </div>
-            ) : null}
-          </SidePanel>
+            
+          </PanelShell>
         </div>
+        ) : picked ? (
+          <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
+            <PanelPending settled={!found.isFetching} onClose={() => setPicked(undefined)} message={t('This entry is not here any more.')} />
+          </div>
       ) : null}
       {editing ? (
         <Dialog open onOpenChange={(next) => { if (!next) setEditing(undefined) }}>
           <DialogContent>
-            <DialogHeader><DialogTitle>{editing.id ? t('Edit entry') : t('Add entry')}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{t('Add entry')}</DialogTitle></DialogHeader>
             <form className="flex flex-col gap-3" onSubmit={(event) => {
               event.preventDefault()
-              act.mutate({ id: editing.id, method: editing.id ? 'PATCH' : 'POST', body: Object.fromEntries(new FormData(event.currentTarget)), announce: !editing.id })
+              act.mutate({ method: 'POST', body: Object.fromEntries(new FormData(event.currentTarget)), announce: true })
             }}>
-              {editing.id ? null : (
-                <label className="flex flex-col gap-1 text-sm">{t('Section')}
-                  <select name="section" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm" onChange={editing.id ? (event) => void saveNow(editing.id!, { section: event.target.value }) : undefined}>{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+              <label className="flex flex-col gap-1 text-sm">{t('Section')}
+                  <select name="section" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm">{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
                 </label>
-              )}
-              <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key={editing.id ?? 'new'} id={editing.id} text={editing.text} json={editing.json} save={editing.id ? (body) => saveNow(editing.id!, body) : undefined} entries={entries} onOpenSimilar={(found) => { setEditing(undefined); setPicked(found) }} /></div>
+              <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key="new" text={editing.text} json={editing.json} entries={entries} onOpenSimilar={(found) => { setEditing(undefined); setPicked(found) }} /></div>
               {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
-              {editing.id ? <Button type="button" onClick={() => setEditing(undefined)}>{t('Done')}</Button> : <Button type="submit" disabled={act.isPending}>{t('Add')}</Button>}
+              <Button type="submit" disabled={act.isPending}>{t('Add')}</Button>
             </form>
           </DialogContent>
         </Dialog>

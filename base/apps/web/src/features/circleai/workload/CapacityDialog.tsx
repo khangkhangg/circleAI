@@ -6,6 +6,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { t } from '@/features/circleai/i18n'
 import { useSetCapacities, useSetUnit, type MemberLoad, type Settings } from './api'
 import { unitLabel, type Unit } from './model'
+import { UnderlineTabs } from './UnderlineTabs'
 
 /** Everyone's weekly capacity in one list, with the Points or Hours choice. */
 export function CapacityDialog({ members, unit, settings, onClose }: { members: MemberLoad[]; unit: Unit; settings?: Settings; onClose: () => void }) {
@@ -26,9 +27,7 @@ export function CapacityDialog({ members, unit, settings, onClose }: { members: 
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent>
         <DialogHeader><DialogTitle>{t('Set capacity')}</DialogTitle></DialogHeader>
-        <div role="group" aria-label={t('Unit')} className="flex gap-1">
-          {(['points', 'hours'] as const).map((u) => <Button key={u} size="sm" variant={u === mode ? 'secondary' : 'ghost'} aria-pressed={u === mode} onClick={() => setMode(u)}>{u === 'points' ? t('Points') : t('Hours')}</Button>)}
-        </div>
+        <UnderlineTabs kind="toggle" label={t('Unit')} tabs={[['points', t('Points')], ['hours', t('Hours')]]} value={mode} onChange={(id) => setMode(id as Unit)} />
         <p className="text-sm text-muted-foreground">{t('Capacity is per person, for one week. Changing the unit does not convert estimates.')}</p>
         <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto">
           {members.map((m) => (

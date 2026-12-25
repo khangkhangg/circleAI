@@ -25,9 +25,9 @@ test('shows a legend and a glyph per state, and sends the project filter', async
     <ObjectivesMatrix workspaceId="workspace-1" query={{ period: 'week', from: '', team: '', project_id: 'p1' } as never} members={members as never} />,
   )
   const legend = await screen.findByRole('list', { name: 'Legend' })
-  expect(legend.querySelectorAll('i').length).toBe(4)
+  expect(legend.querySelectorAll('svg').length).toBe(4)
   expect(legend.textContent).toContain('Achieved')
-  expect(document.querySelector('[title="At risk, 40%"] i')?.className).toContain('fa-exclamation')
-  expect(document.querySelector('[title="Not started"] i')?.className).toContain('fa-minus')
+  expect(document.querySelector('[title="At risk, 40%"] svg')?.getAttribute('class')).toContain('text-warn')
+  expect(document.querySelector('[title="Not started"] svg')?.getAttribute('class')).toContain('text-muted-foreground')
   expect(urls.some((u) => u.includes('project_id=p1'))).toBe(true)
 })

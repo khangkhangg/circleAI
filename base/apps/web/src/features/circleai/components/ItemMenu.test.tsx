@@ -31,3 +31,12 @@ test('index.css hides row menus at rest on a fine pointer and shows them on hove
   expect(rule).toContain(':focus-within > [data-row-menu]')
   expect(rule).toContain('[data-row-menu][data-popup-open]')
 })
+
+test('a danger item is red and carries the trash icon', async () => {
+  render(<ItemMenu name="Launch" items={[{ label: 'Open', onSelect: () => {} }, { label: 'Delete', onSelect: () => {}, danger: true }]} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Launch' }))
+  const del = await screen.findByRole('menuitem', { name: 'Delete' })
+  expect(del.getAttribute('data-variant')).toBe('destructive')
+  expect(del.querySelector('svg')).toBeTruthy()
+  expect((await screen.findByRole('menuitem', { name: 'Open' })).getAttribute('data-variant')).not.toBe('destructive')
+})

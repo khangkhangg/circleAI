@@ -10,7 +10,7 @@ afterEach(() => { toast.dismiss(); cleanup(); globalThis.fetch = original })
 
 const context = { entries: [{ id: 'e1', section: 'brief', versions: [{ text: 'Intro\n- a point', by_name: 'Hana', at: '2026-12-01T00:00:00Z' }], used_by: [] }], can_edit: true, rules: { access: 'everyone', guests: 0, ai: 'on', audio_delete_days: 30, remote: false, line: '' } }
 
-test('a bullet in an entry reads as a bullet, and Remove is at once with an Undo', async () => {
+test('a bullet in an entry reads as a bullet, and Remove waits behind an Undo', async () => {
   const calls: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push(`${init?.method ?? 'GET'} ${String(input)}`)
@@ -20,8 +20,9 @@ test('a bullet in an entry reads as a bullet, and Remove is at once with an Undo
   const row = await screen.findByText(/a point/)
   expect(row.textContent).not.toContain('- a point')
   fireEvent.click(row)
-  fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
-  await waitFor(() => expect(calls.some((call) => call.startsWith('DELETE') && call.includes('/context/e1'))).toBe(true))
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove' }))
+  expect(calls.some((call) => call.startsWith('DELETE'))).toBe(false) // the server hears it only when the Undo toast closes
   expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy()
 })
 
@@ -59,4 +60,14 @@ test('an entry with blocks draws the heading and bold run, not raw markdown', as
   expect((await screen.findByText('Tone')).closest('.font-semibold')).not.toBeNull()
   expect(screen.getByText('Plain').tagName).toBe('STRONG')
   expect(screen.queryByText(/##/)).toBeNull()
+})
+
+test('the entry panel is on the shared shell: close button, section row, Escape closes', async () => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => Response.json(String(input).includes('/context') ? context : { items: [], next_cursor: null })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/context" element={<ContextPage />} /></Routes>, { path: '/projects/p1/context' })
+  fireEvent.click(await screen.findByText(/a point/))
+  expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /Section/ })).toBeTruthy()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Close panel' })).toBeNull())
 })

@@ -1,15 +1,20 @@
 import type { ReactNode } from 'react'
+import { Kbd } from '@/components/ui/kbd'
 import { ChevronRightIcon } from '../shell/icons'
 
 /** One property row: a fixed label column, then the value at the same x on every row. */
-export function PropRow({ label, children }: { label: string; children: ReactNode }) {
+export function PropRow({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
-    <div data-prop-row className="flex min-h-9 items-center gap-2 max-sm:min-h-11 pointer-coarse:min-h-11">
+    <div data-prop-row className="group/prop flex min-h-9 items-center gap-2 max-sm:min-h-11 pointer-coarse:min-h-11">
       <span className="w-(--panel-label) shrink-0 truncate text-sm text-muted-foreground">{label}</span>
       <div className="min-w-0 flex-1">{children}</div>
+      {hint ? <Kbd aria-hidden className={PROP_HINT}>{hint}</Kbd> : null}
     </div>
   )
 }
+
+/** A key hint at the row end: only on hover or focus, never on touch. */
+export const PROP_HINT = 'ml-1 shrink-0 opacity-0 transition-opacity duration-(--dur-fast) group-hover/prop:opacity-100 group-focus-within/prop:opacity-100 pointer-coarse:hidden'
 
 /** Borderless at rest, muted fill on hover, 2 px outline on focus. Put the Caret last inside it. */
 export const PROP_VALUE =

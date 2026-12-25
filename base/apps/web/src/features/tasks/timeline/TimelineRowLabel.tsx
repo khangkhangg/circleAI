@@ -56,7 +56,7 @@ export function TimelineRowLabel({ row, statuses, users, properties, groupContex
   const has = (property: TaskProperty) => properties.includes(property)
   // on phones a dated task is labelled by its bar; only undated tasks need the chip
   return (
-    <LabelCell fill="row" className={cn('gap-2 pl-6 max-[899px]:pl-0', row.span && 'max-[899px]:hidden')}>
+    <LabelCell fill="row" taskId={row.task.id} className={cn('gap-2 pl-6 max-[899px]:pl-0', row.span && 'max-[899px]:hidden')}>
       {/* on phones the cell is a floating chip: the pickers hide and the chip shows the status glyph */}
       {has('priority') ? <PriorityPicker task={row.task} className="-mx-1 max-[899px]:hidden" /> : null}
       {has('status') ? <StatusPicker task={row.task} statuses={statuses} className="-mx-1 max-[899px]:hidden" /> : null}
@@ -97,10 +97,13 @@ export function TimelineRowLabel({ row, statuses, users, properties, groupContex
  * Sticky left-pane cell; sticky cells need an opaque fill (rows match the row hover band). Below 900px there is no
  * pane: the cell collapses to zero width and its button floats over the track as a small pinned chip.
  */
-function LabelCell({ fill, className, children }: { fill: 'group' | 'row'; className?: string; children: ReactNode }) {
+function LabelCell({ fill, className, children, taskId }: { fill: 'group' | 'row'; className?: string; children: ReactNode; taskId?: string }) {
   return (
     <div
       data-slot="timeline-label-cell"
+      role={taskId ? 'row' : undefined}
+      data-task-id={taskId}
+      tabIndex={taskId ? -1 : undefined}
       className={cn(
         'sticky left-0 z-10 flex h-8 w-[280px] shrink-0 items-center border-r max-[899px]:w-0 max-[899px]:overflow-visible max-[899px]:border-r-0 max-[899px]:bg-transparent',
         fill === 'group'

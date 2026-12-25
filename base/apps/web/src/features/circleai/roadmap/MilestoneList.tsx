@@ -54,7 +54,7 @@ export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, 
             ...(canEdit ? [{ label: t('Rename'), onSelect: () => openEditor(milestone.id) }] : []),
             { label: t('Open on Work'), onSelect: () => navigate(`/projects/${projectId}/work?milestone=${milestone.id}`) },
             { label: t('Copy link'), onSelect: copyLink(`/projects/${projectId}/roadmap?milestone=${milestone.id}`) },
-            ...(canEdit ? [{ label: t('Delete'), onSelect: () => void removal.remove(milestone as never) }] : []),
+            ...(canEdit ? [{ label: t('Delete'), onSelect: () => void removal.remove(milestone as never), danger: true }] : []),
           ]} />
               {group.total === 0 ? (
                 <span className="flex basis-full items-center gap-3 text-muted-foreground">

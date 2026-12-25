@@ -32,3 +32,8 @@ test('the sidebar holds two 32 px rows for the projects while they load', () => 
   expect(container.querySelectorAll('[data-loading-row]').length).toBe(0)
   expect(screen.queryByText('Portal')).toBeNull()
 })
+
+test('a project that is not in the loaded list leaves no bar behind', () => {
+  const { container } = render(<MemoryRouter><ProjectBar expected="p" loading={false} project={undefined}>{() => <Header label="x" links={[]} />}</ProjectBar></MemoryRouter>)
+  expect(container.querySelector('header')).toBeNull()
+})

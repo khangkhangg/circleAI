@@ -27,7 +27,7 @@ export function Header({ label, links, current, action }: { label: string; links
 }
 
 /** The 56 px band is there from the first render of a project page; the real bar replaces it in place, so the page never moves down. */
-export function ProjectBar<T>({ expected, project, children }: { expected?: string; project: T | undefined; children: (project: T) => ReactNode }) {
+export function ProjectBar<T>({ expected, loading = true, project, children }: { expected?: string; loading?: boolean; project: T | undefined; children: (project: T) => ReactNode }) {
   if (project) return <>{children(project)}</>
-  return expected ? <header aria-hidden="true" className="flex h-header shrink-0 items-center gap-4 border-b border-border px-6"><Skeleton className="h-5 w-40" /></header> : null
+  return expected && loading ? <header aria-hidden="true" className="flex h-header shrink-0 items-center gap-4 border-b border-border px-6"><Skeleton className="h-5 w-40" /></header> : null
 }

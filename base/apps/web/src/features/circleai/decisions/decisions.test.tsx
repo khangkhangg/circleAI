@@ -89,8 +89,8 @@ test('the open decision edits its text and deletes with Undo', async () => {
   await waitFor(() => expect(calls.some((call) => call.startsWith('PUT') && call.endsWith('/decisions/d1'))).toBe(true))
   fireEvent.click(screen.getByRole('button', { name: 'Decision actions' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
-  await waitFor(() => expect(calls.some((call) => call.startsWith('DELETE'))).toBe(true))
   expect(await screen.findByText('Undo')).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('DELETE'))).toBe(false) // sent when the toast closes
   toast.dismiss()
 })
 

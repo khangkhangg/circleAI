@@ -253,7 +253,7 @@ export function HomePage() {
               { label: t('Rename'), onSelect: () => (home.data?.can_edit ? setRenaming(id) : setPicked({ milestone: id })) },
               { label: t('Open on roadmap'), onSelect: () => navigate(`/projects/${projectId}/roadmap?milestone=${id}`) },
               { label: t('Copy link'), onSelect: copyLink(`/projects/${projectId}/roadmap?milestone=${id}`) },
-              ...(home.data?.can_edit ? [{ label: t('Delete'), onSelect: () => void removeMilestone.remove(milestone) }] : []),
+              ...(home.data?.can_edit ? [{ label: t('Delete'), onSelect: () => void removeMilestone.remove(milestone), danger: true }] : []),
             ]} />
           </div>
         {isOpen ? (

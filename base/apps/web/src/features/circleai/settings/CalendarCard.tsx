@@ -9,6 +9,7 @@ import { writeClipboard } from '@/lib/clipboard'
 import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
 import { t } from '../i18n'
 import { ai } from '../work/api'
+import { CalendarIcon, CopyIcon, UndoIcon } from '../shell/icons'
 
 /** The person's private .ics link. The service keeps only a hash, so the link is shown once. */
 export function CalendarCard() {
@@ -40,15 +41,15 @@ export function CalendarCard() {
         {url ? (
           <div className="flex items-center gap-2">
             <Input readOnly aria-label={t('Calendar link')} value={url} onFocus={(event) => event.target.select()} />
-            <Button type="button" variant="outline" onClick={() => void copy()}><i className="fa-regular fa-copy" aria-hidden />{t('Copy')}</Button>
+            <Button type="button" variant="outline" onClick={() => void copy()}><CopyIcon />{t('Copy')}</Button>
           </div>
         ) : on ? <p className="text-sm text-muted-foreground">{t('The link is on. It is shown only once, so reset it to get a new one.')}</p> : null}
         {(make.error || turnOff.error) ? <p role="alert" className="text-sm text-destructive">{t('Could not change the calendar link. Try again.')}</p> : null}
         <div className="flex flex-wrap gap-2">
           {on ? <>
-            <Button type="button" variant="outline" disabled={make.isPending} onClick={() => void reset()}><i className="fa-solid fa-rotate" aria-hidden />{t('Reset link')}</Button>
+            <Button type="button" variant="outline" disabled={make.isPending} onClick={() => void reset()}><UndoIcon />{t('Reset link')}</Button>
             <Button type="button" variant="ghost" disabled={turnOff.isPending} onClick={() => turnOff.mutate()}>{t('Turn off')}</Button>
-          </> : <Button type="button" disabled={make.isPending || status.isPending} onClick={() => make.mutate()}><i className="fa-solid fa-calendar-plus" aria-hidden />{t('Create link')}</Button>}
+          </> : <Button type="button" disabled={make.isPending || status.isPending} onClick={() => make.mutate()}><CalendarIcon />{t('Create link')}</Button>}
         </div>
       </div>
     </SettingsCard>

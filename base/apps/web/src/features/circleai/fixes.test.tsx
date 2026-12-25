@@ -126,7 +126,7 @@ test('meetings with the same name are told apart by day and time', async () => {
   answer([[/\/notes\?/, { notes: [note('n1', '2026-12-14T09:05:00'), note('n2', '2026-12-14T10:30:00')] }], [/\/decisions$/, { decisions: [], ai_off: false }], [/\/context$/, { entries: [] }]])
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions' })
   fireEvent.click((await screen.findAllByRole('button', { name: 'Add decision' }))[0]!)
-  fireEvent.click(await screen.findByRole('button', { name: 'More' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Meeting' }))
   expect(await screen.findByRole('option', { name: 'Verify test, Mon 14 Dec 09:05' })).toBeTruthy()
   expect(screen.getByRole('option', { name: 'Verify test, Mon 14 Dec 10:30' })).toBeTruthy()
 })
@@ -242,11 +242,11 @@ test('a guest comment on the task page names the guest', async () => {
   expect(await screen.findByText('Lukas (guest)')).toBeTruthy()
 })
 
-test('a feature panel puts Owner and Milestone above Breakdown', async () => {
+test('a feature panel shows the task property rows above Breakdown', async () => {
   answer([[/features$/, { features: ['t'] }], [/proof$/, { proposal: null }], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/tasks\?/, { items: [item()], next_cursor: null }], [/\/(relations|attachments)$/, []]])
   renderWithWorkspace(<Routes><Route path="/work/:projectId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes>, { path: '/work/p1' })
   const breakdown = await screen.findByText('Breakdown')
-  for (const name of ['Owner', 'Milestone']) expect(screen.getByText(name).compareDocumentPosition(breakdown) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  for (const name of ['Status', 'Owner', 'Due', 'Priority', 'Labels', 'Progress', 'Milestone']) expect(screen.getByText(name).compareDocumentPosition(breakdown) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
 for (const off of [true, false]) test(`an empty Work list ${off ? 'in a project with AI off says nothing about recording' : 'offers recording'}`, async () => {
@@ -451,7 +451,7 @@ test('typing @ offers workspace members and the emoji button adds a mark', async
   await user.type(box, 'hi @')
   const list = await screen.findByRole('listbox', { name: 'Mention' })
   expect(list).toBeTruthy()
-  await user.click(screen.getByRole('button', { name: 'Emoji' }))
+  await user.click(screen.getByRole('button', { name: 'Add emoji' }))
   await user.click(screen.getByRole('button', { name: '\u{1F44D}' }))
   expect(box.value.endsWith('\u{1F44D}')).toBe(true)
 })
@@ -463,7 +463,7 @@ test('at 1024 px a Breakdown row wraps its long title and Overdue badge instead 
     const title = 'Reconcile the quarterly settlement ledger against the partner bank statements'
     openItem([item(), item({ id: 'c', parent_task_id: 't', title, due_at: '2020-01-01' })], [[/\/features$/, { features: ['t'] }]])
     const row = (await screen.findByText(title)).closest('[role="row"]')!
-    expect(row.className).toContain('flex-wrap')
+    expect(screen.getByText(title).className).toContain('line-clamp-2')
     expect(row.className).toContain('min-w-0')
     expect(screen.getByText(title).className).toContain('wrap-anywhere')
     expect(screen.getByText('Breakdown').closest('section')?.className).toContain('min-w-0')
@@ -584,4 +584,13 @@ test('on touch the switch box is 44 high and a focused date input shows the focu
   render(<><Switch aria-label="Mine" /><Input type="date" aria-label="Date" /></>)
   expect(screen.getByRole('switch').className).toContain('touch:data-[size=default]:h-11')
   expect(screen.getByLabelText('Date').className).toContain('focus:shadow-focus')
+})
+
+test('Breakdown says All 2 done when every task is done, and a row is one 44 px line', async () => {
+  openItem([item(), item({ id: 'c1', title: 'One', parent_task_id: 't', status_id: 'd' }), item({ id: 'c2', title: 'Two', parent_task_id: 't', status_id: 'd' })], [[/\/features$/, { features: ['t'] }], [/\/statuses/, { items: [{ id: 'open', name: 'Todo', category: 'unstarted' }, { id: 'd', name: 'Done', category: 'completed' }] }]])
+  renderWithWorkspace(<Routes><Route path="/work/:projectId" element={<ItemPage panel={{ taskId: 't', onClose: () => {} }} />} /></Routes>, { path: '/work/p1' })
+  expect((await screen.findAllByText('All 2 done')).length).toBeGreaterThan(0)
+  expect(screen.queryByText('0 open')).toBeNull()
+  const rows = (await screen.findAllByText('One')).map((el) => el.closest('[role="row"]'))
+  expect(rows.some((row) => row?.className.includes('min-h-11') && !row.className.includes('flex-wrap'))).toBe(true)
 })

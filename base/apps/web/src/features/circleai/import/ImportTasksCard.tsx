@@ -17,6 +17,7 @@ import {
   type ImportResult,
 } from './api'
 import { errorsCsv } from './errorsCsv'
+import { DocIcon, DownloadIcon, UploadIcon } from '../shell/icons'
 
 const NONE = '__none'
 const LABEL: Record<(typeof IMPORT_FIELDS)[number], string> = {
@@ -40,7 +41,7 @@ export function ImportTasksCard({ projectId, readOnly }: { projectId: string; re
       actions={
         readOnly ? undefined : (
           <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-            <i className="fa-solid fa-file-import" aria-hidden />
+            <UploadIcon />
             {t('Import tasks')}
           </Button>
         )
@@ -103,7 +104,7 @@ function ImportTasksDialog({ projectId, onClose }: { projectId: string; onClose:
           <p className="text-sm text-muted-foreground">{t('Choose a CSV file, up to 2 MB and 5,000 rows.')}</p>
           <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" aria-label={t('CSV file')} onChange={(e) => void choose(e.target.files?.[0])} />
           <Button type="button" variant="outline" disabled={preview.isPending} onClick={() => input.current?.click()}>
-            <i className="fa-solid fa-file-csv" aria-hidden />
+            <DocIcon />
             {preview.isPending ? t('Reading...') : t('Choose file')}
           </Button>
         </div>
@@ -176,7 +177,7 @@ function ImportTasksDialog({ projectId, onClose }: { projectId: string; onClose:
           <div className="flex justify-end gap-2">
             {result.failed.length + (result.warnings?.length ?? 0) > 0 ? (
               <Button type="button" variant="outline" onClick={() => download('import-errors.csv', new Blob([errorsCsv(result.failed, result.warnings ?? [])], { type: 'text/csv' }))}>
-                <i className="fa-solid fa-download" aria-hidden />
+                <DownloadIcon />
                 {t('Download errors CSV')}
               </Button>
             ) : null}

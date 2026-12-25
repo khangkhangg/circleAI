@@ -1,4 +1,4 @@
-import { CalendarIcon, MoreIcon, PlusIcon, TargetIcon } from '../shell/icons'
+import { CalendarIcon, MoreIcon, PlusIcon, TargetIcon, TrashIcon } from '../shell/icons'
 import { useEffect, useRef, useState } from 'react'
 
 import { keyResultStatus, todayIso, uniqueResults } from './keyResultStatus'
@@ -47,11 +47,11 @@ const PRESETS: [string, string][] = lazy(() => ([['deliver', t('Deliver on time'
 const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time') && !result.project_id
 const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? t('Typed {n1}', { n1: day(result.history[0].at) }) : t('Typed'))
 
-function More({ name, items }: { name: string; items: [string, () => void][] }) {
+function More({ name, items }: { name: string; items: [string, () => void, boolean?][] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" aria-label={t('More for {name}', { name })} />}><MoreIcon /></DropdownMenuTrigger>
-      <DropdownMenuContent>{items.map(([label, run]) => <DropdownMenuItem key={label} onClick={run}>{t(label)}</DropdownMenuItem>)}</DropdownMenuContent>
+      <DropdownMenuContent>{items.map(([label, run, danger]) => <DropdownMenuItem key={label} variant={danger ? 'destructive' : undefined} onClick={run}>{danger ? <TrashIcon /> : null}{t(label)}</DropdownMenuItem>)}</DropdownMenuContent>
     </DropdownMenu>
   )
 }
@@ -298,7 +298,7 @@ export function ObjectivesPage() {
                     ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } })],
                     ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } })],
                     [t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })],
-                    ['Delete objective', () => del('objectives', item)],
+                    ['Delete objective', () => del('objectives', item), true],
                   ] as [string, () => void][] : data.closed && admin ? [[t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
                   </div>
                   {closedRows.includes(item.id) ? null : (expanded.includes(item.id) ? item.key_results.filter(shown) : item.key_results.filter(shown).slice(0, ROWS_SHOWN)).map((result) => (
@@ -323,7 +323,7 @@ export function ObjectivesPage() {
               [t('Copy link'), () => void writeClipboard(`${window.location.origin}/objectives?period=${period}&result=${result.id}`).then(() => toast.success(t('Link copied')), () => toast.error(t('Could not copy to the clipboard.')))],
               ...(data.can_edit ? [[t('Set owner'), () => setPicked({ result: result.id })], ['Move up', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'up' } })],
                         ['Move down', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'down' } })],
-                        ['Delete key result', () => del('key-results', result)] ] as [string, () => void][] : []),
+                        ['Delete key result', () => del('key-results', result), true] ] as [string, () => void][] : []),
             ]} />
                     </div>
                   ))}

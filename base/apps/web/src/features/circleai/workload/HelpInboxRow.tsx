@@ -8,6 +8,7 @@ import { plainFailure } from '../components/failure'
 import { ai } from '../work/api'
 import { useDismissNotice } from './api'
 import type { HelpRequest, Notice } from './hooks'
+import { CloseIcon } from '../shell/icons'
 
 export function HelpInboxRow({ workspaceId, request }: { workspaceId: string; request: HelpRequest }) {
   const queryClient = useQueryClient()
@@ -43,7 +44,7 @@ export function HelpNotices({ workspaceId, notices }: { workspaceId: string; not
         <p key={notice.id} className="flex items-center justify-between gap-2 border-b border-border p-3 text-sm text-muted-foreground">
           <span>{notice.text}</span>
           <Button variant="ghost" size="icon" aria-label={t('Dismiss')} disabled={dismiss.isPending} onClick={() => dismiss.mutate(notice.id)}>
-            <i className="fa-solid fa-xmark" aria-hidden />
+            <CloseIcon />
           </Button>
         </p>
       ))}

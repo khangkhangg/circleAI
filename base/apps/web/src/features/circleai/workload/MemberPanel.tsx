@@ -14,6 +14,7 @@ import { todayIso } from '../planning/keyResultStatus'
 import { dateFromInput } from '../work/work'
 import { useSetCapacity, useSetEstimate, useWorkloadMember, type MemberLoad, type Person, type WorkTask } from './api'
 import { groupByDue, unitLabel, type Range, type Unit } from './model'
+import { CloseIcon } from '../shell/icons'
 
 const dueLabel = (key: 'overdue' | 'week' | 'next' | 'later') =>
   key === 'overdue' ? t('Overdue') : key === 'week' ? t('This week') : key === 'next' ? t('Next week') : t('Later')
@@ -95,7 +96,7 @@ function MemberPanelBody({ userId, tab, onTab, filter, onFilter, phone, query, m
       {filter ? (
         <span className="inline-flex min-h-control items-center gap-1 self-start rounded-md bg-hover pl-2 text-sm">
           {t('From the team table: {filter}', { filter: { overdue: t('Overdue'), blocked: t('Blocked'), features: t('Features done'), open: t('Open') }[filter] })}
-          <Button variant="ghost" size="icon" aria-label={t('Clear filter')} onClick={() => onFilter('')}><i className="fa-solid fa-xmark" aria-hidden /></Button>
+          <Button variant="ghost" size="icon" aria-label={t('Clear filter')} onClick={() => onFilter('')}><CloseIcon /></Button>
         </span>
       ) : null}
       {found.isError ? <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner>

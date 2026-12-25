@@ -25,7 +25,7 @@ import { GroupHeader, TableHeader, TaskRow, type RowAction } from '../components
 import { PageTitle } from '../components/PageTitle'
 import { LoadingText } from '@/components/ui/spinner'
 import { Banner, EmptyState, ListSkeleton, LoadFailure } from '../components/states'
-import { CheckIcon, ChevronDownIcon, CloseIcon, FilterIcon, PlusIcon, SettingsIcon } from '../shell/icons'
+import { CheckIcon, ChevronDownIcon, CloseIcon, FilterIcon, PlusIcon, SettingsIcon, TrashIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import type { Template } from '../templates/builtin'
 import { useTemplateChoices } from '../templates/saved'
@@ -257,7 +257,7 @@ export function WorkPage() {
       <TaskRow key={task.id} rowId={task.id} cursor={cursor === task.id} depth={depth} fold={foldable ? { open: !folded.has(task.id), onToggle: () => fold(task.id) } : undefined} actions={guest ? undefined : [[t('Open'), () => openTask(task), 'list.open'], [t('Mark done'), () => { const done = work.statuses.find((status) => status.category === 'completed'); if (done) void work.patch(task, { status_id: done.id }) }],
           ...verbs((body) => void work.patch(task, body), (id) => void work.patch(task, { label_ids: [...new Set([...(task.label_ids ?? []), id])] })).map(([label, items]): RowAction => [label, items, VERB_KEYS[label]]),
           [t('Copy link'), () => void writeClipboard(`${window.location.origin}/projects/${projectId}/work?task=${task.id}`).then(() => toast.success(t('Link copied')))],
-          [t('Delete'), () => void deleteTasks([task])]]} selected={picked === task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
+          [t('Delete'), () => void deleteTasks([task]), undefined, true]]} selected={picked === task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
         ticked={selecting ? ticked.has(task.id) : undefined} onTick={() => tick(task.id)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
         task={{ ...linkChips(links, task.id), title: task.title, severity: work.severityOf(task), note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, due: shows(t('Due')) ? shortDate(task.due_at) : '', overdue: late ? t('Overdue {late}', { late: tn(late, '{count} day', '{count} days') }) : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined, parent: parent ? `${taskIdentifier(parent.id, work.project, parent.number)} ${parent.title}` : undefined }} />
@@ -441,7 +441,7 @@ export function WorkPage() {
                 <DropdownMenuSubContent>
                   <DropdownMenuItem onClick={() => setParams(new URLSearchParams(view.query))}>{t('Open')}</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setSaving({ id: view.id, name: view.name })}>{t('Rename')}</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => { saved.remove(view.id); undoToast(t('View deleted'), () => saved.restore(view, index)) }}>{t('Delete')}</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onClick={() => { saved.remove(view.id); undoToast(t('View deleted'), () => saved.restore(view, index)) }}><TrashIcon />{t('Delete')}</DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             ))}
@@ -510,7 +510,7 @@ export function WorkPage() {
         ]} /></div> : null}
       {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => setFilter({})}>{t('Clear filters')}</Button>} /> : null}
     </div>
-    {picked ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full border-lborder-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => closePeek(picked) }} /></div> : null}
+    {picked ? <>{overlay || view === 'timeline' ? <button type="button" tabIndex={-1} aria-hidden className={cn('fixed inset-0 z-20 bg-foreground/10', !overlay && 'xl:hidden')} onClick={() => closePeek(picked)} /> : null}<div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full border-lborder-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => closePeek(picked) }} /></div></> : null}
     </div>
   )
 }

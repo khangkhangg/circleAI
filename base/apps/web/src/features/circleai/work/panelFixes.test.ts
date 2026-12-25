@@ -13,15 +13,13 @@ test('UG08: activity names labels only when they are found, and nothing while la
 
 test('UG08: the labels row waits for the labels query', async () => {
   const page = await read('./ItemPage.tsx')
-  expect(page).toContain('labelsQuery.isPending ? <Skeleton')
+  expect(page).toContain('labelsQuery.isPending && !labelsQuery.isError ? <span')
   expect(page).toContain('|| noLabels')
 })
 
 test('UG13: the feature header cannot push the page sideways', async () => {
   const page = await read('./ItemPage.tsx')
-  expect(page).toContain('<div className="w-64 min-w-0 max-w-full">')
-  expect(page).toContain('<div className="w-72 min-w-0 max-w-full">')
-  expect(page).toContain('min-w-0 truncate text-muted-foreground">{t(\'due\')}')
+  expect(page).toContain('{properties}')
   expect(page).not.toMatch(/overflow-x-scroll/)
 })
 

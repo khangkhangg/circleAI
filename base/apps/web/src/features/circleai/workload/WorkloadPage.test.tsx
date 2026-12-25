@@ -31,7 +31,8 @@ test('an owner sees who is over capacity, who has room and the chips', async () 
   expect(await screen.findByText('1 member over capacity, 1 has room')).toBeTruthy()
   expect(screen.getByText('Over by 2 pts')).toBeTruthy()
   expect(screen.getByText('60% free')).toBeTruthy()
-  expect(screen.getByText('Overdue 2')).toBeTruthy()
+  expect(screen.getByLabelText('Overdue 2 for Maya Okafor')).toBeTruthy()
+    expect(screen.getByLabelText('Overdue 0 for Priya Nair').textContent).toContain('–')
   expect(screen.getAllByText('3 of 4 on track')).toHaveLength(2)
 })
 
@@ -41,13 +42,13 @@ const grow = (url: string) => /workload\/objectives/.test(url)
 const suggestion = { from_user: 'maya', to_user: 'priya', task_ids: ['t1'], points: 2, from_before: 12, from_after: 10, to_before: 4, to_after: 6, reason: 'Maya Okafor is over capacity.' }
 const two = [member('maya', 'Maya Okafor', 12), member('priya', 'Priya Nair', 4)]
 
-test('the Objectives tab lists each member with a disabled Nudge', async () => {
+test('the Objectives tab lists each member with no Nudge button', async () => {
   answer([member('maya', 'Maya Okafor', 12)], ['maya'], grow)
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
   fireEvent.click(await screen.findByRole('tab', { name: 'Objectives' }))
   expect(await screen.findByTitle('At risk, 40%')).toBeTruthy()
   expect(screen.getByText('Grow')).toBeTruthy()
-  expect((await screen.findByRole('button', { name: 'Nudge' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.queryByRole('button', { name: 'Nudge' })).toBeNull()
 })
 
 test('a workspace with no stored capacity says so', async () => {
@@ -125,7 +126,7 @@ test('Overdue opens the member panel on those tasks, and the chip clears the fil
     tasks: [{ id: 't1', title: 'Fix login', project_id: 'p1', project: 'Meridian', due: '2026-12-01', points: 2, blocked: false }] }
   answer([member('maya', 'Maya Okafor', 12, { overdue: 2 })], ['maya'], (url) => /workload\/member\/maya/.test(url) ? detail : undefined)
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
-  fireEvent.click(await screen.findByText('Overdue 2'))
+  fireEvent.click(await screen.findByLabelText('Overdue 2 for Maya Okafor'))
   expect(await screen.findByText('Fix login')).toBeTruthy()
   expect(seen.some((call) => /member\/maya\?.*filter=overdue/.test(call))).toBe(true)
   expect(screen.getByText('From the team table: Overdue')).toBeTruthy()

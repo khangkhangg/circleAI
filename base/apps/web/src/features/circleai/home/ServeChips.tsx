@@ -22,7 +22,7 @@ export function ServeChips({ serves, period, onRemove, add, quiet }: { quiet?: b
             <ItemMenu name={item.name} items={[
               { label: t('Open'), onSelect: () => navigate(link(item.id)) },
               { label: t('Copy link'), onSelect: copyLink(link(item.id)) },
-              ...(onRemove ? [{ label: t('Remove'), onSelect: () => onRemove(item.id) }] : []),
+              ...(onRemove ? [{ label: t('Remove'), onSelect: () => onRemove(item.id), danger: true }] : []),
             ]} />
           </li>
         )

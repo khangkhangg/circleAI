@@ -181,7 +181,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           {/* D7: the recording bar sits above the page header */}
           <RecordStatus />
           <div className="max-md:hidden">
-              <ProjectBar expected={activeProject} project={project}>
+              <ProjectBar expected={activeProject} loading={projectList.isPending} project={project}>
                 {(project) => (
                   <>{page === 'memory' || (page === 'ask' && aiOff) ? (
                   <header className="flex h-header shrink-0 items-center border-b border-border px-6">
