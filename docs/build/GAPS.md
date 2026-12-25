@@ -5028,3 +5028,34 @@ Failed: C03, C12, C13, C23, C29, C32, C37, C46, C47, C48, C49, C50, C63, C64, C6
 Passed: C06, C07, C08, C14, C17, C18, C20, C24, C25, C26, C27, C43, C44, C45, C51, C56, C60, C61, C62, C68, C73, C82, C83, C84, C87.
 Look and feel verdicts (C81 to C93): rows and type Looks like Linear/Notion (Work list rows 40 px, weights 400/500/600); Release gate Partly (variable row heights, link column); Bug page rail Dated (boxed fields); Test matrix Dated (hidden Result column); Mobile 390 Dated on Release and Home.
 No board picture was compared (no `board-Quality-*` jpg was opened), so no screen counts as "matching its board": not judged.
+
+## Playwright recheck 25 Dec on 13640a3/5c16f6b
+
+Builds 13640a3 (index-Dhx7UaQw.js) then 5c16f6b (index-CMc4LAf3.js, Release crash fix). Pi through Tailscale. Own data only.
+
+| Spec | Build | Result |
+|---|---|---|
+| zz-recheck | 13640a3 | 80 rows, 78 pass, 0 fail, 2 info |
+| zz-quality | 13640a3 | 54/11/4 (Release tab crash, see NF65). 5c16f6b: 62 pass, 2 fail, 5 info, 2 not tested |
+| zz-b5 | 13640a3 / 5c16f6b | 11/2/1 then 5c16f6b 20 pass, 0 fail, 1 info (Decisions why is a real ul li now, D01 pass) |
+| zz-3976 | 13640a3 | 38/1/4 (P1440-07 first key result y 245, limit 230) |
+| zz-full2 | 13640a3 | 71/1/5. LQ2 passes: 5 rounds of 36 lines, all saved, 36 POST /tasks each, none missing. H3b (390 check-in sheet) still fails. A first run died in test 1 (objectives list undefined, transient) |
+| zz-objectives-align | 13640a3 | 5 pass, 1 fail (NF66) |
+| zz-release-scope (new) | 5c16f6b | 16 pass, 0 fail, 4 info |
+| zz-workload (new) | 5c16f6b | 18 pass, 4 fail, 3 info |
+
+Open:
+- NF65 (fixed in 5c16f6b): Release tab crashed with `Cannot read properties of null (reading 'id')` in ReleasePage for a project with no release.
+- NF66 /objectives: deleting an objective that was just created sends DELETE /ai/.../objectives/pending-<timestamp> and gets 404 (the client id is sent before the save finishes). Console 404 too.
+- NF67 Pi load: GET /ai/.../workload returns 504 under load (Pi load average 4.5 while other testers ran). Q90 and W07 fail on it, and the Set capacity dialog (W05) did not open in that run. It passed in the first run.
+- NF68 My tasks as member1 does not show the "Your load" card (W22 fail, 28 open tasks, waited 30 s). Because of that the Ask for help dialog could not be opened from it (W23), so Ask for help from member1 to member2 and Accept in the member2 Inbox were not exercised end to end. member2 Inbox did already show an "asks you to take" row with Accept (W25).
+- Q03: /release with tracking off no longer redirects to Home, the URL stays on /release (app change, spec expects Home). Needs a decision on the intended behaviour.
+- Task page: the header chip row ("Found in build 118") is gone, the value shows in the Quality field rows (B01 now info).
+- Rebalance Accept and Undo were not run: the suggestions listed other people's tasks, not only PW test data (W16 info).
+- H3b at 390 still fails as before.
+
+Passed in zz-workload: /workload loads, five ranges (sprint, week, month, quarter, year) load, range switcher present, Set capacity dialog (points or hours, Save) in the first run, Settings shows the unit, team filter present, member panel tabs (Workload, Delivery, Objectives), drill-down chips present, member sees the locked page and no Workload tab. Passed in zz-release-scope: create release v1.4 with launch date, set milestone scope, Release page shows Scope and the Sev1-outside warning (does not change the verdict), signer sets, a member signs, scope change opens "Change the scope?" naming the signer, "Save and clear sign-offs" clears the sign-offs, Home shows "Open Release".
+
+Not tested: Rebalance Accept and Undo end to end, Ask for help end to end (NF68), pass rate with a filled matrix, hover, drag, widths over 1748.
+
+Data left on the Pi: archived "PW test 2026-12-25 ..." projects (release scope, workload, workload help), the "PW test 2026-12-23 b5" project, others from earlier rounds. zz-recheck intake form and project deleted. Mail: 1 to delivered@resend.dev.

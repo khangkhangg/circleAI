@@ -163,7 +163,7 @@ class Base:
         """Reads the projects' work from the base app side by side, so the page waits for the slowest one and not for all of them."""
         wanted = [p for p in project_ids if p in self.projects and p not in self.cache and p not in self.raw]
         if len(wanted) > 1:
-            with ThreadPoolExecutor(min(len(wanted), 6)) as pool:
+            with ThreadPoolExecutor(min(len(wanted), 4)) as pool:
                 self.raw.update(zip(wanted, pool.map(self.fetch, wanted)))
 
     def person(self, user_id):

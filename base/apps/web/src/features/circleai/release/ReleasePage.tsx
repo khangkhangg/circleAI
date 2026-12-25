@@ -95,7 +95,19 @@ export function ReleasePage() {
   if (found.isError) return <div className="p-6"><LoadFailure lead={t('The release gate could not load.')} error={found.error ?? new Error()} onRetry={() => void found.refetch()} /></div>
   const gate = found.data
   if (!gate) return <PageLoading title={t('Release')} />
-  if (!gate.tracking || !gate.verdict) return <Navigate to={`/projects/${projectId}/home`} replace />
+  if (!gate.tracking)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-2 px-6 py-6">
+        <PageTitle>{t('Release')}</PageTitle>
+        <p className="text-sm text-muted-foreground">{t('Release tracking is off for this project.')}</p>
+        {manager ? (
+          <Link to={`/tasks/projects/${projectId}/settings`} className="text-sm text-primary hover:underline">
+            {t('Open project settings')}
+          </Link>
+        ) : null}
+      </div>
+    )
+  if (!gate.verdict) return <Navigate to={`/projects/${projectId}/home`} replace />
   const { verdict } = gate
   const run = (action: 'sign' | 'signers' | 'check' | 'record' | 'build', body: object) => act.mutate({ action, body })
   const matrix = gate.tests?.matrix_id

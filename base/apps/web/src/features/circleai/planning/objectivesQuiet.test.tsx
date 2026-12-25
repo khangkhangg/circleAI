@@ -62,7 +62,7 @@ test('an objective group has space above it, and the headline is not a blue link
   show('/objectives?period=2026-Q4', [kr({ state: 'at_risk' })])
   const section = (await screen.findByText('Grow')).closest('section') as HTMLElement
   expect(section.className).toContain('mt-4')
-  expect(section.className).toContain('first:mt-0')
+  expect(section.className).toContain('first-of-type:mt-0')
   expect(document.querySelector('main button.text-primary, main a.text-primary')).toBeNull()
 })
 

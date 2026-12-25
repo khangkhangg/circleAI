@@ -107,3 +107,9 @@ test('no releases but history has rows', async () => {
   serve(undefined, { releases: [], history: [h] })
   await noPage('owner')
 })
+
+test('with tracking off the page says so and owners get a link to settings', async () => {
+  show(requirement('pass', 'ok'), { tracking: false })
+  expect(await screen.findByText('Release tracking is off for this project.')).toBeTruthy()
+  expect(screen.getByText('Open project settings').getAttribute('href')).toBe('/tasks/projects/p1/settings')
+})

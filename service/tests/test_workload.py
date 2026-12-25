@@ -45,6 +45,7 @@ class FakeBase:
 
 class WorkloadTest(unittest.TestCase):
     def setUp(self):
+        workload._TEAM.clear()
         self.db = connect(":memory:")
 
     def base(self, role="admin", user="maya", tasks=()):
@@ -161,3 +162,17 @@ class WorkloadTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_team_is_cached_and_capped(self):
+        base = self.base(tasks=[task("a", "maya", "2026-12-04", 3)])
+        with mock.patch.object(base, "work", wraps=base.work) as work:
+            first = self.team(base, period="week")
+            self.assertEqual(self.team(base, period="week"), first)
+            self.assertEqual(work.call_count, 1)
+            workload.set_capacity(self.db, base, base.reader, "maya", {"amount": 8})
+            self.team(base, period="week")
+            self.assertEqual(work.call_count, 2)
+        base.projects = {f"p{i}": {"id": f"p{i}", "name": "x"} for i in range(60)}
+        found = self.team(base, period="month")
+        self.assertTrue(found["truncated"])
+        self.assertFalse(first["truncated"])

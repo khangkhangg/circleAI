@@ -1,6 +1,7 @@
 """Workload: who carries how much, whether they meet their objectives, and asking a colleague for help.
 Estimates live on the Orbit task (its `estimate` field), so this service stores only the unit, the capacity of a person and help requests."""
 import json
+import time
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -15,6 +16,7 @@ DEFAULT_WEEK = {"points": 10.0, "hours": 40.0}
 SCALE = {"week": 1, "month": 4.33, "quarter": 13, "year": 52}
 MISSING_ESTIMATE = 1  # a task without an estimate counts as 1 point or 1 hour
 TREND = 6
+MAX_PROJECTS = 50
 SPRINT_DAYS = 14  # shortcut: a sprint without a cycle in Orbit is 2 calendar weeks, replace when every project has cycles
 
 
@@ -24,6 +26,7 @@ def unit_of(db, workspace_id):
 
 
 def set_unit(db, reader, body):
+    _TEAM.clear()
     if not is_admin(reader):
         raise Refused(403, "Only an owner or admin sets the unit.")
     if body.get("unit") not in UNITS:
@@ -40,6 +43,7 @@ def _amount(value):
 
 
 def set_capacity(db, base, reader, user_id, body):
+    _TEAM.clear()
     """One person (user_id) or many ({"capacities": [{"user_id", "amount"}]}), owners and admins only."""
     if not is_admin(reader):
         raise Refused(403, "Only an owner or admin sets capacity.")
@@ -64,6 +68,7 @@ def settings(db, base, reader):
 
 
 def set_estimate(base, reader, task_id, body):
+    _TEAM.clear()
     """Writes the estimate to the Orbit task, so every other screen sees the same number."""
     task = base.orbit(f"{base.base}/tasks/{task_id}")
     if not is_admin(reader) and reader.user_id not in (task.get("assignee_ids") or []):
@@ -197,7 +202,7 @@ def _members_of(db, base, reader, query):
 def _projects(base, project_id):
     if project_id and not base.knows(project_id):
         raise Refused(404, "Not found")
-    return [project_id] if project_id else list(base.projects)
+    return [project_id] if project_id else list(base.projects)[:MAX_PROJECTS]
 
 
 def _range(query, base, project_ids, today):
@@ -207,7 +212,20 @@ def _range(query, base, project_ids, today):
     return (period, *span(period, anchor, cycles), cycles)
 
 
+_TEAM = {}  # shortcut: per process, cleared on any write here; replace with a shared cache for several processes
+
+
 def team(db, base, reader, query, today=None):
+    key = (reader.workspace_id, reader.user_id, query.get("period"), query.get("from"), query.get("team"), query.get("project_id"), today)
+    hit = _TEAM.get(key)
+    if hit and time.monotonic() - hit[0] < 30:
+        return hit[1]
+    found = _team(db, base, reader, query, today)
+    _TEAM[key] = (time.monotonic(), found)
+    return found
+
+
+def _team(db, base, reader, query, today=None):
     today = today or date.today()
     who = _members_of(db, base, reader, query)
     project_ids = _projects(base, query.get("project_id"))
@@ -230,7 +248,8 @@ def team(db, base, reader, query, today=None):
             trend.append({"from": s.isoformat(), "load": past["load"], "done": past["done"]})
         members.append({"user": base.person(uid), "capacity": capacity, **measured,
                         "objectives": _summary(_objectives(base, uid, period, start, today)), "trend": trend})
-    return {"unit": unit, "period": period, "from": start.isoformat(), "to": end.isoformat(), "members": members}
+    return {"unit": unit, "period": period, "from": start.isoformat(), "to": end.isoformat(), "members": members,
+            "truncated": not query.get("project_id") and len(base.projects) > MAX_PROJECTS}
 
 
 def member(db, base, reader, user_id, query, today=None):
@@ -382,6 +401,7 @@ def _admin(reader):
 
 
 def _reassign(base, task_id, change):
+    _TEAM.clear()
     """Sets the assignees through Orbit; returns the old list, or None when it did not apply."""
     try:
         task = base.orbit(f"{base.base}/tasks/{task_id}")

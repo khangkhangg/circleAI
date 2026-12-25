@@ -94,6 +94,7 @@ export function ObjectivesPage() {
   const { remove, hidden, ghosts } = useOptimisticRemove<Objective>()
   const resultRemoval = useOptimisticRemove<{ result: KeyResult; objectiveId: string }>()
   const del = (kind: 'objectives' | 'key-results', item: { id: string; name: string }) => {
+    if (item.id.startsWith('pending-')) return // the create has not answered yet, so the row has no real id
     const message = kind === 'objectives' ? t('Deleted objective "{n1}"', { n1: item.name }) : t('Deleted key result "{n1}"', { n1: item.name })
     const call = {
       id: item.id,
@@ -198,7 +199,7 @@ export function ObjectivesPage() {
         <PageHeader page="objectives" insights={insights?.problems.length} action={data.can_edit
           ? data.ended ? <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
-        <div data-objectives-main className="@container flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-3 pt-1">
+        <div data-objectives-main className="@container flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <section aria-label={t('Where the period stands')} className="flex min-w-0 flex-1 items-baseline gap-x-4 basis-xl">
             <h1 className="shrink-0 text-xl font-semibold">
@@ -260,7 +261,7 @@ export function ObjectivesPage() {
               <span className="w-control shrink-0" />
             </div>
               {objectives.map((item) => (
-                <section key={item.id} aria-label={item.name} data-objective={item.id} className="mt-4 first:mt-0">
+                <section key={item.id} aria-label={item.name} data-objective={item.id} className="mt-4 first-of-type:mt-0">
                   <div className="group flex items-center gap-2 border-b border-border hover:bg-sunken [--row-h:43px] touch:[--row-h:47px]">
                   <div className="min-w-0 flex-1 *:border-b-0"><h2 className="contents"><GroupHeader heading={false} name={item.name} open={!closedRows.includes(item.id)}
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
@@ -275,7 +276,7 @@ export function ObjectivesPage() {
                     queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((row) => row.id === item.id ? { ...row, key_results: [...row.key_results, { id: String(made.id), name: 'New key result', unit: 'number', how: 'typed', start: 0, target: null, actual: null, percent: null, expected: null, due: null, direction: 'up', history: [], owner: row.owner, source: null, project_id: null, milestone_id: null, objective_id: row.id, state: 'no_value', reason: null, can_type: true } as unknown as KeyResult] } : row) })
                     setPicked({ result: String(made.id), fresh: true })
                   } })}><PlusIcon /></Button> : <span className="w-control" />}
-                  <More name={item.name} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit ? [
+                  <More name={item.name} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit && !item.id.startsWith('pending-') ? [
                     ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } })],
                     ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } })],
                     [t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })],

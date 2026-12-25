@@ -26,7 +26,7 @@ export async function ai<T>(path: string, method = 'GET', body?: Blob | object, 
   let response = await send()
   // a busy or rate limited server recovers in a moment. Only reads are sent again: a write may have happened
   for (const wait of [400, 1200]) {
-    if (method !== 'GET' || ![429, 500, 502, 503].includes(response.status)) break
+    if (method !== 'GET' || ![429, 500, 502, 503, 504].includes(response.status)) break
     const asked = Number(response.headers.get('Retry-After')) * 1000
     await new Promise((done) => setTimeout(done, Math.min(asked || wait, 10_000)))
     response = await send()
