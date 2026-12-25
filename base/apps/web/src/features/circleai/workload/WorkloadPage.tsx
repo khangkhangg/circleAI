@@ -11,6 +11,7 @@ import { UnderlineTabs } from './UnderlineTabs'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { t, tn } from '@/features/circleai/i18n'
 import { Sparkline } from '../components/StatTile'
+import { TruncatedNote } from './TruncatedNote'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { plainFailure } from '../components/failure'
 import { Choose, PageHeader } from '../planning/common'
@@ -57,7 +58,7 @@ export function LoadBar({ m }: { m: MemberLoad }) {
   )
 }
 
-const MEMBER_COL = '@2xl:w-44 @5xl:w-48'
+const MEMBER_COL = '@2xl:w-52 @2xl:shrink-0 @5xl:w-56'
 
 function Legend() {
   return (
@@ -165,6 +166,7 @@ export function WorkloadPage() {
               options={[['all', t('All projects')], ...(portfolio.data?.projects.map((p) => [p.id, p.name] as [string, string]) ?? [])]} />
             <Choose icon={<span className="text-muted-foreground">{t('Sort')}:</span>} label={t('Sort')} value={sort} onChange={(next) => set({ sort: next })} options={SORTS.map(([id, label]) => [id, t(label)] as [string, string])} />
           </div>
+          <TruncatedNote team={data} className="mx-6 mt-3" />
           {settings.data && !everyoneSet ? (
             <Banner tone="note" action={<Button variant="outline" onClick={() => setCapacityOpen(true)}>{t('Set capacity')}</Button>}>
               {t('Capacity is not set for everyone. Those members use the default of {n} {unit} a week.', { n: settings.data.default_week, unit: unitLabel(settings.data.unit) })}
@@ -193,7 +195,7 @@ export function WorkloadPage() {
                       <div className={`flex min-w-0 items-center gap-2 ${MEMBER_COL}`}>
                         <Avatar name={m.user.name} />
                         <span className="flex min-w-0 flex-col">
-                          <button type="button" onClick={() => open(m.user.id)} className={`min-h-control truncate text-left font-medium hover:underline ${focusRing}`}>{m.user.name}</button>
+                          <button type="button" onClick={() => open(m.user.id)} title={m.user.name} className={`min-h-control truncate text-left font-medium hover:underline ${focusRing}`}>{m.user.name}</button>
                           <span className="truncate text-xs text-muted-foreground">{roleOf(m.user.id)}</span>
                         </span>
                       </div>

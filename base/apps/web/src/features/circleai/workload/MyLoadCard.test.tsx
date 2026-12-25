@@ -24,3 +24,8 @@ test('a response without my row still shows the card with the default capacity',
   reply(200, { unit: 'points', members: [] })
   await waitFor(() => expect(screen.getByText(/0 of 10/)).toBeTruthy())
 })
+
+test('the truncated notice shows only when the service left projects out', async () => {
+  reply(200, { unit: 'points', members: [], truncated: true, total_projects: 53, left_out: ['Alpha'] })
+  await waitFor(() => expect(screen.getByText(/50 busiest projects. 3 projects are left out/)).toBeTruthy())
+})

@@ -3,7 +3,7 @@ import { useCurrentUser } from '@/features/auth/api'
 import { t } from '@/features/circleai/i18n'
 import { ai } from '../work/api'
 
-export interface Load {
+export interface Load { truncated?: boolean; total_projects?: number; left_out?: string[];
   unit: 'points' | 'hours'
   members: { user: { id: string; name: string }; capacity: number; load: number; overdue: number }[]
 }

@@ -69,7 +69,7 @@ export function ProposalRow({ title, quote, onAccept, onEdit, onDecline, primary
 export function TranscriptLine({ speaker, at, text, onPlay, playing, backs, className, timeClass, children }: { speaker?: string; at: string; text: string; onPlay?: () => void; playing?: boolean; backs?: boolean; className?: string; timeClass?: string; children?: ReactNode }) {
   return (
     <div className={cn('flex w-full items-baseline gap-4 py-1', backs && 'border-l-2 border-control-edge pl-2', playing && 'bg-selected', className)}>
-      {onPlay ? <button type="button" aria-label={t('Play from {at}', { at })} onClick={onPlay} className={cn('w-12 shrink-0 rounded-sm text-left text-sm text-primary tabular-nums underline', focusRing, timeClass)}>{at}</button> : <span className="w-12 shrink-0 text-sm text-muted-foreground tabular-nums">{at}</span>}
+      {onPlay ? <button type="button" aria-label={t('Play from {at}', { at })} onClick={onPlay} className={cn('flex min-h-8 w-12 shrink-0 items-center rounded-sm text-left text-sm text-muted-foreground tabular-nums hover:underline touch:min-h-control', focusRing, timeClass)}>{at}</button> : <span className="w-12 shrink-0 text-sm text-muted-foreground tabular-nums">{at}</span>}
       <div className="min-w-0 flex-1">{speaker ? <div className="text-sm text-muted-foreground">{speaker}</div> : null}<p className="text-lg">{text}</p></div>
       {children}
     </div>

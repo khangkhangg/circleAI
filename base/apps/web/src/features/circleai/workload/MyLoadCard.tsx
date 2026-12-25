@@ -6,10 +6,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ProgressBar } from '../components/labels'
 import { HelpRequestDialog } from './HelpRequestDialog'
 import { unitWord, useWeekLoad } from './hooks'
+import { TruncatedNote } from './TruncatedNote'
 import { UsersIcon } from '../shell/icons'
 
 /** Your load: this week against your capacity, with the way to ask for help. */
-export function MyLoadCard({ workspaceId }: { workspaceId: string }) {
+/** `overdue` is the page's own count (every project); the service counts only the projects it reads. */
+export function MyLoadCard({ workspaceId, overdue }: { workspaceId: string; overdue?: number }) {
   const me = useCurrentUser().data?.id
   const load = useWeekLoad(workspaceId)
   const [asking, setAsking] = useState(false)
@@ -33,11 +35,12 @@ export function MyLoadCard({ workspaceId }: { workspaceId: string }) {
       <span className="text-sm tabular-nums text-muted-foreground">
         {t('{done} of {total}', { done: row.load, total: row.capacity })} {unit} · {t('This week')}
       </span>
-      {row.overdue ? <span className="text-sm text-danger">{t('{n} overdue', { n: row.overdue })}</span> : null}
+      {(overdue ?? row.overdue) ? <span className="text-sm text-danger">{t('{n} overdue', { n: overdue ?? row.overdue })}</span> : null}
       <Button variant="outline" className="ml-auto min-h-11" onClick={() => setAsking(true)}>
         <UsersIcon />
         {t('Ask for help')}
       </Button>
+      <TruncatedNote team={load.data} className="basis-full" />
       {asking ? <HelpRequestDialog onClose={() => setAsking(false)} /> : null}
     </section>
   )

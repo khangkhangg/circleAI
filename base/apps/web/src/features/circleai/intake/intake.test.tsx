@@ -6,6 +6,8 @@ import { PRESETS, emptyDraft, type Draft, type Form, type Ticket } from './api';
 import { answersOf } from './answers';
 import { IntakeBuilder } from './IntakeBuilder';
 import { IntakeFormPage } from './IntakeFormPage';
+import userEvent from '@testing-library/user-event'
+import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
 import { TicketsTab } from './TicketsTab';
 
 const originalFetch = globalThis.fetch;
@@ -95,14 +97,14 @@ test('the owner accepts with key 1 and rejects only with a reply', async () => {
     '/intake/tickets/a/accept': { task_id: 't9' },
     '/intake/tickets/a/reject': { ok: true },
   });
-  renderWithWorkspace(<TicketsTab bar={null} />);
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>);
   fireEvent.click(await screen.findByText('Title REQ-1'));
   expect(await screen.findByText('maya@example.com')).toBeTruthy();
   const reject = screen.getByRole('button', { name: 'Reject with reply' }) as HTMLButtonElement;
   expect(reject.disabled).toBe(true);
   fireEvent.change(screen.getByLabelText(/Reply to Maya/), { target: { value: 'Not planned' } });
   expect(reject.disabled).toBe(false);
-  fireEvent.keyDown(screen.getByText('Title REQ-2'), { key: '1' });
+  await userEvent.keyboard('1');
   await waitFor(() => expect(sent.some((call) => call.url.endsWith('/intake/tickets/a/accept') && call.method === 'POST')).toBe(true));
 });
 
@@ -111,7 +113,7 @@ test('a member sees their own ticket and no buttons to decide', async () => {
     '/intake/tickets': { waiting: [], decided: [ticket('a', 'REQ-1', { status: 'rejected', email: undefined, reply: 'Not planned' })], can_decide: false },
     '/intake/tickets/a': { ...ticket('a', 'REQ-1', { status: 'rejected', email: undefined, reply: 'Not planned' }), description: 'x', answers: [], duplicate_of: null },
   });
-  renderWithWorkspace(<TicketsTab bar={null} />, { role: 'member' });
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>, { role: 'member' });
   fireEvent.click(await screen.findByText('Title REQ-1'));
   expect(await screen.findByText(/Not planned/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Accept as task' })).toBeNull();
@@ -119,7 +121,7 @@ test('a member sees their own ticket and no buttons to decide', async () => {
 
 test('with no tickets the tab says so', async () => {
   serve({ '/intake/tickets': { waiting: [], decided: [], can_decide: true } });
-  renderWithWorkspace(<TicketsTab bar={null} />);
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>);
   expect(await screen.findByText('No tickets yet')).toBeTruthy();
 });
 
@@ -132,15 +134,16 @@ test('each project header counts its own new tickets, the first ticket is open, 
     '/intake/tickets/d': { ...old, description: 'z', answers: [], duplicate_of: null, duplicate_of_id: null },
     '/intake/tickets/b': { ...b, description: 'y', answers: [], duplicate_of: 'REQ-4', duplicate_of_id: 'd' },
   });
-  renderWithWorkspace(<TicketsTab bar={null} />);
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>);
   expect(await screen.findByText('2 new')).toBeTruthy();
   expect(screen.getByText('1 new')).toBeTruthy();
   const first = document.getElementById('ticket-a')!;
   await waitFor(() => expect(first.getAttribute('aria-current')).toBe('true'));
   // the picker offers the same project only, decided tickets too, and not the ticket itself
-  const picker = await screen.findByLabelText('Duplicate of');
-  expect([...picker.querySelectorAll('option')].map((option) => option.textContent)).toEqual(['Duplicate of...', 'REQ-2 Title REQ-2', 'REQ-4 Title REQ-4']);
-  fireEvent.keyDown(document.body, { key: 'j' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Duplicate of...' }));
+  expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['REQ-2 Title REQ-2', 'REQ-4 Title REQ-4']);
+  await userEvent.keyboard('{Escape}');
+  await userEvent.keyboard('j');
   await waitFor(() => expect(document.getElementById('ticket-b')!.getAttribute('aria-current')).toBe('true'));
   fireEvent.click(await screen.findByRole('button', { name: 'Duplicate of REQ-4' }));
   await waitFor(() => expect(document.getElementById('ticket-d')!.getAttribute('aria-current')).toBe('true'));
@@ -182,7 +185,7 @@ test('a reply typed next to Accept as task goes to the service', async () => {
     '/intake/tickets/a': { ...ticket_a, description: 'It spins.', answers: [], duplicate_of: null },
     '/intake/tickets/a/accept': { task_id: 't9' },
   });
-  renderWithWorkspace(<TicketsTab bar={null} />);
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>);
   fireEvent.click(await screen.findByText('Title REQ-1'));
   fireEvent.change(await screen.findByLabelText(/Reply to Maya/), { target: { value: 'A developer is on it' } });
   fireEvent.click(screen.getByRole('button', { name: 'Accept as task' }));

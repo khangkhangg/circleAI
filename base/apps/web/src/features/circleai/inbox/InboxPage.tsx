@@ -247,7 +247,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
                   <Decided item={kept[item.id]!} busy={decide.isPending && decide.variables?.id === item.id} onUndo={() => undo(item)} onRestore={() => restore(item)} />
                 </div>
               ) : (
-                <div key={item.id} className={cn('flex flex-col gap-1 border-b border-border p-3', !phone && selected?.id === item.id ? 'bg-selected font-semibold shadow-bar' : 'font-medium hover:bg-hover')}>
+                <div key={item.id} className={cn('flex flex-col gap-1 border-b border-border p-3', !phone && selected?.id === item.id ? 'bg-selected font-medium shadow-bar' : 'font-medium hover:bg-hover')}>
                   <span className="flex items-start justify-between gap-3">
                     <button id={`row-${item.id}`} type="button" aria-current={selected?.id === item.id} onClick={() => setPicked(item.id)} onKeyDown={(event) => onKeyDown(event, open.indexOf(item))} className={cn('min-h-control min-w-0 rounded-sm text-left', focusRing)}>{sentence(item)}</button>
                     <StatusBadge kind="proposed" />

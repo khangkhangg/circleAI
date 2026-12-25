@@ -1,3 +1,5 @@
+// shortcut: mirrors MAX_PROJECTS in service/circleai/workload.py, replace when the service returns the count
+export const MAX_PROJECTS = 50
 export type Unit = 'points' | 'hours'
 export const FILTERS = ['overdue', 'blocked', 'features', 'open']
 export const RANGES = ['sprint', 'week', 'month', 'quarter', 'year'] as const

@@ -28,3 +28,10 @@ test('initials sit on the type scale at every avatar size', () => {
     view.unmount()
   }
 })
+
+test('three-word names get first and last initials so two members differ', () => {
+  const view = render(<><UserAvatar user={{ name: 'Role Member One', color: '#ff0000' }} /><UserAvatar user={{ name: 'Role Member Two', color: '#ff0000' }} /></>)
+  const text = [...view.container.querySelectorAll('[data-slot=avatar-fallback]')].map((el) => el.textContent)
+  view.unmount()
+  expect(text).toEqual(['RO', 'RT'])
+})

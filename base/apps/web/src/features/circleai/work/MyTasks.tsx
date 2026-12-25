@@ -30,6 +30,7 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
   const met = new Set(fromMeetings(inbox?.applied ?? [], new Date().toLocaleDateString('en-CA')).map((entry) => entry.task_id))
   const dayOf = (task: TaskRecord) => task.due_at?.slice(0, 10) ?? ''
   const views = { all: () => true, overdue: (task: TaskRecord) => !!dayOf(task) && dayOf(task) < today, today: (task: TaskRecord) => dayOf(task) === today, upcoming: (task: TaskRecord) => dayOf(task) > today }
+  const late = open.filter((task) => views.overdue(task)).length
   const shown = open.filter(views[view])
   const buckets = [
     { key: 'overdue', label: t('Overdue'), match: views.overdue },
@@ -42,10 +43,10 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
     <div className="flex min-h-0 min-w-0 flex-1 flex-col text-base">
       <header className="flex h-header shrink-0 items-center gap-3 border-b border-border px-6">
         <h1 className="text-xl font-semibold">{t('My tasks')}</h1>
-        {loading ? null : <span className="text-sm text-muted-foreground">{t('{length} open, {late} overdue', { length: open.length, late: open.filter((task) => views.overdue(task)).length })}</span>}
+        {loading ? null : <span className="text-sm text-muted-foreground">{t('{length} open, {late} overdue', { length: open.length, late })}</span>}
         <Button className="ml-auto" onClick={onNew}><PlusIcon />{t('New task')}</Button>
       </header>
-      <MyLoadCard workspaceId={workspace.id} />
+      <MyLoadCard workspaceId={workspace.id} overdue={loading ? undefined : late} />
       <Tabs value={view} onValueChange={(value) => setView(value as typeof view)} className="shrink-0 gap-0 px-6">
         <TabsList variant="line" className="min-h-10 w-full justify-start gap-1.5 border-b px-0">
           {(['all', 'overdue', 'today', 'upcoming'] as const).map((key) => (

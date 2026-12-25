@@ -5582,3 +5582,29 @@ Skipped: Inbox X and E (only real mention rows exist and E would mark them read,
 Not tested: Inbox E archive, X tick, ticket accept keys, Switch workspace with more than one workspace, doc comment on a selected text, phone widths other than 390.
 
 Data: the spec deletes its own docs, tasks, chat channels and objectives and archives its project. Runs that I stopped early left some `PW test 2026-12-26 ...` rows, cleanup is listed in the report.
+
+## Workload tests and gaps 26 Dec
+
+Build 36bf452 on the Pi (everything below was seen on 36bf452, not on b18c832). Tester: Claude, Playwright only, widths 390, 1024, 1440, roles owner, admin, member1, member2, guest. Specs: `e2e/playwright/zz-wlgaps.spec.js` (first pass), `zz-wlgaps2.spec.js` (second pass, waits for content), `zz-wlgaps3.spec.js` (estimate probe). Pictures: `docs/build/shots-pi/2026-12-26-wlgaps/` (results in `wlgaps-results.json`, `wlgaps2-results.json`). Data named `PW test 2026-12-26 wlgaps ...`, deleted at the end, project archived. Gap list and proposals: `design-debate/project/WORKLOAD-gaps.md`.
+
+Counts after removing rows that were my own test mistakes (loading skeleton read too early, wrong estimate body): 60 checks, 42 pass, 2 fail, 16 info, 0 not tested of these. Not run in this session: Rebalance Accept and Undo, Ask for help (zz-workload-2 covers them), Objectives and Delivery content, hours unit, keyboard.
+
+| ID | Area | Result | Picture | Note |
+| --- | --- | --- | --- | --- |
+| WG01 | Numbers | fail | m01-my-tasks-member1-1440, x-mine-1440 | My tasks header says 20 overdue for Member One, the load card on the same page and the Workload row say 9. For Maya it is 101 against 10. Two overdue numbers on one page. |
+| WG02 | Numbers | fail | m01-my-tasks-member1-1440 | Sidebar My tasks badge 220, page header 213 open. |
+| WG03 | Numbers | pass | a08-workload-after-1440 | Load matches across Workload row, My tasks card and the API. Overdue tasks count in the load (2 overdue pts added: +13 for 8+3+2). Moving an 8 pt task changed Member One 78 to 70 and Member Two 5 to 13 after the 30 s cache. |
+| WG04 | Ranges | pass | w03-range-*-1440 | Sprint 20, Week 10, Quarter 130, Year 520 pts. Month 43.3 (design notes say 44), info. |
+| WG05 | Sub tabs | info | w04 pictures | Team load and Objectives only. No My week. |
+| WG06 | Re-assign | pass | a01-panel-owner-picker-1440, a05-list-row-menu-1440 | Task panel picker and list row menu (Owner) save and appear in history. Clicking the owner cell in the list opens the panel, not a picker (info). Board card has no right-click menu (info). |
+| WG07 | Re-assign | info | a01-panel-owner-picker-1440 | Picker shows names only: no load, no suggestion, no handoff note (gap G03). |
+| WG08 | Board | info | r03-board-card-panel-1440 | Cards show date and a two-letter chip. Member One and Member Two are both "RM". On the overdue card the chip "Overdue 6 da" is cut and the owner chip is missing. No points, no group by owner (gap G04). |
+| WG09 | List | info | r01-list-owner-picker-1440 | With the peek panel open the Owner column shows "Role ..." for everyone. No points column. |
+| WG10 | Workload page | info | n04-member-panel-1440 | With the member panel open two members both read "Role Memb..." in the table, "Over by 74 pts" wraps, over-capacity bars stay blue, legend "Blocked" has no swatch, panel lists "1 pts". The coordinator says b18c832 fixes the colour token, tabs, icons and table alignment: retest there. |
+| WG11 | Roles | pass | pa-workload-*-1440, p01-* | Admin sees all and both buttons. Member One and Two see only themselves, capacity PUT and rebalance apply answer 403. Guest is sent to Chat (no no-access page), reading another member's load answers 403. |
+| WG12 | States | pass | s01, s02, s03 pictures | Loading skeleton, 500 error with Retry, empty team sentence. |
+| WG13 | Widths | pass | v-*-390, v-*-1024, v-*-1440 | No sideways scroll on Workload, Work list, Work board, My tasks at 3 widths (12 of 12). Content at 390 and 1024 was not inspected beyond that. |
+| WG14 | Load time | info | s*-loading, pa-workload-admin | Admin page still showed the skeleton after 3 s and the console had three 504 Gateway Timeouts while other testers ran (same as NF67). |
+| WG15 | API | info | | `PUT /tasks/{id}/estimate` wants `{"estimate": n}`. With `{"value": n}` it answers 200 and clears the estimate. The older specs zz-workload-2 and zz-help-request send `value`, so their "8 point" tasks were 1 point. Fix those specs. |
+
+Competitor comparison, ranked gaps G01 to G10 and five mockups: `design-debate/project/WORKLOAD-gaps.md`. Boards: `Workload-gap-strain-1440`, `-timeoff-1440`, `-assign-1440`, `-board-1440`, `-myweek-1440` (pictures `mock-*.png` in the folder above, added to `canvas.json` at y 70600).

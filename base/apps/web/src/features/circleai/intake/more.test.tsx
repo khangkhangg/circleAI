@@ -8,6 +8,7 @@ import { emptyDraft, type Form } from './api';
 import { IntakeBuilder } from './IntakeBuilder';
 import { PublicFormPage } from './PublicFormPage';
 import { PublicStatusPage } from './PublicStatusPage';
+import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
 import { TicketsTab } from './TicketsTab';
 
 const originalFetch = globalThis.fetch;
@@ -110,7 +111,7 @@ test('managers get the CSV link and the files of a ticket as downloads', async (
     if (call.url.endsWith('/intake/tickets')) return { json: { waiting: [ticket], decided: [], can_decide: true } };
     return { json: { ...ticket, description: 'x', answers: [], duplicate_of: null, duplicate_of_id: null, files: [{ id: 'f1', name: 'shot.png', size: 2048 }] } };
   });
-  renderWithWorkspace(<TicketsTab bar={null} />);
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>);
   const csv = await screen.findByRole('link', { name: 'Export CSV' });
   expect(csv.className).toContain('border');
   expect(csv.className).not.toContain('underline');

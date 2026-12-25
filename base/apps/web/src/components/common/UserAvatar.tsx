@@ -25,11 +25,9 @@ interface UserAvatarProps {
 const initialsSize = (size: number) => [28, 20, 16, 14, 13, 12].find((step) => step <= size * 0.38) ?? 11
 
 function initialsOf(label: string) {
-  return label
-    .split(' ')
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
+  // first and last word, so "Role Member One" and "Role Member Two" differ
+  const parts = label.split(' ').filter(Boolean)
+  return [parts[0], parts.length > 1 ? parts[parts.length - 1] : ''].map((part) => part?.[0]?.toUpperCase() ?? '').join('')
 }
 
 /** The presence badge of an avatar: 8px on avatars up to 24px, 10px up to 40px, 14px from 64px. Goes inside an `Avatar`. */

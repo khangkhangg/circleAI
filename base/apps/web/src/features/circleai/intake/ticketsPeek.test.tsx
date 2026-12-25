@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
 import { TicketsTab } from './TicketsTab'
 
 const originalFetch = globalThis.fetch
@@ -40,7 +41,7 @@ const detail = { ...ticket('b', 'REQ-2'), description: 'It spins.', answers: [],
 test('on a wide window the peek has the panel width and the first ticket is open', async () => {
   widthIs(1440)
   serve({ ...list, '/intake/tickets/a': { ...detail, id: 'a', code: 'REQ-1', title: 'Title REQ-1' } })
-  renderWithWorkspace(<TicketsTab bar={null} />)
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>)
   expect(await screen.findByText('It spins.')).toBeTruthy()
   const sheet = screen.getByRole('heading', { name: 'Title REQ-1' }).closest('.w-panel')
   expect(sheet).not.toBeNull()
@@ -50,7 +51,7 @@ test('on a wide window the peek has the panel width and the first ticket is open
 test('below 1100 px nothing covers the list until a row is tapped, and then the peek resolves', async () => {
   widthIs(1024)
   serve({ ...list, '/intake/tickets/b': detail })
-  renderWithWorkspace(<TicketsTab bar={null} />)
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>)
   fireEvent.click(await screen.findByText('Title REQ-2'))
   expect(await screen.findByText('It spins.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Close panel' })).toBeTruthy()
@@ -59,7 +60,7 @@ test('below 1100 px nothing covers the list until a row is tapped, and then the 
 test('on a phone the peek is a full screen sheet, the first ticket stays closed and a failed load can be retried', async () => {
   widthIs(390)
   serve({ ...list, '/intake/tickets/b': { problem: { detail: 'nope' } } }, '/intake/tickets/b')
-  const { container } = renderWithWorkspace(<TicketsTab bar={null} />)
+  const { container } = renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>)
   expect(container.querySelector('[data-phone]')).toBeNull()
   fireEvent.click(await screen.findByText('Title REQ-2'))
   expect(container.querySelector('[data-phone]')).not.toBeNull()

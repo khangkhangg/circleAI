@@ -254,7 +254,7 @@ export function BoardItem({ card, onOpen, onStatus, selected, className, titleCl
       </div>
       {card.waiting ? <p className="text-sm text-muted-foreground">{card.waiting}</p> : null}
       {card.idle ? <span className="w-fit rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{t('No updates in {n} days', { n: card.idle })}</span> : null}
-      <div className="flex items-center gap-x-3 overflow-hidden text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {card.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{card.severity}</span> : null}
         {card.feature ? <span className="min-w-0 truncate">{card.feature}</span> : null}
         {card.due ? <span className="inline-flex items-center gap-1 whitespace-nowrap"><CalendarIcon className="size-3" />{card.due}</span> : null}
