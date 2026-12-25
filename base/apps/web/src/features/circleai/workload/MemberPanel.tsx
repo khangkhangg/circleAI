@@ -43,11 +43,11 @@ function TaskLine({ task, owner, others, unit, workspaceId }: { task: WorkTask; 
 }
 
 /** The member's side panel: capacity and tasks, key results, and what they delivered. */
-export function MemberPanel({ userId, tab, onTab, query, members, unit, onClose }: {
-  userId: string; tab: PanelTab; onTab: (tab: PanelTab) => void; query: Query; members: MemberLoad[]; unit: Unit; onClose: () => void
+export function MemberPanel({ userId, tab, onTab, filter, onFilter, phone, query, members, unit, onClose }: {
+  userId: string; tab: PanelTab; onTab: (tab: PanelTab) => void; filter: string; onFilter: (filter: string) => void; phone: boolean; query: Query; members: MemberLoad[]; unit: Unit; onClose: () => void
 }) {
   const { workspace } = useWorkspace()
-  const found = useWorkloadMember(workspace.id, userId, query)
+  const found = useWorkloadMember(workspace.id, userId, { ...query, filter })
   const setCapacity = useSetCapacity(workspace.id)
   const [capacity, setCapacityText] = useState('')
   const row = members.find((m) => m.user.id === userId)
@@ -57,13 +57,32 @@ export function MemberPanel({ userId, tab, onTab, query, members, unit, onClose 
   const months = data ? Object.entries(data.features_by_month) : []
   const top = Math.max(1, ...months.map(([, n]) => n))
   return (
-    <SidePanel label={name} className="w-panel shrink-0 border-l border-border max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:max-w-full" onClose={onClose}>
+    <SidePanel label={name} phone={phone} className="w-panel shrink-0 border-l border-border max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:max-w-full max-sm:w-full" onClose={onClose}>
       <div role="tablist" aria-label={t('Member views')} className="flex gap-4 border-b border-border">
         {TABS.map(([id, label]) => <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => onTab(id)} className={`min-h-control border-b-2 px-1 font-medium ${tab === id ? 'border-foreground' : 'border-transparent text-muted-foreground'}`}>{t(label)}</button>)}
       </div>
+      {filter ? (
+        <span className="inline-flex min-h-control items-center gap-1 self-start rounded-md bg-hover pl-2 text-sm">
+          {t('From the team table: {filter}', { filter: { overdue: t('Overdue'), blocked: t('Blocked'), features: t('Features done'), open: t('Open') }[filter] })}
+          <Button variant="ghost" size="icon" aria-label={t('Clear filter')} onClick={() => onFilter('')}><i className="fa-solid fa-xmark" aria-hidden /></Button>
+        </span>
+      ) : null}
       {found.isError ? <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner>
         : !data ? <Skeleton rows={6} />
-          : tab === 'workload' ? (
+          : filter && data.tasks ? (
+            data.tasks.length ? (
+              <ul aria-label={t('Tasks')} className="divide-y divide-border">
+                {data.tasks.map((task) => (
+                  <li key={task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                    <span className="min-w-0 flex-1 truncate">{task.title}</span>
+                    <span className="text-muted-foreground">{task.project}</span>
+                    <span className="tabular-nums text-muted-foreground">{task.due || '\u2013'}</span>
+                    <span className="tabular-nums">{task.points} {unitLabel(unit)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-muted-foreground">{t('No tasks match.')}</p>
+          ) : tab === 'workload' ? (
             <>
               <form className="flex items-center gap-2" onSubmit={(event) => { event.preventDefault(); if (capacity !== '') setCapacity.mutate({ user_id: userId, amount: Number(capacity) }) }}>
                 <label htmlFor="panel-capacity" className="text-sm text-muted-foreground">{t('Capacity a week')}</label>

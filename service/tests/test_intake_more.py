@@ -130,6 +130,15 @@ class Admin(Base):
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM intake_files").fetchone()[0], 0)
         self.assertEqual(list((Path(self.files) / "intake").iterdir()), [])
 
+    def test_answers_go_after_90_days_whatever_the_status(self):
+        old, new = self.member_ticket(), self.member_ticket()
+        for i, days in ((old["id"], 91), (new["id"], 89)):
+            when = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            self.db.execute("UPDATE intake_tickets SET answers_json = '{\"a\": 1}', created_at = ? WHERE id = ?", (when, i))
+        intake.sweep(self.db, self.files)
+        got = lambda i: self.db.execute("SELECT answers_json FROM intake_tickets WHERE id = ?", (i,)).fetchone()[0]
+        self.assertEqual((got(old["id"]), got(new["id"])), ("{}", '{"a": 1}'))
+
 
 if __name__ == "__main__":
     unittest.main()

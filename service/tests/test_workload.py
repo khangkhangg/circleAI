@@ -1,7 +1,8 @@
 import unittest
 from datetime import date
 
-from circleai import workload
+from circleai import teams, workload
+from unittest import mock
 from circleai.db import connect
 from circleai.notes import Refused
 from circleai.readers import Reader
@@ -107,6 +108,55 @@ class WorkloadTest(unittest.TestCase):
             workload.decide(self.db, helper, helper.reader, made["id"], False)
         self.assertEqual(len(workload.notices(self.db, asker.reader)["notices"]), 1)
         self.assertEqual(len(workload.help_requests(self.db, helper.reader)["received"]), 1)
+
+
+    def test_team_filter_and_team_list(self):
+        base = self.base()
+        made = teams.add(self.db, base.reader, base.members, {"name": "Core", "member_ids": ["priya"]})["id"]
+        found = self.team(base, team=made)["members"]
+        self.assertEqual([m["user"]["id"] for m in found], ["priya"])
+        self.assertEqual(workload.team_list(self.db, base.reader)["teams"],
+                         [{"id": made, "name": "Core", "member_count": 1}])
+        with self.assertRaises(Refused):
+            self.team(base, team="nope")
+
+    def test_objectives_matrix_has_a_cell_per_member(self):
+        base = self.base()
+        krs = [{"state": "done", "percent": 100}]
+        with mock.patch.object(workload, "_objectives", lambda b, uid, *a: [({"id": "o1", "name": "Grow"}, krs)] if uid == "maya" else []):
+            found = workload.objectives_matrix(self.db, base, base.reader, {"period": "month"}, TODAY)
+        self.assertEqual(found["objectives"], [{"objective_id": "o1", "title": "Grow", "members": [
+            {"user_id": "maya", "state": "achieved", "percent": 100}, {"user_id": "priya", "state": "none", "percent": None}]}])
+
+    def _busy(self):
+        return self.base(tasks=[task("a", "maya", "2026-12-05", 8), task("b", "maya", "2026-12-05", 4),
+                                task("c", "maya", "2026-12-04", 1), task("d", "maya", "2026-12-05", 1, blocked=True)])
+
+    def test_rebalance_moves_the_smallest_movable_task_and_caps_receiver_at_90_percent(self):
+        base = self._busy()
+        found = workload.rebalance(self.db, base, base.reader, {"period": "week"}, TODAY)["suggestions"]
+        self.assertEqual([(f["from_user"], f["to_user"], f["task_ids"], f["from_before"], f["from_after"], f["to_after"])
+                          for f in found], [("maya", "priya", ["b"], 14, 10, 4)])
+
+    def test_rebalance_apply_and_undo(self):
+        base = self._busy()
+        made = workload.rebalance_apply(self.db, base, base.reader, {"from_user": "maya", "to_user": "priya", "task_ids": ["b"]})
+        self.assertEqual((made["moved"], made["failed"]), (["b"], []))
+        self.assertEqual(base.calls[-1][2]["assignee_ids"], ["priya"])
+        undone = workload.rebalance_undo(self.db, base, base.reader, {"apply_id": made["apply_id"]})
+        self.assertEqual((undone["restored"], base.calls[-1][2]["assignee_ids"]), (["b"], ["maya"]))
+        with self.assertRaises(Refused):
+            workload.rebalance_undo(self.db, base, base.reader, {"apply_id": made["apply_id"]})
+        member = self.base(role="member")
+        with self.assertRaises(Refused):
+            workload.rebalance_apply(self.db, member, member.reader, {"from_user": "maya", "to_user": "priya", "task_ids": ["b"]})
+
+    def test_member_drill_down_filters(self):
+        base = self.base(tasks=[task("a", "maya", "2026-12-01", 2), task("b", "maya", "2026-12-20", 1, blocked=True)])
+        pick = lambda f: [t["id"] for t in workload.member(self.db, base, base.reader, "maya", {"filter": f}, TODAY)["tasks"]]
+        self.assertEqual((pick("overdue"), pick("blocked"), pick("open")), (["a"], ["b"], ["a", "b"]))
+        with self.assertRaises(Refused):
+            pick("nope")
 
 
 if __name__ == "__main__":

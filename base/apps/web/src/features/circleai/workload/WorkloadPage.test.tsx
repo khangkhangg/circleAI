@@ -1,10 +1,10 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { WorkloadPage } from './WorkloadPage'
 
 const originalFetch = globalThis.fetch
-afterEach(() => { cleanup(); globalThis.fetch = originalFetch })
+afterEach(() => { cleanup(); seen.length = 0; globalThis.fetch = originalFetch })
 
 const objectives = { total: 4, on_track: 3, at_risk: 1, achieved: 0, avg_progress: 60 }
 const member = (id: string, name: string, load: number, extra = {}) => ({
@@ -12,9 +12,13 @@ const member = (id: string, name: string, load: number, extra = {}) => ({
   trend: [{ from: '2026-10-01', load: 3, done: 1 }, { from: '2026-11-01', load: 5, done: 2 }], ...extra,
 })
 
-const answer = (members: unknown[], set: string[] = ['maya']) => {
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+const seen: string[] = []
+const answer = (members: unknown[], set: string[] = ['maya'], more: (url: string) => unknown = () => undefined) => {
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    seen.push(`${init?.method ?? 'GET'} ${url}`)
+    const extra = more(url)
+    if (extra !== undefined) return Response.json(extra)
     if (/workload\/settings/.test(url)) return Response.json({ unit: 'points', default_week: 10, set, capacity: {} })
     if (/workload\?/.test(url)) return Response.json({ unit: 'points', period: 'week', from: '2026-12-01', to: '2026-12-07', members })
     return Response.json({ projects: [], objectives: [], items: [] })
@@ -31,10 +35,18 @@ test('an owner sees who is over capacity, who has room and the chips', async () 
   expect(screen.getAllByText('3 of 4 on track')).toHaveLength(2)
 })
 
+const grow = (url: string) => /workload\/objectives/.test(url)
+  ? { objectives: [{ objective_id: 'o1', title: 'Grow', members: [{ user_id: 'maya', state: 'at_risk', percent: 40 }] }] }
+  : undefined
+const suggestion = { from_user: 'maya', to_user: 'priya', task_ids: ['t1'], points: 2, from_before: 12, from_after: 10, to_before: 4, to_after: 6, reason: 'Maya Okafor is over capacity.' }
+const two = [member('maya', 'Maya Okafor', 12), member('priya', 'Priya Nair', 4)]
+
 test('the Objectives tab lists each member with a disabled Nudge', async () => {
-  answer([member('maya', 'Maya Okafor', 12)])
+  answer([member('maya', 'Maya Okafor', 12)], ['maya'], grow)
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
   fireEvent.click(await screen.findByRole('tab', { name: 'Objectives' }))
+  expect(await screen.findByTitle('At risk, 40%')).toBeTruthy()
+  expect(screen.getByText('Grow')).toBeTruthy()
   expect((await screen.findByRole('button', { name: 'Nudge' }) as HTMLButtonElement).disabled).toBe(true)
 })
 
@@ -54,4 +66,43 @@ test('an empty team shows an empty state', async () => {
   answer([])
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
   expect(await screen.findByText('No members to show')).toBeTruthy()
+})
+
+test('the team select lists teams and filters the query', async () => {
+  answer([member('maya', 'Maya Okafor', 4)], ['maya'], (url) => /workload\/teams/.test(url) ? { teams: [{ id: 'core', name: 'Core', member_count: 1 }] } : undefined)
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload?team=core' })
+  expect(await screen.findByText('Maya Okafor')).toBeTruthy()
+  expect(seen.some((call) => /\/workload\?.*team=core/.test(call))).toBe(true)
+})
+
+test('Rebalance shows before and after, and Accept applies the move', async () => {
+  answer(two, ['maya', 'priya'], (url) => /workload\/rebalance\?/.test(url) ? { suggestions: [suggestion] }
+    : /workload\/rebalance\/apply/.test(url) ? { apply_id: 'a1', moved: ['t1'], failed: [] } : undefined)
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Rebalance' }))
+  expect(await screen.findByText('Move 1 task to Priya Nair')).toBeTruthy()
+  expect(screen.getByText('120%')).toBeTruthy()
+  expect(screen.getByText('60%')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Accept' }))
+  await waitFor(() => expect(seen.some((call) => call.startsWith('POST') && /rebalance\/apply/.test(call))).toBe(true))
+})
+
+test('Rebalance with no suggestions says nobody is over capacity', async () => {
+  answer(two, ['maya', 'priya'], (url) => /workload\/rebalance\?/.test(url) ? { suggestions: [] } : undefined)
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Rebalance' }))
+  expect(await screen.findByText('Nobody is over capacity')).toBeTruthy()
+})
+
+test('Overdue opens the member panel on those tasks, and the chip clears the filter', async () => {
+  const detail = { user: { id: 'maya', name: 'Maya Okafor' }, weeks: [], key_results: [], features_done: [], features_by_month: {},
+    tasks: [{ id: 't1', title: 'Fix login', project_id: 'p1', project: 'Meridian', due: '2026-12-01', points: 2, blocked: false }] }
+  answer([member('maya', 'Maya Okafor', 12, { overdue: 2 })], ['maya'], (url) => /workload\/member\/maya/.test(url) ? detail : undefined)
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  fireEvent.click(await screen.findByText('Overdue 2'))
+  expect(await screen.findByText('Fix login')).toBeTruthy()
+  expect(seen.some((call) => /member\/maya\?.*filter=overdue/.test(call))).toBe(true)
+  expect(screen.getByText('From the team table: Overdue')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }))
+  await waitFor(() => expect(screen.queryByText('Fix login')).toBeNull())
 })

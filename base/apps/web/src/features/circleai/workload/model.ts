@@ -1,4 +1,5 @@
 export type Unit = 'points' | 'hours'
+export const FILTERS = ['overdue', 'blocked', 'features', 'open']
 export const RANGES = ['sprint', 'week', 'month', 'quarter', 'year'] as const
 export type Range = (typeof RANGES)[number]
 

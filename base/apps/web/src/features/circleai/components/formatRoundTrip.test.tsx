@@ -88,3 +88,14 @@ test('a field opens from its saved blocks, so the colour markdown cannot hold su
   await waitFor(() => expect(old.container.querySelector('.bn-editor')).not.toBeNull())
   expect(old.container.querySelector('[data-style-type="textColor"]')).toBeNull()
 })
+
+test('a table and a mention come back from their saved blocks on reload', async () => {
+  const saved = [
+    { type: 'table', content: { type: 'tableContent', rows: [{ cells: [[text('Name')], [text('Score')]] }, { cells: [[text('Ada')], [text('9')]] }] } },
+    para({ type: 'mention', props: { userId: 'u1', name: 'Maya' }, content: undefined }),
+  ];
+  const view = render(<RichField id="rt3" value="" blocks={saved} label="Why" onChange={() => {}} />);
+  expect(await screen.findByText('Ada')).toBeTruthy();
+  expect(view.container.querySelector('table')).not.toBeNull();
+  expect(view.container.textContent).toContain('Maya');
+});

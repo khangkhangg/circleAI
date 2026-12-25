@@ -130,3 +130,13 @@ test('the notes list drops its When and People columns when it is narrow, and th
   const palette = source('../palette/Palette.tsx')
   for (const icon of ['ProgressIcon', 'DoneIcon', 'WarnIcon']) expect(palette).toContain(`icon: <${icon} />`)
 })
+
+import { MarkdownText } from './MarkdownText';
+
+test('a wide table scrolls inside its own box, in text and in the docs editor', () => {
+  const { container } = render(<MarkdownText text={'| a | b |\n|---|---|\n| 1 | 2 |'} />);
+  expect(container.querySelector('table')?.parentElement?.className).toContain('overflow-x-auto');
+  const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8');
+  expect(css).toMatch(/data-content-type='table'\]\s*\.tableWrapper\s*\{[^}]*overflow-x:\s*auto/);
+  expect(css).toMatch(/data-content-type='database'\]\s*\{[^}]*overflow-x:\s*auto/);
+});

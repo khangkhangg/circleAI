@@ -633,11 +633,13 @@ def remove(db, reader, form_id, project_open, files):
 
 
 def sweep(db, files):
-    """The hourly job: rejected tickets after 90 days, and uploads that never got a ticket after a day."""
+    """The hourly job: rejected tickets and every ticket's answers after 90 days, and uploads that never got a ticket after a day."""
     now = datetime.now(timezone.utc)
     stamp = lambda days: (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     _erase(db, files, "status = 'rejected' AND decided_at < ?", stamp(KEEP_REJECTED_DAYS))
     _drop_files(db, files, "ticket_id IS NULL AND created_at < ?", stamp(1))
+    # the privacy line promises this: answers go after 90 days, the ticket row (a count) stays
+    db.execute("UPDATE intake_tickets SET answers_json = '{}' WHERE answers_json != '{}' AND created_at < ?", (stamp(KEEP_REJECTED_DAYS),))
 
 
 def export_csv(db, reader, project_open):

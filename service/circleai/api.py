@@ -435,6 +435,16 @@ class Handler(BaseHTTPRequestHandler):
         match (method, path.split("/")):
             case ("GET", ["workload"]):
                 return workload.team(db, base, reader, self.query)
+            case ("GET", ["workload", "teams"]):
+                return workload.team_list(db, reader)
+            case ("GET", ["workload", "objectives"]):
+                return workload.objectives_matrix(db, base, reader, self.query)
+            case ("GET", ["workload", "rebalance"]):
+                return workload.rebalance(db, base, reader, self.query)
+            case ("POST", ["workload", "rebalance", "apply"]):
+                return workload.rebalance_apply(db, base, reader, body)
+            case ("POST", ["workload", "rebalance", "undo"]):
+                return workload.rebalance_undo(db, base, reader, body)
             case ("GET", ["workload", "member", user_id]):
                 return workload.member(db, base, reader, user_id, self.query)
             case ("GET", ["workload", "settings"]):

@@ -1,9 +1,11 @@
 """Workload: who carries how much, whether they meet their objectives, and asking a colleague for help.
 Estimates live on the Orbit task (its `estimate` field), so this service stores only the unit, the capacity of a person and help requests."""
+import json
+import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
-from . import objectives
+from . import objectives, teams
 from .notes import Refused, rows
 from .objectives import is_admin, now
 from .work import features as marked_features
@@ -133,12 +135,15 @@ def _tasks(base, project_ids):
     return found
 
 
+def _counted(open_, s, e, t0):
+    return [t for t in open_ if t["due"] and (s <= t["due"] <= e or (s <= t0 <= e and t["due"] < t0))]
+
+
 def _measure(tasks, user_id, start, end, today):
     s, e, t0 = start.isoformat(), end.isoformat(), today.isoformat()
     mine = [t for t in tasks if user_id in (t.get("assignee_ids") or [])]
     open_ = [t for t in mine if not t["done"]]
-    current = s <= t0 <= e
-    counted = [t for t in open_ if t["due"] and (s <= t["due"] <= e or (current and t["due"] < t0))]
+    counted = _counted(open_, s, e, t0)
     done = [t for t in mine if t["done"] and s <= t["finished"] <= e]
     return {"load": sum(t["points"] for t in counted), "done": sum(t["points"] for t in done),
             "overdue": sum(1 for t in open_ if t["due"] and t["due"] < t0), "blocked": sum(1 for t in open_ if t["is_blocked"]),
@@ -157,11 +162,15 @@ def _objectives(base, user_id, period, start, today):
     return found
 
 
+def _state(krs):
+    got = [k["state"] for k in krs]
+    return "achieved" if all(s == "done" for s in got) else "at_risk" if "at_risk" in got else "on_track"
+
+
 def _summary(found):
     states = []
     for _, krs in found:
-        got = [k["state"] for k in krs]
-        states.append("achieved" if all(s == "done" for s in got) else "at_risk" if "at_risk" in got else "on_track")
+        states.append(_state(krs))
     percents = [k["percent"] for _, krs in found for k in krs if k["percent"] is not None]
     return {"total": len(found), "on_track": states.count("on_track"), "at_risk": states.count("at_risk"),
             "achieved": states.count("achieved"), "avg_progress": round(sum(percents) / len(percents)) if percents else None}
@@ -175,6 +184,14 @@ def _who(base, reader, user_id=None):
     if user_id not in (None, reader.user_id):
         raise Refused(403, "You can only see your own workload.")
     return [reader.user_id]
+
+
+def _members_of(db, base, reader, query):
+    who = _who(base, reader)
+    if not query.get("team"):
+        return who
+    ids = teams.find(db, reader, query["team"])["member_ids"]
+    return [u for u in who if u in ids]
 
 
 def _projects(base, project_id):
@@ -192,7 +209,7 @@ def _range(query, base, project_ids, today):
 
 def team(db, base, reader, query, today=None):
     today = today or date.today()
-    who = _who(base, reader)
+    who = _members_of(db, base, reader, query)
     project_ids = _projects(base, query.get("project_id"))
     period, start, end, weeks, cycles = _range(query, base, project_ids, today)
     tasks, unit = _tasks(base, project_ids), unit_of(db, reader.workspace_id)
@@ -234,7 +251,7 @@ def member(db, base, reader, user_id, query, today=None):
     year = [t for t in tasks if user_id in (t.get("assignee_ids") or []) and t["done"] and t["feature"] and t["finished"][:4] == str(start.year)]
     monthly = {f"{start.year}-{m:02}": sum(1 for t in year if t["finished"][5:7] == f"{m:02}") for m in range(1, 13)}
     return {"unit": unit_of(db, reader.workspace_id), "user": base.person(user_id), "period": period, "from": start.isoformat(), "to": end.isoformat(),
-            **measured, "weeks": [{"week": w, "tasks": ts} for w, ts in sorted(by_week.items())],
+            **measured, **_drill(base, query, tasks, user_id, done, today), "weeks": [{"week": w, "tasks": ts} for w, ts in sorted(by_week.items())],
             "key_results": [{"objective": o["name"], "id": k["id"], "name": k["name"], "percent": k["percent"], "state": k["state"], "reason": k["reason"]} for o, krs in found for k in krs],
             "objectives": _summary(found),
             "features_done": [{"id": t["id"], "title": t["title"], "project_id": t["project_id"], "done": t["finished"]} for t in done if t["feature"]],
@@ -287,3 +304,131 @@ def decide(db, base, reader, request_id, accept):
     db.execute("UPDATE help_request SET status = ?, decided_at = ? WHERE id = ? AND status = 'open'", (state, now(), request_id))
     _notice(db, reader.workspace_id, request["from_user"], f"{base.person(reader.user_id)['name']} {state} your request for help.")
     return {"status": state}
+
+
+def team_list(db, reader):
+    return {"teams": [{"id": t["id"], "name": t["name"], "member_count": len(t["member_ids"])}
+                      for t in teams.listing(db, reader)]}
+
+
+def objectives_matrix(db, base, reader, query, today=None):
+    """Members by objectives: each cell is that person's key results on the objective."""
+    today = today or date.today()
+    who = _members_of(db, base, reader, query)
+    period, start, *_ = _range(query, base, _projects(base, query.get("project_id")), today)
+    cells = {}
+    for uid in who:
+        for o, krs in _objectives(base, uid, period, start, today):
+            row = cells.setdefault(o["id"], {"objective_id": o["id"], "title": o["name"], "cells": {}})
+            percents = [k["percent"] for k in krs if k["percent"] is not None]
+            row["cells"][uid] = {"user_id": uid, "state": _state(krs) if krs else "none",
+                                 "percent": round(sum(percents) / len(percents)) if percents else None}
+    none = lambda uid: {"user_id": uid, "state": "none", "percent": None}
+    return {"period": period, "from": start.isoformat(),
+            "objectives": [{"objective_id": r["objective_id"], "title": r["title"],
+                            "members": [r["cells"].get(u) or none(u) for u in who]} for r in cells.values()]}
+
+
+def _drill(base, query, tasks, user_id, done, today):
+    kind = query.get("filter")
+    if not kind:
+        return {}
+    t0 = today.isoformat()
+    mine = [t for t in tasks if user_id in (t.get("assignee_ids") or []) and not t["done"]]
+    picked = {"open": mine, "overdue": [t for t in mine if t["due"] and t["due"] < t0],
+              "blocked": [t for t in mine if t["is_blocked"]], "features": [t for t in done if t["feature"]]}.get(kind)
+    if picked is None:
+        raise Refused(400, "The filter is overdue, blocked, features or open.")
+    return {"filter": kind, "tasks": [{"id": t["id"], "title": t["title"], "project_id": t["project_id"],
+                                       "project": base.projects[t["project_id"]]["name"], "due": t["due"],
+                                       "points": t["points"], "blocked": t["is_blocked"]} for t in picked]}
+
+
+def rebalance(db, base, reader, query, today=None):
+    """Smallest unblocked tasks move from over-capacity people to those with most room, never past 90%."""
+    today = today or date.today()
+    found = team(db, base, reader, query, today)
+    tasks = _tasks(base, _projects(base, query.get("project_id")))
+    s, e, t0 = found["from"], found["to"], today.isoformat()
+    soon = (today + timedelta(days=1)).isoformat()
+    load = {m["user"]["id"]: m["load"] for m in found["members"]}
+    cap = {m["user"]["id"]: m["capacity"] for m in found["members"]}
+    names = {m["user"]["id"]: m["user"]["name"] for m in found["members"]}
+    before, plan = dict(load), {}
+    for src in sorted(load):
+        mine = [t for t in tasks if src in (t.get("assignee_ids") or []) and not t["done"] and not t["is_blocked"]]
+        for t in sorted(_counted(mine, s, e, t0), key=lambda t: (t["points"], t["id"])):
+            if load[src] <= cap[src]:
+                break
+            room = [u for u in load if u != src and load[u] + t["points"] <= cap[u] * 0.9]
+            if t["due"] <= soon or not room:
+                continue
+            to = min(room, key=lambda u: (load[u] - cap[u], u))
+            load[src] -= t["points"]
+            load[to] += t["points"]
+            move = plan.setdefault((src, to), {"from_user": src, "to_user": to, "task_ids": [], "points": 0})
+            move["task_ids"].append(t["id"])
+            move["points"] += t["points"]
+    for (src, to), move in plan.items():
+        move.update(from_before=before[src], from_after=load[src], to_before=before[to], to_after=load[to],
+                    reason=f"{names[src]} is over capacity ({before[src]:g} of {cap[src]:g} {found['unit']}), "
+                           f"{names[to]} has room ({before[to]:g} of {cap[to]:g}).")
+    return {"unit": found["unit"], "period": found["period"], "from": s, "to": e, "suggestions": list(plan.values())}
+
+
+def _admin(reader):
+    if not is_admin(reader):
+        raise Refused(403, "Only an owner or admin can move work.")
+
+
+def _reassign(base, task_id, change):
+    """Sets the assignees through Orbit; returns the old list, or None when it did not apply."""
+    try:
+        task = base.orbit(f"{base.base}/tasks/{task_id}")
+        old = task.get("assignee_ids") or []
+        new = change(old)
+        if new is None:
+            return None
+        base.orbit(f"{base.base}/tasks/{task_id}", "PATCH", {"expected_version": task["version"], "assignee_ids": new})
+        return old
+    except (OSError, Refused):
+        return None
+
+
+def rebalance_apply(db, base, reader, body):
+    _admin(reader)
+    src, to, ids = body.get("from_user"), body.get("to_user"), body.get("task_ids")
+    if not (isinstance(src, str) and isinstance(to, str) and src != to and src in base.members and to in base.members
+            and isinstance(ids, list) and ids and all(re.fullmatch(r"[\w-]+", str(i)) for i in ids)):
+        raise Refused(400, "Pick two people and the tasks to move.")
+    moved, failed, undo = [], [], []
+    for task_id in ids:
+        old = _reassign(base, task_id, lambda a: list(dict.fromkeys(to if u == src else u for u in a)) if src in a else None)
+        if old is None:
+            failed.append(task_id)
+        else:
+            moved.append(task_id)
+            undo.append({"task_id": task_id, "before": old})
+    apply_id = None
+    if moved:
+        apply_id = uuid.uuid4().hex
+        db.execute("INSERT INTO rebalance_apply (id, workspace_id, actor, moves, created_at) VALUES (?, ?, ?, ?, ?)",
+                   (apply_id, reader.workspace_id, reader.user_id, json.dumps(undo), now()))
+    return {"apply_id": apply_id, "moved": moved, "failed": failed}
+
+
+def rebalance_undo(db, base, reader, body):
+    _admin(reader)
+    found = rows(db, "SELECT * FROM rebalance_apply WHERE id = ? AND workspace_id = ?",
+                 body.get("apply_id"), reader.workspace_id)
+    if not found:
+        raise Refused(404, "Not found")
+    if found[0]["undone_at"]:
+        raise Refused(409, "This move was already undone.")
+    restored, failed = [], []
+    for m in json.loads(found[0]["moves"]):
+        old = _reassign(base, m["task_id"], lambda _, b=m["before"]: b)
+        (failed if old is None else restored).append(m["task_id"])
+    if not failed:
+        db.execute("UPDATE rebalance_apply SET undone_at = ? WHERE id = ?", (now(), found[0]["id"]))
+    return {"apply_id": found[0]["id"], "restored": restored, "failed": failed}

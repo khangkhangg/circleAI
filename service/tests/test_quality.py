@@ -111,6 +111,13 @@ class Quality(unittest.TestCase):
         found = quality.counts(self.base([], cases), "p1", TODAY)
         self.assertEqual((found["tests"]["cases"], found["tests"]["passed"], found["tests"]["failed"]), (3, 1, 0))
 
+    def test_table_reads_list_dict_none_and_nested_cells(self):
+        props = [{"id": "r", "name": "Result", "config": {"options": [{"id": "o1", "name": "Pass"}]}}]
+        row = lambda raw: {"title": "t", "values": {"r": raw}}
+        rows = [row(["o1", "o2"]), row({"id": "o1"}), row(None), row([["x"]]), row([]), row({"value": []})]
+        _, got = quality._table({"properties": props, "rows": rows})
+        self.assertEqual([r["cells"]["result"] for r in got], ["Pass", "Pass", None, None, None, None])
+
     def test_typed_build_fills_an_empty_matrix_build(self):
         db = self.db
         quality.set_build(db, HANA, "p1", {"build": " 7.2 "})

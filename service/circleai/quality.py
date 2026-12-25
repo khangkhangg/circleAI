@@ -588,7 +588,7 @@ def weekly(db, today=None):
                    json.dumps({"project": body["project"], "lines": lines, "verdict": body["verdict"], "counts": body["counts"]}), now()))
         for person in body["people"]:
             db.execute("INSERT OR IGNORE INTO quality_notices VALUES (?, ?, ?, ?, ?, ?, ?, NULL)",
-                       (person, snap["workspace_id"], snap["project_id"], week, f"Quality, {body['project']}", json.dumps(lines), now()))
+                       (person, snap["workspace_id"], snap["project_id"], week, f"Weekly quality summary, {body['project']}", json.dumps(lines), now()))
         made += 1
     return made
 
