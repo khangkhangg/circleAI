@@ -17,7 +17,7 @@ import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { useProjectsMilestones } from '@/features/tasks/api/milestones'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { t } from '@/features/circleai/i18n'
-import { CheckIcon, ChevronRightIcon, MoreIcon, PlusIcon } from '../shell/icons'
+import { CheckIcon, ChevronRightIcon, MoreIcon, PlusIcon, TrashIcon } from '../shell/icons'
 import { RichField } from '../components/RichField'
 import { RichText } from '../components/RichText'
 import { PANEL_HEADING } from '../components/SectionTitle'
@@ -421,7 +421,6 @@ export function ResultPanel({
   const [draft, setDraft] = useState(initial)
   const draftRef = useRef(draft)
   const sent = useRef(JSON.stringify(draft))
-  const dirty = useRef(false)
   const milestones = useProjectsMilestones(workspace.id, draft.how === 'milestone' && draft.project_id ? [draft.project_id] : [])
 
   // C75: an edit is saved the moment it is committed: no Save button
@@ -493,6 +492,7 @@ export function ResultPanel({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={onDelete}>
+              <TrashIcon />
               {t('Delete key result')}
             </DropdownMenuItem>
           </>
@@ -569,15 +569,7 @@ export function ResultPanel({
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           {canEdit ? (
-            <div
-              onChange={(event) => (dirty.current = (event.target as HTMLInputElement).value !== draft.name)}
-              onKeyDown={(event) => {
-                // Esc puts a changed name back and keeps the panel open
-                if (event.key !== 'Escape' || !dirty.current) return
-                dirty.current = false
-                event.stopPropagation()
-              }}
-            >
+            <div>
               <div className="group relative min-h-control">
               <h2 aria-hidden className="line-clamp-2 break-words rounded-md px-1 text-xl font-semibold group-hover:bg-hover group-focus-within:hidden">{draft.name}</h2>
               <InlineEditableTitle

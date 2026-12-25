@@ -31,6 +31,7 @@ export const MicIcon = icon(<><rect x="9" y="3" width="6" height="11" rx="3" /><
 export const CloseIcon = icon(<path d="M6 6l12 12M18 6L6 18" />)
 export const PlayIcon = icon(<path d="M8 5l11 7-11 7z" />)
 export const PauseIcon = icon(<path d="M9 5v14M15 5v14" />)
+export const TrashIcon = icon(<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />)
 export const MoreIcon = icon(<><circle cx="5" cy="12" r="1" fill="currentColor" /><circle cx="12" cy="12" r="1" fill="currentColor" /><circle cx="19" cy="12" r="1" fill="currentColor" /></>)
 export const UndoIcon = icon(<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6" />)
 export const WarnIcon = icon(<path d="M12 4l9 16H3zM12 10v4M12 17h.01" />)

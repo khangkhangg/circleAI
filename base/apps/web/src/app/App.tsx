@@ -313,6 +313,7 @@ export default function App() {
                   <Route path="general" element={<GeneralPage />} />
                   <Route path="privacy" element={<PrivacyPage />} />
                   <Route path="ai" element={<AiSettingsPage />} />
+<Route path="models" element={<Navigate to="/settings/ai" replace />} />
                   <Route path="email" element={<EmailSettingsPage />} />
                   {/* labels belong to a project now: each project's settings has them */}
                   <Route path="labels" element={<Navigate to="/tasks" replace />} />

@@ -358,7 +358,7 @@ export function ObjectivesPage() {
           {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={closePanel} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
             : <ObjectivePanel key={objective?.id} objective={objective!} data={data} onClose={closePanel} onDelete={() => del('objectives', objective!)}
           onOpenResult={(id) => setPicked({ result: id })}
-          onAdd={(name) => save.mutate({ path: `objectives/${objective?.id}/key-results`, body: { name } }, { onSuccess: (made) => { void found.refetch(); setPicked({ result: String(made.id), fresh: true }) } })} />}
+          onAdd={(name) => save.mutate({ path: `objectives/${objective?.id}/key-results`, body: { name } }, { onSuccess: () => void found.refetch() })} />}
         </div>
       ) : null}
       <Dialog open={newKr} onOpenChange={(open) => { if (!open) closeKr() }}>

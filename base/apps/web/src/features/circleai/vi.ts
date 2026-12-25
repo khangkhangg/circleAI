@@ -4541,4 +4541,8 @@ export const vi: Record<string, string> = {
   'This page changed in the meantime. Try again.': 'Trang này vừa thay đổi. Hãy thử lại.',
   'Row deleted': 'Đã xóa hàng',
   'Column deleted': 'Đã xóa cột',
+  '{count}% behind': 'Chậm {count}%',
+  '{count}% ahead': 'Nhanh {count}%',
+  'Open workload': 'Mở khối lượng công việc',
+  'Remove {n1} from {n2}?': 'Xóa {n1} khỏi {n2}?',
 }

@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { PanelRail } from './panelRail'
-import { PhoneBar } from './PhoneBar'
+import { PhoneBar, type Action } from './PhoneBar'
 import { DoneIcon, SettingsIcon, WarnIcon } from './icons'
 import { Rail } from './Rail'
 import { Sidebar, type SidebarProps } from './Sidebar'
@@ -20,7 +20,7 @@ export function useWidthBelow(width: number) {
 }
 
 // D31, D42: the sidebar is a rail below 1024, or below 1440 while a side panel is open
-export function ShellFrame({ sidebar, panelOpen = false, header, panel, children }: { sidebar: SidebarProps; panelOpen?: boolean; header?: ReactNode; panel?: ReactNode; children?: ReactNode }) {
+export function ShellFrame({ sidebar, panelOpen = false, header, panel, phoneMore, children }: { sidebar: SidebarProps; panelOpen?: boolean; phoneMore?: Action[]; header?: ReactNode; panel?: ReactNode; children?: ReactNode }) {
   const phone = useWidthBelow(768)
   const narrow = useWidthBelow(1024)
   const compact = useWidthBelow(1440)
@@ -77,7 +77,7 @@ export function ShellFrame({ sidebar, panelOpen = false, header, panel, children
           </div>
         </div>
       </div>
-      {phone ? <PhoneBar role={sidebar.role} current={current} inbox={sidebar.inbox} myTasks={sidebar.myTasks} onRecord={sidebar.onRecord} links={moreLinks} /> : null}
+      {phone ? <PhoneBar role={sidebar.role} current={current} inbox={sidebar.inbox} myTasks={sidebar.myTasks} onRecord={sidebar.onRecord} links={moreLinks} extra={phoneMore} /> : null}
     </div>
   )
 }

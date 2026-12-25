@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -11,7 +11,13 @@ import { PublicStatusPage } from './PublicStatusPage';
 import { TicketsTab } from './TicketsTab';
 
 const originalFetch = globalThis.fetch;
+// a wide window: the first ticket opens beside the list (below 1100 px it waits for a tap)
+const originalMedia = window.matchMedia
+beforeEach(() => {
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+})
 afterEach(() => {
+  window.matchMedia = originalMedia
   cleanup();
   globalThis.fetch = originalFetch;
 });

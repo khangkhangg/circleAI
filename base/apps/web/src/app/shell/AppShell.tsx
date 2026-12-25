@@ -39,7 +39,7 @@ import { UserMenu } from './UserMenu'
 import { ProfilePopoverProvider } from './ProfilePopover'
 import { NoWorkspaceShell } from './NoWorkspaceShell'
 import { orderProjects } from '@orbit/api/projectOrder'
-import { useCurrentUser } from '@/features/auth/api'
+import { useCurrentUser, useLogout } from '@/features/auth/api'
 import { useProjectOrder, useProjects } from '@/features/tasks/api/projects'
 import { Button } from '@/components/ui/button'
 import { writeBootHint } from '@/features/circleai/shell/bootHint'
@@ -112,13 +112,25 @@ function ShellPalette({ onClose }: { onClose: () => void }) {
 }
 
 function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>; onSearch: () => void }) {
-  const { workspace } = useWorkspace()
+  const { workspace, workspaces, selectWorkspace } = useWorkspace()
+  const logout = useLogout()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const user = useCurrentUser().data
   const hintName = user?.display_name ?? ''
   useEffect(() => writeBootHint({ workspace: workspace.name, user: hintName }), [workspace.name, hintName])
   const openRecord = useRecord().open
+  // the phone has no header or account menu, so the More sheet carries what they hold
+  const phoneMore = [
+    { label: t('Search'), onClick: onSearch },
+    ...(workspace.role === 'guest' ? [] : [{ label: t('Members'), onClick: () => navigate('/settings/members') }]),
+    { label: t('Notifications'), onClick: () => navigate('/inbox?tab=mentions') },
+    ...workspaces
+      .filter((item) => item.id !== workspace.id)
+      .map((item) => ({ label: t('Switch to {name}', { name: item.name }), onClick: () => selectWorkspace(item.id) })),
+    { label: t('Profile'), onClick: () => navigate('/profile') },
+    { label: t('Log out'), danger: true, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) },
+  ]
   const projectList = useProjects(workspace.id)
   const projects = orderProjects(projectList.data ?? [], useProjectOrder(workspace.id).data ?? [])
   const disabled = useDisabledFeatures()
@@ -144,6 +156,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   return (
     <>
       <ShellFrame
+        phoneMore={phoneMore}
         sidebar={{
           role: workspace.role,
           workspace: workspace.name,

@@ -47,7 +47,7 @@ import { EmptyState, LoadFailure, PageLoading, Skeleton } from '../components/st
 import { SidePanel } from '../components/overlays'
 import { ColorDot } from '@/components/common/ColorDot'
 import { PanelShell } from '@/components/ui/PanelShell'
-import { BlockedIcon, CalendarIcon, CheckIcon, ChevronRightIcon, ClipIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon } from '../shell/icons'
+import { BlockedIcon, CalendarIcon, CheckIcon, ChevronRightIcon, ClipIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon, TrashIcon } from '../shell/icons'
 import { StatusMenu, useWork } from './useWork'
 import { AddRow } from './WorkPage'
 import { draftFromTask } from '../templates/fromTask'
@@ -448,7 +448,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           {guest || !ownFeature ? null : requirementLines(ownFeature.description).map((line) => <DropdownMenuItem key={line.at} onClick={() => void facts.link(task.id, line.text).catch(() => {})}>{t('Link to requirement: {text}', { text: line.text })}</DropdownMenuItem>)}
         {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(plainFailure(error)) })}>{isFeature ? t('Make it a task') : t('Make it a feature')}</DropdownMenuItem>}
           {guest ? null : <DropdownMenuItem onClick={() => setTemplate(draftFromTask(task, isFeature, children))}>{t('Save as template')}</DropdownMenuItem>}
-          {guest ? null : <DropdownMenuItem onClick={() => void deleteIt().catch((error: Error) => toast.error(plainFailure(error)))}>{hinted(isFeature ? t('Delete feature, keep its tasks') : t('Delete task'), 'task.trash')}</DropdownMenuItem>}
+          {guest ? null : <DropdownMenuItem variant="destructive" onClick={() => void deleteIt().catch((error: Error) => toast.error(plainFailure(error)))}>{<TrashIcon />}{hinted(isFeature ? t('Delete feature, keep its tasks') : t('Delete task'), 'task.trash')}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>{helping ? <HelpRequestDialog taskIds={[task.id]} onClose={() => setHelping(false)} /> : null}{template ? <TemplateForm draft={template} onClose={() => setTemplate(undefined)} /> : null}
     </>

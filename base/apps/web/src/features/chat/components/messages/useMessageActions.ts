@@ -1,4 +1,5 @@
 import { t } from '@/features/circleai/i18n'
+import type { useDeferredDelete } from '@/features/circleai/planning/useDeferredDelete'
 import type { ComponentProps } from 'react'
 import {
   Copy,
@@ -18,7 +19,6 @@ import {
   type IconComponent,
 } from 'reicon-react'
 import { toast } from 'sonner'
-import { confirmAction } from '@/components/common/confirmAction'
 import type { DropdownMenuContent } from '@/components/ui/dropdown-menu'
 import { useChatContext } from '../../api/chatContext'
 import { useDeleteMessage, useMarkUnread, useSetPinned, useToggleReaction } from '../../api/mutations'
@@ -50,6 +50,8 @@ export interface MessageAction {
 }
 
 interface MessageActionOptions {
+  /** The list's deferred delete: it hides the row and sends the DELETE when the Undo toast closes. */
+  deferred: ReturnType<typeof useDeferredDelete>
   /** In a thread there is no "Reply in Thread". */
   inThread: boolean
   /** Makes the message the composer's reply target. Absent where the user cannot write: no "Reply" then. */
@@ -70,7 +72,7 @@ const NO_CONVERSATIONS: Conversation[] = []
  * What a member can do with a message. The `…` menu, the right-click menu and the mobile action sheet all show
  * `actionsFor(message)`, so they never differ.
  */
-export function useMessageActions({ inThread, onReply, onForward, onAddReaction, onEdit, onMarkUnread, onReport }: MessageActionOptions) {
+export function useMessageActions({ deferred, inThread, onReply, onForward, onAddReaction, onEdit, onMarkUnread, onReport }: MessageActionOptions) {
   const { currentUserId } = useChatContext()
   const people = useChatPeople()
   const host = useChatHost()
@@ -78,7 +80,7 @@ export function useMessageActions({ inThread, onReply, onForward, onAddReaction,
   const { mutate: toggleReaction } = useToggleReaction()
   const { mutate: setPinned } = useSetPinned()
   const { mutate: markUnread } = useMarkUnread()
-  const { mutate: deleteMessage } = useDeleteMessage()
+  const { mutateAsync: deleteMessage } = useDeleteMessage()
   const role = currentUserId ? people.byId.get(currentUserId)?.role : undefined
   const moderator = role === 'Owner' || role === 'Admin'
   const conversations = useConversations().data ?? NO_CONVERSATIONS
@@ -113,14 +115,16 @@ export function useMessageActions({ inThread, onReply, onForward, onAddReaction,
     )
   }
 
-  async function remove(message: Message) {
-    const confirmed = await confirmAction({
-      title: t('Delete message?'),
-      description: message.replyCount > 0 ? t('The replies stay in the thread. This cannot be undone.') : t('This cannot be undone.'),
-      confirmLabel: t('Delete'),
-      danger: true,
+  function remove(message: Message) {
+    deferred.remove({
+      id: message.id,
+      message: t('Message deleted'),
+      send: () =>
+        deleteMessage(message.id).catch((error) => {
+          toast.error(t('Could not delete the message. Try again.'))
+          throw error
+        }),
     })
-    if (confirmed) deleteMessage(message.id, { onError: () => toast.error(t('Could not delete the message. Try again.')) })
   }
 
   function actionsFor(message: Message): MessageAction[] {

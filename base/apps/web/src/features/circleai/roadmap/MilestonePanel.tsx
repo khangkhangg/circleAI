@@ -12,7 +12,7 @@ import { t } from '@/features/circleai/i18n'
 import { useUpdateMilestone } from '@/features/tasks/api/milestones'
 import { writeClipboard } from '@/lib/clipboard'
 import { StatusBadge, type BadgeKind } from '../components/labels'
-import { MoreIcon } from '../shell/icons'
+import { MoreIcon, TrashIcon } from '../shell/icons'
 import { DateField } from '../work/ItemPage'
 import { dateFromInput, shortDate, statusOf } from '../work/work'
 
@@ -71,7 +71,10 @@ export function MilestonePanel({
         <DropdownMenuItem onClick={() => void writeClipboard(link).then(() => toast.success(t('Link copied')), () => toast.error(t('Could not copy to the clipboard.')))}>
           {t('Copy link')}
         </DropdownMenuItem>
-        {canEdit ? <DropdownMenuItem className="text-danger" onClick={() => onDelete(milestone)}>{t('Delete milestone')}</DropdownMenuItem> : null}
+        {canEdit ? <DropdownMenuItem variant="destructive" onClick={() => onDelete(milestone)}>
+          <TrashIcon />
+          {t('Delete milestone')}
+        </DropdownMenuItem> : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

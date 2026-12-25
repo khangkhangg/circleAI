@@ -56,14 +56,16 @@ export function ShortcutHelpDialog({ onClose, mailEnabled: mail = false }: { onC
   // what the page in view can do, read once: the dialog itself must not change the list
   const available = useAvailableCommands()
   const [onPage] = useState(() => new Set(available().filter((command) => command.context !== 'global').map((command) => command.id)))
+  // a key the page takes over from a global command (C: New objective over Create task) is listed once
+  const [taken] = useState(() => new Set(available().flatMap((command) => command.shadows ?? [])))
 
   const needle = query.trim().toLowerCase()
-  const rows = shortcutRows(bindings, mail, disabled).filter((row) => !needle || row.title.toLowerCase().includes(needle) || row.keys.some((keys) => keys.toLowerCase().includes(needle)))
+  const rows = shortcutRows(bindings, mail, disabled).filter((row) => !row.ids.some((id) => taken.has(id))).filter((row) => !needle || row.title.toLowerCase().includes(needle) || row.keys.some((keys) => keys.toLowerCase().includes(needle)))
   const pageRows = rows.filter((row) => row.ids.some((id) => onPage.has(id)))
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="flex max-h-[80vh] flex-col gap-0 p-0 sm:max-w-3xl">
+      <DialogContent aria-label="Keyboard shortcuts" className="flex max-h-[80vh] flex-col gap-0 p-0 sm:max-w-3xl">
         <DialogHeader className="flex-row items-center gap-4 border-b py-3 pr-12 pl-4">
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription className="sr-only">All keyboard shortcuts and their current keys.</DialogDescription>

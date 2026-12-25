@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { cn } from 'cn'
@@ -19,10 +19,11 @@ import { t } from '@/features/circleai/i18n'
 import { writeClipboard } from '@/lib/clipboard'
 import { PANEL_HEADING } from '../components/SectionTitle'
 import { StatusBadge } from '../components/labels'
-import { CheckIcon, CloseIcon, MoreIcon, PlusIcon } from '../shell/icons'
+import { CheckIcon, CloseIcon, MoreIcon, PlusIcon, TrashIcon } from '../shell/icons'
 import { useSave, type Objective, type Objectives } from './api'
 import { Comments } from './Comments'
 import { Ring } from './KeyResultProgress'
+import { keyResultStatus, todayIso } from './keyResultStatus'
 import { LEVELS, LEVEL_NAME, levelName } from './levels'
 import { popupOpen } from './popups'
 import { periodName } from './words'
@@ -68,6 +69,7 @@ function TextRow({ label, value, placeholder, onSave }: { label: string; value: 
 /** The pill collapses to one line; it opens to a name field. Enter adds, Esc folds it. */
 function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next: boolean) => void; onAdd: (name: string) => void }) {
   const [name, setName] = useState('')
+  const input = useRef<HTMLInputElement>(null)
   if (!open) {
     return (
       <button
@@ -89,13 +91,15 @@ function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next:
         event.preventDefault()
         if (!name.trim()) return
         onAdd(name.trim())
-        close()
+        setName('') // stays open for the next one: Enter three times adds three
+        input.current?.focus()
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') { event.stopPropagation(); close() }
       }}
     >
       <input
+        ref={input}
         autoFocus
         aria-label={t('Key result name')}
         placeholder={t('What number moves this objective?')}
@@ -133,7 +137,10 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
   const teams = data.teams ?? []
   const results = objective.key_results
   const linked = data.projects.filter((project) => objective.project_ids.includes(project.id))
-  const percent = results.length ? Math.round((objective.on_track / results.length) * 100) : 0
+  // counted from the rows shown below, by the same reading the rows use, so the sentence and the rows agree
+  const today = todayIso()
+  const onTrack = results.filter((row) => ['on_track', 'achieved', 'done'].includes(keyResultStatus(row, today))).length
+  const percent = results.length ? Math.round((onTrack / results.length) * 100) : 0
 
   useEffect(() => {
     if (!saved) return
@@ -192,7 +199,10 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
         {canEdit ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-danger" onClick={onDelete}>{t('Delete objective')}</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                <TrashIcon />
+                {t('Delete objective')}
+              </DropdownMenuItem>
           </>
         ) : null}
       </DropdownMenuContent>
@@ -239,7 +249,7 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
 </StatusBadge>
 </span>
 ) : null}
-            <span className="text-xl font-semibold tabular-nums">{results.length ? t('{n1} of {n2}', { n1: objective.on_track, n2: results.length }) : t('No key results yet')}</span>
+            <span className="text-xl font-semibold tabular-nums">{results.length ? t('{n1} of {n2}', { n1: onTrack, n2: results.length }) : t('No key results yet')}</span>
             {results.length ? <span className="text-sm text-muted-foreground">{t('key results on track')}</span> : null}
           </p>
         </section>

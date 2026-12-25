@@ -5480,3 +5480,72 @@ At 390 the doc page works (bottom bar, back arrow) but the title shrinks and the
 
 Rows with a finding: C03, C08, C13, C23, C25, C26, C27, C31, C32, C37, C39, C41, C43, C44, C54, C61, C63, C69, C70, C81, C86, C91 (22 failed). Passed on a picture or measure: C01, C02, C05 (Esc closes picker and menu, comment shortcut Ctrl+Enter), C28, C30, C36, C38, C40, C42, C45, C47, C49 to C53, C60, C85, C89 (about 20 passed). Not tested: the other rows (about 51), because they belong to other screens, roles or Neo cannot do them.
 Not tested for this scope: member and guest roles, Vietnamese strings, version restore, image and file attach, export items, import dialogs, slow network skeletons, `J` and `K` keys on the doc list, drag of blocks.
+
+## UX test M shell panels and re-verify 25 Dec 2026 (build 41ba067)
+
+Tester: subagent M. Build read on /settings: v0.6.0, 41ba067. Pi load 0.7 to 3.2 during the run. Owner account Maya Okafor (Neo and Playwright), plus Playwright as member1 (lead, Role Member One) and guest. Member2 and admin were not run.
+Pictures: "Neo" means a Neo screenshot, saved by copying the harness blob (the tool's own save fails) to `docs/build/shots-pi/2026-12-25-uxM/neo-*.jpg`. "PW" means Playwright, `pw-*.png` in the same folder, with numbers in `pw-results-*.json`. Neo is fixed at 1613 wide, so 1440, 1024 and 390 are PW only. Neo `snapshot` was not available.
+Specs: `e2e/playwright/zz-uxM-shell.spec.js` and `zz-uxM-roles.spec.js` (kept, not committed).
+
+### Visual pass
+- Inbox (neo-inbox-1613): flat list of boxed one-line cards, no icon, no avatar, no time. Duplicates show twice. The detail panel is 440 wide and shows a proposal that is not one of the highlighted rows.
+- Objective and key result panels (neo-objective-panel, neo-kr-panel): the calmest panels. Large title, grey progress card, borderless detail rows. Check-ins sit below the fold under Start, Unit and How it is set.
+- Members (neo-members): form look. A bold "Members" repeats twice, a boxed Manage button repeats on every row.
+- Settings (neo-settings-ai, pw-settings-*): dated forms, 13 px page title, 14 px card titles, native select.
+- Chat thread (neo-chat-thread-open): clean, 399 px, no channel name in the header.
+- Phone (pw-phone-nav-390, pw-phone-more-390): bottom nav and More sheet are tidy. Many other things cannot be reached at 390 (see UM17).
+
+### Findings
+| ID | Screen | Check | Evidence | Sev | Fix |
+|---|---|---|---|---|---|
+| UM01 | Objective panel | C08 | Esc while editing the title cancels the edit and also closes the panel (Neo, neo-objective-title-edit). The key result panel closes the composer first, then the panel. | medium | Let Esc stay inside the title field, like PropertyRow. |
+| UM02 | Key result More menu | C43, C44 | "Delete key result" is plain ink rgb(27,27,24), no icon, no red (Neo, neo-kr-more-menu). The 41ba067 note says red. | medium | Give the item the destructive style used elsewhere. |
+| UM03 | Chat message menu | C43 | Delete asks "Delete message? This cannot be undone." and shows no Undo toast (Neo, neo-chat-delete-confirm and neo-chat-reply-deleted-no-undo). Key results use Undo. | high | Use delete with Undo toast, as for key results. |
+| UM04 | Objective panel add | C42 | The docked "Add a key result" composer creates one key result, then the app opens the new one. Focus and composer are gone, so three in a row fail (Neo, neo-kr-added-via-objective-panel). URL stays `?objective=`. | medium | Keep focus in the composer after Enter. |
+| UM05 | Progress card | C46 | Objective card says "0 of 3 key results on track" while a row shows 57% (neo-objective-panel). Key result card says "36 points behind" while the line above says 23 of 40 vs 37 expected (14 units). | medium | Say "14 behind" in units, or label percentage points. |
+| UM06 | Inbox | C87 | j, k, x do nothing visible, `/`, `c`, `?` and Esc work (PW, 1440). About 4 of 8 keys. No row is highlighted for the open detail. | medium | Wire j, k, x and highlight the open row. |
+| UM07 | Inbox and members | C37 | 390: 18 controls under 44 on Inbox (meeting rows 32 high). Members: names are 20 px high buttons, Manage menu rows 28 high at 390 (PW, pw-members-390). | medium | Raise rows to 44 at 390. |
+| UM08 | Tickets tab and peek | C37, C69 | Peek is 575 wide (other panels 399 to 440), at 1024 it covers the list. At 390 the list is crushed to 30 px buttons ("REC"), 74 of 83 controls under 44, tap on a row timed out and the peek is a skeleton (PW, pw-tickets-list-390). | high | Use the shared panel width and a full-width list at 390. |
+| UM09 | Tickets peek | C84 | Four tint fills for severity (low, high, blocker, medium), native select "Duplicate of", bordered textarea (PW, pw-tickets-1440). | low | Use one neutral chip with a dot colour, and the shared select. |
+| UM10 | Phone | C81, C86 | At 390 there is no Search, Members, workspace switcher, bell or user menu. The More sheet has Record, Chat, Views, Objectives, Insights, Settings, Close. Esc closes it and focus goes to BODY (PW). | high | Put Search, bell and account in More. Return focus to the More button. |
+| UM11 | Command palette | C92, C87 | Page-aware and fast (41 ms). But "pil" lists projects under the group "Objectives", Recent shows duplicates, New key result and Open Alignment show no key, input is 26 px high, Esc puts focus on BODY (Neo, neo-palette-pil). | low | Fix the group names, de-duplicate Recent, return focus. |
+| UM12 | Shortcuts dialog | C87 | `C` is listed as "New objective" and as "Create task". No `aria-label`. Close button 32 px (Neo, neo-help-shortcuts). | low | Name the dialog. List only keys for the open page. |
+| UM13 | Settings | C61, C13 | Page title 13 px, card titles 14 px, privacy page h2 is 28 px, templates 20 px. Roles page paints empty at 1.6 s. Models route `/settings/models` is "Page not found" (the page is `/settings/ai`). | low | Use one title size. Redirect old paths. |
+| UM14 | Settings 390 | C37 | Small controls under 44 at 390: features 19, task-fields 10, import 9 (PW, pw-results-w390.json). Unnamed controls on email, task-fields, emoji. A 2 s animation on roles. No sideways scroll anywhere. | medium | Add names, raise targets. |
+| UM15 | Menus and popovers | C03, C89 | Durations 75, 120, 170, 250 ms and curve (0.2, 0.75, 0.25, 1). The rubric allows only 120, 200, 320 ms. These match the Walbox tokens in the repo, not the rubric. | low | Decide one list and update the rubric or the tokens. |
+| UM16 | Key result panel due date | C21 | Popover has Today, Tomorrow, In 1 week and a calendar. No "No date" and no "Next week". Typing "fri" saves "Fri 1 Jan". After saving, the Saved chip squeezes the breadcrumb to "Objectives > U... > Key result" (Neo). | low | Add "No date". Do not squeeze the breadcrumb. |
+| UM17 | Panels at 390 | C69 | The Objective panel and Key result panel both open full width (PW, pw-objective-panel-390 and pw-kr-panel-390) with Back, ... and Expand. Titles clamp to 2 lines without a `title` attribute. No overflow (390 of 390). | low | Add a `title` attribute. |
+| UM18 | Chat thread | C32 | Thread header has no channel name. At 1024 the thread replaces the channel and has no close X. Channel title shows "# ux-test-inta..." when the thread is open. | low | Show the channel name and a Close at 1024. |
+| UM19 | Chat thread header | C08 | Header border goes from transparent at the top to 1px grey after scroll (PW, 18+12 replies, scrollTop 121). Works as designed. Composer grows 40 to 182 px over 8 lines (works). Esc closes and focuses the root message. | info | none |
+| UM20 | Notifications and user menu | C03 | Bell focus ring is 1px solid, other buttons use 2px. The Activity popover and user menu have no accessible name. "Mark all read" is 24 px. | low | Use the shared ring and names. |
+| UM21 | Members | C13, C81 | Dated look and no member panel. Clicking a name opens a 300x336 profile popover with Message, Block and a note, no role or manage actions. Headings take Tab focus. | medium | Build a member panel on PanelShell. |
+| UM22 | Member role | C86 | Member1 (the owner of the key result) sees the key result panel, but non-owners see "Read only. Role Member One owns this." Due date is a bordered input in that state, unlike the other rows (PW, pw-role-member1-kr-1440). Guest sees only Chat and one channel, objectives, key result, inbox API calls return 403 (as expected). | low | Make the Due date row match the other rows. |
+
+### Counts re-verified
+- Objectives header: "Q4 2026: 13 of 67 key results on track" (67 after I deleted my extra).
+- My OKRs: "64 key results are yours. 43 take a typed check-in".
+- Key result panel: "Check-ins 3".
+- API: 67 total, 64 owned by Maya, 43 typed, 3 history entries. All four match.
+
+### Look and feel verdicts
+| Area | Verdict | Picture | Number | Fix |
+|---|---|---|---|---|
+| Objective panel | Partly | neo-objective-panel-1613 | 439 px, headings 12/600, 1 small control | UM01, UM04, UM05 |
+| Key result panel | Looks like Notion (mostly) | neo-kr-panel-1613 | 439 px, 40 px pitch, 0 borders | UM02, UM16 |
+| Chat thread | Looks like Notion | neo-chat-thread-open-1613 | 399 px, composer 40 px, controls 32 | UM03, UM18 |
+| Inbox and detail | Dated | neo-inbox-1613 | rows 40 px, 4 of 8 keys | UM06, UM07 |
+| Tickets peek | Dated | pw-tickets-peek-1440.png | 575 px | UM08, UM09 |
+| Members | Dated | neo-members-1613 | 4 Manage buttons, 20 px names | UM21 |
+| Settings | Dated | neo-settings-ai-1613 | h1 13 px | UM13 |
+| Command palette | Partly | neo-palette-objectives-1613 | rows 40, open 41 ms | UM11 |
+| Phone nav and More | Partly | pw-phone-more-390.png | rows 44 | UM10 |
+Boards for Inbox, tickets, members, palette, chat thread, notifications do not exist, so "not judged" against a board. Objective and key result were compared with `board-okr-objective-detail-1440.jpg` and `board-okr-checkin-1440.jpg`: partly (board has a linear bar with an expected tick, "9 points behind" in words, an inline check-in form, collapsed Details and an Esc hint, live has a ring card, a docked composer and dashed empty boxes).
+
+### Counts (of the 93 rows, approximate)
+Failed: 15 (C03, C08, C21, C37, C42, C43, C46, C61, C69, C81, C84, C86, C87, C89, C92). Passed on a picture or measure: about 26. Not tested: about 53.
+
+### Not tested
+Error and offline states. Populated notifications panel. "Ask for help" dialog (member1 on /tasks did not show a button in the role run, `helpButton: 0`). Admin and member2 roles. Panel Tab order from Close. Toast lifetime and Undo click. Hover on Neo. Touch.
+
+### Data left on the Pi
+Deleted: my objective, three key results (k1, k2, k3), my chat root message "UX test 2026-12-25 shell thread root". Left: about 31 reply messages "UX test 2026-12-25 shell reply N" in channel `ux-test-intake-12-17-15-07` (their root is gone, delete from the thread panel if needed). Also my Inbox read state and presence were untouched. Rows named "UX test 2026-12-25 Empty", "Load" and "panels P1" belong to other agents.

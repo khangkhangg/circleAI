@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, mock, test } from 'bun:test'
 import { fireEvent, screen } from '@testing-library/react'
 import { render } from '@/test/render'
 import { InlineEditableTitle } from './InlineEditableTitle'
@@ -17,13 +17,19 @@ test('Enter saves a changed value', () => {
   expect(saved).toEqual(['Launch v2'])
 })
 
-test('Escape reverts and blur on unchanged or empty does not save', () => {
+test('Escape reverts an edit, keeps focus and stays inside the field', () => {
   const { saved, box } = setup()
+  const outside = mock(() => {})
+  document.addEventListener('keydown', outside)
   box.focus()
   fireEvent.change(box, { target: { value: 'Other' } })
   fireEvent.keyDown(box, { key: 'Escape' })
   expect(box.value).toBe('Launch')
-  fireEvent.change(box, { target: { value: '  ' } })
+  expect(document.activeElement).toBe(box)
+  expect(outside).not.toHaveBeenCalled()
+  fireEvent.keyDown(box, { key: 'Escape' }) // nothing to cancel now, so a panel may close
+  expect(outside).toHaveBeenCalledTimes(1)
   fireEvent.blur(box)
   expect(saved).toEqual([])
+  document.removeEventListener('keydown', outside)
 })

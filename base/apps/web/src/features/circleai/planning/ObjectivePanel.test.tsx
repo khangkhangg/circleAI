@@ -59,6 +59,30 @@ test('the add pill sends the typed name', async () => {
   await waitFor(() => expect(calls.some((call) => call.startsWith('POST /ai/workspaces/workspace-1/objectives/o/key-results') && call.includes('Rooms sold'))).toBe(true))
 })
 
+test('Enter keeps the add box open, empty and focused, so three go in a row', async () => {
+  const calls = show()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /Add a key result/ }))
+  const box = screen.getByLabelText('Key result name') as HTMLInputElement
+  await user.type(box, 'One{Enter}Two{Enter}Three{Enter}')
+  await waitFor(() => expect(calls.filter((call) => call.startsWith('POST') && call.includes('key-results')).length).toBe(3))
+  expect(box.value).toBe('')
+  expect(document.activeElement).toBe(box)
+  expect(screen.getAllByRole('button', { name: 'Close panel' })).toHaveLength(1) // no key result panel opened
+})
+
+test('the on-track count is read from the rows, not from the server total', async () => {
+  const before = { ...result }
+  Object.assign(result, { state: 'at_risk', percent: 57, actual: 3 })
+  try {
+    show() // the objective still says on_track: 1, the only row is at risk
+    expect((await screen.findAllByText('57%')).length).toBeGreaterThan(0)
+    expect(screen.getByText('0 of 1')).toBeTruthy()
+  } finally {
+    Object.assign(result, before)
+  }
+})
+
 test('linking a project goes through the Link picker', async () => {
   const calls = show()
   const user = userEvent.setup()

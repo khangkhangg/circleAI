@@ -16,7 +16,8 @@ import { GroupHeader } from '../components/lists'
 import { SidePanel } from '../components/overlays'
 import { QuoteChip, TranscriptLine } from '../components/proof'
 import { Banner, EmptyState, Skeleton } from '../components/states'
-import { CloseIcon, ExternalIcon, UndoIcon } from '../shell/icons'
+import { CheckIcon, CloseIcon, ExternalIcon, UndoIcon } from '../shell/icons'
+import { useCommand } from '@/shortcuts/useCommand'
 import { focusRing } from '../shell/Sidebar'
 import { clock } from '../notes/upload'
 import { useClip } from '../notes/useClip'
@@ -147,6 +148,19 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const [live, setLive] = useState('')
   const still = useKept(inbox.data?.waiting ?? [])
   useRailWhile(Boolean(inbox.data?.waiting.length))
+  const open = still.rows.filter((item) => !still.kept[item.id])
+  const selected = picked === null ? undefined : open.find((item) => item.id === picked) ?? open[0]
+  // J and K go to the next and previous proposal, Enter to its main button, Escape closes the detail
+  const move = (step: number) => {
+    const next = open[Math.max(0, Math.min(open.length - 1, (selected ? open.indexOf(selected) : -1) + step))]
+    if (!next) return
+    setPicked(next.id)
+    document.getElementById(`row-${next.id}`)?.focus()
+  }
+  useCommand('inbox.down', () => move(1))
+  useCommand('inbox.up', () => move(-1))
+  useCommand('inbox.open', () => (selected ? document.getElementById(PRIMARY)?.focus() : setPicked(open[0]?.id)))
+  useCommand('inbox.close', selected ? () => setPicked(null) : null)
   if (!inbox.data && inbox.isError) return <LoadError retry={() => void inbox.refetch()} />
   if (!inbox.data) return <Skeleton rows={3} />
   const { unnamed } = inbox.data
@@ -155,8 +169,6 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const due = inbox.data.check_ins_due ?? []
   const declined = inbox.data.declined.filter((item) => !still.kept[item.id])
   const { rows, kept } = still
-  const open = rows.filter((item) => !kept[item.id])
-  const selected = picked === null ? undefined : open.find((item) => item.id === picked) ?? open[0]
   const failed = (error: Error) => toast.error(plainFailure(error))
   const nameOf = (id: string | null) => members.find((member) => member.id === id)?.name ?? 'someone'
 
@@ -171,7 +183,13 @@ function ToDecide({ bar }: { bar: ReactNode }) {
     document.getElementById(next ? `row-${next.id}` : 'inbox-list')?.focus()
   }
   function onKeyDown(event: KeyboardEvent, index: number) {
-    if (event.key === 'Enter') { event.preventDefault(); document.getElementById(PRIMARY)?.focus(); return }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      // the row already open hands the focus to its main button, any other row opens
+      if (selected?.id === open[index]?.id) document.getElementById(PRIMARY)?.focus()
+      else setPicked(open[index]?.id)
+      return
+    }
     const next = open[index + (event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0)]
     if (!next || next === open[index]) return
     event.preventDefault()
@@ -182,9 +200,9 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const restore = (item: Item) => void decide.mutateAsync({ id: item.id, action: 'restore' }).then(() => still.drop(item.id), failed)
 
   const noteRows = (pid: string) => unnamed.filter((note) => (note.project_id ?? '') === pid).map((note, index, all) => index === 5 && !moreNotes ? (
-    <button key="more" type="button" onClick={() => setMoreNotes(true)} className={cn('min-h-8 pl-8 pr-3 text-left text-sm text-muted-foreground hover:underline', focusRing)}>{t('Show {n} more', { n: all.length - 5 })}</button>
+    <button key="more" type="button" onClick={() => setMoreNotes(true)} className={cn('min-h-8 touch:min-h-control pl-8 pr-3 text-left text-sm text-muted-foreground hover:underline', focusRing)}>{t('Show {n} more', { n: all.length - 5 })}</button>
   ) : index > 5 && !moreNotes ? null : (
-    <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('flex min-h-8 w-full items-center gap-3 truncate pl-8 pr-3 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}>
+    <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('flex min-h-8 touch:min-h-control w-full items-center gap-3 truncate pl-8 pr-3 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}>
             {t('Name')} {note.voices} {t('speakers:')} {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}
           </button>
   ))
@@ -359,6 +377,34 @@ function Mentions({ mentions, bar, empty, help }: { bar: ReactNode; mentions: No
   const rows = useNotificationRows(mentions)
   const [picked, setPicked] = useState<string | null>()
   const selected = picked === null ? undefined : mentions.find((item) => item.id === picked) ?? mentions.find((item) => item.task_id)
+  const [cursor, setCursor] = useState<string | null>(null)
+  const [ticked, setTicked] = useState<string[]>([])
+  const cursorRow = mentions.find((item) => item.id === cursor)
+  const openMention = (mention: (typeof mentions)[number]) => {
+    if (!mention.task_id) {
+      rows.open(mention)
+      return
+    }
+    rows.markRead(mention)
+    setPicked(mention.id)
+  }
+  const move = (step: number) => {
+    const next = mentions[Math.max(0, Math.min(mentions.length - 1, mentions.findIndex((item) => item.id === cursor) + step))]
+    if (!next) return
+    setCursor(next.id)
+    document.getElementById(`mention-${next.id}`)?.focus()
+  }
+  // E archives: the ticked rows, or the focused one, are marked read
+  const archive = (ticked.length ? mentions.filter((item) => ticked.includes(item.id)) : cursorRow ? [cursorRow] : []).filter((item) => !item.read_at)
+  useCommand('inbox.down', () => move(1))
+  useCommand('inbox.up', () => move(-1))
+  useCommand('inbox.open', cursorRow ? () => openMention(cursorRow) : null)
+  useCommand('inbox.close', selected ? () => setPicked(null) : null)
+  useCommand('inbox.select', cursorRow ? () => setTicked((old) => (old.includes(cursorRow.id) ? old.filter((id) => id !== cursorRow.id) : [...old, cursorRow.id])) : null)
+  useCommand('inbox.archive', archive.length ? () => {
+    archive.forEach((item) => rows.markRead(item))
+    setTicked([])
+  } : null)
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-6">
@@ -367,8 +413,9 @@ function Mentions({ mentions, bar, empty, help }: { bar: ReactNode; mentions: No
           const actor = rows.actor(mention)?.name
           const copy = notificationCopy(mention, rows.pageTitle(mention), actor, rows.taskTitle(mention))
           return (
-            <button key={mention.id} type="button" aria-current={selected?.id === mention.id} onClick={() => { if (!mention.task_id) { rows.open(mention); return } rows.markRead(mention); setPicked(mention.id) }}
+            <button key={mention.id} id={`mention-${mention.id}`} type="button" aria-current={selected?.id === mention.id} onClick={() => openMention(mention)}
               className={cn('flex items-start gap-3 border-b border-border p-3 text-left', focusRing, selected?.id === mention.id ? 'bg-selected shadow-bar' : 'hover:bg-hover')}>
+                {ticked.includes(mention.id) ? <CheckIcon aria-label={t('Selected')} className="mt-2 size-4 shrink-0" /> : null}
               <Avatar name={actor ?? 'Someone'} />
               {mention.read_at ? null : <span role="img" aria-label={t('Unread')} className="mt-2 size-2 shrink-0 rounded-full bg-primary" />}
 <span className="min-w-0 flex-1"><span className="block font-medium">{copy.title}</span><span className="block text-muted-foreground">{copy.body}</span>

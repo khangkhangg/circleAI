@@ -9,7 +9,8 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext';
 import { t } from '@/features/circleai/i18n';
 import { plainFailure } from '../components/failure';
 import { EmptyState, LoadFailure, Skeleton } from '../components/states';
-import { SidePanel } from '../components/overlays'
+import { PanelShell } from '@/components/ui/PanelShell'
+import { useWidthBelow } from '../shell/ShellFrame'
 import { DownloadIcon } from '../shell/icons';
 import { shortDay } from '../inbox/words';
 import { useDecideTicket, useTicket, useTickets, type Ticket } from './api';
@@ -17,21 +18,24 @@ import { selectClass } from './answers';
 
 const chip = 'shrink-0 rounded-md bg-hover px-1.5 text-xs text-muted-foreground';
 // blocker and high are red, medium is amber, low stays grey, as on the board
+/** The peek beside the list: panel width on a wide window, a sheet over the list below 1100 px, full screen on a phone. */
+const SHEET = 'w-panel shrink-0 border-l border-border max-sheet:fixed max-sheet:inset-y-0 max-sheet:right-0 max-sheet:z-30 max-sheet:shadow-float max-panel:inset-0 max-panel:w-full'
+
 const severityChip = (severity: string) => cn(chip, { blocker: 'bg-danger-tint text-destructive', high: 'bg-danger-tint text-destructive', medium: 'bg-warn-tint text-warn' }[severity.toLowerCase()]);
 const KIND = () => ({ bug: t('Bug'), change: t('Change'), question: t('Question') });
 const STATE = () => ({ new: t('New'), accepted: t('Accepted'), rejected: t('Rejected'), duplicate: t('Duplicate') });
 
-function Row({ ticket, selected, onPick }: { ticket: Ticket; selected: boolean; onPick: () => void }) {
+function Row({ ticket, selected, phone, onPick }: { ticket: Ticket; selected: boolean; phone: boolean; onPick: () => void }) {
   return (
     <button
       type="button"
       id={`ticket-${ticket.id}`}
       aria-current={selected}
       onClick={onPick}
-      className={cn('flex min-h-row w-full items-center gap-3 border-b border-border px-3 text-left text-sm', selected ? 'bg-selected shadow-bar' : 'hover:bg-hover')}
+      className={cn('flex min-h-row w-full items-center gap-x-3 gap-y-1 border-b border-border px-3 text-left text-sm', phone && 'flex-wrap py-2', selected ? 'bg-selected shadow-bar' : 'hover:bg-hover')}
     >
       <span className="w-16 shrink-0 text-muted-foreground">{ticket.code}</span>
-      <span className="min-w-0 flex-1 truncate font-medium">{ticket.title}</span>
+      <span className={cn('min-w-0 truncate font-medium', phone ? 'order-first w-full' : 'flex-1')}>{ticket.title}</span>
       {ticket.severity ? <span className={severityChip(ticket.severity)}>{ticket.severity}</span> : null}
       <span className={chip}>{KIND()[ticket.kind]}</span>
       {ticket.status === 'new' ? null : <span className={chip}>{STATE()[ticket.status]}</span>}
@@ -41,7 +45,7 @@ function Row({ ticket, selected, onPick }: { ticket: Ticket; selected: boolean; 
   );
 }
 
-function Panel({ id, all, canDecide, onClose, onOpen }: { id: string; all: Ticket[]; canDecide: boolean; onClose: () => void; onOpen: (id: string) => void }) {
+function Panel({ id, all, canDecide, phone, onClose, onOpen }: { id: string; all: Ticket[]; canDecide: boolean; phone: boolean; onClose: () => void; onOpen: (id: string) => void }) {
   const { workspace } = useWorkspace();
   const ticket = useTicket(workspace.id, id);
   const decide = useDecideTicket(workspace.id);
@@ -51,8 +55,8 @@ function Panel({ id, all, canDecide, onClose, onOpen }: { id: string; all: Ticke
   const data = ticket.data;
   const milestone = useMilestones(workspace.id, data?.project_id).data?.find((item) => item.id === data?.milestone_id);
   return (
-    <SidePanel label={t('Ticket')} crumb={data?.code} onClose={onClose}>
-      {!data ? <Skeleton rows={3} /> : (
+    <div className={SHEET}><PanelShell label={t('Ticket')} crumb={data?.code} phone={phone} className="w-full" onClose={onClose}>
+      {ticket.isError ? <LoadFailure error={ticket.error} onRetry={() => void ticket.refetch()} /> : !data ? <Skeleton rows={3} /> : (
         <>
           <h2 className="text-xl font-semibold">{data.title}</h2>
           <dl className="flex flex-col gap-2 text-sm">
@@ -93,7 +97,7 @@ function Panel({ id, all, canDecide, onClose, onOpen }: { id: string; all: Ticke
           ) : null}
         </>
       )}
-    </SidePanel>
+    </PanelShell></div>
   );
 }
 
@@ -109,11 +113,15 @@ export function TicketsTab({ bar }: { bar: ReactNode }) {
 function Loaded({ bar, data }: { bar: ReactNode; data: NonNullable<ReturnType<typeof useTickets>['data']> }) {
   const { workspace } = useWorkspace();
   const projects = useProjects(workspace.id).data;
+  const phone = useWidthBelow(768);
+  const sheet = useWidthBelow(1100);
   const [picked, setPicked] = useState<string | null>();
   const { waiting, decided, can_decide: canDecide } = data;
   const all = [...waiting, ...decided];
   // the first ticket is open until another is picked or the panel is closed
-  const selected = picked === null ? undefined : all.find((ticket) => ticket.id === (picked ?? all[0]?.id));
+  // below 1100 px the peek is a sheet over the list, so nothing opens until a row is tapped
+  const wanted = picked ?? (sheet ? undefined : all[0]?.id);
+  const selected = picked === null || wanted === undefined ? undefined : all.find((ticket) => ticket.id === wanted);
   const move = (step: number) => {
     const next = all[Math.max(0, Math.min(all.length - 1, (selected ? all.indexOf(selected) : -1) + step))];
     if (next) { setPicked(next.id); document.getElementById(`ticket-${next.id}`)?.focus(); }
@@ -138,7 +146,7 @@ function Loaded({ bar, data }: { bar: ReactNode; data: NonNullable<ReturnType<ty
     return [...byProject.entries()].map(([projectId, rows]) => (
       <section key={`${title(0)}${projectId}`} aria-label={title(rows.length)}>
         <h2 className="flex items-center gap-2 px-3 py-2 text-sm font-semibold">{projects?.find((project) => project.id === projectId)?.name ?? t('No project')}<span className="text-xs font-normal text-muted-foreground">{title(rows.length)}</span></h2>
-        {rows.map((ticket) => <Row key={ticket.id} ticket={ticket} selected={ticket.id === selected?.id} onPick={() => setPicked(ticket.id)} />)}
+        {rows.map((ticket) => <Row key={ticket.id} ticket={ticket} phone={phone} selected={ticket.id === selected?.id} onPick={() => setPicked(ticket.id)} />)}
       </section>
     ));
   };
@@ -157,7 +165,7 @@ function Loaded({ bar, data }: { bar: ReactNode; data: NonNullable<ReturnType<ty
           </>
         ) : <EmptyState title={t('No tickets yet')} sentence={t('Tickets from your forms show here. Share the form link to get the first one.')} />}
       </div>
-      {selected ? <Panel key={selected.id} id={selected.id} all={all} canDecide={canDecide} onClose={() => setPicked(null)} onOpen={setPicked} /> : null}
+      {selected ? <Panel key={selected.id} id={selected.id} all={all} phone={phone} canDecide={canDecide} onClose={() => setPicked(null)} onOpen={setPicked} /> : null}
     </div>
   );
 }

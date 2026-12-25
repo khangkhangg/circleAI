@@ -1,0 +1,84 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
+import { useAvailableCommands } from '@/shortcuts/useCommand'
+import { InboxPage } from './InboxPage'
+
+const original = globalThis.fetch
+afterEach(() => {
+  cleanup()
+  globalThis.fetch = original
+})
+
+const proposal = (id: string, title: string) => ({
+  id, kind: 'task', state: 'proposed', title, due: null, words: null, was: null, open_tasks: null, reason: null, decided_by: null,
+  decided_at: null, created_at: '2026-12-10T09:00:00Z', owner: { name: null, person_id: null }, project_id: 'p1', sample: false,
+  lead: false, mine: false, reads: false, can_decide: true, note: null, quote: null, private: null, task_id: null,
+})
+
+const notice = (id: string) => ({
+  id, kind: 'comment_mentioned', actor_user_id: 'u2', created_at: '2026-12-10T09:00:00Z', read_at: null, task_id: null, task_title: 'Pay',
+})
+
+function serve(waiting: unknown[], notices: unknown[] = []) {
+  const posts: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if ((init?.method ?? (input instanceof Request ? input.method : 'GET')) !== 'GET') posts.push(url.pathname)
+    if (/\/notifications\/?$/.test(url.pathname)) return Response.json({ items: notices, next_cursor: null })
+    if (/\/inbox$/.test(url.pathname)) return Response.json({ waiting, applied: [], declined: [], unnamed: [], proposal_notices: [] })
+    if (/\/proposals\/p\d$/.test(url.pathname)) return Response.json({ ...(waiting[0] as object), lines: [], comments: [] })
+    return Response.json({ items: [], next_cursor: null })
+  }) as typeof fetch
+  return posts
+}
+
+function Keys() {
+  return <p data-testid="keys">{useAvailableCommands()().map((command) => command.id).join(' ')}</p>
+}
+
+const mount = (path: string) =>
+  renderWithWorkspace(<ShortcutProvider><InboxPage /><Keys /></ShortcutProvider>, { path })
+
+const current = () => [...document.querySelectorAll('[aria-current="true"]')].map((node) => node.textContent)
+
+test('To decide: j and k move the open proposal and its fill, Escape closes it, Enter opens it again', async () => {
+  serve([proposal('p1', 'First task'), proposal('p2', 'Second task')])
+  const user = userEvent.setup()
+  mount('/inbox')
+  await screen.findByRole('button', { name: /First task/ })
+  expect(current()[0]).toContain('First task')
+  await user.keyboard('j')
+  await waitFor(() => expect(current()[0]).toContain('Second task'))
+  expect(document.activeElement?.id).toBe('row-p2')
+  expect(document.getElementById('row-p2')?.closest('.bg-selected')).not.toBeNull()
+  await user.keyboard('k')
+  await waitFor(() => expect(current()[0]).toContain('First task'))
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(current()).toEqual([]))
+  await user.keyboard('{Enter}')
+  await waitFor(() => expect(current()[0]).toContain('First task'))
+})
+
+test('Mentions: j moves, x ticks, e archives the ticked rows, and the keys are in the shortcuts list', async () => {
+  const posts = serve([], [notice('n1'), notice('n2')])
+  const user = userEvent.setup()
+  mount('/inbox?tab=mentions')
+  await screen.findAllByText(/mentioned you/)
+  const keys = screen.getByTestId('keys').textContent ?? ''
+  for (const id of ['inbox.down', 'inbox.up']) expect(keys).toContain(id)
+  expect(keys).not.toContain('inbox.archive')
+  await user.keyboard('j')
+  expect(document.activeElement?.id).toBe('mention-n1')
+  await waitFor(() => expect(screen.getByTestId('keys').textContent).toContain('inbox.select'))
+  for (const id of ['inbox.open', 'inbox.archive']) expect(screen.getByTestId('keys').textContent).toContain(id)
+  await user.keyboard('j')
+  expect(document.activeElement?.id).toBe('mention-n2')
+  await user.keyboard('x')
+  expect(screen.getAllByLabelText('Selected')).toHaveLength(1)
+  await user.keyboard('e')
+  await waitFor(() => expect(posts.some((path) => path.includes('n2'))).toBe(true))
+  expect(posts.some((path) => path.includes('n1'))).toBe(false)
+})

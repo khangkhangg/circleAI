@@ -72,6 +72,8 @@ Inline stroke SVG, 24 unit grid, `currentColor`, stroke 1.75, round caps, no fil
 
 ### Motion tokens and durations (built)
 
+The app uses the Walbox motion tokens, 75 ms (press), 120 ms (fast), 170 ms (base) and 250 ms (slow) with the curve (0.2, 0.75, 0.25, 1); the numbers 120, 200 and 320 ms in the motion tokens table below and in the rubric (C03, C89) are superseded.
+
 | Token | Value | Use |
 | --- | --- | --- |
 | `--dur-fast` | 120 ms | Hover, press, row fade, tooltip, menu and popover open or close |
@@ -251,7 +253,7 @@ How to use it. For each check, walk the screen, take a screenshot of the proof, 
 | --- | --- | --- | --- | --- |
 | C01 | Writes show first | Change status, owner, due, add a comment, create a task, with the network slowed to 2 s | New value shows within 100 ms. On failure it reverts and a toast says "Try again" in plain words. Typed text stays | high |
 | C02 | Pending and loading | Open Work, Notes and Projects with a slow network. Screenshot at 150 ms and at 3 s | Shell (sidebar and top bar) visible at 150 ms. A skeleton or 2 px bar at 3 s. No blank page with only a spinner | high |
-| C03 | Durations are tokens | List every `transition-duration` and `animation-duration` on the screen | Only 120, 200 or 320 ms (and 1.5 s for a pulse). Nothing above 400 ms except a loading bar. Under reduced motion every one is 0.01 ms | medium |
+| C03 | Durations are tokens | List every `transition-duration` and `animation-duration` on the screen | Only 75, 120, 170 or 250 ms (and 1.5 s for a pulse). Nothing above 400 ms except a loading bar. Under reduced motion every one is 0.01 ms | medium |
 | C04 | No layout shift | Load five screens and read the layout shift score | 0.05 or less. A skeleton shows only after 150 ms | medium |
 
 ### Keyboard

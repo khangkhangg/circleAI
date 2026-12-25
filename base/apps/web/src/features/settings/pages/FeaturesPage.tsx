@@ -23,7 +23,7 @@ export function FeaturesPage() {
           <li key={feature.key}>
             <label className="flex min-h-control items-center justify-between gap-4 py-2">
               <span>{t(feature.label)}<span className="block text-sm text-muted-foreground">{t(feature.description)}</span></span>
-              <Switch checked={!disabled.includes(feature.key)} onCheckedChange={(on) => set(feature.key, on)} />
+              <Switch aria-label={t(feature.label)} checked={!disabled.includes(feature.key)} onCheckedChange={(on) => set(feature.key, on)} />
             </label>
           </li>
         ))}
@@ -31,7 +31,7 @@ export function FeaturesPage() {
           <li key={feature.key}>
             <label className="flex min-h-control items-center justify-between gap-4 py-2">
               <span>{t(feature.label)}<span className="block text-sm text-muted-foreground">{t(feature.description)}</span></span>
-              <Switch checked={!off.includes(feature.key)} onCheckedChange={(on) => flip.mutate({ feature: feature.key, on }, { onError: () => toast.error(t('Could not change the features.')) })} />
+              <Switch aria-label={t(feature.label)} checked={!off.includes(feature.key)} onCheckedChange={(on) => flip.mutate({ feature: feature.key, on }, { onError: () => toast.error(t('Could not change the features.')) })} />
             </label>
           </li>
         ))}

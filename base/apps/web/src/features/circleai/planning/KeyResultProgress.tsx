@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { t, tn } from '@/features/circleai/i18n'
+import { t } from '@/features/circleai/i18n'
 import type { KeyResult } from './api'
 import { amount } from './words'
 
@@ -86,7 +86,7 @@ export function paceLine(percent: number | null, expected: number | null): strin
   if (percent === null || expected === null) return ''
   const gap = Math.round(expected - percent)
   if (gap === 0) return t('On pace')
-  return gap > 0 ? tn(gap, '{count} point behind', '{count} points behind') : tn(-gap, '{count} point ahead', '{count} points ahead')
+  return t(gap > 0 ? '{count}% behind' : '{count}% ahead', { count: Math.abs(gap) })
 }
 
 /** Ring and real value, the pace sentence, and a trend of the last five check-ins. */

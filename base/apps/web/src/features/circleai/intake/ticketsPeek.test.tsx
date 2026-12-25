@@ -1,0 +1,68 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { TicketsTab } from './TicketsTab'
+
+const originalFetch = globalThis.fetch
+const originalMedia = window.matchMedia
+afterEach(() => {
+  cleanup()
+  globalThis.fetch = originalFetch
+  window.matchMedia = originalMedia
+})
+
+// the window is `width` px wide: a `(max-width: Npx)` query matches when it is at most N
+function widthIs(width: number) {
+  window.matchMedia = ((query: string) => ({
+    matches: width <= Number(/max-width: (\d+)px/.exec(query)?.[1] ?? 0),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia
+}
+
+const ticket = (id: string, code: string) => ({
+  id, code, title: `Title ${code}`, severity: 'High', status: 'new', kind: 'bug', form: 'Bug report', from: 'Maya',
+  guest: false, email: null, project_id: 'p1', milestone_id: null, task_id: null, reply: null, created_at: '2026-12-17T09:00:00Z',
+})
+
+function serve(routes: Record<string, unknown>, failing = '') {
+  globalThis.fetch = (async (input: string | Request) => {
+    const url = typeof input === 'string' ? input : input.url
+    const found = Object.keys(routes).find((path) => url.endsWith(path))
+    return Response.json(found ? routes[found] : { items: [] }, { status: found && found === failing ? 500 : 200 })
+  }) as unknown as typeof fetch
+}
+
+const list = { '/intake/tickets': { waiting: [ticket('a', 'REQ-1'), ticket('b', 'REQ-2')], decided: [], can_decide: true } }
+const detail = { ...ticket('b', 'REQ-2'), description: 'It spins.', answers: [], duplicate_of: null, files: [] }
+
+test('on a wide window the peek has the panel width and the first ticket is open', async () => {
+  widthIs(1440)
+  serve({ ...list, '/intake/tickets/a': { ...detail, id: 'a', code: 'REQ-1', title: 'Title REQ-1' } })
+  renderWithWorkspace(<TicketsTab bar={null} />)
+  expect(await screen.findByText('It spins.')).toBeTruthy()
+  const sheet = screen.getByRole('heading', { name: 'Title REQ-1' }).closest('.w-panel')
+  expect(sheet).not.toBeNull()
+  expect(sheet?.className).toContain('max-sheet:fixed')
+})
+
+test('below 1100 px nothing covers the list until a row is tapped, and then the peek resolves', async () => {
+  widthIs(1024)
+  serve({ ...list, '/intake/tickets/b': detail })
+  renderWithWorkspace(<TicketsTab bar={null} />)
+  fireEvent.click(await screen.findByText('Title REQ-2'))
+  expect(await screen.findByText('It spins.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Close panel' })).toBeTruthy()
+})
+
+test('on a phone the peek is a full screen sheet, the first ticket stays closed and a failed load can be retried', async () => {
+  widthIs(390)
+  serve({ ...list, '/intake/tickets/b': { problem: { detail: 'nope' } } }, '/intake/tickets/b')
+  const { container } = renderWithWorkspace(<TicketsTab bar={null} />)
+  expect(container.querySelector('[data-phone]')).toBeNull()
+  fireEvent.click(await screen.findByText('Title REQ-2'))
+  expect(container.querySelector('[data-phone]')).not.toBeNull()
+  expect(await screen.findAllByRole('button', { name: 'Try again' })).toBeTruthy()
+  expect(screen.queryByText('It spins.')).toBeNull()
+})

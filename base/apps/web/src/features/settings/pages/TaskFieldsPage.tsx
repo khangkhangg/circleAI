@@ -101,7 +101,7 @@ export function TaskFieldsPage() {
                     <Tip label={t('Actions')}>
                       <DropdownMenuTrigger
                         render={
-                          <Button variant="ghost" size="icon-sm" className="size-[30px] rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={t('{n1} actions', { n1: displayKitName(field.name) })}>
+                          <Button variant="ghost" size="icon-sm" className="rounded-full bg-muted transition-opacity duration-150 ease-out focus-visible:opacity-100 aria-expanded:opacity-100 hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100" aria-label={t('{n1} actions', { n1: displayKitName(field.name) })}>
                             <MoreHorizontal className="size-4" />
                           </Button>
                         }

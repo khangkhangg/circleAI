@@ -181,9 +181,10 @@ test('arrow keys move through the confidence control', async () => {
 })
 
 test('the pace line says how far from today and handles no target', () => {
-  expect(paceLine(83, 86)).toBe('3 points behind')
-  expect(paceLine(90, 86)).toBe('4 points ahead')
+  expect(paceLine(83, 86)).toBe('3% behind')
+  expect(paceLine(90, 86)).toBe('4% ahead')
   expect(paceLine(86, 86)).toBe('On pace')
+  expect(paceLine(57, 93)).toBe('36% behind') // 23 of 40 is 57%: percent of target, never mixed with units
   expect(paceLine(null, 86)).toBe('')
 })
 
@@ -233,7 +234,7 @@ test('the progress card has the 28 px value, a pace chip and a sparkline of the 
   history = [entry(3, 33), entry(2, 28), entry(1, 20)]
   open({ result: kr({ history: history.slice(0, 2) }) })
   expect((await screen.findByText('33%')).className).toContain('text-2xl')
-  expect(screen.getByText(/points? (behind|ahead)|On pace/).className).toContain('rounded-md')
+  expect(screen.getByText(/% (behind|ahead)|On pace/).className).toContain('rounded-md')
   expect(document.querySelector('polyline')).not.toBeNull()
 })
 

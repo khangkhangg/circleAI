@@ -40,3 +40,20 @@ describe('design tokens', () => {
     for (const file of files) expect(readFileSync(file, 'utf8').match(/[a-z]-\[[^\]]+\](?![:/])|#[0-9a-fA-F]{6}\b/g), file).toBeNull()
   })
 })
+
+describe('destructive menu items', () => {
+  test('the destructive colour is a token and the menu does not paint it back to ink', () => {
+    expect(css).toContain('--color-destructive: var(--destructive)')
+    expect(css).toContain('--destructive: var(--danger)')
+    const menu = readFileSync(join(src, 'components/ui/dropdown-menu.tsx'), 'utf8')
+    expect(menu).toContain('data-[variant=destructive]:text-destructive')
+    expect(menu).not.toContain('**:data-[variant=destructive]')
+  })
+
+  test('every Delete in a More menu is destructive and has a trash icon', () => {
+    for (const file of ['planning/KeyResultPanel.tsx', 'planning/ObjectivePanel.tsx', 'roadmap/MilestonePanel.tsx']) {
+      const code = readFileSync(join(src, 'features/circleai', file), 'utf8')
+      expect(code).toMatch(/variant="destructive" onClick=\{[^}]*\}>\s*<TrashIcon \/>/)
+    }
+  })
+})

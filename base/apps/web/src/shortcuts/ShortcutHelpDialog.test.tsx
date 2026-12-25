@@ -44,3 +44,14 @@ test('lists no command of a feature the workspace turned off', () => {
   expect(view.queryByText('Change theme')).toBeNull()
   expect(view.getByText('Log time')).toBeTruthy()
 })
+
+test('the dialog has a name, and a key a page takes over from a global command is listed once', () => {
+  function Objectives() {
+    useCommand('objective.new', () => {})
+    return <Page />
+  }
+  const view = render(<Objectives />)
+  expect(view.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy()
+  expect(view.getByText('New objective')).toBeTruthy()
+  expect(view.queryByText('Create task')).toBeNull()
+})

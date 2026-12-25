@@ -171,4 +171,7 @@ test('the bell button keeps a visible focus ring', async () => {
   // outline-none sets the style to none, which hides the focus outline
   expect(button).not.toContain('outline-none')
   expect(button).toContain('focus-visible:outline-solid')
+  // 2 px like every other button, and the popover it opens has a name
+  expect(button).toContain('focus-visible:outline-2')
+  expect(source).toContain("<PopoverContent aria-label={t('Activity')}")
 })

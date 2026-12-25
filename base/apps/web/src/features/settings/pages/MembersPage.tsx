@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { useSearchParams } from 'react-router'
 import { ApiProblem } from '@orbit/api/problem'
 import { useMemo, useState, type ComponentProps } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
@@ -31,6 +32,7 @@ import { ProfileTrigger } from '@/components/common/ProfileTrigger'
 import { loadFailed } from '@/lib/connection'
 import { LoadingText } from '@/components/ui/spinner'
 import { GuestBadge } from '@/components/common/GuestBadge'
+import { MemberPanel } from '@/features/settings/components/MemberPanel'
 import { GuestChannelsField } from '@/features/settings/components/GuestChannelsField'
 import { INVITABLE_ROLES, invitationRequest, type InvitableRole } from '@/features/settings/lib/invitation'
 import { writeClipboard } from '@/lib/clipboard'
@@ -59,6 +61,16 @@ export function MembersPage() {
   const { workspace } = useWorkspace()
   const canManage = useCan('members.manage')
   const currentUser = useCurrentUser()
+  // ?member=<id> keeps the open member panel in the address, so a reload or a shared link opens it again
+  const [params, setParams] = useSearchParams()
+  const memberId = params.get('member')
+  const showMember = (id: string | null) =>
+    setParams((old) => {
+      const next = new URLSearchParams(old)
+      if (id) next.set('member', id)
+      else next.delete('member')
+      return next
+    }, { replace: id === null })
   const emailEnabled = useAuthOptions().data?.email_enabled ?? false
   const presence = usePresence()
   const membersQuery = useMembers(workspace.id)
@@ -73,6 +85,7 @@ export function MembersPage() {
   const setCustomRole = useSetMemberCustomRole(workspace.id)
   const memberSaving = useSlowPending(changeRole.isPending || removeMember.isPending || transferOwnership.isPending || setCustomRole.isPending)
   const users = membersQuery.data ?? EMPTY_USERS
+  const panelUser = memberId ? users.find((item) => item.id === memberId) : undefined
   const pendingInvitations = invitations.data?.items.filter((invitation) => invitation.status === 'pending') ?? []
 
   const [search, setSearch] = useState('')
@@ -160,6 +173,18 @@ export function MembersPage() {
 
   return (
     <>
+      {panelUser ? (
+        <MemberPanel
+          user={panelUser}
+          isSelf={panelUser.id === currentUser.data?.id}
+          onClose={() => showMember(null)}
+          onRole={(role) => changeRole.mutate({ membershipId: panelUser.membershipId, version: panelUser.version, role })}
+          onRemove={async () => {
+            if (await confirmAction({ title: t('Remove {n1} from {n2}?', { n1: panelUser.name, n2: workspace.name }), confirmLabel: t('Remove member'), danger: true }))
+              removeMember.mutate({ membershipId: panelUser.membershipId, version: panelUser.version }, { onSuccess: () => showMember(null) })
+          }}
+        />
+      ) : null}
       <SettingsCard title={t('Members')} flush>
         <div className="flex items-center justify-between gap-2 border-b p-3 max-[899px]:flex-col max-[899px]:items-stretch">
           <InputGroup className="max-w-96 max-[899px]:max-w-none">
@@ -245,9 +270,13 @@ export function MembersPage() {
                         <AvatarStatusBadge status={presenceOf(presence, user.id).status} size={28} />
                       </Avatar>
                     </ProfileTrigger>
-                    <ProfileTrigger userId={user.id} name={user.name} className="truncate text-[0.8125rem] font-medium text-foreground">
-                      {user.name}
-                    </ProfileTrigger>
+                    <button
+                    type="button"
+                    onClick={() => showMember(user.id)}
+                    className="min-h-8 touch:min-h-control min-w-0 truncate rounded-md text-left text-[0.8125rem] font-medium text-foreground outline-none hover:underline focus-visible:shadow-focus"
+                  >
+                    {user.name}
+                  </button>
                     {user.id === currentUser.data?.id ? (
                       <Badge data-tone="accent">
                         {t('You')}
@@ -264,7 +293,7 @@ export function MembersPage() {
                     {currentUser.data && user.id !== currentUser.data.id && (user.can.changeRole || user.can.remove || offersCustomRoles(user)) ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger
-                          render={<Button variant="outline" size="sm" className="text-[0.6875rem]" />}
+                          render={<Button variant="ghost" size="sm" className="text-[0.6875rem]" />}
                         >
                           {t('Manage')}
                         </DropdownMenuTrigger>

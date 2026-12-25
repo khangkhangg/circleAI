@@ -52,7 +52,7 @@ export function ActivityBell({ unread = false, topbar = false }: { unread?: bool
   const name = unread ? t('Activity, unread') : t('Activity')
   const tip = useShortcutTitle('nav.inbox', 'Activity')
   const className = cn(
-    'relative flex shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-1 focus-visible:outline-solid focus-visible:outline-primary',
+    'relative flex shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary',
     topbar
       ? 'size-9 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground data-[active=true]:bg-muted data-[active=true]:text-foreground'
       : 'size-8 text-sidebar-nav hover:bg-black/4 hover:text-sidebar-nav-active data-[active=true]:bg-black/4 data-[active=true]:text-sidebar-nav-active dark:hover:bg-white/5 dark:data-[active=true]:bg-white/5',
@@ -88,7 +88,7 @@ export function ActivityBell({ unread = false, topbar = false }: { unread?: bool
           {content}
         </PopoverTrigger>
       </Tip>
-      <PopoverContent align="start" sideOffset={6} className="w-[min(380px,calc(100vw-24px))] gap-0 overflow-hidden p-0">
+      <PopoverContent aria-label={t('Activity')} align="start" sideOffset={6} className="w-[min(380px,calc(100vw-24px))] gap-0 overflow-hidden p-0">
         <ActivityPanel onNavigate={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
@@ -124,8 +124,8 @@ function ActivityPanel({ onNavigate }: { onNavigate: () => void }) {
       </div>
       <Tabs className="shrink-0 gap-0" value={tab} onValueChange={(value) => setTab(value as PanelTab)}>
         <TabsList variant="line" className="min-h-9 w-full justify-start gap-1 border-b px-2 group-data-horizontal/tabs:h-auto">
-          <TabsTrigger value="all" className="h-7 flex-none px-2 text-[0.8125rem]">All</TabsTrigger>
-          <TabsTrigger value="unread" className="h-7 flex-none gap-1.5 px-2 text-[0.8125rem]">
+          <TabsTrigger value="all" className="h-7 touch:h-control flex-none px-2 text-[0.8125rem]">All</TabsTrigger>
+          <TabsTrigger value="unread" className="h-7 touch:h-control flex-none gap-1.5 px-2 text-[0.8125rem]">
             Unread
             {unreadCount > 0 ? <span className="text-xs text-muted-foreground tabular-nums">{countLabel}</span> : null}
           </TabsTrigger>

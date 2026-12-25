@@ -64,7 +64,7 @@ export function UserMenu({ collapsed = false, topbar = false }: { collapsed?: bo
           </DropdownMenuTrigger>
         </Tip>
         {/* the pink tint of the sidebar it opens from */}
-        <DropdownMenuContent side={topbar ? 'bottom' : 'top'} align={topbar ? 'end' : 'start'} sideOffset={4} className="w-52 max-w-[calc(100vw-32px)] rounded-[10px] dark:bg-sidebar-popover dark:ring-sidebar-tint/22 dark:**:data-[slot$=-item]:focus:bg-sidebar-tint/10 dark:**:data-[slot$=-item]:data-highlighted:bg-sidebar-tint/10">
+        <DropdownMenuContent aria-label={t('Account')} side={topbar ? 'bottom' : 'top'} align={topbar ? 'end' : 'start'} sideOffset={4} className="w-52 max-w-[calc(100vw-32px)] rounded-[10px] dark:bg-sidebar-popover dark:ring-sidebar-tint/22 dark:**:data-[slot$=-item]:focus:bg-sidebar-tint/10 dark:**:data-[slot$=-item]:data-highlighted:bg-sidebar-tint/10">
           <div className="min-w-0 px-2 py-1.5">
             <div className="truncate text-[0.8125rem] font-semibold text-foreground">{userName}</div>
             {hasCustomStatus ? (

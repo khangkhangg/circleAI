@@ -2,7 +2,7 @@ import { chatEnabled } from '@/lib/chatEnabled'
 
 /** Where a command can run. A page mounts the handlers of its contexts; `task-target` needs a target task.
  *  `composer`: the focus is in a mail composer (the inline reply or a floating window, on any page). */
-export type Context = 'global' | 'objectives' | 'task-list' | 'task-board' | 'timeline' | 'task-detail' | 'task-target' | 'new-task' | 'docs' | 'views' | 'chat' | 'mail' | 'composer' | 'pull'
+export type Context = 'global' | 'objectives' | 'inbox' | 'task-list' | 'task-board' | 'timeline' | 'task-detail' | 'task-target' | 'new-task' | 'docs' | 'views' | 'chat' | 'mail' | 'composer' | 'pull'
 /** Mail's commands, hidden while Mail is off for the server. */
 export const isMailCommand = (id: string) => id === 'nav.mail' || id.startsWith('mail.')
 
@@ -68,6 +68,12 @@ const REGISTRY = [
   { id: 'objective.filter', title: 'Filter the list', group: 'List', keys: '/', context: 'objectives', shadows: 'search.open' },
   { id: 'objective.new', title: 'New objective', group: 'List', keys: 'C', context: 'objectives', shadows: 'task.create' },
   { id: 'list.clearSelection', title: 'Clear the selection', group: 'List', keys: 'Escape', context: 'task-list', fixed: true },
+  { id: 'inbox.down', title: 'Move focus down', group: 'List', keys: 'J', context: 'inbox', repeat: true },
+  { id: 'inbox.up', title: 'Move focus up', group: 'List', keys: 'K', context: 'inbox', repeat: true },
+  { id: 'inbox.open', title: 'Open the focused item', group: 'List', keys: 'Enter', context: 'inbox', fixed: true },
+  { id: 'inbox.close', title: 'Close the open item', group: 'List', keys: 'Escape', context: 'inbox', fixed: true },
+  { id: 'inbox.select', title: 'Select the focused item', group: 'List', keys: 'X', context: 'inbox' },
+  { id: 'inbox.archive', title: 'Archive the selected items', group: 'List', keys: 'E', context: 'inbox' },
   { id: 'view.filter', title: 'Filter', group: 'List', keys: 'F', context: 'task-list' },
   { id: 'view.display', title: 'Display options', group: 'List', keys: 'Shift+V', context: 'task-list' },
   { id: 'view.save', title: 'Save view', group: 'List', keys: 'Mod+S', context: 'task-list', inInputs: true },

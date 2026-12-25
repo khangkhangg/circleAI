@@ -16,6 +16,7 @@ import { EmojiPicker } from '@/components/common/EmojiPicker'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent } from '@/components/ui/popover'
 import { t, tn } from '@/features/circleai/i18n'
+import { useDeferredDelete } from '@/features/circleai/planning/useDeferredDelete'
 import { Spinner } from '@/components/ui/spinner'
 import { wordlessPreview } from '@/lib/messagePreview'
 import { useChatContext } from '../../api/chatContext'
@@ -165,7 +166,7 @@ function estimateSize(item: ListItem): number {
 export function MessageList({
   ref,
   label,
-  messages,
+  messages: incoming,
   root,
   inThread = false,
   loading,
@@ -195,6 +196,9 @@ export function MessageList({
   const people = useChatPeople()
   const phone = useIsPhone()
   const { retry, discard } = useSendMessage()
+  // A deleted message hides at once and goes to the server when its Undo toast closes.
+  const deferred = useDeferredDelete()
+  const messages = deferred.hidden.size ? incoming.filter((message) => !deferred.hidden.has(message.id)) : incoming
   const { mutate: editMessage } = useEditMessage()
   const showSpinner = useDelayed(loading, 300)
 
@@ -339,7 +343,7 @@ export function MessageList({
     setForwardOpen(true)
   }
 
-  const { actionsFor, react, openThread, openQuoted, openOrigin } = useMessageActions({
+  const { actionsFor, react, openThread, openQuoted, openOrigin } = useMessageActions({ deferred,
     inThread,
     onReply: reply,
     onForward: forward,

@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { queryKeys } from '@/api/queryKeys'
 import type { User } from '@/features/workspaces/models'
 import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
+import { MemoryRouter } from 'react-router'
 import { MembersPage } from './MembersPage'
 import { testWorkspace } from '@/test/workspace'
 import { NO_MEMBER_ABILITIES } from '@/features/workspaces/models'
@@ -24,7 +25,7 @@ test('mounted member management excludes ordinary owner roles and exposes protec
     status: 'accepted', delivery: 'manual', created_at: '', expires_at: '2026-09-12T00:00:00Z',
   }], next_cursor: null })
   const workspace = testWorkspace('owner', { version: 7 })
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider>
+  const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter><QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider></MemoryRouter>
   const view = render(<MembersPage />, { wrapper })
 
   const inviteRole = view.container.querySelector<HTMLButtonElement>('#invite-role')!
@@ -40,7 +41,7 @@ test('page size options escape the card and changing size resets pagination', as
   client.setQueryData(queryKeys.currentUser, { id: 'member-0' })
   client.setQueryData(queryKeys.members('pagination-workspace'), Array.from({ length: 30 }, (_, i) => member(`member-${i}`, 'Member')))
   const workspace = testWorkspace('member', { id: 'pagination-workspace' })
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider>
+  const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter><QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider></MemoryRouter>
   const view = render(<MembersPage />, { wrapper })
 
   fireEvent.click(view.getByRole('button', { name: 'Next page' }))
@@ -90,7 +91,7 @@ test('an ordinary member gets a custom role with the membership version', async 
     items: [{ id: 'role-1', name: 'Moderator', permissions: ['chat.manage'], member_count: 0, version: 1, created_at: '', updated_at: '' }],
   })
   const workspace = testWorkspace('owner')
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider>
+  const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter><QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider></MemoryRouter>
   const view = render(<MembersPage />, { wrapper })
 
   const [adminManage, memberManage] = view.getAllByRole('button', { name: 'Manage' })

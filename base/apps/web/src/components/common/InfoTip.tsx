@@ -6,7 +6,7 @@ export function InfoTip({ text, size = 14 }: { text: string; size?: number }) {
   return (
     <HelpTip text={text}>
       <span
-        className="inline-flex cursor-pointer text-muted-foreground"
+        className="inline-flex cursor-pointer items-center justify-center text-muted-foreground touch:min-h-control touch:min-w-control"
         tabIndex={0}
         role="button"
         aria-label={text}

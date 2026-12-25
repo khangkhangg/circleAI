@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { cn } from 'cn'
 
-/** Borderless title that edits in place. Enter or blur saves a changed, non-empty value; Escape reverts. */
+/** Borderless title that edits in place. Enter or blur saves a changed, non-empty value; Escape reverts and keeps focus here; with no edit it passes on, so a panel can close. */
 export function InlineEditableTitle({
   value,
   onSave,
@@ -16,13 +16,7 @@ export function InlineEditableTitle({
   className?: string
 }) {
   const [draft, setDraft] = useState<string | null>(null)
-  const cancelled = useRef(false)
   const commit = () => {
-    if (cancelled.current) {
-      cancelled.current = false
-      setDraft(null)
-      return
-    }
     const next = (draft ?? value).trim()
     if (next && next !== value) onSave(next)
     setDraft(null)
@@ -36,9 +30,9 @@ export function InlineEditableTitle({
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === 'Enter') e.currentTarget.blur()
-        else if (e.key === 'Escape') {
-          cancelled.current = true
-          e.currentTarget.blur()
+        else if (e.key === 'Escape' && draft !== null) {
+          e.stopPropagation()
+          setDraft(null)
         }
       }}
       className={cn(
