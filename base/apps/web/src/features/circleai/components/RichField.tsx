@@ -9,7 +9,7 @@ import { useAutosave } from './useAutosave'
  * as markdown. `onSave` runs a pause after the last edit and on blur, Esc or leaving. Pass `onChange` instead to
  * collect the text into a form. The editor is keyed by `id`, so a different record starts a fresh editor.
  */
-export function RichField({ id, value, blocks, onSave, onChange, readOnly = false, framed = true, placeholder = 'description', label, wide = false, onEscape, onSubmit, delay }: {
+export function RichField({ id, value, blocks, onSave, onChange, readOnly = false, framed = true, placeholder = 'description', label, wide = false, onEscape, onSubmit, autoFocus, delay }: {
   id: string
   value: string
   /** The saved editor blocks, when the record has them: they keep colours, tables and mentions that markdown drops. */
@@ -27,6 +27,8 @@ export function RichField({ id, value, blocks, onSave, onChange, readOnly = fals
   onEscape?: () => void
   /** Cmd or Ctrl+Enter, to add or send the form this field sits in. */
   onSubmit?: () => void
+  /** Put the caret in the field when it appears (a dialog whose first field this is). */
+  autoFocus?: boolean
   delay?: number
 }) {
   const latest = useRef<unknown[] | undefined>(undefined)
@@ -48,6 +50,7 @@ export function RichField({ id, value, blocks, onSave, onChange, readOnly = fals
           sideMenu={wide}
           ariaLabel={label}
           submitShortcut={onSubmit}
+          autoFocus={autoFocus}
           onEscape={() => { flush(); onEscape?.() }}
           onChange={(content) => {
             const markdown = blocksToMarkdown(content)

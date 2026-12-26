@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
-import { WorkloadPage } from './WorkloadPage'
+import { stall, WorkloadPage } from './WorkloadPage'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { cleanup(); seen.length = 0; globalThis.fetch = originalFetch })
@@ -141,6 +141,8 @@ test('the features done and trend columns have headers, and Escape closes the me
   answer([member('maya', 'Maya Okafor', 12)], ['maya'], (url) => (/\/workload\/member\/maya/.test(url) ? detail : undefined))
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
   expect(await screen.findByText('Features done')).toBeTruthy()
+  expect(screen.getByLabelText('Features done 5').textContent).toBe('5')
+  expect(screen.getByText('Over capacity')).toBeTruthy()
   expect(screen.getByText('Trend')).toBeTruthy()
   const row = screen.getByRole('button', { name: 'Maya Okafor' })
   fireEvent.click(row)
@@ -148,4 +150,18 @@ test('the features done and trend columns have headers, and Escape closes the me
   fireEvent.keyDown(document.body, { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Maya Okafor' })).toBeNull())
   await waitFor(() => expect(document.activeElement).toBe(row))
+})
+
+test('a team load that never answers turns into an error with Try again', async () => {
+  stall.ms = 50
+  answer([])
+  const real = globalThis.fetch
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof Request ? input.url : input.href
+    return /\/workload\?/.test(url) ? new Promise(() => {}) : real(input, init)
+  }) as typeof fetch
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy()
+  expect(screen.getByText(/taking too long/)).toBeTruthy()
+  stall.ms = 20_000
 })

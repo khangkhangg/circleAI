@@ -18,9 +18,9 @@ export function LoadStrip({ members, unit, numbers, me, active, onPick }: { memb
           const state = load === undefined || capacity === undefined ? (band ?? 'free') : standing(load, capacity)
           const text = (numbers || user.id === me) && load !== undefined ? `${load}/${capacity}` : standingWord(state)
           return (
-            <button key={user.id} type="button" aria-pressed={active === user.id} aria-label={`${user.name}, ${text} ${unit === 'hours' ? t('hours') : t('points')}`} onClick={() => onPick(user.id)} className={cn('inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-border py-0 pl-1.5 pr-2.5 text-sm hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent', active === user.id && 'border-foreground')}>
+            <button key={user.id} type="button" aria-pressed={active === user.id} aria-label={`${user.name}, ${text} ${unit === 'hours' ? t('hours') : t('points')}`} onClick={() => onPick(user.id)} className={cn('inline-flex min-h-control shrink-0 items-center gap-2 rounded-full border border-border py-0 pl-1.5 pr-2.5 text-sm hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent', active === user.id && 'border-foreground')}>
               <Avatar name={user.name} tint />
-              <span className="font-medium">{user.name.split(' ')[0]}</span>
+              <span className="font-medium">{shortName(user.name)}</span>
               <span className={cn('tabular-nums', state === 'over' ? 'font-semibold text-danger' : 'text-muted-foreground')}>{text}</span>
             </button>
           )
@@ -28,4 +28,10 @@ export function LoadStrip({ members, unit, numbers, me, active, onPick }: { memb
       </div>
     </div>
   )
+}
+
+/** First name and the first letter of the last, so two people called Role do not look alike. */
+export const shortName = (name: string) => {
+  const [first, ...rest] = name.split(' ')
+  return rest.length ? `${first} ${rest[rest.length - 1][0]}.` : first
 }

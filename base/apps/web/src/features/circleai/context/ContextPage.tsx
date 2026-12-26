@@ -7,6 +7,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { undoToast } from '../home/undoToast'
 import { RichText } from '../components/RichText'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SimilarHint } from './similar'
 import { RichField } from '../components/RichField'
@@ -138,7 +139,7 @@ export function ContextPage() {
                   )
                 })}
                 {!closed.includes(id) && !entries.some((item) => item.section === id) ? (
-                  <EmptyState title={t('Nothing in {name} yet', { name })} sentence={about} action={canEdit ? <Button onClick={() => setEditing({ text: '', section: id })}><PlusIcon />{t('Add context')}</Button> : undefined} />
+                  <div className="flex min-h-row items-center gap-3 px-3 text-sm text-muted-foreground">{t('Nothing in {name} yet', { name })}{canEdit ? <Button variant="link" size="sm" aria-label={t('Add to {name}', { name })} onClick={() => setEditing({ text: '', section: id })}>{t('Add')}</Button> : null}</div>
                 ) : null}
               </section>
             ))}
@@ -234,9 +235,13 @@ export function ContextPage() {
               event.preventDefault()
               act.mutate({ method: 'POST', body: Object.fromEntries(new FormData(event.currentTarget)), announce: true })
             }}>
-              <label className="flex flex-col gap-1 text-sm">{t('Section')}
-                  <select name="section" defaultValue={editing.section} className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm">{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
-                </label>
+              <div className="flex flex-col gap-1 text-sm">
+              {t('Section')}
+              <Select name="section" defaultValue={editing.section || SECTIONS[0]?.[0]} items={SECTIONS.map(([id, name]) => ({ value: id, label: name }))}>
+                <SelectTrigger aria-label={t('Section')}><SelectValue /></SelectTrigger>
+                <SelectContent>{SECTIONS.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
               <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key="new" text={editing.text} json={editing.json} entries={entries} onOpenSimilar={(found) => { setEditing(undefined); setPicked(found) }} /></div>
               {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
               <Button type="submit" disabled={act.isPending}>{t('Add')}</Button>
@@ -257,7 +262,7 @@ function EntryText({ id, text, json, save, entries, onOpenSimilar }: { entries?:
     <>
       <input ref={field} type="hidden" name="text" value={draft} />
       <input type="hidden" name="text_json" value={draftBlocks?.length ? JSON.stringify(draftBlocks) : ''} />
-      <RichField id={`context-${id ?? 'new'}`} value={text} blocks={json} label={t('Entry')} placeholder="entry" wide onChange={(markdown, blocks) => { setDraft(markdown); setDraftBlocks(blocks) }} onSubmit={id ? undefined : () => field.current?.form?.requestSubmit()} onSave={save ? (markdown, blocks) => save({ text: markdown, text_json: blocks }) : undefined} />
+      <RichField id={`context-${id ?? 'new'}`} autoFocus={!id} value={text} blocks={json} label={t('Entry')} placeholder="entry" wide onChange={(markdown, blocks) => { setDraft(markdown); setDraftBlocks(blocks) }} onSubmit={id ? undefined : () => field.current?.form?.requestSubmit()} onSave={save ? (markdown, blocks) => save({ text: markdown, text_json: blocks }) : undefined} />
       {!id && entries && onOpenSimilar ? <SimilarHint entries={entries} text={draft} onOpen={onOpenSimilar} /> : null}
     </>
   )

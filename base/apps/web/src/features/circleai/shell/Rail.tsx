@@ -10,6 +10,26 @@ import { useCommand } from '@/shortcuts/useCommand'
 const item = cn('relative flex size-control shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover', focusRing)
 const selected = 'rounded-none bg-selected text-foreground shadow-bar'
 
+/** Relative luminance of an hsl() or #rrggbb tile colour. */
+const luminance = (c: string) => {
+  const hsl = c.match(/hsl\(\s*([\d.]+)[\s,]+([\d.]+)%[\s,]+([\d.]+)%/)
+  const hex = c.match(/^#([0-9a-f]{6})$/i)
+  let rgb = [0, 0, 0]
+  if (hsl) {
+    const [h, sat, l] = [Number(hsl[1]), Number(hsl[2]) / 100, Number(hsl[3]) / 100]
+    const f = (n: number) => l - sat * Math.min(l, 1 - l) * Math.max(-1, Math.min((n + h / 30) % 12 - 3, 9 - ((n + h / 30) % 12), 1))
+    rgb = [f(0), f(8), f(4)]
+  } else if (hex) rgb = [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16) / 255)
+  const [r, g, b] = rgb.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** White or near-black text, whichever has more contrast on the tile colour. */
+export const tileInk = (color: string) => {
+  const l = luminance(color) + 0.05
+  return 1.05 / l >= l / 0.053 ? 'text-white' : 'text-neutral-950'
+}
+
 /** Eight spread hues: pinned tiles that share a colour take one by position, so neighbours differ. */
 export const TILE_HUES = [215, 160, 28, 280, 340, 190, 95, 50]
 export const pinColors = (tiles: { id: string; color?: string | null }[]) =>
@@ -52,7 +72,7 @@ function PinTile({ project, color, active, tabbable, onFocus, onTogglePin }: { p
       onBlur={() => setFocused(false)}
       className={cn(item, active && selected)}
     >
-      <span className="inline-flex size-6 items-center justify-center rounded-md text-xs font-semibold text-white" style={{ background: color }}>
+      <span className={cn('inline-flex size-6 items-center justify-center rounded-md text-xs font-semibold', tileInk(color))} style={{ background: color }}>
         {project.name.charAt(0).toUpperCase()}
       </span>
       {project.unread ? <span data-unread-dot aria-hidden="true" className="absolute right-1 top-1 size-2 rounded-full border border-sunken bg-destructive" /> : null}

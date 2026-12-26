@@ -71,7 +71,7 @@ class WorkloadTest(unittest.TestCase):
         workload.set_unit(self.db, base.reader, {"unit": "hours"})
         workload.set_capacity(self.db, base, base.reader, "priya", {"amount": 20})
         found = {m["user"]["id"]: m["capacity"] for m in self.team(base, period="month")["members"]}
-        self.assertEqual((found["maya"], found["priya"]), (173.2, 86.6))
+        self.assertEqual((found["maya"], found["priya"]), (173, 87))
 
     def test_features_done_use_the_feature_label(self):
         base = self.base(tasks=[task("a", "maya", None, done=True, label_ids=["L1"], finished="2026-12-02"), task("b", "maya", None, done=True, finished="2026-12-02")])

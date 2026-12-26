@@ -76,12 +76,12 @@ import { HelpRequestDialog } from '../workload/HelpRequestDialog'
 import { useUndoRemove } from './removeUndo'
 
 
-export function Field({ label, value, options, onPick, disabled }: {
-  label: string; value: string; options: readonly (readonly [string, string, ReactNode?])[]; onPick: (value: string) => void; disabled?: boolean
+export function Field({ label, value, options, onPick, disabled, hint }: {
+  label: string; value: string; options: readonly (readonly [string, string, ReactNode?])[]; onPick: (value: string) => void; disabled?: boolean; hint?: string
 }) {
   const shown = options.find(([id]) => id === value)
   return (
-    <PropRow label={label}>
+    <PropRow label={label} hint={hint}>
       <SearchPicker
         trigger={<Button variant="ghost" aria-label={label} disabled={disabled} className={PROP_VALUE}>{shown?.[2]}<span className="truncate">{shown?.[1]}</span><Caret /></Button>}
         label={label}
@@ -260,6 +260,9 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   useCommand('task.setPriority', openPicker(t('Priority')))
   useCommand('task.setEstimate', showEstimate ? openPicker(t('Points')) : null)
   useCommand('task.setLabels', openPicker(t('Labels')))
+  useCommand('task.setMilestone', openPicker(t('Milestone')))
+  useCommand('task.setStart', openPicker(t('Start')))
+  useCommand('task.setFeature', openPicker(t('Feature')))
   useCommand('task.setDueDate', openPicker(t('Due')))
   const remove = useDeleteTask(work.workspace.id)
   const undoRemove = useUndoRemove(work.workspace.id)
@@ -366,7 +369,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const column = 'work-list flex min-w-0 max-w-3xl flex-col gap-6'
   const inStrip = narrow && !panel
   // the rail shows quiet label-and-value rows; only the narrow strip stacks label over a boxed control
-  const picker = (field: string, name: string, options: { value: string; label: string; icon: ReactNode }[], current: string, onPick: (value: string) => void, key: string) => {
+  const picker = (field: string, name: string, options: { value: string; label: string; icon?: ReactNode }[], current: string, onPick: (value: string) => void, key: string) => {
     const recent = recents(work.workspace.id, field)
     const items = [...recent.flatMap((id) => options.filter((option) => option.value === id).map((option) => ({ ...option, group: t('Recent') }))), ...options.filter((option) => !recent.includes(option.value))]
     const shown = options.find((option) => option.value === current)
@@ -417,7 +420,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const dueField = <DateField hint={t('Shortcut: {key}', { key: 'Shift+D' })} keyHint={shortcutText('Shift+D')} label={t('Due')} inline disabled={guest} value={task.due_at} note={dueHint} onPick={(day) => set({ due_at: dateFromInput(day) })} />
   const priorityNames: Record<TaskPriority, string> = { none: t('None'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
   const priorityField = picker('priority', t('Priority'), PRIORITY_ORDER.map((level) => ({ value: level, label: priorityNames[level], icon: <PriorityIcon priority={level} /> })), task.priority ?? 'none', (level) => set({ priority: level as TaskPriority }), 'P')
-  const estimateField = showEstimate ? picker('estimate', t('Points'), [{ value: 'none', label: t('No points'), icon: <span className="w-4 text-center">-</span> }, ...ESTIMATE_OPTIONS.filter((n) => n > 0).map((n) => ({ value: String(n), label: estimateShortLabel(n), icon: <span className="w-4 text-center tabular-nums">{n}</span> }))], task.estimate == null ? 'none' : String(task.estimate), (value) => set({ estimate: value === 'none' ? null : Number(value) }), 'Shift+E') : null
+  const estimateField = showEstimate ? picker('estimate', t('Points'), [{ value: 'none', label: t('No points'), icon: <span className="w-4 text-center">-</span> }, ...ESTIMATE_OPTIONS.filter((n) => n > 0).map((n) => ({ value: String(n), label: estimateShortLabel(n) }))], task.estimate == null ? 'none' : String(task.estimate), (value) => set({ estimate: value === 'none' ? null : Number(value) }), 'Shift+E') : null
   const labelIds = task.label_ids ?? []
   // with the Severity field the Sev labels stay out of sight: the field is the one source
   const shownLabels = severityField ? withoutSevLabels(allLabels) : allLabels
@@ -447,9 +450,9 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       disabled={guest}
     />
   )
-  const startField = <DateField label={t('Start')} inline disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
-  const featureField = isFeature || (parent && !inFeature) ? null : <Field label={t('Feature')} disabled={guest} value={inFeature?.id ?? ''} options={[['', t('No feature')], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, string, ReactNode] => [item.id, item.title, <LayersIcon key={item.id} />])]} onPick={(id) => set({ parent_task_id: id || null })} />
-  const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
+  const startField = <DateField label={t('Start')} hint={shortcutText('Shift+S')} inline disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
+  const featureField = isFeature || (parent && !inFeature) ? null : <Field label={t('Feature')} hint={shortcutText('Shift+F')} disabled={guest} value={inFeature?.id ?? ''} options={[['', t('No feature')], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, string, ReactNode] => [item.id, item.title, <LayersIcon key={item.id} />])]} onPick={(id) => set({ parent_task_id: id || null })} />
+  const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} hint={shortcutText('Shift+M')} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
   const featureRows = feature ? (
     <>
       <PropRow label={t('Progress')}>

@@ -9,7 +9,9 @@ import { ChevronDown as ChevronDownIcon, Check as CheckIcon, ChevronUp as Chevro
 function nameHiddenInput(input: HTMLInputElement | null) {
   const trigger = input?.parentElement?.querySelector('[data-slot="select-trigger"]')
   const label = trigger?.id ? document.querySelector(`label[for="${CSS.escape(trigger.id)}"]`)?.textContent : null
-  const name = trigger?.getAttribute('aria-label') ?? label
+  const labelledby = trigger?.getAttribute('aria-labelledby')
+  const named = labelledby ? document.getElementById(labelledby)?.textContent : null
+  const name = trigger?.getAttribute('aria-label') ?? label ?? named
   if (input && name) input.title = name
 }
 

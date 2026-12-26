@@ -138,6 +138,8 @@ test('/docs without pages shows "Create your first page" and creating opens the 
   expect(await view.findByText('Create your first page')).toBeTruthy()
   fireEvent.click(view.getByRole('button', { name: 'Create page' }))
   await waitFor(() => expect(location(view)).toBe('/docs/fresh'))
+  const freshTitle = await view.findByLabelText('Page title')
+  await waitFor(() => expect(document.activeElement).toBe(freshTitle))
   expect(calls.find((call) => call.method === 'POST')?.body).toEqual({})
 })
 

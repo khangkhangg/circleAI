@@ -30,9 +30,9 @@ const OPEN: Record<string, [string, string]> = {
 function BuildField({ saved, onSave }: { saved: string; onSave: (build: string) => void }) {
   const [value, setValue] = useState(saved)
   return (
-    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+    <label className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
       {t('Build')}
-      <Input className="h-8 w-30" value={value} maxLength={60} placeholder={t('For example 2.4.1')} onChange={(event) => setValue(event.target.value)} onBlur={() => value.trim() !== saved && onSave(value)} />
+      <Input className="w-30" value={value} maxLength={60} placeholder={t('For example 2.4.1')} onChange={(event) => setValue(event.target.value)} onBlur={() => value.trim() !== saved && onSave(value)} />
     </label>
   )
 }
@@ -47,7 +47,7 @@ function CheckRow({ check, projectId, docs, onTick }: { check: Check; projectId:
       <span className="min-w-0 flex-1 text-sm sm:w-60 sm:flex-none sm:shrink-0">{t(check.title)}</span>
       <span className="flex min-w-0 basis-full flex-col sm:flex-1 sm:basis-0">
         <span className="text-sm font-medium">{check.value}</span>
-        {check.detail ? <span className="text-xs text-muted-foreground">{stampDays(check.detail)}</span> : null}
+        {check.detail ? <span className="text-xs text-muted-foreground">{check.key === 'serious' ? check.detail : stampDays(check.detail)}</span> : null}
       </span>
       {open && (docs[check.key] || open[1] !== 'notes') ? <Link to={docs[check.key] ? `/docs/${docs[check.key]}` : `/projects/${projectId}/${open[1]}`} className="text-sm text-primary hover:underline">{t(open[0])}</Link> : null}
       {onTick ? <Button variant="ghost" onClick={() => onTick(check.state !== 'pass')}>{check.state === 'pass' ? t('Undo') : t('Mark done')}</Button> : null}

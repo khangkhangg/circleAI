@@ -377,6 +377,14 @@ export function ChatSidebar() {
             </Button>
           </div>
         ) : null}
+        {/* first paint: the list is not empty, it is still loading */}
+        {conversations.isPending ? (
+          <ul aria-label={t('Loading')} aria-busy="true" className="animate-skeleton-in flex flex-col gap-1 px-1">
+            {[0, 1, 2, 3, 4, 5].map((row) => (
+              <li key={row} className="flex h-7 items-center gap-2 px-2"><span className="size-4 rounded-full bg-hover" /><span className="h-3 flex-1 rounded-sm bg-hover" /></li>
+            ))}
+          </ul>
+        ) : null}
         {sections.filter((section) => section.kind !== 'dms' || !disabled.includes('dms')).map((section) => {
           const sectionCollapsed = collapsed.has(section.key)
           const { rows, hidden } = visibleRows(section, { collapsed: sectionCollapsed, showAllDms, activeId, isUnread })

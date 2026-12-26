@@ -14,7 +14,7 @@ import { InlineEditableTitle } from '@/components/ui/InlineEditableTitle'
 import { PRESS } from '@/components/ui/press'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { useIsPhone } from '@/features/chat/pages/useChatViewport'
-import { ChoiceRow } from '@/components/ui/ChoiceRow'
+import { LeadRow } from './LeadRow'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
 import { PANEL_HEADING } from '../components/SectionTitle'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -28,7 +28,7 @@ import { useSave, type Portfolio, type ProjectFacts } from './api'
 import { Comments } from './Comments'
 import { Banner, ListSkeleton, LoadFailure, MissingProject } from '../components/states'
 import { amount, count, day } from './words'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 
 export const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
 
@@ -109,11 +109,11 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
           <InlineEditableTitle
             label={t('Name')}
             value={row.name}
-            className="shrink-0 line-clamp-2 text-2xl"
+            className="shrink-0 line-clamp-2 text-xl"
             onSave={(name) => void renameProject.mutateAsync({ expected_version: record?.version ?? 0, key: record?.key ?? '', color: record?.color ?? '', name })
               .then(refresh).catch((error: Error) => toast.error(plainFailure(error)))}
           />
-        ) : <h2 className="shrink-0 line-clamp-2 break-words px-1 text-2xl font-semibold" title={row.name}>{row.name}</h2>}
+        ) : <h2 className="shrink-0 line-clamp-2 break-words px-1 text-xl font-semibold" title={row.name}>{row.name}</h2>}
         {row.finished ? <Banner tone="note">{t('This project is done.')}</Banner> : null}
         {row.total ? (
           <div className="flex shrink-0 flex-col gap-2">
@@ -125,16 +125,10 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
           </div>
         ) : <p className="shrink-0 text-sm text-muted-foreground">{t('No tasks yet')}</p>}
         <section className="flex shrink-0 flex-col gap-1">
-          <ChoiceRow
-            label={t('Lead')}
-            value={leadId}
-            readOnly={!admin}
-            options={[['', t('No lead')], ...data.members.map((member): [string, string] => [member.id, member.name ?? ''])]}
-            onChange={(id) => {
+          <LeadRow value={leadId} readOnly={!admin} members={data.members} onChange={(id) => {
               setPendingLead({ from: row.lead?.id, id })
               save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id: id || null } }, { onError: () => setPendingLead(undefined) })
-            }}
-          />
+            }} />
           <PropertyRow label={t('Dates')} readOnly renderEditor={() => null}>
             <span className="inline-flex items-center gap-2" title={t('Dates follow the milestones')}>
               {row.due ? t('Due {n1}', { n1: day(row.due, true) }) : t('No due date')}<LockIcon className="size-3.5" />
@@ -188,7 +182,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
         <FinalFinding finding={row.finding} projectId={row.id} period={period} />
         <section className="flex shrink-0 flex-col gap-1">
             <PropertyRow label={t('Milestones')} readOnly renderEditor={() => null}>
-          {next ? t('{n1} milestones, next {name}, {date}', { n1: row.milestones.length, name: next.name, date: day(next.due ?? '') }) : t('{n1} milestones, none left', { n1: row.milestones.length })}
+          {next ? tn(row.milestones.length, '{n1} milestone, next {name}, {date}', '{n1} milestones, next {name}, {date}', { n1: row.milestones.length, name: next.name, date: day(next.due ?? '') }) : tn(row.milestones.length, '{n1} milestone, none left', '{n1} milestones, none left', { n1: row.milestones.length })}
         </PropertyRow>
           <div className="flex flex-wrap gap-2 pt-1">
             <Button variant="outline" render={<Link to={`/projects/${row.id}/roadmap`} />} nativeButton={false}>{t('Open roadmap')}</Button>

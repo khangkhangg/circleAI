@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { ProjectSquare } from '../components/ProjectSquare'
@@ -16,6 +17,7 @@ import { focusRing } from '../shell/Sidebar'
 import { StatusMenu } from './useWork'
 import { statusOf } from './work'
 import { locale, t } from '@/features/circleai/i18n'
+import { undoToast } from '../home/undoToast'
 
 const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', ...(date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) })
 
@@ -31,6 +33,14 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
   const dayOf = (task: TaskRecord) => task.due_at?.slice(0, 10) ?? ''
   const views = { all: () => true, overdue: (task: TaskRecord) => !!dayOf(task) && dayOf(task) < today, today: (task: TaskRecord) => dayOf(task) === today, upcoming: (task: TaskRecord) => dayOf(task) > today }
   const late = open.filter((task) => views.overdue(task)).length
+  // Undo puts the task back where it was, because the row leaves the list when it is done.
+  const complete = (task: TaskRecord) => {
+    const done = statuses.find((status) => status.projectId === task.project_id && status.category === 'completed')
+    if (!done) return
+    const before = task.status_id
+    onStatus(task, done.id)
+    undoToast(t('Marked {n1} done', { n1: task.title }), () => onStatus(task, before))
+  }
   const shown = open.filter(views[view])
   const buckets = [
     { key: 'overdue', label: t('Overdue'), match: views.overdue },
@@ -67,7 +77,10 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
                 const state = statusOf(task, statuses)
                 return (
                   <div key={task.id} role="row" data-task-id={task.id} tabIndex={-1} onClick={() => onOpen(task.id)} className={`box-content flex min-h-row cursor-pointer items-center gap-3 border-b border-border px-2 outline-none hover:bg-hover focus-visible:shadow-focus`}>
-                    <StatusMenu task={task} statuses={statuses.filter((status) => status.projectId === task.project_id)} onPick={(statusId) => onStatus(task, statusId)} />
+                    <label onClick={(event) => event.stopPropagation()} className="-ml-2 flex shrink-0 items-center p-2.5 touch:p-3.5">
+                    <Checkbox aria-label={t('Mark {n1} done', { n1: task.title })} checked={false} onCheckedChange={() => complete(task)} />
+                  </label>
+                  <StatusMenu task={task} statuses={statuses.filter((status) => status.projectId === task.project_id)} onPick={(statusId) => onStatus(task, statusId)} />
                     <span className="flex min-w-0 flex-1 flex-col justify-center py-1 pl-3"><span className="flex min-w-0 items-center gap-2">
                       <button type="button" className={`truncate rounded-sm text-left max-md:whitespace-normal ${focusRing}`}>{task.title}</button>
                       {state === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span><span className="flex items-center gap-1.5 text-sm text-muted-foreground"><ProjectSquare id={task.project_id} /><span className="truncate">{projects.find((project) => project.id === task.project_id)?.name}</span></span>

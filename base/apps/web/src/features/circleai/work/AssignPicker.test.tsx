@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from 'bun:test'
+import { useState } from 'react'
 import userEvent from '@testing-library/user-event'
 import { cleanup, render, screen } from '@testing-library/react'
-import { assignOptions, AssignPicker, loadOf } from './AssignPicker'
+import { assignOptions, AssignPicker, loadOf, OwnerButton } from './AssignPicker'
 
 afterEach(cleanup)
 
@@ -51,4 +52,21 @@ test('a band-only teammate row gives a band, a full row gives numbers', () => {
   const user = { id: 't', name: 'Tomas' }
   expect(loadOf({ user, band: 'near' })).toEqual({ band: 'near' })
   expect(loadOf({ user, load: 3, capacity: 5 })).toEqual({ load: 3, capacity: 5 })
+})
+
+test('the owner avatar opens the picker on click and on Enter', async () => {
+  const user = userEvent.setup()
+  const picked: (string | null)[] = []
+  const Wrapper = () => {
+    const [open, setOpen] = useState(false)
+    return <AssignPicker task={{ id: 'x', estimate: 3, assignee_ids: [] }} members={people} loads={loads} unit="points" numbers onAssign={(id) => picked.push(id)} open={open} onOpenChange={setOpen} trigger={<OwnerButton name="Priya Nair" />} />
+  }
+  render(<Wrapper />)
+  const avatar = screen.getByRole('button', { name: /Owner: Priya Nair/ })
+  await user.click(avatar)
+  expect(screen.getByPlaceholderText('Search')).toBeTruthy()
+  await user.keyboard('{Escape}')
+  avatar.focus()
+  await user.keyboard('{Enter}')
+  expect(screen.getByPlaceholderText('Search')).toBeTruthy()
 })

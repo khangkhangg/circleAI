@@ -258,6 +258,13 @@ test('status, owner and period chips sit under the title', async () => {
   expect(meta.textContent).toMatch(/On track|At risk|Missed|Not started|No value yet|Done|Achieved/)
 })
 
+test('UI05: the tag and the due date sit under the title too', async () => {
+  open()
+  const meta = (await screen.findByText('Q4 2026')).closest('[data-meta]') as HTMLElement
+  expect(meta.textContent).toContain('Stretch')
+  expect(meta.textContent).toMatch(/2027/)
+})
+
 test('a check-in row is one line: the note is cut with the full text in a tooltip and opens on click', async () => {
   const note = 'Phone line closed and the booking page now takes deposits'
   history = [entry(2, 33, { note, confidence: 'at_risk' })]

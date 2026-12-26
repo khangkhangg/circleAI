@@ -55,3 +55,17 @@ test('UG25: closing the task peek replaces the history entry and focuses the row
   expect(page).toContain('[role="row"][data-task-id="${id}"]')
   expect(page).toContain('?.focus()')
 })
+
+test('UG06: the Milestone row shows its key and Shift+M opens its picker', async () => {
+  const page = await read('./ItemPage.tsx')
+  expect(page).toContain("hint={shortcutText('Shift+M')}")
+  expect(page).toContain("useCommand('task.setMilestone', openPicker(t('Milestone')))")
+})
+
+test('UG06: Start and Feature show Shift+S and Shift+F and open their pickers', async () => {
+  const page = await read('./ItemPage.tsx')
+  expect(page).toContain("hint={shortcutText('Shift+S')}")
+  expect(page).toContain("hint={shortcutText('Shift+F')}")
+  expect(page).toContain("useCommand('task.setStart', openPicker(t('Start')))")
+  expect(page).toContain("useCommand('task.setFeature', openPicker(t('Feature')))")
+})

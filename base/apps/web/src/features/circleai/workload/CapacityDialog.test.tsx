@@ -29,3 +29,11 @@ test('blank means the default and untouched people are not saved', async () => {
   await waitFor(() => expect(bodies.length).toBe(1))
   expect(JSON.parse(bodies[0])).toEqual({ capacities: [{ user_id: 'a', amount: null }] })
 })
+
+test('opens with focus on the first number box so typing sets a capacity', async () => {
+  const members = [{ user: { id: 'a', name: 'Ana' }, capacity: 8, load: 0 }]
+  const settings = { unit: 'points', default_week: 10, set: ['a'], capacity: { a: 8 } }
+  renderWithWorkspace(<CapacityDialog members={members as never} unit="points" settings={settings as never} onClose={() => {}} />)
+  const [ana] = (await screen.findAllByRole('spinbutton')) as HTMLInputElement[]
+  await waitFor(() => expect(document.activeElement).toBe(ana))
+})

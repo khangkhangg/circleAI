@@ -37,3 +37,8 @@ test('the picked person shows as pressed, and nobody shows nothing', () => {
   expect(render(<LoadStrip members={[]} unit="points" numbers onPick={() => {}} />).container.innerHTML).toBe('')
   expect(container).toBeTruthy()
 })
+
+test('a person pill follows the control height token, not a fixed 36 px', () => {
+  render(<LoadStrip members={[person('p', 'Priya Nair', 5)]} unit="points" numbers onPick={() => {}} />)
+  expect(screen.getByRole('button').className).toContain('min-h-control')
+})

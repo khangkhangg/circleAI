@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -52,7 +52,7 @@ export function LoadBar({ m }: { m: MemberLoad }) {
       <span className="h-full rounded-l-full bg-ok" style={{ width: pct(m.done) }} />
       <span className="h-full bg-muted-foreground" style={{ width: pct(open - blocked) }} />
       <span className="h-full rounded-r-full bg-danger" style={{ width: pct(blocked) }} />
-      {m.load > m.capacity ? <span data-over className="absolute inset-y-0 right-0 rounded-r-full bg-danger" style={{ left: pct(m.capacity) }} /> : null}
+      {m.load > m.capacity ? <span data-over className="absolute inset-y-0 right-0 rounded-r-full bg-warn" style={{ left: pct(m.capacity) }} /> : null}
         <span className="absolute -top-0.5 h-3 w-px bg-foreground" style={{ left: pct(m.capacity) }} />
     </div>
   )
@@ -63,7 +63,7 @@ const MEMBER_COL = '@2xl:w-52 @2xl:shrink-0 @5xl:w-56'
 function Legend() {
   return (
     <div aria-hidden className="hidden flex-wrap gap-4 border-t border-border px-3 py-2 text-xs text-muted-foreground md:flex">
-      {([['To do', 'bg-muted-foreground'], ['Blocked', 'bg-danger'], ['Done', 'bg-ok']] as const).map(([label, tone]) => (
+      {([['To do', 'bg-muted-foreground'], ['Blocked', 'bg-danger'], ['Over capacity', 'bg-warn'], ['Done', 'bg-ok']] as const).map(([label, tone]) => (
         <span key={label} className="inline-flex items-center gap-1"><span className={`size-2 rounded-full ${tone}`} />{t(label)}</span>
       ))}
     </div>
@@ -92,6 +92,9 @@ function LoadChip({ m, unit }: { m: MemberLoad; unit: Unit }) {
   return <span className={`whitespace-nowrap rounded-md px-2 text-sm ${state === 'over' ? 'bg-danger-tint text-danger' : state === 'near' ? 'bg-warn/10 text-warn' : 'text-muted-foreground'}`}>{text}</span>
 }
 
+/** How long the team load may hang before the page says so; a test shortens it. */
+export const stall = { ms: 20_000 }
+
 export function WorkloadPage() {
   const { workspace } = useWorkspace()
   const manager = workspace.role === 'owner' || workspace.role === 'admin'
@@ -116,6 +119,14 @@ export function WorkloadPage() {
   }
   const query = { period: range, from: '', project_id: project, team }
   const found = useWorkload(workspace.id, query, manager)
+  const [attempt, setAttempt] = useState(0)
+  const [stalled, setStalled] = useState(false)
+  useEffect(() => {
+    setStalled(false)
+    if (!found.isPending) return
+    const timer = setTimeout(() => setStalled(true), stall.ms)
+    return () => clearTimeout(timer)
+  }, [found.isPending, attempt])
   const settings = useWorkloadSettings(workspace.id, manager)
   const teams = useWorkloadTeams(workspace.id, manager)
   const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${currentPeriod(new Date())}`, manager)
@@ -178,7 +189,7 @@ export function WorkloadPage() {
               {t('Capacity is not set for everyone. Those members use the default of {n} {unit} a week.', { n: settings.data.default_week, unit: unitLabel(settings.data.unit) })}
             </Banner>
           ) : null}
-          {found.isError ? <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner>
+          {found.isError || stalled ? <Banner tone="error" action={<Button variant="outline" onClick={() => { setAttempt((n) => n + 1); void found.refetch() }}>{t('Try again')}</Button>}>{found.isError ? plainFailure(found.error) : t('Workload is taking too long to load.')}</Banner>
             : !data ? <Skeleton rows={9} />
               : !members.length ? (filter || team || project) ? <EmptyState title={t('Nothing matches')} sentence={t('No one fits the filters you set.')} action={<Button variant="outline" onClick={() => set({ filter: '', team: '', project: '' })}>{t('Clear filters')}</Button>} /> : <EmptyState title={t('No members to show')} sentence={t('Invite people to see how the work is shared.')} action={<Button render={<Link to="/settings/members" />} nativeButton={false}>{t('Invite people')}</Button>} />
                 : view === 'team' ? (
@@ -213,7 +224,7 @@ export function WorkloadPage() {
                       <div className="grid grid-cols-3 gap-1 @2xl:contents">
                         <button type="button" aria-label={t('Overdue {n} for {name}', { n: m.overdue, name: m.user.name })} className={`${link} min-h-control @2xl:w-20 @2xl:text-right ${m.overdue ? 'text-danger' : 'text-muted-foreground'}`} onClick={() => open(m.user.id, 'workload', 'overdue')}><span className="@2xl:hidden">{t('Overdue')} </span>{m.overdue || '–'}</button>
                         <button type="button" aria-label={t('Blocked {n} for {name}', { n: m.blocked, name: m.user.name })} className={`${link} min-h-control @2xl:w-20 @2xl:text-right text-muted-foreground`} onClick={() => open(m.user.id, 'workload', 'blocked')}><span className="@2xl:hidden">{t('Blocked')} </span>{m.blocked || '–'}</button>
-                        <button type="button" className={`${link} min-h-control @2xl:hidden @7xl:block @7xl:w-28`} onClick={() => open(m.user.id, 'delivery', 'features')}>{t('Features done {n}', { n: m.features_done })}</button>
+                        <button type="button" className={`${link} min-h-control @2xl:hidden @7xl:block @7xl:w-28`} aria-label={t('Features done {n}', { n: m.features_done })} onClick={() => open(m.user.id, 'delivery', 'features')}>{m.features_done}</button>
                       </div>
                       <button type="button" className={`${link} min-h-control text-left @2xl:hidden @5xl:block @5xl:w-36`} onClick={() => open(m.user.id, 'objectives')}>{t('{on} of {total} on track', { on: m.objectives.on_track, total: m.objectives.total })}</button>
                       <span className="@2xl:hidden @7xl:block"><Sparkline history={m.trend.map((x) => x.load)} /></span>

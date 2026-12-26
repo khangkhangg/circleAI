@@ -585,6 +585,8 @@ export function ResultPanel({
             {result.state ? <StatusBadge kind={kind}>{label}</StatusBadge> : null}
             <span className={CHIP}>{result.owner.name}</span>
 <span className={CHIP}>{periodName(data.period)}</span>
+            {result.tag ? <span className={CHIP}>{TAG[result.tag]}</span> : null}
+            {result.due ? <span className={CHIP}>{day(result.due, true)}</span> : null}
 {result.reason ? <span className="text-muted-foreground">{result.reason}</span> : null}
           </p>
           {canEdit ? null : <p className="text-sm text-muted-foreground">{t('Read only. {owner} owns this.', { owner: result.owner.name ?? '' })}</p>}

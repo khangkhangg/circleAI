@@ -50,7 +50,7 @@ import { RecordProvider, RecordStatus } from '@/features/circleai/record/Record'
 import { Header, ProjectBar } from '@/features/circleai/shell/Header'
 import { PlusIcon } from '@/features/circleai/shell/icons'
 import { useQualityOn } from '@/features/circleai/release/api'
-import { projectLinks } from '@/features/circleai/shell/model'
+import { activeProjectOf, projectLinks } from '@/features/circleai/shell/model'
 import { useOff } from '@/features/circleai/switches'
 import { useLanguage } from '@/features/circleai/i18n'
 import { useLanguageSync } from '@/features/circleai/useLanguageSync'
@@ -142,7 +142,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   const logo = useSettings<{ logo: string | null }>('workspace').data?.logo
   const data = useSidebarData(workspace.id, user?.id ?? '', projects.map((item) => item.id), workspace.role === 'guest')
 
-  const activeProject = pathname.match(/^\/(?:tasks\/)?projects\/([^/]+)/)?.[1] ?? new URLSearchParams(search).get('project') ?? undefined
+  const activeProject = activeProjectOf(pathname, search)
   // D170: with the AI off in a project its Ask link is not drawn
   const aiOff = useFeatures(workspace.id, activeProject ?? '').data?.ai_off
   const qualityOn = useQualityOn(workspace.id, activeProject || undefined, workspace.role !== 'guest')

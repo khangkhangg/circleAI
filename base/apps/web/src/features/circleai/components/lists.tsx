@@ -44,7 +44,7 @@ export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total
   // the group name is a heading that holds the toggle; callers that already sit in a heading pass heading={false}
   const title = heading ? <h3 className="contents">{toggle}</h3> : toggle
   if (!grid) return (
-    <div className={cn(rowBase, 'group flex px-1 hover:bg-hover')}>
+    <div className={cn(rowBase, 'group flex gap-2 px-1 hover:bg-hover')}>
       {title}{after}
       {onAdd ? <Button variant="ghost" size="icon" className="ml-auto" aria-label={t('Add to {name}', { name })} onClick={onAdd}><PlusIcon /></Button> : null}
     </div>

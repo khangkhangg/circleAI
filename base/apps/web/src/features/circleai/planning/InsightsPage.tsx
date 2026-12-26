@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { plainFailure } from '@/features/circleai/components/failure'
 import { MoreIcon } from '../shell/icons'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -7,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { SectionHeader } from '../components/lists'
 import { InsightRow } from '../components/okr'
-import { Banner, EmptyState, Skeleton } from '../components/states'
+import { Banner, EmptyState } from '../components/states'
 import { ArrowUpRightIcon, CalendarIcon, ChevronDownIcon, WarnIcon } from '../shell/icons'
 import { usePlanning, useSave, type Insight, type InsightList, type Objectives, type Portfolio } from './api'
 import { Choose, PageHeader } from './common'
@@ -15,6 +16,36 @@ import { count, currentPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
 
 const BUTTON = lazy(() => ({ project: t('Open project'), value: t('Add a value'), link: t('Link objective'), link_project: 'Link project', target: 'Set target' } as const))
+
+/** The page header shows at once; only the body waits for the data. */
+function InsightsFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <PageHeader page="insights" />
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-4">{children}</div>
+    </div>
+  )
+}
+
+/** A headline bar, then the 3 sections the page really has, each with a title and a few rows. */
+function InsightsSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-label={t('Loading')} className="flex flex-col gap-6">
+      <div aria-hidden className="h-7 w-full max-w-md rounded-md bg-hover" />
+      {[0, 1, 2].map((section) => (
+        <div key={section} aria-hidden className="flex flex-col">
+          <div className="mb-2 h-4 w-full max-w-40 rounded-full bg-hover" />
+          {[0, 1].map((row) => (
+            <div key={row} className="flex h-row items-center gap-3 border-b border-border">
+              <span className="size-4 rounded-full bg-hover" />
+              <span className="h-2 w-full max-w-md rounded-full bg-hover" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 /** Insights-default-1440: problems, improvements and due soon, computed by rules. */
 export function InsightsPage() {
@@ -26,9 +57,9 @@ export function InsightsPage() {
   const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`).data
   const goals = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`).data
   const save = useSave(workspace.id)
-  if (found.isError) return <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner>
+  if (found.isError) return <InsightsFrame><Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner></InsightsFrame>
   const data = found.data
-  if (!data) return <Skeleton />
+  if (!data) return <InsightsFrame><InsightsSkeleton /></InsightsFrame>
 
   const open = (row: Insight) => void navigate(row.result_id ? `/objectives?period=${period}&result=${row.result_id}` : row.objective_id ? `/objectives?period=${period}` : `/projects?period=${period}&project=${row.project_id}`)
   const link = (row: Insight, id: string, name: string) => {

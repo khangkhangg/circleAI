@@ -228,7 +228,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
                     onClickCapture={(event) => {
                 if (onToggle && (event.shiftKey || event.ctrlKey || event.metaKey)) { event.stopPropagation(); event.preventDefault(); onToggle(task.id); return; } if (clicked.current) { event.stopPropagation(); event.preventDefault(); } }}
                   >
-                    {onToggle ? <button type="button" aria-pressed={ticked?.has(task.id) ?? false} aria-label={t('Select {title}', { title: task.title })} onClick={() => onToggle(task.id)} className="absolute right-1 top-1 z-10 inline-flex size-6 items-center justify-center rounded border border-border bg-surface opacity-0 focus-visible:opacity-100 group-hover:opacity-100 aria-pressed:opacity-100 aria-pressed:bg-primary aria-pressed:text-primary-foreground"><CheckIcon className="size-3.5" /></button> : null}
+                    {onToggle ? <button type="button" aria-pressed={ticked?.has(task.id) ?? false} aria-label={t('Select {title}', { title: task.title })} onClick={() => onToggle(task.id)} className="absolute right-1 top-1 z-10 inline-flex size-6 items-center justify-center rounded touch:after:absolute touch:after:-inset-2.5 border border-border bg-surface opacity-0 focus-visible:opacity-100 group-hover:opacity-100 aria-pressed:opacity-100 aria-pressed:bg-primary aria-pressed:text-primary-foreground"><CheckIcon className="size-3.5" /></button> : null}
                 <BoardItem card={{ ...card(task), idle: idleDays(task, statuses) }}
                       selected={ticked?.has(task.id)}
                       onOpen={() => (onTick ? onTick(task.id) : onOpen(task))}

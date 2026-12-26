@@ -1,7 +1,7 @@
 import { PageTitle } from '../components/PageTitle'
 import { ChevronDownIcon, ChevronUpIcon, DocIcon, MicIcon, UsersIcon } from '../shell/icons'
 import { HeaderActions } from '../shell/HeaderActions'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { useCreatePage, usePageTree } from '@/features/docs/api/pages'
 import { useCreateTeamspace, useTeamspaces, useUpdateTeamspace } from '@/features/docs/api/teamspaces'
@@ -9,7 +9,7 @@ import { TemplatePicker } from '@/features/docs/templates/TemplatePicker'
 import { useCreateFromTemplate } from '@/features/docs/templates/useCreateFromTemplate'
 import { useProjects } from '@/features/tasks/api/projects'
 import { pageTitle } from '@/features/docs/pageTree'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { toast } from 'sonner'
@@ -40,7 +40,12 @@ export function NotesPage() {
   const navigate = useNavigate()
   const notes = useNotes(workspace.id, projectId)
   const [byPeople, setByPeople] = useState(false)
-  const [type, setType] = useState('all')
+  const [params, setParams] = useSearchParams()
+  const type: string = [...CHIPS.map((chip) => chip.id), 'doc'].find((id) => id === params.get('type')) ?? 'all'
+  const setType = (next: string) => setParams(next === 'all' ? {} : { type: next }, { replace: true })
+  const docsOnly = type === 'doc'
+  // the Docs list has no people or result to show, so those columns are left out of it
+  const columnsFor = (columns: ReactNode[]) => (docsOnly ? columns.slice(0, 3) : columns)
   const teamspaces = useTeamspaces(workspace.id).data ?? []
   const tree = usePageTree(workspace.id, Boolean(projectId)).data ?? []
   // a project's docs are the pages of its teamspace
@@ -93,23 +98,23 @@ export function NotesPage() {
         <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: chip.label, count: chip.id === 'all' ? all.length + docs.length : all.filter((note) => note.type === chip.id).length })).filter((chip) => chip.count > 0 || chip.id === 'all' || chip.id === type).map((chip) => ({ id: chip.id, label: `${t(chip.label)} ${chip.count}` })), ...(projectId ? [{ id: 'doc', label: t('Docs {length}', { length: docs.length }) }] : [])]} />
         {add ? <HeaderActions>{add}{addTemplate}</HeaderActions> : null}
       </div>
-      <div role="table" aria-label={t('Notes')} className="note-list overflow-x-auto">
-        <TableHeader className={GRID} columns={[t('Type'), t('Note'), t('When'), <button key="people" type="button" aria-label={t('Sort by people')} aria-pressed={byPeople} onClick={() => setByPeople(!byPeople)} className={cn('inline-flex items-center gap-1 text-left', byPeople && 'font-semibold')}>{t('People')}{byPeople ? <ChevronUpIcon /> : <ChevronDownIcon />}</button>, t('Result')]} />
+      <div role="table" aria-label={t('Notes')} className={cn('note-list overflow-x-auto', docsOnly && 'note-list-docs')}>
+        <TableHeader className={GRID} columns={columnsFor([t('Type'), t('Note'), t('When'), <button key="people" type="button" aria-label={t('Sort by people')} aria-pressed={byPeople} onClick={() => setByPeople(!byPeople)} className={cn('inline-flex items-center gap-1 text-left', byPeople && 'font-semibold')}>{t('People')}{byPeople ? <ChevronUpIcon /> : <ChevronDownIcon />}</button>, t('Result')])} />
         {[...all.filter((note) => type === 'all' || note.type === type).map((note) => ({ at: note.created_at, people: note.people, row: (
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="flex items-center gap-2">{note.type === 'voice_memo' ? <MicIcon /> : <UsersIcon />}{t(TYPE_LABEL[note.type])}</span>
-            <span role="cell" className="flex min-w-0 items-center gap-2"><span className="line-clamp-2 break-words font-medium">{pageTitle(note)}</span>{note.type === 'meeting' && note.project_id ? null : <StatusBadge kind="private" />}</span>
-            <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}, {new Date(note.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}{note.seconds ? t(', {n1} min', { n1: Math.ceil(note.seconds / 60) }) : ''}</span>
-            <span role="cell">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? t('{people} people', { people: note.people }) : ''}</span>
+            <span role="cell" className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{pageTitle(note)}</span>{note.type === 'meeting' && note.project_id ? null : <StatusBadge kind="private" />}</span>
+            <span role="cell" className="truncate whitespace-nowrap tabular-nums">{new Date(note.created_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}, {new Date(note.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}{note.seconds ? t(', {n1} min', { n1: Math.ceil(note.seconds / 60) }) : ''}</span>
+            <span role="cell" className="truncate">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? t('{people} people', { people: note.people }) : ''}</span>
             <span role="cell"><Result note={note} /></span>
           </Link>
         ) })),
         ...(type === 'all' || type === 'doc' ? docs : []).map((page) => ({ at: page.updated_at, people: 0, row: (
           <Link role="row" key={page.id} to={`/docs/${page.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="flex items-center gap-2"><DocIcon />{t('Doc')}</span>
-            <span role="cell" className="line-clamp-2 break-words font-medium">{pageTitle(page)}</span>
+            <span role="cell" className="truncate font-medium">{pageTitle(page)}</span>
             <span role="cell" className="tabular-nums">{t('Edited')} {new Date(page.updated_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-            <span role="cell" /><span role="cell" />
+            {docsOnly ? null : <><span role="cell" /><span role="cell" /></>}
           </Link>
         ) }))].sort((a, b) => (byPeople ? b.people - a.people : 0) || b.at.localeCompare(a.at)).map((entry) => entry.row)}
       </div>

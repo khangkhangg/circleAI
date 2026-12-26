@@ -1,4 +1,5 @@
 import { projectFlags } from './projectFlags'
+import { cn } from '@/lib/utils'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -41,6 +42,7 @@ export function ProjectsPage() {
   const [params, setParams] = useSearchParams()
   const period = params.get('period') ?? currentPeriod(new Date())
   const [archived, setArchived] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}${archived ? '&archived=1' : ''}`)
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
@@ -161,7 +163,8 @@ export function ProjectsPage() {
             ) : null}
             {data.truncated ? <p className="text-sm text-muted-foreground">{t('Showing {n1} of {n2} projects', { n1: data.projects.length, n2: data.total_projects })}</p> : null}
           </section>
-          <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" className="self-start sm:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button>
+          <div className={cn('flex-wrap items-center gap-2 sm:flex', filtersOpen ? 'flex' : 'hidden')}>
             <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All projects {length}', { length: data.projects.length })], ['risk', t('At risk {length}', { length: data.projects.filter((row) => row.state === 'at_risk').length })], ['none', t('No objective {length}', { length: data.projects.filter((row) => !row.serves.length).length })]]} />
             <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={Boolean(me) && people.includes(me!)} onCheckedChange={(on) => me && setPeople(on ? [...people, me] : people.filter((id) => id !== me))} />{t('Mine')}</label>
                 <div className="flex min-h-control items-center gap-2 text-sm"><span>{t('Owner')}</span><PeopleFilter people={peopleOn(data.projects)} picked={people} onChange={setPeople} /></div>

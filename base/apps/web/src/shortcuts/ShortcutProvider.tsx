@@ -80,6 +80,11 @@ function Engine({ store, bindings, onPending }: { store: CommandStore; bindings:
         && !((command.context === 'pull' || command.id === 'help.open') && onlyPullOverlay()))
 
     const run = (event: KeyboardEvent, commands: Command[]) => {
+      // a ? typed without Shift (remote or synthetic) still carries the Slash code: it is help, not search
+      if (event.key === '?' && !event.shiftKey && !commands.some((item) => item.id === 'help.open')) {
+        if (help) run(event, help)
+        return
+      }
       // a page command that shadows a global one with the same keys goes first
       const command = commands.find((item) => item.shadows !== undefined && !blocked(event, item)) ?? commands.find((item) => !blocked(event, item))
       if (!command) return
@@ -115,7 +120,7 @@ function Engine({ store, bindings, onPending }: { store: CommandStore; bindings:
     }))
     // a "?" sent without the Slash code (a remote or synthetic keyboard) still opens the key list
     const help = bySingle.get('Shift+[Slash]')
-    if (help) singles.push({ hotkey: '?' as UseHotkeyDefinition['hotkey'], callback: (event) => { if (event.code !== 'Slash' && !sequenceEvents.current.has(event)) run(event, help) }, options: { ignoreInputs: true } })
+    if (help) singles.push({ hotkey: '?' as UseHotkeyDefinition['hotkey'], callback: (event) => { if ((event.code !== 'Slash' || !event.shiftKey) && !sequenceEvents.current.has(event)) run(event, help) }, options: { ignoreInputs: true } })
     for (const [hotkey, step] of prefixes) {
       if (bySingle.has(hotkey)) continue
       singles.push({

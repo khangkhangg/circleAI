@@ -52,7 +52,7 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
         {tests.build && tests.at ? <span className="text-xs text-muted-foreground">{t('Build {build}, updated {day}', { build: tests.build, day: dayLocal(tests.at) })}</span> : null}
         <Link to={release} className="ml-auto text-sm text-primary hover:underline">{t('Open Release')}</Link>
       </div>
-      <div className="grid grid-cols-2 rounded-md border border-border md:grid-cols-4">
+      <div className="grid grid-cols-2 rounded-md border border-border md:grid-cols-5">
         <div className={TILE}>
           <span className="text-xs text-muted-foreground">{t('Open bugs')}</span>
           <span className="text-xl font-semibold tabular-nums">{bugs.open}</span>
@@ -76,8 +76,12 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
         <div className={TILE}>
           <span className="text-xs text-muted-foreground">{t('Blocked tests')}</span>
           <span className="text-xl font-semibold tabular-nums">{tests.blocked ?? 0}</span>
-          <span className="text-xs text-muted-foreground">{quality.requirements?.total ? t('{covered} of {total} requirements have a test', { covered: quality.requirements.covered, total: quality.requirements.total }) : t('Requirement coverage is not tracked yet')}</span>
-        </div>
+                  </div>
+          <div className={TILE}>
+            <span className="text-xs text-muted-foreground">{t('Requirement coverage')}</span>
+            <span className="text-xl font-semibold tabular-nums">{quality.requirements?.total ? `${quality.requirements.covered}/${quality.requirements.total}` : '-'}</span>
+            <span className="text-xs text-muted-foreground">{quality.requirements?.total ? t('{covered} of {total} requirements have a test', { covered: quality.requirements.covered, total: quality.requirements.total }) : t('Requirement coverage is not tracked yet')}</span>
+          </div>
       </div>
       <Burnup points={quality.burnup ?? []} />
       {rows.length ? (

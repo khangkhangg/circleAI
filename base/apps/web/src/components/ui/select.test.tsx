@@ -52,3 +52,20 @@ test('the hidden form input carries the trigger name', () => {
   const hidden = view.container.querySelector('input[aria-hidden="true"]')
   expect(hidden?.getAttribute('title')).toBe('Role')
 })
+
+test('the hidden form input takes its name from aria-labelledby too', () => {
+  const view = render(
+    <>
+      <span id="role-label">Delete after</span>
+      <Select items={[{ value: 'one', label: 'One' }]} defaultValue="one">
+        <SelectTrigger aria-labelledby="role-label">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="one">One</SelectItem>
+        </SelectContent>
+      </Select>
+    </>,
+  )
+  expect(view.container.querySelector('input[aria-hidden="true"]')?.getAttribute('title')).toBe('Delete after')
+})

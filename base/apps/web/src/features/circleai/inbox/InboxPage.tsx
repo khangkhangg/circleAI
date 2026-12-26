@@ -142,14 +142,21 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   useReadProposalNotices(workspace.id, Boolean(inbox.data?.proposal_notices?.length || inbox.data?.quality_notices?.length))
   const decide = useDecide(workspace.id)
   const members = useTeamMembers(workspace.id).data ?? []
-  const [picked, setPicked] = useState<string | null>()
+  const [params] = useSearchParams()
+  const [picked, setPicked] = useState<string | null>(params.get('item'))
   const [showDeclined, setShowDeclined] = useState(false)
   const [moreNotes, setMoreNotes] = useState(false)
+  const [moreDue, setMoreDue] = useState(false)
   const [live, setLive] = useState('')
   const still = useKept(inbox.data?.waiting ?? [])
   useRailWhile(Boolean(inbox.data?.waiting.length))
   const open = still.rows.filter((item) => !still.kept[item.id])
-  const selected = picked === null ? undefined : open.find((item) => item.id === picked) ?? open[0]
+  // a panel opens on load only for the item the link names, and only when its row is in the list
+  const selected = picked ? open.find((item) => item.id === picked) : undefined
+  const closePanel = () => {
+    if (selected) document.getElementById(`row-${selected.id}`)?.focus()
+    setPicked(null)
+  }
   // J and K go to the next and previous proposal, Enter to its main button, Escape closes the detail
   const move = (step: number) => {
     const next = open[Math.max(0, Math.min(open.length - 1, (selected ? open.indexOf(selected) : -1) + step))]
@@ -160,7 +167,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   useCommand('inbox.down', () => move(1))
   useCommand('inbox.up', () => move(-1))
   useCommand('inbox.open', () => (selected ? document.getElementById(PRIMARY)?.focus() : setPicked(open[0]?.id)))
-  useCommand('inbox.close', selected ? () => setPicked(null) : null)
+  useCommand('inbox.close', selected ? closePanel : null)
   if (!inbox.data && inbox.isError) return <LoadError retry={() => void inbox.refetch()} />
   if (!inbox.data) return <Skeleton rows={3} />
   const { unnamed } = inbox.data
@@ -217,22 +224,25 @@ function ToDecide({ bar }: { bar: ReactNode }) {
         <p aria-live="polite" className="sr-only">{live}</p>
         {[...rows, ...declined].some((item) => item.sample) ? <Banner tone="warning">{t('Sample proposals. No language model is installed on this server, so these are not taken from your recording.')}</Banner> : null}
         {notices.map((notice) => (
-        <button key={`notice-${notice.note_id}`} type="button" onClick={() => navigate(`/notes/${notice.note_id}`)} className={cn('min-h-row rounded-md border border-border px-3 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}>
+        <button key={`notice-${notice.note_id}`} type="button" onClick={() => navigate(`/notes/${notice.note_id}`)} className={cn('min-h-row w-full rounded-md px-3 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}>
           {tn(notice.count, '{count} proposal from {title} needs your review', '{count} proposals from {title} need your review', { title: notice.title })}
         </button>
       ))}
       {quality.map((notice) => (
-              <button key={`quality-${notice.project_id}-${notice.week}`} type="button" onClick={() => navigate(`/projects/${notice.project_id}/release`)} className={cn('flex min-h-row flex-col items-start rounded-md border border-border px-3 py-2 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}>
+              <button key={`quality-${notice.project_id}-${notice.week}`} type="button" onClick={() => navigate(`/projects/${notice.project_id}/release`)} className={cn('flex min-h-row w-full flex-col items-start rounded-md px-3 py-2 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}>
                 <span className="font-medium text-foreground">{notice.title}</span>
                 {notice.lines.map((line) => <span key={line}>{line}</span>)}
                 <span className="text-primary">{t('Open the weekly summary')}</span>
               </button>
             ))}
-            {due.map((item) => (
-          <button key={`due-${item.id}`} type="button" onClick={() => navigate(`/objectives?result=${item.id}&focus=value`)} className="min-h-row rounded-md border border-border px-3 text-left text-sm text-muted-foreground hover:bg-hover">
+            {(moreDue ? due : due.slice(0, 5)).map((item) => (
+          <button key={`due-${item.id}`} type="button" onClick={() => navigate(`/objectives?result=${item.id}&focus=value`)} className="min-h-row w-full rounded-md px-3 text-left text-sm text-muted-foreground hover:bg-hover">
             {t('Time to check in on {name}', { name: item.name })} · {tn(item.days, 'No check-in for {count} day', 'No check-in for {count} days')}
           </button>
         ))}
+        {due.length > 5 && !moreDue ? (
+          <button type="button" onClick={() => setMoreDue(true)} className={cn('min-h-row touch:min-h-control w-full rounded-md px-3 text-left text-sm text-muted-foreground hover:bg-hover hover:underline', focusRing)}>{t('Show {n} more', { n: due.length - 5 })}</button>
+        ) : null}
         {unnamedOnly.map((pid) => <section key={`u${pid}`}><h2 className="px-3 pt-3 font-semibold">{projects?.find((item) => item.id === pid)?.name ?? t('No project')}</h2>{noteRows(pid)}</section>)}
       {groups(rows).sort(([, a], [, b]) => (projects?.find((item) => item.id === a[0].project_id)?.name ?? '').localeCompare(projects?.find((item) => item.id === b[0].project_id)?.name ?? '')).map(([key, items]) => {
           const today = new Date().toLocaleDateString('en-CA')
@@ -247,12 +257,14 @@ function ToDecide({ bar }: { bar: ReactNode }) {
                   <Decided item={kept[item.id]!} busy={decide.isPending && decide.variables?.id === item.id} onUndo={() => undo(item)} onRestore={() => restore(item)} />
                 </div>
               ) : (
-                <div key={item.id} className={cn('flex flex-col gap-1 border-b border-border p-3', !phone && selected?.id === item.id ? 'bg-selected font-medium shadow-bar' : 'font-medium hover:bg-hover')}>
-                  <span className="flex items-start justify-between gap-3">
+                <div key={item.id} className={cn('flex flex-col border-b border-border px-3', !phone && selected?.id === item.id ? 'bg-selected font-medium shadow-bar' : 'font-medium hover:bg-hover')}>
+                  <span className="flex items-center justify-between gap-3">
                     <button id={`row-${item.id}`} type="button" aria-current={selected?.id === item.id} onClick={() => setPicked(item.id)} onKeyDown={(event) => onKeyDown(event, open.indexOf(item))} className={cn('min-h-control min-w-0 rounded-sm text-left', focusRing)}>{sentence(item)}</button>
-                    <StatusBadge kind="proposed" />
+                    <span className="flex shrink-0 items-center gap-2">
+                      <StatusBadge kind="proposed" />
+                      <Chip item={item} onClick={() => setPicked(item.id)} />
+                    </span>
                   </span>
-                  <Chip item={item} onClick={() => setPicked(item.id)} />
                   {item.guest_answer ? <span className="text-sm text-muted-foreground">{item.guest_answer.kind === 'accept' ? t('Accepted by {name} (guest)', { name: item.guest_answer.name }) : t('Declined by {name} (guest)', { name: item.guest_answer.name })}</span> : null}
                   {/* Inbox-default-390: a phone decides on the row */}
                   {phone && item.can_decide ? (
@@ -285,7 +297,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
           </section>
         ) : null}
       </div>
-      {selected ? <div className={cn('flex min-h-0', PANEL, !picked && 'max-panel:hidden')}><ProposalPanel item={selected} onClose={() => setPicked(null)} onAccepted={(edit) => onAccepted(selected, edit)} /></div> : null}
+      {selected ? <div className={cn('flex min-h-0', PANEL, !picked && 'max-panel:hidden')}><ProposalPanel item={selected} onClose={closePanel} onAccepted={(edit) => onAccepted(selected, edit)} /></div> : null}
     </div>
   )
 }
@@ -380,6 +392,10 @@ function Mentions({ mentions, bar, empty, help }: { bar: ReactNode; mentions: No
   const [cursor, setCursor] = useState<string | null>(null)
   const [ticked, setTicked] = useState<string[]>([])
   const cursorRow = mentions.find((item) => item.id === cursor)
+  const closePanel = () => {
+    if (selected) document.getElementById(`mention-${selected.id}`)?.focus()
+    setPicked(null)
+  }
   const openMention = (mention: (typeof mentions)[number]) => {
     if (!mention.task_id) {
       rows.open(mention)
@@ -399,7 +415,7 @@ function Mentions({ mentions, bar, empty, help }: { bar: ReactNode; mentions: No
   useCommand('inbox.down', () => move(1))
   useCommand('inbox.up', () => move(-1))
   useCommand('inbox.open', cursorRow ? () => openMention(cursorRow) : null)
-  useCommand('inbox.close', selected ? () => setPicked(null) : null)
+  useCommand('inbox.close', selected ? closePanel : null)
   useCommand('inbox.select', cursorRow ? () => setTicked((old) => (old.includes(cursorRow.id) ? old.filter((id) => id !== cursorRow.id) : [...old, cursorRow.id])) : null)
   useCommand('inbox.archive', archive.length ? () => {
     archive.forEach((item) => rows.markRead(item))
@@ -426,7 +442,7 @@ function Mentions({ mentions, bar, empty, help }: { bar: ReactNode; mentions: No
         })}
         {mentions.length ? null : <EmptyState title={empty} sentence={help} />}
       </div>
-      {selected?.task_id ? <div className={cn('flex min-h-0', PANEL, !picked && 'max-panel:hidden')}><MentionPanel key={selected.task_id} taskId={selected.task_id} onClose={() => setPicked(null)} /></div> : null}
+      {selected?.task_id ? <div className={cn('flex min-h-0', PANEL, !picked && 'max-panel:hidden')}><MentionPanel key={selected.task_id} taskId={selected.task_id} onClose={closePanel} /></div> : null}
     </div>
   )
 }

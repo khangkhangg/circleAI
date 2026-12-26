@@ -17,3 +17,8 @@ test('only the first rows show until the list is opened, and the rest is counted
   expect(SHOWN).toBe(5)
   expect(all.slice(SHOWN)).toHaveLength(3)
 })
+
+test('a task already listed under a feature is not listed again as a plain task', () => {
+  const rows = milestoneRows(group([{ task: task('f'), children: [task('a')] }], [task('f'), task('a'), task('p')]))
+  expect(rows.map((row) => row.task.id)).toEqual(['f', 'a', 'p'])
+})

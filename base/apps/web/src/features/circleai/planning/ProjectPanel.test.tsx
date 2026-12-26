@@ -81,7 +81,7 @@ test('the header menu holds the project actions, and Delete only for the owner',
 test('the lead picker can clear the lead', async () => {
   show(true)
   fireEvent.click(await screen.findByRole('button', { name: 'Lead' }))
-  expect(await screen.findByText('No lead')).toBeTruthy()
+  expect(await screen.findByRole('option', { name: 'No lead' })).toBeTruthy()
 })
 
 test('the header names the project and its place in the list', async () => {

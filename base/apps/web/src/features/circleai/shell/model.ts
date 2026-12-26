@@ -27,3 +27,10 @@ export function projectLinks(role: Role, projectId: string, off: readonly string
   const pages = role === 'guest' ? ['Home', 'Tasks'] : PAGES.filter((page) => (quality || page !== 'Release') && !off.includes(page.toLowerCase()))
   return pages.map((label) => ({ label, to: `/projects/${projectId}/${label.toLowerCase()}` }))
 }
+
+/** The project the shell bar shows. On the Projects list `?project=` only opens the side panel, so the page keeps its own header. */
+export function activeProjectOf(pathname: string, search: string): string | undefined {
+  const inPath = pathname.match(/^\/(?:tasks\/)?projects\/([^/]+)/)?.[1]
+  if (inPath || pathname === '/projects') return inPath
+  return new URLSearchParams(search).get('project') ?? undefined
+}

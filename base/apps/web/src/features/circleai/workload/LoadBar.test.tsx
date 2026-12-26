@@ -4,7 +4,7 @@ import { LoadBar } from './WorkloadPage'
 
 afterEach(cleanup)
 
-test('a member at 22 of 10 gets a coloured to-do segment and a danger over part', () => {
+test('a member at 22 of 10 gets a coloured to-do segment and a warning over part', () => {
   const { container } = render(
     <LoadBar m={{ user: { id: 'u', name: 'U' }, capacity: 10, load: 22, done: 0, overdue: 0, blocked: 0, features_done: 0 } as never} />,
   )
@@ -14,5 +14,5 @@ test('a member at 22 of 10 gets a coloured to-do segment and a danger over part'
   expect(todo.className).not.toContain('bg-hover')
   expect(todo.className).toContain('bg-muted-foreground')
   expect(todo.style.width).toBe('100%')
-  expect(container.querySelector('[data-over]')?.className).toContain('bg-danger')
+  expect(container.querySelector('[data-over]')?.className).toContain('bg-warn')
 })

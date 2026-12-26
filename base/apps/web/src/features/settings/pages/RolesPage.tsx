@@ -98,8 +98,8 @@ export function RolesPage() {
             </span>
           </div>
           <span className="flex shrink-0 gap-1">
-            <Button variant="ghost" type="button" onClick={() => setEditing(role)}>{t('Edit')}</Button>
-            <Button variant="ghost" type="button" disabled={deleteRole.isPending} onClick={() => void remove(role)}>{t('Delete')}</Button>
+            <Button variant="ghost" type="button" aria-label={t('Edit role {n1}', { n1: role.name })} onClick={() => setEditing(role)}>{t('Edit')}</Button>
+            <Button variant="ghost" type="button" aria-label={t('Delete role {n1}', { n1: role.name })} disabled={deleteRole.isPending} onClick={() => void remove(role)}>{t('Delete')}</Button>
           </span>
         </SettingsRow>)}
       </div>
@@ -120,7 +120,7 @@ function ProjectAccessCard({ workspaceId, projectScoped, projects }: { workspace
   const grants = useProjectGrants(workspaceId)
   const revoke = useRevokeProjectGrant(workspaceId)
   const [editing, setEditing] = useState<MemberProjectGrant | 'new'>()
-  const [shown, setShown] = useState(20)
+  const [shown, setShown] = useState(5)
 
   async function requestRevoke(grant: MemberProjectGrant) {
     if (!await confirmAction({ title: t('Revoke {n1}\'s access to {n2}?', { n1: grant.display_name, n2: grant.project_name }), description: t('They keep what their role allows.'), confirmLabel: t('Revoke'), danger: true })) return
@@ -146,8 +146,8 @@ function ProjectAccessCard({ workspaceId, projectScoped, projects }: { workspace
             <span className="flex flex-wrap gap-1">{grant.permissions.map((permission) => <Badge key={permission} variant="secondary">{permissionLabel(permission)}</Badge>)}</span>
           </div>
           <span className="flex shrink-0 gap-1">
-            <Button variant="ghost" type="button" disabled={!ready} onClick={() => setEditing(grant)}>{t('Edit')}</Button>
-            <Button variant="ghost" type="button" disabled={revoke.isPending} onClick={() => void requestRevoke(grant)}>{t('Revoke')}</Button>
+            <Button variant="ghost" type="button" aria-label={t('Edit access for {n1} in {n2}', { n1: grant.display_name, n2: grant.project_name })} disabled={!ready} onClick={() => setEditing(grant)}>{t('Edit')}</Button>
+            <Button variant="ghost" type="button" aria-label={t('Revoke access for {n1} in {n2}', { n1: grant.display_name, n2: grant.project_name })} disabled={revoke.isPending} onClick={() => void requestRevoke(grant)}>{t('Revoke')}</Button>
           </span>
         </SettingsRow>)}
         {grants.data && grants.data.length > shown ? <SettingsRow><Button variant="ghost" type="button" onClick={() => setShown(grants.data.length)}>{t('Show {n} more', { n: grants.data.length - shown })}</Button></SettingsRow> : null}

@@ -520,6 +520,9 @@
 [data-slot='page-editor'] [data-content-type='table'] table { table-layout: auto; width: max-content; min-width: 100%; overflow: visible; }
 [data-slot='page-editor'] [data-content-type='table'] :is(td, th) { min-width: 120px; }
 
+/* The slash menu stops short of the viewport and scrolls (UL14). */
+.bn-suggestion-menu { max-height: min(22.5rem, 60dvh); overflow-y: auto; }
+
 /* Cells use the border token (BlockNote paints #ddd), and a header cell reads as one. */
 [data-slot='page-editor'] .bn-editor [data-content-type='table'] :is(td, th) {
   border-color: var(--border);
@@ -1032,6 +1035,7 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 .note-list {
   container-type: inline-size;
 }
+.note-list-docs { --note-columns: 140px minmax(0, 1fr) 200px; }
 @container (width < 56rem) {
   .note-list [role='row'] {
     --note-columns: 8rem minmax(0, 1fr) 6rem;
@@ -1074,3 +1078,6 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 
 /* Document side panels (Comments, Version history) use the shared panel width */
 :root { --doc-panel-w: var(--panel-w); }
+
+/* Vietnamese rank labels are longer */
+html[lang='vi'] .rank-col { width: 3.5rem; }

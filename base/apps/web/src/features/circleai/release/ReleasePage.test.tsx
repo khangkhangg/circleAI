@@ -36,6 +36,11 @@ test('a ticked check shows its day like the rest of the page, and the matrix row
   expect(screen.getByText('Open matrix').closest('a')?.getAttribute('href')).toBe('/docs/m1')
 })
 
+test('a task title with a date in the Sev check stays as typed', async () => {
+  show({ key: 'serious', title: 'No open Sev1 or Sev2 bugs', state: 'fail', value: '1 open', detail: 'UX test 2026-12-25 Sev1 bug in scope' })
+  expect(await screen.findByText('UX test 2026-12-25 Sev1 bug in scope')).toBeTruthy()
+})
+
 test('the Open links use the doc ids the service returns, and hide the link when there is no doc', async () => {
   const row = (key: string, title: string) => ({ key, title, state: 'pass', value: 'ok', detail: '' })
   show(row('risks', 'Risks'), { risks: { found: true, open_high: 0, risk_id: 'rk1' } })

@@ -126,7 +126,7 @@ test('the notes list drops its When and People columns when it is narrow, and th
   expect(css).toContain('.note-list {')
   expect(css).toMatch(/@container \(width < 56rem\)[\s\S]*--note-columns: 8rem minmax\(0, 1fr\) 6rem/)
   expect(css).toMatch(/@container \(width < 32rem\)[\s\S]*--note-columns: minmax\(0, 1fr\) 6rem/)
-  expect(source('../notes/NotesPage.tsx')).toContain('className="note-list overflow-x-auto"')
+  expect(source('../notes/NotesPage.tsx')).toContain("'note-list overflow-x-auto'")
   const palette = source('../palette/Palette.tsx')
   for (const icon of ['ProgressIcon', 'DoneIcon', 'WarnIcon']) expect(palette).toContain(`icon: <${icon} />`)
 })

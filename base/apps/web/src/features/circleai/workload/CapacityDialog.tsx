@@ -30,10 +30,10 @@ export function CapacityDialog({ members, unit, settings, onClose }: { members: 
         <UnderlineTabs kind="toggle" label={t('Unit')} tabs={[['points', t('Points')], ['hours', t('Hours')]]} value={mode} onChange={(id) => setMode(id as Unit)} />
         <p className="text-sm text-muted-foreground">{t('Capacity is per person, for one week. Changing the unit does not convert estimates.')}</p>
         <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto">
-          {members.map((m) => (
+          {members.map((m, index) => (
             <li key={m.user.id} className="flex items-center gap-3">
               <label htmlFor={`cap-${m.user.id}`} className="min-w-0 flex-1 truncate">{m.user.name}</label>
-              <Input id={`cap-${m.user.id}`} type="number" min={0} max={1000} placeholder={String(settings?.default_week ?? '')} className="w-24" value={amounts[m.user.id]} onChange={(event) => setAmounts({ ...amounts, [m.user.id]: event.target.value })} />
+              <Input id={`cap-${m.user.id}`} autoFocus={index === 0} type="number" min={0} max={1000} placeholder={String(settings?.default_week ?? '')} className="w-24" value={amounts[m.user.id]} onChange={(event) => setAmounts({ ...amounts, [m.user.id]: event.target.value })} />
               <span className="w-8 text-sm text-muted-foreground">{unitLabel(mode)}</span>
             </li>
           ))}

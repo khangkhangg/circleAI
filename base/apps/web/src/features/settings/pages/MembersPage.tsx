@@ -53,8 +53,10 @@ const SORT_OPTIONS: { value: Sort; label: string }[] = lazy(() => ([
 const INVITE_ROLE_OPTIONS = INVITABLE_ROLES.map((role) => ({ value: role, label: t(role) }))
 const EMPTY_USERS: User[] = []
 
+/** First and last word, like the avatars elsewhere: one letter read as a lone mark under the status ring. */
 function initial(user: User) {
-  return (user.name || user.email).charAt(0).toUpperCase()
+  const words = (user.name || user.email).split(/\s+/).filter(Boolean)
+  return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0].slice(0, 2)).toUpperCase()
 }
 
 export function MembersPage() {
@@ -284,7 +286,7 @@ export function MembersPage() {
                     ) : null}
                   </div>
                   <div className="truncate text-xs text-muted-foreground">{user.email}</div>
-                  <div className="flex min-w-0 flex-wrap gap-1">
+                  <div className="flex min-w-0 gap-1">
                     {user.role === 'Guest' ? <GuestBadge className="h-5 text-xs" /> : <Badge variant="secondary">{t(user.role)}</Badge>}
                     {user.customRole ? <Badge variant="outline" className="max-w-full truncate" title={user.customRole.name}>{user.customRole.name}</Badge> : null}
                   </div>
@@ -330,7 +332,7 @@ export function MembersPage() {
                               </DropdownMenuGroup>
                             </>
                           ) : null}
-                          {user.can.transferOwnership ? (
+                          {user.can.transferOwnership && (user.role === 'Admin' || user.role === 'Member') ? (
                             <DropdownMenuItem onClick={async () => {
                               if (await confirmAction({ title: t('Transfer ownership of {n1} to {n2}?', { n1: workspace.name, n2: user.name }), confirmLabel: t('Transfer ownership'), danger: true })) {
                                 transferOwnership.mutate({ membershipId: user.membershipId, membershipVersion: user.version, workspaceVersion: workspace.version })
@@ -476,7 +478,7 @@ const memberRowVariants = cva(
     variants: {
       kind: {
         header: 'h-10 border-b border-muted bg-black/[0.02] text-[0.8125rem] font-medium text-muted-foreground dark:bg-white/[0.02]',
-        row: 'min-h-12 border-b py-2.5 transition-colors last:border-b-0 hover:bg-foreground/[0.02]',
+        row: 'min-h-row border-b py-0 transition-colors last:border-b-0 hover:bg-foreground/[0.02]',
       },
     },
     defaultVariants: { kind: 'row' },

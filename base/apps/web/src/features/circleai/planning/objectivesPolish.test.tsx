@@ -134,6 +134,7 @@ test('the row buttons appear on hover and focus, not at rest', async () => {
   expect(more.className).toContain('opacity-0')
   expect(more.className).toContain('group-hover:opacity-100')
   expect(more.className).toContain('group-focus-within:opacity-100')
+  expect(more.className).toContain('touch:opacity-100')
 })
 
 test('a new objective opens its panel at once', async () => {

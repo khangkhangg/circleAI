@@ -24,6 +24,7 @@ import { Breadcrumb, StatusBadge, AiBadge, Avatar } from '../components/labels'
 import { useWidthBelow } from '../shell/ShellFrame'
 import { useProjects } from '@/features/tasks/api/projects'
 import { SpeakerPanel } from './SpeakerPanel'
+import { PAGE_TITLE } from '../components/PageTitle'
 import { QuoteChip } from '../components/proof'
 import type { Item } from '../inbox/api'
 import { dayTime, firstName, sentence, shortDay } from '../inbox/words'
@@ -35,7 +36,7 @@ const ITEM_GRID = 'grid gap-2 border-b border-border py-3 sm:grid-cols-(--item-c
 function Items({ title, items, noteId, clip, onOwner }: { title: string; items: Item[]; noteId: string; clip: ReturnType<typeof useClip>; onOwner?: () => void }) {
   return (
     <section className="flex flex-col">
-      <h2 className="text-xl font-semibold">{title}</h2>
+      <h2 className="text-base font-semibold">{title}</h2>
       <div className={`${ITEM_GRID} bg-sunken px-2 text-xs font-medium text-muted-foreground`}><span>{t('Task or change')}</span><span>{t('Owner')}</span><span>{t('Due')}</span></div>
       {items.map((item) => {
         const name = item.kind === 'task' ? item.title : sentence(item)
@@ -120,7 +121,7 @@ export function NotePage() {
       <div className="flex flex-col gap-6 p-6">
       <header className="flex flex-col gap-1">
         {inProject ? <Breadcrumb items={[{ label: inProject.name, to: `/projects/${inProject.id}/work` }, { label: note.title }]} /> : null}
-          <h1 className="font-semibold">{note.title}</h1>
+          <h1 className={PAGE_TITLE}>{note.title}</h1>
         <p>{shortDay(note.created_at)}, {dayTime(note.created_at)}{note.seconds ? ` to ${dayTime(new Date(Date.parse(note.created_at) + note.seconds * 1000).toISOString())}` : ''}{labels.length ? t(' · {length} speakers', { length: labels.length }) : ''}</p>
         {note.type === 'meeting' ? null : <p className="flex items-center gap-2"><StatusBadge kind="private" />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : t('Private to you')}</p>}
         <PrivacyLine className="px-0" {...privacy} />
@@ -131,7 +132,7 @@ export function NotePage() {
       {note.audio_deleted ? <Banner tone="note">{t('The audio was deleted. Only the 10-second proof clips still play.')}</Banner> : null}
       {note.held && note.can_name ? (
         <section className="flex max-w-3xl flex-col items-start gap-2">
-          <h2 className="text-xl font-semibold">{t('Only 2 people spoke. Is this a 1:1?')}</h2>
+          <h2 className="text-base font-semibold">{t('Only 2 people spoke. Is this a 1:1?')}</h2>
           <p>{t('The recording has 2 voices. A 1:1 is private to the 2 people. Nothing is applied until you answer.')}</p>
           <span className="flex gap-2">
             <DropdownMenu>
@@ -147,11 +148,11 @@ export function NotePage() {
         {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? t('task or change') : t('tasks and changes')}: {applied.length} {t('applied,')} {waiting.length} {waiting.length === 1 ? t('waits') : t('wait')} {t('for a decision')}</p> : null}
         {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} onOwner={onOwner} /> : null}
         {applied.length ? <details className="group max-w-3xl"><summary className="flex min-h-row cursor-pointer list-none items-center gap-2 py-2"><ChevronRightIcon className="group-open:rotate-90" />{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} onOwner={onOwner} /></details> : null}
-        {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">{t('Summary')}</h2><RichField framed={false} id={`note-summary-${note.id}`} value={note.summary} label={t('Summary')} readOnly /></section> : null}
+        {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-base font-semibold">{t('Summary')}</h2><RichField framed={false} id={`note-summary-${note.id}`} value={note.summary} label={t('Summary')} readOnly /></section> : null}
       {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{last ? t('{n1} long', { n1: clock(last.end) }) : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button>{touch ? null : <span data-key-hint className="text-sm font-normal text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> {t('to move,')} <Kbd>Enter</Kbd> {t('to play')}</span>}</div>
+          <div className="flex flex-wrap items-center gap-2"><h2 className="text-base font-semibold">{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{last ? t('{n1} long', { n1: clock(last.end) }) : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button>{touch ? null : <span data-key-hint className="text-sm font-normal text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> {t('to move,')} <Kbd>Enter</Kbd> {t('to play')}</span>}</div>
           <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
           {(open ? note.lines : []).map((line, index) => (
             <div key={line.seq} data-line={index}><TranscriptLine backs={focus === index} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : canName ? <Button variant="ghost" className="h-auto justify-start px-0 text-muted-foreground hover:bg-transparent hover:underline focus-visible:underline touch:min-h-control" onClick={() => setShown(true)}>{nameOf(line.speaker)}</Button> : nameOf(line.speaker)}>
@@ -166,7 +167,7 @@ export function NotePage() {
         </section>
       ) : note.state === 'failed' ? (
         <section className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold">{t('Transcript')}</h2>
+          <h2 className="text-base font-semibold">{t('Transcript')}</h2>
           <p className="text-muted-foreground">{t('No transcript yet. The audio stays on this server.')}</p>
         </section>
       ) : null}

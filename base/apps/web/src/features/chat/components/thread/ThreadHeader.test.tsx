@@ -8,7 +8,7 @@ import { ThreadHeader } from './ThreadHeader'
 
 afterEach(cleanup)
 
-const view = (variant: 'pane' | 'full', onClose = () => {}) =>
+const view = (variant: 'pane' | 'full', onClose = () => {}, scrolled = false) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ChatContext.Provider value={{ client: {} as never, workspaceId: 'w1', currentUserId: 'u1' }}>
@@ -21,7 +21,7 @@ const view = (variant: 'pane' | 'full', onClose = () => {}) =>
           rootLine="Hello"
           following={false}
           canResize
-          scrolled={false}
+          scrolled={scrolled}
           onResize={() => {}}
           onClose={onClose}
         />
@@ -40,4 +40,12 @@ test('the full view has a Close button in the bar, not only in the menu', async 
   view('full', () => (closed += 1))
   await userEvent.click(screen.getByRole('button', { name: 'Close thread' }))
   expect(closed).toBe(1)
+})
+
+test('UK12: the header shows its bottom border once the list has scrolled', () => {
+  view('pane', () => {}, true)
+  expect(document.querySelector('[data-slot="thread-header"]')!.className).not.toContain('border-transparent')
+  cleanup()
+  view('pane')
+  expect(document.querySelector('[data-slot="thread-header"]')!.className).toContain('border-transparent')
 })

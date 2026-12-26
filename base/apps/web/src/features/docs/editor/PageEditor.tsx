@@ -134,6 +134,8 @@ export interface PageEditorProps {
   profile?: EditorProfile
   /** The task whose attachments image/file blocks may show (task profile). */
   fileScope?: FileScope
+  /** Take the caret once the editor is up (a dialog whose field is the editor). */
+  autoFocus?: boolean
   /** Cmd/Ctrl+Enter (send a comment, create a task). */
   submitShortcut?: () => void
   /** Escape while no menu is open (cancel an edit). */
@@ -199,6 +201,7 @@ const noSubpage = () => Promise.reject(new Error('sub-pages are not available he
 function PageEditorInner({
   profile = 'page',
   fileScope,
+  autoFocus,
   submitShortcut,
   onEscape,
   placeholder,
@@ -368,6 +371,12 @@ function PageEditorInner({
   useEffect(() => {
     latest.setEditor(editor)
   }, [latest, editor])
+
+  useEffect(() => {
+    if (!autoFocus) return
+    const timer = window.setTimeout(() => editor.focus(), 0)
+    return () => window.clearTimeout(timer)
+  }, [autoFocus, editor])
 
   // The view mounts once, with the first value; later changes switch the mounted editor (see `setEditableInPlace`).
   const [mountEditable] = useState(editable)

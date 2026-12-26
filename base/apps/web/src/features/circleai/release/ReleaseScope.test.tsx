@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ReleasePage } from './ReleasePage'
@@ -59,4 +59,22 @@ test('scope rows show task counts and a summary of what is outside', async () =>
   serve({ releases: [{ id: 'r1', name: 'v1.4', launch_date: null, status: 'planned', label: null, milestone_ids: ['m1'] }], task_counts: { m1: 3 }, task_total: 5 })
   expect(await screen.findByText('3 tasks in scope, 2 outside')).toBeTruthy()
   expect(screen.getByText('3 tasks')).toBeTruthy()
+})
+
+test('Edit scope opens a dialog that previews the count and saves with Save scope', async () => {
+  serve({ releases: [{ id: 'r1', name: 'v1.4', launch_date: null, status: 'planned', label: null, milestone_ids: ['m1'] }], task_counts: { m1: 3 }, task_total: 5 })
+  const inner = globalThis.fetch
+  const puts: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'PUT') { puts.push(String(init.body)); return Response.json({ ok: true, cleared: [] }) }
+    return inner(input, init)
+  }) as typeof fetch
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit scope' }))
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog.textContent).toContain('3 tasks in scope, 2 outside')
+  fireEvent.click(within(dialog).getByText('Beta'))
+  await waitFor(() => expect(dialog.textContent).toContain('0 tasks in scope, 5 outside'))
+  fireEvent.click(screen.getByRole('button', { name: 'Save scope' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Save and clear sign-offs' }))
+  await waitFor(() => expect(puts.some((body) => body.includes('"milestone_ids":[]'))).toBe(true))
 })

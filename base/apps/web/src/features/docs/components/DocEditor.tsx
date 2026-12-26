@@ -10,7 +10,7 @@ import { TemplateChips } from '@/features/docs/templates/TemplatePicker'
 import { useCreateFromTemplate } from '@/features/docs/templates/useCreateFromTemplate'
 import { isPaymentRequired } from '@orbit/api/problem'
 import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ArrowLeft, ArrowSwapHorizontal, Check, Copy, Download, MoreH as Ellipsis, FolderMove, Grid, History, Link2, Lock, Star, Trash as Trash2, Unlock, People as Users } from 'reicon-react'
@@ -173,6 +173,11 @@ type SyncNotice = 'too-large' | 'protocol' | 'reconnect-failed' | null
 
 export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash, onRequestMove, onGone, controlRef, peek }: DocEditorProps) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const titleInput = useRef<HTMLInputElement>(null)
+  // a page just made from the tree or the empty state takes typing at once
+  const focusNewTitle = (location.state as { focusTitle?: boolean } | null)?.focusTitle
+  useEffect(() => { if (focusNewTitle) titleInput.current?.focus() }, [focusNewTitle, page.id])
   const queryClient = useQueryClient()
   const createPage = useCreatePage(workspaceId)
   const createFromTemplate = useCreateFromTemplate(workspaceId)
@@ -899,9 +904,10 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         </div>
       ) : null}
       <Input
-        className="mb-2 h-auto w-full rounded-none border-0 bg-transparent p-0 text-3xl touch:text-3xl leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-3xl max-[899px]:mb-2 max-[899px]:text-xl! dark:bg-transparent"
+        className="mb-2 h-auto w-full rounded-none border-0 bg-transparent p-0 text-3xl touch:text-3xl leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-3xl max-[899px]:mb-2 max-[899px]:text-2xl! dark:bg-transparent"
         value={title}
         readOnly={readOnly}
+        ref={titleInput}
         autoFocus={peek?.focusTitle}
         maxLength={500}
         placeholder="Untitled"

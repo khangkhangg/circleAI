@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { useLocation } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ObjectivesPage } from './ObjectivesPage'
 
@@ -67,4 +68,14 @@ test('the At risk line is 13 px muted and the key result rows run the full width
     // the header and every key result row use one column template class, so each column has the same x
     expect(document.querySelector('[data-key-result] > div')!.className).toContain('kr-cols')
     expect(screen.getByText('Set by').closest('[data-head]')!.className).toContain('kr-cols')
+})
+
+test('UI09: closing the panel takes the result out of the address', async () => {
+  const result = (id: string, name: string) => ({ id, name, how: 'typed', unit: 'number', start: 0, target: 6, actual: 3, state: 'on_track', percent: 50, expected: null, due: null, direction: 'up', project_id: null, milestone_id: null, reason: null, history: [], owner: { id: 'u', name: 'Hana' }, source: null, can_type: true })
+  answer([[/insights/, { problems: [], improvements: [] }], [/objectives\/?/, { period: '2026-Q4', ended: false, end: '2026-12-31', closed: null, can_edit: true, starts_in: 0, days_left: 0, gone: 100, projects: [], members: [], objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner: { id: 'u', name: 'Hana' }, key_results: [result('kr0', 'Result 0')] }] }]])
+  const Where = () => <p data-testid="where">{useLocation().search}</p>
+  renderWithWorkspace(<><ObjectivesPage /><Where /></>, { path: '/objectives?period=2026-Q4&result=kr0' })
+  expect(screen.getByTestId('where').textContent).toContain('result=kr0')
+  fireEvent.click(await screen.findByRole('button', { name: 'Close panel' }))
+  await waitFor(() => expect(screen.getByTestId('where').textContent).not.toContain('result='))
 })

@@ -105,7 +105,7 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
       {
         onSuccess: (created) => {
           if (template) startingMarkdown(created.id, template.markdown)
-          void (template?.database ? setUpTemplate(template.id, workspace.id, created.id).catch(() => toast.error(t('The matrix columns could not be added. Try again.'))) : Promise.resolve()).then(() => navigate(`/docs/${created.id}`))
+          void (template?.database ? setUpTemplate(template.id, workspace.id, created.id).catch(() => toast.error(t('The matrix columns could not be added. Try again.'))) : Promise.resolve()).then(() => navigate(`/docs/${created.id}`, { state: { focusTitle: true } }))
         },
         onError: (error) => {
           if (!isPaymentRequired(error)) toast.error('Could not create the page. Try again.')

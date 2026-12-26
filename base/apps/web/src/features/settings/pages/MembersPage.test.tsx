@@ -36,6 +36,18 @@ test('mounted member management excludes ordinary owner roles and exposes protec
   expect(view.getByRole('menuitem', { name: 'Transfer ownership' })).toBeTruthy()
 })
 
+test('a guest is not offered ownership transfer', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
+  client.setQueryData(queryKeys.currentUser, { id: 'owner', email: 'owner@orbit.test', display_name: 'Owner' })
+  client.setQueryData(queryKeys.members('workspace-1'), [member('owner', 'Owner'), member('guest', 'Guest', { changeRole: true, transferOwnership: true })])
+  client.setQueryData(queryKeys.invitations('workspace-1'), { items: [], next_cursor: null })
+  const workspace = testWorkspace('owner', { version: 7 })
+  const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter><QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider></MemoryRouter>
+  const view = render(<MembersPage />, { wrapper })
+  fireEvent.click(view.getByRole('button', { name: 'Manage' }))
+  expect(view.queryByRole('menuitem', { name: 'Transfer ownership' })).toBeNull()
+})
+
 test('page size options escape the card and changing size resets pagination', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   client.setQueryData(queryKeys.currentUser, { id: 'member-0' })
@@ -65,6 +77,21 @@ test('page size options escape the card and changing size resets pagination', as
   fireEvent.click(trigger)
   await userEvent.click(document.body)
   expect(trigger.getAttribute('aria-expanded')).toBe('false')
+})
+
+test('member rows use the shared row height and keep one line', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
+  client.setQueryData(queryKeys.currentUser, { id: 'member-0' })
+  client.setQueryData(queryKeys.members('pagination-workspace'), [member('member-0', 'Member')])
+  const workspace = testWorkspace('member', { id: 'pagination-workspace' })
+  const view = render(<MembersPage />, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <MemoryRouter><QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider></MemoryRouter>
+    ),
+  })
+  const row = view.container.querySelector('[data-member-row]')?.className ?? ''
+  expect(row).toContain('min-h-row')
+  expect(row).not.toContain('py-2.5')
 })
 
 const originalFetch = globalThis.fetch
@@ -105,4 +132,17 @@ test('an ordinary member gets a custom role with the membership version', async 
   expect(requests.find((request) => request.method === 'PUT')).toEqual({
     method: 'PUT', path: '/api/v1/workspaces/workspace-1/members/membership-teammate/custom-role', body: { role_id: 'role-1', expected_version: 5 },
   })
+})
+
+test('an avatar shows two initials, not one letter under the status ring', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
+  client.setQueryData(queryKeys.currentUser, { id: 'owner', email: 'owner@orbit.test', display_name: 'Owner' })
+  client.setQueryData(queryKeys.members('workspace-1'), [member('Role Member One', 'Member')])
+  client.setQueryData(queryKeys.invitations('workspace-1'), { items: [], next_cursor: null })
+  const workspace = testWorkspace('owner', { version: 7 })
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <MemoryRouter><QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider></MemoryRouter>
+  )
+  const view = render(<MembersPage />, { wrapper })
+  expect(view.container.querySelector('[data-member-row] [data-slot="avatar-fallback"]')?.textContent).toBe('RO')
 })

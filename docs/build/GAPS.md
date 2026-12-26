@@ -5890,3 +5890,372 @@ func TestCSVFieldGuardsFormulas(t *testing.T) {
 	}
 }
 ```
+
+## Neo UX test 26 Dec round 5 on 2c4b02a
+
+Build 2c4b02a ("CircleAI v0.6.0 · 2c4b02a" on /settings). Tester: Neo UX agent, 26 Dec 2026, Neo at 1613 px wide only (no resize), role owner (Maya Okafor). Pictures are in `docs/build/shots-pi/2026-12-26-neo5/`. Own data: doc "UX test 2026-12-26 doc" (moved to trash) and a Context entry "UX test 2026-12-26 context entry" (deleted). No settings changed, no mail, no invite. Pi load was 2.8 to 5.4 while testing (another tester ran at the same time), so slow loads are noted as such.
+
+Counts out of the 93 rows: passed 4 (C21, C41, C43, C85), failed 22, not tested 67. Rows taken: C03, C08, C21, C23, C26, C27, C32, C41, C43, C44, C46, C47, C48, C49, C50, C51, C52, C60, C61, C63, C69, C70, C81, C85, C86, C92.
+
+| ID | Screen | Row | Picture | Sev | Finding and fix |
+| --- | --- | --- | --- | --- | --- |
+| N5-01 | Settings Roles | C47 C48 C69 | settings-roles.png | high | 367 "Edit" and 367 "Revoke" text buttons in one list, no cap, and no button names the person or project (name is "Edit" only). Cap at 5 with "n more", put the actions in one "..." menu, add an aria-label with the member and project. |
+| N5-02 | Docs new page, Context Add entry | C60 | docs-newpage-typed.png, context-add-dialog.png | high | New page opens with focus on the body, so typed text is lost and the letter "c" in "doc" opened the New task dialog. Add entry puts focus on the Section select, so typing goes to the select, not the Entry box. Focus the title and the Entry box on open. |
+| N5-03 | Insights | C51 C02 | insights-1613.png | high | /insights stayed on a 6-row list skeleton for more than 25 s with no page shape. The network list shows tasks/query 29.7 s and pages 20.5 s (Pi load 5.4, so partly the Pi), but the skeleton is a list for a dashboard page. Use the page shape and a Retry after 10 s. Workload skeleton has the right shape (workload-1613.png first load). |
+| N5-04 | Context, empty sections | C23 C61 C63 | context-after-add.png | med | After one entry, 4 empty sections each show a 20 px "Nothing in Rules yet" title (as big as the page title, bigger than the 14 px section title) and its own blue "Add context" button. With the header one that is 5 blue buttons and each empty section is about 340 px tall. Show one line "Nothing yet" and a quiet "Add" link in the section header. |
+| N5-05 | Inbox To decide | C46 C86 | inbox-1613.png | med | The Proposal panel opens on load for an item that is not in the visible list (the selected row is about row 37), no visible row is highlighted, and Esc leaves focus on BODY. The first 36 rows are repeated "Time to check in" nudges (3 copies of each) in 59 px bordered cards, 170 uncapped. Scroll the selected row into view or open no panel until a click, group the nudges, cap the list. |
+| N5-06 | Settings Members | C22 C44 | settings-members-manage.png | med | The Manage menu on Role Guest offers "Transfer ownership" (and "Convert to member"). A guest should not be an ownership target. The role is a static chip, so there is no direct role change, and the menu items show no keys. |
+| N5-07 | Palette and help | C08 C92 | inbox-tickets.png | med | `?` opens the command palette (Go to, Actions), not a list of this page's keys. The palette actions are global (New task, Upload a recording, New note) with no page actions for Inbox. Add a key list on `?` and page actions at the top. |
+| N5-08 | Workload | C46 C84 | workload-1613.png | med | Legend says red is "Blocked" but the Blocked column is "-" for all 4 people while every bar has a red segment (it is over capacity). Every "Features done" cell repeats the words "Features done 0" under a "Features done" header. Name the red segment "Over capacity", show only the number in the cell. The "Features done" and "Trend" headers do render (the earlier unverified item). |
+| N5-09 | Members, Notes, Inbox | C81 | settings-members.png, notes-list-1613.png | med | Single-line rows are 79 px (Members), 60 px (Notes), 59 px (Inbox cards, Tickets). Target 40 px. |
+| N5-10 | Notes list | C52 C49 | notes-meetings.png | med | The Meetings and Docs filter chips are not in the URL (reload loses them). On Docs rows the People and Result columns are empty. The 5 meetings are all titled "Verify test". Put the filter in `?type=`, hide empty columns for Docs. |
+| N5-11 | Docs list header | C32 C40 | docs-1613.png | low | "New teamspace" button (32 px) sits at x 493 to 525 inside a span that is `overflow: hidden` ending at x 493, so it is fully clipped, unreachable by mouse and still in the Tab order. Make room or remove it. |
+| N5-12 | Note page | C26 C27 C61 | note-1613.png, note-transcript.png | low | Note title is 24 px (off the type scale) while other titles are 20 px, and the section titles "Waits for a decision", "Summary", "Transcript" are 20 px, loud next to the 14 px rows. "Change names" floats at the top right far from the title. |
+| N5-13 | Docs tree | C03 C44 | docs-page-options.png | low | The tree uses `duration-200` (not a motion token). The Page options menu has only Add to favorites, Duplicate, Move to trash: no keys shown, no Rename or Copy link. Tree rows are 32 px. |
+| N5-14 | Docs comments panel | C86 | docs-comments-open.png | low | Panel is 380 px (N4-03 still open) with no expand control. Esc closes it and focus returns to the Comments button (pass). |
+| N5-15 | Settings, all pages | C26 C50 C32 | settings-privacy.png, settings-ai.png | low | Page title is the 13 px crumb on all 20 pages (N4-04 confirmed), type scale on settings pages is clean (11, 12, 13, 14, 16, 20). Privacy and AI models each still have 2 unnamed text inputs (N4-11 still open): they are 1x1 px hidden state inputs, so the real harm is small. Privacy is a calm document, AI models, Members and Roles are boxed cards: two looks inside Settings (C70). |
+| N5-16 | Context Add entry | C29 | context-add-dialog.png | low | Section is a native browser select with its own arrow, unlike the custom selects on Settings. Use the shared Select. |
+
+Confirmed from N4: N4-02 (Workload drops Features done, Objectives and Trend columns when the panel opens, no note), N4-03, N4-04, N4-08 (many "Untitled" rows in the Docs tree, Notes sidebar tree and Docs list), N4-11, N4-12 (Chat sidebar Projects list still shows a skeleton on first paint), N4-18 (the status dot covers the avatar letter on Members), N4-19 (chat title is 138 px for a 221 px name with no `title`).
+
+Passed or verified fine: Esc closes only the top layer and returns focus to the opener on the Docs comments panel, Chat thread, Context entry panel, Inbox ticket panel, Workload member panel and the Members Manage menu (C08 part). Doc title edits in place and Enter moves to the body (C41). Moving a doc to trash and deleting a Context entry both give a toast with Undo at once (C43). Context entry panel saves as you type with no Save button (C85). Ctrl+Enter saves the Add entry dialog. Context "Add entry" works in Neo (the earlier crash was the headless browser). Note: speaker names are tab-reachable buttons, J and K move a highlighted transcript line with a visible tint and bar, the "J K to move, Enter to play" hint shows. Overdue reads "Overdue 6 days" in red (C21). Inbox Tickets tab is in the URL (`?tab=tickets`) and Workload member panel is in the URL (`?member=`).
+
+Not tested and why: widths 1024 and 390 (Neo cannot resize; Playwright was left to the other tester), hover, drag and touch rows, touch targets (C37, C39, C40), non-admin roles and role matrix (C22, C73 to C80), Vietnamese screen (C34 to C36), slow network and error states (C01, C02 timing, C25), board picture match (not judged, no board pictures compared), Settings pages General, Email, Templates, Features, Task fields, Emoji, Stickers, Reports, File storage, GitHub, API, Webhooks, Import, Export, Danger zone were only measured (titles, type scale, names, no sideways scroll) and not walked row by row, and the destructive actions Revoke, Remove member, Send email, Generate link and Reject were not pressed.
+
+## Implemented 26 Dec (Home, Context, Decisions, Notes, Inbox, Workload, Insights)
+
+Checked by reading the working tree and running `bunx tsc -b` (clean) and `bun test` on notes, context, inbox, workload, planning and shortcuts (431 pass, 1 timeout under load that passes alone: contextEntries "Escape closes the entry panel"). Nothing seen on the Pi yet, so every row below is BUILT-UNSEEN, 26 Dec.
+
+| Row | Status | Where it is built and tested |
+| --- | --- | --- |
+| Notes list drops When and People on narrow screens (test failure) | BUILT-UNSEEN, 26 Dec | `NotesPage.test.tsx` 14 pass |
+| N5-02 Context Add entry focus and native select | BUILT-UNSEEN, 26 Dec | `ContextPage.tsx` autoFocus on Entry, shared Select; `contextEntries.test.tsx` |
+| N5-03 Insights skeleton shape | BUILT-UNSEEN, 26 Dec | `InsightsPage.tsx` InsightsSkeleton |
+| N5-04 Context empty sections | BUILT-UNSEEN, 26 Dec | `ContextPage.tsx` one quiet line with Add link; `contextEntries.test.tsx` |
+| N5-05 Inbox selected row and nudges | BUILT-UNSEEN, 26 Dec | `InboxPage.tsx` panel opens only for a listed row, nudges capped at 5 with "Show N more"; `keys.test.tsx` |
+| N5-08 Workload legend, Features done cells | BUILT-UNSEEN, 26 Dec | `WorkloadPage.tsx` legend has Blocked and Over capacity, cells show the number only; `LoadBar.test.tsx` |
+| N5-10 Notes filter in the URL, empty Docs columns | BUILT-UNSEEN, 26 Dec | `NotesPage.tsx` `?type=`, `note-list-docs`; `NotesPage.test.tsx` |
+| N5-12 Note title size | BUILT-UNSEEN, 26 Dec | `NotePage.tsx` PAGE_TITLE, section titles at 16 px |
+| N5-07 `?` opens key list | UNKNOWN | Shared `ShortcutProvider.tsx` is in the working tree, needs a Pi check |
+| N5-09 Row height 60 and 59 px against 40 | OPEN | Notes date cell wraps to 2 lines, Inbox cards hold 2 lines by design. Needs a measured Pi pass before changing, skipped |
+| Audit CSV formula guard | SKIPPED | Go server change, Go is not installed |
+| Owner questions | none raised | |
+
+## Implemented 26 Dec (docs, chat, settings, privacy, i18n, second pass)
+
+Not yet seen on the Pi. Code read, unit tests only. Rows below are BUILT-UNSEEN 26 Dec unless noted.
+
+- N4-18 Members avatar: shows two initials (first and last word), not one letter under the status ring. Test in `settings/pages/MembersPage.test.tsx`.
+- N4-12 Chat first paint: the sidebar shows six skeleton rows while conversations load, not a blank list (`chat/components/sidebar/ChatSidebar.tsx`). No test (markup only).
+- Found already built in the tree, so BUILT-UNSEEN 26 Dec with no change: N5-01 Roles cap and aria-labels, N5-06 no Transfer ownership for a guest, N4-03 and N5-14 Docs comments panel on the shared width (`--doc-panel-w`), N4-04 and N5-15 Settings page title at 20 px, N5-02 new doc focuses the title, N5-11 New teamspace button no longer clipped, N5-13 duration token, UL21 empty editor scrollbar, UM13 `/settings/models` redirect, UM18 thread Close, N4-11 and N5-15 unnamed Select inputs, N4-19 chat title keeps its room.
+- Vietnamese (K17): a scan of `settings`, `circleai/privacy`, `circleai/import`, `circleai/settings` found no raw English JSX text and 12 `t()` keys without a `vi.ts` line, all placeholders or product names (`ann.lee@`, `EU`, `Mailgun`, `http://127.0.0.1:11434/v1`). Chat and Docs stay English (decided 17 Dec). Row status: BUILT-UNSEEN 26 Dec. A native speaker still confirms the glossary.
+- Skipped, with reason: N4-08 many "Untitled" tree rows (test data, the title is not stored), N5-13 keys and Rename in the Page options menu (needs an owner choice on which keys), N4-19 colour emoji on the hover bar (not changed), N5-15 boxed cards in Privacy and AI models (design call), DF4 to DF7 and Context page items (other builder, Go), Go server rows, the 37 owner questions, real keys, iPad and a second member.
+- Owner questions raised: none new.
+- Checks run: `bunx tsc -b` clean, `bun test` on settings, docs, chat, privacy, import, circleai/settings 800 pass 0 fail. No service change, so no unittest run.
+
+## Implemented 26 Dec (second pass: row heights, capacity dialog, whole points)
+
+Not seen on the Pi. Unit tests only.
+
+| Row | Status | Where |
+| --- | --- | --- |
+| N5-09 Notes and Inbox row height | BUILT-UNSEEN, 26 Dec | Notes date and People cells `truncate` and no wrap (`NotesPage.tsx`, test "note rows stay on one line"); Inbox proposal row puts the status badge and Chip on the title line (`InboxPage.tsx`) so a row is one `min-h-row` line |
+| UF19 Capacity dialog opens on the first number box | BUILT-UNSEEN, 26 Dec | `CapacityDialog.tsx` autoFocus, test in `CapacityDialog.test.tsx` |
+| UF18 Month capacity 43.3 | BUILT-UNSEEN, 26 Dec | `service/circleai/workload.py` capacity rounds to whole points, `tests/test_workload.py` now expects 173 and 87 |
+| UF05 Undo toast 4.2 s | BUILT-UNSEEN, 26 Dec | `RebalanceDialog.tsx` toast is 10 s (read from code) |
+| UF22 Help request Accept sends JSON | BUILT-UNSEEN, 26 Dec | `HelpInboxRow.tsx` sends `{}` (read from code) |
+| UF17 Objectives matrix state words and legend | BUILT-UNSEEN, 26 Dec | `ObjectivesMatrix.test.tsx` |
+| UF25 Empty release has a New release button | BUILT-UNSEEN, 26 Dec | `release/ReleaseScope.tsx` line 83 (read from code) |
+| UH10 New objective is scrolled into view and picked | BUILT-UNSEEN, 26 Dec | `ObjectivesPage.tsx` setPicked and scrollIntoView (read from code) |
+| WG10 / G10 plain bugs (legend, over-capacity colour) | BUILT-UNSEEN, 26 Dec | `WorkloadPage.tsx` Legend, `LoadBar.test.tsx` |
+| WG01, WG02 two numbers for overdue | UNKNOWN | Service and My tasks use the same rule (open and due before today). The gap is probably the project cap on the Workload query, only the Pi data can show it |
+| UF24 two launch dates | OWNER | Home takes the last milestone date, the release page has its own date. Which one is "launch"? |
+| G01 strain streaks, G02 time off and holidays, G03 suggest assignee, G05 My week plan, G07 weekly digest, G08 KR owner load | OWNER | New product features with new service endpoints and an opt-in flag. They need a scope ruling first, boards exist in `design-debate/project/Workload-gap-*` |
+| G04, G06 points and group by owner, bulk reassign | BUILT-UNSEEN (commit c3cc713, work/ files owned by another builder) | |
+| G09 "Visible to you and managers" line | OPEN | Needs a placement decision in the member panel |
+
+## Playwright roles recheck on 2c4b02a
+
+Run on the Pi before the c3cc713 deploy. Spec `e2e/playwright/zz-recheck-roles-a.spec.js`, pictures in `docs/build/shots-pi/2026-12-26-pw5/` (61 files). The pictures were NOT opened and judged, so every line below comes from recorded text only. The run is partial: the local browser tab crashed ("Page crashed") on the work page in two runs and in the 390 px test in the last run.
+
+Pass:
+- Guest sidebar has no Switch workspace, Invite or Settings (text check).
+- Guest project panel by URL has no inputs, no Delete and no edit buttons (text check; the guest page showed the chat, so the panel may not open at all).
+- Guest is sent to /chat for the Work page and /workload (no refusal message recorded).
+
+Recorded, not judged: sidebar links and badges per role, Projects list, Objectives and Context pages (Context shows an Add context button for owner and admin only), M key (assignees stayed the same for every role), Esc focus (project panel returns to BODY, task panel to the card, objective panel to the objective row).
+
+Not tested: 44 px targets at 390 wide (crashed), Workload member rows (the row selector found none for members, so "own load only" is unchecked), Load strip numbers (none found for any role), assign avatar (no control found by label), owner as a separate role (owner account used).
+
+Real app bugs: none confirmed. Possible: project panel Esc leaves focus on BODY, not on the opening row.
+
+Test note 26 Dec: the failing "notes list drops its When and People columns" test was `components/layout.test.tsx` looking for the old literal `className="note-list overflow-x-auto"`. The page now builds that class with `cn()` for the Docs filter, so the test checks `'note-list overflow-x-auto'`. Full `bun test src/features/circleai` run: 1304 pass, 3 timeouts at 5 s under full-suite load (they pass alone), plus that one now fixed.
+
+## Gap closer 26 Dec (UF, UG, UH rows)
+
+Not seen on the Pi. Status comes from reading the code and the test names in the working tree. UF05, UF17, UF18, UF19, UF22, UF25, UH10, WG10 and N5-xx were already settled and are not repeated. One change: UG06 (Shift+M and its key hint on the Milestone row, test in `work/panelFixes.test.ts`). Nothing is committed.
+
+| Row | Status | Where, or why not |
+| --- | --- | --- |
+| UF01 | BUILT-UNSEEN, 26 Dec | `LoadBar.tsx`, tests "22 of 10 gets a coloured to-do segment" and legend |
+| UF02 | OPEN, 27 Dec, cause not in code | Home (`TeamLoadBlock`) and Workload both call `GET /workload?period=week[&project_id=][&team=]` and both show `load / capacity`, rounded the same way (`share` in `workload/model.ts`), so the web formulas do not differ. The service counts open tasks with a due date inside the week, and when the week holds today it also counts every overdue open task (`_counted` in `service/circleai/workload.py`), so a large overdue pile shows as 1130% on Home and not on a week that holds no today. Not changed, needs Pi data. Run as an admin with the session cookie in `c.txt`, with W = workspace id and P = project id: `for q in "period=week&project_id=P" "period=week" "period=week&from=2026-12-14&project_id=P"; do curl -s -b c.txt "https://<pi>/api/circleai/W/workload?$q" | python -c "import sys,json;d=json.load(sys.stdin);print(d['from'],d['to'],[(m['user']['name'],m['load'],m['capacity'],m['overdue']) for m in d['members']])"; done`. If Maya's load is 113 only in the first line and `overdue` explains the gap, Home should show overdue points apart from the week (owner call), not one percentage. Do not change either formula before that |
+| UF03 | OWNER | Question 14: should Rebalance look past the visible range |
+| UF04 | BUILT-UNSEEN, 26 Dec | `RebalanceDialog.test.tsx` "Accept refetches the numbers before the Undo toast" |
+| UF06 | BUILT-UNSEEN, 26 Dec | `RebalanceDialog.tsx` before and after per person, test "shows before and after" |
+| UF07 | OWNER | Judgement against the board, no rule to build |
+| UF08 | BUILT-UNSEEN, 26 Dec | `WorkloadPage.tsx` h1 is `text-xl` with `PageHeader` |
+| UF09 | BUILT-UNSEEN, 26 Dec | `UnderlineTabs` plus Team select, test "Team select that filters" |
+| UF10 | BUILT-UNSEEN, 26 Dec | Test "overdue and this week rows share one grid" |
+| UF11 | OWNER | Judgement against the board |
+| UF12 | PARTLY | Rows stack in two lines below the 672 px container by design. One line at 1024 with the panel open needs a Pi measure first. Not changed |
+| UF13 | PARTLY | Filters in one sheet at 390 is a layout change that needs a Pi measure first. Not changed |
+| UF14 | BUILT-UNSEEN, 26 Dec | `MemberPanel.tsx` `line-clamp-2` titles, dates as words |
+| UF15 | BUILT-UNSEEN, 26 Dec | Estimate inputs borderless, Move to is in the row menu |
+| UF16 | BUILT-UNSEEN, 26 Dec | Test "Escape closes the member panel back onto its row" |
+| UF20 | BUILT-UNSEEN, 26 Dec | `MyLoadCard.tsx` already returned a skeleton while pending, test "while the call is pending a skeleton holds the place" added |
+| UF21 | OPEN | Help dialog sorts by no due date, needs a ruling on the recipient role text |
+| UF23 | BUILT-UNSEEN, 26 Dec | `HelpInboxRow.tsx` |
+| UF24 | OWNER | Which date is "launch" (Home or Release page) |
+| UF26 | BUILT-UNSEEN, 26 Dec | Test "Enter saves the dialog", `ReleaseScope.tsx` enter handler |
+| UF27 | BUILT-UNSEEN | Release scope is a dialog now (`release/ReleaseScope.tsx`): the page shows the saved scope, count line and an Edit scope button. The dialog holds the milestone checklist with task counts, the label box, a live "N tasks in scope, M outside" line, the Sev1 warning and the sign-off warning, then Cancel and Save scope (Save asks to confirm when people signed). Test in `ReleaseScope.test.tsx`. Missing: the label chip with "3 tasks" needs a label task count from the service (`releases.py` listing has `task_counts` per milestone only), the Sev3 toggle needs a service field (gate returns only Sev1 outside), and milestone dates are not drawn. Not seen on the Pi |
+| UF28 | BUILT-UNSEEN, 26 Dec | Test "scope rows show task counts" |
+| UF29 | BUILT-UNSEEN, 26 Dec | `ReleasePage.tsx` confirm "Record go anyway?" for any check that is not green |
+| UF30 | FIXED (seen) | Passed on the Pi |
+| UF31 | BUILT-UNSEEN, 26 Dec | `ReleasePage.tsx` skips `stampDays` for the `serious` check, test "a task title with a date in the Sev check stays as typed" |
+| UF32 | PARTLY, built 26 Dec | Build input lost its `h-8` so it takes the 44 px control height on touch, label wraps. Width at 390 not measured |
+| UG01 | BUILT-UNSEEN, 26 Dec | `PROP_VALUE` has `min-w-0 max-w-full`. Not measured on the Pi |
+| UG02 | BUILT-UNSEEN, 26 Dec | `index.css` `panel-enter` uses `--dur-base` and `--ease-out` |
+| UG03 | BUILT-UNSEEN, 26 Dec | `PanelShell.test.tsx` Esc and focus |
+| UG04 | BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` one 14 px heading per block |
+| UG05 | BUILT-UNSEEN, 26 Dec | `subtaskRow.test.tsx`, "Enter to add" hint in `vi.ts` |
+| UG06 | BUILT-UNSEEN, 26 Dec | Start is Shift+S and Feature is Shift+F (free in `commands.ts`), both with hints and pickers, `panelFixes.test.ts` |
+| UG07 | BUILT-UNSEEN, 26 Dec | `ItemPage.tsx` copy link and "N of M" on the full page crumb |
+| UG08 | BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` UG08 |
+| UG09 | BUILT-UNSEEN, 26 Dec | Due picker has Today, Tomorrow, Next week, No date |
+| UG10 | BUILT-UNSEEN, 26 Dec | `NewTaskDialog.tsx` has Create more with its key |
+| UG11 | BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` UG11 |
+| UG12 | BUILT-UNSEEN, 26 Dec | `breadcrumb.test.tsx` wraps to 2 lines |
+| UG13 | BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` UG13 |
+| UG14 | PARTLY | Needs a Pi re-read of the feature panel. Not changed |
+| UG15 | OPEN | Columns already drop by container width in `index.css`, the 700 px case needs a Pi measure first |
+| UG16 | BUILT-UNSEEN, 26 Dec | `MyTasks.tsx` opens through `onOpen`, same peek as Work |
+| UG17 | BUILT-UNSEEN, 26 Dec | `WorkComment.tsx` Edit and Delete with Undo |
+| UG18 | BUILT-UNSEEN, 26 Dec | Emoji button has the name "Add emoji" |
+| UG19 | BUILT-UNSEEN, 26 Dec | `ItemPage.tsx` label row draws `ColorDot` and the name |
+| UG20 | OWNER | Needs a ruling on what shows when the project has no quality fields. Not changed |
+| UG21 | OWNER | Question 34: may a plain member delete a task made by someone else |
+| UH01 | BUILT-UNSEEN, 26 Dec | `KeyResultPanel.tsx` on `PanelShell`, borderless fields |
+| UH02 | BUILT-UNSEEN, 26 Dec | Shared shell header and 440 px width |
+| UH03 | BUILT-UNSEEN, 26 Dec | `animate-appear` and panel motion tokens |
+| UH04 | PARTLY | Needs the Pi to see the pinned pill. Not changed |
+| UH05 | BUILT-UNSEEN, 26 Dec | Destructive "Delete key result" with Undo toast |
+| UH06 | FIXED (seen) | Passed on the Pi |
+| UH07 | BUILT-UNSEEN, 26 Dec | Test "the title clamps to two lines", `ResultRows.tsx` truncate |
+| UH08 | BUILT-UNSEEN, 26 Dec | Test "at phone width the panel has Back and 44 px controls" |
+| UH09 | BUILT-UNSEEN, 26 Dec | Row buttons carry `touch:opacity-100`, now asserted in that test |
+| UH11 | BUILT-UNSEEN, 26 Dec | Tests "a new objective opens its panel at once" |
+| UH12 | BUILT-UNSEEN, 26 Dec | `CheckInPage.tsx` shows 3 check-ins then "Show all" |
+| UH13 | BUILT-UNSEEN, 26 Dec | Check-in page on the shared panel parts, Back at 390 |
+| UH14 | BUILT-UNSEEN, 26 Dec | `MyOkrsPage.tsx` counts from the rows (test "on-track count is read from the rows") |
+| UH15 | BUILT-UNSEEN, 26 Dec | Milestone panel, `zz-milestone-panel` passed on e16e1fa |
+| UH16 | BUILT-UNSEEN, 26 Dec | Timeline task opens the task side peek |
+| UH17 | BUILT-UNSEEN, 26 Dec | `ProjectPanel.tsx` (c3cc713) |
+| UH18 | BUILT-UNSEEN, 26 Dec | Decision peek, `zz-decision-peek` passed on e16e1fa |
+| UH19 | DEVICE | Alignment review and cycle pickers timed out on the Pi, needs a live run |
+| UH20 | BUILT-UNSEEN, 26 Dec | `CheckInSkeleton` in `CheckInPage.tsx` |
+| WG01, WG02 | OPEN | Overdue 20 against 9 and badge 220 against 213 depend on Pi data and the Workload query cap |
+
+Checks run: `bunx tsc -b` clean, `bun test src/features/circleai/work` 314 pass 0 fail. No service change, so no unittest run.
+
+## Gap closer, UI, UJ and UK rows (26 Dec)
+
+Checked against the code and tests in the working tree. Nothing seen on the Pi, so no row is FIXED. `bunx tsc -b` clean, `bun test` on `circleai/planning` and `chat/components/thread` 261 pass 0 fail. New tests: `KeyResultPanel.test.tsx` (UI05), `objectivesCap.test.tsx` (UI09), `ThreadHeader.test.tsx` (UK12). New code: `KeyResultPanel.tsx` shows the tag and the due date as chips under the title.
+
+| Row | Status 26 Dec | Proof |
+| --- | --- | --- |
+| UI01 C key | BUILT-UNSEEN | `KeyResultPanel.test.tsx` "C opens the check-in composer, not the New task dialog" |
+| UI02 Due row | BUILT-UNSEEN | same file, "due date reads like the other property rows" |
+| UI03 Progress card | BUILT-UNSEEN | same file, 28 px value, pace chip, sparkline |
+| UI04 Breadcrumb | BUILT-UNSEEN | same file, crumb names objective and Key result |
+| UI05 Status line | BUILT-UNSEEN (built today) | `KeyResultPanel.test.tsx` UI05, tag and due chips |
+| UI06 Check-in rows | BUILT-UNSEEN | same file, one line, note in tooltip |
+| UI07 More menu | PARTLY: Copy link and red Delete BUILT-UNSEEN, Archive GO | Archive needs a base app change |
+| UI08 Delete toast look | OWNER | One global toast (`ui/sonner.tsx`, bottom right card). The board draws a dark centred pill. Change it for the whole app or keep it |
+| UI09 Close keeps `?result=` | BUILT-UNSEEN | `objectivesCap.test.tsx` UI09 |
+| UI10 Failed save, Try again | BUILT-UNSEEN | `planning/api.ts` toast action, `objectivesPolish.test.tsx` "failed edit can be sent again" |
+| UI11 Comma as decimal | OWNER | An English "1,5" is refused on purpose |
+| UI12 Four different counts | BUILT-UNSEEN | counts by id: `FinalFinding.test.tsx`, `CheckInPage.test.tsx`, `myKeyResults.test.ts` |
+| UI13 Layout shift with panel | BUILT-UNSEEN | `ObjectivesPage.tsx` keeps the panel column from first paint, `PANEL` lies over the list below the breakpoint |
+| UI14 Panel skeleton | BUILT-UNSEEN | `objectivesPolish.test.tsx` "shows the panel skeleton" |
+| UI15 Confidence labels | BUILT-UNSEEN | `KeyResultPanel.test.tsx` "arrow keys move through the confidence control" |
+| UI16 C hint on touch | BUILT-UNSEEN | `KeyResultPanel.test.tsx` "C hint is hidden on touch" |
+| UI17 Section head size | OWNER | 12 px or 14 px, rule undecided |
+| UI18 Read-only not faded | BUILT-UNSEEN | `KeyResultPanel.test.tsx` same test as UI16 |
+| UJ1 Objective header | BUILT-UNSEEN | `ObjectivePanel.test.tsx` "uses the shared shell: expand, close" |
+| UJ2 Title | BUILT-UNSEEN | same test, borderless title |
+| UJ3 Properties | BUILT-UNSEEN | `ObjectivePanel.tsx` ChoiceRow and PropertyRow, same test |
+| UJ4 Progress | BUILT-UNSEEN | `ObjectivePanel.test.tsx` "on-track count is read from the rows" |
+| UJ5 Projects | BUILT-UNSEEN | `ObjectivePanel.test.tsx` "linking a project goes through the Link picker" |
+| UJ6 Footer | BUILT-UNSEEN | `ObjectivePanel.test.tsx` add pill, `objectiveDelete.test.tsx` Delete in More |
+| UJ7 Feedback | BUILT-UNSEEN | `ObjectivePanel.test.tsx` status chip, C key |
+| UK01 to UK03 | BUILT-UNSEEN | commit proof, no Pi check |
+| UK04 Hover toolbar 32 px | WONT-FIX (by design) | matches the 32 px control size |
+| UK05 Channel name tooltip | BUILT-UNSEEN | `ConversationRow.tsx` wraps the name in `Tip` |
+| UK06 | BUILT-UNSEEN | row says pass in Playwright |
+| UK07 to UK11 | BUILT-UNSEEN | built and unit tested, per the row |
+| UK12 Thread pane | PARTLY: header border on scroll, reaction quick-add (`MessageToolbar`), arrival motion, error and offline (`MessageListError`) BUILT-UNSEEN. The thread keeps its own `ThreadHeader` instead of `PanelShell`: OWNER | `ThreadHeader.test.tsx` UK12 |
+
+## Gap closer 26 Dec (UL, UM and the Home, Decisions, Timeline, Roadmap, My tasks, palette, shortcuts, notifications rows)
+
+Read the code and tests of 95 rows. Nothing was seen on the Pi, so no row is FIXED. Built today: UL18 and the Roadmap duplicate rows. `bunx tsc -b` clean, `bun test` on `features/docs/components`, `circleai/roadmap` and `circleai/home` 178 pass 0 fail. Counts: BUILT-UNSEEN 51, BUILT-NEW 2, PARTLY 7, OPEN 8 (not built, reason given), OWNER 12, GO / OWNER / DEVICE 11, BY DESIGN 1, INFO 3.
+
+| Row | Status, 26 Dec | Proof or reason |
+| --- | --- | --- |
+| UL01 | BUILT-UNSEEN | Version history is on PanelShell (`docs/components/PageHistoryPane.tsx`:170) |
+| UL02 | BUILT-UNSEEN | `DocEditor.tsx` openHistory and openComments close the other panel |
+| UL03 | BUILT-UNSEEN | PanelShell Escape guard, `components/panelShellGuard.test.tsx` |
+| UL04 | BUILT-UNSEEN | `comments/ThreadCard.tsx` delete with Undo toast (Neo 2c4b02a already saw "Thread deleted" with Undo) |
+| UL05 | BUILT-UNSEEN | no `confirm()` left in `features/docs` |
+| UL06 | BUILT-UNSEEN | `CommentsPanel.tsx` uses PanelShell and SegmentedControl |
+| UL07 | BUILT-UNSEEN | ThreadCard `undoToast` on Resolve and Reopen |
+| UL08 | BUILT-UNSEEN | CommentsPanel empty text names the key |
+| UL09 | BUILT-UNSEEN | `MentionPicker.tsx` listbox with active row fill, 24 px avatar rows; placement above the composer not read |
+| UL10 | BUILT-UNSEEN | "Move to" is a DropdownMenuSub (`DocEditor.tsx`:1107) |
+| UL11 | PARTLY | row and column delete toasts built; one icon style for all three menus not checked, needs a Pi look |
+| UL12 | BUILT-UNSEEN | grips 24 px (`index.css`:531), border token (:523), row and column delete Undo toast (`editor/menuComponents.tsx`) |
+| UL13 | BUILT-UNSEEN | `.tableWrapper` scrolls sideways (`index.css`:519, DF3) |
+| UL14 | BUILT-UNSEEN 26 Dec | `.bn-suggestion-menu` in `index.css` caps at `min(22.5rem, 60dvh)` and scrolls; no unit test, needs a Pi look |
+| UL15 | BUILT-UNSEEN | TemplateChips cap at 5 plus "More templates" (`docs/templates/TemplatePicker.tsx`), rubric allows 5 |
+| UL16 | BUILT-UNSEEN | TemplatePicker is the shared SearchPicker with label "Templates"; bottom sheet at 390 needs a Pi look |
+| UL17 | BUILT-UNSEEN | same SearchPicker, plain field |
+| UL18 | BUILT-NEW 26 Dec | phone title is 24 px, test `docs/components/docTitleGap.test.ts`, edit `DocEditor.tsx` |
+| UL19 | BUILT-UNSEEN | no 10 px text class left in `features/docs` |
+| UL20 | BUILT-UNSEEN | no `duration-150` left in `features/docs` |
+| UL21 | BUILT-UNSEEN | already listed as built in "Implemented 26 Dec (docs, chat, settings)" |
+| UL22 | GO / OWNER / DEVICE | needs a Pi doc that has saved versions; the empty state has no action by design |
+| UL23 | GO / OWNER / DEVICE | the inline style comes from a library at run time, no `style={{` found in docs code, needs the Pi console |
+| UL24 | INFO | row says none |
+| UM01 | BUILT-UNSEEN | checked in code in "Implemented 26 Dec (planning and work)" |
+| UM02 | BUILT-UNSEEN | same note |
+| UM03 | BUILT-UNSEEN | `chat/components/messages/useMessageActions.ts` deferred delete with Undo toast "Message deleted" |
+| UM04 | BUILT-UNSEEN | planning note above |
+| UM05 | BUILT-UNSEEN | `planning/KeyResultProgress.tsx`:89 says "% behind" with the percent sign |
+| UM06 | BUILT-UNSEEN | `InboxPage.tsx` wires inbox.down, inbox.up, inbox.select, inbox.open (`inbox/keys.test.tsx`) |
+| UM07 | PARTLY | option rows 44 px done; Members name buttons skipped (other builder) |
+| UM08 | BUILT-UNSEEN | `intake/TicketsTab.tsx` on PanelShell, sheet below 1100 px, full screen on phone |
+| UM09 | BUILT-UNSEEN | only a blocker gets a tint (`TicketsTab.tsx`:28) |
+| UM10 | BUILT-UNSEEN | already built, `shell/phoneBarRail.test.tsx` |
+| UM11 | PARTLY | Recent dedupe (`palette/recent.ts`) and focus return built; 26 px input height not checked |
+| UM12 | BUILT-UNSEEN | `shortcuts/ShortcutHelpDialog.tsx` has aria-label and lists a shared key once |
+| UM13 | BUILT-UNSEEN | "Implemented 26 Dec (docs, chat, settings, privacy, i18n)" |
+| UM14 | PARTLY | unnamed inputs done (N4-11); task-field and import 9 to 10 px controls not checked |
+| UM15 | BY DESIGN | `DESIGN-SYSTEM.md` line 75 says the Walbox tokens 75, 120, 170, 250 ms replace 120, 200, 320 |
+| UM16 | BUILT-UNSEEN | planning note above |
+| UM17 | BUILT-UNSEEN | `planning/panelTitleAttr.ts` and its test |
+| UM18 | BUILT-UNSEEN | thread Close built (second pass note) |
+| UM19 | INFO | works as designed |
+| UM20 | BUILT-UNSEEN | `app/shell/ActivityBell.tsx` 2 px outline, popover aria-label "Activity" |
+| UM21 | BUILT-UNSEEN | `settings/components/MemberPanel.tsx` is on PanelShell |
+| UM22 | BUILT-UNSEEN | read-only state shows plain rows (`KeyResultPanel.tsx`:590); the Due row was not read line by line |
+| 191/228/180 Home paints late | BUILT-UNSEEN | section skeletons in `home/HomePage.tsx`; timing needs the Pi |
+| 240/227 Serves toggle | BUILT-UNSEEN | chosen option cannot be unlinked by a second click, `home/servesPick.test.ts` |
+| 238/174/188 Home blue links | OWNER | rest colour or move into the menu is a design call |
+| 236/237/224/225/244 Home grid | BUILT-UNSEEN | ROW_GRID, `home/homeLayout.test.ts` |
+| 245 Home count column | BUILT-UNSEEN | DATE_CELL is right aligned with tabular numbers (`home/layout.ts`) |
+| 246/239/226/189/175 Home spacing | BUILT-UNSEEN | one SECTION_HEAD line (`home/layout.ts`) |
+| 247 Home chips and bars | OWNER | which to drop is a design call |
+| 123 Project description | GO / OWNER / DEVICE | needs a Go field |
+| 170 todayiso | BUILT-UNSEEN | `planning/keyResultStatus.ts`:35 uses the local date |
+| 255/260/266/270 Roadmap duplicate rows | BUILT-NEW 26 Dec | `roadmap/milestoneRows.ts` dedupes by id, test in `milestoneRows.test.ts` |
+| 233/239/244 Recorder notice | OWNER | recorder notice is a product ruling |
+| 248/267 Home fill slow | GO / OWNER / DEVICE | needs a quiet-Pi measure, rows already load in pages |
+| 251/256/264/269 and N4-09 Launch line | OWNER | 16 px semibold now, whether it goes to 14 px muted is a design call |
+| 254 Home "..." at rest | BUILT-UNSEEN | `index.css`:830 hides `data-row-menu` until hover or focus |
+| 282 Chat card sender | GO / OWNER / DEVICE | service has no bot sender |
+| 213 Work timeline bars | OWNER | match the board or record the cut |
+| 337 Key result Edit block | OWNER | update the board or fold fields |
+| Palette empty and Recent | BUILT-UNSEEN | Recent group and 5 action cap, `palette/Palette.test.tsx` |
+| 208 Add context dialog | OWNER | dialog or side panel |
+| Roadmap Owner column | OPEN | not built, it should hide when the milestone panel is open |
+| UD02 Scope Add line | BUILT-UNSEEN 26 Dec | `home/ScopeSection.tsx` already has the Add line row (`ScopeSection.test.tsx` pastes lines into it); the old note named the wrong file |
+| UE25/UE26 roles on busy Pi | GO / OWNER / DEVICE | rerun on an idle Pi |
+| I-skip intake items | OWNER | feature requests, one ruling each |
+| WB02/WB03/WB04/WB09 polish | PARTLY 26 Dec | WB02 checkbox tick is built (`animate-tick`). WB03 summary line is on My tasks only. WB04 count pills are on My tasks tabs and the Insights nav. WB09 Today pill is built; striped done fill, forecast delay and hover card are OPEN, they need data and a design |
+| UA07 property keys shown | BUILT-UNSEEN | `work/ItemPage.tsx` PropRow hints |
+| UE06 X tick on My tasks | PARTLY 26 Dec | tick on each row completes it with an Undo toast (`work/MyTasks.test.tsx`); key X not built, because it needs a bulk bar ruling |
+| UC05/UC07 menu keys, add row | PARTLY | ItemMenu has a `hint`; add-row-first not checked |
+| UE08 All tasks opens page | OWNER | peek or full page |
+| UE14-UE17 settings, bell vs badge | PARTLY 26 Dec | UE15 built: Project access shows 5 rows, then "Show n more" (`RolesPage.test.tsx`). UE14 section titles already 14 px semibold; the 2 nav columns and shadows are OWNER. UE16 inbox rows and UE17 bell vs badge are OWNER, each needs a design call |
+| HM03-HM06 Home look | OWNER | design work |
+| WB05 Home stat tiles | PARTLY 26 Dec | Home has a pass-rate Trend sparkline in `home/QualityBlock.tsx`, but no `StatTile`; the other tiles have no history series |
+| UA21/UE04 palette Go to, focus | BUILT-UNSEEN | "Go to" group and focus restore in `palette/Palette.tsx` |
+| RC13/RK21b slow release, Home | GO / OWNER / DEVICE | needs a busy-Pi rerun |
+| C42/C44/C49 add flow | GO / OWNER / DEVICE | needs a live check |
+| OKR-5 roll-up rule | OWNER | ruling |
+| 354 KR typed by hand | GO / OWNER / DEVICE | needs a service check of how=project |
+| UD05/UD18 Home 390 | GO / OWNER / DEVICE | needs a Playwright 390 run |
+| UD06 Open Quality report | BUILT-UNSEEN | link reads "Open Release" (`home/QualityBlock.tsx`) |
+| UD15 Sev chip width | BUILT-UNSEEN | rows share the milestone grid columns |
+| UD20 coverage tile | BUILT-UNSEEN 26 Dec | `home/QualityBlock.tsx` has a Requirement coverage tile of its own, 5 tiles at md |
+| UG16 My tasks opens peek | PARTLY | opens the task panel on the project Work page, the My tasks list is left |
+| UH15 Roadmap panel | BUILT-UNSEEN | `?milestone=` opens MilestonePanel, zz-milestone-panel 10 pass on e16e1fa |
+| UH16 Timeline Today pill | PARTLY | task panel is the model; clipped pill not checked |
+| UH18 Decisions panel | BUILT-UNSEEN | `decisions/DecisionEdit.tsx`, zz-decision-peek 7 pass on e16e1fa |
+| WG01 overdue 20 against 9 | GO / OWNER / DEVICE | same rule in code, only Pi data shows the gap |
+| N4-10 Slipping date column | BUILT-UNSEEN | shared grid columns |
+| N5-07 "?" key list | BUILT-UNSEEN | `shortcuts/ShortcutHelpDialog.tsx` |
+| UF24 two launch dates | OWNER | which date is launch |
+| RK01, NF21 | INFO | already pass or built |
+
+## CircleAI UX test 26 Dec round 6 (Neo)
+
+Build c3cc713 (the Pi serves it through the tunnel at `http://localhost:5275`). Pi load was 2.5 at the start. Tester: Neo UX agent, owner role (Maya Okafor). Neo pictures are 1613 px wide (marked `neo-`), Playwright made the 1440, 1024 and 390 ones. Pictures are in `docs/build/shots-pi/2026-12-26-neo6/`. Own data: project `UX test 2026-12-26 neo6` with 4 tasks (3, 5, 2 points and one with none). The 4 tasks are deleted and the project is archived (not deleted). One Docs page made by the New page test was moved to Trash. Nothing committed.
+
+Standard used: `docs/build/DESIGN-SYSTEM.md` and the rubric. The Walbox preview page (`https://walbox.teasted.com/preview/`) is a script-built page, so curl returned an empty shell. The Walbox rules came from `docs/build/WALBOX-review*.md` (0.17 s curve, 44 px touch, reduced motion). The board pictures `docs/build/shots-pi/canvas/boards/` had no file for these boards, so "matches its board" is **not judged** by picture. I read `Projects-panel-1440.dc.html` as a text spec only.
+
+### Findings
+
+| ID | Screen | Rubric check | Evidence picture | Sev | Finding and fix | Reference |
+|---|---|---|---|---|---|---|
+| N6-01 | Projects, panel open | C26, C29 | `p3-deeplink.png`, `neo-projects-panel-row-1613.png` | med | Opening the panel (or a `?project=` link) adds a second top bar with Home / Work / Roadmap ... Activity and a blue "New task" above the Projects tabs. A "New task" button on the Projects screen has no project. Hide the project bar on `/projects`. | Linear: one header per page |
+| N6-02 | Projects panel, Lead picker | C15, C20 | `neo-lead-picker-1613.png` | med | The picker has 5 plain text rows: no search box, no avatars, no open-task count ("6 open"), which the board draws. The list is see-through, so the Dates and Milestones text shows behind it. Give the popover the `--surface` fill and add search, avatar and count. | Board `Projects-panel-1440` lead picker |
+| N6-03 | Projects panel | C29 | `neo-projects-panel-row-1613.png` | low | Reads "1 milestones, next ...". Details is open with no count (board shows a count). Use a singular form. | none |
+| N6-04 | Projects panel header | C07, C40 | `neo-projects-panel-row-1613.png`, `f1-project-panel-390.png` | med | The "..." button shows no visible dots at rest (3 dots of r=1 in a 16 px icon), so the menu looks absent until hover. At 390 the header has Back, "47 of 50" and Copy only, and no menu at all, so Archive and Delete are not reachable on a phone. Draw r=1.5 dots and keep the menu in the sheet header. | Principle 7 |
+| N6-05 | Projects list | C28, C39 | `projects-header-1440.png`, `projects-header-390.png` | med | Rows are 49 px at 1440 (target 40) and the rank sits in a 32 px bordered box. At 390 the filter area takes 5 lines (Mine, Owner, By objective, Q4, Archived, List) and the first project starts below 480 px of 844. Collapse filters behind one button on phones. | Linear list row |
+| N6-06 | Project Work board, card | C37, C40 | `c2-assign-picker.png`, `neo-task-panel-points-owner-1613.png` | high | The owner avatar on a card is a 24 x 24 button that does nothing on click and on Enter (checked with Neo and Playwright). Assigning works only with the `A` key in the open task panel. The "assign picker" from the board is not reachable by touch or mouse. Open the same picker from the avatar and make it 44 px on touch. | Board `Board-assign-picker-1440` |
+| N6-07 | Board load strip | C29, C32 | `neo-board-lanes-by-owner-1613.png`, `e1-board-390.png` | low | The pills read "Maya", "Role", "Role" because the strip uses the first word of the name, so 3 people look alike. Numbers (29/10) show for the owner role, words are not tested because I had only the owner. The strip only shows after Mine or Group by is used. Use first name plus the first letter of the last name. | none |
+| N6-08 | Task panel | C29 | `neo-task-panel-points-owner-1613.png` | low | Points row shows "3" and "3 pts" side by side. Show one. `Shift+E` hint is in the tooltip (good). | none |
+| N6-09 | Docs, New page | C08, C09 | `neo-docs-new-page-typed-c-opens-new-task-1613.png` | high | After New page, focus is on the page body, not the title. Typing "UX test ... doc" ran shortcuts: the letter `c` opened the New task dialog (project PW test 2026-12-25 mp). A user who types a title loses it and may change data. Same as N5-02, still open. Focus the title field on create. | Notion new page |
+| N6-10 | Context, Add entry | C31, C29 | `neo-context-add-entry-1613.png` | med | Focus starts on the Section select, which is the browser's own control with its own arrow (same as N5-16). The Entry box is where typing starts. Use the shared Select and focus the Entry. Esc returns focus to "Add context" (pass). | none |
+| N6-11 | Settings Roles and Members | C32 | `neo-settings-roles-1613.png`, `neo-members-1613.png` | med | Every row has "Edit" and "Revoke" (Roles) or "Manage" (Members) with no person or project in the name. Same as N5-01. Add `aria-label="Edit Maya Okafor, Meridian patient portal"`. Member avatar initial is half covered by the presence dot, and 4 people all show "R". | none |
+| N6-12 | Workload | C02 | `neo-workload-skeleton-1613.png`, `neo-workload-skeleton-60s-1613.png` | high | Team load stayed on skeleton rows for 60 s or more with no error, no retry. The "Features done" and "Trend" headers could not be checked. Same as N5-03. Time out at 15 s and show the error with Try again. | Principle 1 |
+| N6-13 | Unknown project link | C25 | not taken | low | `/projects/workload` opens "Project home" with "Scope did not load" and Try again, not a "Project not found" page. | none |
+| N6-14 | Motion | C03 | log in this file | low | Durations on the panel and board: 0.12 s, 0.17 s, 0.2 s. The 0.2 s value is not a Walbox token (75, 120, 170, 250 ms). | Walbox motion table |
+| N6-15 | Board at 390 | C37, C40 | `e1-board-390.png` | med | The "Mine" button shows its `M` key hint on a phone. Card owner avatar and Members "Open profile" are 24 px (target 44). | Principle 2 |
+| N6-16 | Work list header | C29 | `w1-work-1440.png` | low | The milestone row reads "0 of 4+" with the plus icon touching the count. Add 8 px gap. | none |
+
+### Passed or fine (picture or measurement)
+
+- Project panel: `Esc` closes the "..." menu first and returns focus to the button, a second `Esc` closes the panel and puts focus on the rank box of the row that opened it (`neo-projects-panel-menu-1613.png`). The menu has Open project O, Project settings S, Copy link C, Archive A and a red Delete, rows 32 px, as the board draws.
+- Task panel `Esc` returns focus to the card. Context dialog `Esc` returns focus to "Add context".
+- Task panel: crumb keeps the ticket code at 390 (`f2-task-panel-390.png`), close button 44 x 44 at 1024 and 390, comment box 336 to 358 px wide, no sideways scroll at 1024 and 390 on Projects, Work board and panels.
+- Board: Mine button with `M` key, points on cards (3, 5, 2 pts, none for the empty one), column header "4 tasks, 10 pts". Group by Owner makes lanes with "No owner / Drop a card here to assign", "29 of 10 pts, Over by 19" and a load bar per lane (`neo-board-lanes-by-owner-1613.png`).
+- Task panel `A` picker lists people ranked by load in words ("Role Admin, 3 to 6 of 10 pts", "Over by 6 pts") and a No owner row, rows 32 px.
+- Projects headline uses real counts ("258 projects. 190 on track.", "Showing 50 of 258").
+
+### Match judgement
+
+Projects panel: partly (menu and Esc match the text spec, header bar, Lead picker and phone menu differ). Board lanes: match to the text spec of `Board-assign-lanes-1440`. Board assign picker: differs (N6-06). Docs, Context, Settings, Workload: not judged (no board picture).
+
+### Closing counts
+
+Rows I took, out of 93: passed 8 (C08, C12, C14, C15 on Projects and Work, C26 on the Projects headline, C31 Esc focus on 3 panels, C37 for the task panel close button, C40 for lanes), failed 13 (C02, C03, C07, C09, C20, C25, C28, C29, C32, C37 for cards, C39, C40 for the owner avatar, C15 for the Lead picker), not tested 72. Row counts are approximate because several rows were judged on one area only.
+
+Not tested and why:
+
+- Drag to re-assign and the bulk bar: my script's drag and Select steps failed (the Select button name matched 5 elements), and I did not repeat them.
+- Hover card on a project row (status words), rename in place, comment send, J and K in the panel.
+- Objective panel and ticket panel `Esc` (the objective row I clicked did not open a panel), Inbox, Note speaker names and J, K, Enter, rail tile colours.
+- 1024 pictures `projects-header-1024.png`, `w1-work-1024.png`, `f1-project-panel-1024.png`, `f2-task-panel-1024.png` were taken and measured but I did not open them.
+- Load strip in words for a non-manager, non-admin roles, Vietnamese, dark theme, audit CSV (unit test).
+- Linear and Notion facts were not checked on their sites this round.

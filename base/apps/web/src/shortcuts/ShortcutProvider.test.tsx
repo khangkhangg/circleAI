@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from 'bun:test'
-import { act, render, renderHook } from '@testing-library/react'
+import { act, fireEvent, render, renderHook } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import type { Overrides } from './bindings'
@@ -202,6 +202,12 @@ test('a list on the page blocks shortcuts only while the focus is in it', async 
   await user.click(document.querySelector('[data-testid=list]')!)
   await user.keyboard('s')
   expect(calls).toEqual(['status'])
+})
+
+test('a ? key event with the Slash code but no Shift still opens the key list', () => {
+  mount(<><Probe id="help.open" run={record('help')} /><Probe id="search.open" run={record('search')} /></>)
+  fireEvent.keyDown(document.body, { key: '?', code: 'Slash' })
+  expect(calls).toEqual(['help'])
 })
 
 test('the ? key (Shift and slash) opens the key list, not search', async () => {

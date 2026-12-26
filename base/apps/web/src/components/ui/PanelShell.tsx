@@ -60,7 +60,7 @@ export function PanelShell({
         actions={
           <>
             <span className="ml-auto flex items-center gap-1">{primary}</span>
-            {menu}
+            {menu ? <span className="flex [&_[data-row-menu]]:!opacity-100">{menu}</span> : null}
           {actions}
             {onExpand ? (
               <Button variant="ghost" size="icon" className={hit} aria-label={t('Expand panel')} onClick={onExpand}>

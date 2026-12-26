@@ -11,7 +11,7 @@ export function ActionSheet({ open, onOpenChange, title, actions }: {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-60 bg-black/50 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
+        <DialogPrimitive.Backdrop className="fixed inset-0 z-60 bg-black/50 transition-opacity duration-(--dur-base) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
         <DialogPrimitive.Popup
           data-slot="action-sheet"
           className="fixed inset-x-0 bottom-0 z-60 flex flex-col rounded-t-xl border-t border-border bg-popover pb-[env(safe-area-inset-bottom,0px)] outline-none transition-transform duration-240 ease-drawer data-ending-style:translate-y-full data-ending-style:duration-150 data-starting-style:translate-y-full motion-reduce:transition-none"

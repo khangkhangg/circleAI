@@ -237,7 +237,7 @@ export function DocTree({
         if (template) startingMarkdown(page.id, template.markdown)
         if (parentId) expand(parentId)
         setSpaceCollapsed(spaceKey(page), false)
-        void (template?.database ? setUpTemplate(template.id, workspaceId, page.id).catch(() => toast.error(t('The matrix columns could not be added. Try again.'))) : Promise.resolve()).then(() => navigate(`/docs/${page.id}`))
+        void (template?.database ? setUpTemplate(template.id, workspaceId, page.id).catch(() => toast.error(t('The matrix columns could not be added. Try again.'))) : Promise.resolve()).then(() => navigate(`/docs/${page.id}`, { state: { focusTitle: true } }))
       },
       onError: (error) => {
         if (!isPaymentRequired(error)) toast.error(kind === 'database' ? 'Could not create the database. Try again.' : 'Could not create the page. Try again.')
@@ -829,7 +829,7 @@ function SectionLabel({
     >
       {icon}
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      <TreeRowActions>{action}</TreeRowActions>
+      <TreeRowActions className="hover-fine:w-auto hover-fine:min-w-min hover-fine:overflow-visible hover-fine:opacity-100">{action}</TreeRowActions>
     </SpaceRow>
   )
 }
@@ -871,7 +871,7 @@ function SpacePages({ open, children }: { open: boolean; children: ReactNode }) 
     <div
       data-slot="space-pages"
       className={cn(
-        'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+        'grid transition-[grid-template-rows] duration-(--dur-base) ease-out motion-reduce:transition-none',
         open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
       )}
     >

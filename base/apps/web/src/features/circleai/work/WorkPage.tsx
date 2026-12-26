@@ -509,7 +509,7 @@ export function WorkPage() {
             </form>
           </PopoverContent>
         </Popover>
-          {view === 'board' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span className="rounded border border-border px-1 text-xs text-muted-foreground">M</span></Button> : null}
+          {view === 'board' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground pointer-coarse:hidden">M</span></Button> : null}
 <ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
         <div className="ml-auto flex items-center gap-2"><DropdownMenu>

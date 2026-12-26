@@ -14,6 +14,12 @@ const reply = (status: number, body: object) => {
   renderWithWorkspace(<MyLoadCard workspaceId="workspace-1" />)
 }
 
+test('while the call is pending a skeleton holds the place', () => {
+  globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch
+  const { container } = renderWithWorkspace(<MyLoadCard workspaceId="workspace-1" />)
+  expect(container.querySelector('[data-slot="skeleton"]')).toBeTruthy()
+})
+
 test('a failed load shows a retry row, not nothing', async () => {
   reply(400, { error: 'x' })
   await waitFor(() => expect(screen.getByText('Could not load your load. Try again')).toBeTruthy())

@@ -18,7 +18,7 @@ export const PROP_HINT = 'ml-1 shrink-0 opacity-0 transition-opacity duration-(-
 
 /** Borderless at rest, muted fill on hover, 2 px outline on focus. Put the Caret last inside it. */
 export const PROP_VALUE =
-  'group h-8 w-full justify-start gap-2 border-transparent bg-transparent px-2 text-sm font-normal text-foreground hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-100 disabled:hover:bg-transparent max-sm:h-11 pointer-coarse:h-11'
+  'group h-8 w-full min-w-0 max-w-full justify-start gap-2 border-transparent bg-transparent px-2 text-sm font-normal text-foreground hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-100 disabled:hover:bg-transparent max-sm:h-11 pointer-coarse:h-11'
 
 export function Caret() {
   return <ChevronRightIcon className="ml-auto size-3 shrink-0 rotate-90 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 group-disabled:hidden" />

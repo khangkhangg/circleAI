@@ -100,7 +100,7 @@ test('editing a role prefills its project grants and sends the full list again',
   })
   const view = renderPage('admin')
 
-  fireEvent.click(await view.findByRole('button', { name: 'Edit' }))
+  fireEvent.click(await view.findByRole('button', { name: /^Edit role/ }))
   const apollo = await view.findByRole('group', { name: 'Apollo' })
   expect(within(apollo).getByRole('checkbox', { name: 'Permanently delete tasks' }).getAttribute('aria-checked')).toBe('true')
   await userEvent.click(within(apollo).getByRole('checkbox', { name: 'Moderate comments' }))
@@ -134,20 +134,20 @@ test('project access lists direct grants and revoking one deletes that member\'s
     expect(within(accessRow).getByText('Apollo')).toBeTruthy()
     expect(within(accessRow).getByText('Manage project settings, members, statuses and labels')).toBeTruthy()
 
-    fireEvent.click(within(accessRow).getByRole('button', { name: 'Revoke' }))
+    fireEvent.click(within(accessRow).getByRole('button', { name: /^Revoke access for/ }))
     await waitFor(() => expect(deleted).toEqual(['DELETE /api/v1/workspaces/workspace-1/project-grants/project-a/user-2']))
   } finally {
     unregister()
   }
 })
 
-test('project access shows the first 20 grants and the rest on request', async () => {
+test('project access shows the first 5 grants and the rest on request', async () => {
   const many = Array.from({ length: 25 }, (_, index) => ({ ...creatorGrant, user_id: `user-${index}`, display_name: `Member ${index}` }))
   serve(async () => new Response(null, { status: 204 }), many)
   const view = renderPage('admin')
   await view.findByText('Member 0')
-  expect(view.container.querySelectorAll('[data-project-access-row]').length).toBe(20)
-  fireEvent.click(view.getByRole('button', { name: 'Show 5 more' }))
+  expect(view.container.querySelectorAll('[data-project-access-row]').length).toBe(5)
+  fireEvent.click(view.getByRole('button', { name: 'Show 20 more' }))
   expect(view.container.querySelectorAll('[data-project-access-row]').length).toBe(25)
 })
 

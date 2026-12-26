@@ -277,7 +277,7 @@ def _team(db, base, reader, query, today=None):
         back.append(edge)
     members, memo = [], {}
     for uid in who + peers:
-        capacity = round(stored.get(uid, DEFAULT_WEEK[unit]) * weeks, 1)
+        capacity = round(stored.get(uid, DEFAULT_WEEK[unit]) * weeks)
         measured, _ = _measure(tasks, uid, start, end, today)
         if uid in peers:
             members.append({"user": base.person(uid), "band": _band(measured["load"], capacity)})

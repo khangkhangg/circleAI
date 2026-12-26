@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -51,6 +51,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
   const [picked, setPicked] = useState<string[] | null>(null)
   const [label, setLabel] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
+  const [scopeOpen, setScopeOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
   const signed = gate.signers.filter((s) => s.state !== 'pending')
   const ids = picked ?? current?.milestone_ids ?? []
@@ -58,9 +59,12 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
   const inScope = ids.reduce((sum, id) => sum + (counts[id] ?? 0), 0)
   const labelValue = label ?? current?.label ?? ''
   const changed = picked !== null || label !== null
+  const savedIn = (current?.milestone_ids ?? []).reduce((sum, id) => sum + (counts[id] ?? 0), 0)
+  const closeScope = () => { setPicked(null); setLabel(null); setScopeOpen(false) }
+  const warning = gate.outside?.length ? <p className="text-xs text-warn">{t('Open Sev1 outside this release: {names}. This is a warning, it does not change the verdict.', { names: gate.outside.join(', ') })}</p> : null
   const owner = (id: string) => records.find((r) => r.id !== current?.id && r.milestone_ids.includes(id))
   const save = (sure: boolean) => act.mutate({ method: 'PUT', rest: `/${current?.id}/scope`, body: { milestone_ids: ids, label: labelValue, confirm: sure } },
-    { onSuccess: () => { setPicked(null); setLabel(null); setConfirm(false) } })
+    { onSuccess: () => { setPicked(null); setLabel(null); setConfirm(false); setScopeOpen(false) } })
 
   return (
     <>
@@ -100,43 +104,57 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
           <SectionTitle>{t('Scope')}</SectionTitle>
           <p className="text-sm text-muted-foreground">{t('A task counts when its milestone is picked. One milestone belongs to one release.')}</p>
           {list.data?.task_total != null ? (
-          <p className="text-sm text-muted-foreground">
-            {t('{scope}, {outside} outside', { scope: tn(inScope, '{count} task in scope', '{count} tasks in scope'), outside: list.data.task_total - inScope })}
-          </p>
-        ) : null}
-        <ul className="flex flex-col">
-            {milestones.map((m) => {
-              const taken = owner(m.id)
-              return (
-                <li key={m.id} className="flex min-h-9 items-center gap-2 text-sm">
-                  <label className="flex flex-1 items-center gap-2">
-                    <Checkbox disabled={!manager || Boolean(taken)} checked={ids.includes(m.id)}
-                      onCheckedChange={(on) => setPicked(on ? [...ids, m.id] : ids.filter((id) => id !== m.id))} />
-                    {m.name}
-                  </label>
-              <span className="text-xs tabular-nums text-muted-foreground">{tn(counts[m.id] ?? 0, '{count} task', '{count} tasks')}</span>
-                  {taken ? <span className="text-xs text-muted-foreground">{t('In {release}', { release: taken.name })}</span> : null}
-                </li>
-              )
-            })}
+            <p className="text-sm text-muted-foreground">{t('{scope}, {outside} outside', { scope: tn(savedIn, '{count} task in scope', '{count} tasks in scope'), outside: list.data.task_total - savedIn })}</p>
+          ) : null}
+          <ul className="flex flex-col">
+            {milestones.filter((m) => current.milestone_ids.includes(m.id)).map((m) => (
+              <li key={m.id} className="flex min-h-9 items-center gap-2 text-sm">
+                <span className="flex-1">{m.name}</span>
+                <span className="text-xs tabular-nums text-muted-foreground">{tn(counts[m.id] ?? 0, '{count} task', '{count} tasks')}</span>
+              </li>
+            ))}
           </ul>
-          <label className="flex flex-col gap-1 text-sm">{t('Also include tasks with a label (optional)')}
-            <Input className="max-w-60" disabled={!manager} value={labelValue} maxLength={60} onChange={(event) => setLabel(event.target.value)} />
-          </label>
-          {gate.outside?.length ? (
-            <p className="text-xs text-warn">{t('Open Sev1 outside this release: {names}. This is a warning, it does not change the verdict.', { names: gate.outside.join(', ') })}</p>
-          ) : null}
-          {manager && changed ? (
-            <div className="flex items-center gap-2">
-              <Button disabled={act.isPending} onClick={() => (signed.length ? setConfirm(true) : save(false))}>{t('Save scope')}</Button>
-              <Button variant="ghost" onClick={() => { setPicked(null); setLabel(null) }}>{t('Cancel')}</Button>
-            </div>
-          ) : null}
-          {list.data?.history.find((h) => h.release_id === current?.id) ? (() => {
-            const last = list.data.history.find((h) => h.release_id === current?.id)!
+          {warning}
+          {manager ? <Button variant="outline" className="self-start" onClick={() => setScopeOpen(true)}>{t('Edit scope')}</Button> : null}
+          {(() => {
+            const last = list.data?.history.find((h) => h.release_id === current?.id)
+            if (!last) return null
             return <p className="text-xs text-muted-foreground">{last.cleared.length ? t('Scope changed by {who}, which cleared the sign-offs of {names}.', { who: last.who, names: last.cleared.join(', ') }) : t('Scope changed by {who}.', { who: last.who })}</p>
-          })() : null}
+          })()}
           {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
+          <Dialog open={scopeOpen} onOpenChange={(open) => { if (!open) closeScope() }}>
+            <DialogContent>
+              <DialogHeader><DialogTitle>{t('Release scope')}</DialogTitle></DialogHeader>
+              <p className="text-sm text-muted-foreground">{t('Pick one or more milestones. A task counts when its milestone is picked.')}</p>
+              <ul className="flex flex-col">
+                {milestones.map((m) => {
+                  const taken = owner(m.id)
+                  return (
+                    <li key={m.id} className="flex min-h-9 items-center gap-2 text-sm">
+                      <label className="flex flex-1 items-center gap-2">
+                        <Checkbox disabled={Boolean(taken)} checked={ids.includes(m.id)} onCheckedChange={(on) => setPicked(on ? [...ids, m.id] : ids.filter((id) => id !== m.id))} />
+                        <span className="flex-1">{m.name}</span>
+                      </label>
+                      <span className="text-xs tabular-nums text-muted-foreground">{tn(counts[m.id] ?? 0, '{count} task', '{count} tasks')}</span>
+                      {taken ? <span className="text-xs text-muted-foreground">{t('In {release}', { release: taken.name })}</span> : null}
+                    </li>
+                  )
+                })}
+              </ul>
+              <label className="flex flex-col gap-1 text-sm">{t('Also include tasks with a label (optional)')}
+                <Input className="max-w-60" value={labelValue} maxLength={60} onChange={(event) => setLabel(event.target.value)} />
+              </label>
+              {list.data?.task_total != null ? (
+                <p className="text-sm font-medium">{t('{scope}, {outside} outside', { scope: tn(inScope, '{count} task in scope', '{count} tasks in scope'), outside: list.data.task_total - inScope })}</p>
+              ) : null}
+              {warning}
+              {signed.length && changed ? <p className="text-sm text-warn">{t('{names} signed. Saving a new scope clears these sign-offs and they have to sign again.', { names: signed.map((s) => s.name).join(', ') })}</p> : null}
+              <DialogFooter>
+                <Button variant="ghost" onClick={closeScope}>{t('Cancel')}</Button>
+                <Button disabled={!changed || act.isPending} onClick={() => (signed.length ? setConfirm(true) : save(false))}>{t('Save scope')}</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </section>
       ) : null}
       {editing ? (
