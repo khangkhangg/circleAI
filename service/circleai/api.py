@@ -503,6 +503,8 @@ class Handler(BaseHTTPRequestHandler):
         if reader.role == "guest":
             raise Refused(403, "You cannot see this page.")
         db = self.db()
+        if self.query.get("rev"):  # the page saw a task change, so the 3 s copy of the tasks is old
+            objectives.forget(reader)
         base = objectives.Base(db, reader, self.orbit, self.base, ttl=BASE_COPY_SECONDS)
         body = self.json_body() if method in ("POST", "PUT") else {}  # a JSON body on every write, which a form on another site cannot send
         match (method, path.split("/")):

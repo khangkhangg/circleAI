@@ -6626,7 +6626,7 @@ Scenario as a new team member. What works: a card stays on the board after it is
 | N10-03 | C20 | neo-19, neo-18b | high | The load strip lists only people who have tasks in the project: Role Member One vanished after the last task moved away, yet that is the person with room. Names are cut to "Role A.", "Role O.", "Role T.". List every project member with the full or first name. FIXED (seen) 27 Dec 7f175b4. |
 | N10-04 | C01, C04 | neo-25, neo-27 | medium | The strip does not update after an edit (set 5 pts and a due date, still "0/10" after 4 s, "5/10" only after a reload) and it appears about 18 s after the cards, pushing them down 40 px. Refresh the workload data on every task patch and reserve the strip height. |
 | N10-05 | C07, C29 | neo-14, neo-15 | medium | Lanes by person are inside Display, Group by, so a new member does not find them, and the phone has no Display button at all (`lanes-390.png`). Put a Group by control in the toolbar as the board does. FIXED (seen) 27 Dec 7f175b4. |
-| N10-06 | C40, C07 | neo-22, neo-23 | medium | A click on a card, or Enter on its title, only selects it and opens the bulk bar; the task opens on a double click, which nothing hints at. Open the peek on click and keep the checkbox for select. |
+| N10-06 | C40, C07 | neo-22, neo-23 | medium | A click on a card, or Enter on its title, only selects it and opens the bulk bar; the task opens on a double click, which nothing hints at. Open the peek on click and keep the checkbox for select. FIXED (seen) 27 Dec 7f175b4. |
 | N10-07 | C07, C08 | neo-19, neo-19b | medium | `A` with a card hovered or focused does nothing, though the owner picker is the main job on this board and the brief expects the key. Wire `A` on the card and show the key in the avatar tooltip. FIXED (seen) 27 Dec 7f175b4. |
 | N10-08 | C17, C29 | neo-08, neo-11 | medium | Load words mix scopes: Maya Okafor "Over by 30 pts" (whole workspace) next to "Role Admin 0 to 1 of 10 pts", and Who shows "Me, 0 open · 39/10" in a project where Me has 0 tasks. Name the scope ("all projects, this week") or use one scope. |
 | N10-09 | C40 | `drag-over-admin-1440.png` | medium | While dragging, the drop caption "Assign to Role Admin" is clipped behind the dragged card and says nothing about the load change. Draw it above the overlay and add the line from the board (for example "Role Admin 2 to 3 of 10 pts"). FIXED (seen) 27 Dec 7f175b4. |
@@ -6741,3 +6741,24 @@ Card border 0.67 px #E4E4DF, no shadow, radius 6 px (WALBOX card radius is 12), 
 ### Not tested
 
 Hover-only avatar tooltip (Neo has no hover), touch drag, 1024 wide Timeline chip (checked at 1440), Vietnamese text, keyboard-only drag.
+
+
+## Playwright member and board checks on 7f175b4 (27 Dec)
+
+Build `index-B3CCnG2g.js`. Pi load 1.8 to 3.7. Admin, member1 and guest on workspace Harbor & Finch, project `PW test 2026-12-27 m` with 6 tasks (7 in the last run). Spec `zz-pw14-board`, pictures in `docs/build/shots-pi/2026-12-27-pw14/`. Counts: 20 pass, 3 fail, 1 not tested (last run).
+
+- N10-01 Pass | Admin gains 5 pts (3 + 1 + 1) and member1 gains 3 (2 + 1): tasks without points and undated tasks count 1 pt. A dated task with no points due Sat 26 Dec (overdue) counted 0. An undated task with 4 pts counted 4, not 1. (`1440-1-board.png`)
+- N10-02 Pass | Card shows the avatar plus "Role A." (`1440-1-board.png`)
+- N10-03 Pass for admin | The strip lists all 3 members plus Maya. Fail for member1: the strip shows only "Role 58/10" (no teammates, no Free pill) and the picker lists teammates with no load word, only own "Over by 50 pts". Real bug. (`1440-member1-board.png`, `1440-member1-picker.png`)
+- N10-04 Fail | After the owner picker moved a task to Role Member Two the toast said "61 of 10 pts" but the strip still read Role T. 60 and Role A. 17 after 3 s. Setting a task to 8 pts in the peek also left the strip unchanged for 3 s. A reload shows the new numbers. Cards did not jump (first card y 248 before and after). Real bug. (`1440-4-after-owner.png`, `1440-4-points-after.png`)
+- N10-05 Pass | A on a hovered card opens the picker (5 to 8 options), and on a focused card too.
+- N10-06 Pass | A click on a card title opens the peek (`?task=` in the URL). (`1440-6-peek.png`)
+- N10-07 Pass | Group by is visible at 1440 and at 390.
+- N10-08 Pass | The drop caption sits above the dragged card ("Assign to Role Member Two. Role 68 to 70 of 10 pts. Role 61 to 59 pts."). A drop re-assigns and Undo restores. The caption names both people "Role" because the test members share a first name, which is test data. (`1440-8-mid-drag.png`)
+- N10-09 Pass | Picker re-assign keeps the card, toast "Assigned to Role Member Two" with Undo.
+- N10-10 Pass | Guest sees "This page is not available to guests" and no cards. (`1440-guest-board.png`)
+- N10-11 Pass | At 390 the strip is one line 44 px high, pills 44 px, scrolls sideways (574 of 342 px). (`390-board.png`)
+- 390 doc title of 100 chars wraps 4 lines at 24 px: Pass. Project row 64 px: Pass. Workload member panel open at 1024, rows 44 px: Pass.
+- Back to Settings 44 px at 390: Pass (44 px, on /settings/members).
+- Not tested | Feature name reads fully with the peek open (no feature in the test project), feature panel Description before Comments, and the N10-08 scope words in the Who picker.
+- Leftovers: none. Tasks deleted and the test projects archived (project DELETE answers 400 on the Pi, archive needs a body of {archived: true}).

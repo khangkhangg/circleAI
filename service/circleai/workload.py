@@ -212,6 +212,10 @@ def _peers(base, reader, query, who):
     if is_admin(reader) or not query.get("project_id") or query.get("team"):
         return []
     seen = {u for t in _tasks(base, _projects(base, query["project_id"])) for u in t.get("assignee_ids") or []}
+    try:  # people with no tasks yet are on the strip too, as Free
+        seen |= {m["user_id"] for m in base.read(f"{base.base}/projects/{query['project_id']}/members")}
+    except (OSError, Refused):
+        pass
     return sorted(u for u in seen if u in base.members and u not in who)
 
 

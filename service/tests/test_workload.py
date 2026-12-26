@@ -361,9 +361,6 @@ class WorkloadTest(unittest.TestCase):
         self.assertEqual(member["load"], 6)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_member_days_for_week_and_sprint_only(self):
         base = self.base(tasks=[task("a", "maya", "2026-12-04", 3), task("b", "priya", "2026-12-04", 5)])
         member = lambda period: workload.member(self.db, base, base.reader, "maya", {"period": period}, TODAY)["days"]
@@ -385,3 +382,19 @@ if __name__ == "__main__":
         found = self.team(base, period="month")
         self.assertTrue(found["truncated"])
         self.assertFalse(first["truncated"])
+
+    def test_member_sees_every_project_member_as_a_band_even_without_tasks(self):
+        base = self.base(role="member", user="maya", tasks=[task("a", "maya", "2026-12-04", 8)])
+        base.projects = {"p1": {"id": "p1", "name": "One"}}
+        base.read = lambda path: [{"user_id": "priya"}] if path.endswith("/members") else []
+        found = {m["user"]["id"]: m for m in self.team(base, project_id="p1")["members"]}
+        self.assertEqual(found["priya"]["band"], "free")
+        self.assertNotIn("load", found["priya"])
+
+    def test_overdue_task_without_points_counts_one_but_zero_stays_zero(self):
+        base = self.base(tasks=[task("a", "maya", "2026-12-01", None), task("b", "maya", "2026-12-01", 0)])
+        self.assertEqual(self.team(base, period="week")["members"][0]["load"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
