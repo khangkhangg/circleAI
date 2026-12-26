@@ -77,6 +77,8 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
       throw error
     })
     void result.then(refreshQuality, () => {})
+    // the strip refetches on the optimistic edit, which can reach the service before the PATCH does
+    void result.then(() => queryClient.invalidateQueries({ queryKey: ['circleai', 'workload', workspace.id] }), () => {})
     result.catch(() => {}) // fire-and-forget callers cannot leave an unhandled rejection; awaiting callers still get it
     return result
   }

@@ -254,7 +254,8 @@ _TEAM = {}  # shortcut: per process, cleared on any write here; replace with a s
 
 def _cached(kind, base, reader, query, today, make, extra=None):
     key = (kind, extra, reader.workspace_id, reader.user_id, reader.role, today, tuple(sorted(query.items())))
-    hit = _TEAM.get(key)
+    # a rev means the page saw an edit its own PATCH may not have landed yet, so a copy cached under that rev can be stale
+    hit = None if query.get("rev") else _TEAM.get(key)
     if hit and time.monotonic() - hit[0] < 30:
         return hit[1]
     found = make()

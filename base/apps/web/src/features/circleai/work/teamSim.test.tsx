@@ -87,7 +87,7 @@ test('Group by Owner lists each person with a workload line', async () => {
   answer([task({ id: 'a', title: 'Late one', assignee_ids: ['u1'], due_at: '2020-01-01' }), task({ id: 'b', title: 'On time', assignee_ids: ['u1'] }), task({ id: 'c', title: 'Nobody', number: 9 })])
   page('/projects/p1/work?group=owner', <WorkPage />, '/projects/:projectId/work')
   expect((await screen.findAllByText('Maya Okafor')).length).toBeGreaterThan(0)
-  expect(screen.getByText('2 open, 1 overdue, 2 pts')).toBeTruthy()
+  expect(screen.getByText('2 open, 1 overdue, 1 pt')).toBeTruthy()
   expect(screen.getByText('No owner')).toBeTruthy()
   expect(screen.getByText('Late one')).toBeTruthy()
 })

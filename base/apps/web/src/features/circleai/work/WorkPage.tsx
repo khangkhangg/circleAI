@@ -440,7 +440,7 @@ export function WorkPage() {
             return (
               <div key={id} role="rowgroup">
                 <GroupHeader grid="grid-cols-(--group-columns)" name={group.name} icon={group.id ? <Avatar name={group.name} /> : undefined} meta={t('{open} open, {overdue} overdue, {points}', {
-                      points: estimateShortLabel(taskPoints(left)), open: left.length, overdue: left.filter((task) => overdueDays(task, work.statuses, today)).length })} open={filtered || open(id, true)} onToggle={() => toggle(id)} done={group.tasks.length - left.length} total={group.tasks.length} />
+                      points: estimateShortLabel(taskPoints(left, work.statuses)), open: left.length, overdue: left.filter((task) => overdueDays(task, work.statuses, today)).length })} open={filtered || open(id, true)} onToggle={() => toggle(id)} done={group.tasks.length - left.length} total={group.tasks.length} />
                 {filtered || open(id, true) ? group.tasks.map((task) => row({ task, depth: 0, foldable: false }, false)) : null}
               </div>
             )

@@ -158,4 +158,5 @@ export const withOwner = (assignees: readonly string[], id: string) => {
 }
 
 /** Points of a set of tasks: the estimate, or 1 when there is none, like the service. */
-export const taskPoints = (tasks: readonly TaskRecord[]) => tasks.reduce((sum, task) => sum + (task.estimate ?? 1), 0)
+export const taskPoints = (tasks: readonly TaskRecord[], statuses: Statuses) =>
+  tasks.reduce((sum, task) => sum + (task.due_at || statusOf(task, statuses) === 'in-progress' ? (task.estimate ?? 1) : 0), 0)

@@ -395,6 +395,14 @@ class WorkloadTest(unittest.TestCase):
         base = self.base(tasks=[task("a", "maya", "2026-12-01", None), task("b", "maya", "2026-12-01", 0)])
         self.assertEqual(self.team(base, period="week")["members"][0]["load"], 1)
 
+    def test_a_repeat_with_a_rev_is_read_again_but_one_without_is_cached(self):
+        base = self.base(tasks=[task("a", "maya", "2026-12-01", 2)])
+        for query, calls in (({"period": "week"}, 1), ({"period": "week", "rev": "7"}, 2)):
+            with mock.patch.object(workload, "_tasks", wraps=workload._tasks) as read:
+                self.team(base, **query)
+                self.team(base, **query)
+            self.assertEqual(read.call_count, calls)
+
 
 if __name__ == "__main__":
     unittest.main()
