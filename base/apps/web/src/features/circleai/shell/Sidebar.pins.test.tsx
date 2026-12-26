@@ -94,7 +94,7 @@ test('I on a rail tile unpins it and moves focus to the next tile', () => {
   expect(document.activeElement).toBe(tiles[1])
 })
 
-test('I on the only rail tile moves focus to the Projects button', () => {
+test('I on the only rail tile moves focus to the Projects link', () => {
   const store = new CommandStore()
   render(
     <CommandStoreContext.Provider value={store}>
@@ -107,7 +107,7 @@ test('I on the only rail tile moves focus to the Projects button', () => {
   fireEvent.focus(tile)
   tile.focus()
   store.run('sidebar.pin')
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Projects' }))
+  expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Projects' }))
 })
 
 test('a rail tile of a project with unread says so', () => {
@@ -138,4 +138,36 @@ test('a blocked pin at the limit keeps focus where it is', async () => {
   fireEvent.click(screen.getAllByRole('button', { name: 'Limit reached: 5 pinned' }).find((b) => b.closest('div')?.textContent?.includes('Docs')) as HTMLElement)
   await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
   expect(spy).not.toHaveBeenCalled()
+})
+
+test('the rail has its own Expand button and the Projects tile opens /projects', () => {
+  const expand = mock(() => {})
+  render(
+    <MemberRouterForRail onExpand={expand} />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }))
+  expect(expand).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('link', { name: 'Projects' }).getAttribute('href')).toBe('/projects')
+})
+
+test('the rail lists Pinned tiles after the Views links, like the sidebar', () => {
+  render(<MemberRouterForRail onExpand={() => {}} />)
+  const views = screen.getByRole('link', { name: 'Views' })
+  const tile = screen.getAllByRole('link').find((link) => link.hasAttribute('data-pin-tile')) as HTMLElement
+  expect(views.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+function MemberRouterForRail({ onExpand }: { onExpand: () => void }) {
+  return (
+    <MemoryRouter>
+      <Rail {...base} pinned={['portal']} links={[{ to: '/views', label: 'Views', icon: <i /> }]} onSearch={() => {}} onRecord={() => {}} onExpand={onExpand} current="inbox" />
+    </MemoryRouter>
+  )
+}
+
+test('a project row link keeps the shared rounded blue focus ring', () => {
+  renderSidebar([])
+  const link = screen.getByRole('link', { name: 'Portal' })
+  expect(link.className).toContain('rounded-md')
+  expect(link.className).toContain('focus-visible:shadow-focus')
 })

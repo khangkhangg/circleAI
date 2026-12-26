@@ -10,7 +10,7 @@ afterEach(() => { toast.dismiss(); cleanup(); globalThis.fetch = original })
 
 const context = { entries: [{ id: 'e1', section: 'brief', versions: [{ text: 'Intro\n- a point', by_name: 'Hana', at: '2026-12-01T00:00:00Z' }], used_by: [] }], can_edit: true, rules: { access: 'everyone', guests: 0, ai: 'on', audio_delete_days: 30, remote: false, line: '' } }
 
-test('a bullet in an entry reads as a bullet, and Remove waits behind an Undo', async () => {
+test('a bullet in an entry reads as a bullet, and Delete waits behind an Undo', async () => {
   const calls: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push(`${init?.method ?? 'GET'} ${String(input)}`)
@@ -21,7 +21,7 @@ test('a bullet in an entry reads as a bullet, and Remove waits behind an Undo', 
   expect(row.textContent).not.toContain('- a point')
   fireEvent.click(row)
   fireEvent.click(await screen.findByRole('button', { name: 'More' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
   expect(calls.some((call) => call.startsWith('DELETE'))).toBe(false) // the server hears it only when the Undo toast closes
   expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy()
 })

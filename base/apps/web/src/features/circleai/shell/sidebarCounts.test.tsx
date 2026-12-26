@@ -36,7 +36,7 @@ test('My tasks shows its count at 0 and caps at 999+', () => {
 
 test('the collapsed rail turns the inbox count into a dot and keeps the number in the name', () => {
   const { container } = renderBoth()
-  expect(container.querySelectorAll('nav [data-count-dot]').length).toBe(1)
+  expect(container.querySelectorAll('nav [data-count-dot]').length).toBe(2)
   expect(screen.getAllByText('3').length).toBe(1)
   expect(screen.getByRole('link', { name: /Inbox, 3/ })).toBeTruthy()
 })

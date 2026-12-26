@@ -5608,3 +5608,84 @@ Counts after removing rows that were my own test mistakes (loading skeleton read
 | WG15 | API | info | | `PUT /tasks/{id}/estimate` wants `{"estimate": n}`. With `{"value": n}` it answers 200 and clears the estimate. The older specs zz-workload-2 and zz-help-request send `value`, so their "8 point" tasks were 1 point. Fix those specs. |
 
 Competitor comparison, ranked gaps G01 to G10 and five mockups: `design-debate/project/WORKLOAD-gaps.md`. Boards: `Workload-gap-strain-1440`, `-timeoff-1440`, `-assign-1440`, `-board-1440`, `-myweek-1440` (pictures `mock-*.png` in the folder above, added to `canvas.json` at y 70600).
+
+## Playwright recheck 26 Dec on c7faf74
+
+Pi build c7faf74 (bundle index-CNV8YJve.js), live Pi only, one spec at a time through `sh e2e/playwright/run.sh <spec>`. Pictures in `docs/build/shots-pi/2026-12-26-pw2/` (prefixes panels-, tw-, speakers-). Own data named `PW test 2026-12-26 ...`, projects archived at the end.
+
+| Spec | Pass / fail / info / skip | Note |
+| --- | --- | --- |
+| zz-recheck-c7faf74-panels | 16 / 1 / 10 / 0 | The 1 fail is a test bug (F01: sub task rows are not `role=row`, the picture shows them) |
+| zz-recheck-c7faf74-tickets-workload | tickets 6 / 1 / 1 / 0, board and workload 6 / 3 / 3 / 1 | See below |
+| zz-recheck-c7faf74-speakers | 11 / 1 / 0 / 0 | The 1 fail is width, see below |
+
+Pass: Context entry panel opens from `?open=<id>` at 440 px, edit in place autosaves (API read back), Delete is red with a trash icon, shows Undo, Undo is still there after 5 s and brings the entry back. Decision panel opens at 440 px and its Delete is red with a trash icon. Feature panel and the timeline task panel open beside the list with the sub tasks listed. Task comment smile button is an icon (no literal `:)`). Sidebar My tasks badge (311) equals the page header number. Inbox ticket panel: buttons show keys 1 2 3, key 2 without a reply focuses the reply box, key 1 gives the toast "Accepted: PW test 2026-12-26 ticket 1", Escape closes the panel. Board cards show different owner chips (MO, RA) and the "Overdue 25 days" chip fits (picture `tw-board.png`). Workload names are not cut, the member panel opens with `?member=`. Speakers panel: one card per voice, Confirm names off until matched, picker lists "This is me", members and "Someone else", merge options list the other voices, toast "Names confirmed", Change names appears.
+
+Fail (app):
+1. Workload "Over by n pts" chips: the text is rgb(27, 27, 24) on a dark red fill, so the words are hard to read. Picture `tw-workload-team.png`. The red fill and red Overdue numbers are right, the text colour is not.
+2. Note speakers panel is 440 px wide, the brief for this recheck said 480. All other panels are 440, so this is probably the brief, not the app. Owner to confirm.
+
+Info:
+- The Context entry panel menu says "Remove" (red, trash icon), while the row menus say Delete. Picture `panels-ctx-menu.png`.
+- Task panel breadcrumb is cut ("PWKMI-1" at the end) at 440 px. Picture `panels-timeline-panel.png`.
+- Home page of a new project shows one grey pulsing block in the top bar while loading (animate-pulse, 160 x 20). Gone on Notes and Work.
+- Inbox J and K: the test could not read which row is selected, so J K were not proven. Not a known fault.
+
+Test-side (not app bugs): board card selector (O01 O02), workload tab expectations (the page has Team load and Objectives plus Sprint, Week, Month, Quarter, Year), K03 selection attribute, T01 label lookup, the `Who spoke?` heading is now "n of n matched". The first panels run crashed the headless browser once on a right click, removed.
+
+Not tested: the "Counts cover the 50 busiest projects" notice (the workspace has exactly 50 projects, the notice needs more than 50, creating 1 more real project was not done), key 3 Duplicate, Inbox X and E, 390 and 1024 widths. Data: my first tickets run accepted an older `PW test 2026-12-26 ticket` leftover, which made one task in an archived project, not removed.
+
+## Neo UX test 26 Dec on 7146d62
+
+Build CircleAI v0.6.0 · 7146d62 (read on /settings). Tester Neo (BrowserOS) on the Pi through localhost:5275, account run.sh reads, window 1613 x 1053 only (no resize in Neo). Pi load was 2.72 at the start. Pictures in `docs/build/shots-pi/2026-12-26-neo2/`. Own data: none made. I pinned 5 projects to test the cap and unpinned all 5 again (0 pinned at the end).
+
+Not tested: hover states (pin button on hover, quiet controls), drag, resize, 1024 and 390 widths, touch, My tasks 999+ badge (the workspace has 319 tasks, so the count cannot reach 1000), moving a task (I opened the Move to menu and closed it, to keep other testers' data). Board match: no `board-Sidebar-main-1440.jpg` exists, so the sidebar is "not judged" against a board.
+
+### Findings
+
+| ID | Screen | Rubric check | Evidence picture path | Severity | Fix suggestion | Linear or Notion reference |
+|---|---|---|---|---|---|---|
+| N2-01 | Workload, Team load | Chip readability: "Over by 32 pts" text is rgb(27,27,24) on a solid rgb(180,35,24) fill, contrast 2.63 to 1 (needs 4.5). Same in all 3 chips. Already seen as F19 in the 26 Dec c7faf74 recheck, still fails on 7146d62. | `docs/build/shots-pi/2026-12-26-neo2/11-workload-team-load.png` | high | Use white text on the red fill, or a light red fill with the dark red text used for Overdue. | Linear status chips use a tinted fill with coloured text |
+| N2-02 | Sidebar, collapsed rail | The rail has no expand button. The "Projects" tile is the expand control (button, label "Projects", panel icon), so the Projects page cannot be opened from the rail. Measured: Projects is a BUTTON at y 150, the other tiles are links. Same on /docs. | `docs/build/shots-pi/2026-12-26-neo2/04-rail-collapsed.png`, `05-rail-docs-page.png` | high | Add a separate "Expand sidebar" button at the top of the rail and keep Projects a link with its own icon. | Notion and Linear keep the toggle apart from the nav items |
+| N2-03 | Sidebar, collapsed rail | Order and badges differ from the open sidebar. Pinned tiles (G, M, N, N, P) sit between Objectives and Insights, while the open sidebar puts Insights to Views first and Pinned below. My tasks (319) shows no count or dot in the rail, Inbox shows a dot only. | `docs/build/shots-pi/2026-12-26-neo2/04-rail-collapsed.png` | low | Use the same order in the rail, and show a dot on My tasks when it has a count. | Linear rail keeps the open order |
+| N2-04 | Sidebar, avatar menu | The menu holds Invite people, Settings, Account settings, Appearance, status choices, the Local models note and Log out. "Switch workspace" is not in it. It lives in the workspace menu at the top (Harbor & Finch, "Create workspace"). The brief expected it in the avatar menu. | `docs/build/shots-pi/2026-12-26-neo2/02-avatar-menu.png` | low | Confirm where the owner wants it. If the avatar menu, add it. If not, update the brief. | Notion puts workspace switch at the top left |
+| N2-05 | Notes, speaker names | The speaker name in the Owner column of "Tasks and changes" opens the panel on a click (Pass), but it is a SPAN with tabindex -1, so a keyboard user cannot reach it. Only the "3 speakers not matched" button and the quote chip work from the keyboard. | `docs/build/shots-pi/2026-12-26-neo2/10-note-chip-opens-panel.png` | medium | Make the owner name a button. | Notion names are real buttons |
+| N2-06 | Notes, J K Enter | J and K do nothing until "Open transcript" is clicked, and they do nothing inside the speaker panel (focus on the Play button stayed, picture identical). After the transcript is open J, J, K move a blue focus bar line by line (Pass) and Enter plays. Nothing on the page says the keys exist. | `docs/build/shots-pi/2026-12-26-neo2/07-note-panel-jk-no-effect-in-panel.png`, `09-note-transcript-jk-focus.png` | medium | Show a "J K to move, Enter to play" hint beside the Transcript heading, and let J K also work with the transcript closed or open it on the first key. | Linear lists show the key hint in the shortcut list |
+| N2-07 | Workload, member panel | Task rows in the Overdue group squeeze the title to about 110 px ("PW test 2026-12-..."), with wide gaps before pts and the date. Rows in "This week" show the full title and the pts column sits at a different x (about 211 px against 377 px in the panel). Titles in the Overdue group cannot be told apart. | `docs/build/shots-pi/2026-12-26-neo2/12-workload-member-panel.png` | medium | Give the title the flexible column in both groups with the same fixed width for pts, date and the overdue text. | Linear rows keep one grid for all groups |
+| N2-08 | Note page | The quotes in the draft rows say "Speaker 1, 00:18" for a task owned by Speaker 3, and "Speaker 2, 00:33" for a task owned by Speaker 1 (rows 3 and 4). This is the seed note, so it may be data and not a bug. | `docs/build/shots-pi/2026-12-26-neo2/06-note-page.png` | low | Check that the owner comes from the quote speaker in the seed, or in the real flow. | none |
+| N2-09 | Sidebar | Row focus ring from the I key is a heavy dark square box about 3 px (picture 03, row "PW seed project"), unlike the 2 px bar of the selected row. Not compared with a board. | `docs/build/shots-pi/2026-12-26-neo2/03-pinned-cap-toast.png` | low | Use the same blue focus ring as the buttons (the Play button shows a rounded blue ring in picture 07). | Linear uses a soft ring |
+
+### Passes
+
+| Area | Result | Measured | Picture |
+|---|---|---|---|
+| Selected row | Pass | background rgb(234,240,253), weight 600, radius 0, height 32, inset box-shadow 2 px rgb(47,86,200) on the left. Flat, blue, 2 px bar. | `01-sidebar-projects-selected.png` |
+| Avatar menu content | Pass except N2-04 | Local models note, Invite people, Settings present | `02-avatar-menu.png` |
+| Pin with key I, cap 5, toast | Pass | 5 pinned with I on focused rows, the 6th gives "5 projects pinned. Unpin one first." and names the five. Pinned group is on top of Projects. | `03-pinned-cap-toast.png` |
+| Collapsed rail | Partly | width 72, tiles 32 x 32, letters G M N N P in colour for pinned projects. See N2-02, N2-03. | `04-rail-collapsed.png` |
+| Note crumb | Pass | "PW seed project > note title" is plain text, no grey pill, no empty box | `06-note-page.png` |
+| Speaker names open the panel | Pass with N2-05 | click on the owner name and on the not matched button open the 440 px panel; Escape closes it | `10-note-chip-opens-panel.png` |
+| One Play button per line | Pass | 6 lines, 6 "Play from ..." buttons, one each; panel has 1 Play per voice (3) | `08-note-transcript-open.png` |
+| Workload tabs | Pass | Team load / Objectives and Sprint / Week / Month / Quarter / Year are underline tabs, 2 px line on the selected one | `11-workload-team-load.png` |
+| Workload Overdue text | Pass | red numbers 5, 11, 1 and "Overdue 6 days" in the panel, "Overdue" group heading red | `11-workload-team-load.png`, `12-workload-member-panel.png` |
+| Member panel | Pass | opens with `?member=`, tabs Workload, Objectives, Delivery, capacity field, Open full page, "..." and close | `12-workload-member-panel.png` |
+| Row menu | Pass | "Actions for <task>" opens Move to Maya Okafor, Move to Role Member Two, Move to Role Admin (the current owner is left out). Not clicked. | `13-workload-move-to-menu.png` |
+| Overdue filter | Pass | clicking 5 sets `filter=overdue` and shows the chip "From the team table: Overdue" with a close button | `14-workload-overdue-filter.png` |
+
+Counts: 9 findings (1 high from N2-01, 1 high from N2-02, 3 medium, 4 low incl. N2-08 which may be seed data) and 12 pass rows (2 of them Partly). Slow load: the Workload member panel showed grey skeleton rows for about 6 s on the Pi.
+
+## Playwright recheck on 7146d62
+Playwright roles tester, 26 Dec, Pi build 7146d62. Specs: `e2e/playwright/zz-recheck-7146d62-{sidebar,note,workload}.spec.js`. Pictures in `docs/build/shots-pi/2026-12-26-pw3/`. Own data named `PW test 2026-12-26 ...` was deleted, and every pin added was removed.
+
+| Area | Result |
+|---|---|
+| Pin button appears on hover (opacity 0 to 1) | Pass |
+| Pin and unpin by click, 0 pinned at the end | Pass |
+| Pins persist after reload, stored per user and workspace in localStorage | Pass |
+| 6th pin toast "5 projects pinned. Unpin one first." | Pass |
+| Avatar menu: owner has Settings and Invite people, member has Settings only, guest has neither | Pass |
+| Phone 390: no sidebar, bottom bar, More sheet lists Search, Members, Notifications, Profile, Settings | Pass |
+| Note page: J J K moves the focus bar, one Play button per line, speaker panel 440 px, no sideways scroll at 1440, 1024, 390 | Pass |
+| Workload member panel: red Overdue heading and "Overdue 6 days" text, Move to menu lists members | Pass |
+| Workload page at 1024 and 390: no sideways scroll | Pass |
+| Workload member panel Overdue rows: title column is 89 px against 195 px in the other group | Fail (open since N2-07) |

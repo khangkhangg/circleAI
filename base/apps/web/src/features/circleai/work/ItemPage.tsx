@@ -598,7 +598,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       chain.unshift({ id: at.id, key: taskIdentifier(at.id, project, at.number), title: at.title })
       at = work.all.find((item) => item.id === at?.parent_task_id)
     }
-    const crumb = panel ? <div className="flex min-w-0 shrink-0 items-center gap-1 text-sm text-muted-foreground"><PanelCrumb project={project?.name} chain={chain} identifier={identifier} onOpen={(id) => (panel.onMove ? panel.onMove(id) : navigate(`/work/${projectId}/${id}`))} /></div> : undefined
+    const crumb = panel ? <div className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground"><PanelCrumb project={project?.name} chain={chain} identifier={identifier} onOpen={(id) => (panel.onMove ? panel.onMove(id) : navigate(`/work/${projectId}/${id}`))} /></div> : undefined
     return <PanelShell label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={<>{copy}{actions}</>} crumb={projectsQuery.isPending ? CRUMB_SKELETON : crumb} onClose={panel.onClose}>{main}{panel || feature ? null : properties}</PanelShell>
   }
 

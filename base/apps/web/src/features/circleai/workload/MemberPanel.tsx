@@ -35,8 +35,10 @@ function TaskLine({ task, owner, others, unit, workspaceId }: { task: Omit<WorkT
   // a task read from the workload list carries its version, so the same guard as the Work page applies
   const patch = (body: { assignee_ids?: string[]; due_at?: string | null }) => update.mutate({ taskId: task.id, body: { expected_version: task.version ?? 0, ...body } }, { onSuccess: refresh })
   return (
-    <li className="flex flex-wrap items-center gap-2 py-2">
+    <li className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
       <span className="line-clamp-2 min-w-0 flex-1" title={task.title}>{task.title}</span>
+        <ItemMenu name={task.title} items={others.filter((p) => p.id !== owner.id).map((p) => ({ label: t('Move to {name}', { name: p.name }), onSelect: () => patch({ assignee_ids: [p.id] }) }))} />
+        <div className="flex w-full flex-wrap items-center gap-2">
       <Input type="number" min={0} aria-label={t('Estimate for {title}', { title: task.title })} className="w-16 border-transparent bg-transparent hover:border-border focus-visible:border-border" defaultValue={task.points}
         onBlur={(event) => { const next = Number(event.target.value); if (event.target.value !== '' && next !== task.points) estimate.mutate({ task_id: task.id, estimate: next }) }} />
       <span className="text-sm text-muted-foreground">{unitLabel(unit)}</span>
@@ -44,7 +46,7 @@ function TaskLine({ task, owner, others, unit, workspaceId }: { task: Omit<WorkT
         <DateWords value={task.due} optional onSave={(day) => { patch({ due_at: dateFromInput(day) }); setDating(false) }} onCancel={() => setDating(false)} />
       ) : <Button variant="ghost" size="sm" aria-label={t('Change due date')} onClick={() => setDating(true)}>{task.due ? shortDate(task.due) : t('No date')}</Button>}
         {late ? <span className="text-sm text-danger">{t(late === 1 ? 'Overdue {count} day' : 'Overdue {count} days', { count: late })}</span> : null}
-        <ItemMenu name={task.title} items={others.filter((p) => p.id !== owner.id).map((p) => ({ label: t('Move to {name}', { name: p.name }), onSelect: () => patch({ assignee_ids: [p.id] }) }))} />
+        </div>
     </li>
   )
 }

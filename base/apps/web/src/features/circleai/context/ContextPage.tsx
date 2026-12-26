@@ -168,7 +168,7 @@ export function ContextPage() {
                       <DropdownMenuSeparator />
                       <DropdownMenuItem variant="destructive" onClick={() => onRemove(open)}>
                         <TrashIcon />
-                        {t('Remove')}
+                        {t('Delete')}
                       </DropdownMenuItem>
                     </>
                   ) : null}

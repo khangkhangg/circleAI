@@ -41,7 +41,7 @@ test('a guest gets no Record button on a phone', () => {
 
 test('Escape on the rail button closes the sidebar overlay', () => {
   render(<MemoryRouter><ShellFrame panelOpen sidebar={{ role: 'owner', workspace: 'W', user: 'Maya Okafor', projects: [] }} /></MemoryRouter>)
-  const projects = screen.getByRole('button', { name: 'Projects' })
+  const projects = screen.getByRole('button', { name: 'Expand sidebar' })
   fireEvent.click(projects)
   expect(screen.getByRole('button', { name: 'Close sidebar' })).toBeTruthy()
   fireEvent.keyDown(projects, { key: 'Escape' })

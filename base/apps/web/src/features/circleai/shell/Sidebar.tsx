@@ -216,7 +216,7 @@ function ProjectRow({ project, active, guest, pinned, full, onTogglePin, chevron
         className={cn('group/row flex min-h-control items-center pl-2', active && selected)}
       >
         {chevron}
-        <Link to={`/projects/${project.id}/home`} data-project-link={project.id} aria-current={active ? 'page' : undefined} className={cn('flex min-h-control min-w-0 flex-1 items-center py-0.5 pr-2 text-sm', active ? 'font-semibold' : 'text-muted-foreground', focusRing)}>
+        <Link to={`/projects/${project.id}/home`} data-project-link={project.id} aria-current={active ? 'page' : undefined} className={cn('flex min-h-control min-w-0 flex-1 items-center rounded-md py-0.5 pr-2 text-sm', active ? 'font-semibold' : 'text-muted-foreground', focusRing)}>
           <span className="min-w-0">{project.name}</span>
         </Link>
         {guest || !onTogglePin ? null : (

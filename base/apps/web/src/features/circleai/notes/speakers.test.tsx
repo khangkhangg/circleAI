@@ -146,3 +146,23 @@ test('the speaker name sits in the left column of its line, before the text', as
   expect(line?.firstElementChild?.contains(name)).toBe(true)
   expect(line?.firstElementChild?.textContent).toContain('Hello team')
 })
+
+test('the owner name in Tasks and changes is a real button that opens the panel, and the transcript says J K', async () => {
+  wide()
+  serve(note({ names_confirmed: true, items: [{ id: 'i1', kind: 'task', state: 'applied', title: 'Ship it', owner: { name: 'Speaker 1' }, quote: null, words: null, due: null }] }))
+  open()
+  const owner = await screen.findByRole('button', { name: 'Speaker 1' })
+  expect(owner.tagName).toBe('BUTTON')
+  expect(document.querySelector('[data-key-hint]')?.textContent).toBe('J K to move, Enter to play')
+})
+
+test('J opens a folded transcript and focuses the first line', async () => {
+  wide()
+  serve(note({ names_confirmed: true, voices: { 'Speaker 1': { name: 'Maya Okafor', person_id: 'u1' }, 'Speaker 2': { name: 'Daniel Reyes', person_id: 'u2' } }, items: [{ id: 'i1', kind: 'task', state: 'applied', title: 'Ship it', owner: { name: 'Maya Okafor' }, quote: null, words: null, due: null }] }))
+  open()
+  await screen.findByRole('button', { name: 'Open transcript' })
+  expect(document.querySelectorAll('[data-line]').length).toBe(0)
+  await userEvent.keyboard('j')
+  await waitFor(() => expect(document.querySelectorAll('[data-line]').length).toBe(3))
+  expect(document.querySelectorAll('[data-line]')[0]?.firstElementChild?.className).toContain('border-l-2')
+})

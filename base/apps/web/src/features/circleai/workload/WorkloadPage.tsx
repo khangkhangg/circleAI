@@ -89,7 +89,7 @@ function LoadChip({ m, unit }: { m: MemberLoad; unit: Unit }) {
   const state = standing(m.load, m.capacity)
   const text = state === 'over' ? t('Over by {n} {unit}', { n: m.load - m.capacity, unit: unitLabel(unit) })
     : state === 'near' ? t('Near capacity') : t('{n}% free', { n: 100 - share(m.load, m.capacity) })
-  return <span className={`whitespace-nowrap rounded-md px-2 text-sm ${state === 'over' ? 'bg-danger text-on-accent' : state === 'near' ? 'bg-warn/10 text-warn' : 'text-muted-foreground'}`}>{text}</span>
+  return <span className={`whitespace-nowrap rounded-md px-2 text-sm ${state === 'over' ? 'bg-danger-tint text-danger' : state === 'near' ? 'bg-warn/10 text-warn' : 'text-muted-foreground'}`}>{text}</span>
 }
 
 export function WorkloadPage() {

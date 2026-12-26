@@ -1,7 +1,7 @@
 import { useState, type ComponentType, type KeyboardEvent, type SVGProps } from 'react'
 import { Link } from 'react-router'
 import { cn } from 'cn'
-import { DoneIcon, InboxIcon, PanelIcon, SearchIcon, TasksIcon, WarnIcon } from './icons'
+import { DoneIcon, InboxIcon, PanelIcon, ProgressIcon, SearchIcon, TasksIcon, WarnIcon } from './icons'
 import { Avatar, focusRing, type SidebarProps } from './Sidebar'
 import type { Project } from './model'
 import { t } from '@/features/circleai/i18n'
@@ -51,7 +51,7 @@ function PinTile({ project, active, tabbable, onFocus, onTogglePin }: { project:
   )
 }
 
-export function Rail({ role, user, links, inbox, projects, activeProject, pinned = [], onTogglePin, onSearch, onRecord, onExpand, current, railAccountMenu }: SidebarProps & { onExpand: () => void; current: 'inbox' | 'my-tasks' | 'projects' | 'docs' }) {
+export function Rail({ role, user, links, inbox, myTasks, projects, activeProject, pinned = [], onTogglePin, onSearch, onRecord, onExpand, current, railAccountMenu }: SidebarProps & { onExpand: () => void; current: 'inbox' | 'my-tasks' | 'projects' | 'docs' }) {
   const [roving, setRoving] = useState<string | null>(null)
   const tiles = projects.filter((project) => pinned.includes(project.id))
   const tabbable = tiles.some((tile) => tile.id === roving) ? roving : tiles[0]?.id
@@ -66,13 +66,16 @@ export function Rail({ role, user, links, inbox, projects, activeProject, pinned
   }
   const here = (name: string) => cn(item, current === name && 'bg-selected text-foreground shadow-bar')
   const link = (name: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, count?: number) => (
-    <Link to={`/${name}`} title={t(label)} aria-label={t(label)} aria-current={current === name ? 'page' : undefined} className={here(name)}>
+    <Link to={`/${name}`} data-rail-projects={name === 'projects' ? '' : undefined} title={t(label)} aria-label={t(label)} aria-current={current === name ? 'page' : undefined} className={here(name)}>
       <Icon />
       {count ? <span data-count-dot aria-hidden="true" className="absolute right-1.5 top-1.5 size-2.5 rounded-full border border-surface bg-destructive" /> : null}
     </Link>
   )
   return (
     <nav aria-label={t('Main')} className="flex h-full w-rail shrink-0 flex-col items-center gap-1 border-r border-border bg-sunken py-1.5">
+      <button type="button" aria-label={t('Expand sidebar')} onClick={onExpand} className={item}>
+        <PanelIcon />
+      </button>
       <button type="button" aria-label={t('Search')} onClick={onSearch} className={item}>
         <SearchIcon />
       </button>
@@ -82,13 +85,17 @@ export function Rail({ role, user, links, inbox, projects, activeProject, pinned
         </button>
       )}
       {role === 'guest' ? null : <>{link('inbox', inbox ? t('Inbox, {inbox} to decide', { inbox }) : t('Inbox'), InboxIcon, inbox)}
-      {link('my-tasks', t('My tasks'), TasksIcon)}</>}
-      <button type="button" data-rail-projects aria-label={t('Projects')} onClick={onExpand} className={here('projects')}>
-        <PanelIcon />
-      </button>
+      {link('my-tasks', t('My tasks'), TasksIcon, myTasks)}</>}
+      {link('projects', t('Projects'), ProgressIcon)}
       {role === 'guest' ? null : (
         <>
           {link('objectives', 'Objectives', DoneIcon)}
+          {link('insights', 'Insights', WarnIcon)}
+          {links?.map((item) => (
+            <Link key={item.to} to={item.to} title={item.label} aria-label={item.label} className={here(item.to.slice(1))}>
+              {item.icon}
+            </Link>
+          ))}
           {tiles.length ? (
             <>
               <div role="separator" className="my-1 h-px w-6 shrink-0 bg-border" />
@@ -97,15 +104,8 @@ export function Rail({ role, user, links, inbox, projects, activeProject, pinned
                   <PinTile key={project.id} project={project} active={project.id === activeProject} tabbable={project.id === tabbable} onFocus={() => setRoving(project.id)} onTogglePin={onTogglePin} />
                 ))}
               </div>
-              <div role="separator" className="my-1 h-px w-6 shrink-0 bg-border" />
             </>
           ) : null}
-          {link('insights', 'Insights', WarnIcon)}
-          {links?.map((item) => (
-            <Link key={item.to} to={item.to} title={item.label} aria-label={item.label} className={here(item.to.slice(1))}>
-              {item.icon}
-            </Link>
-          ))}
           
         </>
       )}

@@ -444,9 +444,10 @@ test('the panel breadcrumb is one row that truncates each part and gives the pro
   answer([task({ id: 'g1', title: 'Grand one with a very long title that should be cut', number: 1 }), task({ id: 't', parent_task_id: 'g1' })])
   page('/work/p1/t', <ItemPage panel={{ taskId: 't', onClose: () => {}, onMove: () => {} }} />)
   const open = await screen.findByRole('button', { name: /TASK-1/ })
-  const row = open.closest('div.flex')!
+    const row = open.closest('div.flex')!
+    expect(row.className).not.toContain('shrink-0')
+    expect(row.lastElementChild?.className).toContain('shrink-0')
   expect(row.className).toContain('min-w-0')
-  expect(row.className).toContain('shrink-0')
   expect(row.className).not.toContain('flex-col')
   const name = row.querySelector('span.truncate')!
   expect(name.className).toContain('min-w-0')

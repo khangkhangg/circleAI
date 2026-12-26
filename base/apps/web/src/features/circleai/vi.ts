@@ -4590,4 +4590,7 @@ export const vi: Record<string, string> = {
   'Limit reached: {n} pinned': 'Đã đủ giới hạn: {n} dự án được ghim',
   '{name} (unread)': '{name} (chưa đọc)',
   'Workspace: {workspace}': 'Không gian làm việc: {workspace}',
+  'Expand sidebar': 'Mở rộng thanh bên',
+  'to move,': 'để di chuyển,',
+  'to play': 'để phát',
 }

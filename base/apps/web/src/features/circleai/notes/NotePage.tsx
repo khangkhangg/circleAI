@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { plainFailure } from '../components/failure'
 import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
@@ -31,7 +32,7 @@ import { t, tn } from '@/features/circleai/i18n'
 const ITEM_GRID = 'grid gap-2 border-b border-border py-3 sm:grid-cols-(--item-columns)'
 
 /** Note-default and Note-drafts: the tasks and date changes that came out of this meeting. */
-function Items({ title, items, noteId, clip }: { title: string; items: Item[]; noteId: string; clip: ReturnType<typeof useClip> }) {
+function Items({ title, items, noteId, clip, onOwner }: { title: string; items: Item[]; noteId: string; clip: ReturnType<typeof useClip>; onOwner?: () => void }) {
   return (
     <section className="flex flex-col">
       <h2 className="text-xl font-semibold">{title}</h2>
@@ -48,7 +49,7 @@ function Items({ title, items, noteId, clip }: { title: string; items: Item[]; n
               {item.quote ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} playing={clip.second(noteId, item.quote.at) !== undefined} onClick={() => { if (item.quote) clip.toggle(noteId, item.quote.at, 10) }} /> : null}
               {item.words && item.due ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}
             </span>
-            <span className="flex items-center gap-2">{item.owner.name ? <Avatar name={item.owner.name} /> : null}{item.owner.name ?? t('No owner')}</span>
+            <span className="flex items-center gap-2">{item.owner.name ? <Avatar name={item.owner.name} /> : null}{item.owner.name && onOwner ? <Button variant="link" className="h-auto px-0 touch:min-h-control" onClick={onOwner}>{item.owner.name}</Button> : item.owner.name ?? t('No owner')}</span>
             <DueCell item={item} />
           </div>
         )
@@ -74,10 +75,12 @@ export function NotePage() {
   const touch = useCoarsePointer()
   const [focus, setFocus] = useState<number | null>(null)
   const lineCount = query.data?.lines.length ?? 0
-  const keys = !touch && lineCount > 0 && (transcript ?? !query.data?.items?.length)
-  useCommand('note.down', () => setFocus((now) => Math.min(lineCount - 1, (now ?? -1) + 1)), { enabled: keys })
-  useCommand('note.up', () => setFocus((now) => Math.max(0, (now ?? lineCount) - 1)), { enabled: keys })
-  useCommand('note.play', focus === null ? null : () => { const line = query.data?.lines[focus]; if (line) clip.toggle(noteId, line.start) }, { enabled: keys })
+  const open = transcript ?? !query.data?.items?.length
+  // J and K on a folded transcript open it first
+  const keys = !touch && lineCount > 0
+  useCommand('note.down', () => { setTranscript(true); setFocus((now) => (open ? Math.min(lineCount - 1, (now ?? -1) + 1) : 0)) }, { enabled: keys })
+  useCommand('note.up', () => { setTranscript(true); setFocus((now) => (open ? Math.max(0, (now ?? lineCount) - 1) : 0)) }, { enabled: keys })
+  useCommand('note.play', focus === null || !open ? null : () => { const line = query.data?.lines[focus]; if (line) clip.toggle(noteId, line.start) }, { enabled: keys })
   useEffect(() => { if (focus !== null) document.querySelector(`[data-line="${focus}"]`)?.scrollIntoView?.({ block: 'nearest' }) }, [focus])
   const projects = useProjects(workspace.id).data
   // the shell draws the project's tabs from the address
@@ -102,11 +105,11 @@ export function NotePage() {
   const applied = items.filter((item) => item.state === 'applied' || item.state === 'accepted')
   const drafts = items.filter((item) => item.state === 'draft')
   // Note-default keeps the transcript folded under its items
-  const open = transcript ?? !items.length
 
   const unmatched = labels.filter((label) => !note.voices[label]).length
   const canName = note.can_name && note.lines.length > 0 && !note.held
   // the panel opens by itself beside a wide note that still needs names; a sheet waits for a tap
+  const onOwner = canName ? () => setShown(true) : undefined
   const panelOpen = canName && (shown ?? (!note.names_confirmed && !sheet))
   const inProject = projects?.find((item) => item.id === note.project_id)
   return (
@@ -140,15 +143,15 @@ export function NotePage() {
         </section>
       ) : null}
       {canName && !note.names_confirmed && !panelOpen && unmatched ? <Button variant="outline" className="self-start text-warn" onClick={() => setShown(true)}>{tn(unmatched, '{count} speaker not matched', '{count} speakers not matched')}</Button> : null}
-        {drafts.length ? <Items title={t('Tasks and changes, {length}', { length: tn(drafts.length, '{count} draft', '{count} drafts') })} items={drafts} noteId={note.id} clip={clip} /> : null}
+        {drafts.length ? <Items title={t('Tasks and changes, {length}', { length: tn(drafts.length, '{count} draft', '{count} drafts') })} items={drafts} noteId={note.id} clip={clip} onOwner={onOwner} /> : null}
         {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? t('task or change') : t('tasks and changes')}: {applied.length} {t('applied,')} {waiting.length} {waiting.length === 1 ? t('waits') : t('wait')} {t('for a decision')}</p> : null}
-        {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} /> : null}
-        {applied.length ? <details className="group max-w-3xl"><summary className="flex min-h-row cursor-pointer list-none items-center gap-2 py-2"><ChevronRightIcon className="group-open:rotate-90" />{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} /></details> : null}
+        {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} onOwner={onOwner} /> : null}
+        {applied.length ? <details className="group max-w-3xl"><summary className="flex min-h-row cursor-pointer list-none items-center gap-2 py-2"><ChevronRightIcon className="group-open:rotate-90" />{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} onOwner={onOwner} /></details> : null}
         {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className="text-xl font-semibold">{t('Summary')}</h2><RichField framed={false} id={`note-summary-${note.id}`} value={note.summary} label={t('Summary')} readOnly /></section> : null}
       {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{last ? t('{n1} long', { n1: clock(last.end) }) : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button></div>
+          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{last ? t('{n1} long', { n1: clock(last.end) }) : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button>{touch ? null : <span data-key-hint className="text-sm font-normal text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> {t('to move,')} <Kbd>Enter</Kbd> {t('to play')}</span>}</div>
           <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
           {(open ? note.lines : []).map((line, index) => (
             <div key={line.seq} data-line={index}><TranscriptLine backs={focus === index} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : canName ? <Button variant="link" className="touch:min-h-control" onClick={() => setShown(true)}>{nameOf(line.speaker)}</Button> : nameOf(line.speaker)}>
