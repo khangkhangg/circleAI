@@ -83,7 +83,7 @@ export function PrivacyPage() {
     return (
       <div className="flex w-full max-w-240 flex-col gap-3">
         <Button variant="link" className="self-start" onClick={() => setParams({})}>{t('Privacy and data')}</Button>
-        <h2 className="text-2xl font-semibold">{t('Audit log')}</h2>
+        <h2 className="text-xl font-semibold">{t('Audit log')}</h2>
         {admin ? (
           <>
             <div className="flex flex-wrap items-end gap-3">
@@ -106,7 +106,7 @@ export function PrivacyPage() {
 
   return (
     <div className="flex w-full max-w-240 flex-col gap-8">
-      <header className="flex flex-col gap-2"><h2 className="text-2xl font-semibold">{t('Privacy and data')}</h2><PrivacyLine {...privacy} /></header>
+      <header className="flex flex-col gap-2"><h2 className="text-xl font-semibold">{t('Privacy and data')}</h2><PrivacyLine {...privacy} /></header>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t('Where your data goes')}</h2>
         <div className="@container"><table aria-label={t('Where your data goes')} className="w-full text-left">

@@ -7,7 +7,7 @@ import type { ProjectPermissions, ProjectRecord, WorkspaceRecord } from '@orbit/
 import { workspacesQueryOptions } from '@/features/workspaces/api'
 import { canIn } from '@/features/workspaces/permissions'
 import { testWorkspace } from '@/test/workspace'
-import { useCreateProject, useUpdateProject } from './projects'
+import { useCreateProject, useTrashedProject, useUpdateProject } from './projects'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })
@@ -75,4 +75,30 @@ test('creating a project refetches the workspace, so the creator manages the new
 
   // Resolved only after the refetch, so the caller can open the project's settings unlocked.
   expect(canIn(workspace(), 'projects.manage', project.id)).toBeTrue()
+})
+
+test('a project fetched by id waits until it is asked for', async () => {
+  let calls = 0
+  globalThis.fetch = (async () => {
+    calls += 1
+    return Response.json(project)
+  }) as unknown as typeof fetch
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const { result } = renderHook(() => useTrashedProject('workspace-1', 'project-1', false), { wrapper: withClient(client) })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(calls).toBe(0)
+  expect(result.current.fetchStatus).toBe('idle')
+})
+
+test('an unreadable project id ends in an error state after one request and does not throw', async () => {
+  let calls = 0
+  globalThis.fetch = (async () => {
+    calls += 1
+    return Response.json({ message: 'nope' }, { status: 404 })
+  }) as unknown as typeof fetch
+  const client = new QueryClient()
+  const { result } = renderHook(() => useTrashedProject('workspace-1', 'not-a-project'), { wrapper: withClient(client) })
+  await waitFor(() => expect(result.current.isError).toBe(true))
+  expect(calls).toBe(1)
+  expect(result.current.data).toBeUndefined()
 })

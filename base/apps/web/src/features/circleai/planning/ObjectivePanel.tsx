@@ -221,7 +221,7 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
       primary={chip ? (
         <span role="status" className={cn('inline-flex h-5 items-center gap-1 rounded-md bg-ok-tint px-1.5 text-xs text-ok', saved ? 'animate-tick' : 'opacity-0 transition-opacity duration-base motion-reduce:transition-none')}>
           <CheckIcon />
-          {t('Saved')}
+          <span className="sr-only">{t('Saved')}</span>
         </span>
       ) : null}
       footer={canEdit ? <AddKeyResult open={adding} setOpen={setAdding} onAdd={onAdd} /> : undefined}
@@ -229,7 +229,7 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
       <div className="flex flex-col gap-5">
         {canEdit ? (
           <div className="group relative min-h-7">
-            <h2 aria-hidden className="line-clamp-2 break-words rounded-md px-1 text-xl font-semibold group-hover:bg-hover group-focus-within:hidden">{objective.name}</h2>
+            <h2 aria-hidden className="line-clamp-2 break-words rounded-md px-1 text-xl font-semibold group-hover:bg-hover group-focus-within:hidden" title={objective.name}>{objective.name}</h2>
             <InlineEditableTitle
               className="absolute inset-0 h-full opacity-0 group-focus-within:static group-focus-within:h-auto group-focus-within:opacity-100"
               label={t('Name')}
@@ -237,7 +237,7 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
               onSave={(name) => change({ name })}
             />
           </div>
-        ) : <h2 className="line-clamp-2 break-words text-xl font-semibold">{objective.name}</h2>}
+        ) : <h2 className="line-clamp-2 break-words text-xl font-semibold" title={objective.name}>{objective.name}</h2>}
 
         <section aria-label={t('Progress')} className="flex items-center gap-4 rounded-xl bg-sunken p-4">
           <Ring percent={percent} pace={null} />

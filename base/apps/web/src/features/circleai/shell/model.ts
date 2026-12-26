@@ -10,6 +10,10 @@ export interface Project {
   id: string
   name: string
   docs: Doc[]
+  /** The project colour, for its tile in the collapsed rail */
+  color?: string
+  /** Something new in the project, a dot on its rail tile */
+  unread?: boolean
 }
 
 export interface NavLink {

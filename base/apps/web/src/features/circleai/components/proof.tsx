@@ -66,11 +66,10 @@ export function ProposalRow({ title, quote, onAccept, onEdit, onDecline, primary
 }
 
 /** C32: the speaker name shows only when the speaker changes. */
-export function TranscriptLine({ speaker, at, text, onPlay, playing, backs, className, timeClass, children }: { speaker?: string; at: string; text: string; onPlay?: () => void; playing?: boolean; backs?: boolean; className?: string; timeClass?: string; children?: ReactNode }) {
+export function TranscriptLine({ speaker, at, text, onPlay, playing, backs, className, timeClass, children }: { speaker?: ReactNode; at: string; text: string; onPlay?: () => void; playing?: boolean; backs?: boolean; className?: string; timeClass?: string; children?: ReactNode }) {
   return (
     <div className={cn('flex w-full items-baseline gap-4 py-1', backs && 'border-l-2 border-control-edge pl-2', playing && 'bg-selected', className)}>
-      {onPlay ? <button type="button" aria-label={t('Play from {at}', { at })} onClick={onPlay} className={cn('flex min-h-8 w-12 shrink-0 items-center rounded-sm text-left text-sm text-muted-foreground tabular-nums hover:underline touch:min-h-control', focusRing, timeClass)}>{at}</button> : <span className="w-12 shrink-0 text-sm text-muted-foreground tabular-nums">{at}</span>}
-      <div className="min-w-0 flex-1">{speaker ? <div className="text-sm text-muted-foreground">{speaker}</div> : null}<p className="text-lg">{text}</p></div>
+      <div className="min-w-0 flex-1">{speaker ? <div className="text-sm text-muted-foreground">{speaker}</div> : null}<p className="text-lg">{text}</p>{onPlay ? <Button variant="ghost" className="-ml-2 text-muted-foreground touch:min-h-control touch:min-w-control" aria-label={t('Play from {at}: {who}', { at, who: typeof speaker === 'string' ? speaker : text.slice(0, 40) })} onClick={onPlay}><PlayIcon /><span className="tabular-nums">{at}</span></Button> : <span className={cn('text-sm text-muted-foreground tabular-nums', timeClass)}>{at}</span>}</div>
       {children}
     </div>
   )

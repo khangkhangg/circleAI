@@ -74,6 +74,7 @@ export function ThreadHeader({
       <PaneHeader data-slot="thread-header" className={cn('gap-1', !scrolled && 'border-transparent')}>
         <PaneTitle render={<h2 />} className="flex-1">
           {t('Thread')}
+          <span className="ml-2 font-normal text-muted-foreground">{conversationTitle}</span>
         </PaneTitle>
         {canResize ? (
           <Tip label="Open in full view" side="bottom">
@@ -142,6 +143,11 @@ export function ThreadHeader({
         </Tip>
       ) : null}
       <FollowButton rootId={rootId} following={following} />
+      <Tip label={t('Close thread')} side="bottom">
+        <Button variant="ghost" size="icon" className="max-[899px]:hidden" aria-label={t('Close thread')} onClick={onClose}>
+          <Xmark className="size-5" />
+        </Button>
+      </Tip>
       <DropdownMenu>
         <Tip label={t('Thread actions')} side="bottom">
           <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('Thread actions')} />}>

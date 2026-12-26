@@ -2,7 +2,7 @@ import { useDisabledFeatures } from '@/lib/features'
 import { t } from '@/features/circleai/i18n'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Brush, Logout as LogOut, User } from 'reicon-react'
+import { Add, Brush, Layer, Logout as LogOut, Settings, User } from 'reicon-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,7 +22,17 @@ import { StatusMenuItems } from '@/features/realtime/components/StatusMenuItems'
 import { useOwnStatus } from '@/features/realtime/useOwnStatus'
 
 /** Signed-in profile and account actions shared by both sidebars. */
-export function UserMenu({ collapsed = false, topbar = false }: { collapsed?: boolean; /** The phone top bar's look: avatar and chevron, the menu opens below. */ topbar?: boolean }) {
+export function UserMenu({ collapsed = false, topbar = false, privacy, canInvite = false, canSettings = false, otherWorkspaces = [], onSwitchWorkspace }: {
+  /** The privacy note, shown above Log out */
+  privacy?: string
+  /** Owners and admins get Invite people */
+  canInvite?: boolean
+  /** Members get Settings; guests and users with no workspace do not */
+  canSettings?: boolean
+  /** Switch workspace rows: the workspaces the member is not in right now */
+  otherWorkspaces?: { id: string; name: string }[]
+  onSwitchWorkspace?: (id: string) => void
+  collapsed?: boolean; /** The phone top bar's look: avatar and chevron, the menu opens below. */ topbar?: boolean }) {
   const disabled = useDisabledFeatures()
   const user = useCurrentUser()
   const logout = useLogout()
@@ -43,7 +53,7 @@ export function UserMenu({ collapsed = false, topbar = false }: { collapsed?: bo
             render={
               <Button
                 variant="ghost"
-                className={cn('mx-2 justify-start gap-2 px-2', collapsed && 'justify-center px-0', topbar && 'mx-0 w-auto')}
+                className={cn('mx-2 justify-start gap-2 px-2', collapsed && 'justify-center px-0', topbar && 'mx-0 w-auto', !collapsed && !topbar && 'h-10')}
                 aria-label={t('Account menu for {n1}', { n1: userName })}
               />
             }
@@ -82,6 +92,29 @@ export function UserMenu({ collapsed = false, topbar = false }: { collapsed?: bo
               <DropdownMenuSeparator />
             </>
           ) : null}
+          {otherWorkspaces.length ? (
+            <>
+              {otherWorkspaces.map((item) => (
+                <DropdownMenuItem key={item.id} onClick={() => onSwitchWorkspace?.(item.id)}>
+                  <Layer />
+                  {t('Switch to {name}', { name: item.name })}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+            </>
+          ) : null}
+          {canInvite ? (
+            <DropdownMenuItem onClick={() => navigate('/settings/members')}>
+              <Add />
+              {t('Invite people')}
+            </DropdownMenuItem>
+          ) : null}
+          {canSettings ? (
+            <DropdownMenuItem onClick={() => navigate('/settings')}>
+              <Settings />
+              {t('Settings')}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem onClick={() => navigate('/profile')}>
             <User />
             {t('Account settings')}
@@ -90,6 +123,7 @@ export function UserMenu({ collapsed = false, topbar = false }: { collapsed?: bo
             <Brush />
             Appearance
           </DropdownMenuItem>}
+          {privacy ? <p className="px-2 py-1.5 text-xs text-muted-foreground">{t(privacy)}</p> : null}
           <DropdownMenuSeparator />
           {/* data-danger, not variant="destructive": the preset menu popup forces destructive items to the accent color */}
           <DropdownMenuItem

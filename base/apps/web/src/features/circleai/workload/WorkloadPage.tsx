@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useMembers } from '@/features/workspaces/api'
@@ -50,7 +50,7 @@ export function LoadBar({ m }: { m: MemberLoad }) {
   return (
     <div aria-hidden className="relative flex h-2 w-full min-w-24 shrink-0 rounded-full bg-hover @2xl:w-auto @2xl:flex-1">
       <span className="h-full rounded-l-full bg-ok" style={{ width: pct(m.done) }} />
-      <span className="h-full bg-primary" style={{ width: pct(open - blocked) }} />
+      <span className="h-full bg-muted-foreground" style={{ width: pct(open - blocked) }} />
       <span className="h-full rounded-r-full bg-danger" style={{ width: pct(blocked) }} />
       {m.load > m.capacity ? <span data-over className="absolute inset-y-0 right-0 rounded-r-full bg-danger" style={{ left: pct(m.capacity) }} /> : null}
         <span className="absolute -top-0.5 h-3 w-px bg-foreground" style={{ left: pct(m.capacity) }} />
@@ -63,7 +63,7 @@ const MEMBER_COL = '@2xl:w-52 @2xl:shrink-0 @5xl:w-56'
 function Legend() {
   return (
     <div aria-hidden className="hidden flex-wrap gap-4 border-t border-border px-3 py-2 text-xs text-muted-foreground md:flex">
-      {([['To do', 'bg-primary'], ['Blocked', 'bg-danger'], ['Done', 'bg-ok']] as const).map(([label, tone]) => (
+      {([['To do', 'bg-muted-foreground'], ['Blocked', 'bg-danger'], ['Done', 'bg-ok']] as const).map(([label, tone]) => (
         <span key={label} className="inline-flex items-center gap-1"><span className={`size-2 rounded-full ${tone}`} />{t(label)}</span>
       ))}
     </div>
@@ -120,7 +120,7 @@ export function WorkloadPage() {
   const teams = useWorkloadTeams(workspace.id, manager)
   const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${currentPeriod(new Date())}`, manager)
 
-  if (!manager) return <EmptyState locked title={t('You do not have access to Workload')} sentence={t('Owners and admins see workload. Your own load is in My tasks.')} />
+  if (!manager) return <EmptyState locked title={t('You do not have access to Workload')} sentence={t('Owners and admins see workload. Your own load is in My tasks.')} action={<Button render={<Link to="/tasks?view=mine" />} nativeButton={false}>{t('My tasks')}</Button>} />
 
   const data = found.data
   const members = data ? sorted(data.members, sort) : []
@@ -136,7 +136,7 @@ export function WorkloadPage() {
         <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-semibold">
-              {data ? `${tn(over, '{count} member over capacity', '{count} members over capacity')}, ${tn(roomCount(members), '{count} has room', '{count} have room')}` : t('Workload')}
+              {data && !found.isError ? `${tn(over, '{count} member over capacity', '{count} members over capacity')}, ${tn(roomCount(members), '{count} has room', '{count} have room')}` : t('Workload')}
             </h1>
             <div className="ml-auto flex items-center gap-2">
               <Button variant="secondary" onClick={() => setCapacityOpen(true)}>{t('Set capacity')}</Button>
@@ -161,20 +161,20 @@ export function WorkloadPage() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span className="mr-auto text-sm text-muted-foreground">{found.data ? t('{from} to {to}', { from: shortDate(found.data.from), to: shortDate(found.data.to) }) : ''}</span>
-<Choose icon={<span className="text-muted-foreground">{t('Team')}:</span>} label={t('Team')} value={team || 'all'} onChange={(next) => set({ team: next === 'all' ? '' : next })} options={[['all', t('All teams')], ...(teams.data?.teams ?? []).map((x) => [x.id, x.name] as [string, string])]} />
+{teams.data?.teams?.length ? <Choose icon={<span className="text-muted-foreground">{t('Team')}:</span>} label={t('Team')} value={team || 'all'} onChange={(next) => set({ team: next === 'all' ? '' : next })} options={[['all', t('All teams')], ...(teams.data?.teams ?? []).map((x) => [x.id, x.name] as [string, string])]} /> : null}
           <Choose icon={<span className="text-muted-foreground">{t('Project')}:</span>} label={t('Project')} value={project || 'all'} onChange={(next) => set({ project: next === 'all' ? '' : next })}
               options={[['all', t('All projects')], ...(portfolio.data?.projects.map((p) => [p.id, p.name] as [string, string]) ?? [])]} />
             <Choose icon={<span className="text-muted-foreground">{t('Sort')}:</span>} label={t('Sort')} value={sort} onChange={(next) => set({ sort: next })} options={SORTS.map(([id, label]) => [id, t(label)] as [string, string])} />
           </div>
           <TruncatedNote team={data} className="mx-6 mt-3" />
           {settings.data && !everyoneSet ? (
-            <Banner tone="note" action={<Button variant="outline" onClick={() => setCapacityOpen(true)}>{t('Set capacity')}</Button>}>
+            <Banner tone="note">
               {t('Capacity is not set for everyone. Those members use the default of {n} {unit} a week.', { n: settings.data.default_week, unit: unitLabel(settings.data.unit) })}
             </Banner>
           ) : null}
           {found.isError ? <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner>
             : !data ? <Skeleton rows={9} />
-              : !members.length ? <EmptyState title={t('No members to show')} sentence={t('Invite people to see how the work is shared.')} />
+              : !members.length ? (filter || team || project) ? <EmptyState title={t('Nothing matches')} sentence={t('No one fits the filters you set.')} action={<Button variant="outline" onClick={() => set({ filter: '', team: '', project: '' })}>{t('Clear filters')}</Button>} /> : <EmptyState title={t('No members to show')} sentence={t('Invite people to see how the work is shared.')} action={<Button render={<Link to="/settings/members" />} nativeButton={false}>{t('Invite people')}</Button>} />
                 : view === 'team' ? (
 <div className="@container">
                 <div aria-hidden className="hidden min-h-10 items-center gap-3 border-b border-border px-3 text-xs text-muted-foreground @2xl:flex">

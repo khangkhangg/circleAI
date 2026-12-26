@@ -92,7 +92,7 @@ export function TemplatesPage() {
       {template && group ? (
         <div className={`sticky top-0 flex max-h-screen min-w-0 flex-col self-start bg-surface ${PANEL}`}>
           <SidePanel label={t('Template')} actions={<Button variant="ghost" className="ml-auto" onClick={() => setPicked(undefined)}>{t('Close panel')}</Button>}>
-            <h2 className="text-2xl font-semibold">{template.name}</h2>
+            <h2 className="text-xl font-semibold">{template.name}</h2>
             <p className="text-sm text-muted-foreground">{group.kind}. {template.fills}{t('. For')} {FOR[template.own?.scope ?? 'workspace'].toLowerCase()}. {template.own ? t('Made by {maker_name}. Changed by {changed_by}, {n3}.', { maker_name: template.own.maker_name, changed_by: template.own.changed_by, n3: day(template.own.changed_at) }) : t('Built in.')}</p>
             {preset ? (
               <>

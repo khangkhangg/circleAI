@@ -272,8 +272,9 @@ export function useProjectTrash(workspaceId: string) {
 }
 
 /** A project in the trash with its statuses, for its read-only preview. */
-export function useTrashedProject(workspaceId: string, projectId: string) {
+export function useTrashedProject(workspaceId: string, projectId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...queryKeys.projectTrash(workspaceId), 'preview', projectId],
     queryFn: async () => {
       const { data } = await getTrashedProject({ client: apiClient, path: { workspace_id: workspaceId, project_id: projectId }, throwOnError: true })

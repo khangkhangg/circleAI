@@ -12,7 +12,7 @@ test('a member at 22 of 10 gets a coloured to-do segment and a danger over part'
   const todo = track.children[1] as HTMLElement
   expect(track.className).toContain('bg-hover')
   expect(todo.className).not.toContain('bg-hover')
-  expect(todo.className).toContain('bg-primary')
+  expect(todo.className).toContain('bg-muted-foreground')
   expect(todo.style.width).toBe('100%')
   expect(container.querySelector('[data-over]')?.className).toContain('bg-danger')
 })

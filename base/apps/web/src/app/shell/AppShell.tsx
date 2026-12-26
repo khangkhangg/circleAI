@@ -40,10 +40,11 @@ import { ProfilePopoverProvider } from './ProfilePopover'
 import { NoWorkspaceShell } from './NoWorkspaceShell'
 import { orderProjects } from '@orbit/api/projectOrder'
 import { useCurrentUser, useLogout } from '@/features/auth/api'
-import { useProjectOrder, useProjects } from '@/features/tasks/api/projects'
+import { useProjectOrder, useProjects, useTrashedProject } from '@/features/tasks/api/projects'
 import { Button } from '@/components/ui/button'
 import { writeBootHint } from '@/features/circleai/shell/bootHint'
 import { ShellFrame } from '@/features/circleai/shell/ShellFrame'
+import { usePinnedProjects } from '@/features/circleai/shell/pins'
 import { useRecord } from '@/features/circleai/record/context'
 import { RecordProvider, RecordStatus } from '@/features/circleai/record/Record'
 import { Header, ProjectBar } from '@/features/circleai/shell/Header'
@@ -133,6 +134,7 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   ]
   const projectList = useProjects(workspace.id)
   const projects = orderProjects(projectList.data ?? [], useProjectOrder(workspace.id).data ?? [])
+  const { pinned, toggle: togglePin } = usePinnedProjects(workspace.id, user?.id ?? '', projects)
   const disabled = useDisabledFeatures()
   const off = useOff(workspace.id)
   const mail = useMailEnabled()
@@ -144,13 +146,26 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
   // D170: with the AI off in a project its Ask link is not drawn
   const aiOff = useFeatures(workspace.id, activeProject ?? '').data?.ai_off
   const qualityOn = useQualityOn(workspace.id, activeProject || undefined, workspace.role !== 'guest')
+  const listed = projects.find((item) => item.id === activeProject)
+  // a project missing from the list (trashed) is fetched by id so the bar still shows
+  const byId = useTrashedProject(workspace.id, activeProject ?? '', !!activeProject && !listed && !projectList.isPending)
   if (isDisabledPath(pathname, disabled)) return <Navigate to="/my-tasks" replace />
   const area = settingsAreaOf(pathname)
 
 
-  const project = projects.find((item) => item.id === activeProject)
+  const project = listed ?? byId.data
   const page = pathname.startsWith('/notes') ? 'notes' : pathname.startsWith('/projects/') ? pathname.split('/')[3] : 'work'
   const links = project ? projectLinks(workspace.role, project.id, aiOff ? [...off, 'ask'] : off, qualityOn) : []
+  const accountMenu = (collapsed: boolean) => (
+    <UserMenu
+      collapsed={collapsed}
+      privacy={privacy.text}
+      canInvite={workspace.role === 'owner' || workspace.role === 'admin'}
+      canSettings={workspace.role !== 'guest'}
+      otherWorkspaces={workspaces.filter((item) => item.id !== workspace.id)}
+      onSwitchWorkspace={selectWorkspace}
+    />
+  )
   const current = links.find((link) => link.to.endsWith(`/${page}`))?.label
 
   return (
@@ -163,7 +178,9 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           user: user?.display_name ?? '',
           inbox: data.inbox,
           myTasks: data.myTasks,
-          projects: projects.map(({ id, name }) => ({ id, name, docs: data.docs[id] })),
+          projects: projects.map(({ id, name, color }) => ({ id, name, color, docs: data.docs[id] })),
+          pinned,
+          onTogglePin: togglePin,
           loading: projectList.isPending,
           activeProject: project?.id,
           onSearch,
@@ -171,7 +188,8 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           workspaceMenu: <WorkspaceSwitcher />,
           logo,
           privacy: privacy.text,
-          accountMenu: <UserMenu />,
+          accountMenu: accountMenu(false),
+          railAccountMenu: accountMenu(true),
           links: orbitLinks(disabled, mail),
           bell: disabled.includes('bell') ? null : <ActivityBell unread={Boolean(data.unread)} />,
         }}

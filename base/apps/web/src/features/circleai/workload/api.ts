@@ -49,7 +49,7 @@ export const useSetUnit = (workspaceId: string) => useWrite<{ unit: Unit }>(work
 export const useSetEstimate = (workspaceId: string) =>
   useWrite<{ task_id: string; estimate: number | null }>(workspaceId, (body) => `tasks/${body.task_id}/estimate`)
 
-export interface DrillTask { id: string; title: string; project_id: string; project: string; due: string; points: number; blocked: boolean }
+export interface DrillTask { id: string; title: string; project_id: string; project: string; due: string; points: number; blocked: boolean; version: number | null }
 export interface TeamRef { id: string; name: string; member_count: number }
 export interface ObjectiveCell { user_id: string; state: string; percent: number | null }
 export interface ObjectiveRow { objective_id: string; title: string; members: ObjectiveCell[] }

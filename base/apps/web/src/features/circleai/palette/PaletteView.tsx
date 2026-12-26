@@ -39,7 +39,7 @@ export function PaletteView({ query, onQueryChange, groups, onClose, loading = f
           <Command shouldFilter={false} loop className="flex min-h-0 flex-col">
             <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
               <SearchIcon />
-              <Command.Input autoFocus value={query} onValueChange={onQueryChange} aria-label={t('Search')} placeholder={t('Search tasks, notes and what was said')} className="min-w-0 flex-1 bg-transparent text-lg outline-none" />
+              <Command.Input autoFocus value={query} onValueChange={onQueryChange} aria-label={t('Search')} placeholder={t('Search tasks, notes and what was said')} className="h-full min-w-0 flex-1 bg-transparent text-lg outline-none" />
             </div>
             {all.length > 1 ? (
             <div role="group" aria-label={t('Filter by type')} className="flex gap-1.5 overflow-x-auto border-b border-border px-4 py-2">

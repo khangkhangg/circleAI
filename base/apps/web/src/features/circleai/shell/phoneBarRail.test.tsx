@@ -1,10 +1,13 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { PhoneBar } from './PhoneBar'
 import { Rail } from './Rail'
 
-const links = [{ to: '/chat', label: 'Chat', icon: <i /> }, { to: '/views', label: 'Views', icon: <i /> }]
+// The first render compiles the sheet cold and takes 10-17 s on this PC; `bun run test` already allows 30 s.
+setDefaultTimeout(30000)
+
+const links =[{ to: '/chat', label: 'Chat', icon: <i /> }, { to: '/views', label: 'Views', icon: <i /> }]
 const names = (container: HTMLElement) => [...container.querySelectorAll('nav > a, nav > button')].map((el) => el.textContent?.trim())
 
 describe('phone bar (UE12)', () => {
@@ -51,6 +54,6 @@ describe('phone More sheet (UM10)', () => {
 describe('collapsed rail (UE19)', () => {
   test('keeps every top level place with a name', () => {
     render(<MemoryRouter><Rail role="member" user="Maya" links={links} projects={[]} workspace="W" activeProject="" onSearch={() => {}} onRecord={() => {}} onExpand={() => {}} current="projects" /></MemoryRouter>)
-    for (const name of ['Objectives', 'Insights', 'Chat', 'Views', 'Settings']) expect(screen.getByRole('link', { name }).getAttribute('title')).toBe(name)
+    for (const name of ['Objectives', 'Insights', 'Chat', 'Views']) expect(screen.getByRole('link', { name }).getAttribute('title')).toBe(name)
   })
 })

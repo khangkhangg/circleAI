@@ -13,6 +13,8 @@ import { HeaderActions } from '../shell/HeaderActions'
 import { ProcessingSteps, TranscriptLine } from '../components/proof'
 import { Banner, EmptyState, PrivacyLine, Skeleton } from '../components/states'
 import { MoreIcon, ChevronRightIcon } from '../shell/icons'
+import { useCommand } from '@/shortcuts/useCommand'
+import { useCoarsePointer } from '@/features/chat/components/messages/environment'
 import { useNote, useNoteAction } from './api'
 import { clock } from './upload'
 import { useClip } from './useClip'
@@ -69,6 +71,14 @@ export function NotePage() {
   const [shown, setShown] = useState<boolean>()
   const sheet = useWidthBelow(1100)
   const phone = useWidthBelow(768)
+  const touch = useCoarsePointer()
+  const [focus, setFocus] = useState<number | null>(null)
+  const lineCount = query.data?.lines.length ?? 0
+  const keys = !touch && lineCount > 0 && (transcript ?? !query.data?.items?.length)
+  useCommand('note.down', () => setFocus((now) => Math.min(lineCount - 1, (now ?? -1) + 1)), { enabled: keys })
+  useCommand('note.up', () => setFocus((now) => Math.max(0, (now ?? lineCount) - 1)), { enabled: keys })
+  useCommand('note.play', focus === null ? null : () => { const line = query.data?.lines[focus]; if (line) clip.toggle(noteId, line.start) }, { enabled: keys })
+  useEffect(() => { if (focus !== null) document.querySelector(`[data-line="${focus}"]`)?.scrollIntoView?.({ block: 'nearest' }) }, [focus])
   const projects = useProjects(workspace.id).data
   // the shell draws the project's tabs from the address
   const [search, setSearch] = useSearchParams()
@@ -141,14 +151,14 @@ export function NotePage() {
           <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{last ? t('{n1} long', { n1: clock(last.end) }) : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button></div>
           <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
           {(open ? note.lines : []).map((line, index) => (
-            <TranscriptLine key={line.seq} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : nameOf(line.speaker)}>
-              {note.can_name ? (
+            <div key={line.seq} data-line={index}><TranscriptLine backs={focus === index} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : canName ? <Button variant="link" className="touch:min-h-control" onClick={() => setShown(true)}>{nameOf(line.speaker)}</Button> : nameOf(line.speaker)}>
+            {note.can_name ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('Change the speaker of the line at {n1}', { n1: clock(line.start) })}><MoreIcon /></Button>} />
                   <DropdownMenuContent align="end">{labels.filter((label) => label !== line.speaker).map((label) => <DropdownMenuItem key={label} onClick={() => run.mutate({ path: `lines/${line.seq}`, method: 'PUT', body: { speaker: label } })}>{t('Said by')} {nameOf(label)}</DropdownMenuItem>)}</DropdownMenuContent>
                 </DropdownMenu>
               ) : null}
-            </TranscriptLine>
+            </TranscriptLine></div>
           ))}
         </section>
       ) : note.state === 'failed' ? (

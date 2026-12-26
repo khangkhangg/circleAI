@@ -212,6 +212,13 @@ class WorkloadTest(unittest.TestCase):
             pick("nope")
 
 
+    def test_member_drill_tasks_carry_version(self):
+        a = task("a", "maya", "2026-12-01", 2)
+        a["version"] = 7
+        base = self.base(tasks=[a])
+        got = workload.member(self.db, base, base.reader, "maya", {"filter": "open"}, TODAY)
+        self.assertEqual(got["tasks"][0]["version"], 7)
+
     def _ask(self):
         asker = self.base(role="member", user="maya")
         made = workload.ask_help(self.db, asker, asker.reader, {"to_user": "priya", "task_id": "t1"})

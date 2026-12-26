@@ -2,7 +2,7 @@ import { chatEnabled } from '@/lib/chatEnabled'
 
 /** Where a command can run. A page mounts the handlers of its contexts; `task-target` needs a target task.
  *  `composer`: the focus is in a mail composer (the inline reply or a floating window, on any page). */
-export type Context = 'global' | 'objectives' | 'inbox' | 'tickets' | 'task-list' | 'task-board' | 'timeline' | 'task-detail' | 'task-target' | 'new-task' | 'docs' | 'views' | 'chat' | 'mail' | 'composer' | 'pull'
+export type Context = 'global' | 'objectives' | 'inbox' | 'tickets' | 'task-list' | 'task-board' | 'timeline' | 'task-detail' | 'task-target' | 'new-task' | 'docs' | 'views' | 'chat' | 'mail' | 'composer' | 'pull' | 'sidebar-project' | 'note'
 /** Mail's commands, hidden while Mail is off for the server. */
 export const isMailCommand = (id: string) => id === 'nav.mail' || id.startsWith('mail.')
 
@@ -45,6 +45,8 @@ const REGISTRY = [
   { id: 'nav.trash', title: 'Go to trash', group: 'Navigation', keys: 'G X', context: 'global' },
   { id: 'nav.settings', title: 'Go to settings', group: 'Navigation', keys: 'G S', context: 'global' },
   { id: 'nav.profile', title: 'Go to profile', group: 'Navigation', keys: 'G P', context: 'global' },
+  // the focused project row in the sidebar; shadows Assign to me so I pins while a task is open
+  { id: 'sidebar.pin', title: 'Pin or unpin the project', group: 'Navigation', keys: 'I', context: 'sidebar-project', shadows: 'task.assignMe' },
 
   { id: 'list.down', title: 'Move focus down', group: 'List', keys: 'J', context: 'task-list', repeat: true },
   { id: 'list.up', title: 'Move focus up', group: 'List', keys: 'K', context: 'task-list', repeat: true },
@@ -78,6 +80,9 @@ const REGISTRY = [
   { id: 'tickets.up', title: 'Move focus up', group: 'List', keys: 'K', context: 'tickets', repeat: true },
   { id: 'tickets.open', title: 'Open the focused ticket', group: 'List', keys: 'Enter', context: 'tickets', fixed: true },
   { id: 'tickets.close', title: 'Close the open ticket', group: 'List', keys: 'Escape', context: 'tickets', fixed: true },
+  { id: 'note.down', title: 'Next transcript line', group: 'List', keys: 'J', context: 'note', repeat: true },
+  { id: 'note.up', title: 'Previous transcript line', group: 'List', keys: 'K', context: 'note', repeat: true },
+  { id: 'note.play', title: 'Play the focused line', group: 'List', keys: 'Enter', context: 'note', fixed: true },
   { id: 'tickets.accept', title: 'Accept the ticket as a task', group: 'List', keys: '1', context: 'tickets' },
   { id: 'tickets.reject', title: 'Reject the ticket with a reply', group: 'List', keys: '2', context: 'tickets' },
   { id: 'tickets.duplicate', title: 'Mark the ticket as a duplicate', group: 'List', keys: '3', context: 'tickets' },

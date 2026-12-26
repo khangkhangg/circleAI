@@ -90,3 +90,11 @@ test('typing "inb" puts the Inbox page group before a project switch (UE04)', as
   const options = await screen.findAllByRole('option')
   expect(options[0]!.textContent).toContain('Inbox')
 })
+
+test('page actions join Actions, never a page group such as Objectives, and the search input fills its row', async () => {
+  const source = await Bun.file(new URL('./Palette.tsx', import.meta.url)).text()
+  const view = await Bun.file(new URL('./PaletteView.tsx', import.meta.url)).text()
+  expect(source).not.toContain('groups[0]?.items.push')
+  expect(source).toContain("addTo(t('Actions'), matching(pageActions))")
+  expect(view).toMatch(/<Command\.Input[^>]*className="[^"]*\bh-full\b/)
+})

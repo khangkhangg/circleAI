@@ -62,3 +62,6 @@ export const CopyIcon = icon(<><rect x="9" y="9" width="11" height="11" rx="2" /
 export const InfoIcon = icon(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>)
 export const TrendUpIcon = icon(<path d="M3 17l6-6 4 4 8-8M15 7h6v6" />)
 export const ArrowRightIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />)
+
+// a pin: head, then the needle
+export const PinIcon = icon(<path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7" />)

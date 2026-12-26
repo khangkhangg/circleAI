@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { NotePage } from './NotePage'
@@ -46,7 +48,7 @@ function serve(current: object) {
   return posts
 }
 
-const open = () => renderWithWorkspace(<Routes><Route path="/notes/:noteId" element={<NotePage />} /></Routes>, { path: '/notes/n1' })
+const open = () => renderWithWorkspace(<ShortcutProvider><Routes><Route path="/notes/:noteId" element={<NotePage />} /></Routes></ShortcutProvider>, { path: '/notes/n1' })
 // a wide window: no width query matches
 const wide = () => { window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia }
 
@@ -119,4 +121,28 @@ test('below 1100 px the panel waits for a tap on the not matched button', async 
   expect(screen.queryByRole('button', { name: 'Confirm names' })).toBeNull()
   fireEvent.click(await screen.findByRole('button', { name: '2 speakers not matched' }))
   expect(await screen.findByRole('button', { name: 'Confirm names' })).toBeTruthy()
+})
+
+test('J and K move between lines, Enter plays the focused one, and a speaker name opens the panel', async () => {
+  wide()
+  serve(note({ names_confirmed: true, voices: { 'Speaker 1': { name: 'Maya Okafor', person_id: 'u1' }, 'Speaker 2': { name: 'Daniel Reyes', person_id: 'u2' } } }))
+  open()
+  const lines = () => [...document.querySelectorAll('[data-line]')]
+  await waitFor(() => expect(lines().length).toBe(3))
+  await userEvent.keyboard('jj')
+  await waitFor(() => expect(lines()[1].firstElementChild?.className).toContain('border-l-2'))
+  await userEvent.keyboard('k')
+  await waitFor(() => expect(lines()[0].firstElementChild?.className).toContain('border-l-2'))
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Maya Okafor' }))[0])
+  expect(await screen.findByRole('region', { name: 'Speaker 1' })).toBeTruthy()
+})
+
+test('the speaker name sits in the left column of its line, before the text', async () => {
+  wide()
+  serve(note({ names_confirmed: true, voices: { 'Speaker 1': { name: 'Maya Okafor', person_id: 'u1' }, 'Speaker 2': { name: 'Daniel Reyes', person_id: 'u2' } } }))
+  open()
+  const name = (await screen.findAllByRole('button', { name: 'Maya Okafor' }))[0]
+  const line = name.closest('[data-line]')
+  expect(line?.firstElementChild?.contains(name)).toBe(true)
+  expect(line?.firstElementChild?.textContent).toContain('Hello team')
 })

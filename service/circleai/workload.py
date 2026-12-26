@@ -447,7 +447,7 @@ def _drill(base, query, tasks, user_id, done, today):
         raise Refused(400, "The filter is overdue, blocked, features or open.")
     return {"filter": kind, "tasks": [{"id": t["id"], "title": t["title"], "project_id": t["project_id"],
                                        "project": base.projects[t["project_id"]]["name"], "due": t["due"],
-                                       "points": t["points"], "blocked": t["is_blocked"]} for t in picked]}
+                                       "points": t["points"], "blocked": t["is_blocked"], "version": t.get("version")} for t in picked]}
 
 
 def rebalance(db, base, reader, query, today=None):

@@ -15,13 +15,23 @@ const renderBoth = () => render(
   </MemoryRouter>,
 )
 
-test('sidebar counts are round pills, red for the inbox and grey for my tasks', () => {
+test('the inbox count is a red pill, My tasks is a plain grey number, and both stop at 999+', () => {
   renderBoth()
-  const inbox = screen.getByText('3')
-  const mine = screen.getByText('12')
-  for (const pill of [inbox, mine]) expect(pill.className).toContain('rounded-full')
-  expect(inbox.className).toContain('bg-danger-tint')
-  expect(mine.className).toContain('bg-sunken')
+  expect(screen.getByText('3').className).toContain('rounded-full')
+  expect(screen.getByText('3').className).toContain('bg-danger-tint')
+  expect(screen.getByText('12').className).toContain('text-muted-foreground')
+  expect(screen.getByText('12').className).not.toContain('rounded-full')
+})
+
+test('My tasks shows its count at 0 and caps at 999+', () => {
+  const view = render(
+    <MemoryRouter>
+      <Sidebar {...base} inbox={1200} myTasks={0} onSearch={() => {}} onRecord={() => {}} onCollapse={() => {}} onNewProject={() => {}} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByRole('link', { name: /My tasks/ }).textContent).toBe('My tasks0')
+  expect(screen.getByText('999+')).toBeTruthy()
+  view.unmount()
 })
 
 test('the collapsed rail turns the inbox count into a dot and keeps the number in the name', () => {

@@ -130,7 +130,7 @@ export function RebalanceDialog({ query, members, only, onEdit, onClose }: {
           )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>{t('Close')}</Button>
-          <Button disabled={busy || !picked.length} onClick={() => void accept()}>{t('Accept')}</Button>
+          {suggestions.length ? <Button disabled={busy || !picked.length} onClick={() => void accept()}>{t('Accept')}</Button> : null}
         </div>
       </DialogContent>
     </Dialog>

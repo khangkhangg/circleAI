@@ -546,7 +546,7 @@ export function ResultPanel({
         chip ? (
           <span role="status" className={cn(saved ? 'animate-tick' : 'opacity-0 transition-opacity duration-(--dur-fast) motion-reduce:transition-none', 'inline-flex h-5 items-center gap-1 rounded-md bg-ok-tint px-1.5 text-xs text-ok')}>
             <CheckIcon />
-            {t('Saved')}
+            <span className="sr-only">{t('Saved')}</span>
           </span>
         ) : null
       }
@@ -571,7 +571,7 @@ export function ResultPanel({
           {canEdit ? (
             <div>
               <div className="group relative min-h-control">
-              <h2 aria-hidden className="line-clamp-2 break-words rounded-md px-1 text-xl font-semibold group-hover:bg-hover group-focus-within:hidden">{draft.name}</h2>
+              <h2 aria-hidden className="line-clamp-2 break-words rounded-md px-1 text-xl font-semibold group-hover:bg-hover group-focus-within:hidden" title={draft.name}>{draft.name}</h2>
               <InlineEditableTitle
                 className="absolute inset-0 h-full opacity-0 group-focus-within:static group-focus-within:h-auto group-focus-within:opacity-100"
                 label={t('Name')}
@@ -580,7 +580,7 @@ export function ResultPanel({
               />
             </div>
             </div>
-          ) : <h2 className="line-clamp-2 break-words text-xl font-semibold">{result.name}</h2>}
+          ) : <h2 className="line-clamp-2 break-words text-xl font-semibold" title={result.name}>{result.name}</h2>}
           <p data-meta className="flex flex-wrap items-center gap-2 text-sm">
             {result.state ? <StatusBadge kind={kind}>{label}</StatusBadge> : null}
             <span className={CHIP}>{result.owner.name}</span>

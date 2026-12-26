@@ -187,7 +187,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     const docs = groups.findIndex((group) => group.heading === t('Docs'))
     if (said > docs && docs >= 0) groups.splice(docs, 0, ...groups.splice(said, 1))
   }
-  groups[0]?.items.push(...matching(pageActions))
+  addTo(t('Actions'), matching(pageActions))
   const recent = typed ? [] : readRecent(workspace.id)
   if (recent.length) groups.unshift({ heading: t('Recent'), items: recent.map((item) => ({ id: `recent-${item.to}`, icon: <DocIcon />, title: item.title, meta: item.meta, onSelect: go(item.to) })) })
   if (createNow) {

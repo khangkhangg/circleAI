@@ -21,12 +21,8 @@ function shell(role: Role) {
 describe('shell links per role', () => {
   test('member', () => {
     const links = shell('member')
-    for (const name of ['Inbox', 'My tasks', 'Projects', 'Objectives', 'Insights', 'Home', 'Work', 'Roadmap', 'Notes', 'Decisions', 'Context', 'Activity', 'Settings']) expect(links).toContain(name)
-    expect(links).not.toContain('Invite people')
+    for (const name of ['Inbox', 'My tasks', 'Projects', 'Objectives', 'Insights', 'Home', 'Work', 'Roadmap', 'Notes', 'Decisions', 'Context', 'Activity']) expect(links).toContain(name)
     expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()
-  })
-  test('owner and admin can invite', () => {
-    expect(shell('admin')).toContain('Invite people')
   })
   test('guest gets Home and Tasks, and no Record or Settings', () => {
     const links = shell('guest')

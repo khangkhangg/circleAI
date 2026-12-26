@@ -123,7 +123,7 @@ test('the member panel Workload tab shows a bar strip of points by day', async (
 
 test('Overdue opens the member panel on those tasks, and the chip clears the filter', async () => {
   const detail = { user: { id: 'maya', name: 'Maya Okafor' }, weeks: [], key_results: [], features_done: [], features_by_month: {},
-    tasks: [{ id: 't1', title: 'Fix login', project_id: 'p1', project: 'Meridian', due: '2026-12-01', points: 2, blocked: false }] }
+    tasks: [{ id: 't1', title: 'Fix login', project_id: 'p1', project: 'Meridian', due: '2026-12-01', points: 2, blocked: false, version: 4 }] }
   answer([member('maya', 'Maya Okafor', 12, { overdue: 2 })], ['maya'], (url) => /workload\/member\/maya/.test(url) ? detail : undefined)
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
   fireEvent.click(await screen.findByLabelText('Overdue 2 for Maya Okafor'))

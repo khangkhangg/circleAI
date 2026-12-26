@@ -1,13 +1,69 @@
-import type { ComponentType, SVGProps } from 'react'
+import { useState, type ComponentType, type KeyboardEvent, type SVGProps } from 'react'
 import { Link } from 'react-router'
 import { cn } from 'cn'
-import { DoneIcon, InboxIcon, PanelIcon, SearchIcon, ServerIcon, SettingsIcon, TasksIcon, WarnIcon } from './icons'
-import { Avatar, focusRing, PRIVACY, type SidebarProps } from './Sidebar'
+import { DoneIcon, InboxIcon, PanelIcon, SearchIcon, TasksIcon, WarnIcon } from './icons'
+import { Avatar, focusRing, type SidebarProps } from './Sidebar'
+import type { Project } from './model'
 import { t } from '@/features/circleai/i18n'
+import { useCommand } from '@/shortcuts/useCommand'
 
 const item = cn('relative flex size-control shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover', focusRing)
+const selected = 'rounded-none bg-selected text-foreground shadow-bar'
 
-export function Rail({ role, user, links, inbox, onSearch, onRecord, onExpand, current, privacy = PRIVACY }: SidebarProps & { onExpand: () => void; current: 'inbox' | 'my-tasks' | 'projects' | 'docs' }) {
+/**
+ * A 24 px tile in the project's colour with its initial; the name is the tip and the accessible name.
+ * One tab stop for the whole group (`tabbable`), the arrow keys move between tiles, I unpins.
+ */
+function PinTile({ project, active, tabbable, onFocus, onTogglePin }: { project: Project; active: boolean; tabbable: boolean; onFocus: () => void; onTogglePin?: (id: string) => void }) {
+  const [focused, setFocused] = useState(false)
+  useCommand(
+    'sidebar.pin',
+    focused && onTogglePin
+      ? () => {
+          // focus goes to the next tile (the one before, for the last) before this one leaves the rail
+          const tiles = [...document.querySelectorAll<HTMLElement>('[data-pin-tile]')]
+          const at = tiles.findIndex((tile) => tile.dataset.pinTile === project.id)
+          ;(tiles[at + 1] ?? tiles[at - 1] ?? document.querySelector<HTMLElement>('[data-rail-projects]'))?.focus()
+          onTogglePin(project.id)
+        }
+      : null,
+  )
+  return (
+    <Link
+      to={`/projects/${project.id}/home`}
+      title={project.name}
+      aria-label={project.unread ? t('{name} (unread)', { name: project.name }) : project.name}
+      aria-current={active ? 'page' : undefined}
+      data-pin-tile={project.id}
+      tabIndex={tabbable ? 0 : -1}
+      onFocus={() => {
+        setFocused(true)
+        onFocus()
+      }}
+      onBlur={() => setFocused(false)}
+      className={cn(item, active && selected)}
+    >
+      <span className="inline-flex size-6 items-center justify-center rounded-md text-xs font-semibold text-white" style={{ background: project.color ?? 'var(--accent)' }}>
+        {project.name.charAt(0).toUpperCase()}
+      </span>
+      {project.unread ? <span data-unread-dot aria-hidden="true" className="absolute right-1 top-1 size-2 rounded-full border border-sunken bg-destructive" /> : null}
+    </Link>
+  )
+}
+
+export function Rail({ role, user, links, inbox, projects, activeProject, pinned = [], onTogglePin, onSearch, onRecord, onExpand, current, railAccountMenu }: SidebarProps & { onExpand: () => void; current: 'inbox' | 'my-tasks' | 'projects' | 'docs' }) {
+  const [roving, setRoving] = useState<string | null>(null)
+  const tiles = projects.filter((project) => pinned.includes(project.id))
+  const tabbable = tiles.some((tile) => tile.id === roving) ? roving : tiles[0]?.id
+  const move = (event: KeyboardEvent<HTMLDivElement>) => {
+    const keys = ['ArrowUp', 'ArrowDown', 'Home', 'End']
+    if (!keys.includes(event.key)) return
+    const all = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-pin-tile]')]
+    const at = all.indexOf(document.activeElement as HTMLElement)
+    const to = event.key === 'Home' ? 0 : event.key === 'End' ? all.length - 1 : at + (event.key === 'ArrowUp' ? -1 : 1)
+    event.preventDefault()
+    all[Math.max(0, Math.min(all.length - 1, to))]?.focus()
+  }
   const here = (name: string) => cn(item, current === name && 'bg-selected text-foreground shadow-bar')
   const link = (name: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, count?: number) => (
     <Link to={`/${name}`} title={t(label)} aria-label={t(label)} aria-current={current === name ? 'page' : undefined} className={here(name)}>
@@ -27,28 +83,37 @@ export function Rail({ role, user, links, inbox, onSearch, onRecord, onExpand, c
       )}
       {role === 'guest' ? null : <>{link('inbox', inbox ? t('Inbox, {inbox} to decide', { inbox }) : t('Inbox'), InboxIcon, inbox)}
       {link('my-tasks', t('My tasks'), TasksIcon)}</>}
-<button type="button" aria-label={t('Projects')} onClick={onExpand} className={here('projects')}>
+      <button type="button" data-rail-projects aria-label={t('Projects')} onClick={onExpand} className={here('projects')}>
         <PanelIcon />
       </button>
       {role === 'guest' ? null : (
         <>
           {link('objectives', 'Objectives', DoneIcon)}
+          {tiles.length ? (
+            <>
+              <div role="separator" className="my-1 h-px w-6 shrink-0 bg-border" />
+              <div role="group" aria-label={t('Pinned projects')} onKeyDown={move} className="flex flex-col items-center gap-1">
+                {tiles.map((project) => (
+                  <PinTile key={project.id} project={project} active={project.id === activeProject} tabbable={project.id === tabbable} onFocus={() => setRoving(project.id)} onTogglePin={onTogglePin} />
+                ))}
+              </div>
+              <div role="separator" className="my-1 h-px w-6 shrink-0 bg-border" />
+            </>
+          ) : null}
           {link('insights', 'Insights', WarnIcon)}
           {links?.map((item) => (
             <Link key={item.to} to={item.to} title={item.label} aria-label={item.label} className={here(item.to.slice(1))}>
               {item.icon}
             </Link>
           ))}
-          {link('settings', 'Settings', SettingsIcon)}
+          
         </>
       )}
       <div className="flex-1" />
-      <span role="img" aria-label={t(privacy)} title={t(privacy)} className={item}>
-        <ServerIcon />
-      </span>
-      <Link to="/profile" aria-label={t('{user}, account', { user })} className={item}>
+      
+      {railAccountMenu ?? <Link to="/profile" aria-label={t('{user}, account', { user })} className={item}>
         <Avatar name={user} className="size-8" />
-      </Link>
+      </Link>}
     </nav>
   )
 }

@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { ItemMenu } from '../components/ItemMenu'
 import { Input } from '@/components/ui/input'
 import { useUpdateTask } from '@/features/tasks/api/tasks'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
+import { shortDate } from '@/lib/format'
 import { locale, t } from '@/features/circleai/i18n'
 import { DateWords } from '../home/MilestoneEdit'
 import { SidePanel } from '../components/overlays'
@@ -23,30 +24,27 @@ export type PanelTab = 'workload' | 'objectives' | 'delivery'
 const TABS: [PanelTab, string][] = [['workload', 'Workload'], ['objectives', 'Objectives'], ['delivery', 'Delivery']]
 type Query = { period: Range; from: string; project_id: string }
 
-function TaskLine({ task, owner, others, unit, workspaceId }: { task: WorkTask; owner: Person; others: Person[]; unit: Unit; workspaceId: string }) {
+function TaskLine({ task, owner, others, unit, workspaceId }: { task: Omit<WorkTask, 'version'> & { version?: number | null }; owner: Person; others: Person[]; unit: Unit; workspaceId: string }) {
   const update = useUpdateTask(workspaceId)
   const queryClient = useQueryClient()
   // a moved task or a new date changes every load figure, so refetch them all
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['circleai', 'workload', workspaceId] })
   const estimate = useSetEstimate(workspaceId)
   const [dating, setDating] = useState(false)
+  const late = task.due && task.due.slice(0, 10) < todayIso() ? Math.round((Date.parse(todayIso()) - Date.parse(task.due.slice(0, 10))) / 864e5) : 0
   // a task read from the workload list carries its version, so the same guard as the Work page applies
   const patch = (body: { assignee_ids?: string[]; due_at?: string | null }) => update.mutate({ taskId: task.id, body: { expected_version: task.version ?? 0, ...body } }, { onSuccess: refresh })
   return (
     <li className="flex flex-wrap items-center gap-2 py-2">
       <span className="line-clamp-2 min-w-0 flex-1" title={task.title}>{task.title}</span>
-      <Input type="number" min={0} aria-label={t('Estimate for {title}', { title: task.title })} className="w-16" defaultValue={task.points}
+      <Input type="number" min={0} aria-label={t('Estimate for {title}', { title: task.title })} className="w-16 border-transparent bg-transparent hover:border-border focus-visible:border-border" defaultValue={task.points}
         onBlur={(event) => { const next = Number(event.target.value); if (event.target.value !== '' && next !== task.points) estimate.mutate({ task_id: task.id, estimate: next }) }} />
       <span className="text-sm text-muted-foreground">{unitLabel(unit)}</span>
       {dating ? (
         <DateWords value={task.due} optional onSave={(day) => { patch({ due_at: dateFromInput(day) }); setDating(false) }} onCancel={() => setDating(false)} />
-      ) : <Button variant="ghost" size="sm" aria-label={t('Change due date')} onClick={() => setDating(true)}>{task.due || t('No date')}</Button>}
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>{t('Move to')}</DropdownMenuTrigger>
-        <DropdownMenuContent>
-          {others.filter((p) => p.id !== owner.id).map((p) => <DropdownMenuItem key={p.id} onClick={() => patch({ assignee_ids: [p.id] })}>{p.name}</DropdownMenuItem>)}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      ) : <Button variant="ghost" size="sm" aria-label={t('Change due date')} onClick={() => setDating(true)}>{task.due ? shortDate(task.due) : t('No date')}</Button>}
+        {late ? <span className="text-sm text-danger">{t(late === 1 ? 'Overdue {count} day' : 'Overdue {count} days', { count: late })}</span> : null}
+        <ItemMenu name={task.title} items={others.filter((p) => p.id !== owner.id).map((p) => ({ label: t('Move to {name}', { name: p.name }), onSelect: () => patch({ assignee_ids: [p.id] }) }))} />
     </li>
   )
 }
@@ -103,16 +101,7 @@ function MemberPanelBody({ userId, tab, onTab, filter, onFilter, phone, query, m
         : !data ? <Skeleton rows={6} />
           : filter && data.tasks ? (
             data.tasks.length ? (
-              <ul aria-label={t('Tasks')} className="divide-y divide-border">
-                {data.tasks.map((task) => (
-                  <li key={task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-                    <span className="line-clamp-2 min-w-0 flex-1" title={task.title}>{task.title}</span>
-                    <span className="text-muted-foreground">{task.project}</span>
-                    <span className="tabular-nums text-muted-foreground">{task.due || '\u2013'}</span>
-                    <span className="tabular-nums">{task.points} {unitLabel(unit)}</span>
-                  </li>
-                ))}
-              </ul>
+              <ul aria-label={t('Tasks')} className="divide-y divide-border">{data.tasks.map((task) => <TaskLine key={task.id} task={task} owner={data.user} others={people} unit={unit} workspaceId={workspace.id} />)}</ul>
             ) : <p className="text-muted-foreground">{t('No tasks match.')}</p>
           ) : tab === 'workload' ? (
             <>
@@ -134,16 +123,16 @@ function MemberPanelBody({ userId, tab, onTab, filter, onFilter, phone, query, m
                 {data.key_results.map((k) => (
                   <li key={k.id} className="flex flex-col gap-1 py-2">
                     <span className="font-medium">{k.name}</span>
-                    <span className="text-sm text-muted-foreground">{k.objective.name} · {k.percent === null ? '\u2013' : `${k.percent}%`} · {t(k.state === 'at_risk' ? 'At risk' : k.state === 'on_track' ? 'On track' : k.state === 'achieved' || k.state === 'done' ? 'Achieved' : 'Not started')}</span>
+                    <span className="text-sm text-muted-foreground">{[k.objective.name, k.percent == null ? null : `${k.percent}%`, t(k.state === 'at_risk' ? 'At risk' : k.state === 'on_track' ? 'On track' : k.state === 'achieved' || k.state === 'done' ? 'Achieved' : 'Not started')].filter(Boolean).join(' \u00b7 ')}</span>
                   </li>
                 ))}
               </ul>
             ) : <p className="text-muted-foreground">{t('No key results owned in this range.')}</p>
           ) : (
             <>
-              <div className="flex h-24 items-end gap-2" aria-hidden>
-                {months.map(([month, n]) => <div key={month} className="flex flex-1 flex-col items-center gap-1"><span className="w-full rounded-t bg-accent" style={{ height: `${(n / top) * 100}%` }} /><span className="text-sm text-muted-foreground">{month.slice(5)}</span></div>)}
-              </div>
+              {data.features_done.length ? <div className="flex h-24 items-end gap-2" aria-hidden>
+                {months.map(([month, n]) => <div key={month} className="flex flex-1 flex-col items-center gap-1"><span className="w-full rounded-t bg-accent" style={{ height: `${(n / top) * 100}%` }} /><span className="text-sm text-muted-foreground">{(d => Number.isNaN(d.getTime()) ? month : d.toLocaleDateString(locale(), { month: 'short' }))(new Date(`${month}-01T00:00:00`))}</span></div>)}
+              </div> : null}
               {data.features_done.length ? (
                 <ul className="divide-y divide-border">{data.features_done.map((f) => <li key={f.id} className="flex gap-2 py-2"><span className="min-w-0 flex-1 truncate">{f.title}</span><span className="text-sm text-muted-foreground">{f.done}</span></li>)}</ul>
               ) : <p className="text-muted-foreground">{t('No features done in this range.')}</p>}

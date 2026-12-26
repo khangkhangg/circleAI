@@ -120,12 +120,12 @@ export function DateField({ label, value, onPick, disabled, bare, icon, inline, 
           />
           {words.trim() ? <p role="status" className="px-2 text-xs text-muted-foreground">{parseDay(words) ? t('Sets {day}', { day: `${shortDate(parseDay(words))}${yearNote(parseDay(words)!)}` }) : t('Not a date yet')}</p> : null}
           <div className="flex flex-wrap gap-1 border-b border-border p-2">
-            {([[t('Today'), 0], [t('Tomorrow'), 1], [t('In 1 week'), 7]] as const).map(([name, days]) => (
+            {([[t('Today'), 0], [t('Tomorrow'), 1], [t('Next week'), 7]] as const).map(([name, days]) => (
               <Button key={name} variant="ghost" onClick={() => pick(new Date(Date.now() + days * 864e5).toLocaleDateString('en-CA'))}>{name}</Button>
             ))}
+            {value ? <Button variant="ghost" onClick={() => pick('')}>{t('No date')}</Button> : null}
           </div>
           <Calendar mode="single" selected={picked} defaultMonth={picked} onSelect={(day) => day && pick(day.toLocaleDateString('en-CA'))} />
-          {value ? <Button variant="ghost" className="m-2" onClick={() => pick('')}>{t('Clear date')}</Button> : null}
         </PopoverContent>
       </Popover>{keyHint ? <Kbd aria-hidden className={PROP_HINT}>{keyHint}</Kbd> : null}
     </div>
