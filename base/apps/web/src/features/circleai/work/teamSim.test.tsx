@@ -452,3 +452,18 @@ test('the panel breadcrumb is one row that truncates each part and gives the pro
   const name = row.querySelector('span.truncate')!
   expect(name.className).toContain('min-w-0')
 })
+
+test('N7-02 the task panel owner picker shows load words, like the board picker', async () => {
+  answer([task({ id: 't' })])
+  const base = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (/\/workload/.test(url)) {
+      return Response.json({ unit: 'points', period: 'week', from: '', to: '', members: [{ band: 'near', user: { id: 'u1', name: 'Maya Okafor' }, capacity: 10, load: 9, done: 0, overdue: 0, blocked: 0, features_done: 0, objectives: {}, trend: [] }] })
+    }
+    return base(input, init)
+  }) as typeof fetch
+  page('/work/p1/t', <ItemPage panel={{ taskId: 't', onClose: () => {}, onMove: () => {} }} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Owner' }))
+  expect(await screen.findByText('Near capacity')).toBeTruthy()
+})

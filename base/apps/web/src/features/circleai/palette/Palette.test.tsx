@@ -91,6 +91,15 @@ test('typing "inb" puts the Inbox page group before a project switch (UE04)', as
   expect(options[0]!.textContent).toContain('Inbox')
 })
 
+test('Switch to rows are capped at 5 with a count and sit below Tasks and pages (N7-14)', async () => {
+  const items = Array.from({ length: 8 }, (_, n) => ({ id: `p${n}`, name: `Worldwide ${n}`, key: `W${n}`, color: '', version: 1 }))
+  globalThis.fetch = (async (url: string) => new Response(JSON.stringify(!String(url).includes('/projects/') ? { items, next_cursor: null } : { items: [], lines: [], hits: [], next_cursor: null }), { status: 200, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch
+  open()
+  fireEvent.change(await screen.findByLabelText('Search'), { target: { value: 'wor' } })
+  await waitFor(() => expect(screen.getByText('3 more projects')).toBeTruthy())
+  expect(screen.getAllByRole('option').filter((o) => o.textContent?.includes('Switch to')).length).toBe(5)
+})
+
 test('page actions join Actions, never a page group such as Objectives, and the search input fills its row', async () => {
   const source = await Bun.file(new URL('./Palette.tsx', import.meta.url)).text()
   const view = await Bun.file(new URL('./PaletteView.tsx', import.meta.url)).text()

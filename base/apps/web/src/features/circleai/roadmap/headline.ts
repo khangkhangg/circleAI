@@ -24,4 +24,7 @@ export function roadmapLines(project: string, groups: { name?: string; due?: str
 }
 
 /** The widths of the Blocking table at 1440, from the board: the last column takes the rest. */
+/** Which of the five columns show: the Owner column (2) gives its room to the open milestone panel. */
+export const blockingShown = (panelOpen: boolean) => [0, 1, 2, 3, 4].filter((index) => !(panelOpen && index === 2))
+
 export const BLOCKING_COLUMNS = ['w-2/7', 'w-3/10', 'w-1/7', 'w-1/8'] as const

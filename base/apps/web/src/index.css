@@ -1076,6 +1076,17 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 @container (min-width: 56rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 6.5rem 7.5rem minmax(0, 12rem) 3rem; } }
 @container (min-width: 64rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 9rem 7.5rem minmax(0, 12rem) 3rem; } }
 
+/* Projects list: the header and every row use this one template (N7-01). Narrow lists show rank, project, progress, state, due. */
+.proj-cols { --proj-rank: 2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+html[lang='vi'] .proj-cols { --proj-rank: 4rem; }
+@media (any-pointer: coarse) { .proj-cols { --proj-rank: 2.75rem; } }
+@container (min-width: 42rem) { .proj-cols { display: grid; gap: 1rem; grid-template-columns: var(--proj-rank) minmax(0, 1fr) 6rem 6rem 6rem; } }
+@container (min-width: 64rem) {
+  .proj-cols { grid-template-columns: var(--proj-rank) minmax(11rem, 1fr) minmax(0, 1fr) 6rem 6rem 6rem 4rem; }
+  .proj-cols-money { grid-template-columns: var(--proj-rank) minmax(11rem, 1fr) minmax(0, 1fr) 6rem 6rem 6rem 4rem 5rem 2.5rem; }
+  .proj-cols-compact { grid-template-columns: var(--proj-rank) minmax(0, 1fr) 6rem 6rem 6rem; }
+}
+
 /* Document side panels (Comments, Version history) use the shared panel width */
 :root { --doc-panel-w: var(--panel-w); }
 

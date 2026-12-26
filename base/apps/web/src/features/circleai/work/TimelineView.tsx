@@ -84,6 +84,8 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
   const open = moved.home === home ? shift : fitShift(today, targets, px, SCALES[kind].past, view)
   const { x, width, start } = scale(today, px, SCALES[kind].past, view, open)
   const now = x(today) + px / 2
+  // the Today pill rides the left edge instead of clipping when the chart is scrolled past today
+  const pill = Math.max(now, left + 28)
   // rows are 44 px for touch below 1280 px, as the 1024 board draws them
   const H = tall ? 44 : 32
   const mid = H / 2
@@ -388,8 +390,8 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean,
               {firsts.filter((day) => !crossed(day)).map((day) => <line key={day} x1={at(day)} x2={at(day)} y1={0} y2={28} className="stroke-border" />)}
               {ticks.map((tick) => <text key={tick.day} x={at(tick.day) + 6} y={43} className="fill-muted-foreground">{tick.text}</text>)}
               {launch ? <text x={launchOff ? left + view - 8 : launchAt!} y={18} textAnchor={launchOff ? 'end' : 'middle'} className="fill-foreground font-semibold">{`Launch ${dayMonth(launch)}${launchOff ? (narrow ? ', later' : ', off chart') : ''}`}</text> : null}
-              <rect x={now - 24} y={29} width={48} height={20} rx={10} className="fill-primary" />
-              <text x={now} y={43} textAnchor="middle" className="fill-primary-foreground font-semibold">{dayMonth(today)}</text>
+              <rect x={pill - 24} y={29} width={48} height={20} rx={10} className="fill-primary" />
+              <text x={pill} y={43} textAnchor="middle" className="fill-primary-foreground font-semibold">{dayMonth(today)}</text>
             </g>
             </svg>
           </div>

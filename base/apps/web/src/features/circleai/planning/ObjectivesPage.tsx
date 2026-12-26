@@ -47,11 +47,11 @@ const PRESETS: [string, string][] = lazy(() => ([['deliver', t('Deliver on time'
 const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time') && !result.project_id
 const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? t('Typed {n1}', { n1: day(result.history[0].at) }) : t('Typed'))
 
-function More({ name, items }: { name: string; items: [string, () => void, boolean?][] }) {
+function More({ name, items }: { name: string; items: [string, () => void, boolean?, string?][] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" aria-label={t('More for {name}', { name })} />}><MoreIcon /></DropdownMenuTrigger>
-      <DropdownMenuContent>{items.map(([label, run, danger]) => <DropdownMenuItem key={label} variant={danger ? 'destructive' : undefined} onClick={run}>{danger ? <TrashIcon /> : null}{t(label)}</DropdownMenuItem>)}</DropdownMenuContent>
+      <DropdownMenuContent>{items.map(([label, run, danger, hint]) => <DropdownMenuItem key={label} variant={danger ? 'destructive' : undefined} onClick={run}>{danger ? <TrashIcon /> : null}{t(label)}{hint ? <kbd aria-hidden className="ml-auto pl-3 text-xs text-muted-foreground">{hint}</kbd> : null}</DropdownMenuItem>)}</DropdownMenuContent>
     </DropdownMenu>
   )
 }
@@ -319,7 +319,7 @@ export function ObjectivesPage() {
                       onOpen={() => setPicked({ result: result.id })} />
                       <span className="w-control shrink-0" />
                       <More name={result.name} items={[
-              [t('Open'), () => setPicked({ result: result.id })],
+              [t('Open'), () => setPicked({ result: result.id }), false, 'Enter'],
               [t('Copy link'), () => void writeClipboard(`${window.location.origin}/objectives?period=${period}&result=${result.id}`).then(() => toast.success(t('Link copied')), () => toast.error(t('Could not copy to the clipboard.')))],
               ...(data.can_edit ? [[t('Set owner'), () => setPicked({ result: result.id })], ['Move up', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'up' } })],
                         ['Move down', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'down' } })],

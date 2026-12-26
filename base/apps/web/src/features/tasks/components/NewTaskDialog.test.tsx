@@ -143,6 +143,12 @@ test('creating a label inside the dialog does not create the task', async () => 
   expect(created).toEqual([])
 })
 
+test('"Create more" shows the key that creates and keeps the dialog (N7-05)', async () => {
+  const view = render(<NewTaskDialog onClose={() => {}} onOpenTask={() => {}} />, { wrapper: Wrapper })
+  const label = await view.findByText('Create more')
+  expect(label.parentElement?.textContent).toMatch(/Shift/)
+})
+
 test('Mod+Shift+Enter creates the task and keeps the dialog, with "Create more" off', async () => {
   const created: Array<{ title: string }> = []
   api(created)

@@ -48,6 +48,17 @@ test('a guest is not offered ownership transfer', () => {
   expect(view.queryByRole('menuitem', { name: 'Transfer ownership' })).toBeNull()
 })
 
+test('UM07: the member name button is a 44 px target on touch', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
+  client.setQueryData(queryKeys.currentUser, { id: 'owner', email: 'owner@orbit.test', display_name: 'Owner' })
+  client.setQueryData(queryKeys.members('workspace-1'), [member('owner', 'Owner'), member('guest', 'Guest', { changeRole: true, transferOwnership: true })])
+  client.setQueryData(queryKeys.invitations('workspace-1'), { items: [], next_cursor: null })
+  const workspace = testWorkspace('owner', { version: 7 })
+  const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter><QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider></MemoryRouter>
+  const view = render(<MembersPage />, { wrapper })
+  expect(view.getByRole('button', { name: 'guest' }).className).toContain('touch:min-h-control')
+})
+
 test('page size options escape the card and changing size resets pagination', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   client.setQueryData(queryKeys.currentUser, { id: 'member-0' })
@@ -145,4 +156,19 @@ test('an avatar shows two initials, not one letter under the status ring', () =>
   )
   const view = render(<MembersPage />, { wrapper })
   expect(view.container.querySelector('[data-member-row] [data-slot="avatar-fallback"]')?.textContent).toBe('RO')
+})
+
+test('N7-10 the presence dot sits at the corner outside the initials and is 8 px', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
+  client.setQueryData(queryKeys.currentUser, { id: 'owner', email: 'owner@orbit.test', display_name: 'Owner' })
+  client.setQueryData(queryKeys.members('workspace-1'), [member('Role Member One', 'Member')])
+  client.setQueryData(queryKeys.invitations('workspace-1'), { items: [], next_cursor: null })
+  const workspace = testWorkspace('owner', { version: 7 })
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <MemoryRouter><QueryClientProvider client={client}><WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}>{children}</WorkspaceContext.Provider></QueryClientProvider></MemoryRouter>
+  )
+  const view = render(<MembersPage />, { wrapper })
+  const dot = view.container.querySelector<HTMLElement>('[data-member-row] [data-slot="avatar-badge"]')!
+  expect(dot.className).toContain('-right-0.5')
+  expect(dot.style.width).toBe('8px')
 })

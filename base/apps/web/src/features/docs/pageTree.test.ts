@@ -52,6 +52,7 @@ describe('page tree helpers', () => {
   expect(pageTitle({ title: '# Plan' })).toBe('Plan')
   expect(pageTitle({ title: '#1 priority' })).toBe('#1 priority')
   expect(pageTitle({ title: '## ' })).toBe('Untitled')
+    expect(pageTitle({ title: 'Goal one system.## Users Front desk' })).toBe('Goal one system. Users Front desk')
 })
 
 test('empty titles read as Untitled', () => {

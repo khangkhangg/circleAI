@@ -100,3 +100,14 @@ test('a failed list keeps the page header and offers Try again (UE03)', async ()
   expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Projects' })).toBeTruthy()
 })
+
+test('N7-01 the header and each row share one grid template, and names stay on one line', async () => {
+  show()
+  const name = await screen.findByRole('button', { name: 'Meridian' })
+  const row = name.closest('.proj-cols')!
+  const header = screen.getByText('Progress').closest('.proj-cols')!
+  const mods = (el: Element) => ['proj-cols', 'proj-cols-money', 'proj-cols-compact'].filter((c) => el.classList.contains(c))
+  expect(mods(row)).toEqual(mods(header))
+  expect(name.className).toContain('truncate')
+  expect(name.className).not.toContain('wrap-break-word')
+})

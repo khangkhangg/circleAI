@@ -116,10 +116,11 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     { id: 'copy-link', icon: <DocIcon />, title: t('Copy link'), meta: t('This page'), onSelect: run(() => {
       void navigator.clipboard.writeText(window.location.href).then(() => toast(t('Link copied')), () => toast.error(t('Could not copy the link.')))
     }) },
-    ...(typed ? projects : []).filter((item) => item.id !== here?.id).map((item) => ({ id: `switch-${item.id}`, icon: <ProgressIcon />, title: t('Switch to {name}', { name: item.name }), meta: t('Project'), onSelect: go(projectLinks(workspace.role, item.id)[0]?.to ?? `/projects/${item.id}`, { id: item.id, title: item.name, meta: t('Project') }) })),
     { id: 'reduce-motion', icon: <WarnIcon />, title: readMotion() === 'on' ? t('Follow system motion') : t('Reduce motion'), onSelect: run(() => setMotion(readMotion() === 'on' ? 'system' : 'on')) },
   ]
   const failed = [tasks, pages, saidSearch].find((search) => search.isError)
+  // N7-14: Switch to rows sit in their own group below Tasks and pages, capped at 5
+  const switchRows = matching((typed ? projects : []).filter((item) => item.id !== here?.id).map((item) => ({ id: `switch-${item.id}`, icon: <ProgressIcon />, title: t('Switch to {name}', { name: item.name }), meta: t('Project'), onSelect: go(projectLinks(workspace.role, item.id)[0]?.to ?? `/projects/${item.id}`, { id: item.id, title: item.name, meta: t('Project') }) })))
   const groups: PaletteGroup[] = [
     // C92: on /objectives the page's own actions come first
     ...(/^\/objectives/.test(pathname)
@@ -188,6 +189,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
     if (said > docs && docs >= 0) groups.splice(docs, 0, ...groups.splice(said, 1))
   }
   addTo(t('Actions'), matching(pageActions))
+  if (switchRows.length) groups.push({ heading: t('Switch project'), items: [...switchRows.slice(0, 5), ...(switchRows.length > 5 ? [{ id: 'switch-more', icon: <ProgressIcon />, title: t('{n} more projects', { n: switchRows.length - 5 }), onSelect: go('/projects') }] : [])] })
   const recent = typed ? [] : readRecent(workspace.id)
   if (recent.length) groups.unshift({ heading: t('Recent'), items: recent.map((item) => ({ id: `recent-${item.to}`, icon: <DocIcon />, title: item.title, meta: item.meta, onSelect: go(item.to) })) })
   if (createNow) {

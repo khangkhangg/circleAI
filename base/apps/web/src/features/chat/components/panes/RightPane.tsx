@@ -7,6 +7,7 @@ import { Tip } from '@/components/common/Tip'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
+import { usePanelEscape } from '@/features/circleai/planning/panelEscape'
 import { useChatNavigation } from '@/features/chat/useChatNavigation'
 
 interface RightPaneProps {
@@ -19,6 +20,8 @@ interface RightPaneProps {
 /** The frame of a right pane: 48px header with the title and a close button, and Escape closes the pane. */
 function RightPane({ title, actions, children }: RightPaneProps) {
   const { closePane } = useChatNavigation()
+  // N7-13: Esc also works while focus sits on the page body, not only inside the pane
+  usePanelEscape(true, closePane)
   return (
     <section
       data-slot="chat-right-pane"

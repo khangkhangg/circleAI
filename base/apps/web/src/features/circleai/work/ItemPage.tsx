@@ -73,6 +73,8 @@ import { buildWork, childrenToDetach, dateFromInput, dateInInput, overdueDays, s
 import { t, tn } from '@/features/circleai/i18n'
 import { Caret, PROP_HINT, PROP_VALUE, PropRow } from './PropValue'
 import { HelpRequestDialog } from '../workload/HelpRequestDialog'
+import { useWorkload } from '../workload/api'
+import { assignOptions, loadOf } from './AssignPicker'
 import { useUndoRemove } from './removeUndo'
 
 
@@ -286,6 +288,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const proof = useTaskProof(work.workspace.id, taskId, `${work.all.find((item) => item.id === taskId)?.version}:${work.all.filter((item) => item.parent_task_id === taskId).length}`).data?.proposal
   const decide = useDecide(work.workspace.id)
   const me = useCurrentUser().data?.id ?? ''
+  // the same week and scope as the board picker, so both pickers say the same words
+  const load = useWorkload(work.workspace.id, { period: 'week', from: '', project_id: '', team: '' }, work.workspace.role !== 'guest')
   const ownFeature = work.all.find((item) => item.id === task?.parent_task_id && work.featureIds.has(item.id))
   const featureId = task && work.featureIds.has(task.id) ? task.id : ownFeature?.id ?? ''
   const featureTasks = work.all.filter((item) => item.parent_task_id === featureId).map((item) => item.id)
@@ -395,7 +399,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   }
   const ownerName = work.members.find((member) => member.id === ownerId)?.name
   const recentOwners = recents(work.workspace.id, 'owner')
-  const personOption = (member: { id: string; name: string }, group?: string) => ({ value: member.id, label: member.name, icon: <Avatar name={member.name} />, group })
+  const loadHints = new Map(assignOptions({ members: work.members, loads: new Map((load.data?.members ?? []).map((m) => [m.user.id, loadOf(m)])), points: task.estimate ?? 1, unit: load.data?.unit ?? 'points', numbers: false, me, current: ownerId }).map((option) => [option.value, option.hint]))
+  const personOption = (member: { id: string; name: string }, group?: string) => ({ value: member.id, label: member.name, icon: <Avatar name={member.name} />, hint: loadHints.get(member.id), group })
   const ownerOptions = [
     ...recentOwners.flatMap((id) => work.members.filter((member) => member.id === id).map((member) => personOption(member, t('Recent')))),
     { value: '', label: t('No owner') },
@@ -481,7 +486,9 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         <DropdownMenuContent align="end" className="min-w-64 whitespace-nowrap">
           <DropdownMenuItem onClick={() => navigate(`/tasks/${task.id}?all=1`)}>{t('All fields and attachments')}</DropdownMenuItem>
         {guest ? null : <DropdownMenuItem onClick={() => setHelping(true)}>{t('Ask for help')}</DropdownMenuItem>}
-        <DropdownMenuItem onClick={() => run('help.open')}>{hinted(t('Keyboard shortcuts'), 'help.open')}</DropdownMenuItem>
+        {guest ? null : <DropdownMenuItem onClick={() => openPicker(t('Start'))}>{hinted(t('Set start date'), 'task.setStart')}</DropdownMenuItem>}
+          {featureField && !guest ? <DropdownMenuItem onClick={() => openPicker(t('Feature'))}>{hinted(t('Change feature'), 'task.setFeature')}</DropdownMenuItem> : null}
+          <DropdownMenuItem onClick={() => run('help.open')}>{hinted(t('Keyboard shortcuts'), 'help.open')}</DropdownMenuItem>
           {guest || !ownFeature ? null : requirementLines(ownFeature.description).map((line) => <DropdownMenuItem key={line.at} onClick={() => void facts.link(task.id, line.text).catch(() => {})}>{t('Link to requirement: {text}', { text: line.text })}</DropdownMenuItem>)}
         {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(plainFailure(error)) })}>{isFeature ? t('Make it a task') : t('Make it a feature')}</DropdownMenuItem>}
           {guest ? null : <DropdownMenuItem onClick={() => setTemplate(draftFromTask(task, isFeature, children))}>{t('Save as template')}</DropdownMenuItem>}

@@ -43,7 +43,7 @@ export function ProgressBar({ done, total, className = 'w-30', count = true, fil
       <span role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total} className={cn('block h-2 shrink overflow-hidden rounded-full border border-control-edge bg-hover', className)}>
         <svg className="block size-full" preserveAspectRatio="none" viewBox="0 0 100 1"><rect height="1" width={total ? (done / total) * 100 : 0} className={total > 0 && done >= total && !plain ? 'fill-ok' : 'fill-foreground'} /></svg>
       </span>
-      {count ? <span className="min-w-16 shrink-0 text-right tabular-nums whitespace-nowrap">{t('{done} of {total}', { done, total })}</span> : null}
+      {count ? <span className={cn(!plain && 'min-w-16', 'shrink-0 text-right tabular-nums whitespace-nowrap')}>{t('{done} of {total}', { done, total })}</span> : null}
     </span>
   )
 }

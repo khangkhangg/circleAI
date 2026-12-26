@@ -12,20 +12,20 @@ import { placeLabels } from '../planning/timeline'
 export interface ProjectData { id?: string; rank: number; name: string; serves: string; more?: number; done: number; total: number; badge: BadgeKind; due: string; lead: string; value: string; roi?: string; reason?: string }
 
 /** C70: line 2 gives the reason. */
-export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selected, className, flags }: { flags?: ReactNode[]; project: ProjectData; onOpen?: () => void; onRank?: () => void; rankMenu?: ReactNode; compact?: boolean; selected?: boolean; className?: string }) {
+export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selected, className, flags, money = true }: { money?: boolean; flags?: ReactNode[]; project: ProjectData; onOpen?: () => void; onRank?: () => void; rankMenu?: ReactNode; compact?: boolean; selected?: boolean; className?: string }) {
   return (
     <div role="row" data-project-row={project.id} onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-1 touch:py-0', className)}>
-      <div className="flex items-center gap-4 @max-2xl:flex-wrap @max-2xl:gap-2">
+      <div className={cn('proj-cols items-center', money && 'proj-cols-money', compact && 'proj-cols-compact')}>
         {rankMenu ?? (onRank ? <Button variant="outline" className="h-8 w-8 min-w-0 touch:min-h-control touch:min-w-control" aria-label={t('Rank {rank}', { rank: project.rank })} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground touch:w-11">{project.rank}</span>)}
-        <button type="button" className={cn('touch:min-h-11 w-44 wrap-break-word @max-5xl:flex-1 @max-2xl:basis-3/4 rounded-sm text-left font-medium', focusRing)}>{project.name}</button>
-        <span className={cn('min-w-0 flex-1 truncate @max-5xl:hidden', compact && 'invisible')}>{project.serves}{project.more ? <span className="text-muted-foreground"> {t('and {more} more', { more: project.more })}</span> : null}</span>
+        <button type="button" className={cn('block min-w-0 truncate touch:min-h-11 @max-2xl:basis-3/4 rounded-sm text-left font-medium', focusRing)}>{project.name}</button>
+        <span className={cn('min-w-0 flex-1 truncate @max-5xl:hidden', compact && 'hidden')}>{project.serves}{project.more ? <span className="text-muted-foreground"> {t('and {more} more', { more: project.more })}</span> : null}</span>
         <span aria-hidden className="hidden h-0 basis-full @max-2xl:block" />
           <ProgressBar done={project.done} total={project.total} className="w-12" />
         <Tip label={project.reason}><span tabIndex={0} className={cn('w-24', focusRing)}><StatusBadge kind={project.badge} /></span></Tip>
         <span className="w-24 tabular-nums">{project.due}</span>
         {compact ? null : <span className="flex w-16 text-sm text-muted-foreground @max-5xl:hidden">{project.lead ? <Avatar name={project.lead} /> : t('No lead')}</span>}
-        <span className={cn('w-20 text-right tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.value}</span>
-        <span className={cn('w-10 tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.roi}</span>
+        {money ? <span className={cn('w-20 text-right tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.value}</span> : null}
+        {money ? <span className={cn('w-10 tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.roi}</span> : null}
       </div>
       {flags?.length ? <p className="flex flex-wrap gap-x-3 pl-12">{flags}</p> : null}
 {project.reason ? <p className="pl-12 text-sm text-muted-foreground">{project.reason}</p> : null}

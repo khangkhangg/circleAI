@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { t, tn } from '@/features/circleai/i18n'
@@ -80,7 +80,7 @@ function SignerRow({ person, onSign }: { person: Signer; onSign: (vote: 'go' | '
 export function ReleasePage() {
   const { projectId = '' } = useParams()
   const { workspace } = useWorkspace()
-  const [releaseId, setReleaseId] = useState<string | undefined>(undefined)
+  const [releaseId, setReleaseId] = useState<string | undefined>(useSearchParams()[0].get('release') ?? undefined)
   const found = useRelease(workspace.id, projectId, true, releaseId)
   const act = useReleaseAction(workspace.id, projectId)
   const kit = useQualityKit(projectId)
@@ -123,6 +123,7 @@ export function ReleasePage() {
       <div className="mx-auto flex w-full max-w-240 flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <PageTitle>{title}</PageTitle>
+            <Link to={`/projects/${projectId}/releases`} className="text-sm text-primary hover:underline">{t('All releases')}</Link>
           {buildInput}
         </div>
         <p className="text-sm text-muted-foreground">{[gate.project && (gate.launch ? t('{project}, Launch {date}.', { project: gate.project, date: fullDay(gate.launch) }) : `${gate.project}.`), t('Checks read live counts from tasks, bugs and tests.'), t('Snapshot of {when}.', { when: dayTime(gate.checked_at) })].filter(Boolean).join(' ')}</p>

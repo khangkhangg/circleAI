@@ -31,10 +31,10 @@ function initialsOf(label: string) {
 }
 
 /** The presence badge of an avatar: 8px on avatars up to 24px, 10px up to 40px, 14px from 64px. Goes inside an `Avatar`. */
-export function AvatarStatusBadge({ status, size }: { status: MemberStatus; size: number }) {
+export function AvatarStatusBadge({ status, size, className }: { status: MemberStatus; size: number; className?: string }) {
   const badge = size <= 24 ? 8 : size <= 40 ? 10 : size < 64 ? 12 : 14
   return (
-    <AvatarBadge className="bg-background ring-background" style={{ width: badge, height: badge }}>
+    <AvatarBadge className={cn('bg-background ring-background', className)} style={{ width: badge, height: badge }}>
       <StatusMark status={status} size={badge} />
       <span className="sr-only">{statusLabel(status)}</span>
     </AvatarBadge>

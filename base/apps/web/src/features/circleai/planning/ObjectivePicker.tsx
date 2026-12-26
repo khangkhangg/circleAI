@@ -25,7 +25,7 @@ export function ObjectivePicker({ options, selected, onChange, disabled, bare = 
     )
   }
   return (
-    <div className="flex min-w-64 flex-wrap items-center gap-1 rounded-md border border-control-edge bg-surface p-1 transition-colors duration-(--dur-fast) hover:bg-hover">
+    <div className="flex min-w-64 flex-wrap items-center gap-1">
       {chosen.map((item) => (
         <span key={item.id} className="flex min-h-6 max-w-full items-center gap-1 rounded-md bg-sunken pl-2 text-sm">
           <span title={item.name} className="truncate">{item.name}</span>
@@ -45,7 +45,7 @@ export function ObjectivePicker({ options, selected, onChange, disabled, bare = 
           options={rows}
           selected={selected}
           onSelect={(id) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id])}
-          trigger={<button type="button" role="combobox" aria-expanded={false} aria-label={t('Add objective')} className="min-h-6 flex-1 px-2 text-left text-sm text-muted-foreground" onKeyDown={(event) => { if (event.key === 'Backspace' && selected.length) onChange(selected.slice(0, -1)) }}>{chosen.length ? '' : t('Add an objective')}</button>}
+          trigger={<button type="button" role="combobox" aria-expanded={false} aria-label={t('Add objective')} className="inline-flex min-h-6 items-center gap-1 rounded-md px-2 text-left text-sm text-muted-foreground hover:bg-hover hover:text-foreground" onKeyDown={(event) => { if (event.key === 'Backspace' && selected.length) onChange(selected.slice(0, -1)) }}><PlusIcon className="size-3" />{t('Add an objective')}</button>}
         />
       )}
     </div>

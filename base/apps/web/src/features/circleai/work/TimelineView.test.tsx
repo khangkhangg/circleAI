@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { TimelineView } from './TimelineView'
 import type { Group } from './work'
@@ -175,4 +175,12 @@ test('close milestones never print their names over each other', () => {
   const names = [...box.querySelector('svg')!.querySelectorAll('text')].filter((el) => /^M[45]/.test(el.textContent ?? ''))
   const spans = names.map((el) => [Number(el.getAttribute('x')), Number(el.getAttribute('x')) + (el.textContent ?? '').length * 6.5]).sort((a, b) => a[0]! - b[0]!)
   for (let i = 1; i < spans.length; i += 1) expect(spans[i - 1]![1]!).toBeLessThanOrEqual(spans[i]![0]!)
+})
+
+test('UH16: the Today pill never clips at the left edge', () => {
+  const box = draw([task('a', '2026-12-20')], { kind: 'work', zoom: 'week' })
+  const scroller = box.querySelector<HTMLElement>('.overflow-x-auto')!
+  fireEvent.scroll(scroller, { target: { scrollLeft: 900 } })
+  const chip = box.querySelector('rect[width="48"]')!
+  expect(Number(chip.getAttribute('x'))).toBeGreaterThanOrEqual(900)
 })

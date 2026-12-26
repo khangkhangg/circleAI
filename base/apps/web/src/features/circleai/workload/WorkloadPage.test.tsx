@@ -165,3 +165,13 @@ test('a team load that never answers turns into an error with Try again', async 
   expect(screen.getByText(/taking too long/)).toBeTruthy()
   stall.ms = 20_000
 })
+
+test('N7-15 the date line names its scope and a project that is not listed never shows its raw id', async () => {
+  answer([member('maya', 'Maya Okafor', 12)])
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload?project=0a1b2c3d-aaaa-bbbb-cccc-000011112222' })
+  expect(await screen.findByText(/ to .*, This project$/)).toBeTruthy()
+  expect(document.body.textContent).not.toContain('0a1b2c3d')
+  cleanup()
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  expect(await screen.findByText(/ to .*, All projects$/)).toBeTruthy()
+})

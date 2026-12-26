@@ -125,13 +125,14 @@ export function ProjectsPage() {
   const done = rows.filter((row) => row.finished)
   const money = !hidden && data.projects.some((row) => row.value !== null)
   const selected = data.projects.find((row) => row.id === picked)
+  const compact = Boolean(selected) && !overlay
   const zoom = zoomed ?? fitZoom(rows.flatMap((row) => (row.due ? [row.due] : [])), periodStart(data.period))
   const move = (row: ProjectFacts, direction: 'up' | 'down') => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction } }, {
     onSuccess: () => toast(`${row.name} is now ${row.rank + (direction === 'up' ? -1 : 1)} of ${data.projects.length}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction: direction === 'up' ? 'down' : 'up' } }) } }),
   })
 
   const line = (row: ProjectFacts) => (
-    <ProjectRow key={row.id} flags={projectFlags(row, ['late', 'links', 'feeds', 'proposals'])} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={Boolean(selected) && !overlay}
+    <ProjectRow key={row.id} flags={projectFlags(row, ['late', 'links', 'feeds', 'proposals'])} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={compact} money={money}
       rankMenu={data.can_rank && sort === 'rank' && !grouped && view === 'all' && !objectives.length && !people.length ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" className="w-8 min-w-0 [html[lang=vi]_&]:w-16" aria-label={t('Rank {rank}', { rank: row.rank })} onClick={(event) => event.stopPropagation()} />}>{row.rank}</DropdownMenuTrigger>
@@ -186,9 +187,9 @@ export function ProjectsPage() {
             archived ? <EmptyState title={t('No archived projects')} sentence={t('A project you archive waits here until you restore it.')} /> : <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected) && !overlay && layout !== 'timeline'} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
-              <div className="flex gap-4 @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground">
-                {header('rank', 'Rank', 'w-8 touch:w-11 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{selected ? '' : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{selected ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
-                {money && !selected ? <><span className="w-20 text-right @max-5xl:hidden">{t('Value')}</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
+              <div className={cn('proj-cols @max-2xl:hidden bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground', money && !compact && 'proj-cols-money', compact && 'proj-cols-compact')}>
+                {header('rank', 'Rank', 'w-8 touch:w-11 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{compact ? null : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{compact ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
+                {money && !compact ? <><span className="w-20 text-right @max-5xl:hidden">{t('Value')}</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
               </div>
               {grouped ? (
                 <>
@@ -226,7 +227,7 @@ export function ProjectsPage() {
       {picked && layout !== 'timeline'
           ? panelFrame(
               selected ? (
-                <ProjectPanel key={selected.id} onArchive={archiveProject} row={selected} data={data} period={period} hidden={hidden} admin={data.can_rank} ids={rows.map((item) => item.id)} onClose={() => setPicked(undefined)} />
+                <ProjectPanel key={selected.id} onArchive={archiveProject} row={selected} data={data} period={period} hidden={hidden} admin={data.can_rank} ids={rows.map((item) => item.id)} onPick={setPicked} onClose={() => setPicked(undefined)} />
               ) : (
                 <ProjectPanelMissing onClose={() => setPicked(undefined)} />
               ),

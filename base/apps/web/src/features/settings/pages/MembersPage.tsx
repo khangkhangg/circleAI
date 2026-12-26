@@ -269,7 +269,7 @@ export function MembersPage() {
                     <ProfileTrigger userId={user.id} name={user.name} kind="avatar" tabIndex={-1} className="flex shrink-0">
                       <Avatar size="sm" className="size-7">
                         <AvatarFallback className="rounded-lg text-xs font-semibold">{initial(user)}</AvatarFallback>
-                        <AvatarStatusBadge status={presenceOf(presence, user.id).status} size={28} />
+                        <AvatarStatusBadge status={presenceOf(presence, user.id).status} size={24} className="-right-0.5 -bottom-0.5" />
                       </Avatar>
                     </ProfileTrigger>
                     <button

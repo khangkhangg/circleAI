@@ -22,6 +22,7 @@ import { PropertyRow } from '@/components/ui/PropertyRow'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { focusRow, usePanelEscape } from '../planning/panelEscape'
+import { confirmAction } from '@/components/common/confirmAction'
 import { useDeferredDelete } from '../planning/useDeferredDelete'
 import { PRESS } from '@/components/ui/press'
 import { EmptyState, LoadFailure, PageLoading, isMissing, MissingProject } from '../components/states'
@@ -66,6 +67,10 @@ export function ContextPage() {
   const removal = useDeferredDelete()
   const closePicked = () => { const id = picked; setPicked(undefined); if (id) focusRow(`[data-context-row="${id}"]`) }
   usePanelEscape(Boolean(picked) && !editing, closePicked)
+  // N7-08: Esc in the Entry box closes the dialog, and asks first only when text is typed
+  const askDiscard = async (draft: string) => {
+    if (!draft.trim() || (await confirmAction({ title: t('Discard this entry?'), description: t('What you typed is not saved.'), confirmLabel: t('Discard'), cancelLabel: t('Keep writing'), danger: true }))) setEditing(undefined)
+  }
   const saveNow = async (id: string, body: object) => {
     await ai(`${workspace.id}/context/${id}`, 'PATCH', body)
     void queryClient.invalidateQueries({ queryKey: ['circleai', 'context'] })
@@ -242,7 +247,7 @@ export function ContextPage() {
                 <SelectContent>{SECTIONS.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-              <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key="new" text={editing.text} json={editing.json} entries={entries} onOpenSimilar={(found) => { setEditing(undefined); setPicked(found) }} /></div>
+              <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key="new" text={editing.text} json={editing.json} entries={entries} onEscape={askDiscard} onOpenSimilar={(found) => { setEditing(undefined); setPicked(found) }} /></div>
               {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
               <Button type="submit" disabled={act.isPending}>{t('Add')}</Button>
             </form>
@@ -254,7 +259,7 @@ export function ContextPage() {
 }
 
 /** The entry text: autosaves for an existing entry, else it goes with the form as `text`. */
-function EntryText({ id, text, json, save, entries, onOpenSimilar }: { entries?: Entry[]; onOpenSimilar?: (id: string) => void; id?: string; text: string; json?: unknown[] | null; save?: (body: object) => Promise<unknown> }) {
+function EntryText({ id, text, json, save, entries, onOpenSimilar, onEscape }: { onEscape?: (draft: string) => void; entries?: Entry[]; onOpenSimilar?: (id: string) => void; id?: string; text: string; json?: unknown[] | null; save?: (body: object) => Promise<unknown> }) {
   const [draft, setDraft] = useState(text)
   const [draftBlocks, setDraftBlocks] = useState<unknown[] | null | undefined>(json)
   const field = useRef<HTMLInputElement>(null)
@@ -262,7 +267,7 @@ function EntryText({ id, text, json, save, entries, onOpenSimilar }: { entries?:
     <>
       <input ref={field} type="hidden" name="text" value={draft} />
       <input type="hidden" name="text_json" value={draftBlocks?.length ? JSON.stringify(draftBlocks) : ''} />
-      <RichField id={`context-${id ?? 'new'}`} autoFocus={!id} value={text} blocks={json} label={t('Entry')} placeholder="entry" wide onChange={(markdown, blocks) => { setDraft(markdown); setDraftBlocks(blocks) }} onSubmit={id ? undefined : () => field.current?.form?.requestSubmit()} onSave={save ? (markdown, blocks) => save({ text: markdown, text_json: blocks }) : undefined} />
+      <RichField id={`context-${id ?? 'new'}`} autoFocus={!id} value={text} blocks={json} label={t('Entry')} onEscape={onEscape ? () => onEscape(draft) : undefined} placeholder="entry" wide onChange={(markdown, blocks) => { setDraft(markdown); setDraftBlocks(blocks) }} onSubmit={id ? undefined : () => field.current?.form?.requestSubmit()} onSave={save ? (markdown, blocks) => save({ text: markdown, text_json: blocks }) : undefined} />
       {!id && entries && onOpenSimilar ? <SimilarHint entries={entries} text={draft} onOpen={onOpenSimilar} /> : null}
     </>
   )

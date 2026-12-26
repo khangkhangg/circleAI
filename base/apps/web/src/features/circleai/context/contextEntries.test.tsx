@@ -57,6 +57,21 @@ test('Add entry uses the shared Select for the section and sends it', async () =
   await waitFor(() => expect(JSON.parse(bodies[0] ?? '{}').section).toBeTruthy())
 })
 
+test('Esc closes Add entry while focus is in the Entry box (N7-08)', async () => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => Response.json(String(input).includes('/context') ? context : { items: [], next_cursor: null })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/context" element={<ContextPage />} /></Routes>, { path: '/projects/p1/context' })
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Add context' }))[0] as HTMLElement)
+  const dialog = await screen.findByRole('dialog')
+  const box = await waitFor(() => {
+    const el = dialog.querySelector('[contenteditable]') as HTMLElement | null
+    if (!el) throw new Error('editor not ready')
+    return el
+  })
+  box.focus()
+  fireEvent.keyDown(box, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
 test('a rule no decision has used says what Not used yet means', async () => {
   globalThis.fetch = (async (input: RequestInfo | URL) => Response.json(String(input).includes('/context') ? context : { items: [], next_cursor: null })) as unknown as typeof fetch
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/context" element={<ContextPage />} /></Routes>, { path: '/projects/p1/context' })

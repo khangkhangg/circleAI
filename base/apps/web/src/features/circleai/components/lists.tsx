@@ -54,7 +54,7 @@ export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total
     <div className={cn(rowBase, 'group hover:bg-hover', grid)}>
       <span className="flex min-w-0 px-1 max-md:col-span-full">{title}{after}</span>
       <span className="tabular-nums">{due}</span>
-      <span className="font-semibold">{total === undefined ? null : <ProgressBar done={done ?? 0} total={total} plain className="w-20 narrow-list:hidden" />}</span>
+      <span className="pr-2 font-semibold">{total === undefined ? null : <ProgressBar done={done ?? 0} total={total} plain className="w-12 narrow-list:hidden" />}</span>
       {onAdd ? <Button variant="ghost" size="icon" className="ml-2 shrink-0" aria-label={t('Add to {name}', { name })} onClick={onAdd}><PlusIcon /></Button> : <span />}
     </div>
   )

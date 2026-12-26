@@ -140,3 +140,12 @@ test('a wide table scrolls inside its own box, in text and in the docs editor', 
   expect(css).toMatch(/data-content-type='table'\]\s*\.tableWrapper\s*\{[^}]*overflow-x:\s*auto/);
   expect(css).toMatch(/data-content-type='database'\]\s*\{[^}]*overflow-x:\s*auto/);
 });
+
+test('N7-03 a group row keeps its progress count 8 px clear of the add button', async () => {
+  const { render, screen } = await import('@testing-library/react')
+  const { GroupHeader } = await import('./lists')
+  render(<GroupHeader grid="grid-cols-(--group-columns)" name="No milestone" done={0} total={3} onAdd={() => {}} onToggle={() => {}} open />)
+  const count = screen.getByText('0 of 3')
+  expect(count.className).not.toContain('min-w-16')
+  expect(count.closest('.font-semibold')!.className).toContain('pr-2')
+})

@@ -144,6 +144,10 @@ export function WorkloadPage() {
     set({ member: '' })
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-member="${id}"]`)?.focus())
   }
+  const projectOptions: [string, string][] = [['all', t('All projects')], ...(portfolio.data?.projects.map((p) => [p.id, p.name] as [string, string]) ?? [])]
+  // an id the list does not know (still loading, archived) is never printed raw
+  if (project && !projectOptions.some(([id]) => id === project)) projectOptions.push([project, t('This project')])
+  const scopeLine = data ? `${t('{from} to {to}', { from: shortDate(data.from), to: shortDate(data.to) })}, ${projectOptions.find(([id]) => id === (project || 'all'))?.[1]}` : ''
   const everyoneSet = settings.data && settings.data.set.length >= (data?.members.length ?? 0)
 
   return (
@@ -177,10 +181,10 @@ export function WorkloadPage() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="mr-auto text-sm text-muted-foreground">{found.data ? t('{from} to {to}', { from: shortDate(found.data.from), to: shortDate(found.data.to) }) : ''}</span>
+          <span className="mr-auto text-sm text-muted-foreground">{scopeLine}</span>
 {teams.data?.teams?.length ? <Choose icon={<span className="text-muted-foreground">{t('Team')}:</span>} label={t('Team')} value={team || 'all'} onChange={(next) => set({ team: next === 'all' ? '' : next })} options={[['all', t('All teams')], ...(teams.data?.teams ?? []).map((x) => [x.id, x.name] as [string, string])]} /> : null}
           <Choose icon={<span className="text-muted-foreground">{t('Project')}:</span>} label={t('Project')} value={project || 'all'} onChange={(next) => set({ project: next === 'all' ? '' : next })}
-              options={[['all', t('All projects')], ...(portfolio.data?.projects.map((p) => [p.id, p.name] as [string, string]) ?? [])]} />
+              options={projectOptions} />
             <Choose icon={<span className="text-muted-foreground">{t('Sort')}:</span>} label={t('Sort')} value={sort} onChange={(next) => set({ sort: next })} options={SORTS.map(([id, label]) => [id, t(label)] as [string, string])} />
           </div>
           <TruncatedNote team={data} className="mx-6 mt-3" />
@@ -218,7 +222,7 @@ export function WorkloadPage() {
                       </div>
                       <LoadBar m={m} />
                       <div className="flex items-center justify-between gap-2 @2xl:contents">
-                        <span className="tabular-nums text-sm text-muted-foreground @2xl:w-28">{t('{load} of {cap} {unit}', { load: m.load, cap: m.capacity, unit: unitLabel(unit) })}</span>
+                        <span title={scopeLine} className="tabular-nums text-sm text-muted-foreground @2xl:w-28">{t('{load} of {cap} {unit}', { load: m.load, cap: m.capacity, unit: unitLabel(unit) })}</span>
                         <span className="@2xl:w-32"><LoadChip m={m} unit={unit} /></span>
                       </div>
                       <div className="grid grid-cols-3 gap-1 @2xl:contents">

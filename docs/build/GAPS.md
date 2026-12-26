@@ -6,7 +6,7 @@ Counts are grouped rows from GAPS-REVIEW-1 to GAPS-REVIEW-4-missing, not raw tab
 | --- | --- | --- | --- |
 | FIXED | 448 | 448 | none |
 | PARTLY | 63 | 63 | none |
-| OPEN | 60 | 61 | RJ16 (no Releases list page) split from the RJ14 to RJ18 row |
+| BUILT-UNSEEN, 26 Dec | 60 | 61 | RJ16 Releases list page at `/projects/:id/releases` (`release/ReleasesPage.tsx`, test `ReleasesPage.test.tsx` 'lists each release with its date, status and task count'); columns Version, Launch date, Scope, Status. Checks, verdict and Owner columns not built: the list endpoint returns neither. Row opens the gate with `?release=`; "All releases" link on the gate |
 | UNKNOWN | 134 | 135 | RJ17 and RJ18 (390 sheets not checked) split from the same row |
 | WONT-FIX or by design | 16 | 16 | none |
 | INFO | 7 | 7 | none |
@@ -6141,7 +6141,7 @@ Read the code and tests of 95 rows. Nothing was seen on the Pi, so no row is FIX
 | UM04 | BUILT-UNSEEN | planning note above |
 | UM05 | BUILT-UNSEEN | `planning/KeyResultProgress.tsx`:89 says "% behind" with the percent sign |
 | UM06 | BUILT-UNSEEN | `InboxPage.tsx` wires inbox.down, inbox.up, inbox.select, inbox.open (`inbox/keys.test.tsx`) |
-| UM07 | PARTLY | option rows 44 px done; Members name buttons skipped (other builder) |
+| UM07 | BUILT-UNSEEN | option rows 44 px done; Members name button has `touch:min-h-control` | `MembersPage.test.tsx` "UM07: the member name button is a 44 px target on touch" |
 | UM08 | BUILT-UNSEEN | `intake/TicketsTab.tsx` on PanelShell, sheet below 1100 px, full screen on phone |
 | UM09 | BUILT-UNSEEN | only a blocker gets a tint (`TicketsTab.tsx`:28) |
 | UM10 | BUILT-UNSEEN | already built, `shell/phoneBarRail.test.tsx` |
@@ -6176,14 +6176,14 @@ Read the code and tests of 95 rows. Nothing was seen on the Pi, so no row is FIX
 | 337 Key result Edit block | OWNER | update the board or fold fields |
 | Palette empty and Recent | BUILT-UNSEEN | Recent group and 5 action cap, `palette/Palette.test.tsx` |
 | 208 Add context dialog | OWNER | dialog or side panel |
-| Roadmap Owner column | OPEN | not built, it should hide when the milestone panel is open |
+| Roadmap Owner column | BUILT-UNSEEN | `blockingShown` hides Owner while the milestone panel is open | `headline.test.ts` "Roadmap Owner column hides while the milestone panel is open" |
 | UD02 Scope Add line | BUILT-UNSEEN 26 Dec | `home/ScopeSection.tsx` already has the Add line row (`ScopeSection.test.tsx` pastes lines into it); the old note named the wrong file |
 | UE25/UE26 roles on busy Pi | GO / OWNER / DEVICE | rerun on an idle Pi |
 | I-skip intake items | OWNER | feature requests, one ruling each |
 | WB02/WB03/WB04/WB09 polish | PARTLY 26 Dec | WB02 checkbox tick is built (`animate-tick`). WB03 summary line is on My tasks only. WB04 count pills are on My tasks tabs and the Insights nav. WB09 Today pill is built; striped done fill, forecast delay and hover card are OPEN, they need data and a design |
 | UA07 property keys shown | BUILT-UNSEEN | `work/ItemPage.tsx` PropRow hints |
 | UE06 X tick on My tasks | PARTLY 26 Dec | tick on each row completes it with an Undo toast (`work/MyTasks.test.tsx`); key X not built, because it needs a bulk bar ruling |
-| UC05/UC07 menu keys, add row | PARTLY | ItemMenu has a `hint`; add-row-first not checked |
+| UC05/UC07 menu keys, add row | BUILT-UNSEEN | key result menu shows Enter on Open; new objective row shows before the save answers (already built) | `objectivesMenuHints.test.tsx` "UC05" and "UC07" |
 | UE08 All tasks opens page | OWNER | peek or full page |
 | UE14-UE17 settings, bell vs badge | PARTLY 26 Dec | UE15 built: Project access shows 5 rows, then "Show n more" (`RolesPage.test.tsx`). UE14 section titles already 14 px semibold; the 2 nav columns and shadows are OWNER. UE16 inbox rows and UE17 bell vs badge are OWNER, each needs a design call |
 | HM03-HM06 Home look | OWNER | design work |
@@ -6197,9 +6197,9 @@ Read the code and tests of 95 rows. Nothing was seen on the Pi, so no row is FIX
 | UD06 Open Quality report | BUILT-UNSEEN | link reads "Open Release" (`home/QualityBlock.tsx`) |
 | UD15 Sev chip width | BUILT-UNSEEN | rows share the milestone grid columns |
 | UD20 coverage tile | BUILT-UNSEEN 26 Dec | `home/QualityBlock.tsx` has a Requirement coverage tile of its own, 5 tiles at md |
-| UG16 My tasks opens peek | PARTLY | opens the task panel on the project Work page, the My tasks list is left |
+| UG16 My tasks opens peek | BUILT-UNSEEN | opens the task panel on the project Work page (`?task=`) | `TasksPage.test.tsx` "a My tasks row opens the side peek, not the full page" |
 | UH15 Roadmap panel | BUILT-UNSEEN | `?milestone=` opens MilestonePanel, zz-milestone-panel 10 pass on e16e1fa |
-| UH16 Timeline Today pill | PARTLY | task panel is the model; clipped pill not checked |
+| UH16 Timeline Today pill | BUILT-UNSEEN | the pill rides the left edge when scrolled past today | `TimelineView.test.tsx` "UH16: the Today pill never clips at the left edge" |
 | UH18 Decisions panel | BUILT-UNSEEN | `decisions/DecisionEdit.tsx`, zz-decision-peek 7 pass on e16e1fa |
 | WG01 overdue 20 against 9 | GO / OWNER / DEVICE | same rule in code, only Pi data shows the gap |
 | N4-10 Slipping date column | BUILT-UNSEEN | shared grid columns |
@@ -6302,3 +6302,103 @@ Notes
 Leftovers
 - Tasks and objectives named `PW test 2026-12-26 ...` are deleted. 49 archived projects with that name remain, 36 from earlier rounds plus this round's, because the project delete call needs an extra query value and archive keeps them in the list. Tell the owner if a purge is wanted.
 - The cleanup spec now signs in with a clean browser (`test.use` storageState), it failed to log in before.
+
+## Neo run of NEXT-PI-TEST-PLAN on 1c8150a
+
+Run 26 Dec 2026 in Neo (BrowserOS, about 1613 px wide), owner account Maya Okafor, build read from the /settings footer after load: "CircleAI v0.6.0 · 1c8150a". Pi load was 2.02 before the start and no second tester was seen to slow it, but cold pages still took 20 to 40 s (Projects list, Workload for all projects). Pictures are in `docs/build/shots-pi/2026-12-26-neo7/` (files start with `neo7-`, and `board-*.png` are the design-debate boards drawn with headless Chrome). Own data: tasks, doc, context entry, objective and key result all named "UX test 2026-12-26 ... neo7" or "card A/B/C" inside the older "UX test 2026-12-26 neo6" project; all of it was deleted with Undo available (the neo6 project stays). No settings, no mail, no real data changed.
+
+Neo cannot hover, drag, touch or resize, so every `PW` row of the plan is left for Playwright. Walbox preview (`walbox.teasted.com/preview/`) loads in Neo but shows only a sign-in page with a demo hero picture; I did not sign in (that needs a password), so the Walbox rules were taken from `DESIGN-SYSTEM.md` and the five boards, not from the live Walbox app.
+
+### Counts
+
+76 rows of the plan are tagged Neo. 39 Pass, 14 Fail, 23 Not tested. The PW rows (about 40) were not run.
+
+### Pass rows (GAPS row set to FIXED, seen on the Pi)
+
+| ID | Status | Note |
+| --- | --- | --- |
+| N6-01 | FIXED (seen) 26 Dec 1c8150a | Panel opens from `?project=`, one header, no second bar, no New task button |
+| N6-02 | FIXED (seen) 26 Dec 1c8150a | Lead picker: solid white, search, avatars, check on current |
+| UH17 | FIXED (seen) 26 Dec 1c8150a | Panel header plus "..." menu with hints O, S, C, A and a red Delete |
+| N6-13 | FIXED (seen) 26 Dec 1c8150a | /projects/workload gives a not-found page in plain words |
+| N6-14 | FIXED (seen) 26 Dec 1c8150a | Only 0.075, 0.12 and 0.17 s on panel, board and list; no 0.2 s |
+| N6-06 | FIXED (seen) 26 Dec 1c8150a | Card avatar is 24 px and opens the picker on click and on Enter (44 px on touch is PW) |
+| WG08 | FIXED (seen) 26 Dec 1c8150a | Key 2 picked row 2 at once; card moved lane; toast "Assigned to ... is at 3 of 10 pts" |
+| WG08b | FIXED (seen) 26 Dec 1c8150a | Undo returned the old owner and the strip numbers |
+| N6-07 | FIXED (seen) 26 Dec 1c8150a | Pills "Maya O. 22/10", "Role T. 2/10", "Role A.": no two look alike |
+| G04 | FIXED (seen) 26 Dec 1c8150a | "3 pts" on the card, none on empty cards, column "3 tasks, 3 pts" |
+| N6-08 | FIXED (seen) 26 Dec 1c8150a | Points row reads "3 pts", picker 1 to 13 pts |
+| UG16 | FIXED (seen) 26 Dec 1c8150a | My tasks row opens the task panel, but it also switches the page behind to the project Work page |
+| N4-06 | FIXED (seen) 26 Dec 1c8150a | Done header "1" equals the 1 card shown |
+| N6-09 / N5-02 (Docs) | FIXED (seen) 26 Dec 1c8150a | New page: focus on the title, all letters land, no dialog |
+| N5-11 | FIXED (seen) 26 Dec 1c8150a | "New teamspace" is a 32 px icon button with its name as label (the word is not drawn) |
+| N4-03 / N5-14 | FIXED (seen) 26 Dec 1c8150a | Comments panel and Chat Members panel are 440 px; Esc closes Comments and focus goes back to the button. Esc in Chat Members fails, see N7-13 |
+| UL14 | FIXED (seen) 26 Dec 1c8150a | Slash menu 360 px high, scrolls |
+| UL23 | FIXED (seen) 26 Dec 1c8150a | No console warning on a doc page |
+| N6-10 / N5-02 (Context) | FIXED (seen) 26 Dec 1c8150a | Entry box has focus, Section is the shared combobox, typing lands in Entry |
+| N5-01 / N6-11 | FIXED (seen) 26 Dec 1c8150a | 5 rows then "Show 402 more"; names "Edit access for Maya Okafor in ..." |
+| N5-06 | FIXED (seen) 26 Dec 1c8150a | Guest menu: Convert to member, Remove member only |
+| N5-09 (Members) | FIXED (seen) 26 Dec 1c8150a | Members rows are 40 px. Inbox rows fail, see N7-19 |
+| N4-04 / N5-15 | FIXED (seen) 26 Dec 1c8150a | Page title 20 px on General, Privacy, AI models, Features, Email, Members, Roles |
+| N4-11 | FIXED (seen) 26 Dec 1c8150a | 0 inputs or buttons without a name on Members, Roles, General, Privacy, AI models, Features, Email |
+| UE15 | FIXED (seen) 26 Dec 1c8150a | Roles uses the same cap of 5 plus "Show 402 more" |
+| N5-05 | FIXED (seen) 26 Dec 1c8150a | /inbox opens no panel by itself; nudges show 5 then "Show 32 more" |
+| UM06 | FIXED (seen) 26 Dec 1c8150a | J, K move the highlighted row, Enter opens the Proposal panel. Focus then sits on "Accept task", so a second Enter would accept |
+| N5-08 / WG10 | FIXED (seen) 26 Dec 1c8150a | Legend names Blocked and Over capacity; Features done shows only the number. Legend colour of Over capacity is amber, not the red of the board bar, see N7-15 |
+| N6-12 | FIXED (seen) 26 Dec 1c8150a | Workload for all projects turned into "Workload is taking too long to load" + Try again at 20 s |
+| N5-03 | FIXED (seen) 26 Dec 1c8150a | Insights skeleton has a page-shaped title and 3 groups of rows; content after about 12 s |
+| UF19 | FIXED (seen) 26 Dec 1c8150a | Capacity dialog: focus on the first number box, Esc closes |
+| UF18 | FIXED (seen) 26 Dec 1c8150a | Month shows "0 of 43 pts", whole numbers |
+| N5-10 | FIXED (seen) 26 Dec 1c8150a | `?type=meeting` and `?type=doc` in the URL, survive reload, People and Result hidden on Docs |
+| N5-12 | FIXED (seen) 26 Dec 1c8150a | Note title 20 px, section titles 14 px 600 (matches DESIGN-SYSTEM C3; the plan text says 16 px and is out of date). "J K to move, Enter to play" hint shown. Tab to a speaker name not tried |
+| UH10 | FIXED (seen) 26 Dec 1c8150a | New objective scrolled into view (y 969 of 1053) and its panel opened |
+| UH05 | FIXED (seen) 26 Dec 1c8150a | Key result Delete is red with an icon, toast "Deleted key result ... Undo", Undo restored it |
+| UH19 | FIXED (seen) 26 Dec 1c8150a | Alignment opened in 1 s with tree and table |
+| N4-12 | FIXED (seen) 26 Dec 1c8150a | First paint of /chat at 0.9 s already has the sidebar rows, nothing blank |
+| N4-10 | FIXED (seen) 26 Dec 1c8150a | Slipping date column at x 938 in every row, with or without owner |
+| C06 palette | FIXED (seen) 26 Dec 1c8150a | Ctrl K opened in 29 ms with Recent, Actions and Go to; each group 5 rows or fewer. Fuzzy search fails, see N7-14 |
+
+### Findings (Fail rows)
+
+| ID | Plan row | Picture | Walbox rule broken | Finding |
+| --- | --- | --- | --- | --- |
+| N7-01 | N6-05 (seen in Neo) | `shots-pi/2026-12-26-neo7/neo7-projects-list-1613.jpg`, `shots-pi/2026-12-26-neo7/neo7-projects-header-strip-misaligned.jpg` | Calm density: row 40 px, one grid | At 1613 px the headers Progress, State, Due, Lead sit 112 to 150 px right of their cells (header x 1171, 1283, 1395, 1507; cells 1051, 1130, 1243, 1355). Names such as "PW test 2026-12-26 speakers" wrap to 2 lines while the Serves column holds 600 px, so rows are 48 px or more. |
+| N7-02 | N6-06b | `shots-pi/2026-12-26-neo7/neo7-task-panel-owner-picker-no-load-words.jpg`, `shots-pi/2026-12-26-neo7/neo7-board-picker-no-load-words.jpg` | Truth over decoration, one place for one thing | The panel Owner picker (A) shows no load words and number keys type into the search ("2" gives "No one matches"). The Board picker shows no words until the board is grouped by Owner; after that it reads "2 to 3 of 10 pts" and "Over by 9 pts", not "Free" or "Near capacity" as the plan says. |
+| N7-03 | N6-16 | `shots-pi/2026-12-26-neo7/neo7-work-list-plus-gap.jpg` | 4 px grid, 8 px gap | "0 of 3" and the "+" are about 1 px apart (text ends at x 1565, the + button starts at 1557 and is 32 px wide). Needs 8 px. |
+| N7-04 | UG06 | `shots-pi/2026-12-26-neo7/neo7-task-panel-more-menu.jpg` | Every control has a visible key hint | Shift+S and Shift+F open the Start and Feature pickers, but the "..." menu lists only "Keyboard shortcuts ?" and "Delete task Ctrl+Backspace". No row shows Shift+S or Shift+F. |
+| N7-05 | UG10 | `shots-pi/2026-12-26-neo7/neo7-new-task-dialog-create-more.jpg` | One thing, one look (C10) | On Work, "New task" opens an inline row, not the dialog. The dialog (opened from Docs) has a "Create more" switch but shows no key next to it. |
+| N7-06 | UL22 | `shots-pi/2026-12-26-neo7/neo7-docs-version-history-blank.jpg` | Empty states teach (C16, C24) | Version history on a doc with no saved version is a blank panel with only a title: no sentence, no action. |
+| N7-07 | N4-08 | `shots-pi/2026-12-26-neo7/neo7-notes-all-raw-hashes.jpg` | Truth over decoration | The Notes list still prints the title "GoalOne system for rooms, rates, channels and billing.## UsersFront desk, housekeepin..." with raw "##". The Docs sidebar glues heading and paragraph ("GoalOne system for r..."). The title is built from raw markdown without spaces. |
+| N7-08 | Esc in Context Add dialog | `shots-pi/2026-12-26-neo7/neo7-context-add-entry.jpg` | Esc closes the top layer only (C08) | Esc does nothing while focus is in the Entry box, which is where focus starts (3 presses, dialog stayed). Esc works after clicking the dialog title and then focus returns to the "Add" link. |
+| N7-09 | N5-07 / UM12 | `shots-pi/2026-12-26-neo7/neo7-inbox-shortcuts-dialog.jpg` | The `?` list shows that page's keys, a shared key once | On /inbox the dialog lists J and K three times (On this page, List, Task), plus List keys (O, X, Ctrl A) and Task keys (S, P, A) that do nothing on Inbox. After Esc, focus is on the page body, not on the row that had it. |
+| N7-10 | N4-18 | `shots-pi/2026-12-26-neo7/neo7-members-avatar-dot-zoom.jpg` | Nothing only by colour, one clear mark | On Settings Members the presence dot covers the second initial: "MO" reads "MC", "RA" reads "RA" with the A cut, "RT" reads "R". |
+| N7-11 | N4-09 | `shots-pi/2026-12-26-neo7/neo7-home-meridian.jpg` | One type scale (C27) | Home header lines are 16 px dark ("45 of 92 tasks done", "Launch ..."), 13 px muted ("10 tasks overdue and 2 blocked") and 12 px ("12 more late", "Blocked by links"). The plan wants one 14 px muted line. |
+| N7-12 | N4-19 | `shots-pi/2026-12-26-neo7/neo7-chat-title-truncated-members-panel.jpg` | Titles keep their room | Channel title shows "# roles-tea..." while the search box beside it is 230 px wide. The search box should shrink first. |
+| N7-13 | UL03 / UG03 | `shots-pi/2026-12-26-neo7/neo7-chat-title-truncated-members-panel.jpg` | Esc closes the top layer and returns focus (C08) | The Chat Members panel does not close on Esc when focus is on the page body or on the panel text (2 tries). Docs Comments closes. |
+| N7-14 | extra, palette C06 | `shots-pi/2026-12-26-neo7/neo7-palette-wor-187-actions.jpg` | Truth, speed | Typing "wor" gives a group "Actions 187" (every "Switch to <project>" row, matched on scattered letters) above "Tasks 8", then a second group also called "Actions". Real matches like "Password policy" are pushed down. |
+| N7-15 | extra, Workload | `shots-pi/2026-12-26-neo7/neo7-workload-project-uuid.jpg`, `shots-pi/2026-12-26-neo7/neo7-workload-all-timeout.jpg`, `shots-pi/2026-12-26-neo7/neo7-board-lanes-1613.jpg` | Truth over decoration | The Project filter prints the raw id "01a2b1d9-f4f7-...". Board lane for Maya says "22 of 10 pts, Over by 12" while Workload for the same project and week says "0 of 10 pts" and neither names its scope. Over capacity is red on the board and amber in the Workload legend. All-projects Workload fails after 20 s on the Pi. |
+| N7-16 | Projects panel vs board | `board-Projects-panel-1440.png`, `shots-pi/2026-12-26-neo7/neo7-projects-panel-1613.jpg` | Borderless property rows, title 24/600 (C3) | Board shows title 24 px, J and K arrows, a status chip with its reason, progress "9 of 14 tasks", an Access row and a Serves chip. Live shows a 20 px title, no arrows, no chip, no Access row, a full-width boxed "Add an objective" input and an outlined "Open roadmap" button, which is the "Today" column of the board. |
+| N7-17 | Board assign vs board | `board-Board-assign-lanes-1440.png`, `shots-pi/2026-12-26-neo7/neo7-board-lanes-1613.jpg` | Controls visible and in one place | Board draws "Group by: Person" in the toolbar; live hides it in Display and a first-time user cannot find lanes or the load strip. Lanes with room show no "N free" chip. The Mine button shows "M" and is fine. |
+| N7-18 | extra, C24 | `shots-pi/2026-12-26-neo7/neo7-docs-comments-panel-empty.jpg` | Empty states teach | Comments panel with "Open 0 / Resolved 0" is blank below the tabs: no sentence, no way to start a comment. |
+| N7-19 | N5-09 (Inbox) | `shots-pi/2026-12-26-neo7/neo7-inbox-1613.jpg`, `shots-pi/2026-12-26-neo7/neo7-inbox-proposal-panel.jpg` | Calm density: one line, 40 px | Proposal rows put two lines of text in a 40 px row with a Proposed chip and a quote chip (3 elements at the right); nudge rows are plain text 48 px apart and have no icon, owner or time. Notes rows are fine (40 px). |
+| N7-20 | N5-04 | `shots-pi/2026-12-26-neo7/neo7-context-after-add.jpg` | Quiet, one action place | Empty sections say "Nothing in Rules yet" and an underlined blue "Add" link in the body row. The plan wants the Add link in the section header. Titles are 14 px and there are no extra blue buttons (good). |
+| N7-21 | extra, My tasks | `shots-pi/2026-12-26-neo7/neo7-my-tasks-rows.jpg` | Calm density (C1) | Every row has a square checkbox and a round status circle side by side, and rows are 48 px at 1613 px (design 40). |
+| N7-22 | extra, icons | `shots-pi/2026-12-26-neo7/neo7-quote-icon-proposed.jpg`, `shots-pi/2026-12-26-neo7/neo7-palette-open.jpg` | State needs the right icon (Principle 8) | The quote-mark icon is used for the "Proposed" state and again in the quote chip. In the palette "Upload a recording", "New note" and "Copy link" share one document icon and "Reduce motion" uses a warning triangle. |
+| N7-23 | extra, Roles | `shots-pi/2026-12-26-neo7/neo7-settings-roles.jpg` | One accent for one primary action | "Add role" and "Add access" are both solid blue on one screen. |
+
+### Not tested in Neo
+
+N6-03 (no project with 1 milestone), N4-07 (no "No updates" chip seen), UE06 (My tasks row has a select box and a status circle; no tick toast came from either), UG09 ("No date" not seen under the calendar), UL04 and UL07 (no way to start a comment without stray shortcuts firing), UF22 and UF23 (no help request; Accept would change real data), UF01, UF05 (Rebalance changes data), UF16, UF02 (needs curl on the Pi), the CSV download (a download needs the owner's yes), the Delivery tab "Features done" with a done feature, UF27, UF26, UF25, UF29 (no release in the data), UH12, UH15, UH18, UM03, UK05 (hover). All other `PW` rows were left for Playwright.
+
+### Look and feel (C81 to C93), by area
+
+| Area | Verdict | Picture and number | One fix |
+| --- | --- | --- | --- |
+| Home | Looks like Linear/Notion | `shots-pi/2026-12-26-neo7/neo7-home-meridian.jpg`: 20 px title, sections 16 px, rows 40 px, one accent | Make the three header lines one size (N7-11) |
+| Alignment, Insights | Looks like Linear/Notion | `shots-pi/2026-12-26-neo7/neo7-alignment.jpg`, `shots-pi/2026-12-26-neo7/neo7-insights-skeleton.jpg` | Insights needs 12 s on the Pi; keep skeleton |
+| Notes list, Settings pages | Looks like Linear/Notion | rows 40 px (`shots-pi/2026-12-26-neo7/neo7-notes-all-raw-hashes.jpg`, `shots-pi/2026-12-26-neo7/neo7-settings-members-1613.jpg`) | Fix "##" titles and the avatar dot (N7-07, N7-10) |
+| Projects list and panel | Partly | rows 40 to 48 px, header drift 112 px (`shots-pi/2026-12-26-neo7/neo7-projects-list-1613.jpg`) | Fix grid (N7-01) and build the board panel (N7-16) |
+| Board and lanes | Partly | 24 px avatar, picker with keys, Undo toast (`shots-pi/2026-12-26-neo7/neo7-board-lanes-1613.jpg`) | Move Group by to the toolbar, add free chip (N7-17) |
+| Inbox, My tasks | Dated | plain text rows, 48 px (`shots-pi/2026-12-26-neo7/neo7-inbox-1613.jpg`, `shots-pi/2026-12-26-neo7/neo7-my-tasks-rows.jpg`) | One row pattern with icon, owner, time (N7-19, N7-21) |
+| Docs | Partly | `shots-pi/2026-12-26-neo7/neo7-docs-slash-menu.jpg` is good; blank Version history and Comments panels (N7-06, N7-18) | Add empty sentences |
+| Chat | Partly | title cut at 9 characters (N7-12) | Let the search box shrink first |

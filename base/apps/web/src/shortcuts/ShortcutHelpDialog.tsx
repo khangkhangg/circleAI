@@ -13,10 +13,12 @@ const GROUPS: Group[] = ['General', 'Navigation', 'List', 'Task', 'Pull requests
 interface Row { title: string; group: Group; keys: string[]; ids: string[] }
 
 /** One row per action: commands that do the same thing (J and the down arrow) share a row. */
-function shortcutRows(bindings: Bindings, mail: boolean, disabled: readonly string[]): Row[] {
+function shortcutRows(bindings: Bindings, mail: boolean, disabled: readonly string[], live: Set<string>): Row[] {
   const rows = new Map<string, Row>()
   for (const command of COMMANDS as readonly Command[]) {
     const keys = bindings[command.id]
+    // N7-09: a page-bound key is listed only while that page mounts it
+    if (command.context !== 'global' && !live.has(command.id)) continue
     if (!keys || isDisabledCommand(command.id, disabled) || (!mail && isMailCommand(command.id))) continue
     const key = `${command.group}:${command.context}:${command.title}`
     const row = rows.get(key) ?? { title: command.title, group: command.group, keys: [], ids: [] }
@@ -53,6 +55,12 @@ export function ShortcutHelpDialog({ onClose, mailEnabled: mail = false }: { onC
   const bindings = useBindings()
   const disabled = useDisabledFeatures()
   const [query, setQuery] = useState('')
+  // N7-09: Esc puts focus back on the row that had it when the dialog opened
+  const [opener] = useState(() => document.activeElement)
+  const close = () => {
+    onClose()
+    setTimeout(() => { if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) opener.focus() }, 0)
+  }
   // what the page in view can do, read once: the dialog itself must not change the list
   const available = useAvailableCommands()
   const [onPage] = useState(() => new Set(available().filter((command) => command.context !== 'global').map((command) => command.id)))
@@ -60,11 +68,11 @@ export function ShortcutHelpDialog({ onClose, mailEnabled: mail = false }: { onC
   const [taken] = useState(() => new Set(available().flatMap((command) => command.shadows ?? [])))
 
   const needle = query.trim().toLowerCase()
-  const rows = shortcutRows(bindings, mail, disabled).filter((row) => !row.ids.some((id) => taken.has(id))).filter((row) => !needle || row.title.toLowerCase().includes(needle) || row.keys.some((keys) => keys.toLowerCase().includes(needle)))
+  const rows = shortcutRows(bindings, mail, disabled, onPage).filter((row) => !row.ids.some((id) => taken.has(id))).filter((row) => !needle || row.title.toLowerCase().includes(needle) || row.keys.some((keys) => keys.toLowerCase().includes(needle)))
   const pageRows = rows.filter((row) => row.ids.some((id) => onPage.has(id)))
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+    <Dialog open onOpenChange={(open) => { if (!open) close() }}>
       <DialogContent aria-label="Keyboard shortcuts" className="flex max-h-[80vh] flex-col gap-0 p-0 sm:max-w-3xl">
         <DialogHeader className="flex-row items-center gap-4 border-b py-3 pr-12 pl-4">
           <DialogTitle>Keyboard shortcuts</DialogTitle>

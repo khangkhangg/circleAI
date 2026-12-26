@@ -1,5 +1,7 @@
 import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useCommand } from '@/shortcuts/useCommand'
+import { shortcutText } from '@/shortcuts/shortcutText'
+import { Kbd } from '@/components/ui/kbd'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Calendar, ChevronRight, Diamonds, Hierarchy2, Link2, Paperclip2 as Paperclip, RefreshCircle, Tag, Triangle, User as UserIcon, Xmark as X } from 'reicon-react'
@@ -700,7 +702,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                   }}
                 />
                 {t('Create more')}
-              </Label>
+              <Kbd aria-hidden className="ml-2">{shortcutText('Mod+Shift+Enter')}</Kbd></Label>
               <Tip label={t('Ctrl/⌘ + Enter')}>
                 <Button type="submit" disabled={!canCreate}>
                   {uploading ? t('Attaching…') : createTask.isPending ? t('Creating…') : t('Create task')}

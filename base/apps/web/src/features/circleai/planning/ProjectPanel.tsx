@@ -23,7 +23,7 @@ import { FinalFinding } from './FinalFinding'
 import { ObjectivePicker, objectiveOptions } from './ObjectivePicker'
 import { attribution, flagDetail, moveLine } from './panelText'
 import { Avatar, ProgressBar, StatusBadge } from '../components/labels'
-import { ChevronDownIcon, ChevronRightIcon, CopyIcon, ExternalIcon, InboxIcon, LockIcon, SettingsIcon } from '../shell/icons'
+import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CopyIcon, ExternalIcon, InboxIcon, LockIcon, SettingsIcon } from '../shell/icons'
 import { useSave, type Portfolio, type ProjectFacts } from './api'
 import { Comments } from './Comments'
 import { Banner, ListSkeleton, LoadFailure, MissingProject } from '../components/states'
@@ -32,14 +32,14 @@ import { t, tn } from '@/features/circleai/i18n'
 
 export const BADGE = { at_risk: 'at-risk', on_track: 'on-track', done: 'done' } as const
 
-export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClose, onArchive }: {
+export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClose, onArchive, onPick }: {
   onArchive?: (row: ProjectFacts, archived: boolean) => void
   row: ProjectFacts
   data: Portfolio
   period: string
   hidden: boolean
   admin: boolean
-  ids?: string[]
+  ids?: string[]; onPick?: (id: string) => void
   onClose: () => void
 }) {
   const { workspace } = useWorkspace()
@@ -73,6 +73,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
   ]
   // J and K on the page step through these rows, so the header says where this one is
   const place = ids.indexOf(row.id)
+  const step = (by: number) => { const next = ids[place + by]; if (next) onPick?.(next) }
   const field = (key: 'why' | 'value' | 'cost', label: string) => (
     <ValueRow
       key={key}
@@ -100,7 +101,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
               {t('{n1} of {n2}', { n1: place + 1, n2: ids.length })}
             </span>
           ) : null}
-          <Button variant="ghost" size="icon" className={cn(PRESS, phone && 'size-11')} aria-label={t('Copy link')} onClick={copy}><CopyIcon /></Button>
+          <Button variant="ghost" size="icon" className={cn(PRESS, phone && 'size-11')} aria-label={t('Previous project')} disabled={place < 1} onClick={() => step(-1)}><ChevronUpIcon /></Button><Button variant="ghost" size="icon" className={cn(PRESS, phone && 'size-11')} aria-label={t('Next project')} disabled={place < 0 || place >= ids.length - 1} onClick={() => step(1)}><ChevronDownIcon /></Button><Button variant="ghost" size="icon" className={cn(PRESS, phone && 'size-11')} aria-label={t('Copy link')} onClick={copy}><CopyIcon /></Button>
         </>
       }
     >
@@ -109,11 +110,11 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
           <InlineEditableTitle
             label={t('Name')}
             value={row.name}
-            className="shrink-0 line-clamp-2 text-xl"
+            className="shrink-0 line-clamp-2 text-2xl"
             onSave={(name) => void renameProject.mutateAsync({ expected_version: record?.version ?? 0, key: record?.key ?? '', color: record?.color ?? '', name })
               .then(refresh).catch((error: Error) => toast.error(plainFailure(error)))}
           />
-        ) : <h2 className="shrink-0 line-clamp-2 break-words px-1 text-xl font-semibold" title={row.name}>{row.name}</h2>}
+        ) : <h2 className="shrink-0 line-clamp-2 break-words px-1 text-2xl font-semibold" title={row.name}>{row.name}</h2>}
         {row.finished ? <Banner tone="note">{t('This project is done.')}</Banner> : null}
         {row.total ? (
           <div className="flex shrink-0 flex-col gap-2">
@@ -134,7 +135,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
               {row.due ? t('Due {n1}', { n1: day(row.due, true) }) : t('No due date')}<LockIcon className="size-3.5" />
             </span>
           </PropertyRow>
-          {row.meeting ? <PropertyRow label={t('Last meeting')} readOnly renderEditor={() => null}>{row.meeting.title}, {day(row.meeting.at)}</PropertyRow> : null}
+          {row.people.length ? <PropertyRow label={t('Access')} readOnly renderEditor={() => null}>{tn(row.people.length, '{n1} person', '{n1} people', { n1: row.people.length })}</PropertyRow> : null}{row.meeting ? <PropertyRow label={t('Last meeting')} readOnly renderEditor={() => null}>{row.meeting.title}, {day(row.meeting.at)}</PropertyRow> : null}
         </section>
         <section className="flex shrink-0 flex-col gap-1">
           <h3 className={PANEL_HEADING}>{t('Serves')}</h3>

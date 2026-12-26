@@ -18,7 +18,7 @@ import { chains, SCALES, useZoom, type Zoom } from '../work/timeline'
 import { TimelineView, ZoomBar } from '../work/TimelineView'
 import { useWork } from '../work/useWork'
 import { buildWork, overdueDays, statusOf, waitingFor } from '../work/work'
-import { BLOCKING_COLUMNS, roadmapLines } from './headline'
+import { BLOCKING_COLUMNS, blockingShown, roadmapLines } from './headline'
 import { locale, t } from '@/features/circleai/i18n'
 
 const longDay = (date?: string | null) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') : '')
@@ -99,6 +99,7 @@ export function RoadmapPage() {
     Object.keys(proposed).length > 0 && <><span aria-hidden="true" className="text-base">&#9671;</span>{t('Proposed date')}</>,
   ].filter(Boolean)
 
+  const shown = blockingShown(Boolean(openId))
   const panelMilestone = milestones.find((milestone) => milestone.id === openId)
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
@@ -123,18 +124,18 @@ export function RoadmapPage() {
               <p className="pb-2 text-sm text-muted-foreground">{t('Pushes is how far past its due date a task lands if it waits for its blocker.')}</p>
               <table className="w-full table-fixed text-left text-sm">
                 <thead className="bg-sunken text-xs text-muted-foreground">
-                  <tr className="h-8">{['What is stuck', 'Waits on', t('Owner'), t('Due'), 'Pushes'].map((name, index) => <th key={name} className={cn('px-2 font-medium', BLOCKING_COLUMNS[index])}>{name}</th>)}</tr>
+                  <tr className="h-8">{['What is stuck', 'Waits on', t('Owner'), t('Due'), 'Pushes'].map((name, index) => shown.includes(index) && <th key={name} className={cn('px-2 font-medium', BLOCKING_COLUMNS[index])}>{name}</th>)}</tr>
                 </thead>
                 {table.map((rows, number) => (
                   <tbody key={rows[0]?.id}>
-                    <tr className="h-8 border-b border-border text-xs font-semibold"><th colSpan={5} className="px-2">{t('Chain')} {number + 1}. {byId.get(rows[0]?.on ?? rows[0]?.id)?.title}</th></tr>
+                    <tr className="h-8 border-b border-border text-xs font-semibold"><th colSpan={shown.length} className="px-2">{t('Chain')} {number + 1}. {byId.get(rows[0]?.on ?? rows[0]?.id)?.title}</th></tr>
                     {rows.map((row) => {
                       const task = byId.get(row.id)!
                       return (
                         <tr key={row.id} onClick={() => pick(task)} className={cn('h-12 cursor-pointer border-b border-border', selected === row.id ? 'bg-selected shadow-bar' : picked.includes(row.id) ? 'bg-sunken' : 'hover:bg-hover')}>
                           <td className={cn('px-2 font-medium', ['pl-2', 'pl-6', 'pl-10'][Math.min(row.depth, 2)])}><button type="button" className="inline-flex min-h-control items-center text-left">{task.title}</button></td>
                           <td className="px-2">{row.on ? byId.get(row.on)?.title : waitingFor(task.description)}</td>
-                          <td className="px-2">{work.nameOf(task)}</td>
+                          {shown.includes(2) && <td className="px-2">{work.nameOf(task)}</td>}
                           <td className="px-2">{longDay(task.due_at)}</td>
                           <td className={cn('px-2', row.pushes ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{row.pushes ? `${row.pushes} ${row.pushes === 1 ? 'day' : 'days'}` : row.blocks ? t('Nothing yet') : t('Nothing linked')}</td>
                         </tr>
