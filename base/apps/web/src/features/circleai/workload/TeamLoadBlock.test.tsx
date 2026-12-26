@@ -58,3 +58,13 @@ test('on a project Home the block asks for that project only, like the Workload 
   expect(screen.getByRole('link', { name: 'Open Workload' }).getAttribute('href')).toBe('/workload?project=p9')
 })
 
+
+test('Most loaded leaves out people with no load, so a 0% row is never a ranking', async () => {
+  globalThis.fetch = (async () =>
+    Response.json({ unit: 'points', members: [member('a', 'Ana', 12), member('b', 'Ben', 0), member('c', 'Cai', 0)] })) as unknown as typeof fetch
+  renderWithWorkspace(<TeamLoadBlock workspaceId="workspace-1" role="admin" />)
+  await screen.findByText('Most loaded')
+  const loaded = screen.getByText('Most loaded').parentElement?.textContent ?? ''
+  expect(loaded).toContain('Ana')
+  expect(loaded).not.toContain('Ben')
+})

@@ -6683,9 +6683,9 @@ Pass 10, Fail 4.
 | N10-01 | Pass | Unestimated tasks count 1 pt; Role A. reads 7/10, lane "Over by 30" with a bar. `06-group-owner-lanes.png` |
 | N10-02 | Pass | First name next to the avatar. `01-board-default-1613.png` |
 | N10-03 | Pass | Strip lists all 4 members, also Role Member One with 0 tasks here. `03-who-picker.png` |
-| N10-04 | Fail | After an assign the strip took 4 to 10 s to change (40 to 41) and the lane header stayed one behind the toast ("Maya at 40", header 39). `10-reassign-maya-lane-stale-load.png` |
+| N10-04 | Fail | After an assign the strip took 4 to 10 s to change (40 to 41) and the lane header stayed one behind the toast ("Maya at 40", header 39). `10-reassign-maya-lane-stale-load.png` FIXED (seen) 27 Dec 793ea59. |
 | N10-05 | Pass | Group by in the toolbar at 1440 and at 390. `05-group-by-menu.png`, `14-phone-390-lanes-no-strip.png` |
-| N10-06 | Fail | Click on a card title still only selects and opens the bulk bar; List opens the peek on one click. `16-click-card-selects-only-1440.png`, `17-list-peek-mine-stays.png` |
+| N10-06 | Fail | Click on a card title still only selects and opens the bulk bar; List opens the peek on one click. `16-click-card-selects-only-1440.png`, `17-list-peek-mine-stays.png` FIXED (seen) 27 Dec 793ea59. |
 | N10-07 | Pass | A opens the owner picker on a focused card. `07-A-key-picker.png` |
 | N10-08 | Fail | Who picker row reads "0 open · 39/10" (project count next to workspace load) and the strip says only "Load this week". `03-who-picker.png`. The A picker does name its scope |
 | N10-09 | Pass | Caption sits above the dragged card with the load change. `11-drag-caption-above.png` |
@@ -6701,12 +6701,12 @@ Counts: 8 findings (3 high, 1 medium, 4 low).
 
 | ID | Rubric | Picture | Sev | Finding and one-sentence fix |
 | --- | --- | --- | --- | --- |
-| N11-01 | C17, C20 | `18-project-home-team-load-disagrees.png`, `01-board-default-1613.png` | high | Same person, two loads: project Home "Team load" says Role Member Two 2/10 and Maya 0/10, the board strip says 40/10 and 39/10 (whole workspace, shown red). Name the scope on the strip ("all projects") and offer "This project" as the default or a toggle, so one number answers one question. |
-| N11-02 | C17, C29 | `01-board-default-1613.png` | high | Backlog and undated tasks count 1 pt of this week, so anyone with an old backlog is red (Role O. 57/10 with no task here) and red stops meaning anything. Count undated tasks only in Todo and In progress, or show them as a grey "no date" part of the bar. |
-| N11-03 | C20, C40 | `06-group-owner-lanes.png` | high | Group by Owner draws lanes only for people who already have a task; Maya and Role Member One had no lane, so a free person cannot be a drop target (the approved lanes board folds every member with a "N free" chip). Draw one lane per project member, empty ones folded with their load bar. |
-| N11-04 | C01, C04 | `10-reassign-maya-lane-stale-load.png` | medium | The toast already says "Maya is at 40 of 10" while the lane header says 39 and the pill 39 for several seconds. Use the toast value to update header and pill at once, then confirm from the server. |
-| N11-05 | C31 | `02-who-chip-role-t.png` | low | With a Who chip set, Filter, Display and Select drop to a second toolbar row at 1613 px wide, shifting the strip down 70 px. Let the chip row wrap by itself or shorten "Who is NAME". |
-| N11-06 | C29, C07 | `05-group-by-menu.png` | low | Group by menu has no check on the current choice and no key hint. Add the check and the key like the other pickers. |
+| N11-01 | C17, C20 | `18-project-home-team-load-disagrees.png`, `01-board-default-1613.png` | high | Same person, two loads: project Home "Team load" says Role Member Two 2/10 and Maya 0/10, the board strip says 40/10 and 39/10 (whole workspace, shown red). Name the scope on the strip ("all projects") and offer "This project" as the default or a toggle, so one number answers one question. FIXED (seen) 27 Dec 793ea59. |
+| N11-02 | C17, C29 | `01-board-default-1613.png` | high | Backlog and undated tasks count 1 pt of this week, so anyone with an old backlog is red (Role O. 57/10 with no task here) and red stops meaning anything. Count undated tasks only in Todo and In progress, or show them as a grey "no date" part of the bar. FIXED (seen) 27 Dec 793ea59. |
+| N11-03 | C20, C40 | `06-group-owner-lanes.png` | high | Group by Owner draws lanes only for people who already have a task; Maya and Role Member One had no lane, so a free person cannot be a drop target (the approved lanes board folds every member with a "N free" chip). Draw one lane per project member, empty ones folded with their load bar. FIXED (seen) 27 Dec 793ea59. |
+| N11-04 | C01, C04 | `10-reassign-maya-lane-stale-load.png` | medium | The toast already says "Maya is at 40 of 10" while the lane header says 39 and the pill 39 for several seconds. Use the toast value to update header and pill at once, then confirm from the server. FIXED (seen) 27 Dec 793ea59. |
+| N11-05 | C31 | `02-who-chip-role-t.png` | low | With a Who chip set, Filter, Display and Select drop to a second toolbar row at 1613 px wide, shifting the strip down 70 px. Let the chip row wrap by itself or shorten "Who is NAME". FIXED (seen) 27 Dec 793ea59. |
+| N11-06 | C29, C07 | `05-group-by-menu.png` | low | Group by menu has no check on the current choice and no key hint. Add the check and the key like the other pickers. FIXED (seen) 27 Dec 793ea59. |
 | N11-07 | C20 | `11-drag-caption-above.png` | low | Drag caption says "Role 7 to 8 of 10 pts" (first name only), which is ambiguous when two people share a first name. Use the same "First L." as the cards. |
 | N11-08 | C39 | `15-phone-390-filters-open-strip.png` | low | At 390 the load strip is hidden until Filters is tapped, and a long name wraps to two lines with its "Over by 30" chip. Show the strip's overloaded count on the Filters button or keep one line per lane. |
 
@@ -6762,3 +6762,34 @@ Build `index-B3CCnG2g.js`. Pi load 1.8 to 3.7. Admin, member1 and guest on works
 - Back to Settings 44 px at 390: Pass (44 px, on /settings/members).
 - Not tested | Feature name reads fully with the peek open (no feature in the test project), feature panel Description before Comments, and the N10-08 scope words in the Who picker.
 - Leftovers: none. Tasks deleted and the test projects archived (project DELETE answers 400 on the Pi, archive needs a body of {archived: true}).
+## Neo recheck of N11 on 793ea59 (27 Dec)
+
+Build `793ea59` (bundle `index-D_xwcVm1.js`, read on /settings). Tool: Neo on the Pi through the tunnel, window 1613 wide (Neo cannot set it); 1024 and 390 by `page.setViewportSize` in Neo. Pi load 3.04 at the start, 2.2 when the run began. Data: project `UX test 2026-12-27 board2`, 9 tasks, access Workspace so the strip lists 4 people (Maya plus 3 test members, the guest is left out). The data was deleted and the project archived. Pictures: `docs/build/shots-pi/2026-12-27-neo12/`. Not tested: drag caption (Neo has no drag), cold-load timing, hover.
+
+| ID | Check | Result | Picture |
+|---|---|---|---|
+| N11-01 | Strip, lane headers and Home Team load match | Pass: Role A. 2, Role O. 1, Maya 0, Role T. 0 in all three | `03-owner-lanes-1613`, `05-project-home-teamload` |
+| N11-02 | Old backlog elsewhere does not raise this project | Pass: project strip 2/1/0/0, All projects shows Maya 39, Role T. 20, Role A. 8, Role O. 3 | `04-all-projects-stale`, `06-all-projects-loaded` |
+| N11-03 | Lane for every member with Drop a task here and Free | Pass: Maya lane is empty with Free; Role Member Two has a Drop lane | `03-owner-lanes-1613` |
+| N11-04 | Toast says NAME is over capacity, lane header matches | Pass: "Maya Okafor is over capacity." then header "13 of 10 pts, Over by 3" | `13-over-capacity-toast` |
+| N11-05 | Toolbar one row at 1613 with a Who chip | Pass: one row, right edge 1589 px (chip reads "2 people") | `08-who-two-people` |
+| N11-06 | Group by check mark and Shift G | Pass: check on the current item, hint on Owner, Shift G flips Status and Owner | `02-groupby-menu` |
+| N10-04 | Strip and lane update after an assign | Pass: card, toast, strip and lane all changed within 66 ms of the click (a first poll that read 6.7 s was my poll, not the app) | `11-after-assign` |
+| N10-06 | Card click opens the peek | Pass: `?task=` in the URL | `12-peek-1613` |
+| N10-08 | Who picker scope | Still partly: owner picker says "load this week, this project", Who picker rows say "3 open, 2/10" with no scope | `07-who-picker`, `10-owner-picker` |
+
+Answer as a team member. I can see who owns what (lanes, cards with avatar and short name), assign by the avatar picker that sorts by free room and shows "0 to 2 of 10 pts", see load in the strip, lane header and Home, and pick people with Who. What is still confusing is below.
+
+| ID | Screen | Rubric | Picture | Severity | Finding and fix |
+|---|---|---|---|---|---|
+| N12-01 | Board, Group by menu | C41, C44 | `09-groupby-menu-stays-open` | medium | The menu stays open after you choose Owner (seen twice), and an inert layer then blocks every click until Escape. Close it on select like the other menus. |
+| N12-02 | Board, All projects | C29, C04 | `04-all-projects-stale`, `06-all-projects-loaded` | medium | The label stays "Load this week" and the cards stay this project only, so Maya reads 39/10 with no card to explain it. On the first click the strip kept the old numbers for about 7 s (1.4 s on the second) while the button already looked pressed. Label it "all projects" and dim the strip while it loads. |
+| N12-03 | List and Timeline | C20, C29 | `14-list-owner`, `15-timeline` | medium | Neither view has the load strip or the Group by control. List groups say "2 open, 0 overdue" with no points, and Timeline shows only initials, so Role Member One and Two are both "RM". Add the strip and write "Role O." and "Role T.". |
+| N12-04 | Board at 1024 and 390 | C31, C65 | `18-board-1024`, `16-phone-390-board` | medium | The This project and All projects toggle sits on top of the strip, so the fourth person is cut off behind it. Put the toggle in its own place in the flow. |
+| N12-05 | Board, Who chip | C31 | `08-who-two-people` | low | The button already shows 2 and the chip repeats "2 people", naming nobody, and the view switcher jumps 200 px left. Show "Role A., Role O." and keep the switcher still. |
+| N12-06 | Board with peek open | C31, C65 | `12-peek-1613` | low | At 1613 the toolbar wraps to two rows and the lanes shrink to 250 px, so card titles wrap. Hide the toggle labels or collapse the strip first. |
+| N12-07 | Project Home | C13 | `05-project-home-teamload` | low | "Most loaded" lists Maya at 0% and "Most room" lists Role Member Two at 0%, so a tie reads as a ranking. Show "Most loaded" only above 0 and give ties one list. |
+| N12-08 | Owner lanes | C61 | `03-owner-lanes-1613` | low | Every card in Role Admin's lane repeats "RA Role A.", and the load bar sits 1,300 px from the name. Hide the owner on cards in an owner lane and put the bar next to the numbers. The Free pill shows only on empty lanes, so Role Member Two at 0 of 10 has none. |
+| N12-09 | Phone, owner lanes | C65, C37 | `16-phone-390-board`, `17-phone-390-lane` | low | Each lane stacks four status blocks, empty ones 70 px high, the toolbar takes 170 px before content, and "Maya O." is clipped on the card. Fold empty statuses inside a lane. |
+
+Counts (12 rows: N11-01 to N11-08, N10-04, N10-06, N10-08, N10-11): 8 passed (N11-01 to N11-06, N10-04, N10-06), 1 failed (N10-08 partly), 3 not tested (N11-07, N11-08, N10-11). New findings: N12-01 to N12-09. Code that contradicts a principle: the Group by menu not closing (N12-01).

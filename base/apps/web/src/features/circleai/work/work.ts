@@ -156,3 +156,6 @@ export const withOwner = (assignees: readonly string[], id: string) => {
   const rest = assignees.slice(1).filter((other) => other !== id)
   return id ? [id, ...rest] : rest
 }
+
+/** Points of a set of tasks: the estimate, or 1 when there is none, like the service. */
+export const taskPoints = (tasks: readonly TaskRecord[]) => tasks.reduce((sum, task) => sum + (task.estimate ?? 1), 0)

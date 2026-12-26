@@ -35,7 +35,7 @@ import { AssignPicker, loadOf, LoadScopeContext, OwnerButton } from './AssignPic
 import { BulkBar } from './BulkBar'
 import { dropCaption, GroupByMenu, LaneHeader, laneOf, NO_OWNER } from './Lanes'
 import { SearchPicker } from '@/components/common/SearchPicker'
-import { LoadStrip, loadText } from './LoadStrip'
+import { LoadStrip, loadText, whoHint } from './LoadStrip'
 import { matchesWho, parseWho } from './who'
 import { useWorkload, type LoadEntry } from '../workload/api'
 import { share } from '../workload/model'
@@ -60,7 +60,7 @@ import { estimateShortLabel } from '@/features/tasks/planningLib'
 import { useBulkTasks } from '@/features/tasks/api/tasks'
 import { useCurrentUser } from '@/features/auth/api'
 import { SelectionBar } from '../components/work'
-import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, waitingFor, type Completed } from './work'
+import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, taskPoints, waitingFor, type Completed } from './work'
 import { t, tn, lazy } from '@/features/circleai/i18n'
 import type { CommandId } from '@/shortcuts/commands'
 
@@ -296,7 +296,7 @@ export function WorkPage() {
   const rev = String(Array.from(work.all.map((task) => `${task.id}${task.assignee_ids}${task.estimate}${task.due_at}${task.status_id}`).join()).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) | 0, 0))
   // numbers cover this project, as on Home; a manager can widen them to every project
   const loadScope = !projectId || (manager && wide) ? 'all' : 'project'
-  const load = useWorkload(work.workspace.id, { period: 'week', from: '', project_id: loadScope === 'all' ? '' : projectId, team: '', rev }, view === 'board' && !guest)
+  const load = useWorkload(work.workspace.id, { period: 'week', from: '', project_id: loadScope === 'all' ? '' : projectId, team: '', rev }, !guest)
   const loads = new Map((load.data?.members ?? []).map((member) => [member.user.id, loadOf(member)]))
   const whoName = (id: string) => (id === NO_OWNER ? t('Unassigned') : work.members.find((member) => member.id === id)?.name ?? '')
   const openCount = (id: string) => work.all.filter((task) => !work.featureIds.has(task.id) && statusOf(task, work.statuses) !== 'done' && (id === NO_OWNER ? !task.assignee_ids?.length : task.assignee_ids?.includes(id))).length
@@ -307,7 +307,7 @@ export function WorkPage() {
   ].map(({ id, name }) => {
     const entry = (load.data?.members ?? []).find((one) => one.user.id === id)
     const text = entry ? ` · ${loadText(entry, manager, me).text}` : ''
-    return { value: id, label: name, keywords: [whoName(id)], icon: id === NO_OWNER ? undefined : <Avatar name={whoName(id)} tint />, hint: `${t('{n} open', { n: openCount(id) })}${text}` }
+    return { value: id, label: name, keywords: [whoName(id)], icon: id === NO_OWNER ? undefined : <Avatar name={whoName(id)} tint />, hint: whoHint(t('{n} open', { n: openCount(id) }), text, loadScope) }
   })
   // numbers only: captions and the toast need them, a band-only teammate has none
   const numeric = new Map((load.data?.members ?? []).flatMap((member): [string, { load: number; capacity: number }][] => (member.load !== undefined && member.capacity !== undefined ? [[member.user.id, { load: member.load, capacity: member.capacity }]] : [])))
@@ -439,7 +439,8 @@ export function WorkPage() {
             const id = `owner:${group.id}`
             return (
               <div key={id} role="rowgroup">
-                <GroupHeader grid="grid-cols-(--group-columns)" name={group.name} icon={group.id ? <Avatar name={group.name} /> : undefined} meta={t('{open} open, {overdue} overdue', { open: left.length, overdue: left.filter((task) => overdueDays(task, work.statuses, today)).length })} open={filtered || open(id, true)} onToggle={() => toggle(id)} done={group.tasks.length - left.length} total={group.tasks.length} />
+                <GroupHeader grid="grid-cols-(--group-columns)" name={group.name} icon={group.id ? <Avatar name={group.name} /> : undefined} meta={t('{open} open, {overdue} overdue, {points}', {
+                      points: estimateShortLabel(taskPoints(left)), open: left.length, overdue: left.filter((task) => overdueDays(task, work.statuses, today)).length })} open={filtered || open(id, true)} onToggle={() => toggle(id)} done={group.tasks.length - left.length} total={group.tasks.length} />
                 {filtered || open(id, true) ? group.tasks.map((task) => row({ task, depth: 0, foldable: false }, false)) : null}
               </div>
             )
@@ -584,7 +585,7 @@ export function WorkPage() {
       {missing ? null : work.lost.map((item) => <Banner key={item[0] + String(work.lost.indexOf(item))} tone="error" action={<Button variant="outline" aria-label={t('Retry "{title}"', { title: item[0] })} onClick={() => work.retry(item)}>{t('Retry')}</Button>}>{t('"{title}" was not added.', { title: item[0] })}</Banner>)}
       {missing || work.failed ? null : work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
-      {view === 'board' && !guest ? <LoadStrip scope={loadScope} onScope={manager && projectId ? (one) => setWide(one === 'all') : undefined} loading={load.isPending} members={stripMembers} unit={unit} numbers={manager} me={me} active={who} onPick={toggleWho} /> : null}
+      {!guest ? <LoadStrip scope={loadScope} onScope={manager && projectId ? (one) => setWide(one === 'all') : undefined} loading={load.isPending} members={stripMembers} unit={unit} numbers={manager} me={me} active={who} onPick={toggleWho} /> : null}
 {body()}
         {view === 'board' && !selecting && !guest && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><BulkBar tasks={work.all.filter((item) => ticked.has(item.id))} statuses={work.statuses} members={work.members} loads={loads} unit={unit} numbers={manager} me={me} onAssign={(id) => change({ assignee_ids: id ? [id] : [] })} onStatus={(id) => change({ status_id: id })} onClear={() => setTicked(new Set())} /></div> : selecting && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} extras={{ [t('Due')]: <div className="p-2" onKeyDown={(event) => event.stopPropagation()}><DateWords value={null} action={t('Set due date')} today={new Date(today)} onSave={(day) => change({ due_at: day })} /></div> }} actions={[
           ...verbs(change, addLabel),

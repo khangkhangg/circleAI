@@ -69,8 +69,8 @@ export function GroupByMenu({ byOwner, onPick }: { byOwner: boolean; onPick: (ow
       <DropdownMenuTrigger render={<Button variant="outline">{t('Group by')}: {byOwner ? t('Owner') : t('Status')}<ChevronDownIcon /></Button>} />
       <DropdownMenuContent>
         <DropdownMenuRadioGroup value={byOwner ? 'owner' : 'status'} onValueChange={(value) => onPick(value === 'owner')}>
-          <DropdownMenuRadioItem value="status">{t('Status')}</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="owner">{t('Owner')}<Shortcut id="board.group" className="ml-auto" /></DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="status" closeOnClick>{t('Status')}</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="owner" closeOnClick>{t('Owner')}<Shortcut id="board.group" className="ml-auto" /></DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

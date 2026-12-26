@@ -22,8 +22,11 @@ export function LoadStrip({ members, unit, numbers, me, active = new Set(), onPi
   const firsts = members.map(({ user }) => user.name.split(' ')[0])
   return (
     <div className="flex items-center gap-2 pb-3">
-      <span className="w-24 shrink-0 max-sm:hidden text-xs font-medium text-muted-foreground">{t('Load this week')}</span>
-      <div className="flex min-w-0 gap-2 overflow-x-auto">
+      <span className="shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground max-sm:sr-only">{scope === 'all' ? t('All projects, load this week') : t('This project, load this week')}</span>
+      {onScope ? <div role="group" aria-label={t('Load scope')} className="flex shrink-0 rounded-full border border-border p-0.5 text-xs">
+        {(['project', 'all'] as const).map((one) => <button key={one} type="button" aria-pressed={scope === one} onClick={() => onScope(one)} className={cn('min-h-control max-sm:min-h-11 rounded-full px-2 focus-visible:outline-2 focus-visible:outline-accent', scope === one ? 'bg-hover font-medium' : 'text-muted-foreground')}>{one === 'all' ? t('All projects') : t('This project')}</button>)}
+      </div> : null}
+      <div aria-busy={loading || undefined} className={cn('flex min-w-0 gap-2 overflow-x-auto', loading && 'opacity-60')}>
         {members.map(({ user, load, capacity, band }) => {
           const { state, text } = loadText({ user, load, capacity, band }, numbers, me)
           return (
@@ -35,11 +38,14 @@ export function LoadStrip({ members, unit, numbers, me, active = new Set(), onPi
           )
         })}
       </div>
-      {onScope ? <div role="group" aria-label={t('Load scope')} className="ml-auto flex shrink-0 rounded-full border border-border p-0.5 text-xs">
-        {(['project', 'all'] as const).map((one) => <button key={one} type="button" aria-pressed={scope === one} onClick={() => onScope(one)} className={cn('min-h-control max-sm:min-h-11 rounded-full px-2 focus-visible:outline-2 focus-visible:outline-accent', scope === one ? 'bg-hover font-medium' : 'text-muted-foreground')}>{one === 'all' ? t('All projects') : t('This project')}</button>)}
-      </div> : null}
     </div>
   )
+}
+
+/** The Who row hint: open count, then the load word, which names its scope for hover and screen readers. */
+export function whoHint(open: string, text: string, scope: 'project' | 'all') {
+  const word = scope === 'all' ? t('all projects') : t('this project')
+  return text ? <>{open}<span title={word}>{text}<span className="sr-only"> {word}</span></span></> : open
 }
 
 /** First name and the first letter of the last, so two people called Role do not look alike. */

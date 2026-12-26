@@ -87,7 +87,7 @@ test('Group by Owner lists each person with a workload line', async () => {
   answer([task({ id: 'a', title: 'Late one', assignee_ids: ['u1'], due_at: '2020-01-01' }), task({ id: 'b', title: 'On time', assignee_ids: ['u1'] }), task({ id: 'c', title: 'Nobody', number: 9 })])
   page('/projects/p1/work?group=owner', <WorkPage />, '/projects/:projectId/work')
   expect((await screen.findAllByText('Maya Okafor')).length).toBeGreaterThan(0)
-  expect(screen.getByText('2 open, 1 overdue')).toBeTruthy()
+  expect(screen.getByText('2 open, 1 overdue, 2 pts')).toBeTruthy()
   expect(screen.getByText('No owner')).toBeTruthy()
   expect(screen.getByText('Late one')).toBeTruthy()
 })
@@ -466,4 +466,19 @@ test('N7-02 the task panel owner picker shows load words, like the board picker'
   page('/work/p1/t', <ItemPage panel={{ taskId: 't', onClose: () => {}, onMove: () => {} }} />)
   await userEvent.click(await screen.findByRole('button', { name: 'Owner' }))
   expect(await screen.findByText('Near capacity')).toBeTruthy()
+})
+
+test('N12-03 the load strip shows on List and Timeline, not only on the Board', async () => {
+  for (const view of ['board', 'list', 'timeline']) {
+    answer([task({ id: 't', assignee_ids: ['u1'] })])
+    const base = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      if (/\/workload/.test(url)) return Response.json({ unit: 'points', period: 'week', from: '', to: '', members: [{ band: 'near', user: { id: 'u1', name: 'Maya Okafor' }, capacity: 10, load: 9, done: 0, overdue: 0, blocked: 0, features_done: 0 }] })
+      return base(input, init)
+    }) as typeof fetch
+    page(`/projects/p1/work?view=${view}`, <WorkPage />, '/projects/:projectId/work')
+    expect(await screen.findByText(/load this week/)).toBeTruthy()
+    cleanup()
+  }
 })

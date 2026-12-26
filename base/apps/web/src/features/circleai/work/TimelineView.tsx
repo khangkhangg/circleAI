@@ -3,7 +3,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from 'cn'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
-import { AiBadge, ViewSwitch } from '../components/labels'
+import { AiBadge, Avatar, ViewSwitch } from '../components/labels'
+import { shortName } from './LoadStrip'
 import type { TaskStatus } from '../components/lists'
 import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DoneIcon, ProgressIcon, TodoIcon } from '../shell/icons'
 import { focusRing } from '../shell/Sidebar'
@@ -17,7 +18,6 @@ const ICONS = { todo: TodoIcon, 'in-progress': ProgressIcon, done: DoneIcon, blo
 const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-64 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-80'
 // the chart has no room for the weekday
 const dayMonth = (date?: string | null) => shortDate(date).replace(/^\D+ /, '')
-const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
 const plural = (count: number, word: string) => tn(count, `{count} ${word}`, `{count} ${word}s`)
 const month = (day: number, options: Intl.DateTimeFormatOptions) => new Date(day * 86_400_000).toLocaleDateString(locale(), { timeZone: 'UTC', ...options })
 
@@ -43,7 +43,7 @@ const Label = ({ from, to, mid, end, ground, children }: { from: number; to: num
     </div>
   </foreignObject>
 )
-const Owner = ({ name }: { name?: string }) => (name ? <span className="rounded-sm bg-hover px-1 text-2xs font-semibold">{initials(name)}</span> : null)
+const Owner = ({ name }: { name?: string }) => (name ? <span className="inline-flex items-center gap-1 text-2xs text-muted-foreground"><Avatar name={name} />{shortName(name)}</span> : null)
 const Waiting = ({ reason }: { reason: string }) => <span className="flex min-w-0 items-center gap-1 font-medium text-destructive"><BlockedIcon className="size-3 shrink-0" /><span className="truncate">{reason}</span></span>
 
 /** Roadmap-default-1440 and Work-timeline-1440: a Gantt chart of milestones, features and tasks. */

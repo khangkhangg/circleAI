@@ -189,3 +189,11 @@ test('undated tasks outside the only set are not listed', () => {
   const box = draw([task('a', '2026-12-20', { due_at: null }), task('b', '2026-12-20', { due_at: null })], { kind: 'work', only: new Set(['a']) })
   expect(box.textContent).toContain('No dates (1)')
 })
+
+test('owners show an avatar and a short name that tells two people apart', () => {
+  const tasks = [task('a', '2026-12-20'), task('b', '2026-12-21')]
+  const box = draw(tasks, { info: (item: TaskRecord) => ({ status: 'todo', owner: item.id === 'a' ? 'Role Member One' : 'Role Member Two' }) })
+  const text = box.textContent ?? ''
+  expect(text).toContain('Role O.')
+  expect(text).toContain('Role T.')
+})

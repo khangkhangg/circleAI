@@ -24,7 +24,7 @@ export function TeamLoadBlock({ workspaceId, role, projectId = '' }: { workspace
   if (!manager || !data?.members || (!picked && data.members.length < 2)) return null
   const ratio = (member: (typeof data.members)[number]) => (member.capacity ? member.load / member.capacity : 0)
   const sorted = [...data.members].sort((a, b) => ratio(b) - ratio(a))
-  const busy = sorted.slice(0, 3)
+  const busy = sorted.slice(0, 3).filter((member) => ratio(member) > 0)
   const room = sorted.filter((member) => !busy.includes(member)).slice(-3).reverse()
   const list = (title: string, rows: typeof sorted) => (
     <div className="min-w-0 flex-1 basis-60">

@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from 'bun:test'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { BoardView } from './BoardView'
@@ -78,6 +78,15 @@ test('the Group by menu checks the current choice and shows its key', async () =
   await userEvent.setup().click(screen.getByRole('button', { name: /Group by/ }))
   expect(screen.getByRole('menuitemradio', { name: /Owner/ }).getAttribute('aria-checked')).toBe('true')
   expect(screen.getByRole('menuitemradio', { name: /Status/ }).getAttribute('aria-checked')).toBe('false')
+})
+
+test('choosing a Group by option closes the menu and picks the value', async () => {
+  const picked: boolean[] = []
+  render(<GroupByMenu byOwner={false} onPick={(owner) => picked.push(owner)} />)
+  await userEvent.setup().click(screen.getByRole('button', { name: /Group by/ }))
+  await userEvent.setup().click(screen.getByRole('menuitemradio', { name: /Owner/ }))
+  expect(picked).toEqual([true])
+  await waitFor(() => expect(screen.queryByRole('menuitemradio', { name: /Owner/ })).toBeNull())
 })
 
 test('the drop caption tells two people with the same first name apart', () => {

@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { MemberLoad } from '../workload/api'
-import { LoadStrip } from './LoadStrip'
+import { LoadStrip, whoHint } from './LoadStrip'
 
 afterEach(cleanup)
 
@@ -57,4 +57,26 @@ test('a manager can switch the numbers between this project and all projects', (
   expect(screen.getByRole('button', { name: 'This project' }).getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(screen.getByRole('button', { name: 'All projects' }))
   expect(picked).toEqual(['all'])
+})
+
+test('the label names the scope and the old numbers stay, dimmed and busy, while new ones load', () => {
+  const { container, rerender } = render(<LoadStrip members={members} unit="points" numbers onPick={() => {}} scope="all" onScope={() => {}} />)
+  expect(screen.getByText('All projects, load this week')).toBeTruthy()
+  rerender(<LoadStrip members={members} unit="points" numbers onPick={() => {}} scope="project" onScope={() => {}} loading />)
+  expect(screen.getByText('This project, load this week')).toBeTruthy()
+  expect(container.querySelector('[aria-busy="true"]')?.textContent).toContain('13/10')
+})
+
+test('the scope toggle comes before the people, in the same row', () => {
+  render(<LoadStrip members={members} unit="points" numbers onPick={() => {}} scope="project" onScope={() => {}} />)
+  const toggle = screen.getByRole('group', { name: /Load scope/ })
+  const first = screen.getByRole('button', { name: /Priya Nair/ })
+  expect(toggle.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('a Who row names its scope for hover and screen readers and stays one line', () => {
+  render(<div>{whoHint('3 open', ' · 2/10', 'all')}</div>)
+  expect(screen.getByText('· 2/10').getAttribute('title')).toBe('all projects')
+  expect(screen.getByText('all projects').className).toContain('sr-only')
+  expect(whoHint('3 open', '', 'project')).toBe('3 open')
 })
