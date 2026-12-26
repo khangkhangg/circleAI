@@ -400,11 +400,11 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const ownerName = work.members.find((member) => member.id === ownerId)?.name
   const recentOwners = recents(work.workspace.id, 'owner')
   const loadHints = new Map(assignOptions({ members: work.members, loads: new Map((load.data?.members ?? []).map((m) => [m.user.id, loadOf(m)])), points: task.estimate ?? 1, unit: load.data?.unit ?? 'points', numbers: false, me, current: ownerId }).map((option) => [option.value, option.hint]))
-  const personOption = (member: { id: string; name: string }, group?: string) => ({ value: member.id, label: member.name, icon: <Avatar name={member.name} />, hint: loadHints.get(member.id), group })
+  const personOption = (member: { id: string; name: string }, group?: string) => ({ value: member.id, label: member.name, icon: <Avatar name={member.name} />, hint: loadHints.get(member.id) ?? (load.isPending ? <span aria-hidden className="inline-block h-4 w-12 animate-pulse rounded-sm bg-muted motion-reduce:animate-none" /> : undefined), group })
   const ownerOptions = [
     ...recentOwners.flatMap((id) => work.members.filter((member) => member.id === id).map((member) => personOption(member, t('Recent')))),
-    { value: '', label: t('No owner') },
     ...work.members.filter((member) => !recentOwners.includes(member.id)).map((member) => personOption(member)),
+    { value: '', label: t('No owner') },
   ]
   const ownerField = (
     <PropRow label={t('Owner')} hint={shortcutText('A')}>

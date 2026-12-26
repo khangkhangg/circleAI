@@ -60,7 +60,7 @@ export function UserAvatar({ user, size = 24, status, name, className }: UserAva
       >
         {initialsOf(label)}
       </AvatarFallback>
-      {status ? <AvatarStatusBadge status={status} size={size} /> : null}
+      {status ? <AvatarStatusBadge status={status} size={size} className="-right-0.5 -bottom-0.5" /> : null}
     </Avatar>
   )
 }

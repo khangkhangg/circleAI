@@ -14,6 +14,7 @@ import { Sparkline } from '../components/StatTile'
 import { TruncatedNote } from './TruncatedNote'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { plainFailure } from '../components/failure'
+import { SearchPicker } from '@/components/common/SearchPicker'
 import { Choose, PageHeader } from '../planning/common'
 import { usePlanning, type Portfolio } from '../planning/api'
 import { currentPeriod } from '../planning/words'
@@ -183,8 +184,7 @@ export function WorkloadPage() {
         <div className="flex flex-wrap items-center gap-3">
           <span className="mr-auto text-sm text-muted-foreground">{scopeLine}</span>
 {teams.data?.teams?.length ? <Choose icon={<span className="text-muted-foreground">{t('Team')}:</span>} label={t('Team')} value={team || 'all'} onChange={(next) => set({ team: next === 'all' ? '' : next })} options={[['all', t('All teams')], ...(teams.data?.teams ?? []).map((x) => [x.id, x.name] as [string, string])]} /> : null}
-          <Choose icon={<span className="text-muted-foreground">{t('Project')}:</span>} label={t('Project')} value={project || 'all'} onChange={(next) => set({ project: next === 'all' ? '' : next })}
-              options={projectOptions} />
+          <SearchPicker label={t('Project')} placeholder={t('Search projects')} emptyText={t('No match')} options={projectOptions.map(([value, label]) => ({ value, label }))} selected={[project || 'all']} onSelect={(id) => set({ project: id === 'all' ? '' : id })} trigger={<Button type="button" variant="outline" aria-label={t('Project')} className="min-w-0 max-w-64"><span className="text-muted-foreground">{t('Project')}:</span><span className="truncate">{projectOptions.find(([id]) => id === (project || 'all'))?.[1]}</span></Button>} />
             <Choose icon={<span className="text-muted-foreground">{t('Sort')}:</span>} label={t('Sort')} value={sort} onChange={(next) => set({ sort: next })} options={SORTS.map(([id, label]) => [id, t(label)] as [string, string])} />
           </div>
           <TruncatedNote team={data} className="mx-6 mt-3" />
@@ -206,7 +206,7 @@ export function WorkloadPage() {
                   <span className="w-20 text-right">{t('Overdue')}</span>
                   <span className="w-20 text-right">{t('Blocked')}</span>
                   <span className="hidden @7xl:block @7xl:w-28">{t('Features done')}</span>
-                  <span className="hidden @5xl:block @5xl:w-36">{t('Objectives')}</span>
+                  <span className="hidden truncate @5xl:block @5xl:w-36" title={project ? t('Objectives, all projects') : undefined}>{project ? t('Objectives, all projects') : t('Objectives')}</span>
                   <span className="hidden @7xl:block @7xl:w-15">{t('Trend')}</span>
                   <span className="w-9" />
                 </div>

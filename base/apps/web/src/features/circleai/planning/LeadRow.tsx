@@ -8,7 +8,7 @@ export function LeadRow({ value, members, readOnly, onChange }: { value: string;
   if (readOnly) return <ChoiceRow label={t('Lead')} value={value} readOnly options={[['', t('No lead')], ...members.map((m): [string, string] => [m.id, m.name ?? ''])]} onChange={onChange} />
   const name = members.find((m) => m.id === value)?.name
   return (
-    <div className="flex min-h-row items-center gap-2">
+    <div className="flex min-h-control items-center gap-2">
       <span className="w-(--panel-label) shrink-0 text-sm text-muted-foreground">{t('Lead')}</span>
       <SearchPicker
         label={t('Lead')}

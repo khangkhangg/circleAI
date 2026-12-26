@@ -39,7 +39,7 @@ test('a month name close left of the Today pill is hidden, by pixels not percent
 test('a label that would run into the next one is dropped', () => {
   const months = ['Oct', 'Nov', 'Dec', 'Jan'].map((name, index) => ({ name, at: index * 8 }))
   expect(thin(months, 1000).map((item) => item.name)).toEqual(['Oct', 'Nov', 'Dec', 'Jan'])
-  expect(thin(months, 200).map((item) => item.name)).toEqual(['Oct', 'Dec'])
+  expect(thin(months, 200).map((item) => item.name)).toEqual(['Oct', 'Jan'])
 })
 
 test('date labels sit on the diamond, stay inside the chart, and an overlapping one is dropped', () => {

@@ -133,9 +133,9 @@ export function ContextPage() {
                   const term = id === 'glossary' ? text.indexOf(':') + 1 : 0
                   return (
                     <div key={item.id} className="flex flex-wrap items-center gap-x-4 border-b border-border px-3 hover:bg-hover">
-                      <button type="button" data-context-row={item.id} onClick={() => setPicked(item.id)} className="flex min-h-row min-w-0 flex-1 flex-wrap items-center gap-x-4 py-2 text-left">
+                      <button type="button" data-context-row={item.id} onClick={() => setPicked(item.id)} className="flex min-h-row min-w-0 flex-1 items-center gap-x-4 py-2 text-left max-sm:flex-wrap">
                         <span className="line-clamp-2 min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}<RichText blocks={term ? null : item.versions[0]?.text_json} text={text.slice(term)} /></span>
-                        <span className="w-40 text-sm text-muted-foreground">{item.versions[0]?.by_name} · {shortDay(item.versions[0]?.at)}</span>
+                        <span className="w-48 shrink-0 truncate text-sm text-muted-foreground">{item.versions[0]?.by_name} · {shortDay(item.versions[0]?.at)}</span>
                       </button>
                       {item.used_by.length
                         ? <Link to={`/projects/${projectId}/decisions`} className="w-28 text-sm text-primary hover:underline">{used(item.used_by.length)}</Link>

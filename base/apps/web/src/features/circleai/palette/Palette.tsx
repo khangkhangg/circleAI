@@ -200,7 +200,12 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   }
   // no project on the page: whatever is typed, "New task" is still offered, and opens the dialog with its project picker
   if (!project && typed && workspace.role !== 'guest' && !groups.some((group) => group.items.some((item) => item.id === 'new-task'))) {
-    groups.push({ heading: t('Actions'), items: [{ id: 'new-task', icon: <PlusIcon />, title: t('New task'), keys: keyOf('task.create'), onSelect: run(onNewTask) }] })
+    addTo(t('Actions'), [{ id: 'new-task', icon: <PlusIcon />, title: t('New task'), keys: keyOf('task.create'), onSelect: run(onNewTask) }])
+  }
+  // N7-14: a query lists what it found first, then one Actions group, then Switch project
+  if (typed) {
+    const rank = (heading: string) => [t('Tasks'), t('Docs')].indexOf(heading) + 1 || (heading === t('Actions') ? 8 : heading === t('Switch project') ? 9 : 5)
+    groups.sort((a, b) => rank(a.heading) - rank(b.heading))
   }
   // D164: the ask row is last, so Enter never calls a model by position, unless the text ends in "?"
   if (member && typed && asks?.ai === 'on') {

@@ -18,6 +18,7 @@ const STATUS: Record<ReleaseStatus, () => string> = {
 export function ReleasesPage() {
   const { projectId = '' } = useParams()
   const { workspace } = useWorkspace()
+  const manager = workspace.role === 'owner' || workspace.role === 'admin'
   const list = useReleases(workspace.id, projectId, workspace.role !== 'guest')
   if (workspace.role === 'guest') return <Navigate to={`/projects/${projectId}/home`} replace />
   if (isMissing(list.error)) return <Navigate to={`/projects/${projectId}/home`} replace />
@@ -27,7 +28,7 @@ export function ReleasesPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 px-6 py-6">
       <PageTitle>{t('Releases')}</PageTitle>
-      {releases.length === 0 ? <p className="text-sm text-muted-foreground">{t('No releases yet')}</p> : (
+      {releases.length === 0 ? <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground"><span>{t('No releases yet')}</span>{manager ? <Link to={`/tasks/projects/${projectId}/settings`} className="text-primary underline">{t('Turn on release tracking')}</Link> : <span>{t('Ask a manager to turn on release tracking.')}</span>}</p> : (
         <div role="table" aria-label={t('Releases')}>
           <TableHeader className={GRID} narrowHidden={[]} columns={[t('Version'), t('Launch date'), t('Scope'), t('Status')]} />
           {releases.map((r) => {

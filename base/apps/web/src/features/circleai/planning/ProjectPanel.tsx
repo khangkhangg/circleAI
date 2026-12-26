@@ -110,11 +110,11 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
           <InlineEditableTitle
             label={t('Name')}
             value={row.name}
-            className="shrink-0 line-clamp-2 text-2xl"
+            className="shrink-0 line-clamp-2 text-panel!"
             onSave={(name) => void renameProject.mutateAsync({ expected_version: record?.version ?? 0, key: record?.key ?? '', color: record?.color ?? '', name })
               .then(refresh).catch((error: Error) => toast.error(plainFailure(error)))}
           />
-        ) : <h2 className="shrink-0 line-clamp-2 break-words px-1 text-2xl font-semibold" title={row.name}>{row.name}</h2>}
+        ) : <h2 className="shrink-0 line-clamp-2 break-words px-1 text-panel font-semibold" title={row.name}>{row.name}</h2>}
         {row.finished ? <Banner tone="note">{t('This project is done.')}</Banner> : null}
         {row.total ? (
           <div className="flex shrink-0 flex-col gap-2">
@@ -130,21 +130,20 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
               setPendingLead({ from: row.lead?.id, id })
               save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id: id || null } }, { onError: () => setPendingLead(undefined) })
             }} />
-          <PropertyRow label={t('Dates')} readOnly renderEditor={() => null}>
+          <PropertyRow className="min-h-control!" label={t('Dates')} readOnly renderEditor={() => null}>
             <span className="inline-flex items-center gap-2" title={t('Dates follow the milestones')}>
               {row.due ? t('Due {n1}', { n1: day(row.due, true) }) : t('No due date')}<LockIcon className="size-3.5" />
             </span>
           </PropertyRow>
-          {row.people.length ? <PropertyRow label={t('Access')} readOnly renderEditor={() => null}>{tn(row.people.length, '{n1} person', '{n1} people', { n1: row.people.length })}</PropertyRow> : null}{row.meeting ? <PropertyRow label={t('Last meeting')} readOnly renderEditor={() => null}>{row.meeting.title}, {day(row.meeting.at)}</PropertyRow> : null}
+          {record?.private && row.people.length ? <PropertyRow className="min-h-control!" label={t('Access')} readOnly renderEditor={() => null}>{tn(row.people.length, '{n1} person', '{n1} people', { n1: row.people.length })}</PropertyRow> : null}{row.meeting ? <PropertyRow className="min-h-control" label={t('Last meeting')} readOnly renderEditor={() => null}>{row.meeting.title}, {day(row.meeting.at)}</PropertyRow> : null}
         </section>
         <section className="flex shrink-0 flex-col gap-1">
-          <h3 className={PANEL_HEADING}>{t('Serves')}</h3>
-          <ObjectivePicker
+          <PropertyRow className="min-h-control!" label={t('Serves')} readOnly renderEditor={() => null}><ObjectivePicker
             disabled={!row.can_value}
             selected={row.serves.map((item) => item.id)}
             options={objectiveOptions(data, row, me, period)}
             onChange={(ids) => save.mutate({ path: `projects/${row.id}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })}
-          />
+          /></PropertyRow>
           {row.serves.map((item) => {
             const goal = data.objectives.find((objective) => objective.id === item.id)
             return (
@@ -182,13 +181,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
         ) : null}
         <FinalFinding finding={row.finding} projectId={row.id} period={period} />
         <section className="flex shrink-0 flex-col gap-1">
-            <PropertyRow label={t('Milestones')} readOnly renderEditor={() => null}>
-          {next ? tn(row.milestones.length, '{n1} milestone, next {name}, {date}', '{n1} milestones, next {name}, {date}', { n1: row.milestones.length, name: next.name, date: day(next.due ?? '') }) : tn(row.milestones.length, '{n1} milestone, none left', '{n1} milestones, none left', { n1: row.milestones.length })}
-        </PropertyRow>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Button variant="outline" render={<Link to={`/projects/${row.id}/roadmap`} />} nativeButton={false}>{t('Open roadmap')}</Button>
-            {row.proposal ? <Button variant="outline" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button> : null}
-          </div>
+            <PropertyRow className="min-h-control!" label={t('Milestones')} readOnly renderEditor={() => null}><span className="flex min-w-0 items-center gap-2"><span className="truncate">{next ? tn(row.milestones.length, '{n1} milestone, next {name}, {date}', '{n1} milestones, next {name}, {date}', { n1: row.milestones.length, name: next.name, date: day(next.due ?? '') }) : tn(row.milestones.length, '{n1} milestone, none left', '{n1} milestones, none left', { n1: row.milestones.length })}</span><Link to={`/projects/${row.id}/roadmap`} className="shrink-0 text-primary underline">{t('Open roadmap')}</Link></span></PropertyRow>{row.proposal ? <div className="pt-1"><Button variant="outline" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button></div> : null}
         </section>
         {row.people.length ? (
           <section className="flex shrink-0 flex-col gap-1">
@@ -208,14 +201,14 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
             </button>
             {details ? (
               <>
-                {row.feeds.length ? <PropertyRow label={t('Feeds')} readOnly renderEditor={() => null}>{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</PropertyRow> : null}
-                {data.projects.length > 1 ? <PropertyRow label={t('Rank')} readOnly renderEditor={() => null}>{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</PropertyRow> : null}
+                {row.feeds.length ? <PropertyRow className="min-h-control!" label={t('Feeds')} readOnly renderEditor={() => null}>{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</PropertyRow> : null}
+                {data.projects.length > 1 ? <PropertyRow className="min-h-control!" label={t('Rank')} readOnly renderEditor={() => null}>{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</PropertyRow> : null}
                 {row.money && !hidden ? (
                   <>
                     {field('why', t('Why it matters'))}
                     {field('value', t('Value'))}
                     {field('cost', t('Cost'))}
-                    {row.roi === null ? null : <PropertyRow label={t('Expected ROI')} readOnly renderEditor={() => null}>{row.roi}%</PropertyRow>}
+                    {row.roi === null ? null : <PropertyRow className="min-h-control!" label={t('Expected ROI')} readOnly renderEditor={() => null}>{row.roi}%</PropertyRow>}
                   </>
                 ) : null}
                 {row.typed_by && row.typed_at ? <p className="text-sm text-muted-foreground">{t('Value minus cost, over cost. Typed by')} {row.typed_by} {t('on')} {day(row.typed_at)}.</p> : null}
@@ -254,6 +247,7 @@ function ValueRow({ label, value, display, readOnly, maxLength, inputMode, onSav
   const [text, setText] = useState(value)
   return (
     <PropertyRow
+      className="min-h-control!"
       label={label}
       readOnly={readOnly}
       onSave={() => (text === value ? false : onSave(text))}

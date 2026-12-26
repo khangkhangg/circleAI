@@ -21,10 +21,10 @@ export interface NavLink {
   label: string
 }
 
-const PAGES = ['Home', 'Work', 'Roadmap', 'Release', 'Notes', 'Decisions', 'Context', 'Activity', 'Ask']
+const PAGES = ['Home', 'Work', 'Roadmap', 'Release', 'Releases', 'Notes', 'Decisions', 'Context', 'Activity', 'Ask']
 
 export function projectLinks(role: Role, projectId: string, off: readonly string[] = [], quality = false): NavLink[] {
-  const pages = role === 'guest' ? ['Home', 'Tasks'] : PAGES.filter((page) => (quality || page !== 'Release') && !off.includes(page.toLowerCase()))
+  const pages = role === 'guest' ? ['Home', 'Tasks'] : PAGES.filter((page) => (quality || !page.startsWith('Release')) && !off.includes(page.toLowerCase()))
   return pages.map((label) => ({ label, to: `/projects/${projectId}/${label.toLowerCase()}` }))
 }
 

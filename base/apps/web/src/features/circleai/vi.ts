@@ -4655,4 +4655,7 @@ export const vi: Record<string, string> = {
   'Discard this entry?': 'Bỏ mục này?',
   'What you typed is not saved.': 'Nội dung bạn đã gõ chưa được lưu.',
   'Keep writing': 'Viết tiếp',
+  'Turn on release tracking': 'Bật theo dõi phát hành',
+  'Ask a manager to turn on release tracking.': 'Hãy nhờ quản lý bật theo dõi phát hành.',
+  'Objectives, all projects': 'Mục tiêu, mọi dự án',
 }

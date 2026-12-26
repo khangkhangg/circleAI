@@ -106,18 +106,17 @@ test('the comment box shows its key hint before anything is typed', async () => 
   expect(hint.closest('form')).toBeTruthy()
 })
 
-test('N7-16 the title is 24 px, the header has previous and next arrows, and Access names the people', async () => {
+test('N7-16 the title is 24 px and the header has previous and next arrows', async () => {
   show(false, '?project=p1', { people: [{ id: 'u1', name: 'Dana Lee' }, { id: 'u2', name: 'Rin Aoki' }] })
-  expect((await screen.findByRole('heading', { name: 'Meridian' })).className).toContain('text-2xl')
+  expect((await screen.findByRole('heading', { name: 'Meridian' })).className).toContain('text-panel')
   expect(screen.getByRole('button', { name: 'Previous project' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Next project' })).toBeTruthy()
-  expect(screen.getByText('Access')).toBeTruthy()
-  expect(screen.getByText('2 people')).toBeTruthy()
+  expect(screen.queryByText('Access')).toBeNull() // shown for private projects only
 })
 
 test('N7-16 the admin title is 24 px and Add an objective is an inline row, not a boxed input', async () => {
   show(true, '?project=p1', { can_value: true })
-  expect((await screen.findByRole('textbox', { name: 'Name' })).className).toContain('text-2xl')
+  expect((await screen.findByRole('textbox', { name: 'Name' })).className).toContain('text-panel')
   const add = await screen.findByRole('combobox', { name: 'Add objective' })
   expect(add.textContent).toContain('Add an objective')
   expect(add.parentElement!.className).not.toContain('border')
