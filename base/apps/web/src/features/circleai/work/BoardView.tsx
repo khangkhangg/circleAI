@@ -1,5 +1,5 @@
 import { displayKitName } from '@/features/circleai/components/kitNames';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { TaskRecord } from '@orbit/api/generated/types.gen';
 import type { TaskStatusDef } from '@/features/tasks/api/models';
@@ -67,7 +67,25 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
   const [lift, setLift] = useState<Lift | null>(null);
   const [pick, setPick] = useState<{ id: string; over: string; h: number } | null>(null);
   const [said, setSaid] = useState('');
-  const scroller = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null)
+  const hovered = useRef('')
+  // A opens the owner picker of the card that has focus, else the one under the pointer, else the one ticked card
+  useEffect(() => {
+    if (!onAssign) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.key.toLowerCase() !== 'a') return
+      const target = event.target as HTMLElement
+      const card = target.closest<HTMLElement>('[data-board-card]')
+      if (!card && target !== document.body) return
+      const id = card?.dataset.boardCard ?? (ticked?.size === 1 ? [...ticked][0] : hovered.current)
+      const task = tasks.find((one) => one.id === id)
+      if (!task) return
+      event.preventDefault()
+      onAssign(task)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  });
   const clicked = useRef(false);
 
   const columns = [...statuses].sort((a, b) => rank(a) - rank(b) || a.position - b.position).flatMap((status) => {
@@ -188,7 +206,10 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
     }
   };
 
-  const settle = lift?.settle;
+  const settle = lift?.settle
+  // the lane caption floats above the dragged card so the card cannot hide it
+  const dropLane = lift?.over ? cellLane(lift.over) : undefined
+  const caption = lift && heldTask && dropLane && dropLane !== laneOf?.(heldTask) ? dropNote?.(heldTask, dropLane) : undefined;
   return (
     <div className="relative flex min-h-0 flex-1">
       <div ref={scroller} data-testid="board-scroll" className={cn(lanes ? 'flex min-h-0 flex-1 flex-col gap-2 overflow-auto pb-4' : 'flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto pb-4', lift && 'select-none')}>
@@ -215,12 +236,12 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
               </header>
               <div data-board-list className="flex min-h-0 flex-col gap-2 overflow-y-auto">
                 {adding(status.id)}
-              {lane && lift && heldTask && over === cell && laneOf?.(heldTask) !== lane.id && dropNote ? <p className="rounded-md bg-surface px-2 py-1 text-xs ring-1 ring-primary">{dropNote(heldTask, lane.id)}</p> : null}
+              
                 {!column.length && !here && (!lane || status.id === columns[0].status.id) ? <p className="px-2 text-sm text-muted-foreground">{lane ? t('Drop a card here to assign') : t('No tasks')}</p> : null}
                 {shown.map((task) => (
                   <div
                     key={task.id}
-                    data-board-card={task.id}
+                    data-board-card={task.id} onPointerEnter={() => { hovered.current = task.id }} onPointerLeave={() => { hovered.current = '' }}
                 className="group relative"
                     onPointerDown={(event) => press(event, task)}
                     onKeyDown={(event) => key(event, task)}
@@ -232,7 +253,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
                 <BoardItem card={{ ...card(task), idle: idleDays(task, statuses) }}
                       selected={ticked?.has(task.id)}
                       onOpen={() => (onTick ? onTick(task.id) : onOpen(task))}
-                      className={cn(onMove && 'cursor-grab active:cursor-grabbing', placeholder?.id === task.id && 'border-dashed opacity-40')}
+                      className={cn(onMove && 'cursor-grab active:cursor-grabbing', 'focus-within:ring-1 focus-within:ring-primary', placeholder?.id === task.id && 'border-dashed opacity-40')}
                       ownerSlot={ownerSlot?.(task)} statusSlot={onMove ? <StatusMenu task={task} statuses={statuses} onPick={(id) => onMove(task, id)} /> : undefined}
                     />
                   </div>
@@ -254,6 +275,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
       </div>
       <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent" />
       <p role="status" aria-live="polite" className="sr-only">{said}</p>
+      {lift && caption ? createPortal(<p aria-hidden className="pointer-events-none fixed left-0 top-0 z-50 max-w-72 rounded-md bg-surface px-2 py-1 text-xs shadow-float ring-1 ring-primary" style={{ transform: `translate3d(${Math.max(4, lift.x - lift.dx)}px, ${Math.max(4, lift.y - lift.dy - 36)}px, 0)` }}>{caption}</p>, document.body) : null}
       {lift && heldTask ? createPortal(
         <div
           aria-hidden

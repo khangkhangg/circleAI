@@ -70,3 +70,8 @@ test('the owner avatar opens the picker on click and on Enter', async () => {
   await user.keyboard('{Enter}')
   expect(screen.getByPlaceholderText('Search')).toBeTruthy()
 })
+
+test('an owner button shows the avatar and a short name', () => {
+  render(<OwnerButton name="Role Member One" />)
+  expect(screen.getByText('Role O.')).toBeTruthy()
+})

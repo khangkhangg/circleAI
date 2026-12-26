@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { plainFailure } from '../components/failure'
 import { ai } from '../work/api'
@@ -26,8 +26,8 @@ export interface Settings { unit: Unit; default_week: number; set: string[]; cap
 const key = (workspaceId: string, ...rest: unknown[]) => ['circleai', 'workload', workspaceId, ...rest]
 const query = (values: Record<string, string>) => new URLSearchParams(Object.entries(values).filter(([, v]) => v)).toString()
 
-export const useWorkload = (workspaceId: string, params: { period: Range; from: string; project_id: string; team: string }, enabled = true) =>
-  useQuery({ queryKey: key(workspaceId, 'team', params), enabled, retry: false, queryFn: () => ai<Team>(`${workspaceId}/workload?${query(params)}`) })
+export const useWorkload = (workspaceId: string, params: { period: Range; from: string; project_id: string; team: string; rev?: string },enabled = true) =>
+  useQuery({ queryKey: key(workspaceId, 'team', params), enabled, retry: false, placeholderData: keepPreviousData, queryFn: () => ai<Team>(`${workspaceId}/workload?${query(params)}`) })
 
 export const useWorkloadMember = (workspaceId: string, userId: string, params: { period: Range; from: string; project_id: string; filter: string }) =>
   useQuery({ queryKey: key(workspaceId, 'member', userId, params), retry: false, queryFn: () => ai<MemberDetail>(`${workspaceId}/workload/member/${userId}?${query(params)}`) })

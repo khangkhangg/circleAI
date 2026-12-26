@@ -65,6 +65,11 @@ class WorkloadTest(unittest.TestCase):
         found = self.team(base, period="week")["members"][0]
         self.assertEqual((found["load"], found["capacity"], found["overdue"]), (4, 10, 1))
 
+    def test_undated_open_task_counts_in_the_current_week_only(self):
+        base = self.base(tasks=[task("a", "maya", None), task("b", "maya", None, 3)])
+        self.assertEqual(self.team(base, period="week")["members"][0]["load"], 4)
+        self.assertEqual(self.team(base, period="week", **{"from": "2026-12-14"})["members"][0]["load"], 0)
+
     def test_capacity_scales_with_period_and_unit(self):
         base = self.base()
         self.assertEqual(self.team(base, period="quarter")["members"][0]["capacity"], 130)

@@ -4664,4 +4664,5 @@ export const vi: Record<string, string> = {
   'Show unowned tasks': 'Xem việc chưa có người nhận',
   'Open tasks due before today, in the projects this page reads': 'Việc đang mở quá hạn trước hôm nay, trong các dự án trang này đọc',
   'Open tasks due before today, across all projects': 'Việc đang mở quá hạn trước hôm nay, ở mọi dự án',
+  'load this week, all projects': 'tải tuần này, mọi dự án',
 }

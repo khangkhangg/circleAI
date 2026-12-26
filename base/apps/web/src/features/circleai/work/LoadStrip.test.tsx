@@ -42,3 +42,11 @@ test('a person pill follows the control height token, not a fixed 36 px', () => 
   render(<LoadStrip members={[person('p', 'Priya Nair', 5)]} unit="points" numbers onPick={() => {}} />)
   expect(screen.getByRole('button').className).toContain('min-h-control')
 })
+
+test('a first name alone unless two people share it, and a loading row keeps its height', () => {
+  render(<LoadStrip members={[person('a', 'Role Admin', 1), person('b', 'Role Member', 2), person('c', 'Hana Kimura', 3)]} unit="points" numbers onPick={() => {}} />)
+  expect(screen.getByText('Role A.')).toBeTruthy()
+  expect(screen.getByText('Hana')).toBeTruthy()
+  cleanup()
+  expect(render(<LoadStrip members={[]} unit="points" numbers loading onPick={() => {}} />).container.firstElementChild?.className).toContain('min-h-control')
+})

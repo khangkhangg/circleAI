@@ -145,7 +145,9 @@ def _tasks(base, project_ids):
 
 
 def _counted(open_, s, e, t0):
-    return [t for t in open_ if t["due"] and (s <= t["due"] <= e or (s <= t0 <= e and t["due"] < t0))]
+    # an undated open task is this week's work, so it counts while today is in the period
+    now = s <= t0 <= e
+    return [t for t in open_ if (s <= t["due"] <= e or (now and t["due"] < t0) if t["due"] else now)]
 
 
 def _measure(tasks, user_id, start, end, today):

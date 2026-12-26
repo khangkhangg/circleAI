@@ -114,3 +114,11 @@ test('A on a card opens its assign picker', () => {
   fireEvent.keyDown(screen.getByRole('button', { name: 'Task 1' }), { key: 'a' })
   expect(asked).toEqual(['t1'])
 })
+
+test('A opens the owner picker of the card under the pointer when nothing has focus', () => {
+  const asked: string[] = []
+  render(<BoardView statuses={statuses as never} tasks={[task(1, 'open')]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns={false} onMove={() => {}} onOpen={() => {}} onAdd={() => {}} adding={() => null} older={0} onOlder={() => {}} ticked={new Set()} onTick={() => {}} onAssign={(item) => asked.push(item.id)} />)
+  fireEvent.pointerEnter(document.querySelector('[data-board-card="t1"]') as HTMLElement)
+  fireEvent.keyDown(document.body, { key: 'a' })
+  expect(asked).toEqual(['t1'])
+})

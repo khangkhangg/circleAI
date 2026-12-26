@@ -5,7 +5,7 @@ import { Avatar } from '../components/labels'
 import { PlusIcon } from '../shell/icons'
 import { standing, unitLabel, type Band, type Unit } from '../workload/model'
 import type { LoadEntry } from '../workload/api'
-import { standingWord } from './LoadStrip'
+import { shortName, standingWord } from './LoadStrip'
 
 /** Numbers for yourself and leads, only a band for a teammate. */
 export type Load = { load: number; capacity: number } | { band: Band }
@@ -43,7 +43,7 @@ export function AssignPicker({ task, members, loads, unit, numbers, me, onAssign
   return (
     // the list is in a portal, and a click or a press in it must not open the card or start a drag
     <span onClick={stop} onPointerDown={stop}>
-      <SearchPicker quickKeys label={t('Owner')} placeholder={t('Search')} emptyText={t('No matches')} trigger={trigger} options={assignOptions({ members, loads, points: task.estimate ?? 1, unit, numbers, me, current })} selected={[current ?? 'none']} onSelect={(id) => onAssign(id === 'none' ? null : id)} open={open} onOpenChange={onOpenChange} />
+      <SearchPicker quickKeys label={`${t('Owner')}, ${t('load this week, all projects')}`} placeholder={t('Search')} emptyText={t('No matches')} trigger={trigger} options={assignOptions({ members, loads, points: task.estimate ?? 1, unit, numbers, me, current })} selected={[current ?? 'none']} onSelect={(id) => onAssign(id === 'none' ? null : id)} open={open} onOpenChange={onOpenChange} />
     </span>
   )
 }
@@ -51,8 +51,8 @@ export function AssignPicker({ task, members, loads, unit, numbers, me, onAssign
 /** The avatar of a card as a button, or a dashed circle when nobody owns it. */
 export function OwnerButton({ name, ...props }: { name?: string } & React.ComponentProps<'button'>) {
   return (
-    <button {...props} type="button" aria-label={name ? t('Owner: {name}', { name }) : t('No owner, assign')} className="relative inline-flex size-6 items-center justify-center rounded-full outline-none touch:-m-2.5 touch:size-11 focus-visible:outline-2 focus-visible:outline-accent">
-      {name ? <Avatar name={name} tint /> : <span className="inline-flex size-6 items-center justify-center rounded-full border border-dashed border-control-edge text-muted-foreground"><PlusIcon /></span>}
+    <button {...props} type="button" title={`${name ? t('Owner: {name}', { name }) : t('No owner, assign')} (A)`} aria-label={name ? t('Owner: {name}', { name }) : t('No owner, assign')} className="relative inline-flex h-6 items-center gap-1.5 rounded-full outline-none touch:-m-2.5 touch:min-h-11 touch:min-w-11 focus-visible:outline-2 focus-visible:outline-accent">
+      {name ? <><Avatar name={name} tint /><span className="max-w-24 truncate text-xs text-muted-foreground">{shortName(name)}</span></> : <span className="inline-flex size-6 items-center justify-center rounded-full border border-dashed border-control-edge text-muted-foreground"><PlusIcon /></span>}
     </button>
   )
 }

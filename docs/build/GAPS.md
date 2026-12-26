@@ -6600,3 +6600,42 @@ Playwright recheck on f703ff4 (26 Dec, Pi, bundle index-B7w7EQsF.js, pictures in
 | PW11-6 | PASS: Members at 390, all 'Open profile' buttons are 44 x 44. | FIXED (seen) 26 Dec f703ff4 |
 | PW11-7 | INFO: Work list at 390 has 1 Filters button (UF13 button now exists), first task row y 358, rows 109 px. | recorded |
 | PW11-8 | FAIL (by design, known UF12): Workload at 1024, no panel 4 rows of 68 px in 716 px; with the member panel open rows are 274 px in a 316 px list and 'Maya Okafor' and 'Role Admin' wrap (`workload-1024-panel.png`). Other pw9 fails are test problems (guest has no More button, member1 workload refusal text probe) or by design (Esc with text goes to Keep writing). | open |
+
+## Neo board scenario on 86076bb (27 Dec)
+
+Build read from the `/settings` footer: `CircleAI v0.6.0 · 86076bb`, bundle `index-CtO9G_uG.js`. Pi load was 1.5 to 5 during the run (waited until it fell under 3 before starting). Tools: Neo for the live clicks (`neo-*.png`), Playwright `e2e/playwright/zz-neo10.spec.js` for drag, 1440, 1024 and 390 pictures and the headless render of the boards (`board-design-*.png`, `lanes-*`, `status-*`, `drag-*`). Pictures are in `docs/build/shots-pi/2026-12-27-neo10/`. Data: project `UX test 2026-12-27 board` with 6 tasks, owners Role Admin, Role Member One, Role Member Two (left in place, only mine).
+
+Scenario as a new team member. What works: a card stays on the board after it is re-assigned and the toast offers "Show Role Admin's tasks" (neo-13); the owner picker shows load in words and keys 1 to 4 pick a person (neo-08); Who is a multi-select with a chip and `?who=` (neo-11, neo-12); a strip chip filters to that person (neo-18b); `M` toggles Mine; Display, Group by, Owner gives one lane per person with the full name and a fold chevron (neo-16); dragging a card to another lane re-assigns it with Undo (`drag-dropped-1440.png`); double-click opens the task peek with 24 px title (neo-23, neo-28); Who also filters List (`who-list-1024.png`).
+
+### Differences from the board picture (`board-design-1440.png`, `board-design-lanes-1440.png`), ranked by how much each hurts the scenario
+
+1. Cards carry only initials, so Role Member One and Role Member Two are both "RM" (N10-02). Build: first name next to the avatar.
+2. Load pills show "Role A. 0/10" in grey, not "Priya 13/10" with red over capacity (N10-01, N10-03).
+3. Lane header "0 of 10 pts" with an empty bar and no "Over by" or "free" word (N10-01).
+4. Group by Person lives inside Display, the board has Group by and Show: Points in the toolbar (N10-05).
+5. The drop caption is cut off behind the dragged card and has no load effect line (N10-10).
+6. Column headers show "6 tasks, 5 pts" only when a task has points, Todo shows "0" (matches the board only in part).
+7. Known and unchanged: no 13/10 pills, no per-card pts chip until a task has points (it does show "5 pts" and the date once set, neo-26).
+
+### Findings
+
+| ID | Rubric | Picture | Sev | Finding and one-sentence fix |
+| --- | --- | --- | --- | --- |
+| N10-01 | C17, C20 | neo-10, neo-16, neo-21 | high | Six tasks are assigned and every member reads "0/10" and "100% free" (strip, lane, Workload), because a task with no points counts 0, while the Settings page says no estimate counts 1 pt and the owner picker predicts "0 to 1 of 10". Count unestimated tasks as 1 pt everywhere, or show "3 tasks, no points". |
+| N10-02 | C20 | neo-10, status-1440 | high | Two different people show the same "RM" on cards and in lane chips, so you cannot tell whose task it is. Show the first name beside the avatar and disambiguate equal initials. |
+| N10-03 | C20 | neo-19, neo-18b | high | The load strip lists only people who have tasks in the project: Role Member One vanished after the last task moved away, yet that is the person with room. Names are cut to "Role A.", "Role O.", "Role T.". List every project member with the full or first name. |
+| N10-04 | C01, C04 | neo-25, neo-27 | medium | The strip does not update after an edit (set 5 pts and a due date, still "0/10" after 4 s, "5/10" only after a reload) and it appears about 18 s after the cards, pushing them down 40 px. Refresh the workload data on every task patch and reserve the strip height. |
+| N10-05 | C07, C29 | neo-14, neo-15 | medium | Lanes by person are inside Display, Group by, so a new member does not find them, and the phone has no Display button at all (`lanes-390.png`). Put a Group by control in the toolbar as the board does. |
+| N10-06 | C40, C07 | neo-22, neo-23 | medium | A click on a card, or Enter on its title, only selects it and opens the bulk bar; the task opens on a double click, which nothing hints at. Open the peek on click and keep the checkbox for select. |
+| N10-07 | C07, C08 | neo-19, neo-19b | medium | `A` with a card hovered or focused does nothing, though the owner picker is the main job on this board and the brief expects the key. Wire `A` on the card and show the key in the avatar tooltip. |
+| N10-08 | C17, C29 | neo-08, neo-11 | medium | Load words mix scopes: Maya Okafor "Over by 30 pts" (whole workspace) next to "Role Admin 0 to 1 of 10 pts", and Who shows "Me, 0 open · 39/10" in a project where Me has 0 tasks. Name the scope ("all projects, this week") or use one scope. |
+| N10-09 | C40 | `drag-over-admin-1440.png` | medium | While dragging, the drop caption "Assign to Role Admin" is clipped behind the dragged card and says nothing about the load change. Draw it above the overlay and add the line from the board (for example "Role Admin 2 to 3 of 10 pts"). |
+| N10-10 | C39, C37 | `lanes-390.png` | medium | At 390 the lanes are folded and there is no load strip, so workload is not visible on a phone, and the card avatar pick was not tested (selector missed). Show per-lane counts and points on the folded rows. |
+| N10-11 | C02, C25 | neo-01, neo-20, neo-27 | medium | Slow first paints on the Pi: Projects list (349 rows) about 10 s of skeleton, Workload over 20 s, board strip 18 s. Skeletons show (C02 passes), but the strip and Workload need a lighter query. |
+| N10-12 | C31, C15 | neo-12b | low | The Who popover was still open after one `Escape` in one run (seen once, not repeated). Check that `Escape` closes the topmost layer. |
+| N10-13 | C20 | `who-timeline-1024.png` | low | On Timeline at 1024 the Who chip reads "Who is" with an empty value while the page loads (List shows the name). Hold the chip until names are known. |
+| N10-14 | C29 | neo-28 | low | With the peek open on List, the Mine button leaves the toolbar (it stays on Board with the peek). Keep the same toolbar in both views. |
+
+Not tested: touch picker on a card at 390 (spec selector found no button), keyboard drag, Timeline lanes, member accounts (only Maya was used), the phone Who picker (`phone-who-390` was taken before data loaded).
+
+Counts: 14 findings (3 high, 8 medium, 3 low). Walbox fit of the task peek and the Work list: title 24 px, section headings 13 px, list rows 40 px, no sideways scroll (1353 of 1353) with the peek open, so no finding there.

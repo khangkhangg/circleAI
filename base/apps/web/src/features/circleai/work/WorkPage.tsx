@@ -289,7 +289,9 @@ export function WorkPage() {
   const [assigning, setAssigning] = useState<string>()
   useCommand('board.mine', toggleMine, { enabled: view === 'board' })
   const manager = work.workspace.role === 'owner' || work.workspace.role === 'admin'
-  const load = useWorkload(work.workspace.id, { period: 'week', from: '', project_id: '', team: '' }, view === 'board' && !guest)
+  // an edit changes the key, so the strip refetches past the service's 30 s cache and keeps the old numbers meanwhile
+  const rev = String(Array.from(work.all.map((task) => `${task.id}${task.assignee_ids}${task.estimate}${task.due_at}${task.status_id}`).join()).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) | 0, 0))
+  const load = useWorkload(work.workspace.id, { period: 'week', from: '', project_id: '', team: '', rev }, view === 'board' && !guest)
   const loads = new Map((load.data?.members ?? []).map((member) => [member.user.id, loadOf(member)]))
   const whoName = (id: string) => (id === NO_OWNER ? t('Unassigned') : work.members.find((member) => member.id === id)?.name ?? '')
   const openCount = (id: string) => work.all.filter((task) => !work.featureIds.has(task.id) && statusOf(task, work.statuses) !== 'done' && (id === NO_OWNER ? !task.assignee_ids?.length : task.assignee_ids?.includes(id))).length
@@ -308,7 +310,7 @@ export function WorkPage() {
   const owners = new Set(work.all.flatMap((task) => task.assignee_ids ?? []))
   // shortcut: a band-only teammate sorts by a fixed share, replace when the service sends points
   const fullness = (m: LoadEntry) => (m.load !== undefined && m.capacity !== undefined ? share(m.load, m.capacity) : { over: 110, near: 60, free: 0 }[m.band ?? 'free'])
-  const stripMembers = (load.data?.members ?? []).filter((member) => owners.has(member.user.id)).sort((a, b) => fullness(b) - fullness(a))
+  const stripMembers = (load.data?.members ?? []).filter((member) => work.members.some((one) => one.id === member.user.id)).sort((a, b) => fullness(b) - fullness(a))
   // Undo for 5 seconds, no accept step; over capacity only warns (the picker row says by how much)
   const assign = (task: TaskRecord, id: string | null, status?: string) => {
     const old = task.assignee_ids ?? []
@@ -533,9 +535,10 @@ export function WorkPage() {
             </form>
           </PopoverContent>
         </Popover>
-          {view === 'board' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground touch:hidden">M</span></Button> : null}
+          {view !== 'timeline' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground touch:hidden">M</span></Button> : null}
           {guest ? null : <SearchPicker multiple label={t('Who')} placeholder={t('Search')} emptyText={t('No matches')} options={whoOptions} selected={[...who]} onSelect={toggleWho} trigger={<Button variant="outline">{t('Who')}{who.size ? <span className="tabular-nums text-muted-foreground">{who.size}</span> : null}<ChevronDownIcon /></Button>} />}
-          {who.size && !mine ? <ConditionChip field={t('Who')} value={[...who].map(whoName).join(', ')} onRemove={() => setWho([])} /> : null}
+          {view === 'board' && !guest ? <DropdownMenu><DropdownMenuTrigger render={<Button variant="outline">{t('Group by')}: {byOwner ? t('Owner') : t('Status')}<ChevronDownIcon /></Button>} /><DropdownMenuContent><DropdownMenuItem onClick={() => setParams((old) => { old.delete('group'); return old })}>{t('Status')}</DropdownMenuItem><DropdownMenuItem onClick={() => setParams((old) => { old.set('group', 'owner'); return old })}>{t('Owner')}</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : null}
+{who.size && !mine && [...who].every((id) => whoName(id)) ? <ConditionChip field={t('Who')} value={[...who].map(whoName).join(', ')} onRemove={() => setWho([])} /> : null}
 <ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
         <Button variant="outline" className="ml-auto sm:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button>
@@ -576,7 +579,7 @@ export function WorkPage() {
       {missing ? null : work.lost.map((item) => <Banner key={item[0] + String(work.lost.indexOf(item))} tone="error" action={<Button variant="outline" aria-label={t('Retry "{title}"', { title: item[0] })} onClick={() => work.retry(item)}>{t('Retry')}</Button>}>{t('"{title}" was not added.', { title: item[0] })}</Banner>)}
       {missing || work.failed ? null : work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
-      {view === 'board' && !guest ? <LoadStrip members={stripMembers} unit={unit} numbers={manager} me={me} active={who} onPick={toggleWho} /> : null}
+      {view === 'board' && !guest ? <LoadStrip loading={load.isPending} members={stripMembers} unit={unit} numbers={manager} me={me} active={who} onPick={toggleWho} /> : null}
 {body()}
         {view === 'board' && !selecting && !guest && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><BulkBar tasks={work.all.filter((item) => ticked.has(item.id))} statuses={work.statuses} members={work.members} loads={loads} unit={unit} numbers={manager} me={me} onAssign={(id) => change({ assignee_ids: id ? [id] : [] })} onStatus={(id) => change({ status_id: id })} onClear={() => setTicked(new Set())} /></div> : selecting && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} extras={{ [t('Due')]: <div className="p-2" onKeyDown={(event) => event.stopPropagation()}><DateWords value={null} action={t('Set due date')} today={new Date(today)} onSave={(day) => change({ due_at: day })} /></div> }} actions={[
           ...verbs(change, addLabel),

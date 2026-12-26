@@ -14,18 +14,21 @@ export const loadText = ({ user, load, capacity, band }: LoadEntry, numbers: boo
 }
 
 /** Work-board-1440: who has room this week, one pill per person; a click filters the board to them. */
-export function LoadStrip({ members, unit, numbers, me, active = new Set(), onPick }: { members: LoadEntry[]; unit: Unit; numbers: boolean; me?: string; active?: ReadonlySet<string>; onPick: (id: string) => void }) {
-  if (!members.length) return null
+export function LoadStrip({ members, unit, numbers, me, active = new Set(), onPick, loading }: {
+  loading?: boolean; members: LoadEntry[]; unit: Unit; numbers: boolean; me?: string; active?: ReadonlySet<string>; onPick: (id: string) => void }) {
+  // while the first load runs the row keeps its height, so the cards below do not jump
+  if (!members.length) return loading ? <div className="min-h-control pb-3" /> : null
+  const firsts = members.map(({ user }) => user.name.split(' ')[0])
   return (
     <div className="flex items-center gap-2 pb-3">
-      <span className="w-24 shrink-0 text-xs font-medium text-muted-foreground">{t('Load this week')}</span>
+      <span className="w-24 shrink-0 max-sm:hidden text-xs font-medium text-muted-foreground">{t('Load this week')}</span>
       <div className="flex min-w-0 gap-2 overflow-x-auto">
         {members.map(({ user, load, capacity, band }) => {
           const { state, text } = loadText({ user, load, capacity, band }, numbers, me)
           return (
-            <button key={user.id} type="button" aria-pressed={active.has(user.id)} aria-label={`${user.name}, ${text} ${unit === 'hours' ? t('hours') : t('points')}`} onClick={() => onPick(user.id)} className={cn('inline-flex min-h-control shrink-0 items-center gap-2 rounded-full border border-border py-0 pl-1.5 pr-2.5 text-sm hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent', active.has(user.id) && 'border-foreground')}>
+            <button key={user.id} type="button" aria-pressed={active.has(user.id)} aria-label={`${user.name}, ${text} ${unit === 'hours' ? t('hours') : t('points')}`} onClick={() => onPick(user.id)} className={cn('inline-flex min-h-control max-sm:min-h-11 shrink-0 items-center gap-2 rounded-full border border-border py-0 pl-1.5 pr-2.5 text-sm hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent', active.has(user.id) && 'border-foreground')}>
               <Avatar name={user.name} tint />
-              <span className="font-medium">{shortName(user.name)}</span>
+              <span className="font-medium">{firsts.filter((first) => first === user.name.split(' ')[0]).length > 1 ? shortName(user.name) : user.name.split(' ')[0]}</span>
               <span className={cn('tabular-nums', state === 'over' ? 'font-semibold text-danger' : 'text-muted-foreground')}>{text}</span>
             </button>
           )
