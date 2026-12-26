@@ -56,7 +56,7 @@ function SettingsShell({ area }: { area: SettingsAreaName }) {
             </Link>
           ) : null}
           <Icon className="size-[15px] shrink-0" />
-          <Link to={root ?? '.'} className="truncate text-[0.8125rem] font-semibold">{t(title)}</Link>
+          <Link to={root ?? '.'} className="truncate text-[0.8125rem] font-semibold touch:inline-flex touch:min-h-control touch:items-center">{t(title)}</Link>
           {page ? (
             <>
               <span aria-hidden>/</span>

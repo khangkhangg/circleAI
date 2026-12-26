@@ -748,7 +748,7 @@ export function DocTree({
         <NavLink
           to="/docs/trash"
           className={cn(
-            'flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/50 hover:text-foreground',
+            'flex h-8 touch:h-11 w-full min-w-0 items-center gap-2 rounded-md px-2 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/50 hover:text-foreground',
             trashActive && 'bg-sidebar-accent text-sidebar-accent-foreground',
           )}
         >

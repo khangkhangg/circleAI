@@ -491,7 +491,7 @@
  */
 @layer base {
   @media print {
-    html[data-print-doc] [data-print-root] input[aria-label='Page title'] {
+    html[data-print-doc] [data-print-root] textarea[aria-label='Page title'] {
       font-size: 30px !important;
       line-height: 1.25 !important;
     }

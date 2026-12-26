@@ -162,6 +162,7 @@ export function WorkPage() {
     return old
   }, { replace: true })
   const [display, setDisplay] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const saved = useSavedViews(projectId)
   const [saving, setSaving] = useState<{ id?: string; name: string }>()
   const completed = (COMPLETED.some(([id]) => id === params.get('done')) ? params.get('done') : 'week') as Completed
@@ -509,10 +510,11 @@ export function WorkPage() {
             </form>
           </PopoverContent>
         </Popover>
-          {view === 'board' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground pointer-coarse:hidden">M</span></Button> : null}
+          {view === 'board' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground touch:hidden">M</span></Button> : null}
 <ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
-        <div className="ml-auto flex items-center gap-2"><DropdownMenu>
+        <Button variant="outline" className="ml-auto sm:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button>
+          <div className={cn('items-center gap-2 sm:ml-auto sm:flex', filtersOpen ? 'ml-auto flex flex-wrap' : 'hidden')}><DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline"><FilterIcon />{t('Filter')}</Button>} />
           <DropdownMenuContent>
             {(Object.keys(FIELDS) as Field[]).filter((field) => field !== 'source' || work.aiIds.size > 0).map((field) => (

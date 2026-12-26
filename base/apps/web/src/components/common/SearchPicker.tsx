@@ -110,7 +110,7 @@ export function SearchPicker({
     <Popover open={open} onOpenChange={setOpen} modal={asSheet}>
       {tip ? <Tip label={tip}><PopoverTrigger ref={triggerRef} render={trigger} /></Tip> : <PopoverTrigger ref={triggerRef} render={trigger} />}
       <MenuSurfaceContext value={sheet}>
-        {asSheet ? <PopoverPrimitive.Portal><PopoverPrimitive.Backdrop className="fixed inset-0 z-40 bg-foreground/20" onMouseDown={(event) => event.preventDefault()} /></PopoverPrimitive.Portal> : null}<PopoverContent aria-label={label} align="start" initialFocus={touch ? false : undefined} finalFocus={triggerRef} className={cn('w-max min-w-64 max-w-md gap-0 p-0', className)}>
+        {asSheet ? <PopoverPrimitive.Portal><PopoverPrimitive.Backdrop className="fixed inset-0 z-40 bg-foreground/20" onMouseDown={(event) => event.preventDefault()} /></PopoverPrimitive.Portal> : null}<PopoverContent aria-label={label} align="start" initialFocus={touch ? false : undefined} finalFocus={triggerRef} className={cn('w-max min-w-64 max-w-md max-sm:w-full max-sm:max-w-full gap-0 p-0', className)}>
         <Command label={label} shouldFilter={false} onKeyDown={quickKeys ? (event) => {
             const row = shown[Number(event.key) - 1]
             if (!query && row && /^[1-9]$/.test(event.key) && !event.metaKey && !event.ctrlKey && !event.altKey) { event.preventDefault(); onSelect(row.value); if (closeOnSelect) setOpen(false) }

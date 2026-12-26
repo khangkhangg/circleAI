@@ -32,7 +32,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Emoji } from '@/components/common/Emoji'
 import { EmojiPicker } from '@/components/common/EmojiPicker'
@@ -174,7 +174,7 @@ type SyncNotice = 'too-large' | 'protocol' | 'reconnect-failed' | null
 export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash, onRequestMove, onGone, controlRef, peek }: DocEditorProps) {
   const navigate = useNavigate()
   const location = useLocation()
-  const titleInput = useRef<HTMLInputElement>(null)
+  const titleInput = useRef<HTMLTextAreaElement>(null)
   // a page just made from the tree or the empty state takes typing at once
   const focusNewTitle = (location.state as { focusTitle?: boolean } | null)?.focusTitle
   useEffect(() => { if (focusNewTitle) titleInput.current?.focus() }, [focusNewTitle, page.id])
@@ -903,8 +903,9 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
           />
         </div>
       ) : null}
-      <Input
-        className="mb-2 h-auto w-full rounded-none border-0 bg-transparent p-0 text-3xl touch:text-3xl leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-3xl max-[899px]:mb-2 max-[899px]:text-2xl! dark:bg-transparent"
+      <Textarea
+        rows={1}
+        className="mb-2 h-auto w-full rounded-none min-h-0 resize-none overflow-hidden border-0 bg-transparent p-0 text-3xl touch:text-3xl leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-3xl max-[899px]:mb-2 max-[899px]:text-[1.5rem]! dark:bg-transparent"
         value={title}
         readOnly={readOnly}
         ref={titleInput}
@@ -912,7 +913,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         maxLength={500}
         placeholder="Untitled"
         aria-label="Page title"
-        onChange={(e) => changeTitle(e.target.value)}
+        onChange={(e) => changeTitle(e.target.value.replace(/\n/g, ' '))}
         onBlur={() => void saver.flush()}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {

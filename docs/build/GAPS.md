@@ -6144,7 +6144,7 @@ Read the code and tests of 95 rows. Nothing was seen on the Pi, so no row is FIX
 | UM07 | BUILT-UNSEEN | option rows 44 px done; Members name button has `touch:min-h-control` | `MembersPage.test.tsx` "UM07: the member name button is a 44 px target on touch" |
 | UM08 | BUILT-UNSEEN | `intake/TicketsTab.tsx` on PanelShell, sheet below 1100 px, full screen on phone |
 | UM09 | BUILT-UNSEEN | only a blocker gets a tint (`TicketsTab.tsx`:28) |
-| UM10 | BUILT-UNSEEN | already built, `shell/phoneBarRail.test.tsx` |
+| UM10 | FIXED (seen) 26 Dec 1c8150a | already built, `shell/phoneBarRail.test.tsx` |
 | UM11 | PARTLY | Recent dedupe (`palette/recent.ts`) and focus return built; 26 px input height not checked |
 | UM12 | BUILT-UNSEEN | `shortcuts/ShortcutHelpDialog.tsx` has aria-label and lists a shared key once |
 | UM13 | BUILT-UNSEEN | "Implemented 26 Dec (docs, chat, settings, privacy, i18n)" |
@@ -6402,3 +6402,60 @@ N6-03 (no project with 1 milestone), N4-07 (no "No updates" chip seen), UE06 (My
 | Inbox, My tasks | Dated | plain text rows, 48 px (`shots-pi/2026-12-26-neo7/neo7-inbox-1613.jpg`, `shots-pi/2026-12-26-neo7/neo7-my-tasks-rows.jpg`) | One row pattern with icon, owner, time (N7-19, N7-21) |
 | Docs | Partly | `shots-pi/2026-12-26-neo7/neo7-docs-slash-menu.jpg` is good; blank Version history and Comments panels (N7-06, N7-18) | Add empty sentences |
 | Chat | Partly | title cut at 9 characters (N7-12) | Let the search box shrink first |
+
+## Playwright run of NEXT-PI-TEST-PLAN on 1c8150a
+
+Run 26 Dec 2026 on the Pi (build `index-BwnrxQYB.js`, Pi load 2.3 before the start), Chromium through `run.sh`, one browser context per role. Pictures are in `docs/build/shots-pi/2026-12-26-pw8/`. Specs are `e2e/playwright/zz-pw8-*.spec.js`. All `PW test 2026-12-26` data was deleted or archived afterwards (50 projects, 65 tasks, 1 objective; archive and not delete because the project delete call needs an extra query value). One run hit "Page crashed" once, a headless browser crash and not the app, and passed on retry. Not run: Neo-only rows, rows that need data the Pi does not have (pinned items, a ticket, a milestone, a key result, a doc with saved versions), and the non-admin Settings pages.
+
+### Pass (seen)
+
+| ID | Note |
+| --- | --- |
+| N6-04 | Panel header menu shows visible dots at 390 (`a-panel-admin-390.png`); at 1440 the menu has Open project, Copy link, Archive, Delete for admin and only Open project and Copy link for member |
+| N6-05 | Rows are 114 px high at 390 with one `Filters` button on Projects |
+| PD01 | Panel title keeps 28 px at 640 px window height |
+| Esc | Esc once closes the project panel opened by URL, admin and member |
+| N6-06 | Admin and member: click and Enter on the card avatar both open the picker with 5 options |
+| G06 | Group by Owner gives a lane per person plus a "No owner" lane with "Drop a card here to assign" and "N of M pts" |
+| G06b | Dragging a card to the No owner lane clears the owner, the toast has Undo and Undo restores the owner. A fast pointer path (4 + 15 steps) did not drop; a slow path (40 steps, 300 ms pause) did, so check the 4-step threshold with a person |
+| G06c | Two cards selected with Shift, bar says "2 selected, 5 pts", Assign to gives both the same owner, one Undo restores |
+| Mine / M | M key hides the admin's own task and keeps the member's own task |
+| Roles | Member on `/workload` gets "You do not have access to Workload" with a My tasks button; guest on `/workload`, `/projects` and the project panel URL gets "This page is not available to guests" with a Chat button, no silent redirect |
+| UM10 | More sheet lists Record, Chat, Views, Objectives, Insights, Settings, Search, Members, Notifications, Profile, Log out; Esc returns focus to More (row set to FIXED) |
+| N4-13 | At 1024 admin has no sideways scroll on 12 pages |
+| UG01 | Task panel at 390 with a 100 character title with no spaces does not push past the edge (title only; long property values not tried) |
+| Crash | Typing into the Context Add entry box three times gave no crash |
+| Notes, Chat, My OKRs, Alignment, Insights | At 390 no target under 44 px and no sideways scroll, admin, member and guest |
+
+### Fail (real app bugs, with pictures)
+
+| ID | Note |
+| --- | --- |
+| N6-05b | Rank boxes in the Projects list at 390 are 32 x 44 (`a-list-admin-390.png`, `a2` run); target 44 x 44. The panel menu button is 32 x 44 too |
+| N6-05 | At 1440 the first row is 41 px and the next rows are 49 px (target 40). At 390 the first project starts at y 325 of 844, below the top third (281) because of the Filters and "All objectives" rows |
+| N6-15 | At 390 the Work board still shows the `M` key hint on Mine and the card owner avatar is 24 x 24, not 44 (`d-board-admin.png`) |
+| Phone Filters | At 390 the Work page has separate `Filter`, `Display` and `Select` buttons and no single `Filters` button (`d-board-admin.png`) |
+| UL18 | Doc title at 390 is 20 px, not 24 px, and one long title is cut off on one line instead of wrapping (`d-doc-title.png`) |
+| UG16 | The template picker at 390 is a bottom sheet but 448 px wide, so its right edge is cut off (`g-template-picker.png`) |
+| N6-15 / N4-13 | Members "Open profile" buttons are 24 x 24 at 390. On `/docs` the Trash link is 374 x 32 and on `/settings` the "Settings" heading link is 52 x 20 at 390. At 1024 with touch, the rail items "Activity" and "unread" are 32 x 32 |
+| N5-02 | In the Context Add entry dialog Esc does nothing while the Entry box has focus (empty or with text), so the dialog stays open and focus stays on the Entry box (`f-after-esc.png`) |
+| UL18 row | The GAPS row UL18 "phone title is 24 px" is not true on this build |
+
+### Not tested
+
+| ID | Why |
+| --- | --- |
+| WB03b | The test data has no pinned items, so two tile colours cannot be compared |
+| N4-14, UG16 rows for long milestone | No milestone is made by the test data |
+| UH08, UH09 | No key result in the test data |
+| UM08 | No ticket in the test data |
+| N4-02 | 1024 work list opened with no overflow (`e-1024-project-work.png`); readable names need a look at the picture, left as seen only |
+| Year tab | `/workload` at 390 has a `Year` control of 44 x 44 (g-390 spec, pass); the earlier tab role lookup found none |
+| Esc on Task, Objective, Ticket panels | Not run in this round |
+| Non-admin Settings | Members and guest Settings rows were not run |
+
+### Leftovers
+
+- No `PW test 2026-12-26` task, objective or doc is left. Archived projects with that name remain (see the earlier note: delete needs an extra query value).
+- The Display "Group by Owner" setting was reset through "Reset to defaults" for the admin test account.
+- Specs: `zz-pw8-a-panel`, `a2-panel390`, `b-board`, `c-roles`, `d-390`, `e-1024`, `f-context`, `g-390`. `zz-pw8-lib.js` is the shared helper.
