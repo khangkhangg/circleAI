@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { createContext, useContext, type ReactElement } from 'react'
 import { SearchPicker, type SearchPickerOption } from '@/components/common/SearchPicker'
 import { t } from '@/features/circleai/i18n'
 import { Avatar } from '../components/labels'
@@ -6,6 +6,9 @@ import { PlusIcon } from '../shell/icons'
 import { standing, unitLabel, type Band, type Unit } from '../workload/model'
 import type { LoadEntry } from '../workload/api'
 import { shortName, standingWord } from './LoadStrip'
+
+/** Which projects the loads cover; WorkPage sets it, the picker header names it. */
+export const LoadScopeContext = createContext<'project' | 'all'>('all')
 
 /** Numbers for yourself and leads, only a band for a teammate. */
 export type Load = { load: number; capacity: number } | { band: Band }
@@ -39,11 +42,12 @@ const stop = (event: React.SyntheticEvent) => event.stopPropagation()
 
 /** Work-board-1440: the owner picker of a card, with the load each person would carry. */
 export function AssignPicker({ task, members, loads, unit, numbers, me, onAssign, trigger, open, onOpenChange }: { task: Picked; members: { id: string; name: string }[]; loads: Map<string, Load>; unit: Unit; numbers: boolean; me?: string; onAssign: (id: string | null) => void; trigger: ReactElement; open?: boolean; onOpenChange?: (open: boolean) => void }) {
+  const scope = useContext(LoadScopeContext)
   const current = task.assignee_ids?.[0]
   return (
     // the list is in a portal, and a click or a press in it must not open the card or start a drag
     <span onClick={stop} onPointerDown={stop}>
-      <SearchPicker quickKeys label={`${t('Owner')}, ${t('load this week, all projects')}`} placeholder={t('Search')} emptyText={t('No matches')} trigger={trigger} options={assignOptions({ members, loads, points: task.estimate ?? 1, unit, numbers, me, current })} selected={[current ?? 'none']} onSelect={(id) => onAssign(id === 'none' ? null : id)} open={open} onOpenChange={onOpenChange} />
+      <SearchPicker quickKeys label={`${t('Owner')}, ${scope === 'all' ? t('load this week, all projects') : t('load this week, this project')}`} placeholder={t('Search')} emptyText={t('No matches')} trigger={trigger} options={assignOptions({ members, loads, points: task.estimate ?? 1, unit, numbers, me, current })} selected={[current ?? 'none']} onSelect={(id) => onAssign(id === 'none' ? null : id)} open={open} onOpenChange={onOpenChange} />
     </span>
   )
 }

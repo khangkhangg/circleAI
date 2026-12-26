@@ -5,7 +5,10 @@ import { Avatar } from '../components/labels'
 import { ChevronDownIcon } from '../shell/icons'
 import { standing, unitLabel, type Unit } from '../workload/model'
 import { headCount } from './BoardView'
-import { standingWord } from './LoadStrip'
+import { shortName, standingWord } from './LoadStrip'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Shortcut } from '@/shortcuts/Shortcut'
 
 type Load = { load: number; capacity: number }
 
@@ -16,7 +19,11 @@ export const laneOf = (task: TaskRecord) => task.assignee_ids?.[0] ?? NO_OWNER
 /** Work-board-lanes-1440: what a drop would do, in words, before the card lands. */
 export function dropCaption({ task, toId, members, loads, unit, numbers, me }: { task: TaskRecord; toId: string; members: { id: string; name: string }[]; loads: Map<string, Load>; unit: Unit; numbers: boolean; me?: string }) {
   const points = task.estimate ?? 1
-  const first = (id: string) => (members.find((member) => member.id === id)?.name ?? '').split(' ')[0]
+  const first = (id: string) => {
+    const name = members.find((member) => member.id === id)?.name ?? ''
+    const given = name.split(' ')[0]
+    return members.filter((member) => member.name.split(' ')[0] === given).length > 1 ? shortName(name) : given
+  }
   const sees = (id: string) => numbers || id === me
   const to = toId === NO_OWNER ? undefined : members.find((member) => member.id === toId)
   const lines = [to ? t('Assign to {name}.', { name: to.name }) : t('Clear the owner.')]
@@ -48,8 +55,24 @@ export function LaneHeader({ name, tasks, load, unit, numbers, folded, onToggle 
       {name ? <Avatar name={name} tint /> : <span className="inline-flex size-6 shrink-0 rounded-full border border-dashed border-control-edge" />}
       <span className="font-medium">{name ?? t('No owner')}</span>
       <span className="tabular-nums text-muted-foreground">{load && state ? (numbers ? t('{load} of {cap} {unit}', { load: load.load, cap: load.capacity, unit: unitLabel(unit) }) : standingWord(state)) : headCount(tasks)}</span>
+      {numbers && state === 'free' && !tasks.length ? <span className="text-xs text-muted-foreground">{standingWord(state)}</span> : null}
       {load && state === 'over' && numbers ? <span className="rounded-md bg-danger-tint px-1.5 text-xs font-medium text-danger">{t('Over by {n}', { n: load.load - load.capacity })}</span> : null}
       {load && numbers ? <span className="ml-auto hidden w-40 sm:block"><LoadBar {...load} /></span> : null}
     </button>
+  )
+}
+
+/** The board toolbar's Group by: a check on the current choice and the key that flips it. */
+export function GroupByMenu({ byOwner, onPick }: { byOwner: boolean; onPick: (owner: boolean) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="outline">{t('Group by')}: {byOwner ? t('Owner') : t('Status')}<ChevronDownIcon /></Button>} />
+      <DropdownMenuContent>
+        <DropdownMenuRadioGroup value={byOwner ? 'owner' : 'status'} onValueChange={(value) => onPick(value === 'owner')}>
+          <DropdownMenuRadioItem value="status">{t('Status')}</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="owner">{t('Owner')}<Shortcut id="board.group" className="ml-auto" /></DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

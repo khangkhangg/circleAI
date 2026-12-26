@@ -10,8 +10,8 @@ from circleai.readers import Reader
 TODAY = date(2026, 12, 3)  # a Thursday
 
 
-def task(id, who, due, estimate=None, done=False, blocked=False, label_ids=(), finished=None):
-    return {"id": id, "title": id, "assignee_ids": [who], "due_at": due, "estimate": estimate, "done": done, "is_blocked": blocked,
+def task(id, who, due, estimate=None, done=False, blocked=False, label_ids=(), finished=None, started=False):
+    return {"id": id, "title": id, "assignee_ids": [who], "due_at": due, "estimate": estimate, "done": done, "is_blocked": blocked, "started": started,
             "label_ids": list(label_ids), "completed_at": finished}
 
 
@@ -66,9 +66,13 @@ class WorkloadTest(unittest.TestCase):
         self.assertEqual((found["load"], found["capacity"], found["overdue"]), (4, 10, 1))
 
     def test_undated_open_task_counts_in_the_current_week_only(self):
-        base = self.base(tasks=[task("a", "maya", None), task("b", "maya", None, 3)])
+        base = self.base(tasks=[task("a", "maya", None, started=True), task("b", "maya", None, 3, started=True)])
         self.assertEqual(self.team(base, period="week")["members"][0]["load"], 4)
         self.assertEqual(self.team(base, period="week", **{"from": "2026-12-14"})["members"][0]["load"], 0)
+
+    def test_undated_backlog_or_todo_task_does_not_count(self):
+        base = self.base(tasks=[task("a", "maya", None, 3), task("b", "maya", None)])
+        self.assertEqual(self.team(base, period="week")["members"][0]["load"], 0)
 
     def test_capacity_scales_with_period_and_unit(self):
         base = self.base()

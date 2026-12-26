@@ -6621,21 +6621,123 @@ Scenario as a new team member. What works: a card stays on the board after it is
 
 | ID | Rubric | Picture | Sev | Finding and one-sentence fix |
 | --- | --- | --- | --- | --- |
-| N10-01 | C17, C20 | neo-10, neo-16, neo-21 | high | Six tasks are assigned and every member reads "0/10" and "100% free" (strip, lane, Workload), because a task with no points counts 0, while the Settings page says no estimate counts 1 pt and the owner picker predicts "0 to 1 of 10". Count unestimated tasks as 1 pt everywhere, or show "3 tasks, no points". |
-| N10-02 | C20 | neo-10, status-1440 | high | Two different people show the same "RM" on cards and in lane chips, so you cannot tell whose task it is. Show the first name beside the avatar and disambiguate equal initials. |
-| N10-03 | C20 | neo-19, neo-18b | high | The load strip lists only people who have tasks in the project: Role Member One vanished after the last task moved away, yet that is the person with room. Names are cut to "Role A.", "Role O.", "Role T.". List every project member with the full or first name. |
+| N10-01 | C17, C20 | neo-10, neo-16, neo-21 | high | Six tasks are assigned and every member reads "0/10" and "100% free" (strip, lane, Workload), because a task with no points counts 0, while the Settings page says no estimate counts 1 pt and the owner picker predicts "0 to 1 of 10". Count unestimated tasks as 1 pt everywhere, or show "3 tasks, no points". FIXED (seen) 27 Dec 7f175b4. |
+| N10-02 | C20 | neo-10, status-1440 | high | Two different people show the same "RM" on cards and in lane chips, so you cannot tell whose task it is. Show the first name beside the avatar and disambiguate equal initials. FIXED (seen) 27 Dec 7f175b4. |
+| N10-03 | C20 | neo-19, neo-18b | high | The load strip lists only people who have tasks in the project: Role Member One vanished after the last task moved away, yet that is the person with room. Names are cut to "Role A.", "Role O.", "Role T.". List every project member with the full or first name. FIXED (seen) 27 Dec 7f175b4. |
 | N10-04 | C01, C04 | neo-25, neo-27 | medium | The strip does not update after an edit (set 5 pts and a due date, still "0/10" after 4 s, "5/10" only after a reload) and it appears about 18 s after the cards, pushing them down 40 px. Refresh the workload data on every task patch and reserve the strip height. |
-| N10-05 | C07, C29 | neo-14, neo-15 | medium | Lanes by person are inside Display, Group by, so a new member does not find them, and the phone has no Display button at all (`lanes-390.png`). Put a Group by control in the toolbar as the board does. |
+| N10-05 | C07, C29 | neo-14, neo-15 | medium | Lanes by person are inside Display, Group by, so a new member does not find them, and the phone has no Display button at all (`lanes-390.png`). Put a Group by control in the toolbar as the board does. FIXED (seen) 27 Dec 7f175b4. |
 | N10-06 | C40, C07 | neo-22, neo-23 | medium | A click on a card, or Enter on its title, only selects it and opens the bulk bar; the task opens on a double click, which nothing hints at. Open the peek on click and keep the checkbox for select. |
-| N10-07 | C07, C08 | neo-19, neo-19b | medium | `A` with a card hovered or focused does nothing, though the owner picker is the main job on this board and the brief expects the key. Wire `A` on the card and show the key in the avatar tooltip. |
+| N10-07 | C07, C08 | neo-19, neo-19b | medium | `A` with a card hovered or focused does nothing, though the owner picker is the main job on this board and the brief expects the key. Wire `A` on the card and show the key in the avatar tooltip. FIXED (seen) 27 Dec 7f175b4. |
 | N10-08 | C17, C29 | neo-08, neo-11 | medium | Load words mix scopes: Maya Okafor "Over by 30 pts" (whole workspace) next to "Role Admin 0 to 1 of 10 pts", and Who shows "Me, 0 open · 39/10" in a project where Me has 0 tasks. Name the scope ("all projects, this week") or use one scope. |
-| N10-09 | C40 | `drag-over-admin-1440.png` | medium | While dragging, the drop caption "Assign to Role Admin" is clipped behind the dragged card and says nothing about the load change. Draw it above the overlay and add the line from the board (for example "Role Admin 2 to 3 of 10 pts"). |
-| N10-10 | C39, C37 | `lanes-390.png` | medium | At 390 the lanes are folded and there is no load strip, so workload is not visible on a phone, and the card avatar pick was not tested (selector missed). Show per-lane counts and points on the folded rows. |
+| N10-09 | C40 | `drag-over-admin-1440.png` | medium | While dragging, the drop caption "Assign to Role Admin" is clipped behind the dragged card and says nothing about the load change. Draw it above the overlay and add the line from the board (for example "Role Admin 2 to 3 of 10 pts"). FIXED (seen) 27 Dec 7f175b4. |
+| N10-10 | C39, C37 | `lanes-390.png` | medium | At 390 the lanes are folded and there is no load strip, so workload is not visible on a phone, and the card avatar pick was not tested (selector missed). Show per-lane counts and points on the folded rows. FIXED (seen) 27 Dec 7f175b4. |
 | N10-11 | C02, C25 | neo-01, neo-20, neo-27 | medium | Slow first paints on the Pi: Projects list (349 rows) about 10 s of skeleton, Workload over 20 s, board strip 18 s. Skeletons show (C02 passes), but the strip and Workload need a lighter query. |
-| N10-12 | C31, C15 | neo-12b | low | The Who popover was still open after one `Escape` in one run (seen once, not repeated). Check that `Escape` closes the topmost layer. |
-| N10-13 | C20 | `who-timeline-1024.png` | low | On Timeline at 1024 the Who chip reads "Who is" with an empty value while the page loads (List shows the name). Hold the chip until names are known. |
-| N10-14 | C29 | neo-28 | low | With the peek open on List, the Mine button leaves the toolbar (it stays on Board with the peek). Keep the same toolbar in both views. |
+| N10-12 | C31, C15 | neo-12b | low | The Who popover was still open after one `Escape` in one run (seen once, not repeated). Check that `Escape` closes the topmost layer. FIXED (seen) 27 Dec 7f175b4. |
+| N10-13 | C20 | `who-timeline-1024.png` | low | On Timeline at 1024 the Who chip reads "Who is" with an empty value while the page loads (List shows the name). Hold the chip until names are known. FIXED (seen) 27 Dec 7f175b4. |
+| N10-14 | C29 | neo-28 | low | With the peek open on List, the Mine button leaves the toolbar (it stays on Board with the peek). Keep the same toolbar in both views. FIXED (seen) 27 Dec 7f175b4. |
 
 Not tested: touch picker on a card at 390 (spec selector found no button), keyboard drag, Timeline lanes, member accounts (only Maya was used), the phone Who picker (`phone-who-390` was taken before data loaded).
 
 Counts: 14 findings (3 high, 8 medium, 3 low). Walbox fit of the task peek and the Work list: title 24 px, section headings 13 px, list rows 40 px, no sideways scroll (1353 of 1353) with the peek open, so no finding there.
+
+## Playwright board scenario on 86076bb (27 Dec)
+
+Build read from the /settings footer: v0.6.0 86076bb. Admin account on the Pi, Work board of project 01a27ded. Specs `zz-who-assign`, `zz-who-extra`, `zz-who-drag`. Pictures in `docs/build/shots-pi/2026-12-26-who/` and `docs/build/shots-pi/2026-12-27-pw13/`.
+
+- N6-06, N6-07 | FIXED (seen) 27 Dec 86076bb | Owner avatar on a card opens the picker and re-assigning keeps the card with its new avatar and an Undo toast. Load strip pills read "Maya O." and "Role A." with "39/10 points" and "5/10 points" for admin.
+- Pass | Re-assign through the avatar with Mine on, toast "Assigned to NAME", Show NAME's tasks, Undo restores (`1-assigned-kept-1440.png`, `2-show-their-tasks-1440.png`).
+- Pass | Who picker with two members: chips, `?who=`, only their cards, Who 2 (`3-who-two-1440.png`, `4-list-1440.png`, `4-timeline-1440.png`).
+- Pass | Group by Owner with Who on two members: one lane per member, Maya "39 of 10 pts, Over by 29", Role Admin "5 of 10 pts" (`1440-5-lanes-before-drag`, `5-lanes-loaded-1440.png`).
+- Pass | Bulk bar Owner menu assigns the selected cards, Undo returns the owner (`1440-5-bulk-owner.png`). Drag of a card onto another member's lane changes the owner, Undo restores it (`1440-5-drag-held.png`, `1440-5-drag-done.png`). A drop on the gap between two lanes does nothing, which is right.
+- Pass | At 390: Filters button present, Who button present, owner avatar 44 x 44, bulk bar bottom 739 and Undo toast bottom 759, both above the tab bar at 787.
+- Pass | Work list: `/ai/workspaces/<ws>/projects/<id>/features` answers 200 in 87 to 176 ms (one run 6.6 s under Pi load), no "Features cannot load" banner on List at 1440 or 390 (`1440-7-work-list.png`).
+- Pass | Workload at 1024, rows 68 px (panel closed).
+- Fail | low | `zz-who-assign` step 99 expects a lane header for the signed-in user when Who names two members and that user has no card. There is no lane and no load pill, so the test fails. If the owner wants an empty lane for a chosen member, build it, otherwise drop the assertion. (`docs/build/shots-pi/2026-12-26-who/5-lanes-loaded-1440.png`, test-failed-1.png)
+- Fail | low | `GET /ai/admin/backups` answers 404 on /settings for admin (seen in `zz-build-commit`).
+- Test problem | `zz-who-assign` first run hit 504 then connection refused while Pi load was 5.5 to 7; passed its first 98 lines on a rerun at load 3.5.
+- Not tested | member1 and guest: both accounts have no "Harbor & Finch" workspace, so the scripts stop at the first request. Doc title 100 chars at 390, feature name in the Work list, feature panel Description above Comments, Back to Settings 44 px at 390 and project row 64 px at 390 (my selectors found no element, so the numbers are missing). Needs a member who belongs to Harbor & Finch.
+- Leftovers: none, each spec deletes its `PW test 2026-12-27 x` tasks.
+
+
+## Neo board scenario recheck on 7f175b4 (27 Dec)
+
+Build read from the /settings footer: v0.6.0 7f175b4 (matches the brief). Tool: Neo (BrowserOS) on the Pi through localhost:5275, session "UX test 2026-12-27 board recheck", fresh tab per area. Pi load was 4.8 at the start (waited to 2.5), 5.3 after the cold-load timing. Data: project `UX test 2026-12-27 board` with 6 tasks and 4 members, moved to trash at the end through Danger zone. Nothing else was created. No mail, no settings change, no Accept or Rebalance. Pictures: `docs/build/shots-pi/2026-12-27-neo11/` (19 Neo pictures, 2 headless Chromium renders of the approved boards, `board-Board-assign-1440.png` and `board-Board-assign-lanes-1440.png`).
+
+### Owner questions
+
+| Question | Result | Picture |
+| --- | --- | --- |
+| See which tasks belong to whom | Pass. Cards show avatar and first name plus last initial ("Role T.", "Maya O."), two people with the same initials are told apart | `01-board-default-1613.png` |
+| Assign to another person: avatar click | Pass. Picker opens at once, names its scope "Owner, load this week, all projects", keys 1 to 4, the card stays and moves to the new lane, toast with Undo and the new load | `09-avatar-click-picker.png`, `10-reassign-maya-lane-stale-load.png` |
+| Assign: A key on a focused card | Pass (focus by keyboard, hover not tested). Picker lists people by free capacity ("7 to 8 of 10 pts"); toast "Assigned to ..." within 0.3 s | `07-A-key-picker.png`, `08-after-A-key-assign-toast.png` |
+| Assign: drag to a lane | Pass. Neo mouse drag works. Caption above the dragged card: "Assign to Role Admin. Role 7 to 8 of 10 pts. Maya 39 to 38 pts." | `11-drag-caption-above.png` |
+| Workload of each member | Partly. Strip lists all 4 members and undated tasks count 1 pt (Role A. 7 = 5 + 1 + 1, then 8 after a move: right). But the numbers are the whole workspace, not this project, and they lag (N11-01, N11-02, N10-04) | `01-board-default-1613.png`, `18-project-home-team-load-disagrees.png` |
+| Choose members to view | Pass. Chip click filters in about 1 s, Who picker takes several people and writes `?who=a,b`, Group by Owner gives one lane per person, Mine (M) works and shows "No work matches these filters" with Clear filters when I have none | `02` to `06`, `12-mine-empty.png` |
+
+### Re-check of N10-01 to N10-14
+
+Pass 10, Fail 4.
+
+| ID | Result | Evidence |
+| --- | --- | --- |
+| N10-01 | Pass | Unestimated tasks count 1 pt; Role A. reads 7/10, lane "Over by 30" with a bar. `06-group-owner-lanes.png` |
+| N10-02 | Pass | First name next to the avatar. `01-board-default-1613.png` |
+| N10-03 | Pass | Strip lists all 4 members, also Role Member One with 0 tasks here. `03-who-picker.png` |
+| N10-04 | Fail | After an assign the strip took 4 to 10 s to change (40 to 41) and the lane header stayed one behind the toast ("Maya at 40", header 39). `10-reassign-maya-lane-stale-load.png` |
+| N10-05 | Pass | Group by in the toolbar at 1440 and at 390. `05-group-by-menu.png`, `14-phone-390-lanes-no-strip.png` |
+| N10-06 | Fail | Click on a card title still only selects and opens the bulk bar; List opens the peek on one click. `16-click-card-selects-only-1440.png`, `17-list-peek-mine-stays.png` |
+| N10-07 | Pass | A opens the owner picker on a focused card. `07-A-key-picker.png` |
+| N10-08 | Fail | Who picker row reads "0 open · 39/10" (project count next to workspace load) and the strip says only "Load this week". `03-who-picker.png`. The A picker does name its scope |
+| N10-09 | Pass | Caption sits above the dragged card with the load change. `11-drag-caption-above.png` |
+| N10-10 | Pass | At 390 lanes are folded with counts, and loads ("8 of 10 pts", "Over by 30") show once the data arrives; strip is behind Filters. `15-phone-390-filters-open-strip.png` |
+| N10-11 | Fail | Cold load of the board: cards 2.7 s, load strip 25 s (Pi load 5.3); first visit showed a list skeleton for 8 s on a board URL |
+| N10-12 | Pass | One Escape closes the Who picker, focus returns to the Who button. `04-who-two-selected.png` |
+| N10-13 | Pass | Timeline chip shows the name from its first paint (1.2 s). `13-timeline-who-chip.png` |
+| N10-14 | Pass | Mine and Who stay on List with the peek open. `17-list-peek-mine-stays.png` |
+
+### New findings N11-xx, ranked
+
+Counts: 8 findings (3 high, 1 medium, 4 low).
+
+| ID | Rubric | Picture | Sev | Finding and one-sentence fix |
+| --- | --- | --- | --- | --- |
+| N11-01 | C17, C20 | `18-project-home-team-load-disagrees.png`, `01-board-default-1613.png` | high | Same person, two loads: project Home "Team load" says Role Member Two 2/10 and Maya 0/10, the board strip says 40/10 and 39/10 (whole workspace, shown red). Name the scope on the strip ("all projects") and offer "This project" as the default or a toggle, so one number answers one question. |
+| N11-02 | C17, C29 | `01-board-default-1613.png` | high | Backlog and undated tasks count 1 pt of this week, so anyone with an old backlog is red (Role O. 57/10 with no task here) and red stops meaning anything. Count undated tasks only in Todo and In progress, or show them as a grey "no date" part of the bar. |
+| N11-03 | C20, C40 | `06-group-owner-lanes.png` | high | Group by Owner draws lanes only for people who already have a task; Maya and Role Member One had no lane, so a free person cannot be a drop target (the approved lanes board folds every member with a "N free" chip). Draw one lane per project member, empty ones folded with their load bar. |
+| N11-04 | C01, C04 | `10-reassign-maya-lane-stale-load.png` | medium | The toast already says "Maya is at 40 of 10" while the lane header says 39 and the pill 39 for several seconds. Use the toast value to update header and pill at once, then confirm from the server. |
+| N11-05 | C31 | `02-who-chip-role-t.png` | low | With a Who chip set, Filter, Display and Select drop to a second toolbar row at 1613 px wide, shifting the strip down 70 px. Let the chip row wrap by itself or shorten "Who is NAME". |
+| N11-06 | C29, C07 | `05-group-by-menu.png` | low | Group by menu has no check on the current choice and no key hint. Add the check and the key like the other pickers. |
+| N11-07 | C20 | `11-drag-caption-above.png` | low | Drag caption says "Role 7 to 8 of 10 pts" (first name only), which is ambiguous when two people share a first name. Use the same "First L." as the cards. |
+| N11-08 | C39 | `15-phone-390-filters-open-strip.png` | low | At 390 the load strip is hidden until Filters is tapped, and a long name wraps to two lines with its "Over by 30" chip. Show the strip's overloaded count on the Filters button or keep one line per lane. |
+
+### Slow or hard for a new team member (ranked)
+
+1. Cold load: strip 25 s after the cards (N10-11). Until it arrives the lane headers read "4 tasks, 5 pts" and a new member assigns without seeing load.
+2. Not knowing which scope a number belongs to (N11-01, N10-08).
+3. Red everywhere (N11-02), so the signal that should stop a bad assignment is ignored.
+4. Click does not open a task on the Board but does on List (N10-06).
+5. Cannot hand a task to a free person by drag (N11-03); the picker works.
+
+Timings (Neo, Pi under load 2.5 to 5): Who chip 1.0 s, Group by switch about 2 s, picker open under 0.7 s, assign toast under 0.3 s, strip refresh 4 to 10 s.
+
+### Differences from the approved boards (headless render)
+
+| Difference | Worth fixing |
+| --- | --- |
+| Lanes for all members, folded, with load bar and "N free" or "N left" chip | Yes, lanes for all members (N11-03). The words are low |
+| Red 13/10 pills with the same rule as Workload | Known. Fix the scope first (N11-01, N11-02) |
+| Lane load bar without words ("Over by 3", "4 free") | Known; "Over by" now exists, "free" does not. Low |
+| Cards with points and due chip on every card | Known. Live cards show chips only when set, which is calmer; keep |
+| Column headers with "4 tasks, 7 pts" | Live shows a count only for empty columns and "6 tasks, 5 pts" on Backlog. Low |
+| Strip in first names ("Priya 13/10") | Live "Role O." is fine |
+| Proposal note under the board and "Show: Points" control | Not needed |
+
+Linear and Notion (from memory, not verified on a page): Linear groups a board by assignee with a collapsible lane per person, shows no capacity; Notion board groups by a person property and lists every person with an empty group. Both show empty people, which supports N11-03. CircleAI's capacity bar and "assign with the load change" caption go beyond both.
+
+### Walbox fit (measured at 1440, board)
+
+Card border 0.67 px #E4E4DF, no shadow, radius 6 px (WALBOX card radius is 12), padding 10 px, title 14 px weight 400, avatar 24 px, pills 32 px high, only transition 0.17 s, font sizes 12, 13, 14, 20 only. Verdict: Partly. Borders, motion and type match; card radius and title weight (flat 400, no 500) are the gap. No sideways scroll.
+
+### Not tested
+
+Hover-only avatar tooltip (Neo has no hover), touch drag, 1024 wide Timeline chip (checked at 1440), Vietnamese text, keyboard-only drag.

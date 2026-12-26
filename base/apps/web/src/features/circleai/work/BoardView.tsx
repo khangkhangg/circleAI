@@ -237,7 +237,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
               <div data-board-list className="flex min-h-0 flex-col gap-2 overflow-y-auto">
                 {adding(status.id)}
               
-                {!column.length && !here && (!lane || status.id === columns[0].status.id) ? <p className="px-2 text-sm text-muted-foreground">{lane ? t('Drop a card here to assign') : t('No tasks')}</p> : null}
+                {!column.length && !here && (!lane || status.id === columns[0].status.id) ? <p className="px-2 text-sm text-muted-foreground">{lane ? t('Drop a task here') : t('No tasks')}</p> : null}
                 {shown.map((task) => (
                   <div
                     key={task.id}

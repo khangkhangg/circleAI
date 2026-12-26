@@ -122,3 +122,11 @@ test('A opens the owner picker of the card under the pointer when nothing has fo
   fireEvent.keyDown(document.body, { key: 'a' })
   expect(asked).toEqual(['t1'])
 })
+
+test('a click on the card body opens the task, a ticked card is not opened', () => {
+  const opened: string[] = []
+  render(<BoardView statuses={statuses as never} tasks={[task(1, 'open')]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns onMove={() => {}} onOpen={(item) => opened.push(item.id)} onToggle={() => {}} adding={() => null} />)
+  fireEvent.click(screen.getByText('Task 1'))
+  fireEvent.click(document.querySelector('[data-board-card] > div')!)
+  expect(opened).toEqual(['t1', 't1'])
+})

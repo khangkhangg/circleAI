@@ -1,9 +1,10 @@
 import { afterEach, expect, mock, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { BoardView } from './BoardView'
 import { BulkBar } from './BulkBar'
-import { dropCaption, LaneHeader, laneOf, NO_OWNER } from './Lanes'
+import { dropCaption, GroupByMenu, LaneHeader, laneOf, NO_OWNER } from './Lanes'
 
 afterEach(cleanup)
 
@@ -64,4 +65,24 @@ test('the bulk bar counts cards and points and assigns the batch', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Assign to' }))
   fireEvent.click(screen.getByText('Tomas Silva'))
   expect(onAssign).toHaveBeenCalledWith('t')
+})
+
+test('an empty lane says Drop a task here, and a free member says Free', () => {
+  render(<BoardView statuses={statuses as never} tasks={[]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns={true} onMove={() => {}} onOpen={() => {}} adding={() => null} lanes={[{ id: 'p', header: () => <LaneHeader name="Priya Nair" tasks={[]} load={{ load: 0, capacity: 10 }} unit="points" numbers folded={false} onToggle={() => {}} /> }]} laneOf={() => 'p'} />)
+  expect(screen.getByText('Drop a task here')).not.toBeNull()
+  expect(screen.getByText('Free')).not.toBeNull()
+})
+
+test('the Group by menu checks the current choice and shows its key', async () => {
+  render(<GroupByMenu byOwner onPick={() => {}} />)
+  await userEvent.setup().click(screen.getByRole('button', { name: /Group by/ }))
+  expect(screen.getByRole('menuitemradio', { name: /Owner/ }).getAttribute('aria-checked')).toBe('true')
+  expect(screen.getByRole('menuitemradio', { name: /Status/ }).getAttribute('aria-checked')).toBe('false')
+})
+
+test('the drop caption tells two people with the same first name apart', () => {
+  const twins = [{ id: 'a', name: 'Role Admin' }, { id: 't', name: 'Role Tester' }, { id: 'm', name: 'Maya Okafor' }]
+  const text = dropCaption({ task: task('x', 'a', 3), toId: 't', members: twins, loads: new Map([['a', { load: 7, capacity: 10 }], ['t', { load: 6, capacity: 10 }]]), unit: 'points', numbers: true })
+  expect(text).toContain('Role A. 7 to 4')
+  expect(text).toContain('Role T. 6 to 9')
 })

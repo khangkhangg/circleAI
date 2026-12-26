@@ -4665,4 +4665,9 @@ export const vi: Record<string, string> = {
   'Open tasks due before today, in the projects this page reads': 'Việc đang mở quá hạn trước hôm nay, trong các dự án trang này đọc',
   'Open tasks due before today, across all projects': 'Việc đang mở quá hạn trước hôm nay, ở mọi dự án',
   'load this week, all projects': 'tải tuần này, mọi dự án',
+  'load this week, this project': 'tải tuần này, dự án này',
+  '{name} is over capacity.': '{name} đang quá tải.',
+  'Load scope': 'Phạm vi tải',
+  'Drop a task here': 'Thả việc vào đây',
+  'Group the board by owner': 'Nhóm bảng theo người phụ trách',
 }

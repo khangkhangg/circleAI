@@ -14,7 +14,8 @@ export const loadText = ({ user, load, capacity, band }: LoadEntry, numbers: boo
 }
 
 /** Work-board-1440: who has room this week, one pill per person; a click filters the board to them. */
-export function LoadStrip({ members, unit, numbers, me, active = new Set(), onPick, loading }: {
+export function LoadStrip({ members, unit, numbers, me, active = new Set(), onPick, loading, scope, onScope }: {
+  scope?: 'project' | 'all'; onScope?: (scope: 'project' | 'all') => void;
   loading?: boolean; members: LoadEntry[]; unit: Unit; numbers: boolean; me?: string; active?: ReadonlySet<string>; onPick: (id: string) => void }) {
   // while the first load runs the row keeps its height, so the cards below do not jump
   if (!members.length) return loading ? <div className="min-h-control pb-3" /> : null
@@ -34,6 +35,9 @@ export function LoadStrip({ members, unit, numbers, me, active = new Set(), onPi
           )
         })}
       </div>
+      {onScope ? <div role="group" aria-label={t('Load scope')} className="ml-auto flex shrink-0 rounded-full border border-border p-0.5 text-xs">
+        {(['project', 'all'] as const).map((one) => <button key={one} type="button" aria-pressed={scope === one} onClick={() => onScope(one)} className={cn('min-h-control max-sm:min-h-11 rounded-full px-2 focus-visible:outline-2 focus-visible:outline-accent', scope === one ? 'bg-hover font-medium' : 'text-muted-foreground')}>{one === 'all' ? t('All projects') : t('This project')}</button>)}
+      </div> : null}
     </div>
   )
 }

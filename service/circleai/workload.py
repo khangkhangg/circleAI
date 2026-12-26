@@ -140,14 +140,14 @@ def _tasks(base, project_ids):
             feature = t["id"] in marked or "feature" in {labels.get(i) for i in t.get("label_ids") or []}
             found.append({**t, "project_id": pid, "feature": feature,
                           "points": t.get("estimate") if t.get("estimate") is not None else MISSING_ESTIMATE,
-                          "due": _day(t.get("due_at")), "finished": _day(t.get("completed_at") or t.get("updated_at"))})
+                          "due": _day(t.get("due_at")), "started": t.get("started"), "finished": _day(t.get("completed_at") or t.get("updated_at"))})
     return found
 
 
 def _counted(open_, s, e, t0):
-    # an undated open task is this week's work, so it counts while today is in the period
+    # an undated open task counts only once started, and only while today is in the period
     now = s <= t0 <= e
-    return [t for t in open_ if (s <= t["due"] <= e or (now and t["due"] < t0) if t["due"] else now)]
+    return [t for t in open_ if (s <= t["due"] <= e or (now and t["due"] < t0) if t["due"] else now and t.get("started"))]
 
 
 def _measure(tasks, user_id, start, end, today):

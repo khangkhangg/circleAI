@@ -181,7 +181,8 @@ class Base:
                 if status.get("category") in ("cancelled", "duplicate"):
                     continue
                 done = status.get("category") == "completed"
-                tasks.append({**task, "done": done, "is_blocked": not done and status.get("name") == "Blocked"})
+                tasks.append({**task, "done": done, "is_blocked": not done and status.get("name") == "Blocked",
+                          "started": status.get("category") == "started"})
             milestones = sorted(milestones_read, key=lambda m: m.get("position", 0))
             self.cache[project_id] = (tasks, milestones)
         return self.cache[project_id]

@@ -50,3 +50,11 @@ test('a first name alone unless two people share it, and a loading row keeps its
   cleanup()
   expect(render(<LoadStrip members={[]} unit="points" numbers loading onPick={() => {}} />).container.firstElementChild?.className).toContain('min-h-control')
 })
+
+test('a manager can switch the numbers between this project and all projects', () => {
+  const picked: string[] = []
+  render(<LoadStrip members={members} unit="points" numbers onPick={() => {}} scope="project" onScope={(one) => picked.push(one)} />)
+  expect(screen.getByRole('button', { name: 'This project' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'All projects' }))
+  expect(picked).toEqual(['all'])
+})

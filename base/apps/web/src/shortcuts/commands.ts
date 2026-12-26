@@ -91,6 +91,7 @@ const REGISTRY = [
   { id: 'view.save', title: 'Save view', group: 'List', keys: 'Mod+S', context: 'task-list', inInputs: true },
   { id: 'view.layout', title: 'Change layout', group: 'List', keys: 'Mod+B', context: 'task-list' },
   { id: 'board.mine', title: 'Show only my tasks', group: 'List', keys: 'M', context: 'board' },
+  { id: 'board.group', title: 'Group the board by owner', group: 'List', keys: 'Shift+G', context: 'board' },
   { id: 'timeline.today', title: 'Scroll to today', group: 'List', keys: 'T', context: 'timeline' },
 
   { id: 'task.setStatus', title: 'Change status', group: 'Task', keys: 'S', context: 'task-target' },
