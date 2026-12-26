@@ -10,7 +10,7 @@ import { t } from '@/features/circleai/i18n'
 interface Comment { id: number; author: string; body: string; created_at: string }
 
 /** The comment box of an objective or project panel. A failed save keeps the text and shows a message. */
-export function Comments({ kind, id }: { kind: 'objective' | 'project'; id: string }) {
+export function Comments({ kind, id, part }: { kind: 'objective' | 'project'; id: string; part?: 'list' | 'form' }) {
   const { workspace } = useWorkspace()
   const path = `comments/${kind}/${id}`
   const found = usePlanning<{ comments: Comment[] }>(workspace.id, path)
@@ -18,8 +18,8 @@ export function Comments({ kind, id }: { kind: 'objective' | 'project'; id: stri
   const [text, setText] = useState('')
   return (
     <section className="flex flex-col gap-2">
-      {found.data?.comments.map((comment) => <CommentLine key={comment.id} author={comment.author} at={day(comment.created_at)}>{comment.body}</CommentLine>)}
-      <form
+      {part !== 'form' && found.data?.comments.map((comment) => <CommentLine key={comment.id} author={comment.author} at={day(comment.created_at)}>{comment.body}</CommentLine>)}
+      {part !== 'list' ? <form
         className="flex flex-col gap-2 rounded-xl border border-control-edge bg-surface p-3 focus-within:ring-2 focus-within:ring-primary"
         onSubmit={(event) => {
           event.preventDefault()
@@ -39,10 +39,10 @@ export function Comments({ kind, id }: { kind: 'objective' | 'project'; id: stri
           className="min-h-10 border-0 bg-transparent px-1 shadow-none focus-visible:shadow-none"
         />
         <div className="flex items-center gap-2">
-          <span className="mr-auto text-xs text-muted-foreground">{text.trim() ? t('Ctrl+Enter to add') : ''}</span>
+          <span className="mr-auto text-xs text-muted-foreground">{t('Ctrl+Enter to add')}</span>
           <Button type="submit" size="sm" className="touch:min-h-11" disabled={save.isPending || !text.trim()}>{t('Comment')}</Button>
         </div>
-      </form>
+      </form> : null}
     </section>
   )
 }

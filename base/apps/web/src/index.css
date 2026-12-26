@@ -798,10 +798,19 @@ html .bn-mobile-formatting-toolbar {
 @container work (width < 40rem) {
   .work-list > * { --work-columns: 44px minmax(0, 1fr) 128px; --group-columns: minmax(0, 1fr) 128px 128px 44px; --task-columns: 44px minmax(0, 1fr) 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 128px; --scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem); }
 }
+/* With the side panel open the list can be under 30rem: the title keeps 8rem, the due date and the milestone chip give way first */
+@container work (width < 30rem) {
+  .work-list > * {
+    --task-columns: 44px minmax(8rem, 1fr) 96px;
+    --milestone-columns: minmax(8rem, 1fr) 96px 80px;
+  }
+}
+
 @media (max-width: 40rem) {
   :root { --memory-columns: minmax(0, 1fr) 48px 96px; }
 }
 @custom-variant narrow-list (@container work (width < 40rem));
+@custom-variant tight-list (@container work (width < 30rem));
 
 /* dark values for Orbit's Appearance setting; no board draws dark, so the pairs are only contrast checked */
 :root.dark {
@@ -1063,6 +1072,5 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 @container (min-width: 56rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 6.5rem 7.5rem minmax(0, 12rem) 3rem; } }
 @container (min-width: 64rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 9rem 7.5rem minmax(0, 12rem) 3rem; } }
 
-/* Document side panels (Comments, Version history): 380 px, 340 px at iPad widths */
-:root { --doc-panel-w: 380px; }
-@media (max-width: 1199px) { :root { --doc-panel-w: 340px; } }
+/* Document side panels (Comments, Version history) use the shared panel width */
+:root { --doc-panel-w: var(--panel-w); }

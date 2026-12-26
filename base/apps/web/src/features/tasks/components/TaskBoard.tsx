@@ -191,7 +191,7 @@ export function TaskBoard({ tasks, users, labels, statuses, projects, taskFields
       >
         {/* status · id · blocked … [set due date] · assignees · priority (status, due date, assignees and priority change in place) */}
         {showTop ? (
-          <div className="flex min-h-5 items-center justify-between gap-2 text-[0.6875rem] text-muted-foreground/70">
+          <div className="flex min-h-5 items-center justify-between gap-2 text-xs text-muted-foreground/70">
             <span className="flex min-w-0 items-center gap-1">
               {has('status') ? <StatusPicker task={task} statuses={statuses} size={12} className="-m-1 size-5" onRequestDuplicate={() => setDuplicateTask(task)} /> : null}
               {has('id') ? <span className="whitespace-nowrap tabular-nums">{task.identifier}</span> : null}
@@ -216,7 +216,7 @@ export function TaskBoard({ tasks, users, labels, statuses, projects, taskFields
           <Button
             type="button"
             variant="link"
-            className="-mb-1 h-auto max-w-full min-w-0 shrink gap-1 self-start p-0 text-[0.6875rem] font-normal text-muted-foreground hover:text-foreground"
+            className="-mb-1 h-auto max-w-full min-w-0 shrink gap-1 self-start p-0 text-xs font-normal text-muted-foreground hover:text-foreground"
             onClick={(event) => {
               event.stopPropagation()
               if (task.parent) onOpen(task.parent.id)
@@ -233,7 +233,7 @@ export function TaskBoard({ tasks, users, labels, statuses, projects, taskFields
           </div>
         ) : null}
         {showMeta ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted-foreground/70">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground/70">
             {showProgress ? <SubIssueProgress closed={task.subIssueClosedCount ?? 0} total={task.subIssueCount ?? 0} color={completedStatusColor(statuses, task.projectId)} /> : null}
             {has('project') ? <ProjectChip project={projectById.get(task.projectId)} /> : null}
             <MilestoneChip milestone={milestone} />

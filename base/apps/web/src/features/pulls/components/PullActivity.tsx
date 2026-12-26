@@ -67,7 +67,7 @@ export function PullActivity({ workspaceId, pullRef, pull, threads, outside, tim
     </Section>
     {outside.length > 0 ? <section id="pull-outside-diff" aria-label="Comments not in the diff" className="flex flex-col gap-2 border-t p-3">
       <h2 className="text-xs font-medium text-muted-foreground">Comments not in the diff</h2>
-      {outside.map((thread) => <div key={thread.id} className="flex flex-col gap-1"><span className="font-mono text-[11px] text-muted-foreground">{thread.path}</span><ThreadView thread={thread} actions={{ workspaceId, pullRef }} /></div>)}
+      {outside.map((thread) => <div key={thread.id} className="flex flex-col gap-1"><span className="font-mono text-xs text-muted-foreground">{thread.path}</span><ThreadView thread={thread} actions={{ workspaceId, pullRef }} /></div>)}
     </section> : null}
   </aside>
 }
@@ -86,7 +86,7 @@ function ThreadRow({ thread, waiting, onJump }: { thread: GithubReviewThread; wa
     <button type="button" onClick={() => onJump(thread)} className="flex w-full gap-2 rounded-md px-2 py-1.5 text-left transition-colors duration-150 hover:bg-muted">
       {first ? <GithubAvatar actor={first.author} size={18} /> : null}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span className="truncate font-mono" title={thread.path}>{name}{thread.line ? `:${thread.line}` : ''}</span>
           {thread.comments.length > 1 ? <span className="shrink-0 tabular-nums">{thread.comments.length} comments</span> : null}
           {waiting ? <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-2xs font-medium text-primary-foreground">For you</span> : null}

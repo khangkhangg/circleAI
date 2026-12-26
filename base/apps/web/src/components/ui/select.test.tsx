@@ -37,3 +37,18 @@ test('options and checkboxes keep a 44 px touch target on a phone', () => {
   )
   expect(screen.getByRole('option', { name: 'One' }).className).toContain('pointer-coarse:min-h-11')
 })
+
+test('the hidden form input carries the trigger name', () => {
+  const view = render(
+    <Select items={[{ value: 'one', label: 'One' }]} defaultValue="one">
+      <SelectTrigger aria-label="Role">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="one">One</SelectItem>
+      </SelectContent>
+    </Select>,
+  )
+  const hidden = view.container.querySelector('input[aria-hidden="true"]')
+  expect(hidden?.getAttribute('title')).toBe('Role')
+})

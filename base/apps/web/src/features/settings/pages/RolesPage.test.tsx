@@ -141,6 +141,16 @@ test('project access lists direct grants and revoking one deletes that member\'s
   }
 })
 
+test('project access shows the first 20 grants and the rest on request', async () => {
+  const many = Array.from({ length: 25 }, (_, index) => ({ ...creatorGrant, user_id: `user-${index}`, display_name: `Member ${index}` }))
+  serve(async () => new Response(null, { status: 204 }), many)
+  const view = renderPage('admin')
+  await view.findByText('Member 0')
+  expect(view.container.querySelectorAll('[data-project-access-row]').length).toBe(20)
+  fireEvent.click(view.getByRole('button', { name: 'Show 5 more' }))
+  expect(view.container.querySelectorAll('[data-project-access-row]').length).toBe(25)
+})
+
 test('project access says so when no member holds a direct grant', async () => {
   serve(async () => new Response(null, { status: 500 }))
   const view = renderPage('admin')

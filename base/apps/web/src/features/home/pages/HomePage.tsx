@@ -16,6 +16,7 @@ import { taskFromRecord, type Task } from '@/features/tasks/api/models'
 import { useTasks } from '@/features/tasks/api/tasks'
 import { notificationCopy, notificationTarget, useNotifications } from '@/features/inbox/api'
 import { usePageTree } from '@/features/docs/api/pages'
+import { pageTitle } from '@/features/docs/pageTree'
 import { taskPath } from '@/lib/taskLinks'
 import { docsHidden } from '@/app/shell/productNavigation'
 
@@ -165,7 +166,7 @@ export function HomePage() {
                   recentDocs.map((page) => (
                     <CardRow key={page.id} to={`/docs/${page.id}`}>
                       {page.icon ? <Emoji value={page.icon} /> : <FileText className="size-4 shrink-0 text-muted-foreground/70" />}
-                      <span className="flex-1 truncate text-[0.8125rem]">{page.title.trim() || 'Untitled'}</span>
+                      <span className="flex-1 truncate text-[0.8125rem]">{pageTitle(page)}</span>
                       <RowMeta>{relativeTime(page.updated_at)}</RowMeta>
                     </CardRow>
                   ))

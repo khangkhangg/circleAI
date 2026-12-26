@@ -2,7 +2,7 @@ import { chatEnabled } from '@/lib/chatEnabled'
 
 /** Where a command can run. A page mounts the handlers of its contexts; `task-target` needs a target task.
  *  `composer`: the focus is in a mail composer (the inline reply or a floating window, on any page). */
-export type Context = 'global' | 'objectives' | 'inbox' | 'tickets' | 'task-list' | 'task-board' | 'timeline' | 'task-detail' | 'task-target' | 'new-task' | 'docs' | 'views' | 'chat' | 'mail' | 'composer' | 'pull' | 'sidebar-project' | 'note'
+export type Context = 'global' | 'objectives' | 'inbox' | 'tickets' | 'task-list' | 'task-board' | 'timeline' | 'task-detail' | 'task-target' | 'new-task' | 'docs' | 'views' | 'chat' | 'mail' | 'composer' | 'pull' | 'sidebar-project' | 'note' | 'board'
 /** Mail's commands, hidden while Mail is off for the server. */
 export const isMailCommand = (id: string) => id === 'nav.mail' || id.startsWith('mail.')
 
@@ -90,6 +90,7 @@ const REGISTRY = [
   { id: 'view.display', title: 'Display options', group: 'List', keys: 'Shift+V', context: 'task-list' },
   { id: 'view.save', title: 'Save view', group: 'List', keys: 'Mod+S', context: 'task-list', inInputs: true },
   { id: 'view.layout', title: 'Change layout', group: 'List', keys: 'Mod+B', context: 'task-list' },
+  { id: 'board.mine', title: 'Show only my tasks', group: 'List', keys: 'M', context: 'board' },
   { id: 'timeline.today', title: 'Scroll to today', group: 'List', keys: 'T', context: 'timeline' },
 
   { id: 'task.setStatus', title: 'Change status', group: 'Task', keys: 'S', context: 'task-target' },

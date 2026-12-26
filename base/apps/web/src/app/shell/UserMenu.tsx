@@ -78,11 +78,11 @@ export function UserMenu({ collapsed = false, topbar = false, privacy, canInvite
           <div className="min-w-0 px-2 py-1.5">
             <div className="truncate text-[0.8125rem] font-semibold text-foreground">{userName}</div>
             {hasCustomStatus ? (
-              <div className="truncate text-[0.6875rem] text-muted-foreground">
+              <div className="truncate text-xs text-muted-foreground">
                 <CustomStatusText emoji={status.emoji} text={status.text} />
               </div>
             ) : (
-              <div className="truncate text-[0.6875rem] text-muted-foreground/70">{me?.email}</div>
+              <div className="truncate text-xs text-muted-foreground/70">{me?.email}</div>
             )}
           </div>
           <DropdownMenuSeparator />

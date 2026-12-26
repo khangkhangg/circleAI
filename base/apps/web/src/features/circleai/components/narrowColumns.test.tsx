@@ -28,3 +28,15 @@ test('between 40rem and 48rem the Owner and Progress tracks stay, tighter', () =
   expect(mid).toContain('--work-columns: 44px minmax(0, 1fr) 128px 140px 130px;')
   expect(css).toContain('@custom-variant narrow-list (@container work (width < 40rem))')
 })
+
+test('under 30rem the title keeps 8rem and the milestone chip is not drawn', () => {
+  const tight = css.slice(css.indexOf('@container work (width < 30rem)'))
+  expect(tight).toContain('--task-columns: 44px minmax(8rem, 1fr) 96px;')
+  expect(tight).toContain('--milestone-columns: minmax(8rem, 1fr) 96px 80px;')
+  expect(css).toContain('@custom-variant tight-list (@container work (width < 30rem))')
+})
+
+test('a task title is 44 px high under a coarse pointer', () => {
+  render(<TaskRow cursor={false} task={{ title: 'Pack', status: 'todo', owner: '', due: '', ai: false, unread: false } as never} onOpen={() => {}} onStatus={() => {}} selected={false} />)
+  expect(screen.getByRole('button', { name: 'Pack' }).className).toContain('touch:py-3')
+})

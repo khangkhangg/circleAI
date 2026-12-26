@@ -5,7 +5,17 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
 import { ChevronDown as ChevronDownIcon, Check as CheckIcon, ChevronUp as ChevronUpIcon } from 'reicon-react'
 
-const Select = SelectPrimitive.Root
+/** The form input Base UI hides next to the trigger has no name of its own: give it the trigger's (as a title, so label queries still find one control). */
+function nameHiddenInput(input: HTMLInputElement | null) {
+  const trigger = input?.parentElement?.querySelector('[data-slot="select-trigger"]')
+  const label = trigger?.id ? document.querySelector(`label[for="${CSS.escape(trigger.id)}"]`)?.textContent : null
+  const name = trigger?.getAttribute('aria-label') ?? label
+  if (input && name) input.title = name
+}
+
+function Select<Value, Multiple extends boolean | undefined = false>(props: SelectPrimitive.Root.Props<Value, Multiple>) {
+  return <SelectPrimitive.Root inputRef={nameHiddenInput} {...props} />
+}
 
 /** The trigger's look, for a control that opens something else (a search picker) but must read as a select. */
 const selectTriggerClassName =

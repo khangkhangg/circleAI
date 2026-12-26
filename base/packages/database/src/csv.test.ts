@@ -103,6 +103,8 @@ describe('formula injection guard', () => {
       'safe',
     ])
     expect(guardCell('-2.5', true)).toBe('-2.5')
+    // a text value stored in a number column is not a number
+    expect(['=1+1', '-1+2', '\t5', '@x'].map((text) => guardCell(text, true))).toEqual(["'=1+1", "'-1+2", "'\t5", "'@x"])
     expect(unguard("'=1+1")).toBe('=1+1')
     expect(unguard("'quoted")).toBe("'quoted")
   })

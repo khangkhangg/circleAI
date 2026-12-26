@@ -175,7 +175,7 @@ export function AdminUsersPage() {
           {search ? users.data?.users.map((user) => (
             <SettingsRow key={user.id} className="flex-nowrap" data-admin-user={user.id}>
               <Avatar size="sm" className="size-8">
-                <AvatarFallback className="rounded-lg text-[0.6875rem] font-semibold">{(user.display_name || user.email).charAt(0).toUpperCase()}</AvatarFallback>
+                <AvatarFallback className="rounded-lg text-xs font-semibold">{(user.display_name || user.email).charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex min-w-0 items-center gap-2 font-medium text-foreground">
@@ -197,7 +197,7 @@ export function AdminUsersPage() {
               <div className="flex w-24 justify-end">
                 {user.deleted || (user.id !== viewerId && !manageable(user)) ? null : (
                   <DropdownMenu>
-                    <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="text-[0.6875rem]" aria-label={`Manage ${user.display_name}`} />}>
+                    <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="text-xs" aria-label={`Manage ${user.display_name}`} />}>
                       Manage
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-auto min-w-52">

@@ -62,7 +62,7 @@ export function SearchPicker({
   selected,
   onSelect,
   multiple = false,
-  closeOnSelect = !multiple, footer, matchText,
+  closeOnSelect = !multiple, footer, matchText, quickKeys = false,
   tip,
   className,
   open: controlled,
@@ -83,6 +83,8 @@ export function SearchPicker({
   matchText?: (shown: number, total: number) => ReactNode
   /** A tooltip on the trigger. */
   tip?: string
+  /** 1 to 9 pick that row while the search box is empty */
+  quickKeys?: boolean
   /** Opened from outside (a slash menu item); without these the picker opens from its trigger. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -109,7 +111,10 @@ export function SearchPicker({
       {tip ? <Tip label={tip}><PopoverTrigger ref={triggerRef} render={trigger} /></Tip> : <PopoverTrigger ref={triggerRef} render={trigger} />}
       <MenuSurfaceContext value={sheet}>
         {asSheet ? <PopoverPrimitive.Portal><PopoverPrimitive.Backdrop className="fixed inset-0 z-40 bg-foreground/20" onMouseDown={(event) => event.preventDefault()} /></PopoverPrimitive.Portal> : null}<PopoverContent aria-label={label} align="start" initialFocus={touch ? false : undefined} finalFocus={triggerRef} className={cn('w-max min-w-64 max-w-md gap-0 p-0', className)}>
-        <Command label={label} shouldFilter={false}>
+        <Command label={label} shouldFilter={false} onKeyDown={quickKeys ? (event) => {
+            const row = shown[Number(event.key) - 1]
+            if (!query && row && /^[1-9]$/.test(event.key) && !event.metaKey && !event.ctrlKey && !event.altKey) { event.preventDefault(); onSelect(row.value); if (closeOnSelect) setOpen(false) }
+          } : undefined}>
           <CommandInput autoFocus={!touch} aria-label={label} placeholder={placeholder} value={query} onValueChange={setQuery} />
           <CommandList>
             <CommandEmpty className="py-4 text-xs text-muted-foreground">{emptyText}</CommandEmpty>

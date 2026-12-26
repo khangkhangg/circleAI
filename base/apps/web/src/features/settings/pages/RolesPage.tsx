@@ -120,6 +120,7 @@ function ProjectAccessCard({ workspaceId, projectScoped, projects }: { workspace
   const grants = useProjectGrants(workspaceId)
   const revoke = useRevokeProjectGrant(workspaceId)
   const [editing, setEditing] = useState<MemberProjectGrant | 'new'>()
+  const [shown, setShown] = useState(20)
 
   async function requestRevoke(grant: MemberProjectGrant) {
     if (!await confirmAction({ title: t('Revoke {n1}\'s access to {n2}?', { n1: grant.display_name, n2: grant.project_name }), description: t('They keep what their role allows.'), confirmLabel: t('Revoke'), danger: true })) return
@@ -139,7 +140,7 @@ function ProjectAccessCard({ workspaceId, projectScoped, projects }: { workspace
         {grants.isPending ? <SettingsRow><LoadingText>{t('Loading project access…')}</LoadingText></SettingsRow> : null}
         {grants.isError ? <SettingsRow role="alert">{failure(grants.error, t('Project access could not be loaded.'))} <Button variant="ghost" onClick={() => void grants.refetch()}>{t('Retry')}</Button></SettingsRow> : null}
         {grants.data?.length === 0 ? <SettingsRow className="text-muted-foreground">{t('No member holds a permission in a single project.')}</SettingsRow> : null}
-        {grants.data?.map((grant) => <SettingsRow key={`${grant.project_id}:${grant.user_id}`} data-project-access-row className="flex-nowrap">
+        {grants.data?.slice(0, shown).map((grant) => <SettingsRow key={`${grant.project_id}:${grant.user_id}`} data-project-access-row className="flex-nowrap">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="flex items-center gap-2 text-[13px] font-medium text-foreground">{grant.display_name}<span className="truncate text-xs font-normal text-muted-foreground">{grant.project_name}</span></span>
             <span className="flex flex-wrap gap-1">{grant.permissions.map((permission) => <Badge key={permission} variant="secondary">{permissionLabel(permission)}</Badge>)}</span>
@@ -149,6 +150,7 @@ function ProjectAccessCard({ workspaceId, projectScoped, projects }: { workspace
             <Button variant="ghost" type="button" disabled={revoke.isPending} onClick={() => void requestRevoke(grant)}>{t('Revoke')}</Button>
           </span>
         </SettingsRow>)}
+        {grants.data && grants.data.length > shown ? <SettingsRow><Button variant="ghost" type="button" onClick={() => setShown(grants.data.length)}>{t('Show {n} more', { n: grants.data.length - shown })}</Button></SettingsRow> : null}
       </div>
     </SettingsCard>
     {editing && projectScoped && projects && grants.data ? <ProjectGrantDialog

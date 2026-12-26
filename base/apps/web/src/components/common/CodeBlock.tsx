@@ -54,7 +54,7 @@ export function CodeBlock({ code, language = '' }: { code: string; language?: st
           <Button
             type="button"
             variant="outline"
-            className="h-7 bg-background/90 px-2 text-[0.6875rem] font-semibold text-muted-foreground shadow-sm transition-opacity duration-150 focus-visible:opacity-100 hover-fine:opacity-0 hover-fine:group-hover:opacity-100 dark:bg-background/90"
+            className="h-7 bg-background/90 px-2 text-xs font-semibold text-muted-foreground shadow-sm transition-opacity duration-150 focus-visible:opacity-100 hover-fine:opacity-0 hover-fine:group-hover:opacity-100 dark:bg-background/90"
             onClick={() => setShowCode(!showCode)}
           >
             {showCode ? (math ? 'Formula' : 'Diagram') : 'Code'}

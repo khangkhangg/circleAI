@@ -6,9 +6,12 @@ import { focusRing } from '../shell/Sidebar'
 import { BlockedIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DoneIcon, LockIcon, ProgressIcon, QuoteIcon, SpinnerIcon, TodoIcon, UndoIcon, WarnIcon } from '../shell/icons'
 import { t, lazy } from '@/features/circleai/i18n'
 
-export function Avatar({ name, size = 24, guest }: { name: string; size?: 24 | 32; guest?: boolean }) {
+/** Two people can share initials, so a tinted avatar also gets a colour taken from the full name. */
+const tintOf = (name: string) => `hsl(${[...name].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7)} 60% 50% / 0.25)`
+
+export function Avatar({ name, size = 24, guest, tint }: { name: string; size?: 24 | 32; guest?: boolean; tint?: boolean }) {
   const initials = name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
-  return <span role="img" aria-label={name} className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-hover text-xs font-medium text-foreground', size === 32 ? 'size-8' : 'size-6', guest && 'shadow-guest')}>{initials}</span>
+  return <span role="img" aria-label={name} className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-hover text-xs font-medium text-foreground', size === 32 ? 'size-8' : 'size-6', guest && 'shadow-guest')} style={tint ? { backgroundColor: tintOf(name) } : undefined}>{initials}</span>
 }
 
 const plain = 'bg-hover text-muted-foreground'

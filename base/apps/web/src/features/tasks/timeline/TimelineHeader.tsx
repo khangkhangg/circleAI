@@ -32,7 +32,7 @@ export function TimelineHeader({ range, pxPerDay, today, lane, milestones, cycle
           key={cycle.id}
           data-cycle-band={cycle.id}
           data-current={cycle.current || undefined}
-          className="absolute top-7 h-5 overflow-hidden border-l border-border/60 bg-foreground/[0.03] px-1.5 text-[0.6875rem] leading-5 text-muted-foreground data-current:border-primary/40 data-current:bg-primary/10 data-current:font-medium data-current:text-foreground"
+          className="absolute top-7 h-5 overflow-hidden border-l border-border/60 bg-foreground/[0.03] px-1.5 text-xs leading-5 text-muted-foreground data-current:border-primary/40 data-current:bg-primary/10 data-current:font-medium data-current:text-foreground"
           style={{ left: cycle.from * pxPerDay, width: (cycle.to - cycle.from) * pxPerDay }}
         >
           <span className="block truncate">{cycle.label}</span>
@@ -64,14 +64,14 @@ export function TimelineHeader({ range, pxPerDay, today, lane, milestones, cycle
         <span
           key={tick.x}
           // weekends step back so the working week reads first
-          className={cn('absolute h-6 text-center text-[0.6875rem] leading-6 text-muted-foreground tabular-nums', lane ? 'top-12' : 'top-7', [0, 6].includes(dayAt(range, Math.round(tick.x / pxPerDay)).getDay()) && 'text-muted-foreground/50')}
+          className={cn('absolute h-6 text-center text-xs leading-6 text-muted-foreground tabular-nums', lane ? 'top-12' : 'top-7', [0, 6].includes(dayAt(range, Math.round(tick.x / pxPerDay)).getDay()) && 'text-muted-foreground/50')}
           style={{ left: tick.x, width: pxPerDay }}
         >
           {tick.label}
         </span>
       ))}
       <span
-        className={cn('absolute mt-0.5 -translate-x-1/2 rounded-full bg-primary px-1.5 text-[0.6875rem] leading-5 font-semibold text-primary-foreground tabular-nums', lane ? 'top-12' : 'top-7')}
+        className={cn('absolute mt-0.5 -translate-x-1/2 rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-primary-foreground tabular-nums', lane ? 'top-12' : 'top-7')}
         style={{ left: todayX }}
         aria-label={t('Today, {n1}', { n1: format(today, 'MMM d') })}
       >

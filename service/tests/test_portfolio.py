@@ -216,3 +216,15 @@ class Portfolio(unittest.TestCase):
             portfolio.set_archived(self.base(DANIEL), "p1", {"archived": False})
         portfolio.set_archived(self.base(), "p1", {"archived": False})
         self.assertEqual([r["id"] for r in self.rows()], ["p1", "p2"])
+
+    def test_counts_cover_every_project_not_only_the_rows_that_load(self):
+        def many(path, *rest):
+            if "/tasks?" in path or "/milestones" in path:
+                return {"items": [], "next_cursor": None}
+            if "/members" in path:
+                return {"items": [{"user_id": "hana", "display_name": "Hana", "role": "owner"}], "next_cursor": None}
+            return {"items": [{"id": f"p{i}", "name": f"P{i}", "created_at": "2026-10-01"} for i in range(260)], "next_cursor": None}
+        data = portfolio.portfolio(objectives.Base(self.db, HANA, many, "/b"), "2026-Q4", DEC3)
+        self.assertEqual((len(data["projects"]), data["total_projects"]), (portfolio.MAX_PROJECTS, 260))
+        self.assertEqual(data["counts"], {"total": 260, "on_track": 260, "at_risk": 0, "done": 0})
+

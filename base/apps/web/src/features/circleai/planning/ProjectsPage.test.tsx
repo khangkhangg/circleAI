@@ -28,7 +28,7 @@ function show(archivedRows: unknown[] = []) {
     if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
     if (/\/portfolio/.test(url.pathname)) {
       const projects = url.searchParams.get('archived') === '1' ? archivedRows : [row]
-      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects, objectives: [], on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } })
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects, counts: { total: projects.length, on_track: projects.length, at_risk: 0, done: 0 }, objectives: [], on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } })
     }
     return Response.json({ items: [], next_cursor: null, comments: [] })
   }) as typeof fetch
@@ -44,7 +44,9 @@ test('the list shows blocked by links quietly', async () => {
 test('Archive hides the row at once, with an Undo that sends it back', async () => {
   const { calls } = show()
   await userEvent.setup().click((await screen.findAllByText('Meridian'))[0])
-  await userEvent.setup().click(await screen.findByRole('button', { name: 'Archive' }))
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /^Actions for / }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Archive' }))
   await waitFor(() => expect(screen.queryByText('Blocked by links: 3')).toBeNull())
   await waitFor(() => expect(calls.some((call) => call.endsWith('/projects/p1/archive {"archived":true}'))).toBe(true))
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Undo' }))
@@ -71,7 +73,7 @@ function showStateful() {
     if (/\/portfolio/.test(url.pathname)) {
       const wanted = url.searchParams.get('archived') === '1'
       const projects = archived === wanted ? [{ ...row, archived }] : []
-      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects, objectives: [], on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } })
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects, counts: { total: projects.length, on_track: projects.length, at_risk: 0, done: 0 }, objectives: [], on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } })
     }
     return Response.json({ items: [], next_cursor: null, comments: [] })
   }) as typeof fetch
@@ -83,7 +85,8 @@ test('a project archived from the list shows in the Archived view at once, and U
   const calls = showStateful()
   const user = userEvent.setup()
   await user.click((await screen.findAllByText('Meridian'))[0])
-  await user.click(await screen.findByRole('button', { name: 'Archive' }))
+  await user.click(await screen.findByRole('button', { name: /^Actions for / }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Archive' }))
   await user.click(await screen.findByRole('button', { name: 'Archived' }))
   expect((await screen.findAllByText('Meridian')).length).toBeGreaterThan(0)
   expect(screen.queryByText('No archived projects')).toBeNull()

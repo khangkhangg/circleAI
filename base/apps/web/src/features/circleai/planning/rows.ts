@@ -18,14 +18,16 @@ export const sortProjects = (rows: ProjectFacts[], key: SortKey) => [...rows].so
 })
 
 /** The headline holds no money (D182). */
-export function projectLine(data: Pick<Portfolio, 'projects' | 'starts_in' | 'period' | 'total_projects'>) {
-  const total = data.total_projects ?? data.projects.length
+export function projectLine(data: Pick<Portfolio, 'starts_in' | 'period' | 'projects'> & Partial<Pick<Portfolio, 'counts'>>) {
+  // Old API has no counts: fall back to the rows we have.
+  const counts = data.counts ?? { total: data.projects.length, on_track: data.projects.filter((row) => row.state === 'on_track').length }
+  const total = counts.total
   if (data.starts_in) {
     const first = new Date()
     first.setDate(first.getDate() + data.starts_in)
     return t('{n1} starts on {n2}, in {n3}. {n4} {word} into it.', { n1: periodName(data.period), n2: day(first.toLocaleDateString('en-CA')), n3: count(data.starts_in, 'day'), n4: count(total, 'project'), word: (total === 1 ? t('runs') : t('run')) })
   }
-  return t('{n1}. {length} on track.', { n1: count(total, 'project'), length: data.projects.filter((row) => row.state !== 'at_risk').length })
+  return t('{n1}. {n2} on track.', { n1: count(total, 'project'), n2: counts.on_track })
 }
 
 /** The timeline's "By objective": 1 part for each objective with a project, then the rest. */

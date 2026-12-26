@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes, useLocation } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ProjectsPage } from './ProjectsPage'
@@ -19,12 +19,12 @@ function Where() {
   return <output data-testid="where">{useLocation().search}</output>
 }
 
-function show(canRank: boolean, search = '?project=p1') {
+function show(canRank: boolean, search = '?project=p1', over: object = {}) {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
     if (/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
     if (/portfolio/.test(url.pathname)) {
-      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: canRank, projects: [row], objectives: [], on_track: 0, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null }, truncated: false, total_projects: 1 })
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: canRank, projects: [{ ...row, ...over }], counts: { total: 1, on_track: 1, at_risk: 0, done: 0 }, objectives: [], on_track: 0, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null }, truncated: false, total_projects: 1 })
     }
     return Response.json({ items: [], next_cursor: null, comments: [] })
   }) as typeof fetch
@@ -33,8 +33,8 @@ function show(canRank: boolean, search = '?project=p1') {
 
 test('the address opens the project panel with lead, dates, milestones and the settings link', async () => {
   show(true)
-  expect(await screen.findByRole('button', { name: 'Project settings' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Project settings' }).getAttribute('href')).toBe('/tasks/projects/p1/settings')
+  fireEvent.click(await screen.findByRole('button', { name: /Actions for Meridian/ }))
+  expect(await screen.findByRole('menuitem', { name: 'Project settings' })).toBeTruthy()
   expect(screen.getByText('Milestones')).toBeTruthy()
   expect(screen.getByText('Dates')).toBeTruthy()
 })
@@ -42,7 +42,9 @@ test('the address opens the project panel with lead, dates, milestones and the s
 test('a member reads the panel: no settings link and the lead is not a picker', async () => {
   show(false)
   expect(await screen.findByText('Milestones')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Project settings' })).toBeNull()
+  fireEvent.click(await screen.findByRole('button', { name: /Actions for Meridian/ }))
+  expect(await screen.findByRole('menuitem', { name: 'Open project' })).toBeTruthy()
+  expect(screen.queryByRole('menuitem', { name: 'Project settings' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Dana Lee' })).toBeNull()
 })
 
@@ -52,4 +54,54 @@ test('picking a row writes it to the address and closing removes it', async () =
   await waitFor(() => expect(screen.getByTestId('where').textContent).toContain('project=p1'))
   fireEvent.click(screen.getAllByRole('button', { name: 'Close panel' }).at(-1)!)
   await waitFor(() => expect(screen.getByTestId('where').textContent).not.toContain('project='))
+})
+
+test('a project with no tasks says so instead of On track', async () => {
+  show(true, '?project=p1', { total: 0, done: 0, milestones: [] })
+  expect(await screen.findByText('No tasks yet')).toBeTruthy()
+  expect(within(screen.getByRole('region', { name: 'Project' })).queryByText('On track')).toBeNull()
+})
+
+test('the title keeps its height when the panel is taller than the window', async () => {
+  show(true)
+  expect((await screen.findByRole('textbox', { name: 'Name' })).className).toContain('shrink-0')
+})
+
+test('the header menu holds the project actions, and Delete only for the owner', async () => {
+  show(true, '?project=p1', { can_value: true })
+  fireEvent.click(await screen.findByRole('button', { name: /Actions for Meridian/ }))
+  for (const name of ['Open project', 'Copy link', 'Archive', 'Delete']) expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
+  cleanup()
+  show(false, '?project=p1', { can_value: true })
+  fireEvent.click(await screen.findByRole('button', { name: /Actions for Meridian/ }))
+  expect(await screen.findByRole('menuitem', { name: 'Copy link' })).toBeTruthy()
+  expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull()
+})
+
+test('the lead picker can clear the lead', async () => {
+  show(true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Lead' }))
+  expect(await screen.findByText('No lead')).toBeTruthy()
+})
+
+test('the header names the project and its place in the list', async () => {
+  show(true)
+  expect(await screen.findByText('1 of 1')).toBeTruthy()
+})
+
+test('a done project says so and stays editable', async () => {
+  show(true, '?project=p1', { finished: true, state: 'done', can_value: true })
+  expect(await screen.findByText('This project is done.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Lead' })).toBeTruthy()
+})
+
+test('an address for a project that is gone says so', async () => {
+  show(true, '?project=nope')
+  expect(await screen.findByText('This project does not exist or you cannot see it')).toBeTruthy()
+})
+
+test('the comment box shows its key hint before anything is typed', async () => {
+  show(true)
+  const hint = await screen.findByText('Ctrl+Enter to add')
+  expect(hint.closest('form')).toBeTruthy()
 })

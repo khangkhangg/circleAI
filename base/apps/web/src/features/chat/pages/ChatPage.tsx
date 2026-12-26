@@ -43,6 +43,7 @@ import { openedByPointer, useElementWidth, useInputModality, useIsPhone } from '
 import { loadFailed } from '@/lib/connection'
 import { useIsGuest } from '@/features/workspaces/permissions'
 import { lazy, t } from '@/features/circleai/i18n'
+import { Skeleton } from '@/features/circleai/components/states'
 
 const PANE_LABEL: Record<RightPane['kind'], string> = lazy(() => ({ thread: t('Thread'), search: t('Search'), members: t('Members'), pins: t('Pinned messages'), files: t('Files'), threads: t('Threads') }))
 
@@ -255,8 +256,8 @@ export function ChatPage() {
       </Pane>
     )
   } else if (conversations.data === undefined) {
-    // a blank canvas while chat loads: no "Loading…" between the app and the conversation
-    main = <Pane />
+    // the shared skeleton from the first paint, never a blank canvas
+    main = <Pane><Skeleton rows={6} /></Pane>
   } else if (location.view === 'home') {
     main = (
       <Pane>

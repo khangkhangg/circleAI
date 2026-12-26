@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 import type { Conversation } from '@/features/chat/api/types'
 import { parseChatLocation } from '@/features/chat/chatRoutes'
 import { COLUMN_MIN, homeConversation, orbitLinkTarget, PANE_WIDTH, paneLayout, rightPaneOf, taskTitleFromMessage } from './chatPageLib'
@@ -88,4 +89,13 @@ test('/chat opens the last conversation, else #general, else the first joined on
   expect(homeConversation([conversation('browse', { isMember: false }), conversation('design')], null)?.id).toBe('design')
   expect(homeConversation([conversation('old', { archived: true })], 'old')).toBeNull()
   expect(homeConversation([], null)).toBeNull()
+})
+
+test('the pane opens at the shared panel width, 440 px', () => {
+  expect(PANE_WIDTH.initial).toBe(440)
+})
+
+test('the chat page shows the shared skeleton while conversations load', () => {
+  const code = readFileSync(`${import.meta.dir}/ChatPage.tsx`, 'utf8')
+  expect(code).toContain('<Pane><Skeleton rows={6} /></Pane>')
 })

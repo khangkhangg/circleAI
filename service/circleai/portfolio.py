@@ -65,13 +65,14 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
     # one project's page reads only that project from the base app
     shown = [p for p in ranked(base, kept) if p["id"] == only or (not only and bool(kept.get(p["id"], {}).get("archived_at")) == archived)]
     total = len(shown)
+    everyone = shown
     if not only and total > MAX_PROJECTS:
         newest = sorted(shown, key=lambda p: p.get("updated_at") or p.get("created_at") or "", reverse=True)[:MAX_PROJECTS]
         keep = {p["id"] for p in newest}
         shown = [p for p in shown if p["id"] in keep]
     if meta is not None:
         meta.update(total_projects=total, truncated=len(shown) < total)
-    ids = [p["id"] for p in shown]
+    ids = [p["id"] for p in (everyone if meta is not None else shown)]
     now = time.monotonic()
     who = (base.orbit, reader.workspace_id, reader.user_id)
     for i in ids:
@@ -79,7 +80,7 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
         if hit and now - hit[0] < WORK_SECONDS:
             base.cache[i] = hit[1]
     base.prefetch(ids)
-    for project in shown:
+    def look(project):
         tasks, milestones = base.work(project["id"])
         _WORK[who + (project["id"],)] = (now, (tasks, milestones))
         own = kept.get(project["id"], {})
@@ -87,13 +88,24 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
         done = sum(1 for t in tasks if t["done"])
         finished = bool(tasks) and done == len(tasks)
         if project.get("created_at", "")[:10] > end.isoformat() or (due and due < start.isoformat() and finished):
-            continue
+            return None
         reason = None if finished else base.risk(project["id"], today)
         late_out = base.outside(project["id"], today)
         # Gap-4 ruling: late work in a later milestone, feature or sub-task also puts the row at risk
         if not reason and late_out and not finished:
             reason = f"{plural(late_out, 'task')} overdue outside the current milestone"
         days = (date.fromisoformat(due) - today).days if due else None
+        return tasks, milestones, own, due, done, finished, reason, late_out, days
+
+    looked = {p["id"]: look(p) for p in (everyone if meta is not None else shown)}
+    if meta is not None:
+        # D194: the header counts every project in the period, not only the 50 rows that load
+        states = [("done" if v[5] else "at_risk" if v[6] else "on_track") for v in looked.values() if v]
+        meta["counts"] = {"total": len(states), **{k: states.count(k) for k in ("on_track", "at_risk", "done")}}
+    for project in shown:
+        if not looked[project["id"]]:
+            continue
+        tasks, milestones, own, due, done, finished, reason, late_out, days = looked[project["id"]]
         serves = [o for o in objectives if project["id"] in o["project_ids"]]
         linked = db.execute("SELECT 1 FROM serves_links s JOIN objectives o ON o.id = s.objective_id "
                             "WHERE s.project_id = ? AND o.period = ? AND o.deleted_at IS NULL", (project["id"], period)).fetchone()

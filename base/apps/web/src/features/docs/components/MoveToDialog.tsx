@@ -71,9 +71,9 @@ export function MoveToDialog({
                     {page.icon ? <Emoji value={page.icon} /> : page.kind === 'database' ? <Grid className="size-4" /> : <FileText className="size-4" />}
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate">{pageTitle(page)}</span>
-                      {parent ? <span className="truncate text-[0.6875rem] text-muted-foreground/70">{pageTitle(parent)}</span> : null}
+                      {parent ? <span className="truncate text-xs text-muted-foreground/70">{pageTitle(parent)}</span> : null}
                     </span>
-                    {page.kind === 'database' ? <span className="shrink-0 text-[0.6875rem] text-muted-foreground/70">As a row</span> : null}
+                    {page.kind === 'database' ? <span className="shrink-0 text-xs text-muted-foreground/70">As a row</span> : null}
                   </CommandItem>
                 )
               })}

@@ -10,7 +10,12 @@ import { useCommand } from '@/shortcuts/useCommand'
 const item = cn('relative flex size-control shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover', focusRing)
 const selected = 'rounded-none bg-selected text-foreground shadow-bar'
 
-/** No colour on the project: a hue taken from its id, so two pinned tiles rarely match. */
+/** Eight spread hues: pinned tiles that share a colour take one by position, so neighbours differ. */
+export const TILE_HUES = [215, 160, 28, 280, 340, 190, 95, 50]
+export const pinColors = (tiles: { id: string; color?: string | null }[]) =>
+  tiles.map((tile, at) => (tile.color && tiles.filter((other) => other.color === tile.color).length === 1 ? tile.color : `hsl(${TILE_HUES[at % TILE_HUES.length]} 55% 40%)`))
+
+/** No colour on the project: a hue taken from its id. */
 export const tileColor = (id: string) =>
   `hsl(${[...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7)} 55% 40%)`
 
@@ -18,7 +23,7 @@ export const tileColor = (id: string) =>
  * A 24 px tile in the project's colour with its initial; the name is the tip and the accessible name.
  * One tab stop for the whole group (`tabbable`), the arrow keys move between tiles, I unpins.
  */
-function PinTile({ project, active, tabbable, onFocus, onTogglePin }: { project: Project; active: boolean; tabbable: boolean; onFocus: () => void; onTogglePin?: (id: string) => void }) {
+function PinTile({ project, color, active, tabbable, onFocus, onTogglePin }: { project: Project; color: string; active: boolean; tabbable: boolean; onFocus: () => void; onTogglePin?: (id: string) => void }) {
   const [focused, setFocused] = useState(false)
   useCommand(
     'sidebar.pin',
@@ -47,7 +52,7 @@ function PinTile({ project, active, tabbable, onFocus, onTogglePin }: { project:
       onBlur={() => setFocused(false)}
       className={cn(item, active && selected)}
     >
-      <span className="inline-flex size-6 items-center justify-center rounded-md text-xs font-semibold text-white" style={{ background: project.color ?? tileColor(project.id) }}>
+      <span className="inline-flex size-6 items-center justify-center rounded-md text-xs font-semibold text-white" style={{ background: color }}>
         {project.name.charAt(0).toUpperCase()}
       </span>
       {project.unread ? <span data-unread-dot aria-hidden="true" className="absolute right-1 top-1 size-2 rounded-full border border-sunken bg-destructive" /> : null}
@@ -58,6 +63,7 @@ function PinTile({ project, active, tabbable, onFocus, onTogglePin }: { project:
 export function Rail({ role, user, links, inbox, myTasks, projects, activeProject, pinned = [], onTogglePin, onSearch, onRecord, onExpand, current, railAccountMenu }: SidebarProps & { onExpand: () => void; current: 'inbox' | 'my-tasks' | 'projects' | 'docs' }) {
   const [roving, setRoving] = useState<string | null>(null)
   const tiles = projects.filter((project) => pinned.includes(project.id))
+  const colors = pinColors(tiles.map((tile) => ({ id: tile.id, color: tile.color })))
   const tabbable = tiles.some((tile) => tile.id === roving) ? roving : tiles[0]?.id
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
     const keys = ['ArrowUp', 'ArrowDown', 'Home', 'End']
@@ -104,8 +110,8 @@ export function Rail({ role, user, links, inbox, myTasks, projects, activeProjec
             <>
               <div role="separator" className="my-1 h-px w-6 shrink-0 bg-border" />
               <div role="group" aria-label={t('Pinned projects')} onKeyDown={move} className="flex flex-col items-center gap-1">
-                {tiles.map((project) => (
-                  <PinTile key={project.id} project={project} active={project.id === activeProject} tabbable={project.id === tabbable} onFocus={() => setRoving(project.id)} onTogglePin={onTogglePin} />
+                {tiles.map((project, at) => (
+                  <PinTile key={project.id} project={project} color={colors[at]} active={project.id === activeProject} tabbable={project.id === tabbable} onFocus={() => setRoving(project.id)} onTogglePin={onTogglePin} />
                 ))}
               </div>
             </>

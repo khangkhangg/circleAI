@@ -103,8 +103,8 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
             <ProfileTrigger userId={author?.id} name={name} className="min-w-0 truncate text-[0.8125rem] font-semibold text-foreground">
               {name}
             </ProfileTrigger>
-            <span className="shrink-0 text-[0.6875rem] leading-none text-muted-foreground/70" aria-hidden="true">·</span>
-            <time className="shrink-0 text-[0.6875rem] font-medium text-muted-foreground" dateTime={comment.createdAt}>
+            <span className="shrink-0 text-xs leading-none text-muted-foreground/70" aria-hidden="true">·</span>
+            <time className="shrink-0 text-xs font-medium text-muted-foreground" dateTime={comment.createdAt}>
               {agoLabel(comment.createdAt)}
               {comment.editedAt ? ' (edited)' : ''}
             </time>
@@ -179,8 +179,8 @@ export function CommentItem({ state, taskId, task, comment, spent, reply }: Comm
             </div>
           ) : null}
           {editing ? (
-            <div className="mt-1 flex items-center gap-2 text-[0.6875rem] text-muted-foreground">
-              <span><Kbd className="h-4 text-[0.6875rem]">{t('escape')}</Kbd> {t('to')} <b className="text-foreground">{t('cancel')}</b> · <Kbd className="h-4 text-[0.6875rem]">{t('⌘ enter')}</Kbd> {t('to')} <b className="text-foreground">{t('save')}</b></span>
+            <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+              <span><Kbd className="h-4 text-xs">{t('escape')}</Kbd> {t('to')} <b className="text-foreground">{t('cancel')}</b> · <Kbd className="h-4 text-xs">{t('⌘ enter')}</Kbd> {t('to')} <b className="text-foreground">{t('save')}</b></span>
               <Button variant="ghost" size="xs" className="ml-auto" onClick={() => setEditing(false)}>{t('Cancel')}</Button>
               <Button size="xs" onClick={commitEdit}>{t('Save')}</Button>
             </div>

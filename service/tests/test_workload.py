@@ -96,6 +96,23 @@ class WorkloadTest(unittest.TestCase):
         with self.assertRaises(Refused):
             self.team(guest)
 
+    def test_member_sees_teammates_of_one_project_as_bands_only(self):
+        tasks = [task("a", "maya", "2026-12-04", 8), task("b", "priya", "2026-12-04", 12)]
+        base = self.base(role="member", user="maya", tasks=tasks)
+        by = {m["user"]["id"]: m for m in self.team(base, project_id="p1")["members"]}
+        self.assertEqual((by["maya"]["load"], by["maya"]["band"]), (8, "near"))
+        self.assertEqual(by["priya"], {"user": {"id": "priya", "name": "Priya"}, "band": "over"})
+        self.assertEqual([m["user"]["id"] for m in self.team(base)["members"]], ["maya"])
+        with self.assertRaises(Refused) as e:
+            self.team(base, project_id="private")
+        self.assertEqual(e.exception.status, 404)
+        admin = self.base(role="admin", user="maya", tasks=tasks)
+        self.assertEqual(self.team(admin, project_id="p1")["members"][1]["load"], 12)
+
+    def test_band_edges(self):
+        self.assertEqual([workload._band(n, 10) for n in (7.9, 8, 10, 10.1)], ["free", "near", "near", "over"])
+        self.assertEqual((workload._band(0, 0), workload._band(1, 0)), ("free", "over"))
+
     def test_missing_estimate_is_written_to_orbit(self):
         base = self.base(role="member")
         workload.set_estimate(base, base.reader, "t1", {"estimate": 5})
@@ -321,6 +338,18 @@ class WorkloadTest(unittest.TestCase):
             with self.assertRaises(Refused) as e:
                 self.team(base, period="week", **{"from": bad})
             self.assertEqual(e.exception.status, 400)
+
+    def test_the_fifty_projects_are_picked_by_open_estimated_tasks_not_by_creation_order(self):
+        tasks = [dict(task(f"m{i}", "maya", "2026-12-04", 2), pid="p55") for i in range(3)]
+        tasks += [dict(task(f"x{i}", "priya", "2026-12-04", 1), pid=f"p{i}") for i in range(59)]
+        base = self.base(tasks=tasks)
+        base.projects = {f"p{i}": {"id": f"p{i}", "name": f"Project {i}"} for i in range(60)}
+        base.work = lambda pid: ([t for t in tasks if t["pid"] == pid], [])
+        found = self.team(base, period="week")
+        maya = next(m for m in found["members"] if m["user"]["id"] == "maya")
+        self.assertEqual((maya["load"], found["truncated"], found["total_projects"], len(found["left_out"])), (6, True, 59, 9))
+        member = workload.member(self.db, base, base.reader, "maya", {"period": "week"}, TODAY)
+        self.assertEqual(member["load"], 6)
 
 
 if __name__ == "__main__":

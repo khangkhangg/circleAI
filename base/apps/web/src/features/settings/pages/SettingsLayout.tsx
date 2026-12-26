@@ -60,7 +60,7 @@ function SettingsShell({ area }: { area: SettingsAreaName }) {
           {page ? (
             <>
               <span aria-hidden>/</span>
-              <PaneTitle render={<h1 />}>{t(page.label)}</PaneTitle>
+              <PaneTitle page render={<h1 />}>{t(page.label)}</PaneTitle>
             </>
           ) : null}
         </PaneHeader>

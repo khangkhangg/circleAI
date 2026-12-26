@@ -210,7 +210,7 @@ export function DatabaseTimeline({ database, config, rows, onConfig, onAddRow, o
               {axis.ticks.map((tick) => (
                 <div
                   key={tick.day}
-                  className={cn('absolute top-6 flex h-[26px] items-center justify-center border-l border-border/60 text-[0.6875rem] whitespace-nowrap text-muted-foreground', tick.day === today && 'font-semibold text-primary')}
+                  className={cn('absolute top-6 flex h-[26px] items-center justify-center border-l border-border/60 text-xs whitespace-nowrap text-muted-foreground', tick.day === today && 'font-semibold text-primary')}
                   style={{ left: tick.start * axis.dayWidth, width: tick.days * axis.dayWidth }}
                 >
                   {tick.days * axis.dayWidth >= 18 ? tick.label : null}

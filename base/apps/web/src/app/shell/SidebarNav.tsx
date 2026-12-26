@@ -221,7 +221,7 @@ function SidebarSection({ label, collapsed }: { label: string; collapsed: boolea
   if (collapsed) return <Separator className="mx-2.5 my-2 bg-black/8 data-horizontal:w-auto dark:bg-sidebar-tint/10" aria-hidden="true" />
   return (
     // Coolify's section header: Title Case in light, small mono capitals in dark.
-    <div className="mt-3 px-2.5 py-1 text-[0.6875rem] leading-4 font-medium text-sidebar-nav-muted select-none dark:font-mono dark:text-2xs dark:tracking-[0.08em] dark:uppercase">
+    <div className="mt-3 px-2.5 py-1 text-xs leading-4 font-medium text-sidebar-nav-muted select-none dark:font-mono dark:text-2xs dark:tracking-[0.08em] dark:uppercase">
       {t(label)}
     </div>
   )
@@ -690,7 +690,7 @@ export function SidebarNav({
               <Search className="size-4 shrink-0 opacity-90" />
               <span className="min-w-0 flex-1 truncate text-left">Search</span>
               {paletteKeys ? (
-                <Kbd className="h-auto rounded-md border border-neutral-300 bg-neutral-200 px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground dark:border-sidebar-tint/18 dark:bg-white/6">{shortcutText(paletteKeys)}</Kbd>
+                <Kbd className="h-auto rounded-md border border-neutral-300 bg-neutral-200 px-1.5 py-0.5 text-xs font-medium text-muted-foreground dark:border-sidebar-tint/18 dark:bg-white/6">{shortcutText(paletteKeys)}</Kbd>
               ) : null}
             </button>
           )}

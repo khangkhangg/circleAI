@@ -26,7 +26,7 @@ export function WorkspaceSwitcher({ collapsed = false, topbar = false }: { colla
         <PopoverTrigger
           render={<Button variant="ghost" className="-ml-1 h-8 min-w-0 shrink justify-start gap-1.5 rounded-lg px-2" aria-label={`Workspace: ${workspace.name}`} />}
         >
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-muted text-[0.6875rem] font-semibold text-muted-foreground">{workspace.name.charAt(0).toUpperCase()}</span>
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-semibold text-muted-foreground">{workspace.name.charAt(0).toUpperCase()}</span>
           <span className="truncate text-[0.8125rem] font-semibold text-foreground">{workspace.name}</span>
           <ChevronExpandY className="size-4 shrink-0 text-muted-foreground/70" />
         </PopoverTrigger>

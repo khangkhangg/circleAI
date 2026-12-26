@@ -7,7 +7,9 @@ export type Range = (typeof RANGES)[number]
 
 export const unitLabel = (unit: Unit) => (unit === 'hours' ? 'h' : 'pts')
 export const share = (load: number, capacity: number) => (capacity > 0 ? Math.round((load / capacity) * 100) : 0)
-export const standing = (load: number, capacity: number) =>
+/** Where a load stands in a word; the service sends it alone for teammates a member may not count. */
+export type Band = 'free' | 'near' | 'over'
+export const standing =  (load: number, capacity: number) =>
   load > capacity ? 'over' : load >= capacity * 0.8 ? 'near' : 'free'
 
 const monday = (iso: string) => {

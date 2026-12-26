@@ -46,9 +46,8 @@ function historyPanel(width: number): HTMLElement {
 }
 
 describe('document side panels', () => {
-  test('the width is 380 px, 340 px under 1200 px', () => {
-    expect(css).toMatch(/:root\s*\{\s*--doc-panel-w:\s*380px;/)
-    expect(css).toMatch(/@media \(max-width:\s*1199px\)\s*\{\s*:root\s*\{\s*--doc-panel-w:\s*340px;/)
+  test('the width is the shared panel width', () => {
+    expect(css).toMatch(/:root\s*\{\s*--doc-panel-w:\s*var\(--panel-w\);/)
   })
 
   for (const [name, panel] of [

@@ -9,6 +9,8 @@ import type { TaskPriority } from '@/features/tasks/api/models'
 import { useLabels } from '@/features/tasks/api/labels'
 import { PriorityIcon } from '@/features/tasks/components/PriorityIcon'
 import { LabelPicker } from '@/features/tasks/components/TaskLabels'
+import { ESTIMATE_OPTIONS, estimateShortLabel } from '@/features/tasks/planningLib'
+import { showsTaskProperty } from '@orbit/api/taskProperties'
 import { PRIORITY_ORDER, projectLabels, sortStatuses } from '@/features/tasks/taskMeta'
 import { ago } from '../ago'
 import { useNavigate, useParams } from 'react-router'
@@ -244,6 +246,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const projectFields = useProjectTaskFields(work.workspace.id, projectId).data
   const severityField = projectFields?.find((field) => field.name.toLowerCase() === 'severity')
   // S, A, P, L and Shift+D open the matching picker of the task on screen
+  const showEstimate = showsTaskProperty(work.workspace, 'estimate')
   const openPicker = (name: string) => (work.workspace.role === 'guest' ? null : () => {
           const trigger = document.querySelector<HTMLElement>(`[aria-label="${name}"]`)
           trigger?.focus()
@@ -255,6 +258,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   useCommand('task.setStatus', openPicker(t('Status')))
   useCommand('task.setAssignee', openPicker(t('Owner')))
   useCommand('task.setPriority', openPicker(t('Priority')))
+  useCommand('task.setEstimate', showEstimate ? openPicker(t('Points')) : null)
   useCommand('task.setLabels', openPicker(t('Labels')))
   useCommand('task.setDueDate', openPicker(t('Due')))
   const remove = useDeleteTask(work.workspace.id)
@@ -413,6 +417,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const dueField = <DateField hint={t('Shortcut: {key}', { key: 'Shift+D' })} keyHint={shortcutText('Shift+D')} label={t('Due')} inline disabled={guest} value={task.due_at} note={dueHint} onPick={(day) => set({ due_at: dateFromInput(day) })} />
   const priorityNames: Record<TaskPriority, string> = { none: t('None'), low: t('Low'), medium: t('Medium'), high: t('High'), urgent: t('Urgent') }
   const priorityField = picker('priority', t('Priority'), PRIORITY_ORDER.map((level) => ({ value: level, label: priorityNames[level], icon: <PriorityIcon priority={level} /> })), task.priority ?? 'none', (level) => set({ priority: level as TaskPriority }), 'P')
+  const estimateField = showEstimate ? picker('estimate', t('Points'), [{ value: 'none', label: t('No points'), icon: <span className="w-4 text-center">-</span> }, ...ESTIMATE_OPTIONS.filter((n) => n > 0).map((n) => ({ value: String(n), label: estimateShortLabel(n), icon: <span className="w-4 text-center tabular-nums">{n}</span> }))], task.estimate == null ? 'none' : String(task.estimate), (value) => set({ estimate: value === 'none' ? null : Number(value) }), 'Shift+E') : null
   const labelIds = task.label_ids ?? []
   // with the Severity field the Sev labels stay out of sight: the field is the one source
   const shownLabels = severityField ? withoutSevLabels(allLabels) : allLabels
@@ -458,7 +463,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   ) : null
   const properties = (
     <aside className={cn('flex w-full min-w-0 flex-col', !panel && !inStrip && !feature && 'w-72 shrink-0 border-l border-border pl-6')}>
-      {statusField}{ownerField}{dueField}{startField}{priorityField}{labelsField}{featureField}{milestoneField}{featureRows}{kitFields}
+      {statusField}{ownerField}{dueField}{startField}{priorityField}{estimateField}{labelsField}{featureField}{milestoneField}{featureRows}{kitFields}
       <div className="mt-2 flex min-h-6 items-center gap-2 px-2 text-xs text-muted-foreground">
         <span className="truncate">{t('Added by')} {addedBy} · {shortDate(task.created_at)}</span>
         {saved ? <span role="status" className="animate-tick ml-auto inline-flex items-center gap-1 rounded-md bg-ok-tint px-1.5 text-xs text-ok"><CheckIcon />{t('Saved')}</span> : null}

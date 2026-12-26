@@ -1,8 +1,8 @@
 export const BOM = '\ufeff'
 
 /** A cell that starts with = + - @ is a formula in a spreadsheet: a quote goes in front, unless it is a plain number. */
-export const cell = (value: string | number) => {
-  const text = String(value)
+export const cell = (value: string | number | null | undefined) => {
+  const text = value == null ? '' : String(value)
   const risky = /^[\t\r]/.test(text) || (/^[=+\-@]/.test(text) && Number.isNaN(Number(text)))
   return `"${(risky ? `'${text}` : text).replace(/"/g, '""')}"`
 }

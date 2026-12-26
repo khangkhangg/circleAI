@@ -110,7 +110,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
       <span className={cn('flex min-w-0 flex-col gap-1 py-1', PAD[(indent ? 2 : 0) + depth])}>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2">
           {fold ? <button type="button" data-fold aria-expanded={fold.open} aria-label={`${fold.open ? t('Collapse') : t('Expand')} ${task.title}`} onClick={(event) => { event.stopPropagation(); fold.onToggle() }} className={cn('inline-flex h-control w-5 shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing)}>{fold.open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}
-          <button type="button" className={cn('min-w-32 max-w-full truncate rounded-sm text-left max-md:min-w-0 max-md:line-clamp-2 max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
+          <button type="button" className={cn('min-w-32 max-w-full truncate rounded-sm text-left touch:py-3 max-md:min-w-0 max-md:line-clamp-2 max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
           {task.ai ? <AiBadge /> : null}
           {task.unread ? <StatusBadge kind="new" /> : null}
           {task.badge ? <StatusBadge kind={task.badge} /> : null}
@@ -166,7 +166,7 @@ export const MILESTONE_DATE_CELL = 'whitespace-nowrap text-right tabular-nums'
 export const MILESTONE_BAR_CELL = 'inline-flex min-w-0 items-center gap-x-2'
 /** The bar of a milestone or feature row: 120 px, 80 px when the list is narrow. */
 export const BAR_WIDTH = 'w-30 narrow-list:w-20'
-export const MILESTONE_CHIP_CELL = 'whitespace-nowrap max-md:col-span-full max-md:empty:hidden'
+export const MILESTONE_CHIP_CELL = 'whitespace-nowrap max-md:col-span-full max-md:empty:hidden tight-list:hidden'
 
 /** C30 */
 export function MilestoneRow({ name, due, done, total, badge, selected, className, children, countHref }: { /** Makes the count a link (to the Work list of this milestone). */ countHref?: string; name: ReactNode; due: string; done: number; total: number; badge?: BadgeKind; selected?: boolean; className?: string; children?: ReactNode }) {

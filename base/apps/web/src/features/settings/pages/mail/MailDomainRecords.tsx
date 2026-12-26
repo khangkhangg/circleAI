@@ -61,14 +61,14 @@ function CopyField({ label, text, children, long = false }: { label: string; tex
         )}
       >
         <span className={cn('min-w-0 flex-1 py-px break-all', folded && 'line-clamp-2')}>{children ?? text}</span>
-        <span aria-hidden className={cn('flex shrink-0 items-center gap-1 pt-px font-sans text-[0.6875rem] text-muted-foreground group-hover/copy:text-foreground', copied && 'text-emerald-600 group-hover/copy:text-emerald-600 dark:text-emerald-400')}>
+        <span aria-hidden className={cn('flex shrink-0 items-center gap-1 pt-px font-sans text-xs text-muted-foreground group-hover/copy:text-foreground', copied && 'text-emerald-600 group-hover/copy:text-emerald-600 dark:text-emerald-400')}>
           {copied ? <CopySuccess className="size-3.5" /> : <Copy className="size-3.5" />}
           {copied ? t('Copied') : null}
         </span>
       </button>
       <span role="status" className="sr-only">{copied ? t('{n1} copied', { n1: label }) : ''}</span>
       {long ? (
-        <button type="button" className="text-[0.6875rem] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setExpanded((value) => !value)}>
+        <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setExpanded((value) => !value)}>
           {expanded ? t('Show less') : t('Show all')}
         </button>
       ) : null}
@@ -111,7 +111,7 @@ function RecordCard({ record, zone, checked, own }: { record: MailDnsRecord; zon
       </span>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <div className="min-w-0 max-w-full"><CopyField label={t('Host')} text={host} /></div>
-        {suffix ? <span className="font-mono text-[0.6875rem] break-all text-muted-foreground/70" title={record.name}>{suffix}</span> : null}
+        {suffix ? <span className="font-mono text-xs break-all text-muted-foreground/70" title={record.name}>{suffix}</span> : null}
       </div>
       <span className="pt-1 text-muted-foreground">{t('Value')}</span>
       <CopyField label={t('Value')} text={record.value} long={record.value.length > LONG_VALUE} />

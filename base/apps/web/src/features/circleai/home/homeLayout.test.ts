@@ -73,7 +73,7 @@ test('every section has one header line and every row is 40 px with its border i
 })
 
 test('the launch date on the right of the header is set like the count: 16 px semibold', () => {
-  expect(page).toContain('<p className="shrink-0 text-lg font-semibold">')
+  expect(page).toContain('<p className="shrink-0 text-lg leading-6 font-semibold">')
 })
 
 test('the count of feature and milestone rows is right aligned in a fixed cell', async () => {

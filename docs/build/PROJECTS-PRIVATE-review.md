@@ -1,10 +1,19 @@
 # Private projects, owner, Done and the management view: review and plan
 
+## Owner rulings 26 Dec
+
+1. Workspace owners and admins see everything, including private projects in full. This is today's behaviour in Orbit, so no new scope is needed.
+2. The locked-row slice, the "Add myself" audit flow and the metadata-only scope (S5, about 8.5 days) are removed from the plan. Total effort is now about 33 days.
+3. Private projects appear to admins in the /projects portfolio as normal rows with a lock icon and a muted "Private" chip. Members who are not on a project still see no row and no count.
+4. The privacy trade-off is accepted: "private" is private from other members, not from workspace owners and admins. I recommend an audit log entry when an admin opens a private project they are not a member of (optional, the owner may decline).
+5. Still in force: one owner (the creator), transfer to a member, Done set by the owner only, Done leaves the sidebar, portfolio with filters. Take ownership stays, so an admin can fix a project whose owner left.
+6. Question 1 below is answered by ruling 1.
+
 26 Dec 2026. Method: design-debate-pipeline, Phase 1 designer pass, then my own critic pass (section 14). Read-only study. Code read in `base/server`, `base/apps/web/src`, `service/circleai`. The live Pi build at localhost:5275 was looked at with Playwright (screenshots only, no writes, no data changed). Boards: `design-debate/project/Projects-*.dc.html`.
 
 ## 1. Short answer
 
-Most of the lock already exists in the Go server. A project already has a `private` flag and a member list, and the SQL scope hides private projects from non-members. What is missing is (1) a project owner, (2) member roles (view or edit), (3) a Done status, (4) one clear place where management sees every project, and (5) a few stale-snapshot leaks in the Python service. So this is mostly "finish and expose" work, about 33 days without the admin metadata-only change and 42 with it.
+Most of the lock already exists in the Go server. A project already has a `private` flag and a member list, and the SQL scope hides private projects from non-members. What is missing is (1) a project owner, (2) member roles (view or edit), (3) a Done status, (4) one clear place where management sees every project, and (5) a few stale-snapshot leaks in the Python service. So this is mostly "finish and expose" work, about 33 days.
 
 ## 2. What exists today (verified in code)
 
@@ -31,7 +40,7 @@ Live observation (read-only, Maya Okafor, 1440 wide): the sidebar and /projects 
 1. Private projects already exist in the server. The ask is not new infrastructure; it is owner, roles, Done and a portfolio.
 2. There is no project owner. The only close thing is the service "Lead", which is mostly empty, and it lives in a different database than the private flag.
 3. Members have no role. Anyone listed can do everything a workspace member can do. "View" versus "edit" needs a role column and a write check.
-4. Workspace owners and admins see every private project in full. That is the biggest privacy decision (section 6, Q1).
+4. Workspace owners and admins see every private project in full. The owner accepted this on 26 Dec (see Owner rulings).
 5. There is no Done status. Archive (service), Trash (Orbit) and "finished" (computed) mean three different things and none of them touches the sidebar.
 6. The sidebar lists everything: 252 projects on the Pi seed. Hiding Done is necessary anyway for scale.
 7. /projects shows 50 of 252 and has no status, owner, visibility, team or date filter. Management cannot see "all Done" or "all private".
@@ -63,7 +72,7 @@ What I could not verify: Linear admin visibility and who may change project stat
 5. Done: only the owner sets it, with a confirmation that names the open task count. The owner can Reopen. Done gets an Undo toast for 10 minutes (the same window as `UNDO_SECONDS` in `projects.py`). Admins cannot set Done directly; they take ownership first, which is visible in the log.
 6. Sidebar: shows On going projects the reader can see, plus pins that are On going. Done projects leave the sidebar for everyone, pins included. The project the reader has open stays until they leave it.
 7. Management view: the existing /projects page becomes the portfolio. Two sections, On going and Done, summary numbers, filters for status, owner, visibility, team, date and health, saved per user.
-8. Admins and workspace owners: see private projects in the portfolio as a locked row (name, owner, status, member count, health, dates) but not the content (tasks, notes, context, chat) unless they use "Add myself", which is logged and notifies the owner. Fallback if the owner prefers today's behaviour: admins keep full access (Q1).
+8. Admins and workspace owners see every private project in full, in the portfolio and inside the project. Private rows show a lock icon and a muted "Private" chip. Owner ruling 26 Dec (was: locked rows).
 9. Status model: On going, Done, Trash. Archive (service) is retired and its rows become Done. Trash stays as deletion.
 10. All existing projects stay Workspace-visible (the ones already private stay private). Nobody loses access on day one.
 
@@ -78,20 +87,20 @@ What I could not verify: Linear admin visibility and who may change project stat
 
 Done does not lock edits in the first release: the banner says "Done. Reopen to plan new work", and creating a new task shows the same hint. Locking is Q6.
 
-### Admin visibility: trade-off
+### Admin visibility: trade-off accepted
 
-Full access for admins (today) is simple, gives recovery when the owner leaves, and fits audits. It also means "private" is not private from the people who most often receive access requests, and a member who adds a sensitive project (HR, a legal matter) cannot keep it from admins. Metadata-only keeps portfolio numbers honest without exposing content, but it needs a second scope in the SQL (list versus read) and a break-glass path. I recommend metadata-only with a logged "Add myself", because the owner asked for management to have a high level view, not a content view. This is the owner's call (Q1).
+Admins see everything, as today. This is simple, gives recovery when the owner leaves and fits audits. The cost is that a member cannot hide a sensitive project (HR, legal) from admins; the Private help text must say so ("Workspace owners and admins can always see this project"). Recommended, optional: log an audit entry when an admin opens a private project they are not a member of.
 
 ## 6. Permission matrix (recommended model)
 
-Y yes, M metadata only (locked row), N no, own = only on their own item.
+Y yes, N no.
 
 | Action | Workspace owner / admin | Project owner | Editor | Viewer | Member not in a Private project | Guest |
 |---|---|---|---|---|---|---|
-| See private project in portfolio | M (Y if Q1 = full) | Y | Y | Y | N (not listed, not counted) | N |
-| Open its tasks, notes, context | N until Add myself (Y if Q1 = full) | Y | Y | Y | N | N |
-| Create and edit tasks, notes, decisions | after Add myself as Editor | Y | Y | N | N | N |
-| Comment | after Add myself | Y | Y | Y | N | N |
+| See private project in portfolio | Y | Y | Y | Y | N (not listed, not counted) | N |
+| Open its tasks, notes, context | Y | Y | Y | Y | N | N |
+| Create and edit tasks, notes, decisions | Y | Y | Y | N | N | N |
+| Comment | Y | Y | Y | Y | N | N |
 | Change members and roles | after Take ownership | Y | N | N | N | N |
 | Toggle Private or Workspace | after Take ownership | Y | N | N | N | N |
 | Transfer ownership | Take ownership only | Y | N | N | N | N |
@@ -100,15 +109,15 @@ Y yes, M metadata only (locked row), N no, own = only on their own item.
 | See Done projects in portfolio | same as above | Y | Y | Y | Workspace projects only | N |
 | Workspace project (not private): create task | Y | Y | Y | Y | Y | N |
 
-A custom role with `projects.manage` for one project keeps working: it acts like Owner for member and visibility changes but cannot set Done unless it is also the owner. `projects.view_private` becomes the "management" permission: it grants the locked rows in the portfolio.
+The workspace owner and admin rows above are Y for everything except Set Done and Transfer (they use Take ownership first, which is logged). A custom role with `projects.manage` for one project keeps working: it acts like Owner for member and visibility changes but cannot set Done unless it is also the owner. `projects.view_private` stays as it is: it gives a custom role the same full view of private projects.
 
 ## 7. Portfolio view for management (/projects)
 
-Layout: header line ("252 projects. 238 on going, 14 done. 6 private."), filter row, then two sections, On going and Done (collapsed by default, shows count and a "Show" link). Rows keep today's columns and add Owner (replaces Lead), Status and a lock icon for Private. Locked rows (Q1 = metadata) show name, owner, status, members count, due and health, and the cells for tasks and progress show a dash.
+Layout: header line ("252 projects. 238 on going, 14 done. 6 private."), filter row, then two sections, On going and Done (collapsed by default, shows count and a "Show" link). Rows keep today's columns and add Owner (replaces Lead), Status and a lock icon for Private. Private projects the admin is not in show as normal rows with a lock icon and a muted Private chip. Nothing is dashed.
 
 Filters: Status (On going, Done), Owner, Visibility (All, Workspace, Private), Team, Date (due or done date range), Health (On track, At risk, No due date). Existing filters stay: Mine, By objective, Period. A "Clear filters" button and a count "Showing 14 of 252". The page must lift the cap of 50: server paging with a "Load more" row, 50 per page, filters applied on the server so counts are true.
 
-Numbers shown (all computed only from projects the reader may list): total, On going, Done, Private, At risk, overdue tasks across the shown set, and average progress. For non-management members the same page shows only what they can see, and the counts say so ("5 private projects you belong to").
+Numbers shown (all computed only from projects the reader may list): total, On going, Done, Private, At risk, overdue tasks across the shown set, and average progress. For other members the same page shows only what they can see, and the counts say so ("5 private projects you belong to").
 
 ## 8. Leak list (every read path checked)
 
@@ -130,7 +139,7 @@ Orbit paths are covered by `ScopeOf`; I did not read each handler line by line, 
 | 12 | Moves links, privacy page counts | workspace-wide counts of refs and projects with memory | low | count only `base.projects` |
 | 13 | `project_rules.access` | written once, never read | med (drift) | stop writing; keep Orbit as the only source |
 | 14 | Ask: send answer to a person | recipient not checked against project | low | run `project_open` as the recipient |
-| 15 | Admin all-seeing, audit log titles, data export, backup | admins read everything | policy | Q1; mask names in the audit log if metadata-only |
+| 15 | Admin all-seeing, audit log titles, data export, backup | admins read everything | accepted (ruling 1) | optional audit entry when an admin opens a private project |
 | 16 | Webhooks and integrations (GitHub, Linear, Asana) | events from private projects go to workspace-level hooks | policy | Q9; default: private project events are not sent unless the owner enables it |
 | 17 | Web local state: pins, recent projects, palette history | names kept in the browser after access is removed | low | clear a pin when the project is no longer in the list (test) |
 
@@ -153,8 +162,7 @@ Routes (extend `routes_meta.go`, every write takes `expected_version` like today
 | `POST /projects/{id}/take-ownership` | workspace owner or admin | audit, notifies the owner |
 | `POST /projects/{id}/done` and `/reopen` | owner | done returns open task count; 409 if not owner |
 | `PUT /projects/{id}/members/{user}` `{role}` | owner | add or change role; `DELETE` removes |
-| `POST /projects/{id}/add-me` | workspace owner or admin | only when Q1 = metadata; role Editor; audit |
-| `GET /workspaces/{w}/portfolio?status&owner&visibility&team&health&due_from&due_to&cursor` | `projects.view_private` for locked rows | returns rows with `locked: true` for private projects the reader is not in |
+| `GET /workspaces/{w}/portfolio?status&owner&visibility&team&health&due_from&due_to&cursor` | same scope as projects (admins get private projects in full) | no `locked` rows; counts follow the reader's scope |
 | `PATCH /projects/{id}` | owner | `private` only by the owner (today any `projects.manage`) |
 
 Policy: add `CanEditProject(actor, project, role)` and call it in every task, note and decision write path; add `ProjectsViewPortfolio` only if `projects.view_private` is not reused (recommended: reuse).
@@ -195,19 +203,18 @@ Create dialog gets Visibility and People (`NewProjectPage.tsx`). Settings page g
 | S2 | Roles viewer and editor, write checks, role UI | 8 |
 | S3 | Done status, reopen, sidebar and pin rules, Undo | 5 |
 | S4 | Portfolio filters, paging, sections, numbers | 8.5 |
-| S5 | Admin metadata-only scope and Add myself | 8.5 |
+| S5 | Removed by owner ruling 26 Dec (was admin metadata-only scope and Add myself) | 0 |
 | S6 | Service leak hook and fixes 7-14 | 3 |
 | S7 | Create dialog visibility and people | 2 |
 | S8 | Phone layout, Vietnamese strings, polish, audit | 2 |
-| Total | with S5 | 41.5 |
-| Total | without S5 (admins keep full access) | 33 |
+| Total | | 33 |
 
-Suggested order: S1, S3, S7, S4, S6, S2, S5, S8. S1 to S4 give the owner's stated wishes except view-versus-edit roles.
+Suggested order: S1, S3, S7, S4, S6, S2, S8. S1 to S4 give the owner's stated wishes except view-versus-edit roles.
 
 ## 13. Open questions for the owner
 
-1. Admins and workspace owners: see private projects in full (today), or only name, owner, status and numbers with a logged "Add myself"? Recommendation: metadata only. Trade-off: privacy from admins versus recovery and audit; metadata-only costs about 8.5 days.
-2. Is "management" exactly workspace owner and admin, or should a custom role (for example Director) be able to hold the portfolio view? Recommendation: reuse `projects.view_private` so a custom role can.
+1. Answered 26 Dec: admins and workspace owners see everything in full.
+2. Is "management" exactly workspace owner and admin, or can a custom role (for example Director) see all private projects? Recommendation: reuse `projects.view_private` so a custom role can.
 3. May an admin set Done or transfer directly when the owner has left? Recommendation: no direct action; use Take ownership, which is logged.
 4. Merge "Lead" into "Owner"? Recommendation: yes, one person, one word; Lead column renamed Owner.
 5. Retire the service Archive and turn archived rows into Done? Recommendation: yes; two hide-it meanings confuse.
@@ -223,7 +230,7 @@ Suggested order: S1, S3, S7, S4, S6, S2, S5, S8. S1 to S4 give the owner's state
 
 - Objection: "Transfer without Undo is harsher than Done with Undo, and inconsistent." Answer kept: Undo of a transfer gives the previous owner a back door. Kept, and the dialog says so. The new owner can transfer it back.
 - Objection: "Admins cannot set Done, yet can delete to Trash. That is a bigger power." Valid. Changed: Trash by an admin stays (existing `projects.manage`) but is logged and shows in the owner's inbox. Open as part of Q3.
-- Objection: "Counting private projects for admins leaks their existence." It does, deliberately; only under Q1 = metadata. Members never see counts of projects they cannot open.
+- Objection: "Admins see private projects, so Private is weaker." Accepted by the owner (ruling 1). Members never see counts of projects they cannot open.
 - Objection: "Viewer role has no enforcement today." True: S2 is the largest risk, 8 days, and the viewer cannot be promised until every write path calls `CanEditProject`. If cut, ship S1, S3, S4, S6, S7 first and call it "Private with members".
 - Objection: "Done hides pins, so users lose a project they use daily." Mitigated: Done is owner-only and has an Undo; the open project stays until left.
 - Objection: "Competitor evidence is thin." Agreed; three of six are snippets only (listed in section 4). No design choice depends on a single unverified claim.

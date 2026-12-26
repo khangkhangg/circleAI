@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { PANEL } from '../work/work'
 import { usePlanning, type Portfolio } from './api'
-import { ProjectPanel } from './ProjectsPage'
+import { ProjectPanel } from './ProjectPanel'
 import { amount, currentPeriod } from './words'
 import { t } from '@/features/circleai/i18n'
 

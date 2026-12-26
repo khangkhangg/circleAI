@@ -221,7 +221,7 @@ export function AppearancePage() {
               className="h-auto min-w-0 flex-1 shrink flex-col gap-0.5 px-1 py-2 font-normal whitespace-normal text-muted-foreground aria-pressed:text-foreground"
             >
               <span aria-hidden="true" className={cn('leading-none', option.sample)}>{'Aa'}</span>
-              <span className="text-xs max-sm:text-[0.6875rem]">{option.label}</span>
+              <span className="text-xs max-sm:text-xs">{option.label}</span>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>

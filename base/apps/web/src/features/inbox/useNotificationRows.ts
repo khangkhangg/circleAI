@@ -4,6 +4,7 @@ import type { NotificationRecord } from '@orbit/api/generated/types.gen'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useMembers } from '@/features/workspaces/api'
 import { usePageTree } from '@/features/docs/api/pages'
+import { pageTitle } from '@/features/docs/pageTree'
 import { notificationPull, notificationTarget, useMarkNotificationRead } from '@/features/inbox/api'
 import { useCurrentUser } from '@/features/auth/api'
 import { useTasks } from '@/features/tasks/api/tasks'
@@ -24,7 +25,7 @@ export function useNotificationRows(notifications: NotificationRecord[]) {
   const me = useCurrentUser().data?.id
   const mine = useTasks(workspace.id, { assignee_id: me }, { exhaustive: true, enabled: Boolean(me) && notifications.some((notification) => notification.task_id) })
   const taskTitleById = useMemo(() => new Map((mine.data?.pages.flatMap((page) => page.items) ?? []).map((task) => [task.id, task.title])), [mine.data])
-  const titleById = useMemo(() => new Map((pageTree.data ?? []).map((page) => [page.id, page.title])), [pageTree.data])
+  const titleById = useMemo(() => new Map((pageTree.data ?? []).map((page) => [page.id, pageTitle(page)])), [pageTree.data])
   return {
     actor: (notification: NotificationRecord) => memberById.get(notification.actor_user_id),
     taskTitle: (notification: NotificationRecord) => notification.task_title ?? (notification.task_id ? taskTitleById.get(notification.task_id) : undefined),

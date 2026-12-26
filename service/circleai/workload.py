@@ -200,6 +200,19 @@ def _who(base, reader, user_id=None):
     return [reader.user_id]
 
 
+def _band(load, capacity):
+    """Where a load stands, in a word: members see this for teammates, never the numbers."""
+    return "over" if load > capacity else "near" if load >= capacity * 0.8 and capacity else "free"
+
+
+def _peers(base, reader, query, who):
+    """The teammates a member sees, as bands only: people with tasks in the one project they can read."""
+    if is_admin(reader) or not query.get("project_id") or query.get("team"):
+        return []
+    seen = {u for t in _tasks(base, _projects(base, query["project_id"])) for u in t.get("assignee_ids") or []}
+    return sorted(u for u in seen if u in base.members and u not in who)
+
+
 def _members_of(db, base, reader, query):
     who = _who(base, reader)
     if not query.get("team"):
@@ -252,6 +265,7 @@ def team(db, base, reader, query, today=None):
 def _team(db, base, reader, query, today=None):
     today = today or date.today()
     who = _members_of(db, base, reader, query)
+    peers = _peers(base, reader, query, who)
     project_ids, tasks, scope = _scope(base, who, query.get("project_id"))
     period, start, end, weeks, cycles = _range(query, base, project_ids, today)
     unit = unit_of(db, reader.workspace_id)
@@ -262,15 +276,18 @@ def _team(db, base, reader, query, today=None):
         edge = span(period, edge - timedelta(days=1), cycles)[0]
         back.append(edge)
     members, memo = [], {}
-    for uid in who:
+    for uid in who + peers:
         capacity = round(stored.get(uid, DEFAULT_WEEK[unit]) * weeks, 1)
         measured, _ = _measure(tasks, uid, start, end, today)
+        if uid in peers:
+            members.append({"user": base.person(uid), "band": _band(measured["load"], capacity)})
+            continue
         trend = []
         for s in reversed(back):
             _, e, _ = span(period, s, cycles)
             past, _ = _measure(tasks, uid, s, e, today)
             trend.append({"from": s.isoformat(), "load": past["load"], "done": past["done"]})
-        members.append({"user": base.person(uid), "capacity": capacity, **measured,
+        members.append({"user": base.person(uid), "capacity": capacity, "band": _band(measured["load"], capacity), **measured,
                         "objectives": _summary(_objectives(base, uid, period, start, today, memo)), "trend": trend})
     return {"unit": unit, "period": period, "from": start.isoformat(), "to": end.isoformat(), "members": members,
             **scope}

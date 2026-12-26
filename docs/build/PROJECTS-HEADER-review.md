@@ -1,5 +1,13 @@
 # Projects page header: review and proposed design
 
+## Owner rulings 26 Dec
+
+- Header is simplified to two plain lines: "nn projects. nn on track." and "Q4 2026, 5 days left. 13 of 77 key results on track." No bar, chips, names row or owner chips.
+- Project status lives on each project row, in a hover (and focus) card that says why, and in the project detail panel under the title.
+- Filter by status is a control in the list toolbar, not in the header. Switch workspace stays in both the sidebar and the avatar menu.
+- Workspace admins see private projects in full. Panels keep one width, the same as every other panel (440, 400 under 1200).
+- New boards (canvas y 83000 and 85000): Projects-header-simple-1440 and -390, Projects-panel-1440, -states-1440 and -390. They replace Projects-header-1440, -states-1440 and -390 (marked in canvas.json). Sections 4 to 7 below are superseded where they conflict; the numbers still need the API counts (PH01).
+
 26 Dec 2026. Method: design-debate-pipeline, designer role (own critic pass in section 11). Read-only study. Code read: `planning/ProjectsPage.tsx`, `planning/common.tsx`, `service/circleai/portfolio.py`. Live page not opened: the Pi load was 0.81 (fine), but the owner's screenshot and the code were enough. Boards: `design-debate/project/Projects-header-1440`, `Projects-header-states-1440`, `Projects-header-390` (canvas y 82000 and 82300). Boards were rendered with headless Chromium and looked at. `support.js` is missing from `design-debate/project/`, so the x-dc runtime did not run; the boards are plain HTML and render fine without it.
 
 Consistent with `PROJECTS-PRIVATE-review.md` and `Projects-portfolio-1440`: the filter bar (status segment, Owner, Access, Team, Due, Health, Period, Save view) and the List/Timeline switch stay as that review defines them. This review only owns the block between the tab strip and the filter bar, plus the count line and paging.

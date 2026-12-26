@@ -105,7 +105,7 @@ export function ThreadRow({ thread, labels, active, focused, selected, selecting
         {chips.length > 0 ? (
           <div className="mt-1 flex min-w-0 flex-wrap gap-1">
             {chips.map((label) => (
-              <span key={label.id} className="inline-flex h-5 max-w-32 items-center gap-1 rounded-full border px-1.5 text-[0.6875rem] text-muted-foreground">
+              <span key={label.id} className="inline-flex h-5 max-w-32 items-center gap-1 rounded-full border px-1.5 text-xs text-muted-foreground">
                 <ColorDot color={label.color} />
                 <span className="truncate">{label.name}</span>
               </span>

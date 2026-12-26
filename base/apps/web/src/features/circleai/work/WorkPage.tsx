@@ -31,6 +31,13 @@ import type { Template } from '../templates/builtin'
 import { useTemplateChoices } from '../templates/saved'
 import { ItemPage } from './ItemPage'
 import { BoardView } from './BoardView'
+import { AssignPicker, loadOf, OwnerButton } from './AssignPicker'
+import { BulkBar } from './BulkBar'
+import { dropCaption, LaneHeader, laneOf, NO_OWNER } from './Lanes'
+import { LoadStrip } from './LoadStrip'
+import { useMine } from './useMine'
+import { useWorkload, type LoadEntry } from '../workload/api'
+import { share, unitLabel } from '../workload/model'
 import { TimelineView, ZoomBar } from './TimelineView'
 import { useZoom } from './timeline'
 import { linkChips } from './links'
@@ -168,7 +175,7 @@ export function WorkPage() {
   const [jump, setJump] = useState(0)
   const proposed = useProposed(work.workspace.id, params.get('view') === 'timeline' ? projectId : '')
   // C does what the header's "New task" does: the quick row in this project, with its templates
-  useCommand('task.create', () => setParams((old) => { old.set('new', 'task'); return old }), { enabled: !work.loading && work.workspace.role !== 'guest' })
+  useCommand('task.create', () => setParams((old) => { old.set('new', 'task'); return old }), { enabled: work.workspace.role !== 'guest' })
   const milestoneId = params.get('milestone')
   const milestoneName = work.milestones.find((m) => m.id === milestoneId)?.name
   const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today).filter((group) => !milestoneId || group.milestone?.id === milestoneId)
@@ -266,6 +273,30 @@ export function WorkPage() {
   }
 
   const view = params.get('view') ?? 'list'
+  // C46: the owner picker of a card, Mine, and who has room this week (leads see numbers, other members words)
+  const [mine, toggleMine] = useMine(projectId)
+  const [assigning, setAssigning] = useState<string>()
+  useCommand('board.mine', toggleMine, { enabled: view === 'board' })
+  const manager = work.workspace.role === 'owner' || work.workspace.role === 'admin'
+  const load = useWorkload(work.workspace.id, { period: 'week', from: '', project_id: '', team: '' }, view === 'board' && !guest)
+  const loads = new Map((load.data?.members ?? []).map((member) => [member.user.id, loadOf(member)]))
+  // numbers only: captions and the toast need them, a band-only teammate has none
+  const numeric = new Map((load.data?.members ?? []).flatMap((member): [string, { load: number; capacity: number }][] => (member.load !== undefined && member.capacity !== undefined ? [[member.user.id, { load: member.load, capacity: member.capacity }]] : [])))
+  const unit = load.data?.unit ?? 'points'
+  const owners = new Set(work.all.flatMap((task) => task.assignee_ids ?? []))
+  // shortcut: a band-only teammate sorts by a fixed share, replace when the service sends points
+  const fullness = (m: LoadEntry) => (m.load !== undefined && m.capacity !== undefined ? share(m.load, m.capacity) : { over: 110, near: 60, free: 0 }[m.band ?? 'free'])
+  const stripMembers = (load.data?.members ?? []).filter((member) => owners.has(member.user.id)).sort((a, b) => fullness(b) - fullness(a))
+  // Undo for 5 seconds, no accept step; over capacity only warns (the picker row says by how much)
+  const assign = (task: TaskRecord, id: string | null, status?: string) => {
+    const old = task.assignee_ids ?? []
+    if ((id ? [id] : []).join() === old.join()) return
+    const known = id ? numeric.get(id) : undefined
+    const after = known ? known.load + (task.estimate ?? 1) : 0
+    const name = work.members.find((member) => member.id === id)?.name ?? ''
+    void work.patch(task, { assignee_ids: id ? [id] : [], ...(status ? { status_id: status } : {}) })
+    undoToast(id ? `${t('Assigned to {name}.', { name })}${known && (manager || id === me) ? ` ${t('{name} is at {after} of {cap} {unit}.', { name, after, cap: known.capacity, unit: unitLabel(unit) })}` : ''}` : t('Owner removed.'), () => void work.patch(task, { assignee_ids: old, ...(status ? { status_id: task.status_id } : {}) }), 5000)
+  }
   const byOwner = params.get('group') === 'owner'
   // C56: a dot on Display when a setting is not the default, and one button to put them all back
   const displayChanged = completed !== 'week' || byOwner || !emptyGroups || showLinks || hidden.length > 0
@@ -335,13 +366,28 @@ export function WorkPage() {
       return <EmptyState art hint={guest ? undefined : t('Press C to create a task.')} title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} />
     }
     if (view === 'board') {
+      const boardTasks = mine ? leaves.filter((task) => task.assignee_ids?.includes(me) ?? false) : leaves
+      // C56: Owner in Display turns the board into one lane per person, the unowned tasks on top
+      const people = byOwner ? work.members.filter((member) => owners.has(member.id) && (!mine || member.id === me)) : []
+      const ids = new Set(people.map((member) => member.id))
+      const laneFor = (task: TaskRecord) => {
+        const id = mine && task.assignee_ids?.includes(me) ? me : laneOf(task)
+        return ids.has(id) ? id : NO_OWNER
+      }
+      const lanes = byOwner ? [...(mine ? [] : [{ id: NO_OWNER, name: undefined as string | undefined }]), ...people].map(({ id, name }) => ({
+        id,
+        header: (folded: boolean, toggle: () => void) => <LaneHeader name={name} tasks={boardTasks.filter((task) => laneFor(task) === id)} load={numeric.get(id)} unit={unit} numbers={manager || id === me} folded={folded} onToggle={toggle} />,
+      })) : undefined
       return (
-        <BoardView ticked={selecting ? ticked : undefined} onTick={selecting ? tick : undefined} statuses={work.statuses} tasks={leaves} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
+        <BoardView lanes={lanes} laneOf={lanes ? laneFor : undefined} dropNote={(task, id) => dropCaption({ task, toId: id, members: work.members, loads: numeric, unit, numbers: manager, me })} onToggle={guest ? undefined : tick} ticked={selecting ? ticked : undefined} onTick={selecting ? tick : undefined} statuses={work.statuses} tasks={boardTasks} ownerSlot={guest || !shows(t('Owner')) ? undefined : (task) => <AssignPicker task={task} members={work.members} loads={loads} unit={unit} numbers={manager} me={me} onAssign={(id) => assign(task, id)} open={assigning === task.id} onOpenChange={(open) => setAssigning(open ? task.id : undefined)} trigger={<OwnerButton name={work.nameOf(task)} />} />} onAssign={guest ? undefined : (task) => setAssigning(task.id)} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
           card={(task) => {
             const feature = work.all.find((item) => item.id === task.parent_task_id)?.title ?? work.milestones.find((item) => item.id === task.milestone_id)?.name
             return { ...linkChips(links, task.id), title: task.title, severity: work.severityOf(task), ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined, points: task.estimate == null ? undefined : estimateShortLabel(task.estimate), subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined,  }
           }}
-          onMove={guest ? undefined : (task, id) => void work.patch(task, { status_id: id })}
+          onMove={guest ? undefined : (task, id, laneId) => {
+          if (laneId !== undefined && laneId !== (lanes ? laneFor(task) : undefined)) assign(task, laneId === NO_OWNER ? null : laneId, id !== task.status_id ? id : undefined)
+          else void work.patch(task, { status_id: id })
+        }}
           onAdd={guest ? undefined : (id) => setAdding(t('status {id}', { id }))}
           adding={(id) => adding === t('status {id}', { id }) ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template) => void work.add(title, { status_id: id }, false, template)} /> : null} />
       )
@@ -463,7 +509,8 @@ export function WorkPage() {
             </form>
           </PopoverContent>
         </Popover>
-          <ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
+          {view === 'board' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span className="rounded border border-border px-1 text-xs text-muted-foreground">M</span></Button> : null}
+<ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
         <div className="ml-auto flex items-center gap-2"><DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline"><FilterIcon />{t('Filter')}</Button>} />
@@ -502,8 +549,9 @@ export function WorkPage() {
       {missing ? null : work.lost.map((item) => <Banner key={item[0] + String(work.lost.indexOf(item))} tone="error" action={<Button variant="outline" aria-label={t('Retry "{title}"', { title: item[0] })} onClick={() => work.retry(item)}>{t('Retry')}</Button>}>{t('"{title}" was not added.', { title: item[0] })}</Banner>)}
       {missing || work.failed ? null : work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
-      {body()}
-        {selecting && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} extras={{ [t('Due')]: <div className="p-2" onKeyDown={(event) => event.stopPropagation()}><DateWords value={null} action={t('Set due date')} today={new Date(today)} onSave={(day) => change({ due_at: day })} /></div> }} actions={[
+      {view === 'board' && !guest ? <LoadStrip members={stripMembers} unit={unit} numbers={manager} me={me} active={filter.owner} onPick={(id) => setFilter((old) => { const { owner, ...rest } = old; return owner === id ? rest : { ...rest, owner: id } })} /> : null}
+{body()}
+        {view === 'board' && !selecting && !guest && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><BulkBar tasks={work.all.filter((item) => ticked.has(item.id))} statuses={work.statuses} members={work.members} loads={loads} unit={unit} numbers={manager} me={me} onAssign={(id) => change({ assignee_ids: id ? [id] : [] })} onStatus={(id) => change({ status_id: id })} onClear={() => setTicked(new Set())} /></div> : selecting && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} extras={{ [t('Due')]: <div className="p-2" onKeyDown={(event) => event.stopPropagation()}><DateWords value={null} action={t('Set due date')} today={new Date(today)} onSave={(day) => change({ due_at: day })} /></div> }} actions={[
           ...verbs(change, addLabel),
           [t('Milestone'), [[t('No milestone'), () => change({ milestone_id: null })], ...work.milestones.map((milestone): [string, () => void] => [milestone.name, () => change({ milestone_id: milestone.id })])]],
     [t('Feature'), [[t('No feature'), () => change({ parent_task_id: null })], ...features.map(([id, title]): [string, () => void] => [title, () => change({ parent_task_id: id })])]],

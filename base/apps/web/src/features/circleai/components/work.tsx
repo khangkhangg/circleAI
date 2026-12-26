@@ -244,12 +244,12 @@ export function ConditionChip({ field, value, onRemove, valueClass }: { field: s
 export interface CardData { title: string; severity?: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; points?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number; waiting?: string; idle?: number }
 
 /** C52: status and avatar, then the title, then the feature and date. */
-export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass, statusSlot }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string; statusSlot?: ReactNode }) {
+export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass, statusSlot, ownerSlot }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string; statusSlot?: ReactNode; ownerSlot?: ReactNode }) {
   return (
     <div onClick={onOpen} className={cn('flex min-h-14 w-full flex-col gap-1 rounded-lg border p-2.5 text-left', selected ? 'border-primary bg-selected' : 'border-border bg-surface', onOpen && 'cursor-pointer hover-fine:hover:border-control-edge', className)}>
       <div className="flex items-start gap-1">
         {statusSlot ?? <StatusButton status={card.status} onClick={onStatus} />}
-        <button type="button" data-card-title className={cn('line-clamp-2 min-w-0 flex-1 rounded-sm py-1 text-left', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}>{card.title}</button>
+        <button type="button" data-card-title className={cn('line-clamp-2 min-w-0 flex-1 rounded-sm py-1 text-left touch:py-3', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}>{card.title}</button>
         {card.priority ? <span className="flex min-h-control items-center gap-1 text-xs text-muted-foreground">{card.priority}</span> : null}
       </div>
       {card.waiting ? <p className="text-sm text-muted-foreground">{card.waiting}</p> : null}
@@ -263,7 +263,7 @@ export function BoardItem({ card, onOpen, onStatus, selected, className, titleCl
         {card.ai ? <AiBadge /> : null}
         {card.overdue ? <span><StatusBadge kind="overdue">{card.overdue}</StatusBadge></span> : null}
         {card.waitsOn || card.blocks ? <span className="flex gap-2">{card.waitsOn ? <AiBadge>{t('Waits on {waitsOn}', { waitsOn: card.waitsOn })}</AiBadge> : null}{card.blocks ? <AiBadge>{t('Blocks {blocks}', { blocks: card.blocks })}</AiBadge> : null}</span> : null}
-        {card.owner ? <span className="ml-auto shrink-0"><Avatar name={card.owner} /></span> : null}
+        {ownerSlot || card.owner ? <span className="ml-auto shrink-0">{ownerSlot ?? <Avatar name={card.owner ?? ''} tint />}</span> : null}
       </div>
     </div>
   );

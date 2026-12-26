@@ -18,8 +18,8 @@ type Actions = { workspaceId: string; pullRef: PullRef }
 export function ThreadView({ thread, highlighted = false, actions }: { thread: GithubReviewThread; highlighted?: boolean; actions?: Actions }) {
   return <div data-thread-id={thread.id} data-thread-flash={highlighted || undefined} className={cn('my-1 flex flex-col gap-2 rounded-lg border bg-card px-3 py-2.5 font-sans text-[13px] text-foreground shadow-xs', thread.is_resolved && 'opacity-80')}>
     {thread.is_resolved || thread.is_outdated ? <div className="flex gap-1.5">
-      {thread.is_resolved ? <span className="rounded bg-muted px-1.5 text-[11px] text-muted-foreground">Resolved</span> : null}
-      {thread.is_outdated ? <span className="rounded bg-muted px-1.5 text-[11px] text-muted-foreground">Outdated</span> : null}
+      {thread.is_resolved ? <span className="rounded bg-muted px-1.5 text-xs text-muted-foreground">Resolved</span> : null}
+      {thread.is_outdated ? <span className="rounded bg-muted px-1.5 text-xs text-muted-foreground">Outdated</span> : null}
     </div> : null}
     {thread.comments.map((comment) => <Comment key={comment.id} comment={comment} actions={actions} />)}
     {actions ? <ThreadActions thread={thread} actions={actions} /> : null}
@@ -42,7 +42,7 @@ function Comment({ comment, actions }: { comment: GithubReviewComment; actions?:
       <div className="flex items-baseline gap-1.5">
         <span className="font-medium">{comment.author.login}</span>
         <span className="text-xs text-muted-foreground">{relativeTime(new Date(comment.created_at).toISOString())}</span>
-        {comment.pending ? <span className="rounded bg-amber-500/15 px-1.5 text-[11px] text-amber-700 dark:text-amber-400">Pending</span> : null}
+        {comment.pending ? <span className="rounded bg-amber-500/15 px-1.5 text-xs text-amber-700 dark:text-amber-400">Pending</span> : null}
         {canEdit && !editing ? <span className="ml-auto flex gap-1 opacity-0 transition-opacity group-hover/comment:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
           <Button size="xs" variant="ghost" onClick={() => { setText(comment.body); setEditing(true) }}>Edit</Button>
           <Button size="xs" variant="ghost" aria-label="Delete comment" disabled={remove.isPending} onClick={() => void askDelete()}>Delete</Button>

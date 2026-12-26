@@ -1,0 +1,31 @@
+import { t } from '@/features/circleai/i18n'
+import { cn } from '@/lib/utils'
+import { Avatar } from '../components/labels'
+import type { LoadEntry } from '../workload/api'
+import { standing, type Unit } from '../workload/model'
+
+/** The word for a load: leads see numbers, other members see where a teammate stands. */
+export const standingWord = (state: ReturnType<typeof standing>) => (state === 'over' ? t('Over') : state === 'near' ? t('Near capacity') : t('Free'))
+
+/** Work-board-1440: who has room this week, one pill per person; a click filters the board to them. */
+export function LoadStrip({ members, unit, numbers, me, active, onPick }: { members: LoadEntry[]; unit: Unit; numbers: boolean; me?: string; active?: string; onPick: (id: string) => void }) {
+  if (!members.length) return null
+  return (
+    <div className="flex items-center gap-2 pb-3">
+      <span className="w-24 shrink-0 text-xs font-medium text-muted-foreground">{t('Load this week')}</span>
+      <div className="flex min-w-0 gap-2 overflow-x-auto">
+        {members.map(({ user, load, capacity, band }) => {
+          const state = load === undefined || capacity === undefined ? (band ?? 'free') : standing(load, capacity)
+          const text = (numbers || user.id === me) && load !== undefined ? `${load}/${capacity}` : standingWord(state)
+          return (
+            <button key={user.id} type="button" aria-pressed={active === user.id} aria-label={`${user.name}, ${text} ${unit === 'hours' ? t('hours') : t('points')}`} onClick={() => onPick(user.id)} className={cn('inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-border py-0 pl-1.5 pr-2.5 text-sm hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent', active === user.id && 'border-foreground')}>
+              <Avatar name={user.name} tint />
+              <span className="font-medium">{user.name.split(' ')[0]}</span>
+              <span className={cn('tabular-nums', state === 'over' ? 'font-semibold text-danger' : 'text-muted-foreground')}>{text}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

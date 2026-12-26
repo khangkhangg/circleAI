@@ -140,7 +140,7 @@ export const ThreadCard = memo(function ThreadCard({ thread, selected = false, o
       <header className="flex items-start gap-2">
         <div className={cn('min-w-0 flex-1', thread.resolved && 'opacity-70')}>
           {orphaned ? (
-            <span className="mb-1 inline-flex h-[18px] items-center rounded bg-muted px-1.5 text-[0.6875rem] font-medium text-muted-foreground" data-thread-orphaned="">
+            <span className="mb-1 inline-flex h-[18px] items-center rounded bg-muted px-1.5 text-xs font-medium text-muted-foreground" data-thread-orphaned="">
               Text removed
             </span>
           ) : null}

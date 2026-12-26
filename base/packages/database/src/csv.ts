@@ -123,7 +123,7 @@ export function unguard(cell: string): string {
  * gets a leading `'`. Numbers are left as they are.
  */
 export function guardCell(text: string, isNumber: boolean): string {
-  return !isNumber && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
+  return !(isNumber && NUMBER.test(text)) && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
 }
 
 /**

@@ -152,7 +152,7 @@ export function DocTreeItem({
         <span className="inline-flex w-[18px] shrink-0 items-center justify-center text-sm leading-none text-muted-foreground/70">
           {page.icon ? <Emoji value={page.icon} /> : isDatabase ? <Grid className="size-[15px]" /> : <FileText className="size-[15px]" />}
         </span>
-        <span className="min-w-0 flex-1 truncate">
+        <span className={pageTitle(page) === 'Untitled' ? 'min-w-0 flex-1 truncate text-muted-foreground' : 'min-w-0 flex-1 truncate'}>
           {pageTitle(page)}
           {hint ? <span className="ml-1.5 font-normal text-muted-foreground/70">{hint}</span> : null}
         </span>

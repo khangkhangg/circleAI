@@ -20,7 +20,7 @@ afterEach(() => { cleanup(); globalThis.fetch = original })
 type Mode = 'loading' | 500 | 403 | 'ok'
 let mode: Mode = 'ok'
 const rules = { access: 'workspace', guests: 0, ai: 'workspace', audio_delete_days: 30, remote: false, line: '' }
-const progress = { period: '2026-Q4', days_left: 0, starts_in: 0, gone: 100, projects: [], members: [], objectives: [], ended: false, can_edit: true, closed: false, can_rank: true, can_value: true }
+const progress = { period: '2026-Q4', days_left: 0, starts_in: 0, counts: { total: 0, on_track: 0, at_risk: 0, done: 0 }, gone: 100, projects: [], members: [], objectives: [], ended: false, can_edit: true, closed: false, can_rank: true, can_value: true }
 const bodies: [string, unknown][] = [
   ['/decisions', { decisions: [], ai_off: false }],
   ['/context', { entries: [], can_edit: true, rules }],

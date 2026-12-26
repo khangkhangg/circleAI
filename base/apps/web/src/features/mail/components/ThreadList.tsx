@@ -224,7 +224,7 @@ export function ThreadList({
               return (
                 <div key={item.key} ref={virtualizer.measureElement} data-index={item.index} className="absolute inset-x-0" style={{ top: item.start }}>
                   {entry.kind === 'group' ? (
-                    <div data-slot="mail-date-group" className="flex h-[30px] items-end bg-background px-4 pb-1 text-[0.6875rem] font-medium tracking-wide text-muted-foreground uppercase">
+                    <div data-slot="mail-date-group" className="flex h-[30px] items-end bg-background px-4 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       {entry.label}
                     </div>
                   ) : (

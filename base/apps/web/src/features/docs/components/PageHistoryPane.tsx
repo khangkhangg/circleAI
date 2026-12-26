@@ -133,7 +133,7 @@ export function PageHistoryPane({ workspaceId, pageId, onPreview, onRestore, onC
         <VersionOption id={CURRENT} selected={selectedId === CURRENT} onSelect={setPicked} title={t('Current version')} current />
         {groups.map((group) => (
           <div key={group.label} role="group" aria-label={group.label} className="mt-2 flex flex-col">
-            <div className="px-2 pb-1 pt-2 text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">{group.label}</div>
+            <div className="px-2 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{group.label}</div>
             {group.items.map((version) => (
               <VersionOption
                 key={version.id}
@@ -222,7 +222,7 @@ function VersionOption({ id, selected, onSelect, title, current = false, author,
       <span className="flex items-center gap-2 text-[0.8125rem] font-medium text-foreground">
         {title}
         {current ? (
-          <span className="rounded-full bg-primary/10 px-1.5 text-[0.6875rem] font-semibold text-primary" data-version-now="">
+          <span className="rounded-full bg-primary/10 px-1.5 text-xs font-semibold text-primary" data-version-now="">
             {t('Now')}
           </span>
         ) : null}
@@ -241,7 +241,7 @@ function VersionOption({ id, selected, onSelect, title, current = false, author,
           </span>
         )
       ) : null}
-      {note ? <span className="text-[0.6875rem] text-muted-foreground/80">{t(note)}</span> : null}
+      {note ? <span className="text-xs text-muted-foreground/80">{t(note)}</span> : null}
     </div>
   )
 }

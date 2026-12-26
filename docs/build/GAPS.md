@@ -5786,3 +5786,107 @@ Skipped:
 - UE13 (Projects toggles, Archived, rank boxes, `...`), UM07 member name buttons, UG11 task page sub-task rows: those files are in planning, work, tasks or settings, which other builders own.
 - UF13 (Workload member cards start at y 570): Workload files have uncommitted edits by another builder.
 - No expand control: `PanelShell` already has `onExpand`, but a panel only gets the button when its page passes it, and those pages are in the areas above. Context, ticket and Workload panels still need a full-page route first.
+
+## Project panel review 26 Dec
+
+Neo review of the Project detail panel on the Pi. Findings PD01 to PD19 (3 high, 10 medium, 6 low) are in `docs/build/PROJECT-PANEL-review.md`, pictures in `docs/build/shots-pi/2026-12-26-projpanel/`. Top three: PD01 the title collapses to 0 px high when the panel is taller than the window (1440x900 and phone), PD02 Lead change takes about 5 s with no optimistic update, PD03 no PanelShell header, "..." menu or red Delete. Nothing is fixed yet.
+
+## Playwright recheck on 2c4b02a (26 Dec)
+
+Pictures in `docs/build/shots-pi/2026-12-26-pw4/`, specs `e2e/playwright/zz-recheck-2c4b02a-{a,b,c,d,e}.spec.js`. Read only, no data created.
+
+- Pass: rail Expand button and Projects link (`rail-collapsed`), no "0" badge flash on My tasks (50 ms polling, 5 s), Projects headline 251 equals "Showing 50 of 251" (`projects-headline`), Workload singular "1 pt" and no "1 pts" (`workload-member-panel`), "Over by" chip contrast 5.7, Esc on the member panel returns focus to the member name, Esc on key result and decision panels closes and returns focus to the opener, 44 px option rows at 390 (`phone-options`), audit CSV starts with a UTF-8 BOM, no "##" in doc titles (`docs-titles`).
+- Not verified: "Features done" and "Trend" headers (Delivery tab shows "No features done in this range", `workload-delivery2`), task panel Esc focus (clicking a My tasks row switches to the project Work page, so the opener is gone, `task-panel-open`), objective and ticket panels (selectors did not open a panel), 390 breadcrumb wrap (no task page URL found), points on board cards (tasks in `project-board` have no estimate), Note speakers, pinned tile colours, "=cmd" CSV title, Context panel.
+
+## Neo UX test 26 Dec on 2c4b02a
+
+Build 2c4b02a (read on /settings). Pi up 4 days, load 1.39 before start, no second tester running. Owner account Maya Okafor, Neo at 1613 px wide. Playwright pictures at 1024 and 390 (touch, taken with a throwaway spec, deleted again). Pictures: `docs/build/shots-pi/2026-12-26-neo4/` (Neo files have no prefix, Playwright files start with `pw-`). Own data: one doc comment "UX test 26 Dec comment" on Clinic staff roles, deleted again (Undo toast shown). Not covered by earlier Neo runs: project Home, Work list, board and timeline, task panel, Objectives, Docs, Chat, Settings. Board pictures were not opened, so "matches its board" is not judged.
+
+### Findings
+
+| # | Sev | Finding | Fix | Picture |
+|---|---|---|---|---|
+| N4-01 | high | At 390 the Objectives rows overlap: objective names cut to 1 to 3 letters ("V...", "PW ..."), the "Not started" chip runs under the "..." button and is clipped at the right edge | Drop the State chip to its own line on phones, give the name the full width | pw-obj-390.png |
+| N4-02 | high | Work list with the task panel open (1613 and 1024 px): milestone and feature names shrink to "M3 Bookin...", "Verif...", "V.", Due and Progress cut off (C38) | Hide Owner and Progress columns when the panel is open, or lay the panel over the list below 1280 px | work-list-task-panel-1440.png, pw-task-1024.png |
+| N4-03 | med | Docs comments panel is 379 px and the Chat Members panel is 399 px; Key result and task panels are 439 px. The owner asked for one panel width | Put both on the shared 440 px shell | docs-comments-panel-1440.png, chat-members-panel-1440.png |
+| N4-04 | med | Page title size is not one size: 20 px on Home, Work, Objectives, Docs, Chat, but 13 px "Members", "Roles", "AI models" in the Settings crumb row (C26) | Use the same page title component in Settings | settings-members-1440.png |
+| N4-05 | med | 11 px text outside avatars and the AI badge: 10 spans on the board, 31 on the timeline, 6 in Chat, 10 on Settings Members (C27) | Raise to 12 px | work-board-1440.png |
+| N4-06 | med | Board Done column header says 45 but the body says "No tasks" and "45 older" | Show the 45 older rows or write "45 older, hidden" in the header too | work-board-1440.png |
+| N4-07 | med | "No updates in N days" amber chip is on almost every card (about 20 of 27 in Todo), so it is the loudest thing on the board | Show it only after 14 days, or as a grey dot with a tooltip | work-board-1440.png |
+| N4-08 | med | Doc titles still raw markdown: "GoalOne system for rooms... ## Users ... ## Success" in the Docs tree text and sidebar (3 lines), and 50+ rows named "Untitled" | Cut the title at the first block and strip `#`; show "Untitled" in muted grey with the first words of the body | docs-1440.png |
+| N4-09 | med | Home header is loud: "45 of 92 tasks done (49%)" and "Launch 12 Feb 2027, in 48 days" are 20 px bold, same as the page title; the line below mixes 3 sizes and weights ("Scope: 1 in, 0 out" is larger than its neighbours) | One 14 px muted line, bold only for the numbers | home-1440.png |
+| N4-10 | med | Home "Slipping" rows: date column moves left or right with the owner (row without owner shifts the date 14 px right); "Overdue n days" column is 2 px off the row baseline | Fixed-width owner cell even when empty | home-1440.png |
+| N4-11 | med | Inputs without a name: 4 on Settings Members, 2 on AI models, 2 on Privacy (1x1 px inputs) (C32). Roles page has about 300 "Revoke" buttons in one list with no paging | Label the inputs; page or fold the Project access list | settings-members-1440.png |
+| N4-12 | med | Chat first paint is blank for about 5 s on the Pi: sidebar Projects list is empty, the Chat area is white with only the 2 px bar (C25 shell is present, content is not) | Skeleton rows for the channel list | chat-first-paint-blank-1440.png |
+| N4-13 | med | Touch targets under 44 px at 390 and 1024: feature rows and links 20 px high on Work, board card titles 28, settings nav rows 32, "Back to Settings" 32, member avatars 24 (C37) | `pointer-coarse:min-h-11` on those rows | pw-work-390.png, pw-members-390.png |
+| N4-14 | low | Task panel at 390: title is about 17 px (24 px on desktop) and the crumb is cut to "M... / MER-31" | Keep 24 px, show the key only | pw-task-390.png |
+| N4-15 | low | Overdue reads "Overdue 25d" in the list but "Overdue 25 days" on board, Home and timeline | One word form everywhere (C21) | work-list-quick-create-1440.png |
+| N4-16 | low | Key result panel and Objectives rows do not put the open row in the address (no `?kr=`), so a reload loses the panel. Task panel does (`?task=`) | Add a query key like the task panel | objectives-kr-panel-1440.png |
+| N4-17 | low | Objectives: with the panel open the Progress column vanishes without a note, and the filter row wraps under the title | Same fix as N4-02 | objectives-kr-panel-1440.png |
+| N4-18 | low | Settings Members avatars show one letter ("R") with the status ring on top, so the letter is hard to read; elsewhere avatars show two letters | Two letters, ring outside the circle | settings-members-1440.png |
+| N4-19 | low | Chat title "roles-team-1..." is cut at 1613 px because the search box takes the room; the hover bar uses colour emoji (thumbs up, eyes, laugh) | Let the title shrink the search box first; emoji reactions are content, so only note it | chat-thread-1440.png |
+| N4-20 | low | First press of `C` on Work, 6 s after load with nothing focused, did nothing; after one click on the page it opened the quick-create row. The row has "Template" and "Add" but no "Create more" hint (C10) | Bind the key on the document, not on the list | work-list-quick-create-1440.png |
+
+### What passed
+
+| Check | Result | Evidence |
+|---|---|---|
+| C03 durations | Only 0.12 s and 0.17 s on Home | measured |
+| C08 Esc and focus | Pass on task panel (menu first, then panel, focus back on the row), Key result panel (focus back on the row) and Chat thread (focus back on the message) | measured |
+| C13 task panel order | Title, 8 property rows (label left, 32 px), Description, Sub-tasks, Linked tasks, Comments | work-list-task-panel-1440.png |
+| C14 comment box | 370 px wide, placeholder, grows | same |
+| C39 no sideways scroll | 18 of 18 page and width pairs at 1024 and 390, main scrollWidth equals clientWidth | pw-*.png |
+| C44, C59 Delete | Task "..." menu: red Delete with trash and Ctrl+Backspace hint, 32 px high. Doc comment: Edit, red Delete, "Thread deleted" toast with Undo | task-panel-menu-1440.png |
+| C86 expand | Key result panel has Expand panel, task panel has Open full page | objectives-kr-panel-1440.png |
+| Keys | `?` opens the palette (not a key list, same as N3-12). `S` opens the status list. `Ctrl+K` shows "Start with a template" group. `Ctrl+Alt+M` comments the selected text | measured |
+
+### Counts
+
+Of 93 rows I judged 14. Passed 8 (C03, C08, C13, C14, C39, C44, C59, C86). Failed 6 (C24 Chat blank first paint, C26, C27, C32, C37, C38). Not tested 79.
+
+### Not tested
+
+Hover and drag (Neo cannot), the timeline hover card, Vietnamese screen, member and guest roles, Settings pages beyond Members, Roles, AI models and Privacy (Roles and Privacy read as text only, no picture), Export, Import, Danger zone, doc editor slash menu, Chat message send, deep links by `?open=`, dark theme, iPad panel overlay breakpoint beyond 1024. Look-and-feel verdicts C81 to C93: not run in full. By eye only: Work list Partly like Linear (40 px rows, quiet), board Dated (amber chips on every card), Home Partly (loud header), Docs list and editor Looks like Notion, Settings Partly (bordered cards, 13 px title).
+
+### Playwright recheck on 2c4b02a, second round (26 Dec)
+
+Specs `zz-recheck-2c4b02a-{f,g,h,i,j,k,l}.spec.js`, pictures `docs/build/shots-pi/2026-12-26-pw4/` (`f-`, `g-`, `i-`, `j-`, `k-`, `l-` prefixes). No data was created and both test pins were removed.
+
+- Pass: task panel opened from the project Work list closes on Esc and focus returns to the row (`f-task-panel-work`), ticket panel from `/inbox?tab=tickets` closes on Esc and focus returns to the REQ row (`g-ticket-panel`), objective panel (opened with "More for ... then Details") closes on Esc with focus on a button (`g-objective-menu`), Context Add entry dialog closes on Esc with focus back on "Add context".
+- Possible app bug: the two pinned tiles in the collapsed rail ("PW test 2026-12-26 note" and "... panels") show the same "P" in the same blue, `k-rail-pinned.png`.
+- Possible app bug: on `/projects/<id>/context` the page crashed (Playwright "Page crashed") each time the "Add entry" textarea was clicked or filled, 3 of 3 runs. Cause unknown, needs a Neo check.
+- Not testable on the Pi: Delivery "Features done" and "Trend" headers (no member has features done, even in the Year range, `g-delivery-year-MayaOkafor.png`), 5 pts card (the task panel has no estimate field, so no task can get points from the screen), CSV formula safety (needs a unit test), Context entry Delete menu (blocked by the crash), Note speakers, 999+ cap.
+- 390 px breadcrumb: the feature panel crumb "PW sim... / PWSIM-12" stays on one line with an ellipsis (`f-phone-task-crumb.png`), so wrapping to 2 lines was not seen.
+
+## Admin audit CSV formula safety (needs Go)
+
+`csvField` in `base/server/internal/workspaces/routes.go` (line 1002) quotes every field and adds a leading `'` for values starting with `=`, `+`, `-` or `@`. It misses a leading tab (`\t`) and carriage return (`\r`), which spreadsheets also run as formulas. The export has no BOM, so Excel may misread UTF-8 text. `action`, `resource_type` and `resource_id` can hold caller text. Real numbers are not exported as plain cells here, so no number exemption is needed.
+
+Patch for `csvField`:
+
+```go
+func csvField(value string) string {
+	if value != "" && strings.ContainsRune("=+-@\t\r", rune(value[0])) {
+		value = "'" + value
+	}
+	return `"` + strings.ReplaceAll(value, `"`, `""`) + `"`
+}
+```
+
+Optional BOM: in `auditCSVPage`, when `header` is true, start the builder with `csv.WriteString("\ufeff")` before the header line.
+
+Test, in `server/internal/workspaces/audit_retention_test.go` (package `workspaces`):
+
+```go
+func TestCSVFieldGuardsFormulas(t *testing.T) {
+	for in, want := range map[string]string{
+		"=1+1": `"'=1+1"`, "+1": `"'+1"`, "-x": `"'-x"`, "@SUM(A1)": `"'@SUM(A1)"`,
+		"\tx": "\"'\tx\"", "\rx": "\"'\rx\"",
+		"safe": `"safe"`, "": `""`, `a"b`: `"a""b"`,
+	} {
+		if got := csvField(in); got != want {
+			t.Errorf("csvField(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+```

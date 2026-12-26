@@ -357,7 +357,7 @@ function SuggestionList({
               <span className="truncate text-[0.8125rem] font-medium">{name || contact.address}</span>
               {name ? <span className="truncate text-xs text-muted-foreground">{contact.address}</span> : null}
             </div>
-            {contact.kind === 'member' ? <span className="ml-auto shrink-0 text-[0.6875rem] text-muted-foreground/80">Member</span> : null}
+            {contact.kind === 'member' ? <span className="ml-auto shrink-0 text-xs text-muted-foreground/80">Member</span> : null}
           </div>
         )
       })}

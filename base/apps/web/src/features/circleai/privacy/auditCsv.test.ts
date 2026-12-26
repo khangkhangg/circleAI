@@ -9,3 +9,10 @@ test('the audit CSV has a BOM and keeps a task title from running as a formula',
 test('the audit CSV keeps Vietnamese and commas in one cell', () => {
   expect(auditCsv([{ at: 'a', who: 'Nguyễn', what: 'Xoá, rồi khôi phục' }])).toContain('"Nguyễn","Xoá, rồi khôi phục"')
 })
+
+test('every formula starter, tab and carriage return is neutralised in all columns', () => {
+  const csv = auditCsv([{ at: '+SUM(1)', who: '@a', what: '\tb' }, { at: '-x', who: '\rc', what: '=d' }])
+  for (const bad of ['"+SUM(1)"', '"@a"', '"\tb"', '"-x"', '"\rc"', '"=d"']) expect(csv).not.toContain(bad)
+  expect(csv).toContain(`"'+SUM(1)","'@a","'\tb"`)
+  expect(csv.charCodeAt(0)).toBe(0xfeff)
+})

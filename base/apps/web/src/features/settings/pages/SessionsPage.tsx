@@ -55,7 +55,7 @@ export function SessionsPage() {
                 </div>
                 <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
                   <Avatar size="sm" className="size-7">
-                    <AvatarFallback className="rounded-lg text-[0.6875rem] font-semibold">{session.user.display_name.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback className="rounded-lg text-xs font-semibold">{session.user.display_name.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   {session.user.display_name}
                 </span>

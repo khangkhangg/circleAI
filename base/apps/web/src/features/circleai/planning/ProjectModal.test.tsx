@@ -55,7 +55,7 @@ test('Esc closes the dialog', async () => {
 
 test('clicking a project row on the timeline opens the dialog', async () => {
   const user = userEvent.setup()
-  const portfolio = { period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects: [row], objectives: [], on_track: 0, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } }
+  const portfolio = { period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects: [row], counts: { total: 1, on_track: 1, at_risk: 0, done: 0 }, objectives: [], on_track: 0, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } }
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     return Response.json(/portfolio/.test(url) ? portfolio : /insights/.test(url) ? { problems: [], improvements: [], due: [] } : { items: [], next_cursor: null })

@@ -71,13 +71,46 @@ test('a pressed card lifts when the pointer moves, and Esc puts it back', () => 
 const ago = (days: number) => new Date(Date.now() - days * 864e5).toISOString()
 const stale = (id: number, status_id: string, days: number) => ({ ...task(id, status_id), updated_at: ago(days) }) as unknown as TaskRecord
 
-test('a card that nobody touched for 7 days says so in an amber chip, a done card never does', () => {
-  render(<BoardView statuses={statuses as never} tasks={[stale(1, 'open', 9), stale(2, 'open', 1), stale(3, 'done', 30)]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns onOpen={() => {}} adding={() => null} />)
-  expect(screen.getAllByText('No updates in 9 days').length).toBe(1)
+test('a card that nobody touched for 14 days says so in an amber chip, a done card never does', () => {
+  render(<BoardView statuses={statuses as never} tasks={[stale(1, 'open', 15), stale(2, 'open', 10), stale(3, 'done', 30)]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns onOpen={() => {}} adding={() => null} />)
+  expect(screen.getAllByText('No updates in 15 days').length).toBe(1)
   expect(screen.queryByText(/No updates in (1|30) days/)).toBeNull()
 })
 
 test('a card shows its points', () => {
   render(<BoardView statuses={statuses} tasks={[task(0, 'open')]} card={(item) => ({ title: item.title, status: 'todo' as never, points: '5 pts' })} emptyColumns onOpen={() => {}} adding={() => null} />)
   expect(screen.getByText('5 pts')).toBeTruthy()
+})
+
+test('a Done column that hides older cards says so in its header and with the count', () => {
+  render(<BoardView statuses={statuses} tasks={[]} emptyColumns card={(item) => ({ title: item.title, status: 'todo' }) as never} onOpen={() => {}} adding={() => null} older={45} onOlder={() => {}} />)
+  expect(screen.getByText('0 · 45 older')).toBeTruthy()
+})
+
+test('a card title is 44 px high under a coarse pointer', () => {
+  render(<BoardView statuses={statuses} tasks={[task(0, 'open')]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns onOpen={() => {}} adding={() => null} />)
+  expect(screen.getByText('Task 0').className).toContain('touch:py-3')
+})
+
+test('a column header says its tasks and points, and nothing extra without points', () => {
+  const pts = (id: number, n: number) => ({ ...task(id, 'open'), estimate: n }) as unknown as TaskRecord
+  render(<BoardView statuses={statuses as never} tasks={[pts(1, 5), pts(2, 7), task(3, 'doing')]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns onMove={() => {}} onOpen={() => {}} adding={() => null} />)
+  expect(screen.getByText('2 tasks, 12 pts')).toBeTruthy()
+  expect(screen.getByText('1')).toBeTruthy()
+})
+
+test('an owner slot replaces the avatar, and two owners with the same initials get different colours', () => {
+  const cards: Record<string, string> = { Task1: 'Priya Nair', Task2: 'Peter Nolan' }
+  render(<BoardView statuses={statuses as never} tasks={[task(1, 'open'), task(2, 'open'), task(3, 'open')]} card={(item) => ({ title: item.title, status: 'todo', owner: cards[item.title.replace(' ', '')] }) as never} ownerSlot={(item) => (item.title === 'Task 3' ? <button type="button">Assign Task 3</button> : undefined)} emptyColumns onMove={() => {}} onOpen={() => {}} adding={() => null} />)
+  expect(screen.getByRole('button', { name: 'Assign Task 3' })).toBeTruthy()
+  const [a, b] = ['Priya Nair', 'Peter Nolan'].map((name) => screen.getByRole('img', { name }) as HTMLElement)
+  expect(a.style.backgroundColor).not.toBe('')
+  expect(a.style.backgroundColor).not.toBe(b.style.backgroundColor)
+})
+
+test('A on a card opens its assign picker', () => {
+  const asked: string[] = []
+  render(<BoardView statuses={statuses as never} tasks={[task(1, 'open')]} card={(item) => ({ title: item.title, status: 'todo' }) as never} onAssign={(item) => asked.push(item.id)} emptyColumns onMove={() => {}} onOpen={() => {}} adding={() => null} />)
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Task 1' }), { key: 'a' })
+  expect(asked).toEqual(['t1'])
 })

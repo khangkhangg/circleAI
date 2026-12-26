@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { cleanup, screen } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { useSidebarData } from './sidebarData'
-import { tileColor } from './Rail'
+import { pinColors, tileColor } from './Rail'
 
 const original = globalThis.fetch
 afterEach(() => {
@@ -24,4 +24,10 @@ test('My tasks has no count while its query is still loading', async () => {
 test('two project tiles with different ids get different colours', () => {
   expect(tileColor('portal')).not.toBe(tileColor('billing'))
   expect(tileColor('portal')).toBe(tileColor('portal'))
+})
+
+test('pinned tiles that share a colour get different ones by position', () => {
+  const same = pinColors([{ id: 'a', color: '#5e6ad2' }, { id: 'b', color: '#5e6ad2' }, { id: 'c', color: '#5e6ad2' }])
+  expect(new Set(same).size).toBe(3)
+  expect(pinColors([{ id: 'a', color: '#111' }, { id: 'b', color: '#222' }])).toEqual(['#111', '#222'])
 })

@@ -266,7 +266,7 @@ export function MembersPage() {
                   <div className="flex min-w-0 items-center gap-2">
                     <ProfileTrigger userId={user.id} name={user.name} kind="avatar" tabIndex={-1} className="flex shrink-0">
                       <Avatar size="sm" className="size-7">
-                        <AvatarFallback className="rounded-lg text-[0.6875rem] font-semibold">{initial(user)}</AvatarFallback>
+                        <AvatarFallback className="rounded-lg text-xs font-semibold">{initial(user)}</AvatarFallback>
                         <AvatarStatusBadge status={presenceOf(presence, user.id).status} size={28} />
                       </Avatar>
                     </ProfileTrigger>
@@ -293,7 +293,7 @@ export function MembersPage() {
                     {currentUser.data && user.id !== currentUser.data.id && (user.can.changeRole || user.can.remove || offersCustomRoles(user)) ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger
-                          render={<Button variant="ghost" size="sm" className="text-[0.6875rem]" />}
+                          render={<Button variant="ghost" size="sm" className="text-xs" />}
                         >
                           {t('Manage')}
                         </DropdownMenuTrigger>

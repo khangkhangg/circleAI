@@ -63,7 +63,7 @@ function RailRow({
 }
 
 function RailSection({ children }: { children: string }) {
-  return <span className="mt-3 px-2.5 py-1 text-[0.6875rem] font-medium text-sidebar-nav-muted select-none">{children}</span>
+  return <span className="mt-3 px-2.5 py-1 text-xs font-medium text-sidebar-nav-muted select-none">{children}</span>
 }
 
 /**

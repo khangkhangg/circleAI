@@ -124,7 +124,7 @@ function RecipientProblem({ outboundId, recipient }: { outboundId: string; recip
   return (
     <>
       {response && recipient.bounce_kind !== 'rejected' ? (
-        <Tip label={<span className="block max-w-80 font-mono text-[0.6875rem] break-words whitespace-pre-wrap">{response}</span>}>
+        <Tip label={<span className="block max-w-80 font-mono text-xs break-words whitespace-pre-wrap">{response}</span>}>
           <span tabIndex={0} className="min-w-0 cursor-help text-muted-foreground underline decoration-dotted underline-offset-2">
             {reason}
           </span>

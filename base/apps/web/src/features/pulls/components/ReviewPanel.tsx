@@ -54,7 +54,7 @@ export function ReviewPanel({ workspaceId, pullRef, viewer, open: openProp, onOp
   const decide = viewer.can_review && !viewer.is_author
   return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger render={<Button size="sm" variant={pending > 0 ? 'default' : 'outline'} aria-label={pending > 0 ? `Review, ${pending} pending comments` : 'Review'} />}>
-      Review{pending > 0 ? <span className="ml-0.5 rounded-full bg-background/25 px-1.5 text-[11px] tabular-nums">{pending}</span> : null}
+      Review{pending > 0 ? <span className="ml-0.5 rounded-full bg-background/25 px-1.5 text-xs tabular-nums">{pending}</span> : null}
     </PopoverTrigger>
     <PopoverContent align="end" className="flex w-[26rem] max-w-[calc(100vw-2rem)] flex-col gap-2.5 p-3">
       <label htmlFor={id} className="sr-only">Review summary</label>

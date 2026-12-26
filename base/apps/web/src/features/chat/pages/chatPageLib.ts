@@ -2,7 +2,7 @@ import type { Conversation } from '@/features/chat/api/types'
 import type { ChatLocation, ChatPane } from '@/features/chat/chatRoutes'
 
 /** Widths of the chat layout, in px (spec "Layout and widths"). */
-export const PANE_WIDTH = { min: 320, max: 560, initial: 400 } as const
+export const PANE_WIDTH = { min: 320, max: 560, initial: 440 } as const
 /** The message column never gets narrower than this. */
 export const COLUMN_MIN = 400
 

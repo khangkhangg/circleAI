@@ -145,7 +145,7 @@ export function MessageItem({ message, groupStart, editing, active, tone, menuOp
             <time
               dateTime={iso}
               title={fullTimestamp(message.createdAt)}
-              className="hidden text-[0.6875rem] leading-[1.40625rem] text-muted-foreground max-[899px]:leading-[1.3125rem] tabular-nums group-focus-visible/message:block hover-fine:group-hover/message:block"
+              className="hidden text-xs leading-[1.40625rem] text-muted-foreground max-[899px]:leading-[1.3125rem] tabular-nums group-focus-visible/message:block hover-fine:group-hover/message:block"
             >
               {gutterTime(message.createdAt)}
             </time>

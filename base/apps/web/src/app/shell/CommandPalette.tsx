@@ -134,7 +134,7 @@ function PaletteItem({ entry, query, onSelect, showMeta = true }: { entry: Comma
           {entry.titleHighlights ? <Highlighted text={entry.title} ranges={entry.titleHighlights} /> : entry.title}
         </span>
       )}
-      <CommandShortcut className="max-w-[35%] truncate text-[0.6875rem] tracking-normal whitespace-nowrap text-muted-foreground/70">
+      <CommandShortcut className="max-w-[35%] truncate text-xs tracking-normal whitespace-nowrap text-muted-foreground/70">
         {entry.command && keys ? <ShortcutKeys keys={keys} /> : showMeta ? entry.meta : null}
       </CommandShortcut>
     </CommandItem>
@@ -363,7 +363,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             value={query}
             onValueChange={setQuery}
           />
-          <Kbd className="absolute top-1/2 right-3 -translate-y-1/2 px-1.5 text-[0.6875rem] text-muted-foreground/70">esc</Kbd>
+          <Kbd className="absolute top-1/2 right-3 -translate-y-1/2 px-1.5 text-xs text-muted-foreground/70">esc</Kbd>
         </div>
         <CommandList className="mx-1.5 mt-1 mb-1.5 max-h-none min-h-0 flex-1 rounded-lg bg-background p-1 ring-1 ring-border dark:bg-[color-mix(in_oklab,var(--sidebar-popover),white_3%)] dark:ring-sidebar-tint/12 dark:**:data-[slot=command-item]:data-selected:bg-sidebar-tint/10">
           <CommandEmpty className="p-6 text-[0.8125rem] text-muted-foreground">No results for “{query}”</CommandEmpty>
