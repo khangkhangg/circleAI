@@ -4640,4 +4640,6 @@ export const vi: Record<string, string> = {
   'Workload is taking too long to load.': 'Khối lượng việc tải quá lâu.',
   '{n1} milestone, next {name}, {date}': '{n1} cột mốc, tiếp theo {name}, {date}',
   '{n1} milestone, none left': '{n1} cột mốc, không còn cột mốc nào',
+  'This page is not available to guests': 'Khách không xem được trang này',
+  'Guests can use Chat and their own account settings.': 'Khách chỉ dùng được Chat và cài đặt tài khoản của mình.',
 }

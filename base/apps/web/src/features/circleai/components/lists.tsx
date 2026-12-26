@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, D
 import { focusRing } from '../shell/Sidebar'
 import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DocIcon, TrashIcon, DoneIcon, MoreIcon, PlusIcon, ProgressIcon, TodoIcon } from '../shell/icons'
 import { AiBadge, Avatar, ProgressBar, StatusBadge, type BadgeKind } from './labels'
+import { shortName } from '../work/LoadStrip'
 import { t } from '@/features/circleai/i18n'
 import { SECTION_TITLE } from './SectionTitle'
 
@@ -127,7 +128,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
           </span>
         ) : null}
       </span>
-      <span className="flex min-w-0 items-center gap-2 pl-2 max-md:hidden narrow-list:hidden">{task.owner ? <><Avatar name={task.owner} /><span title={task.owner} className="truncate narrow-list:sr-only">{task.owner}</span></> : null}</span>
+      <span className="flex min-w-0 items-center gap-2 pl-2 max-md:hidden narrow-list:hidden">{task.owner ? <><Avatar name={task.owner} /><span title={task.owner} className="truncate narrow-list:sr-only">{shortName(task.owner)}</span></> : null}</span>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums"><span className="shrink-0 whitespace-nowrap max-md:ml-2">{task.due}</span>{task.overdue ? <span className="text-destructive narrow-list:hidden">{task.overdue}</span> : null}</span>
       {actions?.length ? (
         <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100" onClick={(event) => event.stopPropagation()}>

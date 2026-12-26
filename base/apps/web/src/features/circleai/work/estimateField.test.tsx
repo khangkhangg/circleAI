@@ -33,3 +33,17 @@ test('task panel: Points picker saves the estimate with the task version, and No
   await userEvent.click(await screen.findByRole('option', { name: /5 pts/ }))
   await waitFor(() => expect(patches[0]).toMatchObject({ estimate: 5, expected_version: 3 }))
 }, 60_000)
+
+test('task panel: the Points row shows the value once, as "3 pts"', async () => {
+  const withEstimate = { ...task, estimate: 3 }
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (/\/tasks\/[^/]+$/.test(url.pathname)) return Response.json(withEstimate)
+    if (/\/tasks\/?$/.test(url.pathname)) return Response.json({ items: [withEstimate], next_cursor: null })
+    return Response.json(routes.find(([path]) => path.test(url.pathname))?.[1] ?? { items: [], next_cursor: null })
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<ShortcutProvider><Routes><Route path="/work/:projectId/t/:taskId" element={<ItemPage />} /></Routes></ShortcutProvider>, { path: '/work/p1/t/t' })
+  const trigger = await screen.findByRole('button', { name: 'Points' }, { timeout: 15000 })
+  expect(trigger.textContent?.trim()).toBe('3 pts')
+  expect(screen.queryAllByText('3')).toHaveLength(0)
+}, 60_000)

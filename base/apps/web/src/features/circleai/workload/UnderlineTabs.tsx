@@ -22,7 +22,7 @@ export function UnderlineTabs({ label, tabs, value, onChange, kind = 'tab', clas
           aria-pressed={isTab ? undefined : id === value}
           onClick={() => onChange(id)}
           className={cn(
-            'min-h-control shrink-0 whitespace-nowrap border-b-2 px-1 text-base font-medium',
+            'min-h-control touch:min-w-control shrink-0 whitespace-nowrap border-b-2 px-1 text-base font-medium',
             focusRing,
             id === value ? 'border-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
           )}

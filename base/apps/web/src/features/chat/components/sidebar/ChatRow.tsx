@@ -17,7 +17,7 @@ export function ChatRow({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="chat-row"
       className={cn(
-        'group/row relative flex h-8 min-w-0 shrink-0 items-center rounded-md text-[0.8125rem] text-foreground/80 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50 has-[a:focus-visible]:ring-inset data-[active=true]:bg-[var(--chat-selected,var(--sidebar-accent))] data-[active=true]:[--foreground:var(--chat-selected-foreground,var(--sidebar-accent-foreground))] data-[active=true]:[--muted-foreground:var(--chat-selected-foreground,var(--sidebar-accent-foreground))] data-[active=true]:text-foreground hover-fine:not-data-[active=true]:hover:bg-sidebar-accent/60 max-[899px]:h-10 max-[899px]:text-sm',
+        'group/row relative flex h-8 min-w-0 shrink-0 items-center rounded-md touch:h-11 text-[0.8125rem] text-foreground/80 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50 has-[a:focus-visible]:ring-inset data-[active=true]:bg-[var(--chat-selected,var(--sidebar-accent))] data-[active=true]:[--foreground:var(--chat-selected-foreground,var(--sidebar-accent-foreground))] data-[active=true]:[--muted-foreground:var(--chat-selected-foreground,var(--sidebar-accent-foreground))] data-[active=true]:text-foreground hover-fine:not-data-[active=true]:hover:bg-sidebar-accent/60 max-[899px]:h-10 max-[899px]:text-sm',
         className,
       )}
       {...props}

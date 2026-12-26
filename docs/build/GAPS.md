@@ -6259,3 +6259,46 @@ Not tested and why:
 - 1024 pictures `projects-header-1024.png`, `w1-work-1024.png`, `f1-project-panel-1024.png`, `f2-task-panel-1024.png` were taken and measured but I did not open them.
 - Load strip in words for a non-manager, non-admin roles, Vietnamese, dark theme, audit CSV (unit test).
 - Linear and Notion facts were not checked on their sites this round.
+
+## Playwright roles round on c3cc713
+
+Run on the Pi, bundle `index-CAmM547v.js`, admin, member and guest, one area per spec (`zz-pw7-a` to `zz-pw7-f` with `zz-pw7-lib.js`), one browser context per role. Pictures in `docs/build/shots-pi/2026-12-26-pw7/`, and every picture cited below was opened. The Pi load was 5 to 9 while the other testers ran, so pages waited for the network to settle first. No "Page crashed" this time, so no retry was needed. Test data was `PW test 2026-12-26 ...` only.
+
+Counts: Pass 27, Fail 9, Not tested 6, Info 35 (recorded without a verdict).
+
+| Area | Pass | Fail | Not tested |
+| --- | --- | --- | --- |
+| a Sidebar per role | 6 | 0 | 0 |
+| b Project panel and Esc focus | 6 | 0 | 3 |
+| c Work board | 4 | 2 | 3 |
+| d Workload | 1 | 1 | 0 |
+| e Points row | 4 | 0 | 0 |
+| f 44 px at 390 | 6 | 6 | 0 |
+
+Pass
+- Guest sidebar has no Switch workspace, Invite or Settings (`a-side-guest.png`: Chat only, no workspace chevron).
+- Esc on the project panel returns focus to the row (`data-project-row`) for admin and member, opened by URL and by click. The old BODY finding is refuted on this build (`b-esc-url-member1.png`).
+- Mine button and M key filter the board for admin (own task hidden) and member (own task stays) (`c-mkey-admin.png`).
+- Load strip: admin sees numbers for two people (`Role 18/10`, `Role 2/10`), member sees own numbers only and no teammate numbers (`c-work-member1.png`).
+- Member sees the Points row on the task panel (`3` and `3 pts`, `e-task-panel-member1.png`); admin too.
+- Member is refused on /workload with a clear message and a My tasks button (`d-workload-member1.png`).
+
+Fail (real app bugs)
+1. Clicking the owner avatar on a board card opens nothing for admin and member: no picker, no task panel, no console error, `aria-expanded` is absent (`dbg-click-admin.png`, `dbg-click-member1.png`). Mouse down, up and Enter all tried. So the assign picker, the Free / Near capacity / Over words and member re-assign could not be reached and are Not tested.
+2. Guest on /workload is sent to /chat with no message (`d-workload-guest.png`). Guest is sent to /chat for /projects and the project panel too.
+3. 390 px targets under 44: admin Projects `Rank 1/2/3` buttons are 32 x 44 (`f-m390-projects-admin.png`), admin Workload `Year` tab is 38 x 44 (`f-m390-workload-admin.png`), guest Chat rows `Unreads`, `Threads`, channel and DM rows are 40 px tall. No horizontal overflow on any page.
+
+Differences from the brief, not bugs
+- Member does not get an own-load Workload view, the page refuses members ("Owners and admins see workload").
+- Teammates as words was meant for the picker, which does not open (bug 1), so it is Not tested.
+- The project panel by URL is not reachable by guest at all (sent to /chat), so "guest read-only, no Delete" is Not tested.
+
+Notes
+- Owner names are cut to "Role" on the load strip and "Role Memb..." in the list, so two test people look the same.
+- The Points row shows the number twice (`3` and `3 pts`).
+- The sidebar check "Switch workspace and Settings reachable" for admin and member only looked for the workspace menu text, so treat it as weak.
+- Inbox and My tasks badges are recorded as text only.
+
+Leftovers
+- Tasks and objectives named `PW test 2026-12-26 ...` are deleted. 49 archived projects with that name remain, 36 from earlier rounds plus this round's, because the project delete call needs an extra query value and archive keeps them in the list. Tell the owner if a purge is wanted.
+- The cleanup spec now signs in with a clean browser (`test.use` storageState), it failed to log in before.

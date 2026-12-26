@@ -70,6 +70,8 @@ test('an accepted row stays, and the message says who has the task', async () =>
     [/proposals\/i1$/, { ...waiting, lines: [], comments: [] }],
   ])
   renderWithWorkspace(<InboxPage />, { path: '/inbox' })
+  // on a wide screen the row opens the panel, and Accept sits in its footer
+  fireEvent.click(await screen.findByRole('button', { name: /Fix the bug/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Accept task' }))
   expect(await screen.findByText('Accepted. Daniel has the task.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy()

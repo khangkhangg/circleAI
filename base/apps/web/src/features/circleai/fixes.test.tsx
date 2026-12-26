@@ -486,7 +486,7 @@ test('an empty feature says how to add a task and an empty project shows a pictu
 test('on touch the Mine switch and the rank box reach 44 px', async () => {
   const dir = new URL('./', import.meta.url)
   expect(await Bun.file(new URL('planning/ObjectivesPage.tsx', dir)).text()).toContain('text-sm touch:min-h-11')
-  expect(await Bun.file(new URL('components/okr.tsx', dir)).text()).toContain('w-8 min-w-0 touch:size-11')
+  expect(await Bun.file(new URL('components/okr.tsx', dir)).text()).toContain('touch:min-h-control touch:min-w-control')
 })
 
 test('Status has a search box and a Recent group that shows only after one pick', async () => {
