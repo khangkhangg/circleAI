@@ -16,8 +16,7 @@ import { Banner, EmptyState, Skeleton } from '../components/states'
 import { plainFailure } from '../components/failure'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { Choose, PageHeader } from '../planning/common'
-import { usePlanning, type Portfolio } from '../planning/api'
-import { currentPeriod } from '../planning/words'
+import { useProjects } from '@/features/tasks/api/projects'
 import { CapacityDialog } from './CapacityDialog'
 import { MemberPanel, type PanelTab } from './MemberPanel'
 import { ObjectivesMatrix } from './ObjectivesMatrix'
@@ -130,7 +129,8 @@ export function WorkloadPage() {
   }, [found.isPending, attempt])
   const settings = useWorkloadSettings(workspace.id, manager)
   const teams = useWorkloadTeams(workspace.id, manager)
-  const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${currentPeriod(new Date())}`, manager)
+  // the whole project list, not the 50 the portfolio page reads
+  const projects = useProjects(workspace.id, manager)
 
   if (!manager) return <EmptyState locked title={t('You do not have access to Workload')} sentence={t('Owners and admins see workload. Your own load is in My tasks.')} action={<Button render={<Link to="/tasks?view=mine" />} nativeButton={false}>{t('My tasks')}</Button>} />
 
@@ -145,7 +145,7 @@ export function WorkloadPage() {
     set({ member: '' })
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-member="${id}"]`)?.focus())
   }
-  const projectOptions: [string, string][] = [['all', t('All projects')], ...(portfolio.data?.projects.map((p) => [p.id, p.name] as [string, string]) ?? [])]
+  const projectOptions: [string, string][] = [['all', t('All projects')], ...(projects.data?.map((p) => [p.id, p.name] as [string, string]) ?? [])]
   // an id the list does not know (still loading, archived) is never printed raw
   if (project && !projectOptions.some(([id]) => id === project)) projectOptions.push([project, t('This project')])
   const scopeLine = data ? `${t('{from} to {to}', { from: shortDate(data.from), to: shortDate(data.to) })}, ${projectOptions.find(([id]) => id === (project || 'all'))?.[1]}` : ''

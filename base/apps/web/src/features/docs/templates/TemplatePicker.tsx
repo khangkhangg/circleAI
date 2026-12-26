@@ -31,7 +31,7 @@ export function TemplatePicker({
   onCreate?: (template: DocTemplate) => void
 }) {
   return (
-    <SearchPicker className="min-w-[28rem] max-w-[calc(100vw-2rem)]"
+    <SearchPicker className="min-w-[28rem] max-sm:min-w-0 max-w-[calc(100vw-2rem)]"
       trigger={trigger}
       label={t('Templates')}
       placeholder="Search templates"

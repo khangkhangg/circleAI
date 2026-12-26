@@ -905,7 +905,9 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       ) : null}
       <Textarea
         rows={1}
-        className="mb-2 h-auto w-full rounded-none min-h-0 resize-none overflow-hidden border-0 bg-transparent p-0 text-3xl touch:text-3xl leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-3xl max-[899px]:mb-2 max-[899px]:text-[1.5rem]! dark:bg-transparent"
+        className="mb-2 h-auto w-full rounded-none min-h-0 resize-none overflow-hidden border-0 bg-transparent p-0 text-3xl touch:text-3xl leading-[1.25] font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 md:text-3xl max-[899px]:mb-2 max-[899px]:max-h-[2.5em] max-[899px]:text-[1.5rem]! dark:bg-transparent"
+        data-keep-font-size
+        title={title}
         value={title}
         readOnly={readOnly}
         ref={titleInput}

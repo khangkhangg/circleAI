@@ -202,7 +202,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
             {details ? (
               <>
                 {row.feeds.length ? <PropertyRow className="min-h-control!" label={t('Feeds')} readOnly renderEditor={() => null}>{count(row.feeds.length, 'key result')}: {row.feeds.join(', ')}</PropertyRow> : null}
-                {data.projects.length > 1 ? <PropertyRow className="min-h-control!" label={t('Rank')} readOnly renderEditor={() => null}>{t('{rank} of {length}', { rank: row.rank, length: data.projects.length })}</PropertyRow> : null}
+                {(data.total_projects ?? data.projects.length) > 1 && data.projects.some((p) => p.id === row.id) ? <PropertyRow className="min-h-control!" label={t('Rank')} readOnly renderEditor={() => null}>{t('{rank} of {length}', { rank: row.rank, length: data.total_projects ?? data.projects.length })}</PropertyRow> : null}
                 {row.money && !hidden ? (
                   <>
                     {field('why', t('Why it matters'))}

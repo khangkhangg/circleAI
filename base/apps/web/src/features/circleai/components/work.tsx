@@ -37,8 +37,8 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
       </span>
       <span className="min-w-0 max-md:hidden narrow-list:hidden">{owner(feature.owner)}</span>
       {dueCell ? <span className="max-md:hidden" /> : null}
-      <span className="flex items-center justify-between gap-2 narrow-list:hidden">
-        {feature.total ? <><ProgressBar done={feature.done} total={feature.total} count={false} className="w-12 narrow-list:hidden" /><span className="whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total} sub-tasks', { done: feature.done, total: feature.total })}</span></> : <span className="text-muted-foreground">{t('No tasks yet')}</span>}
+      <span className="flex min-w-0 items-center justify-between gap-2 narrow-list:hidden">
+        {feature.total ? <><ProgressBar done={feature.done} total={feature.total} count={false} className="w-12 shrink-0 narrow-list:hidden" /><span className="truncate tabular-nums text-muted-foreground">{t('{done} of {total} sub-tasks', { done: feature.done, total: feature.total })}</span></> : <span className="text-muted-foreground">{t('No tasks yet')}</span>}
         {onAdd ? <Button variant="ghost" size="icon" aria-label={t('Add task to {name}', { name: feature.name })} onClick={(event) => { event.stopPropagation(); onAdd() }}><PlusIcon /></Button> : null}
       </span>
     </div>

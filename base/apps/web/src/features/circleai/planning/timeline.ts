@@ -72,7 +72,7 @@ export const thin = <T extends { name: string; at: number }>(items: T[], track: 
     // a label past 85% is drawn ending at its mark, so it covers the space before it
     const start = item.at > 85 ? x - width : x
     if (start < free) return false
-    free = start + width + 8
+    free = start + width + 8 + 7 // 8 px of air after the label, plus the diamond's half width
     return true
   })
 }

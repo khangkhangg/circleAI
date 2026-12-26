@@ -1079,7 +1079,7 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 @container (min-width: 64rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 9rem 7.5rem minmax(0, 12rem) 3rem; } }
 
 /* Projects list: the header and every row use this one template (N7-01). Narrow lists show rank, project, progress, state, due. */
-.proj-cols { --proj-rank: 2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.proj-cols { --proj-rank: 2rem; display: flex; flex-wrap: wrap; gap: 0 0.5rem; }
 html[lang='vi'] .proj-cols { --proj-rank: 4rem; }
 @media (any-pointer: coarse) { .proj-cols { --proj-rank: 2.75rem; } }
 @container (min-width: 42rem) { .proj-cols { display: grid; gap: 1rem; grid-template-columns: var(--proj-rank) minmax(0, 1fr) 6rem 6rem 6rem; } }

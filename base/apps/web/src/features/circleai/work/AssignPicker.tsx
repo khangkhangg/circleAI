@@ -51,7 +51,7 @@ export function AssignPicker({ task, members, loads, unit, numbers, me, onAssign
 /** The avatar of a card as a button, or a dashed circle when nobody owns it. */
 export function OwnerButton({ name, ...props }: { name?: string } & React.ComponentProps<'button'>) {
   return (
-    <button {...props} type="button" aria-label={name ? t('Owner: {name}', { name }) : t('No owner, assign')} className="relative inline-flex size-6 items-center justify-center rounded-full outline-none touch:after:absolute touch:after:-inset-2.5 focus-visible:outline-2 focus-visible:outline-accent">
+    <button {...props} type="button" aria-label={name ? t('Owner: {name}', { name }) : t('No owner, assign')} className="relative inline-flex size-6 items-center justify-center rounded-full outline-none touch:-m-2.5 touch:size-11 focus-visible:outline-2 focus-visible:outline-accent">
       {name ? <Avatar name={name} tint /> : <span className="inline-flex size-6 items-center justify-center rounded-full border border-dashed border-control-edge text-muted-foreground"><PlusIcon /></span>}
     </button>
   )

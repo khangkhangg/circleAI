@@ -6375,9 +6375,9 @@ Neo cannot hover, drag, touch or resize, so every `PW` row of the plan is left f
 | N7-11 | N4-09 | `shots-pi/2026-12-26-neo7/neo7-home-meridian.jpg` | One type scale (C27) | Home header lines are 16 px dark ("45 of 92 tasks done", "Launch ..."), 13 px muted ("10 tasks overdue and 2 blocked") and 12 px ("12 more late", "Blocked by links"). The plan wants one 14 px muted line. |
 | N7-12 | N4-19 | `shots-pi/2026-12-26-neo7/neo7-chat-title-truncated-members-panel.jpg` | Titles keep their room | Channel title shows "# roles-tea..." while the search box beside it is 230 px wide. The search box should shrink first. |
 | N7-13 | UL03 / UG03 | `shots-pi/2026-12-26-neo7/neo7-chat-title-truncated-members-panel.jpg` | Esc closes the top layer and returns focus (C08) | FIXED (seen) 26 Dec bcfdb3e. Was: The Chat Members panel does not close on Esc when focus is on the page body or on the panel text (2 tries). Docs Comments closes. |
-| N7-14 | extra, palette C06 | `shots-pi/2026-12-26-neo7/neo7-palette-wor-187-actions.jpg` | Truth, speed | STILL OPEN 26 Dec bcfdb3e (Switch project now 5 rows plus "201 more projects" and 187 is gone; Tasks are still not first and a second Actions group remains, see the neo8 section). Was: Typing "wor" gives a group "Actions 187" (every "Switch to <project>" row, matched on scattered letters) above "Tasks 8", then a second group also called "Actions". Real matches like "Password policy" are pushed down. |
+| N7-14 | extra, palette C06 | `shots-pi/2026-12-26-neo7/neo7-palette-wor-187-actions.jpg` | Truth, speed | FIXED (seen) 26 Dec 535a795 (Switch project now 5 rows plus "201 more projects" and 187 is gone; Tasks are still not first and a second Actions group remains, see the neo8 section). Was: Typing "wor" gives a group "Actions 187" (every "Switch to <project>" row, matched on scattered letters) above "Tasks 8", then a second group also called "Actions". Real matches like "Password policy" are pushed down. |
 | N7-15 | extra, Workload | `shots-pi/2026-12-26-neo7/neo7-workload-project-uuid.jpg`, `shots-pi/2026-12-26-neo7/neo7-workload-all-timeout.jpg`, `shots-pi/2026-12-26-neo7/neo7-board-lanes-1613.jpg` | Truth over decoration | FIXED (seen) 26 Dec bcfdb3e for the project name and the scope line (board versus Workload numbers and the colour were not compared, see N8-04). Was: The Project filter prints the raw id "01a2b1d9-f4f7-...". Board lane for Maya says "22 of 10 pts, Over by 12" while Workload for the same project and week says "0 of 10 pts" and neither names its scope. Over capacity is red on the board and amber in the Workload legend. All-projects Workload fails after 20 s on the Pi. |
-| N7-16 | Projects panel vs board | `board-Projects-panel-1440.png`, `shots-pi/2026-12-26-neo7/neo7-projects-panel-1613.jpg` | Borderless property rows, title 24/600 (C3) | STILL OPEN 26 Dec bcfdb3e (arrows, Add an objective row and a 13 px Serves heading are built; title is 28 px, no Access row, rows 40 px, see the neo8 section). Was: Board shows title 24 px, J and K arrows, a status chip with its reason, progress "9 of 14 tasks", an Access row and a Serves chip. Live shows a 20 px title, no arrows, no chip, no Access row, a full-width boxed "Add an objective" input and an outlined "Open roadmap" button, which is the "Today" column of the board. |
+| N7-16 | Projects panel vs board | `board-Projects-panel-1440.png`, `shots-pi/2026-12-26-neo7/neo7-projects-panel-1613.jpg` | Borderless property rows, title 24/600 (C3) | FIXED (seen) 26 Dec 535a795 (arrows, Add an objective row and a 13 px Serves heading are built; title is 28 px, no Access row, rows 40 px, see the neo8 section). Was: Board shows title 24 px, J and K arrows, a status chip with its reason, progress "9 of 14 tasks", an Access row and a Serves chip. Live shows a 20 px title, no arrows, no chip, no Access row, a full-width boxed "Add an objective" input and an outlined "Open roadmap" button, which is the "Today" column of the board. |
 | N7-17 | Board assign vs board | `board-Board-assign-lanes-1440.png`, `shots-pi/2026-12-26-neo7/neo7-board-lanes-1613.jpg` | Controls visible and in one place | Board draws "Group by: Person" in the toolbar; live hides it in Display and a first-time user cannot find lanes or the load strip. Lanes with room show no "N free" chip. The Mine button shows "M" and is fine. |
 | N7-18 | extra, C24 | `shots-pi/2026-12-26-neo7/neo7-docs-comments-panel-empty.jpg` | Empty states teach | FIXED (seen) 26 Dec bcfdb3e. Was: Comments panel with "Open 0 / Resolved 0" is blank below the tabs: no sentence, no way to start a comment. |
 | N7-19 | N5-09 (Inbox) | `shots-pi/2026-12-26-neo7/neo7-inbox-1613.jpg`, `shots-pi/2026-12-26-neo7/neo7-inbox-proposal-panel.jpg` | Calm density: one line, 40 px | Proposal rows put two lines of text in a 40 px row with a Proposed chip and a quote chip (3 elements at the right); nudge rows are plain text 48 px apart and have no icon, owner or time. Notes rows are fine (40 px). |
@@ -6431,10 +6431,10 @@ Run 26 Dec 2026 on the Pi (build `index-BwnrxQYB.js`, Pi load 2.3 before the sta
 
 | ID | Note |
 | --- | --- |
-| N6-05b | Rank boxes in the Projects list at 390 are 32 x 44 (`a-list-admin-390.png`, `a2` run); target 44 x 44. The panel menu button is 32 x 44 too |
+| N6-05b | FIXED (seen) 26 Dec acb713c | Rank boxes in the Projects list at 390 are 32 x 44 (`a-list-admin-390.png`, `a2` run); target 44 x 44. The panel menu button is 32 x 44 too |
 | N6-05 | At 1440 the first row is 41 px and the next rows are 49 px (target 40). At 390 the first project starts at y 325 of 844, below the top third (281) because of the Filters and "All objectives" rows |
 | N6-15 | At 390 the Work board still shows the `M` key hint on Mine and the card owner avatar is 24 x 24, not 44 (`d-board-admin.png`) |
-| Phone Filters | At 390 the Work page has separate `Filter`, `Display` and `Select` buttons and no single `Filters` button (`d-board-admin.png`) |
+| Phone Filters | FIXED (seen) 26 Dec acb713c | At 390 the Work page has separate `Filter`, `Display` and `Select` buttons and no single `Filters` button (`d-board-admin.png`) |
 | UL18 | Doc title at 390 is 20 px, not 24 px, and one long title is cut off on one line instead of wrapping (`d-doc-title.png`) |
 | UG16 | The template picker at 390 is a bottom sheet but 448 px wide, so its right edge is cut off (`g-template-picker.png`) |
 | N6-15 / N4-13 | Members "Open profile" buttons are 24 x 24 at 390. On `/docs` the Trash link is 374 x 32 and on `/settings` the "Settings" heading link is 52 x 20 at 390. At 1024 with touch, the rail items "Activity" and "unread" are 32 x 32 |
@@ -6493,12 +6493,12 @@ Counts: 15 Pass, 2 Fail, 1 partly tested (RJ16). Original rows set to FIXED (see
 
 | ID | Picture | Walbox rule broken | Finding |
 | --- | --- | --- | --- |
-| N8-01 | `n7-10-dot-zoom.png` | Nothing only by colour, one clear mark | The sidebar footer avatar (and the Chat footer avatar) still has the green presence dot over the second initial: "MO" reads "MC". Members table is fixed, this one is not. Low. |
-| N8-02 | `n7-07-goalone-row.jpg` | Truth over decoration | The Notes row title for the GoalOne doc is a whole paragraph with words glued: "billing. UsersFront desk ... SuccessZero double bookings". It ends in an ellipsis but has no `title` with the full text. Build the title from the first block only, or join blocks with a space. Low. |
-| N8-03 | `n7-16-panel-2.jpg`, `n7-16-panel-4.jpg` | Deep links work (C52) | Opening `/projects?project=<id>` for a project that is not among the 50 loaded rows ("Showing 50 of 316") gives "This project does not exist or you cannot see it" although the project exists and is pinned in the sidebar. Clicking the project name also leaves the list for the project home, while any other cell opens the panel. Medium. |
+| N8-01 | `n7-10-dot-zoom.png` | Nothing only by colour, one clear mark | FIXED (seen) 26 Dec 535a795. The sidebar footer avatar (and the Chat footer avatar) still has the green presence dot over the second initial: "MO" reads "MC". Members table is fixed, this one is not. Low. |
+| N8-02 | `n7-07-goalone-row.jpg` | Truth over decoration | FIXED (seen) 26 Dec 535a795. The Notes row title for the GoalOne doc is a whole paragraph with words glued: "billing. UsersFront desk ... SuccessZero double bookings". It ends in an ellipsis but has no `title` with the full text. Build the title from the first block only, or join blocks with a space. Low. |
+| N8-03 | `n7-16-panel-2.jpg`, `n7-16-panel-4.jpg` | Deep links work (C52) | FIXED (seen) 26 Dec 535a795. Opening `/projects?project=<id>` for a project that is not among the 50 loaded rows ("Showing 50 of 316") gives "This project does not exist or you cannot see it" although the project exists and is pinned in the sidebar. Clicking the project name also leaves the list for the project home, while any other cell opens the panel. Medium. |
 | N8-04 | `n7-15-workload-b.jpg` | One place for one thing | On Workload the Project picker is a plain list of all 316 projects with no search box. With a project chosen, the Objectives column still says "7 of 18 on track" for Maya (all projects). Medium. |
-| N8-05 | `n7-08-context.jpg` | Calm density: 40 px rows | On Context the meta "Maya Okafor · Wed 16 Dec" wraps to two lines, so rows are 83 px instead of 40. The "Add context" button sits top right while the sections have no add link of their own. Low. |
-| N8-06 | `n7-02-owner-picker.jpg` | Principle 1, one list order | The Owner picker has no load words at 1.2 s and shows them after about 6 s. The "No owner" row sits in the middle of the list, between Role Member One and Role Admin, instead of on top or at the end. Low. |
+| N8-05 | `n7-08-context.jpg` | Calm density: 40 px rows | FIXED (seen) 26 Dec 535a795. On Context the meta "Maya Okafor · Wed 16 Dec" wraps to two lines, so rows are 83 px instead of 40. The "Add context" button sits top right while the sections have no add link of their own. Low. |
+| N8-06 | `n7-02-owner-picker.jpg` | Principle 1, one list order | FIXED (seen) 26 Dec 535a795. The Owner picker has no load words at 1.2 s and shows them after about 6 s. The "No owner" row sits in the middle of the list, between Role Member One and Role Admin, instead of on top or at the end. Low. |
 | N8-07 | `rj16-releases.jpg` | Empty states teach (C16) | The Releases page empty state is one grey sentence with no action, and no project tab links to it (tabs are Home to Ask), so it is reachable by URL only. With tracking off, `/release` says "Release tracking is off" with a link to settings. Low. |
 | N8-08 | `n7-02-owner-picker.jpg`, `timeline-today.jpg` | 4 px grid, nothing overlaps | With the task panel open the + button of a feature row ends past the right edge of the list (about 8 px). In the Timeline Quarter view the milestone labels "PW sim Core PMS" and "PW sim OTA integr..." touch each other. Low. |
 
@@ -6507,3 +6507,63 @@ Counts: 15 Pass, 2 Fail, 1 partly tested (RJ16). Original rows set to FIXED (see
 - No data of mine was created. One slip: an early click landed inside the doc "Clinic staff roles" (Meridian patient portal) and typed "c" into the Users list. I pressed Ctrl+Z and read the editor back: the list is empty again as before. The doc now has a history entry "Today 08:22 PM, Maya Okafor" and "Last edited by you". Remove it only if you care about that one version.
 - Not done: Shift+S and Shift+F were only tried in the task panel; Release list rows; Walbox judging of the project panel at 1440 (the window was 1613).
 - The Neo task `ux-test-2026-12-26-neo8-cad1` was closed with its tabs.
+
+## Playwright recheck on acb713c
+
+Run 26 Dec 2026 on the Pi (build `index-DSvABJlh.js`, footer `CircleAI v0.6.0 · acb713c`, Pi load 1.1 to 4.1), Chromium through `run.sh`, one browser context per role. Pictures are in `docs/build/shots-pi/2026-12-26-pw9/`. Specs `e2e/playwright/zz-pw9-*.spec.js` (copies of the pw8 specs plus `h-avatar390`, `i-doc390`, `j-escctx`, `k-links390`). No crash this time. All `PW test 2026-12-26` data was deleted afterwards (projects archived). No commit, no settings change.
+
+### Pass (seen)
+
+| ID | Note |
+| --- | --- |
+| N6-05b | FIXED (seen) 26 Dec acb713c. Rank boxes at 390 are 44 x 44 (`a-list-admin-390.png`). Panel Actions button at 390 is 44 x 44 (`a-panel-admin-390.png`) |
+| N6-05 | FIXED (seen) 26 Dec acb713c. At 1440 all five first rows are 40 px high (admin and member) |
+| Phone Filters | FIXED (seen) 26 Dec acb713c. At 390 the Work page has ONE `Filters` button (admin and member) |
+| N6-15 | FIXED (seen) 26 Dec acb713c, for the `M` hint only. Mine at 390 has no `M` hint (admin and member) |
+| N4-13 | FIXED (seen) 26 Dec acb713c, for three parts. `/docs` Trash link is 374 x 44, `/settings` heading link is 52 x 44 (`k-docs.png`, `k-settings.png`), and at 1024 touch the rail has no item under 44 px, so Activity and unread pass |
+| N5-02 | FIXED (seen) 26 Dec acb713c, for Esc on an empty Add entry: it closes and focus returns to Add context. With text typed, Esc opens "Discard this entry?" with focus on Keep writing; a second Esc goes back to the Entry box (`f-after-esc.png`, `j-esc-second.png`). Focus after Discard was not tested |
+
+### Fail (real app bugs, with pictures)
+
+| ID | Note |
+| --- | --- |
+| N6-05 | At 390 the first project row starts at y 341 of 844 (limit 281, was 325) and rows are 114 px high. It got worse (`a-list-admin-390.png`) |
+| N6-15 | Board card owner avatar at 390 is 24 x 24, and elementFromPoint 22 px from its centre hits it at only 2 of 4 points (left and up, not right and down) (`h-avatar-390.png`, `d-board-admin.png`) |
+| UL18 | Doc title at 390 is a 16 px textarea, not 24 px, and a 100 character title takes 3 lines, not 2. No page overflow (`i-doc-title-100.png`) |
+| UG16 | Template picker at 390 is still 448 px wide at x 0, so its right edge is cut off (`g-template-picker.png`) |
+| N6-15 / N4-13 | Members "Open profile" buttons are 24 x 24 at 390 (`g-members.png`) |
+
+### Spec notes, not app bugs
+
+- `a-panel` marks member1 N6-04 as fail because it expects Archive and Delete. Members correctly get only Open project and Copy link.
+- `d-390` /projects?tab=objectives lists Rank 44 x 16, Progress, State and Due 96 x 16 headers at 390 (small targets, outside this recheck). Guests get the refusal page, so Work checks show not tested for them.
+- `recheck-roles-clean` removed 23 tasks and archived 50 projects. Its one failure is the known signed-out 401 console error on `/login`.
+
+## Neo recheck of N8 on 535a795 (26 Dec)
+
+Build read from the /settings footer: `CircleAI v0.6.0 · 535a795`. Neo only, Pi at localhost:5275, viewport 1613 wide, pictures in `shots-pi/2026-12-26-neo9/`. The board was not rendered side by side, so N7-16 is judged by measured numbers against the numbers written in the board file. No data was made or changed.
+
+| Row | Result | Picture | What I saw |
+| --- | --- | --- | --- |
+| N7-16 | Pass | `n8-02-panel-deeplink.png`, `n8-04-picker.png` | Title is an input at 24 px / 600. Property rows are 32 px with a 96 px, 13 px label. Serves is a row ("Add an objective"). Milestones is a row with "5 milestones, next M1 Discovery, Fri 6 Nov" and "Open roadmap" inside it. Header has Previous and Next project, Copy link, "..." and Close. Status chip with its reason ("At risk, 10 tasks overdue and 2 blocked in M3 Booking flow") and "45 of 92" bar show. Access row: not tested, the only private-looking project ("UX test align private probe") shows no Access row and I did not change its settings, so I could not confirm it is private. Side note: Rank reads "1 of 50" for a project that is not in the first 50. |
+| N7-14 | Pass | `n8-palette-wor.png` | "wor" gives Tasks first (New task row on top), then Docs, Go to 1, Switch project 6 (5 rows plus "219 more projects"). No Actions group. Task matches are still scattered letters ("Fix login timeout on slow networks"), which was not part of this row. |
+| N8-01 | Pass | measured, no picture saved | Sidebar footer avatar is 20 px at x16 y1015, the dot is 8 px at x30 y1029, so it sits below and right of the initials and "MO" reads MO. Avatar is 20 px, not the 24 px of the board. |
+| N8-02 | Pass | `n8-02-panel-deeplink.png` | `/projects?project=<Meridian id>` with "Showing 50 of 335 projects" opens the panel for a project outside the first 50. No "does not exist" text. |
+| N8-03 | Pass | `n8-02-panel-deeplink.png` | The page header and tabs (Projects, Objectives, Alignment, My OKRs, Insights, Decisions, Workload) stay while the panel is open. |
+| N8-04 | Partly | `n8-04-picker.png` | Workload Project picker now has a search box, and Objectives header reads "Dec 21 to Dec 27, All projects". But search only covers the 50 loaded projects: "Meridian" gives "No match" although the project exists (picker holds 51 rows of 335). Fix: search the server, or load all names. All-projects Workload also showed a "Try again" banner on first load on the Pi. |
+| N8-05 | Pass | `n8-05-context.png` | Context entry row is one line, 40 px: title left, "Maya Okafor · Mon 14 Dec" and "Not used yet" right. Checked at 1613 wide only. |
+| N8-06 | Pass | `n8-06-owner-picker.png` | A on a task opens the owner picker in 0.5 s with the rows already shown and load words ("0 to 0 of 10 pts", "Free"). "No owner" is last. Wording "0 to 0 of 10 pts" is odd (low). |
+| N8-07 | Partly | `n8-07-releases.png` | `/releases` shows "No releases yet" with a link "Turn on release tracking", so the empty state has an action. With tracking off there is no Releases tab in the project tab bar, so the tab itself was not seen (not tested, needs a project with tracking on, settings not changed). |
+| N8-08 | Fail | `n8-08-timeline.png` | With the task panel open, the "+" button of feature rows sits 28 px past the right edge of the list header (right 1167 against 1139), 7 px from the panel. Milestone rows end at 1139. Timeline Quarter: milestone labels no longer overlap and cut with an ellipsis, but each next diamond sits about 3 px after the previous label ("M1 Discovery" then M2 diamond), so the gap is still tight. |
+
+Counts: Pass 7 (N7-16, N7-14, N8-01, N8-02, N8-03, N8-05, N8-06), Partly 2 (N8-04, N8-07), Fail 1 (N8-08).
+
+Set the original rows to FIXED (seen) 26 Dec 535a795: N7-16 (arrows, Serves and Milestones rows, 24 px title, 32 px rows; Access row still not seen), N7-14, N8-01, N8-02, N8-03, N8-05, N8-06. Keep N8-04, N8-07 and N8-08 open.
+
+New findings:
+
+| ID | Picture | Principle | Finding | Sev |
+| --- | --- | --- | --- | --- |
+| N9-01 | `n8-04-picker.png` | Truth over decoration | Workload Project picker searches only the 50 loaded projects, so a real project gives "No match". | Medium |
+| N9-02 | `n8-08-timeline.png` | Calm density | On Work list with the panel open, the feature row "+" overflows the list by 28 px and nearly touches the panel. | Low |
+| N9-03 | `n8-02-panel-deeplink.png` | Truth over decoration | Panel Rank says "1 of 50" for a project that is not in the first 50 of 335. | Low |

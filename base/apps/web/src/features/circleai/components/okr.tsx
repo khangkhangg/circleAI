@@ -21,8 +21,8 @@ export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selecte
         <span className={cn('min-w-0 flex-1 truncate @max-5xl:hidden', compact && 'hidden')}>{project.serves}{project.more ? <span className="text-muted-foreground"> {t('and {more} more', { more: project.more })}</span> : null}</span>
         <span aria-hidden className="hidden h-0 basis-full @max-2xl:block" />
           <ProgressBar done={project.done} total={project.total} className="w-12" />
-        <Tip label={project.reason}><span tabIndex={0} className={cn('w-24', focusRing)}><StatusBadge kind={project.badge} /></span></Tip>
-        <span className="w-24 tabular-nums">{project.due}</span>
+        <Tip label={project.reason}><span tabIndex={0} className={cn('w-24 @max-2xl:h-5', focusRing)}><StatusBadge kind={project.badge} /></span></Tip>
+        <span className="w-24 tabular-nums @max-2xl:w-auto">{project.due}</span>
         {compact ? null : <span className="flex w-16 text-sm text-muted-foreground @max-5xl:hidden">{project.lead ? <Avatar name={project.lead} /> : t('No lead')}</span>}
         {money ? <span className={cn('w-20 text-right tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.value}</span> : null}
         {money ? <span className={cn('w-10 tabular-nums @max-5xl:hidden', compact && 'hidden')}>{project.roi}</span> : null}
