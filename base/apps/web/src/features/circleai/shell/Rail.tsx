@@ -2,13 +2,17 @@ import { useState, type ComponentType, type KeyboardEvent, type SVGProps } from 
 import { Link } from 'react-router'
 import { cn } from 'cn'
 import { DoneIcon, InboxIcon, PanelIcon, ProgressIcon, SearchIcon, TasksIcon, WarnIcon } from './icons'
-import { Avatar, focusRing, type SidebarProps } from './Sidebar'
+import { Avatar, countText, focusRing, type SidebarProps } from './Sidebar'
 import type { Project } from './model'
 import { t } from '@/features/circleai/i18n'
 import { useCommand } from '@/shortcuts/useCommand'
 
 const item = cn('relative flex size-control shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover', focusRing)
 const selected = 'rounded-none bg-selected text-foreground shadow-bar'
+
+/** No colour on the project: a hue taken from its id, so two pinned tiles rarely match. */
+export const tileColor = (id: string) =>
+  `hsl(${[...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7)} 55% 40%)`
 
 /**
  * A 24 px tile in the project's colour with its initial; the name is the tip and the accessible name.
@@ -43,7 +47,7 @@ function PinTile({ project, active, tabbable, onFocus, onTogglePin }: { project:
       onBlur={() => setFocused(false)}
       className={cn(item, active && selected)}
     >
-      <span className="inline-flex size-6 items-center justify-center rounded-md text-xs font-semibold text-white" style={{ background: project.color ?? 'var(--accent)' }}>
+      <span className="inline-flex size-6 items-center justify-center rounded-md text-xs font-semibold text-white" style={{ background: project.color ?? tileColor(project.id) }}>
         {project.name.charAt(0).toUpperCase()}
       </span>
       {project.unread ? <span data-unread-dot aria-hidden="true" className="absolute right-1 top-1 size-2 rounded-full border border-sunken bg-destructive" /> : null}
@@ -68,7 +72,7 @@ export function Rail({ role, user, links, inbox, myTasks, projects, activeProjec
   const link = (name: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, count?: number) => (
     <Link to={`/${name}`} data-rail-projects={name === 'projects' ? '' : undefined} title={t(label)} aria-label={t(label)} aria-current={current === name ? 'page' : undefined} className={here(name)}>
       <Icon />
-      {count ? <span data-count-dot aria-hidden="true" className="absolute right-1.5 top-1.5 size-2.5 rounded-full border border-surface bg-destructive" /> : null}
+      {count ? <span data-count-dot aria-hidden="true" className={cn('absolute right-0.5 top-0.5 min-w-4 rounded-full px-1 text-center text-xs font-medium leading-4 tabular-nums', name === 'inbox' ? 'bg-destructive text-white' : 'bg-hover text-muted-foreground')}>{countText(count)}</span> : null}
     </Link>
   )
   return (

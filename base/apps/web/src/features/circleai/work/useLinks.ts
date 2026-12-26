@@ -5,13 +5,13 @@ import { taskDetailQueries } from '@/features/tasks/api/tasks'
 import { useOff } from '../switches'
 import { usePlanning, type Portfolio } from '../planning/api'
 import { currentPeriod } from '../planning/words'
-import { openLinks, type Link } from './links'
+import { openLinks, waitingTasks, type Link } from './links'
 import type { statusOf } from './work'
 
 /** The open links of one project. Orbit flags `blocked` on a task with an open blocker, so only those are read. */
 export function useLinks(workspaceId: string, tasks: readonly TaskRecord[], statuses: Parameters<typeof statusOf>[1]): Link[] {
   const off = useOff(workspaceId).includes('task_links')
-  const waiting = off ? [] : tasks.filter((task) => task.blocked)
+  const waiting = off ? [] : waitingTasks(tasks)
   // shortcut: one call per waiting task, ask for a project's links at once when the base app can
   const found = useQueries({ queries: waiting.map((task) => ({ ...taskDetailQueries(workspaceId, task.id).relations, staleTime: 30_000 })) })
   const blockedBy = Object.fromEntries(waiting.map((task, index) => [task.id,

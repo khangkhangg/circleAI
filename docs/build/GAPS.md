@@ -5689,3 +5689,100 @@ Playwright roles tester, 26 Dec, Pi build 7146d62. Specs: `e2e/playwright/zz-rec
 | Workload member panel: red Overdue heading and "Overdue 6 days" text, Move to menu lists members | Pass |
 | Workload page at 1024 and 390: no sideways scroll | Pass |
 | Workload member panel Overdue rows: title column is 89 px against 195 px in the other group | Fail (open since N2-07) |
+
+## Neo UX test 26 Dec on f99695f
+
+Build f99695f (read on /settings). Pi up 4 days, load 1.16 before start. Owner account Maya Okafor, Neo at 1613 px wide, Playwright pictures at 1440, 1024 (touch), 390 (touch). Pictures: `docs/build/shots-pi/2026-12-26-neo3/`. Own data: none created, no deletes. Pins: pressed I on two sidebar rows and unpinned both again. Neo cannot hover, drag or resize: not tested. Pi was also running my Playwright pass during some timings.
+
+### 1. Re-verify of fixes
+
+| Fix | Result | Evidence |
+|---|---|---|
+| Collapsed rail has Expand button | Pass. "Expand sidebar", 32x32, top of rail | neo-projects-rail-collapsed.png |
+| Rail has Projects link | Pass. /projects, blue selected tile | same |
+| Pinned order same in rail and sidebar | Pass. Meridian, Construction, Hotel in both. Both lists are alphabetical, not in pin order (stored order differs) | neo-rail-pin-with-I.png |
+| My tasks count in rail | Fail. Rail shows a red dot, label "My tasks" has no number (Inbox label says "170 to decide"). Expanded sidebar says 325 and the page says 325 open | neo-projects-rail-collapsed.png |
+| Sidebar My tasks count while loading | Fail (new). Shows "0" for about 1.25 s after load, then 325. Should be blank | neo-mytasks-loading-count.png |
+| Focus ring on sidebar row after I | Pass. 2 px gap plus 2 px ring rgb(47,86,200), radius 6, row pinned. No toast on pin | neo-rail-focus-ring-blue.png |
+| Note speaker names reachable by Tab | Pass. 6 buttons, tabIndex 0, names "Change the speaker of the line at 00:09", 32 high | neo-note-speakers-1440.png |
+| J K hint, J opens folded transcript | Pass. J moves the 2 px grey bar (rgb 133,133,127, about 3.6 to 1). Enter plays: not tested, the sample note has no audio (readyState 0) | same |
+| Workload member panel, Overdue rows | Partly. Full titles show and all rows share one layout. Rows are 85 px (2 lines), "1 pts", and the date and "Overdue n days" start at different x (301 vs 318 px) | neo-workload-member-panel-overdue.png |
+| "Over by n pts" chips readable | Pass. 13 px, rgb(180,35,24) on rgb(252,235,233), 5.7 to 1 | neo-workload-team-load-1440.png |
+
+### 2. Panels
+
+| Panel | 440 px | Rows and look | Red Delete, trash | Touch 44 | Esc |
+|---|---|---|---|---|---|
+| Context entry | 439 at 1440, 399 at 1024, full at 390 | Rows 40 high, label 96. Title sits in a bordered box (other panels plain). Stray bold "Not used yet" under History | Pass. rgb(180,35,24), svg, 32 high (44 touch) | Close 32 desktop, 44 at 1024, 64x44 at 390 | Closes, but focus drops to page top, not the row (all 3 widths) |
+| Decision | 439 / 399 / full | Title not on the box edge at 390 (x 20 vs 16). Why box has no label | Menu "Decision actions" exists, items not read | 44 touch | Pass, focus back on row |
+| Inbox ticket | 439 / 399 / full | Shared rows ok. 3 buttons wrap to 2 lines. Reject disabled, 3.3 to 1 | Fail. No menu at all: no Delete, no Copy link, no expand, only Close | 44 touch | Pass by click. With J then Enter then Esc, focus drops to page top |
+| Workload member | 439 / 399 / full | Tabs Workload, Objectives, Delivery, Open full page | Menu: Open panel, Set capacity, Rebalance this person | 44 touch | Fail. Esc leaves panel open (URL keeps ?member=) |
+
+### 3. Findings (each real bug with picture)
+
+| # | Sev | Bug | Picture |
+|---|---|---|---|
+| 1 | med | Sidebar My tasks shows "0" for 1.25 s on every load | neo-mytasks-loading-count.png |
+| 2 | med | Rail My tasks has no count and no number in the name | neo-projects-rail-collapsed.png |
+| 3 | med | Ticket panel title is cut off at 1024 (half the letters clipped) | tix-open-1024.jpg |
+| 4 | med | Ticket panel has no "..." menu, so no Delete or Copy link (C44, C59) | neo-inbox-ticket-panel-1440.png |
+| 5 | med | Context panel: Esc loses focus (C08) | ctx-open-1440.jpg |
+| 6 | med | Workload member panel ignores Esc | neo-workload-member-panel-overdue.png |
+| 7 | med | Workload table: "Features done" cells and the sparkline have no column header (C91, C93) | neo-workload-team-load-1440.png |
+| 8 | med | Context: Rules, Guardrails, Policies, Glossary open to nothing, no empty sentence (C24) | neo-context-1440.png |
+| 9 | med | Doc title is raw markdown "## GoalOne system for..." in sidebar (7 lines) and Notes list | neo-context-1440.png |
+| 10 | med | Projects headline says "50 projects. 41 on track" but the line below says "Showing 50 of 252" (C53) | neo-projects-rail-expanded.png |
+| 11 | med | Note: 6 blue underlined speaker links in a column (C63), set 18 px right of the line text (C66) | neo-note-speakers-1440.png |
+| 12 | med | Inbox "?" opens search, not a list of keys (C87). Palette has no page actions (C92) | not shot, Neo text |
+| 13 | low | Two pinned tiles in the collapsed rail are both a purple "P" | neo-projects-rail-collapsed.png |
+| 14 | low | Workload member panel rows 85 px tall, "1 pts" (C81) | neo-workload-member-panel-overdue.png |
+| 15 | low | Decisions page summary says "3 newest." | neo-decisions-1440.png |
+| 16 | low | Note page tab bar lacks "Ask" that other project pages have | neo-note-speakers-1440.png |
+| 17 | low | Panels have no expand control except Workload (C86) | ctx-open-1440.jpg |
+| 18 | info | Load on Pi: Context 1.4 s, Projects 5.4 s, Workload 14.6 s to first content (Playwright was running). Shell showed at 0.3 s every time | not shot |
+
+### 4. Counts
+
+Of 93 rows I judged 25. Passed 11 (C03, C17, C26, C27, C31, C37 panels, C38, C39 at 390 no sideways scroll, C82, C83, C89). Failed 14 (C08, C24, C44, C51, C53, C59, C63, C66, C70, C81, C86, C87, C92, C93). Not tested 68 (outside the two areas asked). Board comparison: not judged, no board pictures opened.
+
+Not tested: hover, drag, touch swipe (Neo), Enter playing audio, Decision actions menu items, delete with Undo on the new panels, ?open=<id> deep link by address, Vietnamese screen, guest and member roles, rail tile size on touch.
+
+## Implemented 26 Dec (docs, chat, search, settings)
+
+Not yet seen on the Pi. Area sweep of U04, U07, U09 to U12, U15 to U17, Vietnamese screen text and the newest Playwright and Neo sections found one open row that needs no server change and no owner ruling.
+
+- U12 Privacy, audit log "Download CSV" (new, not a numbered row): the file did not neutralise a leading `=`, `+`, `-` or `@`, so a task title in an audit row could run as a spreadsheet formula, and it had no UTF-8 BOM, so Excel garbled Vietnamese names. It now goes through `privacy/auditCsv.ts`, which reuses `cell` and `BOM` from `import/errorsCsv.ts` (now exported). Tests: `privacy/auditCsv.test.ts`. Files: `PrivacyPage.tsx`, `privacy/auditCsv.ts`, `import/errorsCsv.ts`.
+
+Already fixed in the tree before this pass (no change made): DF3 and NF45 (tables scroll sideways in `index.css`), DF8 and DF9 (templates start at the first heading, chips capped at 5 plus "More templates"), DF10 (`MarkdownText` headings, tables, numbers), Neo finding 9 (raw `##` in doc titles, `pageTitle` in `docs/pageTree.ts`, edited by another builder).
+
+Skipped, with reason: U04, U05, U06, U07, U08, U17 and U16 "Up to date" rows (need a real key, microphone, second member or iPad); U12 timed deletion and Export download (owner approval); Vietnamese wording (K17 and `VI-REVIEW.md`: native speaker to confirm, glossary choice "nhiệm vụ" or "công việc" is an owner call); Chat in Vietnamese (decided 17 Dec: Chat, Docs and Views stay English); U15 save, edit and new template (needs a base app table, Go); DF4 to DF7 (Go server or RichField on the Context page); Neo findings 12, 16, 17 and the phone More "Switch workspace" row (shortcuts, notes and shell files, owned by others).
+
+## Implemented 26 Dec (planning and work)
+
+Not yet seen on the Pi. Unit tests only.
+
+- WG08 and G04 (points part only): Work board cards show the task's points ("5 pts") after the date. `components/work.tsx` (CardData.points), `work/WorkPage.tsx`, test in `work/BoardView.test.tsx`. Group by owner already existed. List rows still have no points column.
+- Checked in code and already built, so no change: UI04, UI09, UI10, UI15, UI16, UM01, UM02, UM04, UM16, row 293 (Alignment Month and Year), Neo f99695f finding 10 (Projects headline), WG01, WB06, WB07, WB09, "Move" and "Copy" on objective rows.
+- Skipped: UI11 (a lone "1,5" in English is refused on purpose, needs an owner ruling), UI17 (12 px section heads, rule undecided), "Save as preset", Archive in the key result menu and task-to-key-result links (need a base app change).
+
+## Implemented 26 Dec (cold load)
+
+Not yet seen on the Pi. Read the code for every place that fans out (`useQueries`, `Promise.all`, per-project hooks). Statuses, milestones and cycles were already capped at 10 projects (`tasksLib.ts`) and the sidebar, My tasks and header already share one query key. The one uncapped fan-out left was `useLinks`, one request per blocked task on a project's work page. It now reads at most 20 (`LINK_FETCH_CAP`, test in `links.test.ts`).
+
+Request counts, by reading code: work page with 30 blocked tasks, before 30 task reads, after 20. Tasks page and Home unchanged at 10 status calls at most. A Playwright network capture was not run.
+
+The remaining fix (one statuses call for many projects) needs Go. Proposal in `docs/build/COLD-LOAD-plan.md`, nothing built. Covers UE01, UE02, UD21, UA10, UB01, NF46, NF47 only in part.
+
+## Implemented 26 Dec (phone and panels)
+
+Not yet seen on the Pi. Each change has a test in the working tree, nothing is committed.
+
+- UG03 and item 14 (Esc and focus in panels): `PanelShell` now closes on Escape when focus is on a button or the body of the panel, and gives focus back to the element that opened it. A field, menu, listbox or dialog keeps its own Escape. Test in `components/ui/PanelShell.test.tsx`. This covers every panel built on the shell, including Workload and the task panel.
+- UG12 (crumb cut to 11 characters at 390): `Breadcrumb` in `features/circleai/components/labels.tsx` puts the current page on its own line below `sm` and lets it wrap to 2 lines instead of cutting it. Test in `features/circleai/components/breadcrumb.test.tsx`.
+- UG11, UM07 (option rows under 44 px at 390): select options and context menu rows now get `pointer-coarse:min-h-11`, like the dropdown menu already had. The checkbox keeps its 16 px box but its hit area is 44 px (`after:-inset-3.5`). Tests in `select.test.tsx` and `checkbox.test.tsx`.
+- UM10: already built (More sheet lists search, members, bell, workspaces and account, Escape returns focus to More, tests in `phoneBarRail.test.tsx`), so no change. Needs a Pi check.
+
+Skipped:
+- UE13 (Projects toggles, Archived, rank boxes, `...`), UM07 member name buttons, UG11 task page sub-task rows: those files are in planning, work, tasks or settings, which other builders own.
+- UF13 (Workload member cards start at y 570): Workload files have uncommitted edits by another builder.
+- No expand control: `PanelShell` already has `onExpand`, but a panel only gets the button when its page passes it, and those pages are in the areas above. Context, ticket and Workload panels still need a full-page route first.

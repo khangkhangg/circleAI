@@ -19,3 +19,7 @@ test('a project that serves two objectives shows under both', () => {
   const found = byObjective(data, [row('a', ['g', 'h'])])
   expect(found.map((part) => part.rows.length)).toEqual([1, 1])
 })
+
+test('the headline counts every project, not only the rows that were loaded', () => {
+  expect(projectLine({ period: '2026-Q4', starts_in: 0, projects: [row('a', []), row('b', [])], total_projects: 252 })).toStartWith('252 projects')
+})

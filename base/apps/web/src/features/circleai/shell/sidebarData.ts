@@ -25,12 +25,12 @@ export function useSidebarData(workspaceId: string, userId: string, projectIds: 
     return () => clearTimeout(timer)
   }, [])
   // the My tasks page runs this same query, so the badge and the page header cannot differ
-  const mine = useTaskQuery(workspaceId, PRESET_FILTERS.mine, pageViewState('preset:mine').display, !guest && userId !== '' && settled).tasks
+  const mine = useTaskQuery(workspaceId, PRESET_FILTERS.mine, pageViewState('preset:mine').display, !guest && userId !== '' && settled)
   const teamspaces = useTeamspaces(workspaceId, !guest).data ?? []
   const pages = usePageTree(workspaceId, !guest && settled).data ?? []
   const docs = Object.fromEntries(projectIds.map((id) => {
     const teamspace = teamspaces.find((item) => item.project_id === id)
     return [id, teamspace ? docTree(pages, teamspace.id) : []]
   }))
-  return { inbox: waiting ? waiting.waiting.length + waiting.unnamed.length + (waiting.proposal_notices?.length ?? 0) + (waiting.quality_notices?.length ?? 0) + (waiting.check_ins_due?.length ?? 0) : 0, unread, myTasks: mine.length, docs }
+  return { inbox: waiting ? waiting.waiting.length + waiting.unnamed.length + (waiting.proposal_notices?.length ?? 0) + (waiting.quality_notices?.length ?? 0) + (waiting.check_ins_due?.length ?? 0) : 0, unread, myTasks: mine.isLoading ? undefined : mine.tasks.length, docs }
 }

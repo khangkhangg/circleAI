@@ -17,10 +17,10 @@ const renderBoth = () => render(
 
 test('the inbox count is a red pill, My tasks is a plain grey number, and both stop at 999+', () => {
   renderBoth()
-  expect(screen.getByText('3').className).toContain('rounded-full')
-  expect(screen.getByText('3').className).toContain('bg-danger-tint')
-  expect(screen.getByText('12').className).toContain('text-muted-foreground')
-  expect(screen.getByText('12').className).not.toContain('rounded-full')
+  expect(screen.getAllByText('3')[0].className).toContain('rounded-full')
+  expect(screen.getAllByText('3')[0].className).toContain('bg-danger-tint')
+  expect(screen.getAllByText('12')[0].className).toContain('text-muted-foreground')
+  expect(screen.getAllByText('12')[0].className).not.toContain('rounded-full')
 })
 
 test('My tasks shows its count at 0 and caps at 999+', () => {
@@ -34,10 +34,11 @@ test('My tasks shows its count at 0 and caps at 999+', () => {
   view.unmount()
 })
 
-test('the collapsed rail turns the inbox count into a dot and keeps the number in the name', () => {
+test('the collapsed rail shows the inbox and My tasks counts as numbers and keeps them in the name', () => {
   const { container } = renderBoth()
   expect(container.querySelectorAll('nav [data-count-dot]').length).toBe(2)
-  expect(screen.getAllByText('3').length).toBe(1)
+  expect(screen.getAllByText('3').length).toBe(2)
+  expect(screen.getAllByText('12').length).toBe(2)
   expect(screen.getByRole('link', { name: /Inbox, 3/ })).toBeTruthy()
 })
 

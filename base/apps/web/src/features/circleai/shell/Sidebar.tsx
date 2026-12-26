@@ -6,6 +6,7 @@ import { ChevronDownIcon, ChevronRightIcon, DocIcon, DoneIcon, InboxIcon, PanelI
 import type { Doc, Project, Role } from './model'
 import { PIN_LIMIT } from './pins'
 import { t } from '@/features/circleai/i18n'
+import { pageTitle } from '@/features/docs/pageTree'
 import { useCommand } from '@/shortcuts/useCommand'
 import { useShortcutTitle } from '@/shortcuts/shortcutText'
 
@@ -46,7 +47,7 @@ export const PRIVACY = 'Local models, no data leaves this server'
 const row = cn('flex min-h-control shrink-0 items-center gap-2 pl-3.5 pr-2 text-sm text-muted-foreground hover:bg-hover', focusRing)
 // the open row: flat fill, 2 px accent bar, square corners
 const selected = 'rounded-none bg-selected font-semibold text-foreground shadow-bar'
-const countText = (count: number) => (count > 999 ? '999+' : String(count))
+export const countText =(count: number) => (count > 999 ? '999+' : String(count))
 
 /** The OKR pages that sit under Objectives, so the sidebar keeps it lit on them. */
 const OKR_PAGES = ['/alignment', '/my-okrs', '/check-in']
@@ -72,7 +73,7 @@ export function Sidebar({ role, workspace, user, projects, loading, activeProjec
             {doc.docs?.length ? <Chevron open={open} name={doc.title} onClick={() => toggle(doc.id, true)} /> : <span className="w-6 shrink-0 touch:w-control" />}
             <Link to={`/docs/${doc.id}`} className={cn('flex min-h-control min-w-0 flex-1 items-center gap-2 rounded-md py-0.5 pr-2 text-sm text-muted-foreground', focusRing)}>
               <DocIcon />
-              <span className="min-w-0">{doc.title}</span>
+              <span className="line-clamp-2 min-w-0 break-words">{pageTitle(doc)}</span>
             </Link>
           </div>
           {doc.docs && open ? docRows(doc.docs, level + 1) : null}

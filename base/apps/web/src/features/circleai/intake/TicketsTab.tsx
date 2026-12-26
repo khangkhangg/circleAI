@@ -114,7 +114,7 @@ function Panel({ id, all, canDecide, phone, onClose, onOpen, onDecided }: {
       <PanelShell label={t('Ticket')} crumb={data?.code} phone={phone} className="w-full" onClose={onClose}>
         {ticket.isError ? <LoadFailure error={ticket.error} onRetry={() => void ticket.refetch()} /> : !data ? <Skeleton rows={3} /> : (
           <>
-            <h2 className="line-clamp-2 break-words text-xl font-semibold">{data.title}</h2>
+            <h2 title={data.title} className="line-clamp-2 break-words text-xl font-semibold">{data.title}</h2>
             <div className="flex flex-col">
               <Fact label={t('From')}>{data.guest ? t('{name}, guest', { name: data.from }) : data.from}</Fact>
               {data.email ? <Fact label={t('Email')}>{data.email}</Fact> : null}

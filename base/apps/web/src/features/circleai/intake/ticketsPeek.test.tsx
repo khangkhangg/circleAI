@@ -67,3 +67,14 @@ test('on a phone the peek is a full screen sheet, the first ticket stays closed 
   expect(await screen.findAllByRole('button', { name: 'Try again' })).toBeTruthy()
   expect(screen.queryByText('It spins.')).toBeNull()
 })
+
+test('a long title wraps to 2 lines and keeps the full text in its title', async () => {
+  widthIs(1024)
+  const long = 'A very long ticket title that will not fit on one line of the panel'
+  serve({ ...list, '/intake/tickets/b': { ...detail, title: long } })
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>)
+  fireEvent.click(await screen.findByText('Title REQ-2'))
+  const heading = await screen.findByRole('heading', { name: long })
+  expect(heading.getAttribute('title')).toBe(long)
+  expect(heading.className).toContain('line-clamp-2')
+})

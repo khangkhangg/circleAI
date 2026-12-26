@@ -54,7 +54,7 @@ export function defaultTeamspace<T extends Pick<Teamspace, 'id' | 'is_default' |
 
 /** Empty titles read as "Untitled" everywhere (tree, breadcrumbs, links, search). */
 export function pageTitle(page: { title: string } | null | undefined): string {
-  return page?.title.trim() ? page.title : 'Untitled'
+  return page?.title.trim().replace(/^(#{2,6}\s*|#\s+)/, '') || 'Untitled'
 }
 
 function byPosition(a: TreePage, b: TreePage): number {

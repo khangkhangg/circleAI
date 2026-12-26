@@ -19,6 +19,11 @@ const answer = (routes: [RegExp, unknown][]) => {
 
 const decision: Decision = { id: 'd1', project_id: 'p1', title: 'Upload moves to phase 2', why: 'Booking ships first', by: 'Maya Okafor', at: '2026-12-01T10:35:00Z', meeting: null, followed: [], state: 'Not started', replaces: null, replaced_by: null, entry: null }
 
+test('the headline has no trailing full stop when every decision is followed', () => {
+  const followed = { ...decision, followed: [{ kind: 'task' } as Decision['followed'][number]] }
+  expect(headline([followed], false)).toBe('1 newest')
+})
+
 test('the headline counts meetings and what nothing follows', () => {
   expect(headline([decision], false)).toBe('1 newest. 1 has nothing following it yet.')
   expect(headline([decision], true)).toBe('AI is off, so people add decisions by hand. 1 has nothing following it yet.')

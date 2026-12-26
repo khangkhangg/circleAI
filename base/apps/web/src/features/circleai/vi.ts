@@ -4593,4 +4593,7 @@ export const vi: Record<string, string> = {
   'Expand sidebar': 'Mở rộng thanh bên',
   'to move,': 'để di chuyển,',
   'to play': 'để phát',
+  'Nothing in {name} yet': 'Chưa có gì trong {name}',
+  Trend: 'Xu hướng',
+  pt: 'điểm',
 }

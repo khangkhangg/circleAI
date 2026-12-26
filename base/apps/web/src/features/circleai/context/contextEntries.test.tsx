@@ -33,7 +33,7 @@ test('adding an entry says Entry added with an Undo that deletes it', async () =
     return Response.json(init?.method === 'POST' ? { id: 'new1' } : String(input).includes('/context') ? context : { items: [], next_cursor: null })
   }) as unknown as typeof fetch
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/context" element={<ContextPage />} /></Routes>, { path: '/projects/p1/context' })
-  fireEvent.click(await screen.findByRole('button', { name: 'Add context' }))
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Add context' }))[0] as HTMLElement)
   const form = (await screen.findByRole('dialog')).querySelector('form')!
   ;(form.elements.namedItem('text') as HTMLInputElement).value = 'A new rule'
   fireEvent.submit(form)
@@ -70,4 +70,21 @@ test('the entry panel is on the shared shell: close button, section row, Escape 
   expect(screen.getByRole('button', { name: /Section/ })).toBeTruthy()
   fireEvent.keyDown(window, { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Close panel' })).toBeNull())
+})
+
+test('Escape closes the entry panel and puts focus back on its row', async () => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => Response.json(String(input).includes('/context') ? context : { items: [], next_cursor: null })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/context" element={<ContextPage />} /></Routes>, { path: '/projects/p1/context' })
+  const row = (await screen.findByText(/a point/)).closest('button') as HTMLElement
+  fireEvent.click(row)
+  await screen.findByText('History')
+  fireEvent.keyDown(window, { key: 'Escape' })
+  await waitFor(() => expect(document.activeElement).toBe(row))
+})
+
+test('a section with no entries says so and offers Add', async () => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => Response.json(String(input).includes('/context') ? context : { items: [], next_cursor: null })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/context" element={<ContextPage />} /></Routes>, { path: '/projects/p1/context' })
+  for (const name of ['Rules', 'Guardrails', 'Policies', 'Glossary']) expect(await screen.findByText(`Nothing in ${name} yet`)).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: 'Add context' }).length).toBe(5)
 })

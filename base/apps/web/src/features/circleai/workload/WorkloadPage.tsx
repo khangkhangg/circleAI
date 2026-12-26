@@ -127,6 +127,12 @@ export function WorkloadPage() {
   const unit = data?.unit ?? 'points'
   const over = overCount(members)
   const open = (id: string, tab: PanelTab = 'workload', next = '') => set({ member: id, tab, filter: next })
+  // closing the panel puts focus back on the row that opened it
+  const closeMember = () => {
+    const id = memberId
+    set({ member: '' })
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-member="${id}"]`)?.focus())
+  }
   const everyoneSet = settings.data && settings.data.set.length >= (data?.members.length ?? 0)
 
   return (
@@ -184,9 +190,9 @@ export function WorkloadPage() {
                   <span className="w-32" />
                   <span className="w-20 text-right">{t('Overdue')}</span>
                   <span className="w-20 text-right">{t('Blocked')}</span>
-                  <span className="hidden @7xl:block @7xl:w-28" />
+                  <span className="hidden @7xl:block @7xl:w-28">{t('Features done')}</span>
                   <span className="hidden @5xl:block @5xl:w-36">{t('Objectives')}</span>
-                  <span className="hidden @7xl:block @7xl:w-15" />
+                  <span className="hidden @7xl:block @7xl:w-15">{t('Trend')}</span>
                   <span className="w-9" />
                 </div>
                 <ul aria-label={t('Team load')} className="flex flex-col gap-2 @2xl:gap-0 @2xl:divide-y @2xl:divide-border">
@@ -195,7 +201,7 @@ export function WorkloadPage() {
                       <div className={`flex min-w-0 items-center gap-2 ${MEMBER_COL}`}>
                         <Avatar name={m.user.name} />
                         <span className="flex min-w-0 flex-col">
-                          <button type="button" onClick={() => open(m.user.id)} title={m.user.name} className={`min-h-control truncate text-left font-medium hover:underline ${focusRing}`}>{m.user.name}</button>
+                          <button type="button" data-member={m.user.id} onClick={() => open(m.user.id)} title={m.user.name} className={`min-h-control truncate text-left font-medium hover:underline ${focusRing}`}>{m.user.name}</button>
                           <span className="truncate text-xs text-muted-foreground">{roleOf(m.user.id)}</span>
                         </span>
                       </div>
@@ -221,7 +227,7 @@ export function WorkloadPage() {
                   <ObjectivesMatrix workspaceId={workspace.id} query={query} members={members} />
                 )}
         </div>
-        {memberId ? <MemberPanel userId={memberId} tab={panelTab} onTab={(tab) => set({ tab, filter: '' })} filter={filter} onFilter={(next) => set({ filter: next })} phone={narrow} query={query} members={members} unit={unit} onClose={() => set({ member: '' })} /> : null}
+        {memberId ? <MemberPanel userId={memberId} tab={panelTab} onTab={(tab) => set({ tab, filter: '' })} filter={filter} onFilter={(next) => set({ filter: next })} phone={narrow} query={query} members={members} unit={unit} onClose={closeMember} /> : null}
       </div>
       {rebalanceOpen ? <RebalanceDialog query={{ period: range, from: '', team }} members={members} only={only} onEdit={(id) => { setRebalanceOpen(false); setOnly(''); open(id) }} onClose={() => { setRebalanceOpen(false); setOnly('') }} /> : null}
       {capacityOpen && data ? <CapacityDialog members={data.members} unit={unit} settings={settings.data} onClose={() => setCapacityOpen(false)} /> : null}

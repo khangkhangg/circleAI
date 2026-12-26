@@ -32,3 +32,7 @@ export const linkChips = (links: readonly Link[], id: string) => ({
   waitsOn: links.filter((link) => link.blocked === id).length || undefined,
   blocks: links.filter((link) => link.blocker === id).length || undefined,
 })
+
+/** Open blockers read on a page: one request each, so only the first 20 (shortcut: the rest show no link, replace with one project-links call). */
+export const LINK_FETCH_CAP = 20
+export const waitingTasks = (tasks: readonly TaskRecord[]) => tasks.filter((task) => task.blocked).slice(0, LINK_FETCH_CAP)

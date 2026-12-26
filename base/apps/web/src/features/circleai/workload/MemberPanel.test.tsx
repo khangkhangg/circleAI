@@ -49,3 +49,23 @@ test('overdue and this week rows share one grid with the title on its own line',
   expect(rows[0]?.className).toContain('flex-wrap')
   expect(rows[0]?.querySelector('[class*="w-full"]')?.contains(screen.getByText(/Overdue \d+ days/))).toBe(true)
 })
+
+test('Escape closes the panel', async () => {
+  let closed = 0
+  globalThis.fetch = (async () => Response.json({})) as unknown as typeof fetch
+  renderWithWorkspace(<MemberPanel {...(({ tab: 'workload', onTab: () => {}, filter: '', onFilter: () => {}, phone: false, query: { period: 'week', from: '', project_id: '' }, members: [], unit: 'points', onClose: () => { closed++ }, userId: 'a' }) as unknown as Parameters<typeof MemberPanel>[0])} />)
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(closed).toBe(1)
+})
+
+test('one point reads "pt" and the unit sits in a fixed column so the dates line up', async () => {
+  globalThis.fetch = (async () =>
+    Response.json({
+      user: { id: 'a', name: 'a' }, unit: 'points', capacity: 10, load: 1, done: 0, overdue: 0, blocked: 0, features_done: 0,
+      weeks: [{ tasks: [{ id: 't1', title: 'PW one', due: '2026-01-01', points: 1, version: 1 }] }],
+      days: [], key_results: [], objectives: {}, features_by_month: {},
+    })) as unknown as typeof fetch
+  renderWithWorkspace(<MemberPanel {...(({ tab: 'workload', onTab: () => {}, filter: '', onFilter: () => {}, phone: false, query: { period: 'week', from: '', project_id: '' }, members: [], unit: 'points', onClose: () => {}, userId: 'a' }) as unknown as Parameters<typeof MemberPanel>[0])} />)
+  const unit = await screen.findByText('pt')
+  expect(unit.className).toContain('w-8')
+})

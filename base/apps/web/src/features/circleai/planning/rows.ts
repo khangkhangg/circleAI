@@ -18,8 +18,8 @@ export const sortProjects = (rows: ProjectFacts[], key: SortKey) => [...rows].so
 })
 
 /** The headline holds no money (D182). */
-export function projectLine(data: Pick<Portfolio, 'projects' | 'starts_in' | 'period'>) {
-  const total = data.projects.length
+export function projectLine(data: Pick<Portfolio, 'projects' | 'starts_in' | 'period' | 'total_projects'>) {
+  const total = data.total_projects ?? data.projects.length
   if (data.starts_in) {
     const first = new Date()
     first.setDate(first.getDate() + data.starts_in)

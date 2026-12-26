@@ -203,3 +203,13 @@ test('a list on the page blocks shortcuts only while the focus is in it', async 
   await user.keyboard('s')
   expect(calls).toEqual(['status'])
 })
+
+test('the ? key (Shift and slash) opens the key list, not search', async () => {
+  const user = userEvent.setup()
+  mount(<><Probe id="help.open" run={record('help')} /><Probe id="search.open" run={record('search')} /></>)
+  await user.keyboard('{Shift>}[Slash]{/Shift}')
+  expect(calls).toEqual(['help'])
+  calls.length = 0
+  await user.keyboard('?')
+  expect(calls).toEqual(['help'])
+})

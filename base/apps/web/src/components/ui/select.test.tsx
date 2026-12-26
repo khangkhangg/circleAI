@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select'
 
 test('select fields use the shared input style and allow compact widths', () => {
@@ -26,4 +26,14 @@ test('select fields use the shared input style and allow compact widths', () => 
   expect(standard.classList.contains('w-full')).toBe(true)
   expect(compact.classList.contains('w-16')).toBe(true)
   expect(compact.getAttribute('data-size')).toBe('sm')
+})
+
+test('options and checkboxes keep a 44 px touch target on a phone', () => {
+  render(
+    <Select items={[{ value: 'one', label: 'One' }]} defaultValue="one" defaultOpen>
+      <SelectTrigger aria-label="Status"><SelectValue /></SelectTrigger>
+      <SelectContent><SelectItem value="one">One</SelectItem></SelectContent>
+    </Select>,
+  )
+  expect(screen.getByRole('option', { name: 'One' }).className).toContain('pointer-coarse:min-h-11')
 })

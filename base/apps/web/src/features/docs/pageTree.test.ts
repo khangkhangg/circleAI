@@ -47,7 +47,14 @@ describe('page tree helpers', () => {
     expect(firstRootPage([])).toBeNull()
   })
 
-  test('empty titles read as Untitled', () => {
+  test('heading marks are not shown in titles', () => {
+  expect(pageTitle({ title: '## GoalOne system' })).toBe('GoalOne system')
+  expect(pageTitle({ title: '# Plan' })).toBe('Plan')
+  expect(pageTitle({ title: '#1 priority' })).toBe('#1 priority')
+  expect(pageTitle({ title: '## ' })).toBe('Untitled')
+})
+
+test('empty titles read as Untitled', () => {
     expect(pageTitle({ title: '' })).toBe('Untitled')
     expect(pageTitle({ title: '   ' })).toBe('Untitled')
     expect(pageTitle({ title: 'Roadmap' })).toBe('Roadmap')

@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ItemMenu } from '../components/ItemMenu'
 import { Input } from '@/components/ui/input'
 import { useUpdateTask } from '@/features/tasks/api/tasks'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { shortDate } from '@/lib/format'
-import { locale, t } from '@/features/circleai/i18n'
+import { locale, t, tn } from '@/features/circleai/i18n'
 import { DateWords } from '../home/MilestoneEdit'
 import { SidePanel } from '../components/overlays'
 import { Banner, Skeleton } from '../components/states'
@@ -16,6 +16,9 @@ import { dateFromInput } from '../work/work'
 import { useSetCapacity, useSetEstimate, useWorkloadMember, type MemberLoad, type Person, type WorkTask } from './api'
 import { groupByDue, unitLabel, type Range, type Unit } from './model'
 import { CloseIcon } from '../shell/icons'
+
+/** The unit next to a number: "1 pt", "2 pts", "h" for hours. */
+const countUnit = (unit: Unit, n: number | null) => (unit === 'hours' ? unitLabel(unit) : tn(n ?? 0, 'pt', 'pts'))
 
 const dueLabel = (key: 'overdue' | 'week' | 'next' | 'later') =>
   key === 'overdue' ? t('Overdue') : key === 'week' ? t('This week') : key === 'next' ? t('Next week') : t('Later')
@@ -41,7 +44,7 @@ function TaskLine({ task, owner, others, unit, workspaceId }: { task: Omit<WorkT
         <div className="flex w-full flex-wrap items-center gap-2">
       <Input type="number" min={0} aria-label={t('Estimate for {title}', { title: task.title })} className="w-16 border-transparent bg-transparent hover:border-border focus-visible:border-border" defaultValue={task.points}
         onBlur={(event) => { const next = Number(event.target.value); if (event.target.value !== '' && next !== task.points) estimate.mutate({ task_id: task.id, estimate: next }) }} />
-      <span className="text-sm text-muted-foreground">{unitLabel(unit)}</span>
+      <span className="w-8 shrink-0 text-sm text-muted-foreground">{countUnit(unit, task.points)}</span>
       {dating ? (
         <DateWords value={task.due} optional onSave={(day) => { patch({ due_at: dateFromInput(day) }); setDating(false) }} onCancel={() => setDating(false)} />
       ) : <Button variant="ghost" size="sm" aria-label={t('Change due date')} onClick={() => setDating(true)}>{task.due ? shortDate(task.due) : t('No date')}</Button>}
@@ -58,7 +61,7 @@ function DayStrip({ days, unit }: { days: { date: string; points: number }[]; un
   return (
     <ul aria-label={t('Points by day')} className="hidden h-20 items-end gap-1 xl:flex">
       {days.map((d) => (
-        <li key={d.date} title={`${d.date}: ${d.points} ${unitLabel(unit)}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+        <li key={d.date} title={`${d.date}: ${d.points} ${countUnit(unit, d.points)}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
           <span className="w-full rounded-t bg-accent" style={{ height: `${(d.points / top) * 100}%`, minHeight: d.points ? 2 : 0 }} />
           <span className={`text-xs ${d.date === today ? 'border-b-2 border-foreground font-medium' : 'text-muted-foreground'}`}>
             {new Date(`${d.date}T00:00:00`).toLocaleDateString(locale(), { weekday: 'narrow' })}
@@ -79,6 +82,12 @@ function MemberPanelBody({ userId, tab, onTab, filter, onFilter, phone, query, m
   userId: string; tab: PanelTab; onTab: (tab: PanelTab) => void; filter: string; onFilter: (filter: string) => void; phone: boolean; query: Query; members: MemberLoad[]; unit: Unit; onClose: () => void
 }) {
   const { workspace } = useWorkspace()
+  useEffect(() => {
+    // a menu or dialog on top has already handled its own Escape
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
   const found = useWorkloadMember(workspace.id, userId, { ...query, filter })
   const setCapacity = useSetCapacity(workspace.id)
   const [capacity, setCapacityText] = useState('')

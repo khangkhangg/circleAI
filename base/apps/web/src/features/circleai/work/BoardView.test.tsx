@@ -76,3 +76,8 @@ test('a card that nobody touched for 7 days says so in an amber chip, a done car
   expect(screen.getAllByText('No updates in 9 days').length).toBe(1)
   expect(screen.queryByText(/No updates in (1|30) days/)).toBeNull()
 })
+
+test('a card shows its points', () => {
+  render(<BoardView statuses={statuses} tasks={[task(0, 'open')]} card={(item) => ({ title: item.title, status: 'todo' as never, points: '5 pts' })} emptyColumns onOpen={() => {}} adding={() => null} />)
+  expect(screen.getByText('5 pts')).toBeTruthy()
+})

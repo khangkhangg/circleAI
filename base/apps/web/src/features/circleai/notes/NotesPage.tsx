@@ -98,7 +98,7 @@ export function NotesPage() {
         {[...all.filter((note) => type === 'all' || note.type === type).map((note) => ({ at: note.created_at, people: note.people, row: (
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="flex items-center gap-2">{note.type === 'voice_memo' ? <MicIcon /> : <UsersIcon />}{t(TYPE_LABEL[note.type])}</span>
-            <span role="cell" className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{note.title}</span>{note.type === 'meeting' && note.project_id ? null : <StatusBadge kind="private" />}</span>
+            <span role="cell" className="flex min-w-0 items-center gap-2"><span className="line-clamp-2 break-words font-medium">{pageTitle(note)}</span>{note.type === 'meeting' && note.project_id ? null : <StatusBadge kind="private" />}</span>
             <span role="cell" className="tabular-nums">{new Date(note.created_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}, {new Date(note.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}{note.seconds ? t(', {n1} min', { n1: Math.ceil(note.seconds / 60) }) : ''}</span>
             <span role="cell">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? t('{people} people', { people: note.people }) : ''}</span>
             <span role="cell"><Result note={note} /></span>
@@ -107,7 +107,7 @@ export function NotesPage() {
         ...(type === 'all' || type === 'doc' ? docs : []).map((page) => ({ at: page.updated_at, people: 0, row: (
           <Link role="row" key={page.id} to={`/docs/${page.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="flex items-center gap-2"><DocIcon />{t('Doc')}</span>
-            <span role="cell" className="truncate font-medium">{pageTitle(page)}</span>
+            <span role="cell" className="line-clamp-2 break-words font-medium">{pageTitle(page)}</span>
             <span role="cell" className="tabular-nums">{t('Edited')} {new Date(page.updated_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
             <span role="cell" /><span role="cell" />
           </Link>

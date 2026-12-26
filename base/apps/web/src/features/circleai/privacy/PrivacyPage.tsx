@@ -10,6 +10,7 @@ import { useTeamMembers } from '@/features/workspaces/api'
 import { useMailEnabled } from '@/features/mail/enabled'
 import { Banner, PrivacyLine } from '../components/states'
 import { download } from '../components/download'
+import { auditCsv } from './auditCsv'
 import { ai } from '../work/api'
 import { usePrivacy } from '../settings/api'
 import { DataRules } from '../settings/DataRules'
@@ -20,7 +21,6 @@ import { locale, t } from '@/features/circleai/i18n'
 interface Row { at: string; actor_id: string; ai: boolean; what: string }
 
 const when = (at: string) => new Date(at.includes('T') ? at : `${at.replace(' ', 'T')}Z`).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-const quoted = (value: string) => `"${value.replaceAll('"', '""')}"`
 
 /** Setup-privacy-default-1440: every place data goes, the audit log and the export. */
 export function PrivacyPage() {
@@ -93,7 +93,7 @@ export function PrivacyPage() {
                 <SelectTrigger aria-label={t('Person')}><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="">{t('Everyone')}</SelectItem>{members.map((member) => <SelectItem key={member.id} value={member.id}>{member.name}</SelectItem>)}</SelectContent>
               </Select>
-              <Button variant="outline" onClick={() => download('audit-log.csv', new Blob([['When,Who,What', ...rows.map((row) => [row.at, who(row), row.what].map(quoted).join(','))].join('\n')], { type: 'text/csv' }))}>{t('Download CSV')}</Button>
+              <Button variant="outline" onClick={() => download('audit-log.csv', new Blob([auditCsv(rows.map((row) => ({ at: row.at, who: who(row), what: row.what })))], { type: 'text/csv' }))}>{t('Download CSV')}</Button>
             </div>
             {failed}
             {table(rows)}

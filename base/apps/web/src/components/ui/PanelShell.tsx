@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { SidePanel } from '@/features/circleai/components/overlays'
@@ -33,10 +33,23 @@ export function PanelShell({
   children: ReactNode
   className?: string
 }) {
-  const [leaving, leave] = useExitTransition(onClose)
+  const [leaving, leaveNow] = useExitTransition(onClose)
+  const [opener] = useState(() => document.activeElement)
+  // Close gives focus back to what opened the panel, not to the page top.
+  const leave = () => {
+    leaveNow()
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+  }
+  // Escape from a button or the body of the panel closes it; a field, menu or popup keeps its own Escape.
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    if ((event.target as Element).closest('input,textarea,select,[contenteditable],[role=menu],[role=listbox],[role=dialog]')) return
+    event.preventDefault()
+    leave()
+  }
   const hit = cn(PRESS, phone && 'size-11')
   return (
-    <div data-phone={phone ? '' : undefined} className={cn(leaving ? 'translate-x-4 opacity-0 transition duration-(--dur-fast) ease-out motion-reduce:transition-none' : 'animate-panel-enter', 'h-full min-h-0', phone && 'fixed inset-0 z-50 bg-surface', className)}>
+    <div onKeyDown={onKeyDown} data-phone={phone ? '' : undefined} className={cn(leaving ? 'translate-x-4 opacity-0 transition duration-(--dur-fast) ease-out motion-reduce:transition-none' : 'animate-panel-enter', 'h-full min-h-0', phone && 'fixed inset-0 z-50 bg-surface', className)}>
       <SidePanel
         scrollBorder
         label={label}

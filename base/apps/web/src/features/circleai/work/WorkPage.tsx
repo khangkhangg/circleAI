@@ -48,6 +48,7 @@ import { DateWords } from '../home/MilestoneEdit'
 import { useSavedViews, viewQuery } from './savedViews'
 import { undoToast } from '../home/undoToast'
 import { DUE, inView, matchesFilter, PRIORITY, SOURCE, VIEWS, type View } from './views'
+import { estimateShortLabel } from '@/features/tasks/planningLib'
 import { useBulkTasks } from '@/features/tasks/api/tasks'
 import { useCurrentUser } from '@/features/auth/api'
 import { SelectionBar } from '../components/work'
@@ -338,7 +339,7 @@ export function WorkPage() {
         <BoardView ticked={selecting ? ticked : undefined} onTick={selecting ? tick : undefined} statuses={work.statuses} tasks={leaves} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
           card={(task) => {
             const feature = work.all.find((item) => item.id === task.parent_task_id)?.title ?? work.milestones.find((item) => item.id === task.milestone_id)?.name
-            return { ...linkChips(links, task.id), title: task.title, severity: work.severityOf(task), ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined,  }
+            return { ...linkChips(links, task.id), title: task.title, severity: work.severityOf(task), ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined, points: task.estimate == null ? undefined : estimateShortLabel(task.estimate), subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined,  }
           }}
           onMove={guest ? undefined : (task, id) => void work.patch(task, { status_id: id })}
           onAdd={guest ? undefined : (id) => setAdding(t('status {id}', { id }))}

@@ -106,10 +106,11 @@ export function Tabs({ tabs, value, onChange }: { tabs: Choice[]; value: string;
 export function Breadcrumb({ items }: { items: { label: string; to?: string; className?: string }[] }) {
   return (
     <nav aria-label={t('Breadcrumb')} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-base">
-      {items.slice(-3).map((item, index) => (
-        <span key={item.label} className="flex min-w-0 items-center gap-2">
+      {items.slice(-3).map((item, index, shown) => (
+        // The current page gets its own line on a phone, so two long titles do not each shrink to 11 letters.
+        <span key={item.label} className={cn('flex min-w-0 items-center gap-2', index === shown.length - 1 && index > 0 && 'max-sm:basis-full')}>
           {index ? <ChevronRightIcon className="size-3 text-muted-foreground" /> : null}
-          {item.to ? <Link to={item.to} className={cn('truncate rounded-sm text-muted-foreground hover:bg-hover', focusRing, item.className)}>{t(item.label)}</Link> : <span aria-current="page" className="truncate">{t(item.label)}</span>}
+          {item.to ? <Link to={item.to} className={cn('truncate rounded-sm text-muted-foreground hover:bg-hover', focusRing, item.className)}>{t(item.label)}</Link> : <span aria-current="page" className="line-clamp-2 break-words">{t(item.label)}</span>}
         </span>
       ))}
     </nav>

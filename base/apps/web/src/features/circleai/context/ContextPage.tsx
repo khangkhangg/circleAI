@@ -20,7 +20,7 @@ import { PanelShell } from '@/components/ui/PanelShell'
 import { PropertyRow } from '@/components/ui/PropertyRow'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useIsPhone } from '@/features/chat/pages/useChatViewport'
-import { usePanelEscape } from '../planning/panelEscape'
+import { focusRow, usePanelEscape } from '../planning/panelEscape'
 import { useDeferredDelete } from '../planning/useDeferredDelete'
 import { PRESS } from '@/components/ui/press'
 import { EmptyState, LoadFailure, PageLoading, isMissing, MissingProject } from '../components/states'
@@ -59,11 +59,12 @@ export function ContextPage() {
   const [params] = useSearchParams()
   const [picked, setPicked] = useState<string | undefined>(params.get('open') ?? undefined)
   const [closed, setClosed] = useState<string[]>([])
-  const [editing, setEditing] = useState<{ id?: string; text: string; json?: unknown[] | null }>()
+  const [editing, setEditing] = useState<{ id?: string; text: string; json?: unknown[] | null; section?: string }>()
   useRailWhile(Boolean(picked))
   const phone = useIsPhone()
   const removal = useDeferredDelete()
-  usePanelEscape(Boolean(picked) && !editing, () => setPicked(undefined))
+  const closePicked = () => { const id = picked; setPicked(undefined); if (id) focusRow(`[data-context-row="${id}"]`) }
+  usePanelEscape(Boolean(picked) && !editing, closePicked)
   const saveNow = async (id: string, body: object) => {
     await ai(`${workspace.id}/context/${id}`, 'PATCH', body)
     void queryClient.invalidateQueries({ queryKey: ['circleai', 'context'] })
@@ -126,7 +127,7 @@ export function ContextPage() {
                   const term = id === 'glossary' ? text.indexOf(':') + 1 : 0
                   return (
                     <div key={item.id} className="flex flex-wrap items-center gap-x-4 border-b border-border px-3 hover:bg-hover">
-                      <button type="button" onClick={() => setPicked(item.id)} className="flex min-h-row min-w-0 flex-1 flex-wrap items-center gap-x-4 py-2 text-left">
+                      <button type="button" data-context-row={item.id} onClick={() => setPicked(item.id)} className="flex min-h-row min-w-0 flex-1 flex-wrap items-center gap-x-4 py-2 text-left">
                         <span className="line-clamp-2 min-w-60 flex-1">{term ? <strong>{text.slice(0, term)}</strong> : null}<RichText blocks={term ? null : item.versions[0]?.text_json} text={text.slice(term)} /></span>
                         <span className="w-40 text-sm text-muted-foreground">{item.versions[0]?.by_name} · {shortDay(item.versions[0]?.at)}</span>
                       </button>
@@ -136,6 +137,9 @@ export function ContextPage() {
                     </div>
                   )
                 })}
+                {!closed.includes(id) && !entries.some((item) => item.section === id) ? (
+                  <EmptyState title={t('Nothing in {name} yet', { name })} sentence={about} action={canEdit ? <Button onClick={() => setEditing({ text: '', section: id })}><PlusIcon />{t('Add context')}</Button> : undefined} />
+                ) : null}
               </section>
             ))}
             <p className="flex min-h-row items-center gap-3 border-b border-border px-3">
@@ -151,7 +155,7 @@ export function ContextPage() {
             label={t('Context entry')}
             phone={phone}
             crumb={<span className="truncate text-sm text-muted-foreground">{project?.name ?? ''} / {t('Context')}</span>}
-            onClose={() => setPicked(undefined)}
+            onClose={closePicked}
             menu={
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className={PRESS} aria-label={t('More')} />}>
@@ -219,7 +223,7 @@ export function ContextPage() {
         </div>
         ) : picked ? (
           <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
-            <PanelPending settled={!found.isFetching} onClose={() => setPicked(undefined)} message={t('This entry is not here any more.')} />
+            <PanelPending settled={!found.isFetching} onClose={closePicked} message={t('This entry is not here any more.')} />
           </div>
       ) : null}
       {editing ? (
@@ -231,7 +235,7 @@ export function ContextPage() {
               act.mutate({ method: 'POST', body: Object.fromEntries(new FormData(event.currentTarget)), announce: true })
             }}>
               <label className="flex flex-col gap-1 text-sm">{t('Section')}
-                  <select name="section" className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm">{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+                  <select name="section" defaultValue={editing.section} className="min-h-control rounded-md border border-control-edge bg-surface px-2 text-sm">{SECTIONS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
                 </label>
               <div className="flex flex-col gap-1 text-sm">{t('Entry')}<EntryText key="new" text={editing.text} json={editing.json} entries={entries} onOpenSimilar={(found) => { setEditing(undefined); setPicked(found) }} /></div>
               {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}

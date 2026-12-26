@@ -135,3 +135,17 @@ test('Overdue opens the member panel on those tasks, and the chip clears the fil
   fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }))
   await waitFor(() => expect(screen.queryByText('Fix login')).toBeNull())
 })
+
+test('the features done and trend columns have headers, and Escape closes the member panel back onto its row', async () => {
+  const detail = { user: { id: 'maya', name: 'Maya Okafor' }, weeks: [], key_results: [], features_done: [], features_by_month: {}, tasks: [], days: [] }
+  answer([member('maya', 'Maya Okafor', 12)], ['maya'], (url) => (/\/workload\/member\/maya/.test(url) ? detail : undefined))
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  expect(await screen.findByText('Features done')).toBeTruthy()
+  expect(screen.getByText('Trend')).toBeTruthy()
+  const row = screen.getByRole('button', { name: 'Maya Okafor' })
+  fireEvent.click(row)
+  expect(await screen.findByRole('region', { name: 'Maya Okafor' })).toBeTruthy()
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Maya Okafor' })).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(row))
+})

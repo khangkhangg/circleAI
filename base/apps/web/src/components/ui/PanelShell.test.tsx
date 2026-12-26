@@ -73,3 +73,22 @@ test('header gets a bottom border only after the body scrolls', () => {
   fireEvent.scroll(body)
   expect(header.className).toContain('border-border')
 })
+
+test('Escape with focus inside closes the panel and gives focus back to the opener', async () => {
+  let closed = 0
+  const opener = document.createElement('button')
+  document.body.append(opener)
+  opener.focus()
+  render(
+    <PanelShell label="Task" onClose={() => closed++}>
+      <button>Inner</button>
+      <input aria-label="Title" />
+    </PanelShell>,
+  )
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Title' }), { key: 'Escape' })
+  expect(closed).toBe(0)
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Inner' }), { key: 'Escape' })
+  await waitFor(() => expect(closed).toBe(1))
+  expect(document.activeElement).toBe(opener)
+  opener.remove()
+})

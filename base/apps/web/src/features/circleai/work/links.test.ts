@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { linkChips, makesLoop, openLinks } from './links'
+import { linkChips, makesLoop, openLinks, waitingTasks, LINK_FETCH_CAP } from './links'
 
 test('a link that leads back to its own start is refused', async () => {
   const blockedBy = async (id: string) => ({ c: ['b'], b: ['a'] })[id] ?? []
@@ -14,4 +14,10 @@ test('an open link counts on both tasks and says how many days it pushes', () =>
   const links = openLinks({ b: ['a', 'c'] }, tasks, statuses)
   expect(links).toEqual([{ blocker: 'a', blocked: 'b', late: true, pushes: 5 }])
   expect([linkChips(links, 'a'), linkChips(links, 'b')]).toEqual([{ waitsOn: undefined, blocks: 1 }, { waitsOn: 1, blocks: undefined }])
+})
+
+test('only blocked tasks are read, at most the cap', () => {
+  const tasks = Array.from({ length: 30 }, (_, i) => ({ id: `t${i}`, blocked: i !== 1 })) as never
+  expect(waitingTasks(tasks)).toHaveLength(LINK_FETCH_CAP)
+  expect(waitingTasks(tasks).some((task) => task.id === 't1')).toBe(false)
 })
