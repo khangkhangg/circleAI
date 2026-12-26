@@ -15,6 +15,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       position="bottom-right"
+      offset={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
+      mobileOffset={{ bottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}
       className="toaster group"
       icons={{
         success: (
@@ -39,6 +41,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius)",
+          "--width": "min(var(--container-md), 100vw - 2rem)",
         } as React.CSSProperties
       }
       toastOptions={{

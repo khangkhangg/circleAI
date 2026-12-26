@@ -554,10 +554,11 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
             {guest ? null : <div><AddRow key={String(adding)} start={adding} onClose={() => setAdding(false)} label="New task" onAdd={(title, template) => void work.add(title, { parent_task_id: task.id }, false, template)} /></div>}
           </Section>
           <Meetings facts={facts.data} />
-          {comments}
+          {panel ? null : comments}
         </div>
-        <div className={cn('min-w-0', !panel && 'max-xl:row-start-1 xl:border-l xl:border-border xl:pl-6')}>
+        <div className={cn('min-w-0', panel && 'flex flex-col gap-6', !panel && 'max-xl:row-start-1 xl:border-l xl:border-border xl:pl-6')}>
           {descriptionSection}
+          {panel ? comments : null}
         </div>
       </div>
     </div>

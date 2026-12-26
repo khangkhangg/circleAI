@@ -4658,4 +4658,10 @@ export const vi: Record<string, string> = {
   'Turn on release tracking': 'Bật theo dõi phát hành',
   'Ask a manager to turn on release tracking.': 'Hãy nhờ quản lý bật theo dõi phát hành.',
   'Objectives, all projects': 'Mục tiêu, mọi dự án',
+  'Unassigned': 'Chưa giao',
+  '{n} open': '{n} đang mở',
+  "Show {name}'s tasks": 'Xem việc của {name}',
+  'Show unowned tasks': 'Xem việc chưa có người nhận',
+  'Open tasks due before today, in the projects this page reads': 'Việc đang mở quá hạn trước hôm nay, trong các dự án trang này đọc',
+  'Open tasks due before today, across all projects': 'Việc đang mở quá hạn trước hôm nay, ở mọi dự án',
 }

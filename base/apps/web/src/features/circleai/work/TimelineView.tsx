@@ -123,7 +123,7 @@ export function TimelineView({ groups, today, info, onOpen, links = [], kind = '
     opens: (feature, group) => (roadmap ? group.milestone?.id === current?.milestone?.id && baseOpens(feature) : baseOpens(feature)),
     defaultOpen: roadmap ? (group) => group.milestone?.id === current?.milestone?.id : undefined,
   })
-  const undated = roadmap ? [] : tasks.filter((task) => !task.due_at)
+  const undated = roadmap ? [] : tasks.filter((task) => !task.due_at && (!only || only.has(task.id)))
 
   // the header: months over week numbers, or quarters over months
   const days = Array.from({ length: Math.ceil(width / px) + 1 }, (_, index) => Math.floor(start) + index)

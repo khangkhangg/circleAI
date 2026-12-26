@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { en } from '@blocknote/core/locales'
 import type { ShadCNComponents } from '@blocknote/shadcn'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Trash as Trash2 } from 'reicon-react'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -24,6 +25,18 @@ function deleteToast(label: string): string | undefined {
   if (label === en.table_handle.delete_row_menuitem) return t('Row deleted')
   if (label === en.table_handle.delete_column_menuitem) return t('Column deleted')
   return undefined
+}
+
+const ICON = 'size-[14px]'
+const t_ = en.table_handle
+/** The row and column menus come from BlockNote without icons, so they get the page menu's. */
+const ICONS: Record<string, ReactNode> = {
+  [t_.add_above_menuitem]: <ArrowUp className={ICON} />,
+  [t_.add_below_menuitem]: <ArrowDown className={ICON} />,
+  [t_.add_left_menuitem]: <ArrowLeft className={ICON} />,
+  [t_.add_right_menuitem]: <ArrowRight className={ICON} />,
+  [t_.delete_row_menuitem]: <Trash2 className={ICON} />,
+  [t_.delete_column_menuitem]: <Trash2 className={ICON} />,
 }
 
 /** The text of a menu row, past its icon. */
@@ -55,6 +68,7 @@ export function blockNoteMenu(undo: () => void): ShadCNComponents['DropdownMenu'
           if (message) undoToast(message, undo, TABLE_UNDO_MS)
         }}
       >
+        {ICONS[labelOf(children)]}
         {children}
       </DropdownMenuItem>
     )

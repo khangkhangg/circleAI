@@ -798,7 +798,7 @@ html .bn-mobile-formatting-toolbar {
 }
 /* the task side panel at 1440 leaves ~760px: Owner and Progress stay, the columns just tighten */
 @container work (40rem <= width < 48rem) {
-  .work-list > * { --work-columns: 44px minmax(0, 1fr) 128px 140px 130px; --group-columns: minmax(0, 1fr) 150px 128px 44px; --task-columns: 44px minmax(0, 1fr) 96px 128px; }
+  .work-list > * { --work-columns: 44px minmax(12rem, 1fr) 128px 140px 100px; --group-columns: minmax(12rem, 1fr) 150px 128px 44px; --task-columns: 44px minmax(12rem, 1fr) 96px 128px; }
 }
 @container work (width < 40rem) {
   .work-list > * { --work-columns: 44px minmax(0, 1fr) 128px; --group-columns: minmax(0, 1fr) 128px 128px 44px; --task-columns: 44px minmax(0, 1fr) 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 128px; --scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem); }
@@ -1079,10 +1079,10 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 @container (min-width: 64rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 10rem 9rem 7.5rem minmax(0, 12rem) 3rem; } }
 
 /* Projects list: the header and every row use this one template (N7-01). Narrow lists show rank, project, progress, state, due. */
-.proj-cols { --proj-rank: 2rem; display: flex; flex-wrap: wrap; gap: 0 0.5rem; }
+.proj-cols { --proj-rank: 2rem; display: flex; flex-wrap: wrap; gap: 0 0.5rem; margin-bottom: -1px; /* the row's 1 px border stays inside 64 */ }
 html[lang='vi'] .proj-cols { --proj-rank: 4rem; }
 @media (any-pointer: coarse) { .proj-cols { --proj-rank: 2.75rem; } }
-@container (min-width: 42rem) { .proj-cols { display: grid; gap: 1rem; grid-template-columns: var(--proj-rank) minmax(0, 1fr) 6rem 6rem 6rem; } }
+@container (min-width: 42rem) { .proj-cols { margin-bottom: 0; display: grid; gap: 1rem; grid-template-columns: var(--proj-rank) minmax(0, 1fr) 6rem 6rem 6rem; } }
 @container (min-width: 64rem) {
   .proj-cols { grid-template-columns: var(--proj-rank) minmax(11rem, 1fr) minmax(0, 1fr) 6rem 6rem 6rem 4rem; }
   .proj-cols-money { grid-template-columns: var(--proj-rank) minmax(11rem, 1fr) minmax(0, 1fr) 6rem 6rem 6rem 4rem 5rem 2.5rem; }
@@ -1094,3 +1094,7 @@ html[lang='vi'] .proj-cols { --proj-rank: 4rem; }
 
 /* Vietnamese rank labels are longer */
 html[lang='vi'] .rank-col { width: 3.5rem; }
+
+@utility load-row-grid {
+  grid-template-columns: minmax(0, 1fr) auto;
+}

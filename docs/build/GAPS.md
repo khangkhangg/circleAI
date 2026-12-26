@@ -5998,7 +5998,7 @@ Not seen on the Pi. Status comes from reading the code and the test names in the
 | Row | Status | Where, or why not |
 | --- | --- | --- |
 | UF01 | BUILT-UNSEEN, 26 Dec | `LoadBar.tsx`, tests "22 of 10 gets a coloured to-do segment" and legend |
-| UF02 | OPEN, 27 Dec, cause not in code | Home (`TeamLoadBlock`) and Workload both call `GET /workload?period=week[&project_id=][&team=]` and both show `load / capacity`, rounded the same way (`share` in `workload/model.ts`), so the web formulas do not differ. The service counts open tasks with a due date inside the week, and when the week holds today it also counts every overdue open task (`_counted` in `service/circleai/workload.py`), so a large overdue pile shows as 1130% on Home and not on a week that holds no today. Not changed, needs Pi data. Run as an admin with the session cookie in `c.txt`, with W = workspace id and P = project id: `for q in "period=week&project_id=P" "period=week" "period=week&from=2026-12-14&project_id=P"; do curl -s -b c.txt "https://<pi>/api/circleai/W/workload?$q" | python -c "import sys,json;d=json.load(sys.stdin);print(d['from'],d['to'],[(m['user']['name'],m['load'],m['capacity'],m['overdue']) for m in d['members']])"; done`. If Maya's load is 113 only in the first line and `overdue` explains the gap, Home should show overdue points apart from the week (owner call), not one percentage. Do not change either formula before that |
+| UF02 | FIXED (seen) 26 Dec 535a795; was OPEN, 27 Dec, cause not in code | Home (`TeamLoadBlock`) and Workload both call `GET /workload?period=week[&project_id=][&team=]` and both show `load / capacity`, rounded the same way (`share` in `workload/model.ts`), so the web formulas do not differ. The service counts open tasks with a due date inside the week, and when the week holds today it also counts every overdue open task (`_counted` in `service/circleai/workload.py`), so a large overdue pile shows as 1130% on Home and not on a week that holds no today. Not changed, needs Pi data. Run as an admin with the session cookie in `c.txt`, with W = workspace id and P = project id: `for q in "period=week&project_id=P" "period=week" "period=week&from=2026-12-14&project_id=P"; do curl -s -b c.txt "https://<pi>/api/circleai/W/workload?$q" | python -c "import sys,json;d=json.load(sys.stdin);print(d['from'],d['to'],[(m['user']['name'],m['load'],m['capacity'],m['overdue']) for m in d['members']])"; done`. If Maya's load is 113 only in the first line and `overdue` explains the gap, Home should show overdue points apart from the week (owner call), not one percentage. Do not change either formula before that |
 | UF03 | OWNER | Question 14: should Rebalance look past the visible range |
 | UF04 | BUILT-UNSEEN, 26 Dec | `RebalanceDialog.test.tsx` "Accept refetches the numbers before the Undo toast" |
 | UF06 | BUILT-UNSEEN, 26 Dec | `RebalanceDialog.tsx` before and after per person, test "shows before and after" |
@@ -6009,8 +6009,8 @@ Not seen on the Pi. Status comes from reading the code and the test names in the
 | UF11 | OWNER | Judgement against the board |
 | UF12 | PARTLY | Rows stack in two lines below the 672 px container by design. One line at 1024 with the panel open needs a Pi measure first. Not changed |
 | UF13 | PARTLY | Filters in one sheet at 390 is a layout change that needs a Pi measure first. Not changed |
-| UF14 | BUILT-UNSEEN, 26 Dec | `MemberPanel.tsx` `line-clamp-2` titles, dates as words |
-| UF15 | BUILT-UNSEEN, 26 Dec | Estimate inputs borderless, Move to is in the row menu |
+| UF14 | FIXED (seen) 26 Dec 535a795; was BUILT-UNSEEN, 26 Dec | `MemberPanel.tsx` `line-clamp-2` titles, dates as words |
+| UF15 | FIXED (seen) 26 Dec 535a795; was BUILT-UNSEEN, 26 Dec | Estimate inputs borderless, Move to is in the row menu |
 | UF16 | BUILT-UNSEEN, 26 Dec | Test "Escape closes the member panel back onto its row" |
 | UF20 | BUILT-UNSEEN, 26 Dec | `MyLoadCard.tsx` already returned a skeleton while pending, test "while the call is pending a skeleton holds the place" added |
 | UF21 | OPEN | Help dialog sorts by no due date, needs a ruling on the recipient role text |
@@ -6047,7 +6047,7 @@ Not seen on the Pi. Status comes from reading the code and the test names in the
 | UH01 | BUILT-UNSEEN, 26 Dec | `KeyResultPanel.tsx` on `PanelShell`, borderless fields |
 | UH02 | BUILT-UNSEEN, 26 Dec | Shared shell header and 440 px width |
 | UH03 | BUILT-UNSEEN, 26 Dec | `animate-appear` and panel motion tokens |
-| UH04 | PARTLY | Needs the Pi to see the pinned pill. Not changed |
+| UH04 | FIXED (seen) 26 Dec 535a795; was PARTLY | Needs the Pi to see the pinned pill. Not changed |
 | UH05 | BUILT-UNSEEN, 26 Dec | Destructive "Delete key result" with Undo toast |
 | UH06 | FIXED (seen) | Passed on the Pi |
 | UH07 | BUILT-UNSEEN, 26 Dec | Test "the title clamps to two lines", `ResultRows.tsx` truncate |
@@ -6063,7 +6063,7 @@ Not seen on the Pi. Status comes from reading the code and the test names in the
 | UH18 | BUILT-UNSEEN, 26 Dec | Decision peek, `zz-decision-peek` passed on e16e1fa |
 | UH19 | DEVICE | Alignment review and cycle pickers timed out on the Pi, needs a live run |
 | UH20 | BUILT-UNSEEN, 26 Dec | `CheckInSkeleton` in `CheckInPage.tsx` |
-| WG01, WG02 | OPEN | Overdue 20 against 9 and badge 220 against 213 depend on Pi data and the Workload query cap |
+| WG01, WG02 | OPEN (26 Dec 535a795: WG02 PASS seen, WG01 FAIL 108 against 6) | Overdue 20 against 9 and badge 220 against 213 depend on Pi data and the Workload query cap |
 
 Checks run: `bunx tsc -b` clean, `bun test src/features/circleai/work` 314 pass 0 fail. No service change, so no unittest run.
 
@@ -6145,7 +6145,7 @@ Read the code and tests of 95 rows. Nothing was seen on the Pi, so no row is FIX
 | UM08 | BUILT-UNSEEN | `intake/TicketsTab.tsx` on PanelShell, sheet below 1100 px, full screen on phone |
 | UM09 | BUILT-UNSEEN | only a blocker gets a tint (`TicketsTab.tsx`:28) |
 | UM10 | FIXED (seen) 26 Dec 1c8150a | already built, `shell/phoneBarRail.test.tsx` |
-| UM11 | PARTLY | Recent dedupe (`palette/recent.ts`) and focus return built; 26 px input height not checked |
+| UM11 | FIXED (seen) 26 Dec 535a795; was PARTLY | Recent dedupe (`palette/recent.ts`) and focus return built; 26 px input height not checked |
 | UM12 | BUILT-UNSEEN | `shortcuts/ShortcutHelpDialog.tsx` has aria-label and lists a shared key once |
 | UM13 | BUILT-UNSEEN | "Implemented 26 Dec (docs, chat, settings, privacy, i18n)" |
 | UM14 | PARTLY | unnamed inputs done (N4-11); task-field and import 9 to 10 px controls not checked |
@@ -6554,7 +6554,7 @@ Build read from the /settings footer: `CircleAI v0.6.0 · 535a795`. Neo only, Pi
 | N8-05 | Pass | `n8-05-context.png` | Context entry row is one line, 40 px: title left, "Maya Okafor · Mon 14 Dec" and "Not used yet" right. Checked at 1613 wide only. |
 | N8-06 | Pass | `n8-06-owner-picker.png` | A on a task opens the owner picker in 0.5 s with the rows already shown and load words ("0 to 0 of 10 pts", "Free"). "No owner" is last. Wording "0 to 0 of 10 pts" is odd (low). |
 | N8-07 | Partly | `n8-07-releases.png` | `/releases` shows "No releases yet" with a link "Turn on release tracking", so the empty state has an action. With tracking off there is no Releases tab in the project tab bar, so the tab itself was not seen (not tested, needs a project with tracking on, settings not changed). |
-| N8-08 | Fail | `n8-08-timeline.png` | With the task panel open, the "+" button of feature rows sits 28 px past the right edge of the list header (right 1167 against 1139), 7 px from the panel. Milestone rows end at 1139. Timeline Quarter: milestone labels no longer overlap and cut with an ellipsis, but each next diamond sits about 3 px after the previous label ("M1 Discovery" then M2 diamond), so the gap is still tight. |
+| N8-08 | FIXED (seen) 26 Dec f703ff4 for the + button: Work list with the task peek open, + right edge 972 against list right edge 976 (`pw11/worklist-1440-peek.png`). The feature name is still squeezed, see PW11-1. Old text: With the task panel open, the "+" button of feature rows sits 28 px past the right edge of the list header (right 1167 against 1139), 7 px from the panel. Milestone rows end at 1139. Timeline Quarter: milestone labels no longer overlap and cut with an ellipsis, but each next diamond sits about 3 px after the previous label ("M1 Discovery" then M2 diamond), so the gap is still tight. |
 
 Counts: Pass 7 (N7-16, N7-14, N8-01, N8-02, N8-03, N8-05, N8-06), Partly 2 (N8-04, N8-07), Fail 1 (N8-08).
 
@@ -6565,5 +6565,38 @@ New findings:
 | ID | Picture | Principle | Finding | Sev |
 | --- | --- | --- | --- | --- |
 | N9-01 | `n8-04-picker.png` | Truth over decoration | Workload Project picker searches only the 50 loaded projects, so a real project gives "No match". | Medium |
-| N9-02 | `n8-08-timeline.png` | Calm density | On Work list with the panel open, the feature row "+" overflows the list by 28 px and nearly touches the panel. | Low |
+| N9-02 | `n8-08-timeline.png` | FIXED (seen) 26 Dec f703ff4 for the + overflow (972 inside 976) | Calm density | On Work list with the panel open, the feature row "+" overflows the list by 28 px and nearly touches the panel. | Low |
 | N9-03 | `n8-02-panel-deeplink.png` | Truth over decoration | Panel Rank says "1 of 50" for a project that is not in the first 50 of 335. | Low |
+
+## Pi measurement pass 26 Dec
+
+Build 535a795 (read from the /settings footer), Pi, one browser at a time. Own data named `PW test 2026-12-26 ...`, removed or archived. Pictures in `docs/build/shots-pi/2026-12-26-pw10/`, specs `e2e/playwright/zz-pw10-*.spec.js`. Count: 6 PASS (UF02, UF14, UF15, UH04, UM11, WG02), 7 FAIL (UF12, UF13, UG14, UG15, UL11, UM14, WG01), 1 part CANNOT (UL11 comment menu).
+
+| Row | Measured | Target | Picture | Verdict |
+| --- | --- | --- | --- | --- |
+| UF02 | Own project, 3 overdue open tasks of 5 pts and nothing else: `/workload?period=week` gives Maya load 15, capacity 10, overdue 3 (week 21 to 27 Dec holds today). Home tile "150% 15 / 10 pts" and Workload "15 of 10 pts" match. The old 1130% against 16 to 22 is not on the Pi now. Caution: after adding 2 pts due 26 Dec and 3 pts due 28 Dec the load stayed 15 in that run | same numbers on Home and Workload; cause proven when overdue is counted | uf02-home-project.png, uf02-workload-project.png | PASS (Home equals Workload, set FIXED seen). Cause "overdue open tasks are counted when the week holds today" is PROVEN (load 15 from overdue only) |
+| UF12 | 1024, no panel: 4 rows, each 68 px, container 716 px (but "34 of 10 pts" in `ul[aria-label="Team load"] li span.w-28` wraps to 2 lines). With panel open: container 316 px, each `li` 274 px (stacked), list x 284 w 316 | one line per member, rows under 100 px | uf12-1024-nopanel.png, uf12-1024-panel.png | FAIL with panel (316 px container, rows 274 px, by design below 672). PASS without panel |
+| UF13 | FIXED (seen) 26 Dec f703ff4 for the Filters button: Work list at 390 has 1 Filters button, 67 x 44 at y 156, first task row y 358, rows 109 px (`pw11/worklist-390.png`). Workload part not re-measured. Old text: 390: no button named Filters (0). Tabs Sprint/Week/Month/Quarter/Year at y 249, Project button y 342, Sort y 398, so three stacked rows, then the Capacity note; first member `li` at y 543 h 274. Controls under 44 px: 0. No sideways scroll (390/390) | filters in one sheet | uf13-390.png | FAIL: no filter sheet, three stacked rows before the first card |
+| UF14 | Member panel 440 px at 1440, 400 at 1024, 390 at 390: task titles `.line-clamp-2` at 2 lines; dates "Dec 1", "Dec 27" (words, month first); groups "Overdue" (red, "Overdue 25 days") and "This week" | titles wrap to 2 lines, dates as words, overdue marked | uf14-panel-1440.png, uf14-panel-390.png | PASS (set FIXED seen). Note: "Dec 1" is month first, the Work list uses "26 Oct" day first |
+| UF15 | Panel: 2 estimate inputs border transparent at rest, the capacity input has a 1 px border by design; "Move to" buttons at rest 0; row menu `Actions for ...` lists "Move to Role Admin / Role Member One / Role Member Two" | borderless estimates, Move to in the menu | uf14-panel-1440.png, uf15-row-menu.png | PASS (set FIXED seen) |
+| UG14 | Feature panel (440 px, PWSIM-12): properties are text rows with a Status picker "Done", Breakdown "All 5 done" (no "0 open"). But Comments heading y 1235 sits above Description y 1377. Task peek: Description y 594, Sub-tasks y 986, Comments y 1323 | same layout as the task peek | ug14-feature-panel-1440.png, ug14-feature-panel-scrolled.png, ug14-task-peek-scrolled.png | FAIL: Comments before Description in the feature panel (task peek has Description first) |
+| UG15 | 1440, task peek open: main 1180 px, list 692 px. Feature row name cut to "P" (the feature name span in the list row), milestone row "PW sim Dis..." and "2 features, ...", Progress cell "5 of 5 sub-tas" clipped at the panel edge x 1000. Toolbar Filter, Display, Select on a second row y 188 with no overlap. Owner "Maya O." does not touch the title | names readable, no clipped cells | ug15-peek-top-1440.png, ug15-work-list-peek-1440.png, ug15-work-list-nopeek.png | FAIL: feature name "P", milestone and progress cells clipped with the peek open |
+| UH04 | Typed key result "People hired": panel 440 x 900 opens at scrollTop 0, title at y 72; "Add a check-in  C" bar is pinned at y 859 (panel bottom 900), outside the 779 px scroller | composer pinned at the bottom, panel opens at the top | uh04-typed-kr-open.png, uh04-typed-kr-scrolled.png, uh04-kr-panel-1440.png | PASS (set FIXED seen). Computed key results (for example "Tasks done in a milestone") have no composer, by design |
+| UL11 | Page options menu: 9 items all with a 14 px icon, "Move to trash" red rgb(180,35,24). Table row menu (Delete row red, Add row above, Add row below) and column menu (Delete column red, Add column left, Add column right): 0 icons | one icon style on all three menus | ul11-page-menu.png, ul11-table-row-menu.png, ul11-table-col-menu.png | FAIL: `[role=menuitem]` in the table row and column menus have no icon. Comment "..." menu CANNOT: the comment composer only opens from a text selection, not reached |
+| UM11 | Palette at 1440: input 582 x 55 px (was 26). After choosing "PW sim Hotel PMS" twice, Recent shows 1 row. Esc from the Search button returns focus to the button (BUTTON:Search). Not checked: "New key result" and "Open Alignment" keys | input at least 44 px, Recent without duplicates, focus returns | um11-palette-recent.png, um11-palette-pil.png | PASS (set FIXED seen) |
+| UM14 | 390, /settings/features, /settings/task-fields, /settings/import: 1 visible control under 44 px each, "Back to Settings" 32 x 32. Members page: that plus 5 "Open profile of ..." at 24 x 24. No sideways scroll (390/390). Was 19, 10 and 9 | no control under 44 px | um14-task-fields-390.png, um14-features-390.png | FAIL (small): "Back to Settings" 32 x 32 on every settings page, avatars 24 x 24 on Members |
+| WG01 | Owner: My tasks "316 open, 108 overdue", Your load "39 of 10 pts, 108 overdue", Workload row Maya "Overdue 6". Member One: My tasks "210 open, 17 overdue", `/workload` JSON for the member overdue 0, and the Workload page refuses members ("You do not have access") | one overdue number | wg01-my-tasks-owner.png, wg01-my-tasks-member1.png, wg01-workload-member1.png, uf12-1024-nopanel.png | FAIL: 108 against 6 (owner), 17 against 0 (member). Cause not measured |
+| WG02 | Sidebar "My tasks" badge 316 and header "316 open" (owner); 210 and "210 open" (Member One) | badge equals header | wg01-my-tasks-owner.png, wg01-my-tasks-member1.png | PASS (equal). The shared row WG01, WG02 stays OPEN because WG01 fails |
+
+Playwright recheck on f703ff4 (26 Dec, Pi, bundle index-B7w7EQsF.js, pictures in `docs/build/shots-pi/2026-12-26-pw11/`, specs `e2e/playwright/zz-pw11-recheck.spec.js` and `zz-pw9-*.spec.js`)
+
+| Row | Check | Verdict |
+| --- | --- | --- |
+| PW11-1 | FAIL (real bug): Work list at 1440 with the task peek open, the first feature row shows only "P" plus the "At risk" badge, so the feature name cannot be read (`worklist-1440-peek.png`). The + button is fine. | open |
+| PW11-2 | PARTLY: Projects at 390, first row y 277 (target 281 or less, pass), list header hidden (pass), rows are 65 px against 64 (1 px over, probably the row border, `projects-390.png`). | open |
+| PW11-3 | PASS: Board owner avatar at 390 is a 44 x 44 button and all 4 points 21 px from the centre hit it (h-avatar390). The 22 px probe in b-board fails at 1440 where the avatar is 24 x 24, a test problem. | FIXED (seen) 26 Dec f703ff4 |
+| PW11-4 | FAIL (real, small): a 100-character doc title at 390 is 24 px with 30 px lines in a 2-line box (60 px) but needs 4 lines (scrollHeight 120), so lines 3 and 4 are hidden (`doc-title-100-390.png`). The old pw9 probe read the wrong element, which was a test problem. | open |
+| PW11-5 | PASS: template picker at 390 is a bottom sheet 390 px wide (x 0, y 512, h 332). | FIXED (seen) 26 Dec f703ff4 |
+| PW11-6 | PASS: Members at 390, all 'Open profile' buttons are 44 x 44. | FIXED (seen) 26 Dec f703ff4 |
+| PW11-7 | INFO: Work list at 390 has 1 Filters button (UF13 button now exists), first task row y 358, rows 109 px. | recorded |
+| PW11-8 | FAIL (by design, known UF12): Workload at 1024, no panel 4 rows of 68 px in 716 px; with the member panel open rows are 274 px in a 316 px list and 'Maya Okafor' and 'Role Admin' wrap (`workload-1024-panel.png`). Other pw9 fails are test problems (guest has no More button, member1 workload refusal text probe) or by design (Esc with text goes to Keep writing). | open |

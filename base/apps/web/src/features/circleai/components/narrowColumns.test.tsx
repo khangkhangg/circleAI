@@ -24,8 +24,8 @@ test('the Owner and Progress cells and headers are not drawn at that width', () 
 
 test('between 40rem and 48rem the Owner and Progress tracks stay, tighter', () => {
   const mid = css.slice(css.indexOf('@container work (40rem <= width < 48rem) {'), css.indexOf('@container work (width < 40rem) {'))
-  expect(mid).toContain('--task-columns: 44px minmax(0, 1fr) 96px 128px;')
-  expect(mid).toContain('--work-columns: 44px minmax(0, 1fr) 128px 140px 130px;')
+  expect(mid).toContain('--task-columns: 44px minmax(12rem, 1fr) 96px 128px;')
+  expect(mid).toContain('--work-columns: 44px minmax(12rem, 1fr) 128px 140px 100px;')
   expect(css).toContain('@custom-variant narrow-list (@container work (width < 40rem))')
 })
 

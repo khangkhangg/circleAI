@@ -31,7 +31,7 @@ test('a teammate known only by a band shows the word', () => {
 })
 
 test('the picked person shows as pressed, and nobody shows nothing', () => {
-  const { container } = render(<LoadStrip members={members} unit="points" numbers active="t" onPick={() => {}} />)
+  const { container } = render(<LoadStrip members={members} unit="points" numbers active={new Set(['t'])} onPick={() => {}} />)
   expect(screen.getByRole('button', { name: /Tomas Silva/ }).getAttribute('aria-pressed')).toBe('true')
   cleanup()
   expect(render(<LoadStrip members={[]} unit="points" numbers onPick={() => {}} />).container.innerHTML).toBe('')

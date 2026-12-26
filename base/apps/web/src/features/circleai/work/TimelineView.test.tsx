@@ -184,3 +184,8 @@ test('UH16: the Today pill never clips at the left edge', () => {
   const chip = box.querySelector('rect[width="48"]')!
   expect(Number(chip.getAttribute('x'))).toBeGreaterThanOrEqual(900)
 })
+
+test('undated tasks outside the only set are not listed', () => {
+  const box = draw([task('a', '2026-12-20', { due_at: null }), task('b', '2026-12-20', { due_at: null })], { kind: 'work', only: new Set(['a']) })
+  expect(box.textContent).toContain('No dates (1)')
+})

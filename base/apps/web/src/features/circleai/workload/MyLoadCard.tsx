@@ -35,7 +35,7 @@ export function MyLoadCard({ workspaceId, overdue }: { workspaceId: string; over
       <span className="text-sm tabular-nums text-muted-foreground">
         {t('{done} of {total}', { done: row.load, total: row.capacity })} {unit} · {t('This week')}
       </span>
-      {(overdue ?? row.overdue) ? <span className="text-sm text-danger">{t('{n} overdue', { n: overdue ?? row.overdue })}</span> : null}
+      {(overdue ?? row.overdue) ? <span className="text-sm text-danger" title={t('Open tasks due before today, across all projects')}>{t('{n} overdue', { n: overdue ?? row.overdue })}</span> : null}
       <Button variant="outline" className="ml-auto min-h-11" onClick={() => setAsking(true)}>
         <UsersIcon />
         {t('Ask for help')}

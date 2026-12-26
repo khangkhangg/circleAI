@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { UndoBody } from './undoToast'
+import { UndoBody, undoToast } from './undoToast'
+import { Toaster } from '@/components/ui/sonner'
 
 afterEach(cleanup)
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -26,4 +27,12 @@ test('focus on the Undo button also holds the timer, and Undo runs the action', 
   expect(done).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
   expect(undo).toHaveBeenCalled()
+})
+
+test('the toast is wide, with the load as a quiet second line', async () => {
+  render(<Toaster />)
+  undoToast('Assigned to Maya.', () => {}, undefined, undefined, 'Maya is at 12 of 10 pts.')
+  const note = await screen.findByText('Maya is at 12 of 10 pts.')
+  expect(note.closest('[data-sonner-toaster]')?.getAttribute('style')).toContain('--container-md')
+  expect(screen.getByText('Assigned to Maya.')).toBeTruthy()
 })

@@ -31,7 +31,7 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
       </span>
       <span className="flex min-w-0 items-center gap-2">
         <DocIcon />
-        <button type="button" className={cn('truncate rounded-sm text-left font-medium max-md:whitespace-normal', focusRing, feature.badge === 'done' && 'text-muted-foreground')}>{feature.name}</button>
+        <button type="button" title={feature.name} className={cn('min-w-36 truncate rounded-sm text-left font-medium max-md:whitespace-normal', focusRing, feature.badge === 'done' && 'text-muted-foreground')}>{feature.name}</button>
         {feature.blocked ? <StatusBadge kind="blocked">{t('Blocked {blocked}', { blocked: feature.blocked })}</StatusBadge> : feature.badge ? <StatusBadge kind={feature.badge} /> : null}
         {feature.reason ? <span className="truncate text-sm text-muted-foreground">{feature.reason}</span> : null}{moves}
       </span>

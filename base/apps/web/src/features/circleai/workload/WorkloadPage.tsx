@@ -48,7 +48,7 @@ export function LoadBar({ m }: { m: MemberLoad }) {
   const blocked = Math.min(m.blocked, open) // shortcut: blocked is a task count drawn as points, replace when the service returns blocked points
   const pct = (n: number) => `${(n / scale) * 100}%`
   return (
-    <div aria-hidden className="relative flex h-2 w-full min-w-24 shrink-0 rounded-full bg-hover @2xl:w-auto @2xl:flex-1">
+    <div aria-hidden className="relative flex h-2 w-full min-w-24 shrink-0 rounded-full bg-hover @max-2xl:col-span-2 @2xl:w-auto @2xl:flex-1">
       <span className="h-full rounded-l-full bg-ok" style={{ width: pct(m.done) }} />
       <span className="h-full bg-muted-foreground" style={{ width: pct(open - blocked) }} />
       <span className="h-full rounded-r-full bg-danger" style={{ width: pct(blocked) }} />
@@ -111,6 +111,7 @@ export function WorkloadPage() {
   const filter = FILTERS.includes(params.get('filter') ?? '') ? params.get('filter') ?? '' : ''
   const narrow = useSyncExternalStore(phoneWatch, phoneNow, () => false)
   const [rebalanceOpen, setRebalanceOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [only, setOnly] = useState('')
   const roles = useMembers(workspace.id).data
   const roleOf = (id: string) => {
@@ -183,10 +184,12 @@ export function WorkloadPage() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span className="mr-auto text-sm text-muted-foreground">{scopeLine}</span>
-{teams.data?.teams?.length ? <Choose icon={<span className="text-muted-foreground">{t('Team')}:</span>} label={t('Team')} value={team || 'all'} onChange={(next) => set({ team: next === 'all' ? '' : next })} options={[['all', t('All teams')], ...(teams.data?.teams ?? []).map((x) => [x.id, x.name] as [string, string])]} /> : null}
+{narrow ? <Button variant="outline" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button> : null}
+{filtersOpen || !narrow ? <>{teams.data?.teams?.length ? <Choose icon={<span className="text-muted-foreground">{t('Team')}:</span>} label={t('Team')} value={team || 'all'} onChange={(next) => set({ team: next === 'all' ? '' : next })} options={[['all', t('All teams')], ...(teams.data?.teams ?? []).map((x) => [x.id, x.name] as [string, string])]} /> : null}
           <SearchPicker label={t('Project')} placeholder={t('Search projects')} emptyText={t('No match')} options={projectOptions.map(([value, label]) => ({ value, label }))} selected={[project || 'all']} onSelect={(id) => set({ project: id === 'all' ? '' : id })} trigger={<Button type="button" variant="outline" aria-label={t('Project')} className="min-w-0 max-w-64"><span className="text-muted-foreground">{t('Project')}:</span><span className="truncate">{projectOptions.find(([id]) => id === (project || 'all'))?.[1]}</span></Button>} />
             <Choose icon={<span className="text-muted-foreground">{t('Sort')}:</span>} label={t('Sort')} value={sort} onChange={(next) => set({ sort: next })} options={SORTS.map(([id, label]) => [id, t(label)] as [string, string])} />
-          </div>
+          </> : null}
+</div>
           <TruncatedNote team={data} className="mx-6 mt-3" />
           {settings.data && !everyoneSet ? (
             <Banner tone="note">
@@ -212,26 +215,26 @@ export function WorkloadPage() {
                 </div>
                 <ul aria-label={t('Team load')} className="flex flex-col gap-2 @2xl:gap-0 @2xl:divide-y @2xl:divide-border">
                   {members.map((m) => (
-                    <li key={m.user.id} className="relative flex flex-col gap-2 rounded-lg border border-border p-3 @2xl:min-h-12 @2xl:flex-row @2xl:items-center @2xl:gap-3 @2xl:rounded-none @2xl:border-0 @2xl:px-3 @2xl:py-1">
+                    <li key={m.user.id} className="relative flex flex-col gap-2 rounded-lg border border-border p-3 @max-2xl:grid @max-2xl:load-row-grid @max-2xl:items-center @max-2xl:gap-x-2 @max-2xl:gap-y-0.5 @max-2xl:py-1 @2xl:min-h-12 @2xl:flex-row @2xl:items-center @2xl:gap-3 @2xl:rounded-none @2xl:border-0 @2xl:px-3 @2xl:py-1">
                       <div className={`flex min-w-0 items-center gap-2 ${MEMBER_COL}`}>
                         <Avatar name={m.user.name} />
                         <span className="flex min-w-0 flex-col">
                           <button type="button" data-member={m.user.id} onClick={() => open(m.user.id)} title={m.user.name} className={`min-h-control truncate text-left font-medium hover:underline ${focusRing}`}>{m.user.name}</button>
-                          <span className="truncate text-xs text-muted-foreground">{roleOf(m.user.id)}</span>
+                          <span className="truncate text-xs text-muted-foreground @max-2xl:hidden">{roleOf(m.user.id)}</span>
                         </span>
                       </div>
                       <LoadBar m={m} />
-                      <div className="flex items-center justify-between gap-2 @2xl:contents">
-                        <span title={scopeLine} className="tabular-nums text-sm text-muted-foreground @2xl:w-28">{t('{load} of {cap} {unit}', { load: m.load, cap: m.capacity, unit: unitLabel(unit) })}</span>
+                      <div className="flex items-center justify-between gap-2 @max-2xl:col-start-2 @max-2xl:row-start-1 @max-2xl:mr-10 @2xl:contents">
+                        <span title={scopeLine} className="whitespace-nowrap tabular-nums text-sm @max-2xl:hidden text-muted-foreground @2xl:w-28">{t('{load} of {cap} {unit}', { load: m.load, cap: m.capacity, unit: unitLabel(unit) })}</span>
                         <span className="@2xl:w-32"><LoadChip m={m} unit={unit} /></span>
                       </div>
-                      <div className="grid grid-cols-3 gap-1 @2xl:contents">
-                        <button type="button" aria-label={t('Overdue {n} for {name}', { n: m.overdue, name: m.user.name })} className={`${link} min-h-control @2xl:w-20 @2xl:text-right ${m.overdue ? 'text-danger' : 'text-muted-foreground'}`} onClick={() => open(m.user.id, 'workload', 'overdue')}><span className="@2xl:hidden">{t('Overdue')} </span>{m.overdue || '–'}</button>
+                      <div className="grid grid-cols-3 gap-1 @max-2xl:hidden @2xl:contents">
+                        <button type="button" aria-label={t('Overdue {n} for {name}', { n: m.overdue, name: m.user.name })} title={t('Open tasks due before today, in the projects this page reads')} className={`${link} min-h-control @2xl:w-20 @2xl:text-right ${m.overdue ? 'text-danger' : 'text-muted-foreground'}`} onClick={() => open(m.user.id, 'workload', 'overdue')}><span className="@2xl:hidden">{t('Overdue')} </span>{m.overdue || '–'}</button>
                         <button type="button" aria-label={t('Blocked {n} for {name}', { n: m.blocked, name: m.user.name })} className={`${link} min-h-control @2xl:w-20 @2xl:text-right text-muted-foreground`} onClick={() => open(m.user.id, 'workload', 'blocked')}><span className="@2xl:hidden">{t('Blocked')} </span>{m.blocked || '–'}</button>
                         <button type="button" className={`${link} min-h-control @2xl:hidden @7xl:block @7xl:w-28`} aria-label={t('Features done {n}', { n: m.features_done })} onClick={() => open(m.user.id, 'delivery', 'features')}>{m.features_done}</button>
                       </div>
-                      <button type="button" className={`${link} min-h-control text-left @2xl:hidden @5xl:block @5xl:w-36`} onClick={() => open(m.user.id, 'objectives')}>{t('{on} of {total} on track', { on: m.objectives.on_track, total: m.objectives.total })}</button>
-                      <span className="@2xl:hidden @7xl:block"><Sparkline history={m.trend.map((x) => x.load)} /></span>
+                      <button type="button" className={`${link} min-h-control text-left @max-2xl:hidden @2xl:hidden @5xl:block @5xl:w-36`} onClick={() => open(m.user.id, 'objectives')}>{t('{on} of {total} on track', { on: m.objectives.on_track, total: m.objectives.total })}</button>
+                      <span className="@max-2xl:hidden @2xl:hidden @7xl:block"><Sparkline history={m.trend.map((x) => x.load)} /></span>
                       <RowMenu name={m.user.name} onPanel={() => open(m.user.id)} onCapacity={() => setCapacityOpen(true)} onRebalance={() => { setOnly(m.user.id); setRebalanceOpen(true) }} />
                     </li>
                   ))}

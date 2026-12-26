@@ -34,8 +34,9 @@ import { BoardView } from './BoardView'
 import { AssignPicker, loadOf, OwnerButton } from './AssignPicker'
 import { BulkBar } from './BulkBar'
 import { dropCaption, LaneHeader, laneOf, NO_OWNER } from './Lanes'
-import { LoadStrip } from './LoadStrip'
-import { useMine } from './useMine'
+import { SearchPicker } from '@/components/common/SearchPicker'
+import { LoadStrip, loadText } from './LoadStrip'
+import { matchesWho, parseWho } from './who'
 import { useWorkload, type LoadEntry } from '../workload/api'
 import { share, unitLabel } from '../workload/model'
 import { TimelineView, ZoomBar } from './TimelineView'
@@ -244,14 +245,24 @@ export function WorkPage() {
     priority: PRIORITY,
   }
   const me = useCurrentUser().data?.id ?? ''
+  // The Who filter is in the URL (?who=id,id) so a link shares the view; kept holds cards just re-assigned.
+  const who = parseWho(params.get('who'), me)
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set())
+  const setWho = (ids: string[]) => {
+    setKept(new Set())
+    setParams((old) => { if (ids.length) old.set('who', ids.join(',')); else old.delete('who'); return old }, { replace: true })
+  }
+  const toggleWho = (id: string) => setWho(who.has(id) ? [...who].filter((one) => one !== id) : [...who, id])
+  const mine = who.size === 1 && who.has(me)
+  const toggleMine = () => setWho(mine ? [] : ['me'])
   const preset = (params.get('show') ?? 'all') as View
   const [selecting, setSelecting] = useState(false)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   useCommand('list.clearSelection', selecting || ticked.size ? () => { setSelecting(false); setTicked(new Set()) } : null)
   const bulk = useBulkTasks(work.workspace.id)
-  const filtered = Object.keys(filter).length > 0 || preset !== 'all'
-  const matches = (task: TaskRecord) => matchesFilter(task, filter, work.aiIds, work.statuses, today) && inView(task, preset, me, work.statuses, today)
+  const filtered = Object.keys(filter).length > 0 || preset !== 'all' || who.size > 0
+  const matches = (task: TaskRecord) => kept.has(task.id) || (matchesWho(task, who) && matchesFilter(task, filter, work.aiIds, work.statuses, today) && inView(task, preset, me, work.statuses, today))
   const hiddenCount = work.all.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length
   const hiddenLine = countLine(work.all.filter((task) => matches(task) && shownRow(task, completed, work.statuses, today)).length, hiddenCount)
   const listed = (task: TaskRecord) => shownRow(task, completed, work.statuses, today) && matches(task)
@@ -275,12 +286,22 @@ export function WorkPage() {
 
   const view = params.get('view') ?? 'list'
   // C46: the owner picker of a card, Mine, and who has room this week (leads see numbers, other members words)
-  const [mine, toggleMine] = useMine(projectId)
   const [assigning, setAssigning] = useState<string>()
   useCommand('board.mine', toggleMine, { enabled: view === 'board' })
   const manager = work.workspace.role === 'owner' || work.workspace.role === 'admin'
   const load = useWorkload(work.workspace.id, { period: 'week', from: '', project_id: '', team: '' }, view === 'board' && !guest)
   const loads = new Map((load.data?.members ?? []).map((member) => [member.user.id, loadOf(member)]))
+  const whoName = (id: string) => (id === NO_OWNER ? t('Unassigned') : work.members.find((member) => member.id === id)?.name ?? '')
+  const openCount = (id: string) => work.all.filter((task) => !work.featureIds.has(task.id) && statusOf(task, work.statuses) !== 'done' && (id === NO_OWNER ? !task.assignee_ids?.length : task.assignee_ids?.includes(id))).length
+  const whoOptions = [
+    ...work.members.filter((member) => member.id === me).map((member) => ({ id: member.id, name: t('Me') })),
+    { id: NO_OWNER, name: t('Unassigned') },
+    ...work.members.filter((member) => member.id !== me).map((member) => ({ id: member.id, name: member.name })),
+  ].map(({ id, name }) => {
+    const entry = (load.data?.members ?? []).find((one) => one.user.id === id)
+    const text = entry ? ` · ${loadText(entry, manager, me).text}` : ''
+    return { value: id, label: name, keywords: [whoName(id)], icon: id === NO_OWNER ? undefined : <Avatar name={whoName(id)} tint />, hint: `${t('{n} open', { n: openCount(id) })}${text}` }
+  })
   // numbers only: captions and the toast need them, a band-only teammate has none
   const numeric = new Map((load.data?.members ?? []).flatMap((member): [string, { load: number; capacity: number }][] => (member.load !== undefined && member.capacity !== undefined ? [[member.user.id, { load: member.load, capacity: member.capacity }]] : [])))
   const unit = load.data?.unit ?? 'points'
@@ -292,11 +313,13 @@ export function WorkPage() {
   const assign = (task: TaskRecord, id: string | null, status?: string) => {
     const old = task.assignee_ids ?? []
     if ((id ? [id] : []).join() === old.join()) return
+    setKept((old) => new Set(old).add(task.id))
     const known = id ? numeric.get(id) : undefined
     const after = known ? known.load + (task.estimate ?? 1) : 0
+    const over = known?.capacity !== undefined && (manager || id === me) && after > known.capacity
     const name = work.members.find((member) => member.id === id)?.name ?? ''
     void work.patch(task, { assignee_ids: id ? [id] : [], ...(status ? { status_id: status } : {}) })
-    undoToast(id ? `${t('Assigned to {name}.', { name })}${known && (manager || id === me) ? ` ${t('{name} is at {after} of {cap} {unit}.', { name, after, cap: known.capacity, unit: unitLabel(unit) })}` : ''}` : t('Owner removed.'), () => void work.patch(task, { assignee_ids: old, ...(status ? { status_id: task.status_id } : {}) }), 5000)
+    undoToast(id ? t('Assigned to {name}.', { name }) : t('Owner removed.'), () => void work.patch(task, { assignee_ids: old, ...(status ? { status_id: task.status_id } : {}) }), 5000, who.size ? { label: id ? t("Show {name}'s tasks", { name }) : t('Show unowned tasks'), run: () => setWho([id ?? NO_OWNER]) } : undefined, over ? t('{name} is at {after} of {cap} {unit}.', { name, after, cap: known.capacity, unit: unitLabel(unit) }) : undefined)
   }
   const byOwner = params.get('group') === 'owner'
   // C56: a dot on Display when a setting is not the default, and one button to put them all back
@@ -367,20 +390,20 @@ export function WorkPage() {
       return <EmptyState art hint={guest ? undefined : t('Press C to create a task.')} title={t('No work yet')} sentence={work.aiOff ? t('Add a task or a feature.') : t('Add a task or a feature, or record a meeting and CircleAI adds the tasks people take on.')} />
     }
     if (view === 'board') {
-      const boardTasks = mine ? leaves.filter((task) => task.assignee_ids?.includes(me) ?? false) : leaves
       // C56: Owner in Display turns the board into one lane per person, the unowned tasks on top
-      const people = byOwner ? work.members.filter((member) => owners.has(member.id) && (!mine || member.id === me)) : []
+      const keptOwners = new Set(work.all.filter((task) => kept.has(task.id)).flatMap((task) => (task.assignee_ids?.length ? task.assignee_ids : [NO_OWNER])))
+    const people = byOwner ? work.members.filter((member) => owners.has(member.id) && (!who.size || who.has(member.id) || keptOwners.has(member.id))) : []
       const ids = new Set(people.map((member) => member.id))
       const laneFor = (task: TaskRecord) => {
-        const id = mine && task.assignee_ids?.includes(me) ? me : laneOf(task)
+        const id = task.assignee_ids?.find((one) => who.has(one)) ?? laneOf(task)
         return ids.has(id) ? id : NO_OWNER
       }
-      const lanes = byOwner ? [...(mine ? [] : [{ id: NO_OWNER, name: undefined as string | undefined }]), ...people].map(({ id, name }) => ({
+      const lanes = byOwner ? [...(who.size && !who.has(NO_OWNER) && !keptOwners.has(NO_OWNER) ? [] : [{ id: NO_OWNER, name: undefined as string | undefined }]), ...people].map(({ id, name }) => ({
         id,
-        header: (folded: boolean, toggle: () => void) => <LaneHeader name={name} tasks={boardTasks.filter((task) => laneFor(task) === id)} load={numeric.get(id)} unit={unit} numbers={manager || id === me} folded={folded} onToggle={toggle} />,
+        header: (folded: boolean, toggle: () => void) => <LaneHeader name={name} tasks={leaves.filter((task) => laneFor(task) === id)} load={numeric.get(id)} unit={unit} numbers={manager || id === me} folded={folded} onToggle={toggle} />,
       })) : undefined
       return (
-        <BoardView lanes={lanes} laneOf={lanes ? laneFor : undefined} dropNote={(task, id) => dropCaption({ task, toId: id, members: work.members, loads: numeric, unit, numbers: manager, me })} onToggle={guest ? undefined : tick} ticked={selecting ? ticked : undefined} onTick={selecting ? tick : undefined} statuses={work.statuses} tasks={boardTasks} ownerSlot={guest || !shows(t('Owner')) ? undefined : (task) => <AssignPicker task={task} members={work.members} loads={loads} unit={unit} numbers={manager} me={me} onAssign={(id) => assign(task, id)} open={assigning === task.id} onOpenChange={(open) => setAssigning(open ? task.id : undefined)} trigger={<OwnerButton name={work.nameOf(task)} />} />} onAssign={guest ? undefined : (task) => setAssigning(task.id)} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
+        <BoardView lanes={lanes} laneOf={lanes ? laneFor : undefined} dropNote={(task, id) => dropCaption({ task, toId: id, members: work.members, loads: numeric, unit, numbers: manager, me })} onToggle={guest ? undefined : tick} ticked={selecting ? ticked : undefined} onTick={selecting ? tick : undefined} statuses={work.statuses} tasks={leaves} ownerSlot={guest || !shows(t('Owner')) ? undefined : (task) => <AssignPicker task={task} members={work.members} loads={loads} unit={unit} numbers={manager} me={me} onAssign={(id) => assign(task, id)} open={assigning === task.id} onOpenChange={(open) => setAssigning(open ? task.id : undefined)} trigger={<OwnerButton name={work.nameOf(task)} />} />} onAssign={guest ? undefined : (task) => setAssigning(task.id)} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
           card={(task) => {
             const feature = work.all.find((item) => item.id === task.parent_task_id)?.title ?? work.milestones.find((item) => item.id === task.milestone_id)?.name
             return { ...linkChips(links, task.id), title: task.title, severity: work.severityOf(task), ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined, points: task.estimate == null ? undefined : estimateShortLabel(task.estimate), subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined,  }
@@ -393,7 +416,7 @@ export function WorkPage() {
           adding={(id) => adding === t('status {id}', { id }) ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template) => void work.add(title, { status_id: id }, false, template)} /> : null} />
       )
     }
-    if (view === 'timeline') return <TimelineView groups={groups} today={today} zoom={zoom} jump={jump} proposed={proposed} onOpen={openTask} links={showLinks ? links : []} ticked={selecting ? ticked : undefined} onTick={tick}
+    if (view === 'timeline') return <TimelineView groups={groups} only={who.size ? new Set(every.filter(matches).map((task) => task.id)) : undefined} today={today} zoom={zoom} jump={jump} proposed={proposed} onOpen={openTask} links={showLinks ? links : []} ticked={selecting ? ticked : undefined} onTick={tick}
       info={(task) => ({ status: statusOf(task, work.statuses), late: overdueDays(task, work.statuses, today), owner: work.nameOf(task), ai: work.aiIds.has(task.id) })} />
     if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
     return (
@@ -511,6 +534,8 @@ export function WorkPage() {
           </PopoverContent>
         </Popover>
           {view === 'board' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground touch:hidden">M</span></Button> : null}
+          {guest ? null : <SearchPicker multiple label={t('Who')} placeholder={t('Search')} emptyText={t('No matches')} options={whoOptions} selected={[...who]} onSelect={toggleWho} trigger={<Button variant="outline">{t('Who')}{who.size ? <span className="tabular-nums text-muted-foreground">{who.size}</span> : null}<ChevronDownIcon /></Button>} />}
+          {who.size && !mine ? <ConditionChip field={t('Who')} value={[...who].map(whoName).join(', ')} onRemove={() => setWho([])} /> : null}
 <ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
         <Button variant="outline" className="ml-auto sm:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button>
@@ -551,7 +576,7 @@ export function WorkPage() {
       {missing ? null : work.lost.map((item) => <Banner key={item[0] + String(work.lost.indexOf(item))} tone="error" action={<Button variant="outline" aria-label={t('Retry "{title}"', { title: item[0] })} onClick={() => work.retry(item)}>{t('Retry')}</Button>}>{t('"{title}" was not added.', { title: item[0] })}</Banner>)}
       {missing || work.failed ? null : work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
-      {view === 'board' && !guest ? <LoadStrip members={stripMembers} unit={unit} numbers={manager} me={me} active={filter.owner} onPick={(id) => setFilter((old) => { const { owner, ...rest } = old; return owner === id ? rest : { ...rest, owner: id } })} /> : null}
+      {view === 'board' && !guest ? <LoadStrip members={stripMembers} unit={unit} numbers={manager} me={me} active={who} onPick={toggleWho} /> : null}
 {body()}
         {view === 'board' && !selecting && !guest && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><BulkBar tasks={work.all.filter((item) => ticked.has(item.id))} statuses={work.statuses} members={work.members} loads={loads} unit={unit} numbers={manager} me={me} onAssign={(id) => change({ assignee_ids: id ? [id] : [] })} onStatus={(id) => change({ status_id: id })} onClear={() => setTicked(new Set())} /></div> : selecting && ticked.size ? <div className="sticky bottom-4 z-20 flex justify-center"><SelectionBar count={ticked.size} onClear={() => setTicked(new Set())} extras={{ [t('Due')]: <div className="p-2" onKeyDown={(event) => event.stopPropagation()}><DateWords value={null} action={t('Set due date')} today={new Date(today)} onSave={(day) => change({ due_at: day })} /></div> }} actions={[
           ...verbs(change, addLabel),
@@ -559,7 +584,7 @@ export function WorkPage() {
     [t('Feature'), [[t('No feature'), () => change({ parent_task_id: null })], ...features.map(([id, title]): [string, () => void] => [title, () => change({ parent_task_id: id })])]],
           [t('Delete'), () => void deleteTicked()],
         ]} /></div> : null}
-      {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => setFilter({})}>{t('Clear filters')}</Button>} /> : null}
+      {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => { setKept(new Set()); setParams((old) => { for (const key of [...Object.keys(FIELDS), 'who']) old.delete(key); return old }, { replace: true }) }}>{t('Clear filters')}</Button>} /> : null}
     </div>
     {picked ? <>{overlay || view === 'timeline' ? <button type="button" tabIndex={-1} aria-hidden className={cn('fixed inset-0 z-20 bg-foreground/10', !overlay && 'xl:hidden')} onClick={() => closePeek(picked)} /> : null}<div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full border-lborder-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => closePeek(picked) }} /></div></> : null}
     </div>

@@ -51,7 +51,7 @@ function SettingsShell({ area }: { area: SettingsAreaName }) {
         {/* same left inset as the content column, so the title lines up with the cards */}
         <PaneHeader className={`gap-[7px] bg-background text-muted-foreground min-[900px]:pl-8 xl:pl-10 ${hasMenu && !showMenu ? 'pl-2' : 'pl-5'}`}>
           {hasMenu && !showMenu && root ? (
-            <Link to={root} aria-label={t('Back to {n1}', { n1: title })} className="-mr-0.5 flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-muted hover:text-foreground">
+            <Link to={root} aria-label={t('Back to {n1}', { n1: title })} className="-mr-0.5 flex size-8 touch:size-11 shrink-0 items-center justify-center rounded-md hover:bg-muted hover:text-foreground">
               <ArrowLeft className="size-[18px]" />
             </Link>
           ) : null}
