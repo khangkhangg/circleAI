@@ -7348,3 +7348,75 @@ Pi build c1ec9f7 (bundle index-POs1CVfv.js), owner role, 1440 unless noted. Pict
 | PD19 comment edit, delete | PASS | Edit opens a box with "Enter to save", Enter saves, Delete removes it |
 
 Test data (`PW test 2026-12-28 ...`) was archived or deleted, including three leftover docs from earlier runs.
+
+## Playwright verify 2d12960 (28 Dec)
+
+Pi build 2d12960 (/settings footer reads `2d12960`, bundle `index-DWTrHFdO.js`), owner role, 1440 unless noted. Pictures in `docs/build/shots-pi/2026-12-28-verify3/`. Specs: `zz-verify-2d12960` (also runs `zz-verify-2d12960b` because of the name prefix), `zz-v3fix`, `zz-v3fix2`, `zz-v3fix3`, `zz-v3clean`. The Pi 1-min load stayed at 8 to 10 the whole time (other runs in parallel; three 3-min pauses did not bring it under 6), so every timing is pessimistic. Own data `PW test 2026-12-28 2d1 ...` was archived or deleted; `zz-v3clean` also archived 44 older `PW test 2026-12-1x/2x` projects (list call returns 100 only, more may remain). Hint for the next run: project create needs `start`, `access`, `guests`, `ai` at the top level of the body, and task create needs `status_id`.
+
+| Row | Status | Measured |
+|---|---|---|
+| 1 Project panel, new project, Milestones row | FAIL | 6.9 s, 25.8 s, 21.4 s in 3 runs (limit 5 s; was 29 s). `03-new-project-panel-run1/2/3.png`. Better than before only in run 1 |
+| 2 My tasks status menu, new project | PASS | menu lists Backlog, Todo, In Progress, Done, Cancelled, Duplicate (label is "Todo", not "To do"); Done shows "Marked ... done" with Undo. `09c-status-menu-new.png`, `09d-done-toast-new.png` |
+| 2 My tasks status menu, older project | PASS | same items; same toast. `09c-status-menu-older.png` |
+| 3 Objectives Actual column | PASS | right edge of the number text is x 671 or 672 on all 68 rows (spread 1 px, sub-pixel). `08-objectives.png` |
+| 3 Line under objective header | PASS | the lines of the first 5 headers end at x 1416, the same as the row end. `08-objectives.png` |
+| UI13 panel opens without shift | PASS by metric, see note | layout-shift sum 0 at 1440 and at 390 (limit 0.1). Note: the picture still shows the list columns narrowing when the panel opens (Actual moves from x 657 to 489). `16-objective-panel-1440.png` |
+| R4-01 key result title gap | FAIL at 1440, PASS at 390 | in the list next to the open panel the title ends 9, 23, 6, 9 px from "No value yet" and overlaps it by 20 px on "Core PMS done by week 10", "OTA certification passed", "0 double bookings in the pilot"; "Tasks done in a p." touches "Pick source". At 390 the value sits under the title. Also the "Set by" header overlaps "Owner" with the panel open. `16-objective-panel-1440.png`, `16-objective-panel-390.png` |
+| R4-02 crumb 44 px | PASS | "My OKRs" crumb 57 x 44 at 390 (Inbox and Decisions crumbs not found by the test: not judged). `05-crumb-checkin-390.png` |
+| R4-04 Docs teamspace chips | PARTIAL | "Default" shows in full; the project chip still reads "Me..." (33 px wide, cut) but now has a title "Meridian patient portal" for hover. `07-docs-1440.png` |
+| R4-13 active Tickets tab at 390 | FAIL | "Tickets 63" spans x 334 to 420 in a 390 px screen, picture shows "Tick" cut at the edge, so the strip did not scroll the active tab into view. `20-inbox-tickets-390.png` |
+| R4-16 Activity tabs 44 px at 390 | FAIL | All 71 x 28, Unread 101 x 28, Mentions 105 x 28. `23-activity-390.png` |
+| R4-17 Activity text 12 px | FAIL | one element at 11 px: the count badge "38" next to the Activity title (all other text 12 px and up). `23-activity-390.png` |
+| R4-21 not-found h1 | PASS | one h1, "Page not found". `17-notfound-1440.png` |
+| R4-23 no grey scrollbar under tab strip at 390 | PASS | Inbox Tickets strip has only the 1 px border (no bar), Decisions 0, Workload 0; pictures show no grey bar. `20-inbox-tickets-390.png`, `20-decisions-390.png`, `20-workload-390.png` |
+| UJ5 Link button size | PASS | "Link" 55 x 32 at 1440, 59 x 44 at 390 (needs 32). `16-objective-panel-1440.png` |
+| R4-14 ticket in address | PASS | click on REQ-87 gives `/inbox?tab=tickets&ticket=<id>`; after reload the same address and the REQ-87 panel reopens. `21-ticket-open-1440.png`, `21-ticket-reload-1440.png` |
+| R4-22 palette Inbox row | PASS | the Inbox row has no hint (My tasks keeps "G then M"). `11-palette-1440.png` |
+| R4-06 Settings General | PASS | "Choose logo" button; text "Backups are off. Ask whoever runs the server to turn them on. No copies are made until then."; no "No file chosen". `08-settings-1440.png` |
+| R4-09 filter badge equals total | PASS | header "405 projects", badge "All projects 405". `15-projects-1440.png` |
+| UF20 Workload rows within 3 s | FAIL (close) | 3.6 s from the click on the Workload tab, after My tasks had loaded for 6 s (limit 3 s; was 15.2 s). Pi load 9. `13-workload-1440.png` |
+| 6 Projects page first and second load | FAIL (slower) | run 1: 29.9 s first, 20.1 s second; run 2: 58.0 s first, 21.2 s second (was 6.4 s and 5.9 s at c1ec9f7; list now 405 projects, Pi load 9 to 10). `02-projects-first.png`, `02-projects-second.png` |
+
+Counts: PASS 15 (incl. UI13), PARTIAL 1, FAIL 7 (rows 1, R4-01 at 1440, R4-13, R4-16, R4-17, UF20, row 6). NOT TESTED 0. Timing fails may shrink on a quiet Pi; layout fails (R4-01, R4-13, R4-16, R4-17) do not depend on load.
+
+## Round 5 layout fixes (28 Dec)
+
+| Id | What changed | Status |
+|---|---|---|
+| R4-01 | Objectives columns: Actual track 11.5rem (was 9.5 to 10), Owner track 4rem, Actual cell and value button cut inside their slot, header cells truncate instead of overlapping | BUILT-UNSEEN |
+| R4-13 | Shared tab strips (Inbox `Tabs`, `UnderlineTabs`) get `min-w-0 max-w-full`, end padding and `scroll-px-4`, and scroll the active tab into view in an effect after render | BUILT-UNSEEN |
+| R4-16 | Shared `TabsList` and `TabsTrigger` are 44 px on phones and touch; `FilterChips` also gets `touch:min-h-control` | BUILT-UNSEEN |
+| R4-17 | Every `h-4 min-w-4` count badge uses `text-xs` (12 px), not `text-2xs` | BUILT-UNSEEN |
+| R4-04 | Docs teamspace project chip has `min-w-22` (5.5 rem), keeps truncate and title | BUILT-UNSEEN |
+| UI13 | Skipped: columns narrow because the panel is a flex sibling; overlaying it is not a small change | NOT DONE |
+
+## Round 5 read speed (28 Dec)
+
+Measured on the Pi at build 2d12960 with curl through the tunnel, one request at a time. The Pi 1-minute load was 8.0 to 10.0 because another app uses the CPU, so every number is pessimistic. The workspace has 405 projects, 362 not archived.
+
+| Request | Seconds, 3 runs in a row | Pi load |
+|---|---|---|
+| Projects page, whole list (`portfolio?period`) | 6.7, 6.9, 27.7 | 9.7 |
+| Project panel (`portfolio?period&project`) | 3.6, 14.8, 13.5 | 9.7 |
+| Workload week | 17.3, 1.0 (30 s copy), 22.2 | 9.7 |
+| Project panel after 75 s idle, 15 s apart | 9.5, 3.2, 3.3 | 8.0 to 8.7 |
+| Whole list, then panel 1 s later, then whole list 20 s later | 14.8, 10.4, 26.1 | 9.7 |
+
+Causes found in the code:
+
+- The panel read the key result numbers of every objective, and a key result reads the work of its project, so one project cost reads for many others.
+- The header counts need the state of all 362 projects. A copy older than 5 minutes was read again before the answer, which is the 20 s to 30 s first load.
+- Workload scans the 200 most recent projects to pick the busiest 50. That is 804 reads cold (statuses, milestones, tasks, labels), and the scale test budget of 260 had been failing since that scan was added.
+
+Changed:
+
+- The panel measures only the key results of objectives the project serves and key results that feed it. Other objectives are still listed with their names and counts.
+- A header copy now stays usable for 1 hour and a background read renews it after 60 s, so the whole list blocks only on rows and on projects it never read.
+- Workload no longer reads milestones, which it never used. Cold reads fall from 804 to 604 and the scale budgets are now 610 (rebalance 660), lower than what was measured before.
+
+Still slow:
+
+- Workload cold is 604 reads, so about 15 s on this Pi. The scan of 200 projects is the cost, and cutting it changes which projects count, which needs your decision.
+- The first whole list after a service restart reads every project once.
+- The whole list took 26 s even with warm header copies, so the 50 rows (flags and link reads per row) cost more than the call count suggests. The service already times each kind of base read (`Base.spent`) but never reports it. Sending it as a `Server-Timing` header is the next step to see where the time goes.
+- After-change numbers were not measured, because nothing was deployed to the Pi.

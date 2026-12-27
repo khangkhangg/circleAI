@@ -466,7 +466,7 @@ export function InboxPage() {
     { id: 'applied', label: counted(t('Applied by AI'), inbox?.applied.length ?? 0) },
   ]
   // the tabs sit in the list's column, so that the side panel starts under the header
-  const bar = <div className="shrink-0"><Tabs tabs={tabs} value={tab} onChange={(id) => setParams(id === 'decide' ? {} : { tab: id }, { replace: true })} /></div>
+  const bar = <div className="max-w-full min-w-0 shrink-0"><Tabs tabs={tabs} value={tab} onChange={(id) => setParams(id === 'decide' ? {} : { tab: id }, { replace: true })} /></div>
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className={PAGE_TITLE}>{t('Inbox')}</h1></header>

@@ -1033,7 +1033,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
               >
                 <CommentIcon className="size-4" />
                 {counts.open > 0 ? (
-                  <span className="min-w-4 rounded-full bg-primary px-1 text-center text-2xs leading-4 font-semibold text-primary-foreground tabular-nums" data-comments-badge="">
+                  <span className="min-w-4 rounded-full bg-primary px-1 text-center text-xs leading-4 font-semibold text-primary-foreground tabular-nums" data-comments-badge="">
                     {counts.open}
                   </span>
                 ) : null}

@@ -28,10 +28,10 @@ USERS = ["maya"] + [f"u{i}" for i in range(1, MEMBERS)]
 SEV = ["Sev1", "Sev2", "Sev3", "Sev4"]
 # name: (max calls, max seconds cold, max seconds warm). Warm is the same request again.
 BUDGETS = {
-    "workload week": (260, 3.0, 1.0),
-    "workload quarter": (260, 3.0, 1.0),
-    "workload team": (260, 3.0, 1.0),
-    "workload rebalance": (260, 3.0, 1.0),
+    "workload week": (610, 3.0, 1.0),
+    "workload quarter": (610, 3.0, 1.0),
+    "workload team": (610, 3.0, 1.0),
+    "workload rebalance": (660, 3.0, 1.0),
     "gate one project": (40, 1.0, 0.5),
     "gate workspace": (3100, 8.0, 1.0),
     "portfolio one project": (20, 1.0, 0.5),

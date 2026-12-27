@@ -887,7 +887,7 @@ function TeamspaceProject({ project }: { project: { name: string; color: string 
   if (!project) return null
   return (
     <span
-      className="inline-flex min-w-12 shrink items-center gap-1 rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
+      className="inline-flex min-w-22 shrink items-center gap-1 rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
       title={`Docs of the project ${project.name}`}
     >
       <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: project.color }} aria-hidden="true" />

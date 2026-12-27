@@ -1,4 +1,4 @@
-import type { ComponentProps, KeyboardEvent, ReactNode } from 'react'
+import { useEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { cn } from 'cn'
 import { Switch } from '@/components/ui/switch'
@@ -60,7 +60,7 @@ export function StepMarker({ step, steps, title }: { step: number; steps: number
 
 export interface Choice { id: string; label: string; className?: string }
 
-const chip = cn('inline-flex h-control max-sm:min-h-11 items-center gap-1.5 rounded-md border px-3 text-sm font-medium', focusRing)
+const chip = cn('inline-flex h-control max-sm:min-h-11 touch:min-h-controlitems-center gap-1.5 rounded-md border px-3 text-sm font-medium', focusRing)
 
 export function FilterChips({ chips, value, onChange, mine, onMine }: { chips: Choice[]; value: string; onChange?: (id: string) => void; mine?: boolean; onMine?: (mine: boolean) => void }) {
   return (
@@ -95,9 +95,19 @@ export function ViewSwitch({ views, value, onChange, label = 'View', fill = fals
   )
 }
 
+/** Keeps the active tab of a scrolling strip fully on screen; scroll-px leaves a small margin at the end. */
+export function useScrollActive<T extends HTMLElement>(value: string) {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    ref.current?.querySelector('[aria-selected="true"],[aria-pressed="true"]')?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
+  }, [value])
+  return ref
+}
+
 export function Tabs({ tabs, value, onChange }: { tabs: Choice[]; value: string; onChange?: (id: string) => void }) {
+  const list = useScrollActive<HTMLDivElement>(value)
   return (
-    <div role="tablist" className="flex gap-2 overflow-x-auto border-b border-border">
+    <div ref={list} role="tablist" className="flex max-w-full min-w-0 scroll-px-4 gap-2 overflow-x-auto border-b border-border pe-4">
       {tabs.map((tab) => (
         <button key={tab.id} type="button" role="tab" aria-selected={tab.id === value} onClick={() => onChange?.(tab.id)} className={cn('h-control shrink-0 whitespace-nowrap border-b-2 px-2 text-base font-medium touch:min-h-11', focusRing, tab.id === value ? 'border-foreground' : 'border-transparent text-muted-foreground hover:bg-hover', tab.className)}>{t(tab.label)}</button>
       ))}

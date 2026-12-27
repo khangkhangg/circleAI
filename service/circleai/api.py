@@ -509,7 +509,7 @@ class Handler(BaseHTTPRequestHandler):
         if rev:  # the page saw a task change: drop the copy of that project (all of them when it is not named)
             objectives.forget(reader, touched)
         # shortcut: with the project named, other projects' copies up to 2 min old are used, so a base app edit made elsewhere shows within 2 min
-        base = objectives.Base(db, reader, self.orbit, self.base, ttl=REV_COPY_SECONDS if rev and touched else BASE_COPY_SECONDS)
+        base = objectives.Base(db, reader, self.orbit, self.base, ttl=REV_COPY_SECONDS if rev and touched else BASE_COPY_SECONDS, milestones=False)  # the load numbers read tasks only
         body = self.json_body() if method in ("POST", "PUT") else {}  # a JSON body on every write, which a form on another site cannot send
         match (method, path.split("/")):
             case ("GET", ["workload"]):

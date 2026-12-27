@@ -222,6 +222,20 @@ class Portfolio(unittest.TestCase):
         self.assertEqual(next(r for r in self.rows() if r["id"] == "p1")["serves"][0]["state"], "at_risk")
 
 
+    def test_one_project_does_not_measure_objectives_it_does_not_serve(self):
+        mine = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Mine", "visible": "everyone"})["id"]
+        other = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Other", "visible": "everyone"})["id"]
+        portfolio.set_serves(self.base(), "p1", {"period": "2026-Q4", "objective_ids": [mine]})
+        portfolio.set_serves(self.base(), "p2", {"period": "2026-Q4", "objective_ids": [other]})
+        for objective, project in ((mine, "p1"), (other, "p2")):
+            objectives.add_key_result(self.base(), objective, {"name": "Late", "unit": "number", "how": "milestone", "project_id": project, "milestone_id": "m", "target": None})
+        seen = []
+        counting = lambda path, *a, **k: seen.append(path) or orbit(path, *a, **k)
+        found = portfolio.portfolio(objectives.Base(self.db, HANA, counting, "/b"), "2026-Q4", DEC3, only="p1")
+        self.assertFalse([path for path in seen if "/p2/" in path or "project_id=p2" in path])
+        self.assertEqual(sorted(o["name"] for o in found["objectives"]), ["Mine", "Other"])
+        self.assertIn("percent", found["projects"][0]["serves"][0]["key_results"][0])
+
     def test_archive_hides_a_project_and_only_its_lead_or_an_admin_can_undo_it(self):
         portfolio.set_archived(self.base(), "p1", {"archived": True})
         self.assertEqual([r["id"] for r in self.rows()], ["p2"])

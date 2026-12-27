@@ -45,7 +45,7 @@ function MobileDockItem({ to, label, icon: Icon, enabled, badge = 0, unread = fa
               <span
                 data-slot="mobile-dock-badge"
                 aria-hidden="true"
-                className="absolute -top-1 left-3 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-2xs leading-none font-semibold text-primary-foreground tabular-nums"
+                className="absolute -top-1 left-3 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs leading-none font-semibold text-primary-foreground tabular-nums"
               >
                 {count > 99 ? '99+' : count}
               </span>

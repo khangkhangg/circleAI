@@ -142,7 +142,7 @@ test('the target edits in place: click, type, Enter saves, Esc cancels', async (
 
 test('the tab strip scrolls instead of cutting tabs off, and tabs keep a 44 px touch target', async () => {
   const source = await Bun.file(new URL('../components/labels.tsx', import.meta.url)).text()
-  expect(source).toContain('role="tablist" className="flex gap-2 overflow-x-auto')
+  expect(source).toContain('role="tablist" className="flex max-w-full min-w-0 scroll-px-4 gap-2 overflow-x-auto')
   expect(source).toContain('shrink-0 whitespace-nowrap border-b-2')
   expect(source).toContain('touch:min-h-11')
 })

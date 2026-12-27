@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils'
 import { focusRing } from '../shell/Sidebar'
+import { useScrollActive } from '../components/labels'
 
 /** Straight underline tabs (C29). `toggle` is a group of pressed buttons, `tab` is a tablist. */
 export function UnderlineTabs({ label, tabs, value, onChange, kind = 'tab', className }: {
@@ -11,12 +12,12 @@ export function UnderlineTabs({ label, tabs, value, onChange, kind = 'tab', clas
   className?: string
 }) {
   const isTab = kind === 'tab'
+  const list = useScrollActive<HTMLDivElement>(value)
   return (
-    <div role={isTab ? 'tablist' : 'group'} aria-label={label} className={cn('flex max-w-full gap-4 overflow-x-auto no-scrollbar', className)}>
+    <div ref={list} role={isTab ? 'tablist' : 'group'} aria-label={label} className={cn('flex max-w-full min-w-0 scroll-px-4 gap-4 overflow-x-auto pe-4 no-scrollbar', className)}>
       {tabs.map(([id, name]) => (
         <button
           key={id}
-          ref={(el) => { if (id === value) el?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }) }}
           type="button"
           role={isTab ? 'tab' : undefined}
           aria-selected={isTab ? id === value : undefined}

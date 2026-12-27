@@ -15,7 +15,7 @@ DUE_SOON_DAYS = 14
 MAX_PROJECTS = 50  # D181: Projects and Insights read the 50 most recently active
 WORK_SECONDS = 10
 HEADER_SECONDS = 60  # a project past the 50 rows only feeds the header counts
-HEADER_STALE_SECONDS = 300  # a header copy older than 60 s is still shown for 5 minutes while a background read renews it
+HEADER_STALE_SECONDS = 3600  # a header copy older than 60 s is still shown for an hour while a background read renews it
 _WORK = {}
 _RENEWING = set()  # (workspace, person) with a background read running  # shortcut: per process, a repeat shows a change after 10 s, replace with a shared cache for several processes
 FLAGS = 3  # late and blocked tasks named on a row, the rest are only counted
@@ -37,15 +37,16 @@ def ranked(base, kept):
                                                          kept.get(p["id"], {}).get("rank") or 0, p.get("created_at", "")))
 
 
-def goals(base, period, today):
-    """The objectives of a period this reader may see, with their key results."""
+def goals(base, period, today, only=None):
+    """The objectives of a period this reader may see, with their key results.
+    With `only`, a key result that neither belongs to an objective that project serves nor feeds it is listed but not measured."""
     found = []
     for objective in objectives_of(base.db, base.reader, period):
         krs = rows(base.db, "SELECT * FROM key_results WHERE objective_id = ? AND deleted_at IS NULL ORDER BY position", objective["id"])
-        found.append({**objective, "key_results": [key_result(base, objective, kr, today, None) | {"owner_id": kr["owner_id"]}
-                                                   for kr in krs if sees(base.reader, objective, kr["unit"])],
-                      "project_ids": [r[0] for r in base.db.execute(
-                          "SELECT project_id FROM serves_links WHERE objective_id = ?", (objective["id"],))]})
+        ids = [r[0] for r in base.db.execute("SELECT project_id FROM serves_links WHERE objective_id = ?", (objective["id"],))]
+        # shortcut: an unmeasured key result has no state, fine while the panel only reads names and counts of other objectives
+        measure = lambda kr: key_result(base, objective, kr, today, None) if only is None or only in ids or kr["project_id"] == only else {"id": kr["id"], "name": kr["name"], "project_id": kr["project_id"], "state": None}
+        found.append({**objective, "key_results": [measure(kr) | {"owner_id": kr["owner_id"]} for kr in krs if sees(base.reader, objective, kr["unit"])], "project_ids": ids})
     return found
 
 
@@ -90,7 +91,7 @@ def renew(base, ids, head):
 def project_rows(base, period, today, only=None, archived=False, meta=None):
     db, reader = base.db, base.reader
     start, end = period_range(period)
-    kept, objectives = stored(base), goals(base, period, today)
+    kept, objectives = stored(base), goals(base, period, today, only)
     found = []
     # one project's page reads only that project from the base app
     shown = [p for p in ranked(base, kept) if p["id"] == only or (not only and bool(kept.get(p["id"], {}).get("archived_at")) == archived)]

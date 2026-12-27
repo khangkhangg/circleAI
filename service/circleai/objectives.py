@@ -89,8 +89,8 @@ def forget(reader, project_id=None):
 class Base:
     """What the base app lets this reader see, read once per request."""
 
-    def __init__(self, db, reader, orbit, base, ttl=0):
-        self.db, self.reader, self.base, self.ttl = db, reader, base, ttl
+    def __init__(self, db, reader, orbit, base, ttl=0, milestones=True):
+        self.db, self.reader, self.base, self.ttl, self.milestones = db, reader, base, ttl, milestones
         self.spent, self.raw, self.lock = {}, {}, threading.Lock()  # spent: what the base app cost this request, by kind
         self.orbit = self.timed(orbit)
         with ThreadPoolExecutor(1) as pool:
@@ -164,9 +164,9 @@ class Base:
         with ThreadPoolExecutor(2) as pool:
             # statuses and milestones do not depend on the task pages
             statuses = pool.submit(self.read, f"{path}/statuses", True)
-            milestones = pool.submit(self.read, f"{path}/milestones", True)
+            milestones = pool.submit(self.read, f"{path}/milestones", True) if self.milestones else None
             found = self.read(f"{self.base}/tasks?project_id={project_id}")
-            return found, {s["id"]: s for s in statuses.result()}, milestones.result()
+            return found, {s["id"]: s for s in statuses.result()}, milestones.result() if milestones else []
 
     def prefetch(self, project_ids):
         """Reads the projects' work from the base app side by side, so the page waits for the slowest one and not for all of them."""

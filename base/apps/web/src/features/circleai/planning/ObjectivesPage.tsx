@@ -276,12 +276,12 @@ export function ObjectivesPage() {
             <div className="flex flex-col">
               <div aria-hidden className="flex items-center gap-2 bg-sunken @max-xl:hidden">
               <div data-head className={cn(KR_COLS, 'min-w-0 flex-1 px-2 py-1 text-sm font-medium text-muted-foreground')}>
-                <span data-col="name" className="pl-6">{t('Key result')}</span>
-                <span data-col="actual" className="pr-20 text-right">{t('Actual')}</span>
+                <span data-col="name" className="min-w-0 truncate pl-6">{t('Key result')}</span>
+                <span data-col="actual" className="min-w-0 truncate pr-20 text-right">{t('Actual')}</span>
                 <span data-col="progress" className="hidden @4xl:block">{t('Progress')}</span>
-                <span data-col="state">{t('State')}</span>
-                <span data-col="setby" className="hidden @3xl:block">{t('Set by')}</span>
-                <span data-col="owner">{t('Owner')}</span>
+                <span data-col="state" className="min-w-0 truncate">{t('State')}</span>
+                <span data-col="setby" className="hidden min-w-0 truncate @3xl:block">{t('Set by')}</span>
+                <span data-col="owner" className="min-w-0 truncate">{t('Owner')}</span>
               </div>
               <span className="w-control shrink-0" />
               <span className="w-control shrink-0" />
