@@ -40,7 +40,7 @@ test('when the timer fires the delete goes out and the toast with Undo is gone',
   await pressDelete(user)
   expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy()
   await waitFor(() => expect(deletes()).toHaveLength(1), { timeout: 5000 })
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull(), { timeout: 5000 })
+  await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Undo' })).toBe(false), { timeout: 5000 })
 })
 
 test('leaving the page within the undo time still sends the delete', async () => {

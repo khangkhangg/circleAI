@@ -441,7 +441,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         labelIds={shownIds}
         labels={shownLabels}
         onChange={(ids) => set({ label_ids: [...ids, ...hiddenIds] })}
-        trigger={<Button variant="ghost" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={PROP_VALUE}><span className="flex min-w-0 flex-wrap items-center gap-x-2">{(labelRows.length && labelRows.map((label) => <span key={label.id} className="inline-flex min-w-0 items-center gap-1"><ColorDot color={label.color} /><span className="truncate">{displayKitName(label.name)}</span></span>)) || noLabels}</span><Caret /></Button>}
+        trigger={<Button variant="ghost" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={PROP_VALUE}><span className="flex min-w-0 flex-wrap items-center gap-x-2">{(labelRows.length && labelRows.map((label) => <span key={label.id} className="inline-flex min-w-0 items-center gap-1"><ColorDot color={label.color} /><span className="truncate">{displayKitName(label.name)}</span></span>)) || (labelIds.length ? noLabels : t('No labels'))}</span><Caret /></Button>}
       />
     </PropRow>
   )
@@ -455,7 +455,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       disabled={guest}
     />
   )
-  const startField = <DateField label={t('Start')} hint={shortcutText('Shift+S')} inline disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
+  const startField = <DateField label={t('Start')} hint={shortcutText('Shift+S')} keyHint={shortcutText('Shift+S')} inline disabled={guest} value={task.due_start_at} onPick={(day) => set({ due_start_at: dateFromInput(day) })} />
   const featureField = isFeature || (parent && !inFeature) ? null : <Field label={t('Feature')} hint={shortcutText('Shift+F')} disabled={guest} value={inFeature?.id ?? ''} options={[['', t('No feature')], ...work.all.filter((item) => work.featureIds.has(item.id)).map((item): [string, string, ReactNode] => [item.id, item.title, <LayersIcon key={item.id} />])]} onPick={(id) => set({ parent_task_id: id || null })} />
   const milestoneField = inFeature ? fact(t('Milestone'), milestone?.name ?? t('No milestone')) : <Field label={t('Milestone')} hint={shortcutText('Shift+M')} disabled={guest} value={task.milestone_id ?? ''} options={milestones} onPick={(id) => set({ milestone_id: id || null })} />
   const featureRows = feature ? (

@@ -95,7 +95,7 @@ test('choosing a Group by option closes the menu and picks the value', async () 
   await userEvent.setup().click(screen.getByRole('button', { name: /Group by/ }))
   await userEvent.setup().click(screen.getByRole('menuitemradio', { name: /Owner/ }))
   expect(picked).toEqual([true])
-  await waitFor(() => expect(screen.queryByRole('menuitemradio', { name: /Owner/ })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('menuitemradio', { name: /Owner/ })).toBe(false))
 })
 
 test('the drop caption tells two people with the same first name apart', () => {

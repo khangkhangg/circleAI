@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ai } from '../work/api'
 import { plainFailure } from '@/features/circleai/components/failure'
 import { MoreIcon } from '../shell/icons'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -54,7 +55,6 @@ export function InsightsPage() {
   const [params, setParams] = useSearchParams()
   const period = params.get('period') ?? currentPeriod(new Date())
   const found = usePlanning<InsightList>(workspace.id, `insights?period=${period}`)
-  const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`).data
   const goals = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`).data
   const save = useSave(workspace.id)
   if (found.isError) return <InsightsFrame><Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner></InsightsFrame>
@@ -62,8 +62,13 @@ export function InsightsPage() {
   if (!data) return <InsightsFrame><InsightsSkeleton /></InsightsFrame>
 
   const open = (row: Insight) => void navigate(row.result_id ? `/objectives?period=${period}&result=${row.result_id}` : row.objective_id ? `/objectives?period=${period}` : `/projects?period=${period}&project=${row.project_id}`)
-  const link = (row: Insight, id: string, name: string) => {
-    const project = portfolio?.projects.find((item) => item.id === row.project_id)
+  // one project's page, read when a row is linked: the page must not load every project's work
+  const link = async (row: Insight, id: string, name: string) => {
+    const project = row.action === 'link' && row.project_id
+      ? await ai<Portfolio>(`${workspace.id}/portfolio?period=${period}&project=${row.project_id}`).then((found) => found.projects[0], (error) => void toast.error(plainFailure(error)))
+      : undefined
+    // a failed read stops here, because saving without the current list would drop the project's other objectives
+    if (row.action === 'link' && !project) return
     const objective = goals?.objectives.find((item) => item.id === row.objective_id)
     const served = project?.serves.map((item) => item.id) ?? []
     const change = row.action === 'link'

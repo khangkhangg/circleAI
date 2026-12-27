@@ -48,7 +48,7 @@ test('clicking a name opens the member panel and puts ?member= in the address, E
   expect(await screen.findByText('Design')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Role' }).textContent).toContain('Member')
   fireEvent.keyDown(document, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByText('Open workload')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByText('Open workload')).toBe(false))
   expect(screen.getByTestId('where').textContent).toBe('')
 })
 

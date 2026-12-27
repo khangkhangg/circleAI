@@ -60,6 +60,21 @@ class Portfolio(unittest.TestCase):
         base = objectives.Base(self.db, HANA, two, "/b")
         self.assertIsNone(base.risk("p1", DEC3, "n"))
 
+    def test_rows_beyond_the_page_are_read_once_a_minute(self):
+        seen = []
+        portfolio._WORK.clear()
+        old = portfolio.MAX_PROJECTS, portfolio.WORK_SECONDS
+        portfolio.MAX_PROJECTS, portfolio.WORK_SECONDS = 1, 0
+        try:
+            for _ in range(2):
+                seen.append(0)
+                counting = lambda path, *a, **k: seen.__setitem__(-1, seen[-1] + ("/tasks?" in path)) or orbit(path, *a, **k)
+                portfolio.portfolio(objectives.Base(self.db, HANA, counting, "/b"), "2026-Q4", DEC3)
+        finally:
+            portfolio.MAX_PROJECTS, portfolio.WORK_SECONDS = old
+            portfolio._WORK.clear()
+        self.assertEqual(seen, [2, 1])  # the header counts both projects once, the one row is read again
+
     def test_a_projects_bar_starts_at_its_first_task_start(self):
         def early(path, *rest):
             found = orbit(path, *rest)

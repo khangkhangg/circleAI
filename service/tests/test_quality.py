@@ -101,6 +101,15 @@ class Quality(unittest.TestCase):
         self.assertEqual((tests["previous"], tests["trend"]), ({"build": "118", "rate": 50}, [50, 67]))
         self.assertEqual([r["label"] for r in found["attention"]], ["Sev1", "Sev2", "Sev2", "Blocked", "Sev3"])
 
+    def test_severity_is_read_only_for_open_bugs(self):
+        base = self.busy(sev={"t1": "o1"})
+        inner, seen = base.orbit, []
+        base.orbit = lambda path, *a, **k: seen.append(path) or inner(path, *a, **k)
+        quality.counts(base, "p1", TODAY)
+        reads = [p for p in seen if p.startswith("/b/tasks/") and "/fields" in p]
+        self.assertEqual(len(reads), 4)  # t1 to t4 are open bugs, t5 is a closed one
+        self.assertFalse([p for p in reads if "/t5/" in p])
+
     def test_matrix_of_another_project_is_not_counted(self):
         found = quality.counts(self.busy(), "p1", TODAY)
         self.assertEqual((found["tests"]["build"], found["tests"]["matrix_id"]), ("119", "m1"))
@@ -220,6 +229,16 @@ class Quality(unittest.TestCase):
         self.assertFalse(any(r["key"] == "quality:drop:p1" for r in rows))
         portfolio.hide(db, HANA, {"key": "quality:old:p1", "forever": True})
         self.assertNotIn("quality:old:p1", {r["key"] for r in portfolio.insights(self.busy(), "2026-Q4", TODAY)["improvements"]})
+
+    def test_drop_detail_without_build_number(self):
+        from unittest import mock
+        found = {"tracking": True, "bugs": {"open": 0, "old": 0, "oldest_days": None, "by_severity": {}}, "attention": [],
+                 "tests": {"found": True, "pass_rate": 50, "build": None, "blocked": 0, "blocked_list": [],
+                           "previous": {"rate": 90, "build": None}}}
+        with mock.patch.object(quality, "counts", return_value=found):
+            rows = portfolio.insights(self.busy(), "2026-Q4", TODAY)["problems"]
+        detail = next(r["detail"] for r in rows if r["key"] == "quality:drop:p1")
+        self.assertEqual(detail, "From 90% to 50%.")
 
     def test_gate_signing_and_record(self):
         base = lambda reader: self.base(self.busy_items(), self.busy_cases(), reader)

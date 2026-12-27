@@ -285,10 +285,10 @@ def _counts(base, project_id, today=None):
     severity = {labels[s.casefold()]: s for s in SEVERITIES}
     tasks, _ = base.work(project_id)
     bugs = [t for t in tasks if labels["bug"] in (t.get("label_ids") or [])]
-    field = _severity_field(base, project_id, bugs)
+    open_bugs = [b for b in bugs if not b["done"]]  # only open bugs show a severity
+    field = _severity_field(base, project_id, open_bugs)
     # the Severity field is the one source, the label only when the field is empty
     sev_of = lambda t: field.get(t["id"]) or next((severity[i] for i in t.get("label_ids") or [] if i in severity), None)
-    open_bugs = [b for b in bugs if not b["done"]]
     week_ago = (today - timedelta(days=7)).isoformat()
     ages = [_age(b.get("created_at"), today) for b in open_bugs]
     cases, matrix_id = matrix_cases(base, project_id)

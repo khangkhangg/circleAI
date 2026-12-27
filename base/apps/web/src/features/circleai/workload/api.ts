@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { plainFailure } from '../components/failure'
 import { ai } from '../work/api'
@@ -27,13 +27,21 @@ const key = (workspaceId: string, ...rest: unknown[]) => ['circleai', 'workload'
 const query = (values: Record<string, string>) => new URLSearchParams(Object.entries(values).filter(([, v]) => v)).toString()
 
 export const useWorkload = (workspaceId: string, params: { period: Range; from: string; project_id: string; team: string; rev?: string },enabled = true) =>
-  useQuery({ queryKey: key(workspaceId, 'team', params), enabled, retry: false, placeholderData: keepPreviousData, queryFn: () => ai<Team>(`${workspaceId}/workload?${query(params)}`) })
+  // rev stays out of the key: a new rev would fetch before the PATCH lands, and the invalidation after it fetches again
+  useQuery({ queryKey: key(workspaceId, 'team', { ...params, rev: '' }), enabled, retry: false, placeholderData: keepPreviousData, queryFn: () => ai<Team>(`${workspaceId}/workload?${query(params)}`) })
 
 export const useWorkloadMember = (workspaceId: string, userId: string, params: { period: Range; from: string; project_id: string; filter: string }) =>
   useQuery({ queryKey: key(workspaceId, 'member', userId, params), retry: false, queryFn: () => ai<MemberDetail>(`${workspaceId}/workload/member/${userId}?${query(params)}`) })
 
 export const useWorkloadSettings = (workspaceId: string, enabled = true) =>
   useQuery({ queryKey: key(workspaceId, 'settings'), enabled, retry: false, queryFn: () => ai<Settings>(`${workspaceId}/workload/settings`) })
+
+/** The strip fetch sent by the optimistic edit has no data under its key yet, so a plain invalidate would join it and keep its pre-PATCH answer: cancel it first. */
+export async function refreshLoad(client: QueryClient, workspaceId: string) {
+  const queryKey = ['circleai', 'workload', workspaceId]
+  await client.cancelQueries({ queryKey })
+  await client.invalidateQueries({ queryKey })
+}
 
 function useWrite<B extends object>(workspaceId: string, path: (body: B) => string) {
   const client = useQueryClient()

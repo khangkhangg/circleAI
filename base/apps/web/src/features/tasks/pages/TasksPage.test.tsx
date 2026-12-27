@@ -197,7 +197,7 @@ test('typing in quick search filters locally and never saves a preference', asyn
 
   await userEvent.type(page.getByRole('searchbox', { name: 'Search tasks' }), 'launch')
 
-  await waitFor(() => expect(page.queryByText('Ship release')).toBeNull())
+  await waitFor(() => expect(!!page.queryByText('Ship release')).toBe(false))
   expect(page.getByText('Write launch notes')).toBeTruthy()
   // longer than the 500 ms autosave debounce
   await settle(800)
@@ -323,13 +323,14 @@ test('switching to a page whose preference is still loading shows loading, not t
 
   fireEvent.click(page.getByRole('button', { name: `Go to ${overdue}` }))
 
-  expect(await page.findByText('Loading tasks')).toBeTruthy()
+  expect(await page.findByRole('heading', { level: 1 })).toBeTruthy()
+    expect(page.getByLabelText('Loading')).toBeTruthy()
   expect(page.queryByText('Ship release')).toBeNull()
   expect(taskQueries(requests)).toHaveLength(queriesBefore)
 
   releaseOverdue?.()
   // the page title and the preset's fixed filter chip
-  expect((await page.findAllByText('Overdue')).length).toBe(2)
+  await waitFor(() => expect(page.getAllByText('Overdue').length).toBe(2))
   expect(await page.findByText('Ship release')).toBeTruthy()
   expect(taskQueries(requests)).toHaveLength(queriesBefore + 1)
 })
@@ -542,7 +543,7 @@ test('renaming a view from the Views page keeps its unsaved edits saveable witho
   await userEvent.type(name, 'Hot bugs triage')
   await userEvent.click(page.getByRole('button', { name: 'Save changes' }))
   await waitFor(() => expect(viewPatches(requests)).toHaveLength(1))
-  await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(!!page.queryByRole('dialog')).toBe(false))
 
   fireEvent.click(page.getByRole('button', { name: 'Go to /views/view-1' }))
   expect(await page.findByRole('heading', { name: 'Hot bugs triage' })).toBeTruthy()

@@ -23,6 +23,8 @@ interface DatePickerProps {
   onClear: () => void
   /** Every pick commits: a day, a range's second day, a time, or a week shortcut. */
   onChange: (value: DueRange) => void
+  /** Adds Today and Tomorrow and words the clear button "No date", like the task panel's picker. */
+  quick?: boolean
 }
 
 /**
@@ -30,7 +32,7 @@ interface DatePickerProps {
  * each change calls `onChange` at once and the picker stays open, so a first click sets a single date, a second one
  * extends it to a range and a third starts over.
  */
-export function DatePicker({ startValue, value, clearable = !!value, onClear, onChange }: DatePickerProps) {
+export function DatePicker({ startValue, value, clearable = !!value, onClear, onChange, quick }: DatePickerProps) {
   const initialEnd = value ? new Date(value) : undefined
   const [range, setRange] = useState<DateRange | undefined>(() => initialEnd
     ? { from: startValue ? new Date(startValue) : initialEnd, to: startValue ? initialEnd : undefined }
@@ -55,6 +57,7 @@ export function DatePicker({ startValue, value, clearable = !!value, onClear, on
     setMonth(week.from)
     commit(week, time)
   }
+  const selectDay = (daysAhead: number) => commit({ from: new Date(Date.now() + daysAhead * 864e5) }, time)
   const clear = () => {
     setRange(undefined)
     setCommitted(null)
@@ -64,6 +67,7 @@ export function DatePicker({ startValue, value, clearable = !!value, onClear, on
   return (
     <div className="flex max-h-(--available-height) flex-col gap-3 overflow-y-auto overscroll-contain p-3">
       <div className="grid grid-cols-2 gap-2">
+        {quick ? <><Button type="button" variant="secondary" onClick={() => selectDay(0)}>Today</Button><Button type="button" variant="secondary" onClick={() => selectDay(1)}>Tomorrow</Button></> : null}
         <Button type="button" variant="secondary" onClick={() => selectWeek(0)}>This week</Button>
         <Button type="button" variant="secondary" onClick={() => selectWeek(1)}>Next week</Button>
       </div>
@@ -93,7 +97,7 @@ export function DatePicker({ startValue, value, clearable = !!value, onClear, on
             {timeOptions.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button variant="ghost" onClick={clear} disabled={!clearable && !committed}>Clear</Button>
+        <Button variant="ghost" onClick={clear} disabled={!clearable && !committed}>{quick ? 'No date' : 'Clear'}</Button>
       </div>
     </div>
   )

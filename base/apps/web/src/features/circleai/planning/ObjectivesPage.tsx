@@ -82,14 +82,22 @@ export function ObjectivesPage() {
   })
   useEffect(() => localStorage.setItem('circleai.objectives.closed', JSON.stringify(closedRows)), [closedRows])
   const [expanded, setExpanded] = useState<string[]>([])
-  const [picked, setPicked] = useState<{ result?: string; objective?: string; fresh?: boolean }>({ result: params.get('result') ?? undefined, objective: params.get('objective') ?? undefined })
+  const [picked, setPickedState] = useState<{ result?: string; objective?: string; fresh?: boolean }>({ result: params.get('result') ?? undefined, objective: params.get('objective') ?? undefined })
   useEffect(() => { if (picked.objective) document.querySelector(`[data-objective="${picked.objective}"]`)?.scrollIntoView?.({ block: 'nearest' }) }, [picked.objective])
   const [typing, setTyping] = useState<string>()
   // the panel links (?result=, ?objective=) are read when they change, and closing drops them, so reload and Back do not reopen the panel
   const urlResult = params.get('result')
   const urlObjective = params.get('objective')
+  // the open row lives in the address too, so a reload or a shared link keeps the panel
+  const setPicked = (next: { result?: string; objective?: string; fresh?: boolean }) => {
+    setPickedState(next)
+    setParams((old) => {
+      for (const key of ['result', 'objective'] as const) next[key] ? old.set(key, next[key]) : old.delete(key)
+      return old
+    }, { replace: true })
+  }
   useEffect(() => {
-    if (urlResult || urlObjective) setPicked({ result: urlResult ?? undefined, objective: urlObjective ?? undefined })
+    setPickedState((now) => (now.result === (urlResult ?? undefined) && now.objective === (urlObjective ?? undefined) ? now : { result: urlResult ?? undefined, objective: urlObjective ?? undefined }))
   }, [urlResult, urlObjective])
   const closePanel = () => {
     setPicked({})
@@ -281,7 +289,7 @@ export function ObjectivesPage() {
               {objectives.map((item) => (
                 <section key={item.id} aria-label={item.name} data-objective={item.id} className="mt-4 first-of-type:mt-0">
                   <div className="group flex items-center gap-2 border-b border-border hover:bg-sunken [--row-h:43px] touch:[--row-h:47px]">
-                  <div className="min-w-0 flex-1 *:border-b-0"><h2 className="contents"><GroupHeader heading={false} name={item.name} open={!closedRows.includes(item.id)}
+                  <div className="min-w-0 flex-1 *:border-b-0"><h2 className="contents"><GroupHeader heading={false} wrap name={item.name} open={!closedRows.includes(item.id)}
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
                     icon={<TargetIcon />}
                     meta={<span className="flex min-w-0 items-center gap-3 text-sm text-muted-foreground">{data.objectives.some((other) => other.level !== item.level) ? <LevelChip level={item.level} /> : null}

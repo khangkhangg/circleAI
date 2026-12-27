@@ -85,7 +85,7 @@ test('admins can create a token and see its secret once', async () => {
   expect(within(view.getByRole('group', { name: 'Docs' })).getByRole('button', { name: 'Read' }).hasAttribute('disabled')).toBe(true)
   await userEvent.click(dialog.getByRole('button', { name: 'Create token' }))
   await waitFor(() => expect(view.getByText('orb_123456789-secret')).toBeTruthy())
-  await waitFor(() => expect(view.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(!!view.queryByRole('dialog')).toBe(false))
   const request = requests.find((item) => item.method === 'POST')
   expect(request).toBeTruthy()
   expect(await request!.json()).toEqual({ name: 'Discord bot', project_ids: ['project-1', 'project-2'], all_projects: false, scopes: ['tasks:read'], service_account: true, expires_in_days: 30 })
@@ -171,7 +171,7 @@ test('import mode adds tasks:import to a Tasks write token and drops it when Tas
   await userEvent.type(view.getByPlaceholderText('Discord bot'), 'Importer')
   await userEvent.click(dialog.getByRole('button', { name: 'Create token' }))
   await view.findByText('orb_123456789-secret')
-  await waitFor(() => expect(view.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(!!view.queryByRole('dialog')).toBe(false))
   const scopes = ((await requests.find((request) => request.method === 'POST')!.json()) as { scopes: string[] }).scopes
   expect(scopes).toContain('tasks:write')
   expect(scopes).toContain('tasks:import')

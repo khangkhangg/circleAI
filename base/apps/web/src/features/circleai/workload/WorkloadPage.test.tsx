@@ -133,7 +133,7 @@ test('Overdue opens the member panel on those tasks, and the chip clears the fil
   expect(seen.some((call) => /member\/maya\?.*filter=overdue/.test(call))).toBe(true)
   expect(screen.getByText('From the team table: Overdue')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }))
-  await waitFor(() => expect(screen.queryByText('Fix login')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByText('Fix login')).toBe(false))
 })
 
 test('the features done and trend columns have headers, and Escape closes the member panel back onto its row', async () => {
@@ -148,7 +148,7 @@ test('the features done and trend columns have headers, and Escape closes the me
   fireEvent.click(row)
   expect(await screen.findByRole('region', { name: 'Maya Okafor' })).toBeTruthy()
   fireEvent.keyDown(document.body, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('region', { name: 'Maya Okafor' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('region', { name: 'Maya Okafor' })).toBe(false))
   await waitFor(() => expect(document.activeElement).toBe(row))
 })
 

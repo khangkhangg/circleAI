@@ -559,6 +559,10 @@ class Handler(BaseHTTPRequestHandler):
                 return {"comments": comments.listing(base(), kind, found)}
             case ("POST", ["comments", kind, found]):
                 comments.add(base(), kind, found, body.get("body"), name)
+            case ("PATCH", ["comments", kind, found, comment_id]):
+                comments.change(base(), kind, found, comment_id, body.get("body") or "")
+            case ("DELETE", ["comments", kind, found, comment_id]):
+                comments.change(base(), kind, found, comment_id)
             case ("POST", ["objectives", found, "move"]):
                 objectives.move(db, reader, found, body.get("direction"))
             case ("POST", ["objectives", found, "copy"]):

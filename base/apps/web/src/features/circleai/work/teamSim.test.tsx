@@ -167,7 +167,7 @@ test('?result= shows a dismissible chip with the key result name and keeps the l
   expect(await screen.findByText('For key result: Reach 50 users')).toBeTruthy()
   expect(await screen.findByText('Old')).toBeTruthy()
   await userEvent.setup().click(screen.getByRole('button', { name: 'Clear key result' }))
-  await waitFor(() => expect(screen.queryByText(/For key result/)).toBeNull())
+  await waitFor(() => expect(!!screen.queryByText(/For key result/)).toBe(false))
 })
 
 test('deleting a task that has sub-tasks asks first and counts them', async () => {
@@ -326,7 +326,7 @@ test('Save view keeps the current filters under a name, lists it in the view men
   await user.click(screen.getByRole('button', { name: 'Save view' }))
   await user.type(await screen.findByLabelText('View name'), 'My list{Enter}')
   expect(JSON.parse(window.localStorage.getItem('circleai.work.views.p1')!)).toEqual([expect.objectContaining({ name: 'My list', query: 'owner=m1' })])
-  await waitFor(() => expect(screen.queryByLabelText('View name')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByLabelText('View name')).toBe(false))
   await user.click(screen.getByRole('button', { name: /All work/ }))
   await user.click(await screen.findByRole('menuitem', { name: 'My list' }))
   await user.keyboard('{ArrowRight}')

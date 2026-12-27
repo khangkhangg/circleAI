@@ -40,6 +40,16 @@ class PlanningMore(unittest.TestCase):
         objectives.remove(self.db, HANA, self.second)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM planning_comments WHERE item_id = ?", (self.second,)).fetchone()[0], 1)  # kept so Undo restores them
 
+    def test_only_the_author_edits_or_deletes_a_comment(self):
+        comments.add(self.base(), "project", "p1", "hello", "Hana")
+        cid = comments.listing(self.base(), "project", "p1")[0]["id"]
+        with self.assertRaises(Refused):
+            comments.change(self.base(DANIEL), "project", "p1", cid, "mine now")
+        comments.change(self.base(), "project", "p1", cid, " fixed ")
+        self.assertEqual(comments.listing(self.base(), "project", "p1")[0]["body"], "fixed")
+        comments.change(self.base(), "project", "p1", cid)
+        self.assertEqual(comments.listing(self.base(), "project", "p1"), [])
+
     def test_a_result_with_no_target_offers_admins_to_set_it(self):
         objectives.add_key_result(self.base(), self.first, {"name": "Hired", "owner_id": "daniel"})
         def found(reader):

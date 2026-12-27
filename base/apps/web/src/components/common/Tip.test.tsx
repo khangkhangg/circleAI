@@ -15,5 +15,5 @@ test('Escape closes a tooltip that is open', async () => {
   await userEvent.hover(screen.getByRole("button"))
   expect(await screen.findByText('Copy link')).toBeTruthy()
   await userEvent.keyboard('{Escape}')
-  await waitFor(() => expect(screen.queryByText('Copy link')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByText('Copy link')).toBe(false))
 })

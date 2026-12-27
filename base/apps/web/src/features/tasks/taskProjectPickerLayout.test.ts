@@ -6,7 +6,7 @@ test('shows a visible settings gear on each project without a separate settings 
   expect(source).not.toContain('<ProjectRail')
 
   // the project picker (Select project) renders before the view title heading
-  expect(source.indexOf(`aria-label={t('Select project')}`)).toBeLessThan(source.indexOf('{viewTitle}</PaneTitle>'))
+  expect(source.indexOf(`aria-label={t('Select project')}`)).toBeLessThan(source.lastIndexOf('{viewTitle}</PaneTitle>'))
   expect(source).toContain("{t('New project')}</DropdownMenuItem>")
   expect(source).not.toContain('{projectSettingsLabel()}</DropdownMenuItem>')
   expect(source).toContain("aria-label={t('{n1} settings', { n1: project.name })}")

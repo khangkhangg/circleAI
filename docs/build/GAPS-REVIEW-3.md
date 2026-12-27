@@ -101,7 +101,7 @@ Findings about the file itself:
 | NF48/H3b | Check-in at 390 not a full-screen sheet in zz-full2 | UNKNOWN | commit 11acec9 'sheet at 640'; spec may be stale | P3 | Neo/Playwright at 390 after a143afe |
 | 354 | KR 'Open bugs at release' typed by hand | UNKNOWN | rec 4 says count labelled tasks; not checked | P3 | Check objectives.py how=project |
 | 357 | Template task lands in first milestone group | UNKNOWN | not diagnosed | P3 | Live repro |
-| RG04b | 'on build None' text | UNKNOWN | RH02/RJ04 show build from matrix | P3 | Live: empty build case |
+| RG04b | 'on build None' text | BUILT-UNSEEN 27 Dec, `portfolio.py` leaves out a missing build, test in `test_quality.py` | RH02/RJ04 show build from matrix | P3 | Live: empty build case |
 | RK17 | Link picker 'Searching...' 40 s | UNKNOWN | Pi load | P3 | Live on idle Pi |
 | RJ05 | Risk phrase on verdict | UNKNOWN | not checked | P3 | Live check |
 | RJ12,RK14b | Quality block at 390 | UNKNOWN | never opened | P3 | Playwright 390 |

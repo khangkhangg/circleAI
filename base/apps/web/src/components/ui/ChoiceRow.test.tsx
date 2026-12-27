@@ -17,7 +17,7 @@ test('opens a list with the chosen row ticked, and picking changes the value', a
   expect(screen.queryByRole('textbox', { name: 'Search' })).toBeNull()
   await user.click(screen.getByRole('option', { name: 'Gamma' }))
   expect(picked).toEqual(['c'])
-  await waitFor(() => expect(screen.queryByRole('option')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('option')).toBe(false))
 })
 
 test('arrow keys and Enter select, Esc closes and returns focus to the row', async () => {
@@ -29,11 +29,11 @@ test('arrow keys and Enter select, Esc closes and returns focus to the row', asy
   await screen.findAllByRole('option')
   await user.keyboard('{ArrowDown}{Enter}')
   expect(picked).toEqual(['b'])
-  await waitFor(() => expect(screen.queryByRole('option')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('option')).toBe(false))
   await user.click(trigger)
   await screen.findAllByRole('option')
   await user.keyboard('{Escape}')
-  await waitFor(() => expect(screen.queryByRole('option')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('option')).toBe(false))
   await waitFor(() => expect(document.activeElement).toBe(trigger))
   expect(picked).toEqual(['b'])
 })

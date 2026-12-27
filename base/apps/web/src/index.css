@@ -1095,6 +1095,15 @@ html[lang='vi'] .proj-cols { --proj-rank: 4rem; }
 /* Vietnamese rank labels are longer */
 html[lang='vi'] .rank-col { width: 3.5rem; }
 
+/* The doc title is 28px, and 24px under 900px wide whatever the root font size is. */
+@utility doc-title {
+  font-size: 28px;
+  line-height: 1.25;
+  @media (width < 900px) {
+    font-size: 24px;
+  }
+}
+
 @utility load-row-grid {
   grid-template-columns: minmax(0, 1fr) auto;
 }

@@ -74,7 +74,7 @@ for (const page of pages) {
     expect((await screen.findAllByText(/Could not save|server failed|could not|Could not/i)).length).toBeGreaterThan(0)
     mode = 'ok'
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Try again' })).toBe(false), { timeout: 8000 })
   }, 30_000)
 
   test(`${page.name}: a refusal says so and has no Try again`, async () => {

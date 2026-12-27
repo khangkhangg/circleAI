@@ -243,7 +243,7 @@ function Composer({ result, expected, open, setOpen, onCheckIn, onAdded }: { res
     >
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-xs font-semibold text-muted-foreground">{t('New value')}</span>
-        <input ref={input} name="value" value={value} onChange={(event) => setValue(event.target.value)} inputMode="decimal" className="h-control w-full rounded-md border border-border bg-transparent px-2 outline-none focus-visible:shadow-focus" />
+        <input ref={input} name="value" value={value} onChange={(event) => setValue(event.target.value)} inputMode="decimal" placeholder={t('Type a number')} className="h-control w-full rounded-md border border-input bg-background px-2 outline-none focus-visible:shadow-focus" />
       </label>
       {bad ? <p role="alert" className="-mt-2 text-xs text-destructive">{t('Enter a number.')}</p> : hint ? <p className="-mt-2 text-xs text-muted-foreground">{hint}</p> : null}
       <SegmentedControl

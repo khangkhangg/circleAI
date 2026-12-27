@@ -6901,3 +6901,310 @@ Not reproduced: the list clipped, covered, or closed on pointer down. Not checke
 Order of sections (properties, Serves, Final finding, Milestones, comments) matches C3 except Final finding sits above Milestones. Not tested: focus states by keyboard, dark theme, member1 role, 390 full page of the panel.
 
 Suggested fixes: make the KR row in a panel use the narrow row (hide date and bar, as the `narrow-list` variant does), use PANEL_HEADING for Final finding, align the Serves label to the first chip, and show "Open objective" once as a menu item.
+
+## Neo sweep 27 Dec (round 2)
+
+Build on the Pi: `ee0cf23` (read on /settings, picture shots-pi/2026-12-27-sweep2/00-settings-1440.png). Tool: Neo at 1440 wide, one fresh tab per screen, pictures opened before each verdict. 390 wide only for notes list and key result panel. Data made: none (every dialog was cancelled). Not looked at: hover, drag, touch, any release page (no project has release tracking on and turning it on is a setting).
+
+| Id | Verdict | Picture and reason |
+| --- | --- | --- |
+| UL01 | PASS | shots-pi/2026-12-27-sweep2/05-docs-history-1440.png Version history opens in the shared panel with a close button |
+| UL02 | PASS | same picture, opening history while Comments was open left one panel |
+| UL03 | PASS | Esc closed both Comments and Version history (panel count 0) |
+| UL06 | PASS | shots-pi/2026-12-27-sweep2/02-docs-comments-1440.png Comments panel is 440 px wide with the Open and Resolved segmented control |
+| UL08 | PASS | same picture, empty text says "Ctrl+Alt+M to comment" |
+| UL10 | PASS | shots-pi/2026-12-27-sweep2/04-docs-pageoptions-1440.png Move to is a menu row with a chevron |
+| N5-03 | PASS | shots-pi/2026-12-27-sweep2/08-insights-1440.png skeleton has the heading bar and circle plus line rows. Load note below |
+| N5-08 | PASS | shots-pi/2026-12-27-sweep2/10-workload-1440.png legend lists To do, Blocked, Over capacity, Done. Overdue and Blocked cells show a number or a dash |
+| UF08 | PASS | h1 on Workload measures 20 px weight 600, sits in the page header (shots-pi/2026-12-27-sweep2/10-workload-1440.png) |
+| UF09 | PASS | Team load and Objectives are underline tabs, the project filter is a select |
+| UF10 | PASS | Overdue and Blocked headers line up with their cells in every row |
+| UF01 | PASS | Maya bar shows a grey to-do part then the over-capacity colour, "108 of 10 pts" |
+| WG10, G10 | PASS | over-capacity colour in the legend matches the bars. The "Over by" chip is red while the bar is brown, a small colour mismatch |
+| UF19 | PASS | shots-pi/2026-12-27-sweep2/11-workload-capacity-dialog-1440.png focus is in the first number box |
+| UF14 | PASS | shots-pi/2026-12-27-sweep2/15-workload-memberpanel-loaded-1440.png dates read "Dec 20" and "Overdue 7 days" |
+| UF15 | PASS | estimate boxes in the member panel have a 0 px border. Move to in the row menu not opened |
+| UF16 | PASS | Esc closed the member panel and focus went back to the "Role Member One" row |
+| UF20 | PASS | shots-pi/2026-12-27-sweep2/14-workload-memberpanel-1440.png skeleton rows hold the place while the panel loads |
+| N5-09 | PASS (Notes) | shots-pi/2026-12-27-sweep2/16-notes-1440.png rows are 40 px, title and date on one line with an ellipsis |
+| N5-09 | FAIL (Inbox, panel open) | shots-pi/2026-12-27-sweep2/23-inbox-keys-1440.png with the proposal panel open the rows are 60 to 80 px and the title wraps to 3 or 4 lines (text 187 px wide). Closed: 32 px (shots-pi/2026-12-27-sweep2/24-inbox-nopanel-1440.png). Fix: let the chips drop below the title when the list is narrow |
+| N5-10 | PASS | shots-pi/2026-12-27-sweep2/17-notes-docs-filter-1440.png URL becomes ?type=doc then ?type=meeting. Docs drops the People and Result columns |
+| Notes narrow | PASS | shots-pi/2026-12-27-sweep2/18-notes-meetings-390.png at 390 only Note and Result show, no sideways scroll (390 of 390) |
+| N5-12 | FAIL | shots-pi/2026-12-27-sweep2/19-notepage-1440.png title is 20 px but the section titles measure 14 px, the row says 16 px |
+| N5-04 | PASS | shots-pi/2026-12-27-sweep2/20-context-1440.png each empty section is one line "Nothing in Rules yet" plus an Add link |
+| N5-02 | PASS | shots-pi/2026-12-27-sweep2/21-context-add-1440.png Entry box has focus, Section is the shared select, Esc closes |
+| N5-05 | PASS | shots-pi/2026-12-27-sweep2/22-inbox-1440.png nudges stop at 5 with "Show 32 more". Panel opens only after pressing Enter on a proposal row |
+| UM06 | PASS | j and k moved the highlighted row and Enter opened the proposal panel (shots-pi/2026-12-27-sweep2/23-inbox-keys-1440.png) |
+| UH01 | PASS | shots-pi/2026-12-27-sweep2/26-keyresult-panel-1440.png key result sits in the shared panel, fields have 0 px borders |
+| UH02 | PASS | panel width 439 px, same header as other panels |
+| UH08 | PASS | shots-pi/2026-12-27-sweep2/28-keyresult-panel-390.png Back, More and Expand are 44 px high, rows are 244 by 44, no sideways scroll |
+| UI01 | PASS | shots-pi/2026-12-27-sweep2/27-keyresult-c-key-1440.png pressing C opens the check-in composer with the cursor in it, not the New task dialog |
+| UI02 | PASS | Due row reads "Due date, No date" like the other property rows |
+| UI03 | PASS | progress card value measures 28 px weight 600. Pace chip and sparkline not shown because the key result has no value |
+| UI04 | PASS | crumb reads Objectives, PW sim Ship ..., Key result |
+| UI05 | PASS | status chip, owner and quarter sit in one line under the title |
+| UI16 | PASS | at 390 there is no "C" hint next to "Add a check-in" |
+| UH14, UI12 | PASS | shots-pi/2026-12-27-sweep2/29-my-okrs-1440.png header says 64 key results and the list has 64 rows |
+| UG16 | PASS | shots-pi/2026-12-27-sweep2/32-mytasks-peek-1440.png a My tasks row opens the same side peek as Work, url /work?task= |
+| UG05 | PASS | shots-pi/2026-12-27-sweep2/35-subtask-focus-1440.png "Enter to add" shows next to the sub-task box when it has focus |
+| UG10 | PASS | shots-pi/2026-12-27-sweep2/36-newtask-dialog-1440.png "Create more" with Ctrl+Shift+Enter |
+| UG04 | FAIL | shots-pi/2026-12-27-sweep2/33-task-peek-loaded-1440.png block headings (Description, Sub-tasks, Linked tasks) measure 13 px, the row says 14 px |
+| UG09 | FAIL | shots-pi/2026-12-27-sweep2/37-newtask-due-1440.png the Due picker offers This week and Next week plus a month grid, not Today, Tomorrow, Next week, No date |
+| UG06 | FAIL (part) | shots-pi/2026-12-27-sweep2/33-task-peek-loaded-1440.png Due, Points, Feature and Milestone show Shift hints, Start shows none |
+| RJ16, UF25, UF26, UF27, UF28, UF29, Q03 | NOT TESTED | shots-pi/2026-12-27-sweep2/06-releases-1440.png all projects tried show "No releases yet, Turn on release tracking" and the link is a settings change. Q03 note: the wording is not "Release tracking is off" |
+| UF04, UF05, UF06, UF22, UF23 | NOT TESTED | shots-pi/2026-12-27-sweep2/13-workload-rebalance-loaded-1440.png Rebalance says "Nothing can move", so there is nothing to accept |
+| UK05 | NOT TESTED | shots-pi/2026-12-27-sweep2/38-chat-1440.png channel names are cut with an ellipsis, a tooltip needs hover which Neo cannot do |
+
+Counts: 38 PASS (counting WG10 and G10 as one row), 5 FAIL, 14 NOT TESTED (incl. UF18 not looked at), 57 rows.
+
+### Other things seen
+
+- Insights took more than 60 s to show data on the first visit, the skeleton stayed on screen (shots-pi/2026-12-27-sweep2/09-insights-loaded-1440.png, 09b, 09c) and the Pi load average rose from 0.7 to 4. The skeleton itself is fine, the query is the problem.
+- Objectives list (shots-pi/2026-12-27-sweep2/25-objectives-1440.png): the Actual numbers are not right aligned (99.7, 3 and 0 start at different x), and with the panel open the selected row band ends before the table edge (shots-pi/2026-12-27-sweep2/26-keyresult-panel-1440.png).
+- Check-in composer (shots-pi/2026-12-27-sweep2/27-keyresult-c-key-1440.png): the number box is only a small "Type a number" hint at the bottom left, easy to miss.
+- My tasks (shots-pi/2026-12-27-sweep2/31-mytasks-loaded-1440.png): an empty grey band sits above the tabs after the load finished, and every row has both a checkbox and a status circle.
+- Note page (shots-pi/2026-12-27-sweep2/19-notepage-1440.png): the Due and Edit columns shift 9 px between rows, and "Change names" floats alone above the crumb.
+- Inbox nudge lines (shots-pi/2026-12-27-sweep2/22-inbox-1440.png) are plain text with no hover or arrow, they do not look clickable.
+- Neo overlay blocks a few real clicks, so those clicks were sent from page script. This is a test limit, not an app bug.
+
+
+## Partly rows closed in code, 27 Dec (BUILT-UNSEEN, not yet seen on the Pi)
+
+- N2-03 Sidebar collapsed rail order and My tasks dot: BUILT-UNSEEN. Rail and Sidebar already list Inbox, My tasks, Projects, Objectives, Insights and the rail already draws the My tasks count dot. Locked by `shell/sidebarCounts.test.tsx` ("the rail lists the pages in the same order as the open sidebar").
+- N2-07 Workload member panel row grid: BUILT-UNSEEN. Both groups use one `TaskLine` (title `line-clamp-2` on its own line, controls in a fixed column). Covered by `workload/MemberPanel.test.tsx` ("overdue and this week rows share one grid").
+- UF01, UF14, UM10: already BUILT-UNSEEN or FIXED (rows at the 26 Dec marks above), nothing more to do in code.
+- Checklist row 39 (Linked tasks heading 20 px): BUILT-UNSEEN. `components/work.tsx` uses `PANEL_HEADING`. Test: `components/linkedTasks.test.tsx` ("the Linked tasks heading uses the same 14 px panel heading").
+- Finding 56 (Added by stacked label): BUILT-UNSEEN. `work/ItemPage.tsx` draws "Added by {name} . date" on one line. No new test.
+- Board 3 identical GET /ai/workload per assign: BUILT-UNSEEN. `workload/api.ts` `useWorkload` keeps `rev` out of the query key, so an edit no longer fetches before the PATCH lands and again on the invalidation. Test: `workload/workloadDedupe.test.tsx`.
+
+## Implemented 27 Dec (open findings from f99695f)
+
+Not yet seen on the Pi. Unit tests only.
+
+- Neo f99695f finding 2 (rail My tasks has no number in the name): BUILT-UNSEEN. `shell/Rail.tsx` link name is now "My tasks, N open" when N is above 0. Test: `shell/sidebarCounts.test.tsx`.
+- Neo f99695f finding 15 (Decisions page summary says "3 newest."): BUILT-UNSEEN. `decisions/DecisionsPage.tsx` now says "Newest first, 3 shown." Test: `decisions/decisions.test.tsx`.
+- Found already built in code at HEAD, so no change, BUILT-UNSEEN until a Pi recheck: findings 1, 3, 5, 6, 7, 8, 9, 11, 13, 14 (pending count, 2-line ticket title, Context Esc focus, member panel Esc, column header, empty sections, doc title, speaker button, pin colours, "1 pt"), UD02, UD06, UF03, UF25, UF26, UF29, RJ16, DF4.
+- Skipped: finding 4 and the ticket menu (no delete API and no ticket link in the service), finding 16 (Ask hides when AI is off for the project, not a bug), PROJECTS-PRIVATE audit rows 7 to 10 (change what a private project may share, owner questions 18 to 29), UF21 and UF03 look-past (owner), WG01 and WG02 (Pi data).
+
+
+## Neo sweep 27 Dec (round 2) fixes
+
+| Id | Status | Change |
+|---|---|---|
+| N5-12 | BUILT-UNSEEN, 27 Dec | `NotePage.tsx` section titles use SECTION_TITLE (16 px); test `NotePage.test.tsx` |
+| N5-09 | BUILT-UNSEEN, 27 Dec | `InboxPage.tsx` proposal row title is one truncated line; test in `keys.test.tsx` |
+| UG04 | BUILT-UNSEEN, 27 Dec | `SectionTitle.tsx` PANEL_HEADING is `text-base` (14 px); tests `panelFixes.test.ts`, `KeyResultPanel.test.tsx`, `FinalFinding.test.tsx` |
+| UG09 | BUILT-UNSEEN, 27 Dec | New task Due picker: shared `DatePicker` `quick` adds Today, Tomorrow, No date; test `DatePicker.test.tsx` |
+| UG06 | BUILT-UNSEEN, 27 Dec | `ItemPage.tsx` Start row has `keyHint` Shift+S; test `panelFixes.test.ts` |
+| Check-in number box | BUILT-UNSEEN, 27 Dec | `KeyResultPanel.tsx` input has `border-input bg-background` and a placeholder |
+| Note page Due/Edit shift | BUILT-UNSEEN, 27 Dec | `DueCell.tsx` date has fixed `w-16` so Edit stays put; no test |
+| Objectives Actual alignment, selected band edge, My tasks grey band | OPEN | code already right-aligns Actual; the other two need the picture to find the cause |
+
+
+## Code-read settlement 27 Dec
+
+Read-only pass on HEAD (ee0cf23 plus the working tree). No code edited, Pi not touched. Paths are under `base/apps/web/src/features/circleai` unless they start with `service/`. GAPS.md line numbers are as of 6,987 lines. Nothing here is "FIXED (seen)": built means the code and a test show it, not that a Pi picture exists.
+
+Counts: 51 rows read. Settled built 36, found not built 7, left for the Pi 6, already seen on the Pi 2.
+
+### Built (36)
+
+| Row | Where | Test |
+| --- | --- | --- |
+| PD02 Lead shows at once | `planning/ProjectPanel.tsx:57,62,134-136` (`pendingLead`, rolls back in `onError`) | `ProjectPanel.test.tsx:81` covers the picker, no test of the rollback |
+| PD05 "No lead" row | `planning/LeadRow.tsx:2,17-18` | `ProjectPanel.test.tsx:81` |
+| PD06 Dates read only, one Open roadmap | `ProjectPanel.tsx:137-140,193-194` | `ProjectPanel.test.tsx:34` |
+| PD07 menu rows with icon and key | `ProjectPanel.tsx:72-76` (O, S, C, A) | `ProjectPanel.test.tsx:70` |
+| PD08 title 24 px / 600, aligned | `ProjectPanel.tsx:117,121` | `ProjectPanel.test.tsx:109,117` |
+| PD14 no tasks says so, no bar | `ProjectPanel.tsx:129-131` | `ProjectPanel.test.tsx:59` |
+| PD15 Details has chevron and aria-expanded | `ProjectPanel.tsx:205-209` | none |
+| PD16 Serves picker width and chips | `planning/ObjectivePicker.tsx`, `ProjectPanel.tsx:144-153` | `ObjectivePicker.test.tsx:42,70,76` |
+| PD17 deep link shows a skeleton | `ProjectPanel.tsx:292-298`, `planning/ProjectsPage.tsx:109,119,234` | none |
+| PD18 archive closes panel and clears `?project=` | `ProjectPanel.tsx:75`, `ProjectsPage.tsx:49-55,78,114`. The sidebar list was not traced | `ProjectsPage.test.tsx:84` |
+| 277 Archived view after Archive | `ProjectsPage.tsx:49,114` (`useOptimisticRemove` ghosts) | `ProjectsPage.test.tsx:84,92` |
+| 362 docs template search not kept | `components/common/SearchPicker.tsx:102-103` (`setQuery('')` on every close), used by `docs/templates/TemplatePicker.tsx:36` | `SearchPicker.reopen.test.tsx:8` |
+| UB04 Saving turns to Saved | `docs/components/DocEditor.tsx:776-781,1013`, `components/useAutosave.ts` (state `saved` after the save resolves) | `useAutosave.test.tsx:5` |
+| 357 template task lands in first open milestone | By design: the header "New task" row adds to `current`, the first milestone not done (`work/WorkPage.tsx:185,390-393`). The group rows pass their own milestone (`:491-492`) | none. A milestone choice in the header row is not built |
+| N6-03 "1 milestones" | `ProjectPanel.tsx:193` (`tn()` with singular form) | none |
+| N4-16 key result in the address | `planning/ObjectivesPage.tsx:85-89` reads `?result=`; `FinalFinding.tsx:41`, `KeyResultPanel.tsx:482`, `MyOkrsPage.tsx:69` write it | `panelLinks.test.tsx`, `FinalFinding.test.tsx` |
+| N12-05 Who chip names people | `work/who.ts:13` (`whoChipText`), `WorkPage.tsx:555`. Switcher no longer moving is layout only | `who.test.ts:21` |
+| N12-06 peek overlays below 2xl | `WorkPage.tsx:604` (`2xl:hidden` scrim) | `groupBy.test.tsx:50` |
+| N12-08 owner once per lane, load bar by the numbers, Free at 0 | `work/BoardLanes.tsx` | `BoardLanes.test.tsx:108,114` |
+| N12-09 phone lanes fold empty statuses | `work/BoardLanes.tsx` | `BoardLanes.test.tsx:127` |
+| Display panel dropdowns (ee0cf23) | `components/work.tsx` `DisplayPanel` rows with `options` | `components/components.test.tsx:39` |
+| Assign pickers list only project viewers, refusal names the person | `work/useWork.tsx:44-52` (`useProjectAudience`), toast at `:84` | none for the audience or toast |
+| "Not counted yet" note on pills, lane headers, Who rows | `work/LoadStrip.tsx`, `BoardLanes.tsx` | `LoadStrip.test.tsx:84,93`, `BoardLanes.test.tsx:37` |
+| Picked objective shows at once (ee0cf23) | `ProjectPanel.tsx:59-62,150-152` (`pendingServes`) | `ProjectPanel.test.tsx:125` |
+| Key result rows fit the panel (ee0cf23) | `planning/FinalFinding.tsx`, `ResultRows.tsx` | `FinalFinding.test.tsx:108` |
+| One Open objectives link (ee0cf23) | `ProjectPanel.tsx:165-167` | `ProjectPanel.test.tsx:135` |
+| UD02 Scope link and add row | `home/ScopeSection.tsx:74` links to `/projects/:id/scope`, route at `App.tsx:229` | `ScopeSection.test.tsx:56,125` |
+| UD06 "Open Release" wording | `home/QualityBlock.tsx:47,111` | none |
+| UF03 Rebalance says why nothing moves | `workload/RebalanceDialog.tsx:25-26,47` with `service/circleai/workload.py:510-528` (`blocked_reason`) | `RebalanceDialog.test.tsx` has one test (Accept), the reasons are untested |
+| UF25 primary "New release" button | `release/ReleaseScope.tsx:87` | `ReleaseScope.test.tsx:48` |
+| UF26 Enter saves the dialog | `ReleaseScope.tsx:22-35` | `ReleaseScope.test.tsx:48` |
+| UF29 "Record go anyway?" confirm | `release/ReleasePage.tsx:167-172` | `ReleasePage.test.tsx:93,117` |
+| RJ16 Releases list page | `release/ReleasesPage.tsx:31` | `ReleasesPage.test.tsx:16,24` |
+| f99695f 3 ticket title cut at 1024 | `intake/TicketsPeek` title wraps to 2 lines | `intake/ticketsPeek.test.tsx:71` |
+| f99695f 11 speaker name in the left column | `notes/NotePage.tsx:158` | `notes/speakers.test.tsx:140` |
+| f99695f 13 pin tiles differ in colour | `shell/Rail.tsx:33-38` (`pinColors`, 8 hues by position) | `shell/sidebarPending.test.tsx` |
+
+Already seen on the Pi, so no code read needed: f99695f 8 (empty Context sections, N5-04 PASS at line 6934) and f99695f 14 ("1 pt", UF14 PASS at 6925; "1 pt" also at 5798).
+
+### Found not built (7)
+
+| Row | What is missing |
+| --- | --- |
+| PD11 focus ring | Details trigger (`ProjectPanel.tsx:207`) and the value input (`:272`) have `focus-visible:shadow-focus`. The Open roadmap link (`:194`) and the Open objectives link (`:165`) have none, so they keep the browser default outline |
+| PD09 section heads | Heads are 14/600 (`PANEL_HEADING`) and Milestones reads "n milestones, next ..." (`:193`). The People block is not reserved, so it still pushes the page down when the lead loads |
+| PD10 value rows | Rows are borderless at rest and Esc restores the old text (`ProjectPanel.tsx:246-278`). The quiet "Saved" tick on blur is not built |
+| PD19 comment menu | `planning/Comments.tsx` has no `ItemMenu`, no edit and no delete on a project comment, and no hint for Ctrl+Enter before typing |
+| 354 "Open bugs at release" count | `service/circleai/objectives.py:20,428-440` has `how=project`, which counts done and total tasks of a project. There is no measure for "open tasks with label Bug", so the key result is still typed by hand |
+| RG04b "on build None" | `service/circleai/quality.py:333` guards (`if build else "."`). `service/circleai/portfolio.py:349` prints "on build {build}" twice with no guard, so a missing build reads "None" |
+| DF4 RichField loses blocks | The field now opens from saved blocks (`components/RichField.tsx:56`; `formatRoundTrip.test.tsx:79,92`), but `:69` states each loss "needs a stored block form (Go change)". The Go server side is not done |
+
+### Left for the Pi (6)
+
+| Row | Why code cannot settle it |
+| --- | --- |
+| UG06 Start shows no Shift hint | Contradiction: GAPS line 6368 says FIXED (seen) and line 6953 says FAIL (part, Start shows none). `work/ItemPage.tsx:458` passes `keyHint={shortcutText('Shift+S')}` and `DateField` draws it at `:134`, so the code says built. `panelFixes.test.ts:65` only reads the source text, it does not render the hint. Look at the Start row on the Pi |
+| N10-04 points edit refreshes the strip | The cause is removed: `workload/api.ts:29-31` keeps `rev` out of the key, `service/circleai/workload.py:268-269` skips the cache when `rev` is sent. Tests: `workloadDedupe.test.tsx`, `service/tests/test_workload.py:403`. The row failed on timing (6.0 s at line 6753), so only a timed run on 3faf11e settles it |
+| PD12 44 px targets | The Open roadmap link has no touch size (`ProjectPanel.tsx:193-194`); the other controls use `min-h-control` or `touch:min-h-11`. Measure at 390 |
+| PD13 phone panel | Footer is pinned (`ProjectPanel.tsx:99`, composer pinned on the Pi at 6584) but the title is in the body, not the header. Look at 390 |
+| UE23 untouched doc shows Saving | `useAutosave` skips an unchanged value (test `:5`), but whether the editor emits a change on open for a database doc is not covered by any test |
+| N4-20 first C press does nothing | `useCommand('task.create')` at `work/WorkPage.tsx:181`; whether the key handler is bound 6 s after load needs a live press |
+
+### The 25 judgement-call rows in GAPS-STATUS-27-Dec.md line 29
+
+The line names 23 ids, not 25. Seen on the Pi means a "FIXED (seen)" tag or an explicit pass line in GAPS.md.
+
+| Row | Pi evidence in GAPS.md |
+| --- | --- |
+| UG03 | Tagged: line 6377 "FIXED (seen) 26 Dec bcfdb3e"; also 6913 (Esc closed both panels) |
+| UG10 | Tagged: 6369; also 6950 PASS |
+| UL16 | Tagged: 6599 PW11-5 "FIXED (seen) 26 Dec f703ff4" |
+| UL22 | Tagged: 6370 |
+| UM07 | Tagged: 6600 PW11-6 |
+| UM12 | Tagged: 6373 |
+| N5-07 | Tagged: 6373 (same row as UM12) |
+| UL18 | Pass line, no tag, no picture: 6761 "390 doc title of 100 chars wraps 4 lines at 24 px: Pass". Earlier fails at 6438 and 6598 |
+| PD01 | Pass line: 6416 "Panel title keeps 28 px at 640 px window height" |
+| PD04 | Pass lines, no id: 6280 and 6417 (Esc returns focus to the row) |
+| N6-04 | Pass line: 6414 (pw8); note at 6538 |
+| N6-05 | Tagged 1440: 6520; 390 passes at 6415 and 6761 (row 64 px), 6596 says 65 px vs 64 |
+| UG01 | Half: 6426 "title only; long property values not tried" |
+| PD03 | Indirect: menu rows and red Delete seen at 6239, menu at 390 at 6414. No id, header crumb and prev/next not seen |
+| N5-16 | Indirect: 6935 N5-02 PASS "Section is the shared select". No row under the id N5-16 |
+| UG06 | Not a pass: 6953 FAIL (part) contradicts the 6368 tag |
+| PD06, PD07, PD08, PD09, PD10, PD12, PD14 | None. The id appears in GAPS.md only at lines 5792 and 6416. Code read above: PD06, 07, 08, 14 built; PD09, PD10 partly built; PD12 left for the Pi. Move all 7 to BUILT-UNSEEN or PARTLY unless the owner accepts the code read |
+
+So 15 of the 23 have a Pi line (13 direct, 2 indirect), 1 is contradicted, 7 have none.
+
+## Neo sweep 27 Dec (round 3)
+
+Build on the Pi: `ee0cf23` (read on /settings). Pi load stayed between 1.4 and 5.3, so no pause was needed. Tool: Playwright through `e2e/playwright/zz-sweep3.spec.js` as owner at 1440 wide, plus 390 for the notes below. I did not use Neo this round, because Neo cannot save a picture to a file and the brief wants a path; I opened each picture named below myself. Data made: one doc `UX test 2026-12-27 doc`, deleted afterwards (the first delete attempt returned 400 because it needs `?expected_version=`; the doc was removed in a second run, status 204). No release tracking or rebalance data was made, so the RJ/UF25-29/Q03/UF04-06/UF22-23 rows stay NOT TESTED. Not looked at: hover, drag, touch, a second member, mail.
+
+| Id | Verdict | Picture and reason |
+| --- | --- | --- |
+| UH06 | PASS | shots-pi/2026-12-27-sweep3/b02-kr-panel.png Panel title measures 20 px weight 600 with a 2 line clamp. |
+| UI05 | PASS | shots-pi/2026-12-27-sweep3/b02-kr-panel.png Status chip, owner chip and quarter chip sit on one line under the title, chips 16 px high. |
+| UI07 | PARTLY | shots-pi/2026-12-27-sweep3/c03-kr-more.png Key result menu has Copy link and Delete key result. The objective menu (c02-objective-more.png) has Details, Move up, Move down, Copy to Q1 2027, Delete objective: no Copy link, no Archive. |
+| UI18 | PASS | shots-pi/2026-12-27-sweep3/b02-kr-panel.png Read-only values (How it is set, Project, Milestone) have opacity 1, colour rgb(92,92,86). |
+| UM05 | PASS | shots-pi/2026-12-27-sweep3/b02-kr-panel.png Shows "39% behind" with the percent sign. |
+| N4-16 | FAIL | shots-pi/2026-12-27-sweep3/b02-kr-panel.png Key result panel open, address stays /objectives with no ?result= or ?kr=, so a reload loses the panel. |
+| UH08 | NOT TESTED | shots-pi/2026-12-27-sweep3/c05-kr-panel-390.png At 390 a click on the row did not open the panel in my script, so the Back/More/Expand sizes were not measured. |
+| UH09 | NOT TESTED | Needs touch, which neither tool does here. |
+| UI13 | NOT TESTED | Layout shift measured 0 but only across an objective collapse click, not the panel open. |
+| UJ1-UJ6 | NOT TESTED | Clicking an objective title collapses it, and the More > Details click timed out after 120 s, so the objective panel never opened. |
+| S3-01 | FAIL | shots-pi/2026-12-27-sweep3/c04-objectives-390.png At 390 objective names are cut to 1 to 3 letters ("V..", "PW ...", "P...") because the count and owner take the row; the title is unreadable. |
+| UG03 | PASS | shots-pi/2026-12-27-sweep3/d01-list.png After Esc closes menu then peek, focus is on the task row (data-task-id of the opened task). |
+| UG07 | PASS | shots-pi/2026-12-27-sweep3/d02-peek.png Peek header shows "1 of 20" and the open and "..." buttons. |
+| UG12 | FAIL | shots-pi/2026-12-27-sweep3/d02-peek.png Peek breadcrumb first crumb is cut to "P..." so the project name cannot be read; ids read "PWSIM-12 / PWSIM-7". |
+| UG17 | PARTLY | shots-pi/2026-12-27-sweep3/d03-peek-more.png Menu has Delete task with Ctrl+Backspace; Delete with Undo not run because I did not delete real data. |
+| UG19 | FAIL | shots-pi/2026-12-27-sweep3/d02-peek.png Labels row shows an empty grey pill with no text when the task has no label; it reads as a loading bar. Should say "No labels". |
+| N12-nc | PASS | shots-pi/2026-12-27-sweep3/d02-peek.png Load pills read "Role A. 0/10 +1 not counted"; same hint in the Who rows (d05-who.png). |
+| WHO-rows | PASS | shots-pi/2026-12-27-sweep3/d05-who.png Who rows show open count and load per scope, "Unassigned 33 open", "Me 221 open 65/10". |
+| DISP-look | PASS | shots-pi/2026-12-27-sweep3/d04-display.png Display panel: Completed tasks select (Past week), Show empty groups switch, three property chips; sits over the load strip without a clash. |
+| DISP-menu | NOT TESTED | Opening the Completed tasks select was not done. |
+| N12-05 | FAIL | shots-pi/2026-12-27-sweep3/d08-board.png On the board the Who chip sits left of Group by and the view switcher; commit b43b3a8 says it sits after the view switcher. |
+| N12-06 | NOT TESTED | Needs a 1613 px wide window with the peek open. |
+| N12-08 | NOT TESTED | Board was grouped by Status; Group by Owner not opened. |
+| N12-09 | NOT TESTED | shots-pi/2026-12-27-sweep3/d11-board-390.png Only Backlog and Todo show at 390 and I did not scroll to see whether empty statuses hide. |
+| S3-02 | FAIL | shots-pi/2026-12-27-sweep3/d11-board-390.png At 390 the first board card title (3 lines) is clipped at the bottom: "Booking search" runs under the card meta line. |
+| UH16 | NOT TESTED | shots-pi/2026-12-27-sweep3/g04-timeline.png Timeline bar click timed out after 120 s (d run), and the bars were not found on the second run (g04): both pictures are mid-load. |
+| UG11 | NOT TESTED | Pressing c did not open the New task dialog in my script (focus was likely off the page); not repeated. |
+| UL18 | FAIL | shots-pi/2026-12-27-sweep3/e04-doc-390.png Phone doc title measures 20 px high 28, the row says 24 px. |
+| UL19 | PASS | shots-pi/2026-12-27-sweep3/e06-docs.png No 10 px text in the docs page (count 0); sizes in use 13 and 20 px. |
+| UL14 | PASS | shots-pi/2026-12-27-sweep3/e05-slash-390.png Slash menu max height 360 px with scroll; at 390 it is full width (x 0, w 390) and fits above the tab bar. |
+| UL16 | PASS | shots-pi/2026-12-27-sweep3/e07-template.png Template picker opens with Search templates and rows with New chips. Names and descriptions sit about 600 px apart on a 779 px list, and the bottom row is cut by the list edge. |
+| UL10 | NOT TESTED | shots-pi/2026-12-27-sweep3/e03-docmenu.png The page menu did not list items in my script. |
+| UL13 | NOT TESTED | Needs a table in a doc. |
+| UL15 | NOT TESTED | No More templates chips appeared on an empty doc. |
+| S3-03 | FAIL | shots-pi/2026-12-27-sweep3/e07-template.png Docs tree header "Ge... Default Meri..." is clipped to a few letters at 1440. |
+| S3-04 | PASS | shots-pi/2026-12-27-sweep3/f02-roadmap-1440.png Roadmap at 1440: h1 20 px, readable rows 32 px, Today pill "27 Dec" on the line, no sideways scroll. |
+| S3-05 | PASS | shots-pi/2026-12-27-sweep3/f03-decisions-1440.png Decisions: no sideways scroll at 1440 and 390 (1440 of 1440, 390 of 390), h1 20 px. |
+| S3-06 | PASS | shots-pi/2026-12-27-sweep3/f04-context-1440.png Context: same measurements, no sideways scroll, h1 20 px. |
+| S3-07 | PASS | shots-pi/2026-12-27-sweep3/f05-activity-1440.png Activity: same measurements. |
+| S3-08 | PASS | shots-pi/2026-12-27-sweep3/f07-inbox-1440.png Inbox: no sideways scroll at both widths, h1 20 px. |
+| S3-09 | PASS | shots-pi/2026-12-27-sweep3/f08-insights-1440.png Insights: no sideways scroll at both widths, h1 20 px. |
+| S3-10 | PASS | shots-pi/2026-12-27-sweep3/f09-views-1440.png Views: no sideways scroll at both widths, h1 20 px. |
+| S3-11 | PASS | shots-pi/2026-12-27-sweep3/f10-projects-1440.png Projects: no sideways scroll at both widths, h1 20 px. |
+| S3-12 | NOT TESTED | shots-pi/2026-12-27-sweep3/f01-home-1440.png Home and My tasks pictures were taken while still loading (skeleton), so no verdict; 9 text nodes under 12 px were counted on Home but not located. |
+| S3-13 | FAIL | shots-pi/2026-12-27-sweep3/f06-mytasks-390.png My tasks at 390 shows a centred icon with "Loading tasks / Loading persisted workspace tasks." while other screens show grey skeleton rows: two loading styles. It also has no h1. |
+| PD-panel | PASS | shots-pi/2026-12-27-sweep3/g03-project-panel.png Project panel is 440 px wide with Lead, Dates, Serves, Milestones, one "Open roadmap" link, Details group, comment box; prev/next "1 of 50". |
+| PD02/PD15/PD17 | NOT TESTED | shots-pi/2026-12-27-sweep3/g03-project-panel.png The panel I opened has no objective, so the picked-objective and key result rows could not be judged. |
+| N6-03 | NOT TESTED | shots-pi/2026-12-27-sweep3/g03-project-panel.png Panel says "0 milestones, none left"; the singular case needs a project with 1 milestone. |
+| S3-14 | FAIL | shots-pi/2026-12-27-sweep3/g02-projects.png Projects list holds 364 projects and most are "PW test 2026-12-26 project" copies (Showing 50 of 364): old test data that slows lists (see owner question 3 of 27 Dec). |
+| UM01-UM04 | NOT TESTED | shots-pi/2026-12-27-sweep3/f11-chat.png Message actions need hover, which I did not script. |
+| UK06-UK11 | NOT TESTED | shots-pi/2026-12-27-sweep3/f11-chat.png Chat rows not walked; only the channel list loaded (sideways scroll none). |
+| UI14 | NOT TESTED | Panel skeleton flashes too fast to catch. |
+| UL02-UL09 | NOT TESTED | Comments/versions panels were covered in round 2; not repeated. |
+
+Counts: 21 PASS, 2 PARTLY, 10 FAIL, 20 NOT TESTED, 53 rows. Failures with symptom: N4-16, S3-01, UG12, UG19, N12-05, S3-02, UL18, S3-03, S3-13, S3-14 (each row above).
+
+## Playwright verify ee0cf23 (27 Dec)
+
+Tool: Playwright on the Pi tunnel (bundle index-C9mTjxrW.js), owner Maya Okafor at 1440 wide, member1 for the member flow, owner at 390 for the panel. Specs: `e2e/playwright/zz-verify-ee0cf23.spec.js`, `zz-verify-panel.spec.js`, cleanup `zz-verify-sweep.spec.js`. Pictures: `docs/build/shots-pi/2026-12-27-verify/`. Own data `PW test 2026-12-27 vfy ...` was deleted or archived (sweep: 0 left).
+
+| # | Check | Result | Picture and note |
+|---|---|---|---|
+| 1a | Display panel, Completed tasks opens a menu with every value | PASS | `02-completed-menu.png`: All, Past week, Past month, None |
+| 1b | Picking All applies | PASS | `03-completed-all.png`: URL gets `done=all` |
+| 1c | Group by opens a menu with every value | PASS | `04-groupby-menu.png`: Status (checked), Owner. Group by is the toolbar button on Board, not a row in the Display panel |
+| 1d, 1e | Picking Owner, then Status, applies | PASS | URL gets `group=owner`, then loses it |
+| 2a | Assign picker on a private project lists only people who can see it | PASS | `40-owner-picker-private.png`: only Maya Okafor, Role Admin, No owner. Role Member One, Role Member Two and Role Guest are not listed (workspace has 5 members) |
+| 2b | Refused assignee toast text | PASS, client only | `43-refused-toast-mocked-422.png`: toast "Role Admin can't see this project. Add them to the project first." The server answer was mocked (422 on the PATCH) because the picker no longer offers anyone who cannot see the project, so the real path cannot be reached from the screen |
+| 2c | Server refuses an assignee who cannot see the project | PASS | Direct PATCH with Role Member One on the private project: 422 `validation_failed`, detail `assignee_ids` |
+| 2d-2g | member1 flow on a project they can open (General) | PASS | `41-member1-picker.png`, `42-member1-assign-other.png`: picker lists Maya, Role Admin, Role Member One, Role Member Two, No owner; assigning to Role Admin saved with no error toast. member1 gets 404 on the private project |
+| 3a | "+N not counted" on load pill and lane header | PASS | `10-uncounted-board-owner.png`: pill "+2 not counted" next to Maya 0/10, lane header "+2 not counted" |
+| 3b | Tooltip text | PASS | title is "Not counted in the load yet: no date and not started." |
+| 3c | Who row | PASS | Who picker row for Maya reads "open - 1/10 this project +2 not counted" (`11-who-row.png`) |
+| 4a | Picked objective shows as a chip at once | PASS | 1440 and 390: chip in the Serves row 5 ms and 11 ms after the click (`62-panel-picked-1440.png`, `62-panel-picked-390.png`) |
+| 4b | Key result rows not cut off, 440 px panel (439 px measured), 1440 and 390 | PASS | Row right edges 1424 of 1440 and 374 of 390, nothing past the panel edge. Long names end in an ellipsis, the status chip stays whole |
+| 4c | One "Open objectives" link | PASS | 1 link at 1440, 1 at 390 |
+| 4d | New, not in the list: the Key results block (objective name, rows, link) appears about 32 s (1440) and 34 s (390) after the pick | FAIL (slow) | Same cause as the earlier 26 s note: the portfolio refetch of 364 projects. The chip is instant, the rows under it are not |
+| 5 | N10-04 points timing under 3 s | FAIL | Task in In Progress with a past due date, points 1 to 8 in the task panel. The strip stayed "Maya 1/10" for 16.2 s and 15.0 s in two runs (limit 3 s); the task itself saved 8 at once. `21-points-after.png` was taken after the wait and still shows 1/10 in the first run |
+| 6 | N11-07 drag caption names | PASS | `30-drag-caption.png` run: caption "Assign to Role Admin. Role A. 0 to 1 of 10 pts. Maya 8 to 7 pts." Names come as "First L." when two people share a first name |
+
+Not tested: keyboard Enter, Space and arrows in the new Display menus; 1024 and 1280 widths; a real (not mocked) toast for a refused assignee; the Display menus at 390.
+
+Now proven FIXED on the Pi: the Display panel select hunt (Completed tasks and Group by open menus and apply), the Assign error hunt picker filter and refused-assignee message text (server refusal proven by API, toast text by mocked 422), the Load number hunt "not counted" hint and tooltip, Project panel part A (chip at once) and the one Open objectives link and key result row fit, N11-07.
+Still failing: N10-04 (strip takes 15 s or more after a points edit, even though the service cache is skipped when rev is sent; look for the workload query refetch or the Pi load) and the 32 s delay of the Key results block after picking an objective.
+
+| UD06 Open Quality report | BUILT-UNSEEN | link reads "Open Release" (`home/QualityBlock.tsx`, test `QualityBlock.test.tsx`) |
+| N6-03 | Projects panel | C29 | `neo-projects-panel-row-1613.png` | low | Reads "1 milestones, next ...". Details is open with no count (board shows a count). Use a singular form. BUILT-UNSEEN 27 Dec: the panel reads "1 milestone, next ...", test in `ProjectPanel.test.tsx`. | none |
+| PD09, PD10, PD11, PD12, PD15, PD17, PD19 | Project panel review (`PROJECT-PANEL-review.md`) | BUILT-UNSEEN | 27 Dec: People block always shown ("No one yet"), roadmap and objective links and picker trigger take the focus ring, 44 px on touch, comments have an Edit and Delete menu for the author (new PATCH and DELETE `comments/{kind}/{id}/{comment}`), PD10 Saved tick, PD15 chevron and PD17 skeleton were already built and now have tests. PD13 (phone header) not touched. |
+
+
+## Round 3 fixes, 27 Dec (BUILT-UNSEEN, nothing seen on the Pi)
+
+| Row | Status | Change |
+|---|---|---|
+| N4-16 | BUILT-UNSEEN | `ObjectivesPage.tsx` `setPicked` writes `?result=` / `?objective=` to the address, so a reload keeps the panel. Test `panelLinks.test.tsx` |
+| S3-01 | BUILT-UNSEEN | Objective group header passes `wrap`, so the name wraps instead of being cut. Test `panelLinks.test.tsx` |
+| UG12 | BUILT-UNSEEN | `Breadcrumb` crumbs before the last keep `min-w-20`. Test `breadcrumb.test.tsx` |
+| UG19 | BUILT-UNSEEN | `ItemPage.tsx` shows "No labels" at once when the task has no label ids, no skeleton pill. Test `work/toolbarOrder.test.ts` |
+| N12-05 | BUILT-UNSEEN | `WorkPage.tsx` Who picker moved after the view switcher. Test `work/toolbarOrder.test.ts` |
+| S3-02 | BUILT-UNSEEN | `lists.tsx` clamped phone title uses `touch:my-3`, not padding that showed a third line. Test `components/taskTitleClamp.test.ts` |
+| UL18 | BUILT-UNSEEN | `doc-title` utility in `index.css` (28px, 24px under 900px), used by `DocEditor.tsx`. Test `docTitleGap.test.ts` |
+| S3-03 | BUILT-UNSEEN | `DocTree.tsx` teamspace name `min-w-20`, Default badge shrinks. Test `docTitleGap.test.ts` |
+| S3-13 | BUILT-UNSEEN | `TasksPage.tsx` loading shows an h1 and skeleton rows, not the Loading tasks empty state. Test `TasksPage.test.tsx` |

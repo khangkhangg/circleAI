@@ -21,3 +21,14 @@ test('a failed insights load keeps the page and offers Try again', async () => {
   renderWithWorkspace(<InsightsPage />, { path: '/insights' })
   expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy()
 })
+
+test('opening insights does not read the portfolio of every project', async () => {
+  const urls: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    urls.push(String(input))
+    return new Response(JSON.stringify({ period: '2026-Q4', problems: [], improvements: [], due: [], objectives: [], projects: [] }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<InsightsPage />, { path: '/insights' })
+  await screen.findByText('Nothing needs you today')
+  expect(urls.filter((u) => u.includes('portfolio'))).toEqual([])
+})

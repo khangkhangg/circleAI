@@ -20,7 +20,7 @@ export function ObjectivePicker({ options, selected, onChange, disabled, bare = 
         options={rows}
         selected={selected}
         onSelect={(id) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id])}
-        trigger={<button type="button" role="combobox" aria-expanded={false} aria-label={t('Add objective')} className="inline-flex min-h-6 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-hover hover:text-foreground"><PlusIcon className="size-3" />{t('Add')}</button>}
+        trigger={<button type="button" role="combobox" aria-expanded={false} aria-label={t('Add objective')} className="inline-flex min-h-6 touch:min-h-11 items-center outline-none focus-visible:shadow-focus gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-hover hover:text-foreground"><PlusIcon className="size-3" />{t('Add')}</button>}
       />
     )
   }
@@ -45,7 +45,7 @@ export function ObjectivePicker({ options, selected, onChange, disabled, bare = 
           options={rows}
           selected={selected}
           onSelect={(id) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id])}
-          trigger={<button type="button" role="combobox" aria-expanded={false} aria-label={t('Add objective')} className="inline-flex min-h-6 items-center gap-1 rounded-md px-2 text-left text-sm text-muted-foreground hover:bg-hover hover:text-foreground" onKeyDown={(event) => { if (event.key === 'Backspace' && selected.length) onChange(selected.slice(0, -1)) }}><PlusIcon className="size-3" />{t('Add an objective')}</button>}
+          trigger={<button type="button" role="combobox" aria-expanded={false} aria-label={t('Add objective')} className="inline-flex min-h-6 touch:min-h-11 items-center outline-none focus-visible:shadow-focus gap-1 rounded-md px-2 text-left text-sm text-muted-foreground hover:bg-hover hover:text-foreground" onKeyDown={(event) => { if (event.key === 'Backspace' && selected.length) onChange(selected.slice(0, -1)) }}><PlusIcon className="size-3" />{t('Add an objective')}</button>}
         />
       )}
     </div>

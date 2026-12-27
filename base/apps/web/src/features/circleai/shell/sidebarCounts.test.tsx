@@ -40,9 +40,18 @@ test('the collapsed rail shows the inbox and My tasks counts as numbers and keep
   expect(screen.getAllByText('3').length).toBe(2)
   expect(screen.getAllByText('12').length).toBe(2)
   expect(screen.getByRole('link', { name: /Inbox, 3/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /My tasks, 12 open/ })).toBeTruthy()
 })
 
 test('the collapsed rail is 72 px wide', () => {
   const css = readFileSync(`${import.meta.dir}/../../../index.css`, 'utf8')
   expect(css).toContain('--spacing-rail: 72px')
+})
+
+test('the rail lists the pages in the same order as the open sidebar', () => {
+  const { container } = renderBoth()
+  const names = (nav: Element) => [...nav.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')).filter((href) => /^\/(inbox|my-tasks|projects|objectives|insights)$/.test(href ?? ''))
+  const [sidebar, rail] = [...container.querySelectorAll('nav')]
+  expect(names(rail)).toEqual(names(sidebar))
+  expect(names(rail)).toEqual(['/inbox', '/my-tasks', '/projects', '/objectives', '/insights'])
 })

@@ -36,6 +36,18 @@ test('closing a key result panel opened from a link drops result= from the addre
   await waitFor(() => expect(screen.getByLabelText('url').textContent).toBe('?period=2026-Q4'))
 })
 
+test('opening a key result puts result= in the address so a reload keeps the panel', async () => {
+  show('/objectives?period=2026-Q4')
+  await userEvent.setup().click(await screen.findByText('Result 1'))
+  await waitFor(() => expect(screen.getByLabelText('url').textContent).toContain('result=kr1'))
+})
+
+test('an objective name wraps instead of being cut to a few letters', async () => {
+  show('/objectives?period=2026-Q4')
+  const name = await screen.findByText('Grow', { selector: 'span.font-semibold' })
+  expect(name.className).not.toContain('truncate')
+})
+
 test('the objective in the breadcrumb is a link that opens the objective panel', async () => {
   show('/objectives?period=2026-Q4&result=kr1')
   const link = await screen.findByRole('link', { name: 'Grow' })

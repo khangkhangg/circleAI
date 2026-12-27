@@ -81,7 +81,7 @@ test('S on a hovered task opens the status list and changes that task', async ()
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(writes[0].body.updates).toEqual([{ id: 'task-2', expected_version: 1, status_id: 'doing' }])
   // one choice closes the list
-  await waitFor(() => expect(view.queryByRole('option', { name: /Doing/ })).toBeNull())
+  await waitFor(() => expect(!!view.queryByRole('option', { name: /Doing/ })).toBe(false))
 })
 
 test('P with three selected tasks changes all three', async () => {

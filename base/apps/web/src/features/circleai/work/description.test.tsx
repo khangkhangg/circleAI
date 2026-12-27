@@ -49,7 +49,7 @@ test('an empty description offers four templates and the picker, and a pick fill
   await screen.findByRole('textbox', { name: 'Description' })
   await user.click(screen.getByRole('button', { name: 'Bug report' }))
   expect(await screen.findByText('Steps to reproduce')).toBeTruthy()
-  await waitFor(() => expect(screen.queryByText('Start with a template')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByText('Start with a template')).toBe(false))
 })
 
 test('the template row is not offered when the description has text or the reader cannot edit', async () => {

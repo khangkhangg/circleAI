@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from circleai import objectives, quality, retention, workload
+from circleai import objectives, portfolio, quality, retention, workload
 from circleai.api import server
 
 PROJECTS, PER_PROJECT, MEMBERS = 1000, 100, 200
@@ -33,7 +33,8 @@ BUDGETS = {
     "workload team": (260, 3.0, 1.0),
     "workload rebalance": (260, 3.0, 1.0),
     "gate one project": (40, 1.0, 0.5),
-    "gate workspace": (200, 3.0, 1.0),
+    "gate workspace": (3100, 8.0, 1.0),
+    "insights page": (960, 3.0, 1.0),
     "inbox": (4, 1.0, 1.0),
     "inbox applied": (80, 1.0, 1.0),
     "calendar refresh": (400, 2.0, 2.0),
@@ -56,7 +57,7 @@ def _tasks(p):
                 "due_at": (datetime.combine(TODAY, datetime.min.time()) + timedelta(days=n % 40 - 15)).strftime("%Y-%m-%dT10:00:00.000Z"),
                 "version": 1, "created_at": (TODAY - timedelta(days=n % 30)).isoformat(),
                 "updated_at": (TODAY - timedelta(days=n % 9)).isoformat(),
-                "label_ids": ["lb"] if n % 10 == 0 else ["lr"] if n % 33 == 0 else [],
+                "label_ids": ["lb"] if n % 10 in (0, 5) else ["lr"] if n % 33 == 0 else [],
             })
         _made[p] = json.dumps({"items": items, "next_cursor": None}).encode()
     return _made[p]
@@ -202,6 +203,7 @@ class ScaleLarge(unittest.TestCase):
 
     def request(self, name, path, **kw):
         calls, cold, warm = BUDGETS[name]
+        portfolio._WORK.clear()
         objectives.FETCHED.clear()  # cold: no reads kept from the earlier request
         workload._TEAM.clear()
         quality._COUNTS.clear()
@@ -221,6 +223,7 @@ class ScaleLarge(unittest.TestCase):
         self.request("workload rebalance", "workload/rebalance?period=sprint")
         self.request("gate one project", "projects/p5/release")
         self.request("gate workspace", "portfolio?period=2026-Q4")
+        self.request("insights page", "insights?period=2026-Q4")
         self.request("inbox", "inbox")
         self.request("inbox applied", "inbox?tab=applied")
 

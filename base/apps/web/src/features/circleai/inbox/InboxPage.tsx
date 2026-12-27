@@ -259,7 +259,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
               ) : (
                 <div key={item.id} className={cn('flex flex-col border-b border-border px-3', !phone && selected?.id === item.id ? 'bg-selected font-medium shadow-bar' : 'font-medium hover:bg-hover')}>
                   <span className="flex items-center justify-between gap-3">
-                    <button id={`row-${item.id}`} type="button" aria-current={selected?.id === item.id} onClick={() => setPicked(item.id)} onKeyDown={(event) => onKeyDown(event, open.indexOf(item))} className={cn('min-h-control min-w-0 rounded-sm text-left', focusRing)}>{sentence(item)}</button>
+                    <button id={`row-${item.id}`} type="button" aria-current={selected?.id === item.id} onClick={() => setPicked(item.id)} onKeyDown={(event) => onKeyDown(event, open.indexOf(item))} className={cn('min-h-control min-w-0 flex-1 truncate rounded-sm text-left', focusRing)}>{sentence(item)}</button>
                     <span className="flex shrink-0 items-center gap-2">
                       <StatusBadge kind="proposed" />
                       <Chip item={item} onClick={() => setPicked(item.id)} />

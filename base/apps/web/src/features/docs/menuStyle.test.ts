@@ -32,5 +32,5 @@ test('docs chips are at least 12 px and transitions use the duration token', () 
 test('the page body never shows an empty sideways scrollbar, and its title keeps its size on touch', () => {
   const editor = readFileSync(join(src, 'features/docs/components/DocEditor.tsx'), 'utf8')
   expect(editor).toContain("'min-h-0 flex-1 overflow-x-hidden overflow-y-auto'")
-  expect(editor).toContain('text-3xl touch:text-3xl')
+  expect(editor).toContain('doc-title')
 })

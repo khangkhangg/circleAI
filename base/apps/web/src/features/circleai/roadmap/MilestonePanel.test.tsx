@@ -52,7 +52,7 @@ test('the address opens the panel, Esc closes it and focus goes back to the row'
   open('?milestone=m1')
   expect(await screen.findByRole('textbox', { name: 'Name' })).toBeTruthy()
   fireEvent.keyDown(document.body, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('textbox', { name: 'Name' })).toBe(false))
   expect(screen.getByTestId('where').textContent).not.toContain('milestone')
   await waitFor(() => expect(document.activeElement?.getAttribute('data-milestone-row')).toBe('m1'))
 })

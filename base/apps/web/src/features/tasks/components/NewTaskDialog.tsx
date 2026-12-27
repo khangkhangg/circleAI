@@ -615,7 +615,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                 }
               />
               <PopoverContent align="start" className="w-auto gap-0 p-0">
-                <DatePicker
+                <DatePicker quick
                   startValue={draft.dueStartAt}
                   value={draft.dueAt}
                   onClear={() => {

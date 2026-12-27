@@ -110,7 +110,7 @@ test('a row menu opens by keyboard, moves with the arrows and closes with Esc', 
   const first = await screen.findByRole('menuitem', { name: 'Open' })
   fireEvent.keyDown(first, { key: 'ArrowDown' })
   fireEvent.keyDown(document.activeElement ?? first, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('menu')).toBe(false))
 })
 
 test('the Add decision panel has a title, takes focus and gives it back on Esc', async () => {
@@ -120,7 +120,7 @@ test('the Add decision panel has a title, takes focus and gives it back on Esc',
   const title = await screen.findByRole('textbox', { name: 'Decision' })
     await waitFor(() => expect(document.activeElement).toBe(title))
     fireEvent.keyDown(title, { key: 'Escape' })
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Decision' })).toBeNull())
+    await waitFor(() => expect(!!screen.queryByRole('textbox', { name: 'Decision' })).toBe(false))
     await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-add-decision]')))
 }, 20_000)
 

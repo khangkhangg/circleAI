@@ -44,7 +44,7 @@ test('the Group by menu checks the current choice and picks another', async () =
   expect(screen.getByRole('menuitemradio', { name: /None/ }).getAttribute('aria-checked')).toBe('true')
   await userEvent.setup().click(screen.getByRole('menuitemradio', { name: /Owner/ }))
   expect(picked).toEqual(['owner'])
-  await waitFor(() => expect(screen.queryByRole('menuitemradio', { name: /Owner/ })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('menuitemradio', { name: /Owner/ })).toBe(false))
 })
 
 test('the peek panel is an overlay below 2xl so the toolbar keeps one row', async () => {

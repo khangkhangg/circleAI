@@ -36,7 +36,7 @@ export function InlineEditableTitle({
         }
       }}
       className={cn(
-        'w-full rounded-md border-0 bg-transparent px-1 text-xl font-semibold outline-none hover:bg-hover focus-visible:shadow-focus',
+        'w-full rounded-md border-0 bg-transparent px-1 text-xl font-semibold touch:min-h-11 outline-none hover:bg-hover focus-visible:shadow-focus',
         className,
       )}
     />

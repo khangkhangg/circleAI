@@ -119,7 +119,7 @@ test('the scope line menu opens the line, and Esc closes the line panel', async 
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Open' }))
   expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
   fireEvent.keyDown(document.body, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Close panel' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Close panel' })).toBe(false))
 }, 60_000)
 
 test('with no scope lines it says so once and offers the add row', async () => {

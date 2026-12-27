@@ -24,5 +24,5 @@ test('rows are 48 px buttons, one runs and closes the sheet, Escape closes it', 
   expect(document.querySelector('[data-slot="action-sheet"]')?.className).toContain('safe-area-inset-bottom')
   await user.click(row)
   expect(ran).toEqual(['copy'])
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Delete' })).toBe(false))
 })

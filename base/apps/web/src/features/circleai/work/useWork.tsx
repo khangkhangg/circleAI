@@ -18,6 +18,7 @@ import { statusIcon } from '../shell/statusIcon'
 import { focusRing } from '../shell/Sidebar'
 import { useFeatures, useMarkFeature } from './api'
 import { useQualityRefresh } from '../release/api'
+import { refreshLoad } from '../workload/api'
 import { templateFields, type Template } from '../templates/builtin'
 import { apiClient } from '@/api/client'
 import { useProjectTaskFields } from '@/features/tasks/api/fields'
@@ -88,7 +89,7 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     })
     void result.then(refreshQuality, () => {})
     // the strip refetches on the optimistic edit, which can reach the service before the PATCH does
-    void result.then(() => queryClient.invalidateQueries({ queryKey: ['circleai', 'workload', workspace.id] }), () => {})
+    void result.then(() => refreshLoad(queryClient, workspace.id), () => {})
     result.catch(() => {}) // fire-and-forget callers cannot leave an unhandled rejection; awaiting callers still get it
     return result
   }

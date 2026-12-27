@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes, useLocation } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { ProjectPanelPending } from './ProjectPanel'
 import { ProjectsPage } from './ProjectsPage'
 
 const original = globalThis.fetch
@@ -140,3 +141,56 @@ test('the objectives a project serves share one Open objectives link under a Key
   expect(screen.getByRole('heading', { name: 'Key results' })).toBeTruthy()
 })
 
+
+test('the People block is there before anyone is named, so nothing shifts', async () => {
+  show(true, '?project=p1')
+  expect(await screen.findByText('No one yet')).toBeTruthy()
+})
+
+test('Open roadmap shows the focus ring and is 44 px high on touch', async () => {
+  show(true, '?project=p1')
+  const link = await screen.findByRole('link', { name: 'Open roadmap' })
+  expect(link.className).toContain('focus-visible:shadow-focus')
+  expect(link.className).toContain('touch:min-h-11')
+})
+
+test('one milestone reads in the singular', async () => {
+  show(true, '?project=p1')
+  expect(await screen.findByText(/^1 milestone, next Beta/)).toBeTruthy()
+})
+
+test('Details has a chevron and closes on a click', async () => {
+  show(true, '?project=p1', { can_value: true })
+  const button = await screen.findByRole('button', { name: 'Details' })
+  expect(button.getAttribute('aria-expanded')).toBe('true')
+  expect(button.querySelector('svg')).not.toBeNull()
+  fireEvent.click(button)
+  expect(button.getAttribute('aria-expanded')).toBe('false')
+})
+
+test('a deep link shows the panel frame at once while the list loads', () => {
+  renderWithWorkspace(<ProjectPanelPending onClose={() => {}} />)
+  expect(screen.getByRole('region', { name: 'Project' })).toBeTruthy()
+})
+test('key results show at once for a picked objective while the whole portfolio is still loading', async () => {
+  let served = false
+  let whole = 0
+  const results = [{ id: 'k1', name: 'Reach 10 users', unit: 'number', how: 'typed', project_id: null, milestone_id: null, state: 'on_track', percent: 50, actual: 5, expected: 5, target: 10, due: null, direction: 'up', reason: null, source: null, owner: null, can_type: false, tag: null, history: [], moves: [], confidence: null, gap: false, quiet_days: null }]
+  const goal = { id: 'o1', name: 'Ship it', results: 1, on_track: 0, period: '2026-Q4', key_results: results }
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (init?.method === 'PATCH') { served = true; return Response.json({ ok: true }) }
+    if (/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
+    if (/portfolio/.test(url.pathname)) {
+      const alone = url.searchParams.get('project')
+      if (!alone && whole++ > 0) return new Promise(() => {}) // the 364 project refetch that took 32 s
+      const one = { ...row, can_value: true, serves: served ? [goal] : [] }
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects: [one], counts: { total: 1, on_track: 1, at_risk: 0, done: 0 }, objectives: [goal], members: [], sum: { projects: 1, value: 0, cost: 0, roi: null }, truncated: false, total_projects: 1 })
+    }
+    return Response.json({ items: [], next_cursor: null, comments: [] })
+  }) as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects" element={<><ProjectsPage /><Where /></>} /></Routes>, { path: '/projects?project=p1' })
+  fireEvent.click(await screen.findByRole('combobox', { name: /Add (an )?objective/ }))
+  fireEvent.click(await screen.findByRole('option', { name: /Ship it/ }))
+  expect(await screen.findByRole('heading', { name: 'Key results' }, { timeout: 3000 })).toBeTruthy()
+})

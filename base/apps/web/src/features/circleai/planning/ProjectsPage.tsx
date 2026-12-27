@@ -64,7 +64,7 @@ export function ProjectsPage() {
   const [sort, setSort] = useState<SortKey>('rank')
   const [picked, setPicked] = useState(params.get('project') ?? undefined)
   // a link to a project past the loaded rows asks the server for that one project
-  const single = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}&project=${picked}${archived ? '&archived=1' : ''}`, Boolean(picked && found.data && !found.data.projects.some((row) => row.id === picked)))
+  const single = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}&project=${picked}${archived ? '&archived=1' : ''}`, Boolean(picked && found.data))
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE) === '1')
   const [layout, setLayout] = useState(() => localStorage.getItem(LAYOUT) ?? 'list')
   const [zoomed, setZoom] = useState<Zoom>()
@@ -126,7 +126,7 @@ export function ProjectsPage() {
   const open = rows.filter((row) => !row.finished)
   const done = rows.filter((row) => row.finished)
   const money = !hidden && data.projects.some((row) => row.value !== null)
-  const selected = data.projects.find((row) => row.id === picked) ?? single.data?.projects.find((row) => row.id === picked)
+  const selected = single.data?.projects.find((row) => row.id === picked) ?? data.projects.find((row) => row.id === picked)
   const compact = Boolean(selected) && !overlay
   const zoom = zoomed ?? fitZoom(rows.flatMap((row) => (row.due ? [row.due] : [])), periodStart(data.period))
   const move = (row: ProjectFacts, direction: 'up' | 'down') => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction } }, {

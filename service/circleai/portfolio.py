@@ -1,6 +1,7 @@
 """The portfolio (the page named "Projects") and Insights. Rules in code only, so both read the same with the AI off."""
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 
 from .notes import Refused, rows
@@ -11,6 +12,7 @@ from .work import audit
 DUE_SOON_DAYS = 14
 MAX_PROJECTS = 50  # D181: Projects and Insights read the 50 most recently active
 WORK_SECONDS = 10
+HEADER_SECONDS = 60  # a project past the 50 rows only feeds the header counts
 _WORK = {}  # shortcut: per process, a repeat shows a change after 10 s, replace with a shared cache for several processes
 FLAGS = 3  # late and blocked tasks named on a row, the rest are only counted
 PEOPLE = 6  # the lead and the busiest task owners on a row
@@ -75,14 +77,17 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
     ids = [p["id"] for p in (everyone if meta is not None else shown)]
     now = time.monotonic()
     who = (base.orbit, reader.workspace_id, reader.user_id)
+    # the row keys hold a per-request orbit, so they never hit; the header-only keys use the url prefix so they do
+    rowed, head = {p["id"] for p in shown}, (base.base, reader.workspace_id, reader.user_id)
+    key = lambda i: (who if i in rowed else head) + (i,)
     for i in ids:
-        hit = _WORK.get(who + (i,))
-        if hit and now - hit[0] < WORK_SECONDS:
+        hit = _WORK.get(key(i))
+        if hit and now - hit[0] < (WORK_SECONDS if i in rowed else HEADER_SECONDS):
             base.cache[i] = hit[1]
     base.prefetch(ids)
     def look(project):
         tasks, milestones = base.work(project["id"])
-        _WORK[who + (project["id"],)] = (now, (tasks, milestones))
+        _WORK[key(project["id"])] = (now, (tasks, milestones))
         own = kept.get(project["id"], {})
         due = max((m["target_at"][:10] for m in milestones if m.get("target_at")), default=None)
         done = sum(1 for t in tasks if t["done"])
@@ -331,8 +336,10 @@ def insights(base, period, today=None):
                 f"{plural(p['days'], 'day')} left, {open_tasks} open.", p["lead"] and p["lead"]["id"], "project", project_id=p["id"])
     # QA-PLAN 4: the Quality rules, only for projects with Quality tracking on. Sev1 and a falling pass rate
     # are problems (no hiding, like risk); old bugs and long-blocked tests can be hidden for the quarter.
-    for p in projects:
-        found = quality.counts(base, p["id"], today)
+    # the rows' work is cached by now, so the threads touch no database
+    with ThreadPoolExecutor(2) as pool:
+        counted = list(pool.map(lambda p: quality.counts(base, p["id"], today), projects))
+    for p, found in zip(projects, counted):
         if not found["tracking"]:
             continue
         lead = p["lead"] and p["lead"]["id"]
@@ -346,7 +353,8 @@ def insights(base, period, today=None):
         before = (tests.get("previous") or {}).get("rate")
         if tests.get("pass_rate") is not None and before is not None and before - tests["pass_rate"] >= quality.DROP_POINTS:
             row(problems, f"quality:drop:{p['id']}", f"{p['name']} pass rate fell to {tests['pass_rate']}%",
-                f"From {before}% on build {tests['previous']['build']} to {tests['pass_rate']}% on build {tests['build']}.",
+                f"From {before}%" + "".join(f" on build {n}" for n in [(tests.get("previous") or {}).get("build")] if n)
+                    + f" to {tests['pass_rate']}%" + "".join(f" on build {n}" for n in [tests.get("build")] if n) + ".",
                 lead, "project", project_id=p["id"])
         miss = (found.get("requirements") or {}).get("uncovered")
         if miss:

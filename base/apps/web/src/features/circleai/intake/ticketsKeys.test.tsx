@@ -43,7 +43,7 @@ test('Escape closes the peek and the ticket keys are in the shortcut registry', 
   expect(screen.getByTestId('keys').textContent).toContain('tickets.accept')
   expect(screen.getByTestId('keys').textContent).toContain('tickets.close')
   await userEvent.keyboard('{Escape}')
-  await waitFor(() => expect(screen.queryByText('It spins.')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByText('It spins.')).toBe(false))
 })
 
 test('the tab strip stays while the list loads and when it fails', async () => {

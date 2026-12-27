@@ -697,10 +697,10 @@ export function DocTree({
                       <RenameInput value={teamspace.name} onCommit={(value) => commitRename(teamspace, value)} onCancel={() => setRenamingId(null)} />
                     ) : (
                       <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                        <span className="min-w-0 truncate">{teamspace.name}</span>
+                        <span className="min-w-20 truncate">{teamspace.name}</span>
                         {teamspace.is_default && teamspaces.length > 1 ? (
                           <span
-                            className="shrink-0 rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
+                            className="min-w-0 truncate rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
                             title="New pages go to this teamspace by default. Move another teamspace to the top to change it."
                           >
                             Default

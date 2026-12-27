@@ -115,7 +115,7 @@ export function Rail({ role, user, links, inbox, myTasks, projects, activeProjec
         </button>
       )}
       {role === 'guest' ? null : <>{link('inbox', inbox ? t('Inbox, {inbox} to decide', { inbox }) : t('Inbox'), InboxIcon, inbox)}
-      {link('my-tasks', t('My tasks'), TasksIcon, myTasks)}</>}
+      {link('my-tasks', myTasks ? t('My tasks, {n} open', { n: myTasks }) : t('My tasks'), TasksIcon, myTasks)}</>}
       {link('projects', t('Projects'), ProgressIcon)}
       {role === 'guest' ? null : (
         <>

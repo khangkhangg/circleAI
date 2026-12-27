@@ -548,10 +548,10 @@ export function WorkPage() {
           </PopoverContent>
         </Popover>
           {view !== 'timeline' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground touch:hidden">M</span></Button> : null}
-          {guest ? null : <SearchPicker multiple label={t('Who')} placeholder={t('Search')} emptyText={t('No matches')} options={whoOptions} selected={[...who]} onSelect={toggleWho} trigger={<Button variant="outline">{t('Who')}{who.size ? <span className="tabular-nums text-muted-foreground">{who.size}</span> : null}<ChevronDownIcon /></Button>} />}
           {view === 'board' && guest ? null : <GroupMenu value={groupId} options={groupOptions} onPick={setGroup} />}
 <ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
+          {guest ? null : <SearchPicker multiple label={t('Who')} placeholder={t('Search')} emptyText={t('No matches')} options={whoOptions} selected={[...who]} onSelect={toggleWho} trigger={<Button variant="outline">{t('Who')}{who.size ? <span className="tabular-nums text-muted-foreground">{who.size}</span> : null}<ChevronDownIcon /></Button>} />}
         {who.size && !mine && [...who].every((id) => whoName(id)) ? <ConditionChip field={t('Who')} value={whoChipText([...who].map(whoName))} onRemove={() => setWho([])} valueClass="max-w-32 truncate" /> : null}
         <Button variant="outline" className="ml-auto sm:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button>
           <div className={cn('items-center gap-2 sm:ml-auto sm:flex', filtersOpen ? 'ml-auto flex flex-wrap' : 'hidden')}><DropdownMenu>

@@ -4678,4 +4678,7 @@ export const vi: Record<string, string> = {
   '+{n} not counted': '+{n} chưa tính',
   'Not counted in the load yet: no date and not started.': 'Chưa tính vào tải: chưa có ngày và chưa bắt đầu.',
   'Open objectives': 'Mở các mục tiêu',
+  'Newest first, {length} shown.': 'Mới nhất trước, hiện {length}.',
+  'My tasks, {n} open': 'Việc của tôi, {n} đang mở',
+  'No one yet': 'Chưa có ai',
 }

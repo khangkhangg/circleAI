@@ -107,7 +107,7 @@ test('the same card goes from no result to a result without a hook crash (React 
 
 test('in the panel the heading is 14 px and a row has no date, bar or repeated link', () => {
   renderWithWorkspace(<FinalFinding finding={finding(true)} projectId="p1" period="2026-Q4" panel />, { path: '/' })
-  expect(screen.getByText('Final finding').closest('h2')!.className).toContain('text-sm')
+  expect(screen.getByText('Final finding').closest('h2')!.className).toContain('text-base')
   expect(screen.queryAllByRole('link', { name: /^Add a check-in/ })).toHaveLength(0)
   expect(screen.getByText('Missed')).toBeTruthy()
   expect(document.querySelector('[role=progressbar]')).toBeNull()

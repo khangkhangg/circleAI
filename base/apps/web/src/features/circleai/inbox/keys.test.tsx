@@ -107,3 +107,10 @@ test('Mentions: j moves, x ticks, e archives the ticked rows, and the keys are i
   await waitFor(() => expect(posts.some((path) => path.includes('n2'))).toBe(true))
   expect(posts.some((path) => path.includes('n1'))).toBe(false)
 })
+
+test('a proposal title stays on one line so rows keep their height beside the panel', async () => {
+  serve([proposal('p1', 'A very long first task title that would wrap in a narrow list')])
+  mount('/inbox')
+  const row = await screen.findByRole('button', { name: /A very long/ })
+  expect(row.className).toContain('truncate')
+})

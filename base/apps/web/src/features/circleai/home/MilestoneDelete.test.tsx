@@ -69,7 +69,7 @@ test('Undo shows the milestone again at once, before the restore has answered', 
   const calls = open(200, new Promise<void>((resolve) => { release = resolve }))
   fireEvent.click(await screen.findByRole('button', { name: 'Actions for Launch' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Actions for Launch' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Actions for Launch' })).toBe(false))
   fireEvent.click(await screen.findByText('Undo'))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Launch' })).toBeTruthy())
   expect(calls.some((call) => call.method === 'POST' && call.path.endsWith('/milestones'))).toBe(true)

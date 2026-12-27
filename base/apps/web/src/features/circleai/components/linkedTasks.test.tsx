@@ -111,3 +111,8 @@ test('while the links load the header shows a skeleton line', () => {
   expect(document.querySelector('[data-slot="skeleton"]')).toBeTruthy()
   expect(screen.getByText('Linked tasks')).toBeTruthy()
 })
+
+test('the Linked tasks heading uses the same 14 px panel heading as the other sections', () => {
+  render(<LinkedTasks blockedBy={[task('a', 'Gate')]} blocks={[]} onAdd={() => {}} />)
+  expect(screen.getByRole('heading', { name: 'Linked tasks' }).className).toContain('text-base')
+})

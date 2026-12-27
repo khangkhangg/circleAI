@@ -56,7 +56,7 @@ test('301 Esc clears the selection', async () => {
   await user.click(await screen.findByRole('checkbox', { name: /First/ }))
   expect(await screen.findByText('1 selected')).toBeTruthy()
   await user.keyboard('{Escape}')
-  await waitFor(() => expect(screen.queryByText('1 selected')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByText('1 selected')).toBe(false))
 })
 
 test('302 and 311 an empty Work page has no centre New task button, the header one stays', async () => {
@@ -186,5 +186,5 @@ test('a quick add line that fails stays on screen with Retry, and the others are
   const lost = await screen.findByRole('button', { name: 'Retry "two"' })
   await user.click(lost)
   await waitFor(() => expect(sent).toEqual(['one', 'two', 'three', 'two']))
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry "two"' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Retry "two"' })).toBe(false))
 })

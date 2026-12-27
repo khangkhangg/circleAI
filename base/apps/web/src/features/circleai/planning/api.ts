@@ -56,7 +56,13 @@ export function useSave(workspaceId: string) {
   const save = useMutation({
     mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body?: object }) => ai<{ id?: string | number; ok?: boolean }>(`${workspaceId}/${path}`, method, method === 'DELETE' ? undefined : (body ?? {})),
     // not returned: mutate() callbacks (open the new panel) must not wait for the page refetch
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['circleai', 'planning', workspaceId] }),
+    // the open panel reads one project, so it refetches first and does not queue behind the whole portfolio
+    onSettled: () => {
+      const key = ['circleai', 'planning', workspaceId]
+      const alone = (query: { queryKey: readonly unknown[] }) => String(query.queryKey[3]).includes('&project=')
+      void queryClient.invalidateQueries({ queryKey: key, predicate: alone })
+        .finally(() => void queryClient.invalidateQueries({ queryKey: key, predicate: (query) => !alone(query) }))
+    },
     // stays on screen: a save can fail half a minute after the person looked away
     onError: (error, variables) =>
       toast.error(plainFailure(error), {

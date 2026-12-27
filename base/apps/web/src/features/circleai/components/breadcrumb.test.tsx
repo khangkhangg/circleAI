@@ -15,3 +15,12 @@ test('the current page wraps to its own lines on a phone instead of being cut', 
   expect(page.className).not.toContain('truncate')
   expect(screen.getByText('UX test 2026-12-26 project').className).toContain('truncate')
 })
+
+test('a project crumb keeps room to be read in a narrow peek', () => {
+  render(
+    <MemoryRouter>
+      <Breadcrumb items={[{ label: 'PWSIM-12 project', to: '/projects/p/work' }, { label: 'Task title' }]} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText('PWSIM-12 project').parentElement!.className).toContain('min-w-20')
+})

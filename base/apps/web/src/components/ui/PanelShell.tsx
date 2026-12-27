@@ -68,7 +68,7 @@ export function PanelShell({
               </Button>
             ) : null}
             {phone ? null : (
-              <Button variant="ghost" size="icon" aria-label={t('Close panel')} onClick={leave}>
+              <Button variant="ghost" size="icon" className="touch:size-11" aria-label={t('Close panel')} onClick={leave}>
                 <CloseIcon />
               </Button>
             )}

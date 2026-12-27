@@ -162,7 +162,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
               </div>
             )
           })}
-          {row.serves.length ? <Link to={`/objectives?period=${period}`} className="self-start text-primary underline touch:inline-flex touch:min-h-11 touch:items-center">{t('Open objectives')}</Link> : null}
+          {row.serves.length ? <Link to={`/objectives?period=${period}`} className="self-start text-primary underline outline-none focus-visible:shadow-focus touch:inline-flex touch:min-h-11 touch:items-center">{t('Open objectives')}</Link> : null}
         </section>
         {row.proposal ? (
           <section className="flex shrink-0 flex-col gap-1">
@@ -190,14 +190,13 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
         ) : null}
         <FinalFinding finding={row.finding} projectId={row.id} period={period} panel />
         <section className="flex shrink-0 flex-col gap-1">
-            <PropertyRow className="min-h-control!" label={t('Milestones')} readOnly renderEditor={() => null}><span className="flex min-w-0 items-center gap-2"><span className="truncate">{next ? tn(row.milestones.length, '{n1} milestone, next {name}, {date}', '{n1} milestones, next {name}, {date}', { n1: row.milestones.length, name: next.name, date: day(next.due ?? '') }) : tn(row.milestones.length, '{n1} milestone, none left', '{n1} milestones, none left', { n1: row.milestones.length })}</span><Link to={`/projects/${row.id}/roadmap`} className="shrink-0 text-primary underline">{t('Open roadmap')}</Link></span></PropertyRow>{row.proposal ? <div className="pt-1"><Button variant="outline" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button></div> : null}
+            <PropertyRow className="min-h-control!" label={t('Milestones')} readOnly renderEditor={() => null}><span className="flex min-w-0 items-center gap-2"><span className="truncate">{next ? tn(row.milestones.length, '{n1} milestone, next {name}, {date}', '{n1} milestones, next {name}, {date}', { n1: row.milestones.length, name: next.name, date: day(next.due ?? '') }) : tn(row.milestones.length, '{n1} milestone, none left', '{n1} milestones, none left', { n1: row.milestones.length })}</span><Link to={`/projects/${row.id}/roadmap`} className="shrink-0 text-primary underline outline-none focus-visible:shadow-focus touch:inline-flex touch:min-h-11 touch:items-center">{t('Open roadmap')}</Link></span></PropertyRow>{row.proposal ? <div className="pt-1"><Button variant="outline" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button></div> : null}
         </section>
-        {row.people.length ? (
-          <section className="flex shrink-0 flex-col gap-1">
+        <section className="flex shrink-0 flex-col gap-1">
             <h3 className={PANEL_HEADING}>{t('People')}</h3>
             {row.people.map((person) => <p key={person.id} className="flex items-center gap-2 text-sm"><Avatar name={person.name ?? ''} />{person.name}</p>)}
+          {row.people.length ? null : <p className="text-sm text-muted-foreground">{t('No one yet')}</p>}
           </section>
-        ) : null}
         {row.can_value ? (
           <section className="flex shrink-0 flex-col gap-1">
             <button

@@ -21,11 +21,11 @@ const decision: Decision = { id: 'd1', project_id: 'p1', title: 'Upload moves to
 
 test('the headline has no trailing full stop when every decision is followed', () => {
   const followed = { ...decision, followed: [{ kind: 'task' } as Decision['followed'][number]] }
-  expect(headline([followed], false)).toBe('1 newest')
+  expect(headline([followed], false)).toBe('Newest first, 1 shown')
 })
 
 test('the headline counts meetings and what nothing follows', () => {
-  expect(headline([decision], false)).toBe('1 newest. 1 has nothing following it yet.')
+  expect(headline([decision], false)).toBe('Newest first, 1 shown. 1 has nothing following it yet.')
   expect(headline([decision], true)).toBe('AI is off, so people add decisions by hand. 1 has nothing following it yet.')
 })
 
@@ -159,7 +159,7 @@ test('a row opens the decision panel with its status and tasks, and Esc closes i
   expect(screen.getAllByText('Write the brief')).toHaveLength(2)
   expect(screen.getAllByText('Not started')).toHaveLength(2)
   fireEvent.keyDown(document.body, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Decision' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('textbox', { name: 'Decision' })).toBe(false))
   await waitFor(() => expect(document.activeElement).toBe(row))
 })
 
@@ -176,7 +176,7 @@ test('Add decision is a side panel: Enter in the title saves and Esc cancels', a
   fireEvent.click(add)
   expect(screen.queryByRole('dialog')).toBeNull()
   fireEvent.keyDown(await screen.findByRole('textbox', { name: 'Decision' }), { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Decision' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('textbox', { name: 'Decision' })).toBe(false))
   fireEvent.click(add)
   const title = await screen.findByRole('textbox', { name: 'Decision' })
   fireEvent.change(title, { target: { value: 'Ship on Friday' } })

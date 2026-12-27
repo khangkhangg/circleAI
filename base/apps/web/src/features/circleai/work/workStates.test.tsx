@@ -63,7 +63,7 @@ for (const [name, query] of VIEWS) {
     expect((await screen.findAllByText(/could not load/i, {}, { timeout: 8000 })).length).toBeGreaterThan(0)
     mode = 'ok'
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Try again' })).toBe(false), { timeout: 8000 })
   }, 60_000)
 
   test(`work ${name}: a refusal says so and has no Try again`, async () => {
@@ -135,7 +135,7 @@ test('work list: the page has one h1, rows and chips show a focus ring, and the 
   const item = await screen.findByRole('menuitem', { name: /^Open/ }, { timeout: 15000 })
   expect(item.className).toContain('focus')
   await user.keyboard('{Escape}')
-  await waitFor(() => expect(screen.queryByRole('menuitem', { name: /^Open/ })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('menuitem', { name: /^Open/ })).toBe(false))
   expect(document.activeElement).toBe(trigger)
 }, 60_000)
 

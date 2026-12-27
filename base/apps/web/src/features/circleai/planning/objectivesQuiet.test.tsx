@@ -80,7 +80,7 @@ test('J and K move a visible cursor, Enter opens the key result, Esc closes it, 
   const close = await screen.findByRole('button', { name: 'Close panel' })
   expect(close).toBeTruthy()
   await user.keyboard('{Escape}')
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Close panel' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Close panel' })).toBe(false))
   await user.keyboard('c')
   expect(await screen.findByRole('textbox', { name: 'Objective name' })).toBeTruthy()
 })

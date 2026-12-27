@@ -87,10 +87,10 @@ test('Escape folds the check-in form first and closes the key result panel the n
   show(panel)
   await userEvent.setup().click(await screen.findByRole('button', { name: /Add a check-in/ }))
   fireEvent.keyDown(await screen.findByLabelText('New value'), { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByLabelText('New value')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByLabelText('New value')).toBe(false))
   expect(screen.queryByRole('button', { name: 'Close panel' }) === null).toBe(false)
   fireEvent.keyDown(document.body, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Close panel' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Close panel' })).toBe(false))
 })
 
 test('Escape closes the objective panel when focus is in the Name box', async () => {
@@ -98,7 +98,7 @@ test('Escape closes the objective panel when focus is in the Name box', async ()
   const name = await screen.findByLabelText('Name')
   name.focus()
   fireEvent.keyDown(name, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByLabelText('Name')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByLabelText('Name')).toBe(false))
 })
 
 test('Escape closes the key result panel when focus is in the Name box', async () => {
@@ -106,7 +106,7 @@ test('Escape closes the key result panel when focus is in the Name box', async (
   const name = await screen.findByRole('textbox', { name: 'Name' })
   name.focus()
   fireEvent.keyDown(name, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('textbox', { name: 'Name' })).toBe(false))
 })
 
 for (const [what, open] of [['key result', '&result=kr1'], ['objective', '&objective=o']] as const) {
@@ -115,7 +115,7 @@ for (const [what, open] of [['key result', '&result=kr1'], ['objective', '&objec
     await screen.findByRole('button', { name: 'Close panel' })
     // the row's More menu is not used here, because happy-dom never finishes its closing animation
     fireEvent.keyDown(document.body, { key: 'Escape' })
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close panel' })).toBeNull())
+    await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Close panel' })).toBe(false))
   })
 }
 
@@ -125,7 +125,7 @@ test('Escape still closes the objective panel after the Level was changed in it'
   await user.click(await screen.findByRole('button', { name: 'Level' }))
   await user.click(await screen.findByRole('option', { name: 'Person' }))
   fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByLabelText('Name')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByLabelText('Name')).toBe(false))
 })
 
 test('the row buttons appear on hover and focus, not at rest', async () => {
@@ -246,7 +246,7 @@ test('a check-in shows in Check-ins at once and the form keeps its value until t
   await user.type(await screen.findByLabelText('New value'), '5')
   expect(screen.queryByText('No check-ins yet')).not.toBeNull()
   await user.click(screen.getByRole('button', { name: 'Add check-in' }))
-  await waitFor(() => expect(screen.queryByText('No check-ins yet')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByText('No check-ins yet')).toBe(false))
   expect((screen.getByLabelText('New value') as HTMLInputElement).value).toBe('5')
   expect(screen.getByRole('button', { name: 'Saving' })).toHaveProperty('disabled', true)
 })

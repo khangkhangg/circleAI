@@ -49,7 +49,7 @@ test('Escape closes the list', async () => {
   setup()
   fireEvent.click(screen.getByRole('combobox'))
   fireEvent.keyDown(screen.getByPlaceholderText('Search objectives'), { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByPlaceholderText('Search objectives')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByPlaceholderText('Search objectives')).toBe(false))
 })
 
 test('Backspace on the field removes the last chip', () => {

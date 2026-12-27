@@ -77,6 +77,9 @@ def forget(reader):
     with LOADING_LOCK:
         for key in [k for k in FETCHED if k[:2] == (reader.workspace_id, reader.user_id)]:
             FETCHED.pop(key, None)
+        # a read still running began before the write, so nobody may share or keep its answer
+        for key in [k for k in LOADING if k[:2] == (reader.workspace_id, reader.user_id)]:
+            LOADING.pop(key, None)
 
 
 class Base:
@@ -130,11 +133,13 @@ class Base:
                     if len(FETCHED) > 300:
                         for old in [k for k, (at, _) in FETCHED.items() if now - at >= self.ttl]:
                             FETCHED.pop(old, None)
-                    FETCHED[key] = (now, found)
+                    if LOADING.get(key) is mine:
+                        FETCHED[key] = (now, found)
                 return found
             finally:
                 with LOADING_LOCK:
-                    LOADING.pop(key, None)
+                    if LOADING.get(key) is mine:
+                        LOADING.pop(key, None)
                 mine.set()
 
     def refresh(self):

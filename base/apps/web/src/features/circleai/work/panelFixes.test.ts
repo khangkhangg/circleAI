@@ -14,7 +14,7 @@ test('UG08: activity names labels only when they are found, and nothing while la
 test('UG08: the labels row waits for the labels query', async () => {
   const page = await read('./ItemPage.tsx')
   expect(page).toContain('labelsQuery.isPending && !labelsQuery.isError ? <span')
-  expect(page).toContain('|| noLabels')
+  expect(page).toContain('labelIds.length ? noLabels')
 })
 
 test('UG13: the feature header cannot push the page sideways', async () => {
@@ -27,7 +27,7 @@ test('UG04: one 14 px heading for every block, Description first', async () => {
   const page = await read('./ItemPage.tsx')
   expect(page).toContain("cn('flex items-baseline gap-3', PANEL_HEADING)")
   expect(page).not.toContain('text-xs font-semibold uppercase')
-  expect(await read('../components/SectionTitle.tsx')).toContain("PANEL_HEADING = 'text-sm font-semibold")
+  expect(await read('../components/SectionTitle.tsx')).toContain("PANEL_HEADING = 'text-base font-semibold")
   const task = page.slice(page.indexOf('const properties'))
   expect(task.indexOf('{descriptionSection}')).toBeLessThan(task.indexOf("title={t('Sub-tasks')}"))
   expect(task.indexOf("title={t('Sub-tasks')}")).toBeLessThan(task.indexOf('<LinkedSection'))
@@ -65,6 +65,7 @@ test('UG06: the Milestone row shows its key and Shift+M opens its picker', async
 test('UG06: Start and Feature show Shift+S and Shift+F and open their pickers', async () => {
   const page = await read('./ItemPage.tsx')
   expect(page).toContain("hint={shortcutText('Shift+S')}")
+  expect(page).toContain("keyHint={shortcutText('Shift+S')}")
   expect(page).toContain("hint={shortcutText('Shift+F')}")
   expect(page).toContain("useCommand('task.setStart', openPicker(t('Start')))")
   expect(page).toContain("useCommand('task.setFeature', openPicker(t('Feature')))")

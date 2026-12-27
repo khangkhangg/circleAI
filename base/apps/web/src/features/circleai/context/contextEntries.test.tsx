@@ -69,7 +69,7 @@ test('Esc closes Add entry while focus is in the Entry box (N7-08)', async () =>
   })
   box.focus()
   fireEvent.keyDown(box, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('dialog')).toBe(false))
 })
 
 test('a rule no decision has used says what Not used yet means', async () => {
@@ -99,7 +99,7 @@ test('the entry panel is on the shared shell: close button, section row, Escape 
   expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
   expect(screen.getByRole('button', { name: /Section/ })).toBeTruthy()
   fireEvent.keyDown(window, { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Close panel' })).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('button', { name: 'Close panel' })).toBe(false))
 })
 
 test('Escape closes the entry panel and puts focus back on its row', async () => {

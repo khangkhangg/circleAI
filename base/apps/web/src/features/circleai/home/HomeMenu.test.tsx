@@ -19,7 +19,7 @@ test('the More menu opens, lists the roadmap and scope links, and Escape closes 
   expect(screen.getByRole('menuitem', { name: 'Open roadmap' }).getAttribute('href')).toBe('/projects/p1/roadmap')
   expect(screen.getByRole('menuitem', { name: 'Scope' }).getAttribute('href')).toBe('/projects/p1/scope')
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByRole('menu')).toBe(false))
 })
 
 test('the value section names what the project serves, once', async () => {

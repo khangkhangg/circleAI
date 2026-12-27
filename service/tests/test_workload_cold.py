@@ -73,3 +73,54 @@ class ColdLoadTest(unittest.TestCase):
             found = workload._tasks(base, list(base.projects))
         self.assertEqual([t["project_id"] for t in found], list(base.projects))
         self.assertTrue(all(t["feature"] for t in found))
+
+
+class SlowReadRaceTest(unittest.TestCase):
+    """A strip fetch that starts before the PATCH lands must not answer the fetch after it."""
+
+    def test_read_started_before_a_forget_is_not_shared_after_it(self):
+        import threading
+        from datetime import date
+        from circleai import objectives
+        from circleai.db import connect
+        from circleai.readers import Reader
+
+        points, entered, release, calls = [1], threading.Event(), threading.Event(), []
+
+        def orbit(path, *args, **kwargs):
+            path = path.split("&limit=")[0].split("?limit=")[0]
+            if path == "/b/members":
+                return {"items": [{"user_id": "maya", "display_name": "Maya", "role": "member"}]}
+            if path == "/b/projects":
+                return {"items": [{"id": "p1", "name": "One"}]}
+            if path.startswith("/b/tasks"):
+                calls.append(path)
+                seen = points[0]
+                if len(calls) == 1:
+                    entered.set()
+                    release.wait(10)
+                return {"items": [{"id": "a", "assignee_ids": ["maya"], "due_at": "2026-12-04", "estimate": seen}]}
+            return {"items": []}
+
+        db, reader, today = connect(":memory:"), Reader("maya", "w1", "admin"), date(2026, 12, 3)
+        out = {}
+
+        def strip(name, query):
+            base = objectives.Base(db, reader, orbit, "/b", ttl=3)
+            out[name] = workload.team(db, base, reader, query, today)["members"][0]["load"]
+
+        with mock.patch.object(workload, "marked_features", return_value=set()):
+            objectives.FETCHED.clear()
+            before = threading.Thread(target=strip, args=("before", {"period": "week", "rev": "r1"}))
+            before.start()
+            entered.wait(10)
+            points[0] = 8  # the PATCH landed, then the web asks again with the same rev
+            objectives.forget(reader)
+            after = threading.Thread(target=strip, args=("after", {"period": "week", "rev": "r1"}))
+            after.start()
+            time.sleep(0.2)
+            release.set()
+            before.join(10)
+            after.join(10)
+            strip("later", {"period": "week"})
+        self.assertEqual((out["after"], out["later"]), (8, 8))

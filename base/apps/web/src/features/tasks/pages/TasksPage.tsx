@@ -26,6 +26,7 @@ import { useCurrentUser } from '@/features/auth/api'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { FromMeetings } from '@/features/circleai/inbox/FromMeetings'
+import { Skeleton } from '@/features/circleai/components/states'
 import { MyTasks } from '@/features/circleai/work/MyTasks'
 import { useSwitches } from '@/features/circleai/switches'
 import { useAllStatuses, useProjects } from '@/features/tasks/api/projects'
@@ -404,7 +405,14 @@ function WorkspaceTasksPage() {
   // a task opens straight from a blank canvas: a loading message in between reads as a flicker
   if (detailOpen && (!taskId || pending || tasksQuery.isLoading || detailLoading)) return <div className="flex-1 bg-background" />
   if (pending) {
-    return <TaskBoundary title={t('Loading tasks')} description={t('Loading persisted workspace tasks.')} />
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+        <Pane>
+          <PaneHeader className="bg-background px-2 py-1.5"><PaneTitle page render={<h1 />}>{viewTitle}</PaneTitle></PaneHeader>
+          <Skeleton />
+        </Pane>
+      </div>
+    )
   }
   // With the task from before, a refetch that could not reach the server keeps it on screen; a 4xx (deleted, no access) does not.
   if (loadFailed(detailQuery)) {
@@ -539,7 +547,7 @@ function WorkspaceTasksPage() {
               <div className="flex h-full flex-col p-2 *:flex-1">
                 {tasksQuery.error
                   ? <EmptyState icon={SquareCheck} title={t('Tasks unavailable')} description={t('The server could not load tasks for this view. Change the filter or try again.')} action={<Button type="button" variant="outline" onClick={tasksQuery.retry}>{t('Retry')}</Button>} />
-                  : <EmptyState icon={SquareCheck} title={t('Loading tasks')} description={t('Loading persisted workspace tasks.')} />}
+                  : <Skeleton />}
               </div>
             ) : (
                 <TaskContextMenu tasks={visibleTasks} users={users} labels={labels} statuses={statusesQuery.data} groupContext={groupContext} currentUserId={currentUser.data?.id ?? ''}>

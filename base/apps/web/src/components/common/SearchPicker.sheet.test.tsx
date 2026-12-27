@@ -28,7 +28,7 @@ test('phone sheet: backdrop, safe area, no keyboard focus, closes on a tap outsi
   const backdrop = document.querySelector('.fixed.inset-0') as HTMLElement
   expect(backdrop).not.toBeNull()
   await user.click(backdrop)
-  await waitFor(() => expect(screen.queryByPlaceholderText('Search')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByPlaceholderText('Search')).toBe(false))
   expect(onSelect).not.toHaveBeenCalled()
   expect(document.activeElement).toBe(trigger)
 })

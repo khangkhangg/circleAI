@@ -138,7 +138,7 @@ test('a check-in goes out with value, confidence and note, then the form folds a
   const [, value, note, confidence, noteJson] = onCheckIn.mock.calls[0] as unknown[]
   expect([value, note, confidence]).toEqual(['35', 'Phone line closed', 'at_risk'])
   expect(String(noteJson)).toContain('Phone line closed')
-  await waitFor(() => expect(screen.queryByLabelText('New value')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByLabelText('New value')).toBe(false))
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Add a check-in/ })))
 })
 
@@ -151,7 +151,7 @@ test('C opens the composer, Esc folds it and keeps the text, Ctrl+Enter adds', a
   await waitFor(() => expect(document.activeElement).toBe(box))
   await user.type(box, '36')
   await user.keyboard('{Escape}')
-  await waitFor(() => expect(screen.queryByLabelText('New value')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByLabelText('New value')).toBe(false))
   expect(onClose).not.toHaveBeenCalled()
   await user.click(await pill())
   expect(((await screen.findByLabelText('New value')) as HTMLInputElement).value).toBe('36')
@@ -283,7 +283,7 @@ test('the C hint is hidden on touch, section heads use the panel heading and rea
   expect(source).toContain('touch:hidden"><Kbd>C</Kbd>')
   expect(source).toContain('PANEL_HEADING')
   open({ role: 'member' })
-  expect((await screen.findByRole('heading', { name: 'Details' })).className).toContain('text-sm')
+  expect((await screen.findByRole('heading', { name: 'Details' })).className).toContain('text-base')
   expect(screen.queryByRole('button', { name: 'Nudge' })).toBeNull()
   expect(document.querySelector('[class*="opacity-50"]')).toBeNull()
 })

@@ -331,7 +331,7 @@ test('the keys S and P open the status and priority pickers of the open task', a
   await user.keyboard('s')
   expect(await screen.findByPlaceholderText('Search')).toBeTruthy()
   await user.keyboard('{Escape}')
-  await waitFor(() => expect(screen.queryByPlaceholderText('Search')).toBeNull())
+  await waitFor(() => expect(!!screen.queryByPlaceholderText('Search')).toBe(false))
   await user.keyboard('p')
   expect(await screen.findByPlaceholderText('Search')).toBeTruthy()
   await user.keyboard('{Escape}')
