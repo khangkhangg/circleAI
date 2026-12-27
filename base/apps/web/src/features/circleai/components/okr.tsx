@@ -54,7 +54,7 @@ export const KR_COLS =
 export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, badgeText, source, owner, note, editing, onEdit, editingTarget, targetValue, onEditTarget, onSaveTarget, onCancelTarget, onSave, onCancel, onOpen, selected, className }: { name: string; tag?: string; actual: string; target?: string; percent?: number; pace?: number; badge?: BadgeKind; badgeText?: string; source?: ReactNode; owner: string; note?: string; editing?: boolean; onEdit?: () => void; editingTarget?: boolean; targetValue?: string; onEditTarget?: () => void; onSaveTarget?: (value: string) => void; onCancelTarget?: () => void; onSave?: (value: string) => void; onCancel?: () => void; onOpen?: () => void; selected?: boolean; className?: string }) {
   // The unit sits in its own fixed slot so every number ends at one x.
   const unit = actual?.endsWith('%') ? '%' : ''
-  const number = unit ? actual!.slice(0, -1) : actual
+  const number = unit && actual ? actual.slice(0, -1) : actual
   return (
     <div onClick={onOpen} data-key-result title={note || undefined} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-0', className)}>
       <div className={KR_COLS}>
