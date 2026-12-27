@@ -33,10 +33,11 @@ import { ItemPage } from './ItemPage'
 import { BoardView } from './BoardView'
 import { AssignPicker, loadOf, LoadScopeContext, OwnerButton } from './AssignPicker'
 import { BulkBar } from './BulkBar'
-import { dropCaption, GroupByMenu, LaneHeader, laneOf, NO_OWNER } from './Lanes'
+import { dropCaption, LaneHeader, laneOf, NO_OWNER } from './Lanes'
+import { GroupMenu, groupTasks, nextGroup, ownerGroups, type GroupOptions } from './groupBy'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { LoadStrip, loadText, whoHint } from './LoadStrip'
-import { matchesWho, parseWho } from './who'
+import { matchesWho, parseWho, whoChipText } from './who'
 import { useWorkload, type LoadEntry } from '../workload/api'
 import { share } from '../workload/model'
 import { TimelineView, ZoomBar } from './TimelineView'
@@ -254,7 +255,6 @@ export function WorkPage() {
   }
   const toggleWho = (id: string) => setWho(who.has(id) ? [...who].filter((one) => one !== id) : [...who, id])
   const mine = who.size === 1 && who.has(me)
-  const setGroup = (owner: boolean) => setParams((old) => { if (owner) old.set('group', 'owner'); else old.delete('group'); return old })
   const toggleMine = () => setWho(mine ? [] : ['me'])
   const preset = (params.get('show') ?? 'all') as View
   const [selecting, setSelecting] = useState(false)
@@ -290,7 +290,6 @@ export function WorkPage() {
   const [assigning, setAssigning] = useState<string>()
   const [wide, setWide] = useState(false)
   useCommand('board.mine', toggleMine, { enabled: view === 'board' })
-  useCommand('board.group', () => setGroup(!byOwner), { enabled: view === 'board' })
   const manager = work.workspace.role === 'owner' || work.workspace.role === 'admin'
   // an edit changes the key, so the strip refetches past the service's 30 s cache and keeps the old numbers meanwhile
   const rev = String(Array.from(work.all.map((task) => `${task.id}${task.assignee_ids}${task.estimate}${task.due_at}${task.status_id}`).join()).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) | 0, 0))
@@ -327,9 +326,16 @@ export function WorkPage() {
     void work.patch(task, { assignee_ids: id ? [id] : [], ...(status ? { status_id: status } : {}) })
     undoToast(id ? t('Assigned to {name}.', { name }) : t('Owner removed.'), () => void work.patch(task, { assignee_ids: old, ...(status ? { status_id: task.status_id } : {}) }), 5000, who.size ? { label: id ? t("Show {name}'s tasks", { name }) : t('Show unowned tasks'), run: () => setWho([id ?? NO_OWNER]) } : undefined, over ? t('{name} is over capacity.', { name }) : undefined)
   }
-  const byOwner = params.get('group') === 'owner'
+  // C56: the same group key means Owner on every view; List also has Milestone and None, Timeline only None
+  const groupOptions: GroupOptions = view === 'board' ? [['status', t('Status')], ['owner', t('Owner')]]
+    : view === 'timeline' ? [['none', t('None')], ['owner', t('Owner')]]
+      : [['milestone', t('Milestone')], ['owner', t('Owner')], ['status', t('Status')], ['none', t('None')]]
+  const groupId = groupOptions.find(([id]) => id === params.get('group'))?.[0] ?? groupOptions[0]![0]
+  const setGroup = (id: string) => setParams((old) => { if (id === groupOptions[0]![0]) old.delete('group'); else old.set('group', id); return old })
+  useCommand('board.group', () => setGroup(nextGroup(groupOptions, groupId)))
+  const byOwner = groupId === 'owner'
   // C56: a dot on Display when a setting is not the default, and one button to put them all back
-  const displayChanged = completed !== 'week' || byOwner || !emptyGroups || showLinks || hidden.length > 0
+  const displayChanged = completed !== 'week' || groupId !== groupOptions[0]![0] || !emptyGroups || showLinks || hidden.length > 0
   const resetDisplay = () => {
     setParams((old) => { old.delete('group'); old.delete('done'); return old }, { replace: true })
     setEmptyGroups(true)
@@ -339,9 +345,9 @@ export function WorkPage() {
   const every = groups.flatMap((group) => [...group.features.flatMap((feature) => feature.children), ...group.tasks])
   const leaves = every.filter(listed)
   // Group by Owner: one block per person, the workload on the header line
-  const ownerGroups = [...work.members.map((member) => [member.id, member.name] as const), ['', t('No owner')] as const]
-    .map(([id, name]) => ({ id, name, tasks: leaves.filter((task) => (task.assignee_ids[0] ?? '') === id) }))
-    .filter((group) => group.tasks.length)
+  const flatGroups = view !== 'list' || groupId === 'milestone' ? undefined
+    : groupId === 'none' ? [{ id: 'all', name: '', tasks: leaves }]
+      : groupTasks(groupId as 'owner' | 'status', leaves, work.members, work.statuses)
   const openFor = (id: string) => work.all.filter((task) => !work.featureIds.has(task.id) && task.assignee_ids[0] === id && statusOf(task, work.statuses) !== 'done').length
   const features = groups.flatMap((group) => group.features.map((feature): [string, string] => [feature.task.id, feature.task.title]))
   const counted = (view: View) => every.filter((task) => shownRow(task, completed, work.statuses, today) && inView(task, view, me, work.statuses, today)).length
@@ -422,7 +428,7 @@ export function WorkPage() {
           adding={(id) => adding === t('status {id}', { id }) ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template) => void work.add(title, { status_id: id }, false, template)} /> : null} />
       )
     }
-    if (view === 'timeline') return <TimelineView groups={groups} only={who.size ? new Set(every.filter(matches).map((task) => task.id)) : undefined} today={today} zoom={zoom} jump={jump} proposed={proposed} onOpen={openTask} links={showLinks ? links : []} ticked={selecting ? ticked : undefined} onTick={tick}
+    if (view === 'timeline') return <TimelineView groups={byOwner ? ownerGroups(leaves, work.members, work.statuses) : groups} only={who.size ? new Set(every.filter(matches).map((task) => task.id)) : undefined} today={today} zoom={zoom} jump={jump} proposed={proposed} onOpen={openTask} links={showLinks ? links : []} ticked={selecting ? ticked : undefined} onTick={tick}
       info={(task) => ({ status: statusOf(task, work.statuses), late: overdueDays(task, work.statuses, today), owner: work.nameOf(task), ai: work.aiIds.has(task.id) })} />
     if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
     return (
@@ -434,13 +440,13 @@ export function WorkPage() {
             if (chevron && chevron.getAttribute('aria-expanded') === String(event.key === 'ArrowLeft')) { event.preventDefault(); chevron.click() }
           }}>
         <TableHeader narrowHidden={[2, 4]} className={cn(WORK_GRID, 'max-md:hidden')} columns={['', t('Name'), <span key="owner">{t('Owner')}</span>, t('Due'), t('Progress')]} />
-        {byOwner ? ownerGroups.map((group) => {
+        {flatGroups ? flatGroups.map((group) => {
             const left = group.tasks.filter((task) => statusOf(task, work.statuses) !== 'done')
-            const id = `owner:${group.id}`
+            const id = `${groupId}:${group.id}`
             return (
               <div key={id} role="rowgroup">
-                <GroupHeader grid="grid-cols-(--group-columns)" name={group.name} icon={group.id ? <Avatar name={group.name} /> : undefined} meta={t('{open} open, {overdue} overdue, {points}', {
-                      points: estimateShortLabel(taskPoints(left, work.statuses)), open: left.length, overdue: left.filter((task) => overdueDays(task, work.statuses, today)).length })} open={filtered || open(id, true)} onToggle={() => toggle(id)} done={group.tasks.length - left.length} total={group.tasks.length} />
+                {groupId === 'none' ? null : <GroupHeader grid="grid-cols-(--group-columns)" name={group.name} icon={byOwner && group.id !== NO_OWNER ? <Avatar name={group.name} /> : undefined} meta={t('{open} open, {overdue} overdue, {points}', {
+                      points: estimateShortLabel(taskPoints(left, work.statuses)), open: left.length, overdue: left.filter((task) => overdueDays(task, work.statuses, today)).length })} open={filtered || open(id, true)} onToggle={() => toggle(id)} done={group.tasks.length - left.length} total={group.tasks.length} />}
                 {filtered || open(id, true) ? group.tasks.map((task) => row({ task, depth: 0, foldable: false }, false)) : null}
               </div>
             )
@@ -543,10 +549,10 @@ export function WorkPage() {
         </Popover>
           {view !== 'timeline' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground touch:hidden">M</span></Button> : null}
           {guest ? null : <SearchPicker multiple label={t('Who')} placeholder={t('Search')} emptyText={t('No matches')} options={whoOptions} selected={[...who]} onSelect={toggleWho} trigger={<Button variant="outline">{t('Who')}{who.size ? <span className="tabular-nums text-muted-foreground">{who.size}</span> : null}<ChevronDownIcon /></Button>} />}
-          {view === 'board' && !guest ? <GroupByMenu byOwner={byOwner} onPick={setGroup} /> : null}
-{who.size && !mine && [...who].every((id) => whoName(id)) ? <ConditionChip field={t('Who')} value={who.size === 1 ? whoName([...who][0]) : t('{count} people', { count: who.size })} onRemove={() => setWho([])} valueClass="max-w-32 truncate" /> : null}
+          {view === 'board' && guest ? null : <GroupMenu value={groupId} options={groupOptions} onPick={setGroup} />}
 <ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
+        {who.size && !mine && [...who].every((id) => whoName(id)) ? <ConditionChip field={t('Who')} value={whoChipText([...who].map(whoName))} onRemove={() => setWho([])} valueClass="max-w-32 truncate" /> : null}
         <Button variant="outline" className="ml-auto sm:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button>
           <div className={cn('items-center gap-2 sm:ml-auto sm:flex', filtersOpen ? 'ml-auto flex flex-wrap' : 'hidden')}><DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline"><FilterIcon />{t('Filter')}</Button>} />
@@ -562,9 +568,9 @@ export function WorkPage() {
         <Popover open={display} onOpenChange={setDisplay}>
             <PopoverTrigger render={<Button variant="outline"><SettingsIcon />{t('Display')}{displayChanged ? <span role="img" aria-label={t('Changed from the default')} className="size-1.5 rounded-full bg-primary" /> : null}</Button>} />
             <PopoverContent align="start" className="w-auto p-0">
-              <DisplayPanel rows={[{ label: t('Completed tasks'), value: COMPLETED.find(([id]) => id === completed)![1] }, { label: t('Group by'), value: byOwner ? t('Owner') : t('Milestone') }]}
+              <DisplayPanel rows={[{ label: t('Completed tasks'), value: COMPLETED.find(([id]) => id === completed)![1] }]}
               // shortcut: a press moves to the next value, use a menu when a second setting has values
-              onRow={(label) => label === t('Group by') ? setParams((old) => { if (byOwner) old.delete('group'); else old.set('group', 'owner'); return old }) : setCompleted(COMPLETED[(COMPLETED.findIndex(([id]) => id === completed) + 1) % COMPLETED.length]![0])}
+              onRow={() => setCompleted(COMPLETED[(COMPLETED.findIndex(([id]) => id === completed) + 1) % COMPLETED.length]![0])}
               emptyGroups={emptyGroups} onEmptyGroups={setEmptyGroups}
               properties={[t('Owner'), t('Due'), t('Sub-tasks')].map((name): [string, boolean] => [name, shows(name)])}
               onProperty={(name) => setHidden((old) => (old.includes(name) ? old.filter((item) => item !== name) : [...old, name]))} />
@@ -595,7 +601,7 @@ export function WorkPage() {
         ]} /></div> : null}
       {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => { setKept(new Set()); setParams((old) => { for (const key of [...Object.keys(FIELDS), 'who']) old.delete(key); return old }, { replace: true }) }}>{t('Clear filters')}</Button>} /> : null}
     </div>
-    {picked ? <>{overlay || view === 'timeline' ? <button type="button" tabIndex={-1} aria-hidden className={cn('fixed inset-0 z-20 bg-foreground/10', !overlay && 'xl:hidden')} onClick={() => closePeek(picked)} /> : null}<div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full border-lborder-border max-panel:inset-0 max-panel:w-full' : PANEL, view === 'timeline' && 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => closePeek(picked) }} /></div></> : null}
+    {picked ? <><button type="button" tabIndex={-1} aria-hidden className={cn('fixed inset-0 z-20 bg-foreground/10', !overlay && '2xl:hidden')} onClick={() => closePeek(picked)} /><div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full border-lborder-border max-panel:inset-0 max-panel:w-full' : PANEL, 'max-2xl:fixed max-2xl:inset-y-0 max-2xl:right-0 max-2xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => closePeek(picked) }} /></div></> : null}
     </div>
     </LoadScopeContext.Provider>
   )

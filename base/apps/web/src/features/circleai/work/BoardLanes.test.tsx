@@ -95,3 +95,29 @@ test('the drop caption tells two people with the same first name apart', () => {
   expect(text).toContain('Role A. 7 to 4')
   expect(text).toContain('Role T. 6 to 9')
 })
+
+test('the lane load bar sits next to the numbers and Free shows at 0 with tasks', () => {
+  render(<LaneHeader name="Role Member Two" tasks={[task('a')]} load={{ load: 0, capacity: 10 }} unit="points" numbers folded={false} onToggle={() => {}} />)
+  expect(screen.getByText('Free')).not.toBeNull()
+  expect(screen.getByTestId('lane-bar').className).not.toContain('ml-auto')
+})
+
+test('cards in an owner lane do not repeat the owner', () => {
+  const view = (lanes?: { id: string; header: () => null }[]) => render(<BoardView statuses={statuses as never} tasks={[task('a', 'p')]} card={(item) => ({ title: item.title, status: 'todo', owner: 'Role Admin' }) as never} emptyColumns onMove={() => {}} onOpen={() => {}} adding={() => null} lanes={lanes} laneOf={() => 'p'} />)
+  const { container } = view()
+  expect(container.querySelector('[data-board-card] .ml-auto')).not.toBeNull()
+  cleanup()
+  expect(view([{ id: 'p', header: () => null }]).container.querySelector('[data-board-card] .ml-auto')).toBeNull()
+})
+
+test('a lane keeps the owner picker for the A key but hides it from sight', () => {
+  render(<BoardView statuses={statuses as never} tasks={[task('a', 'p')]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns onMove={() => {}} onOpen={() => {}} adding={() => null} lanes={[{ id: 'p', header: () => null }]} laneOf={() => 'p'} ownerSlot={() => <i>picker</i>} />)
+  expect(screen.getByText('picker').parentElement!.className).toContain('sr-only')
+})
+
+test('a phone lane hides empty statuses and says the rest in one line', () => {
+  const { container } = render(<BoardView statuses={statuses as never} tasks={[task('a', 'p')]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns onMove={() => {}} onOpen={() => {}} adding={() => null} lanes={[{ id: 'p', header: () => null }]} laneOf={() => 'p'} />)
+  expect(screen.getByText('1 Todo')).not.toBeNull()
+  expect(container.querySelector('[data-board-column="p|done"]')!.className).toContain('max-sm:hidden')
+  expect(container.querySelector('[data-board-column="p|todo"]')!.className).not.toContain('max-sm:hidden')
+})

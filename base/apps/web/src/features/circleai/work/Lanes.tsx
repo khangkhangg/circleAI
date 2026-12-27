@@ -55,9 +55,9 @@ export function LaneHeader({ name, tasks, load, unit, numbers, folded, onToggle 
       {name ? <Avatar name={name} tint /> : <span className="inline-flex size-6 shrink-0 rounded-full border border-dashed border-control-edge" />}
       <span className="font-medium">{name ?? t('No owner')}</span>
       <span className="tabular-nums text-muted-foreground">{load && state ? (numbers ? t('{load} of {cap} {unit}', { load: load.load, cap: load.capacity, unit: unitLabel(unit) }) : standingWord(state)) : headCount(tasks)}</span>
-      {numbers && state === 'free' && !tasks.length ? <span className="text-xs text-muted-foreground">{standingWord(state)}</span> : null}
+      {numbers && state === 'free' ? <span className="text-xs text-muted-foreground">{standingWord(state)}</span> : null}
       {load && state === 'over' && numbers ? <span className="rounded-md bg-danger-tint px-1.5 text-xs font-medium text-danger">{t('Over by {n}', { n: load.load - load.capacity })}</span> : null}
-      {load && numbers ? <span className="ml-auto hidden w-40 sm:block"><LoadBar {...load} /></span> : null}
+      {load && numbers ? <span data-testid="lane-bar" className="hidden w-40 shrink-0 sm:block"><LoadBar {...load} /></span> : null}
     </button>
   )
 }

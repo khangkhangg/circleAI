@@ -5,6 +5,7 @@ import time
 import re
 import uuid
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 from . import objectives, teams
@@ -128,14 +129,22 @@ def span(period, anchor, cycles=()):
 def _tasks(base, project_ids):
     """Every counted task of the chosen projects with its project, and which of them are features."""
     base.prefetch(project_ids)
+    work = {pid: base.work(pid)[0] for pid in project_ids}
+
+    def read_labels(pid):
+        try:
+            return {x["id"]: str(x.get("name") or "").casefold() for x in base.read(f"{base.base}/projects/{pid}/labels")}
+        except OSError:
+            return {}
+    # labels only matter to a task that has one, and the reads go side by side like prefetch
+    need = [pid for pid in project_ids if any(t.get("label_ids") for t in work[pid])]
+    with ThreadPoolExecutor(4) as pool:
+        label_names = dict(zip(need, pool.map(read_labels, need)))
     found = []
     for pid in project_ids:
-        tasks, _ = base.work(pid)
+        tasks = work[pid]
         marked = marked_features(base.db, base.reader.workspace_id, pid)
-        try:
-            labels = {x["id"]: str(x.get("name") or "").casefold() for x in base.read(f"{base.base}/projects/{pid}/labels")}
-        except OSError:
-            labels = {}
+        labels = label_names.get(pid, {})
         for t in tasks:
             feature = t["id"] in marked or "feature" in {labels.get(i) for i in t.get("label_ids") or []}
             found.append({**t, "project_id": pid, "feature": feature,

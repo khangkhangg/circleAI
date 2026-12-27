@@ -216,7 +216,9 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
         {lanes ? <div aria-hidden className="hidden gap-3 sm:flex">{columns.map(({ status, column }) => <div key={status.id} className="min-w-60 flex-1 shrink-0 px-3 text-sm font-medium text-muted-foreground">{displayKitName(status.name)} <span className="tabular-nums">{headCount(column)}</span></div>)}</div> : null}
         {(lanes ?? [undefined]).map((lane) => {
         const folded = lane ? narrow !== flipped.has(lane.id) : false;
-        const cells = folded ? null : columns.map(({ status, done, column: whole, shown: top }) => {
+        // phones show one short line instead of four blocks, empty statuses stay out of it
+          const line = lane ? columns.flatMap(({ status }) => { const n = tasks.filter((task) => laneOf?.(task) === lane.id && task.status_id === status.id).length; return n ? [`${n} ${displayKitName(status.name)}`] : [] }).join(', ') : ''
+          const cells = folded ? null : columns.map(({ status, done, column: whole, shown: top }) => {
         const cell = cellKey(lane?.id, status.id);
         const column = lane ? whole.filter((task) => laneOf?.(task) === lane.id) : whole;
         const shown = lane ? (expanded.has(cell) ? column : column.slice(0, done ? 4 : 30)) : top;
@@ -227,7 +229,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
               key={status.id}
               data-board-column={cell}
               aria-label={`${displayKitName(status.name)}, ${column.length} ${column.length === 1 ? 'task' : 'tasks'}`}
-              className={cn('flex min-w-60 flex-1 shrink-0 snap-start flex-col gap-2 rounded-lg bg-sunken p-2', over === cell && 'bg-primary/5 ring-1 ring-primary')}
+              className={cn('flex min-w-60 flex-1 shrink-0 snap-start flex-col gap-2 rounded-lg bg-sunken p-2', over === cell && 'bg-primary/5 ring-1 ring-primary', lane && !column.length && 'max-sm:hidden')}
             >
               <header className={cn('flex min-h-control items-center gap-2 px-1 text-sm text-muted-foreground', lane && 'sm:sr-only')}>
                 {status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category, status.name)}<h2 className="text-sm font-medium">{displayKitName(status.name)}</h2>
@@ -250,11 +252,11 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
                 if (onToggle && (event.shiftKey || event.ctrlKey || event.metaKey)) { event.stopPropagation(); event.preventDefault(); onToggle(task.id); return; } if (clicked.current) { event.stopPropagation(); event.preventDefault(); } }}
                   >
                     {onToggle ? <button type="button" aria-pressed={ticked?.has(task.id) ?? false} aria-label={t('Select {title}', { title: task.title })} onClick={() => onToggle(task.id)} className="absolute right-1 top-1 z-10 inline-flex size-6 items-center justify-center rounded touch:after:absolute touch:after:-inset-2.5 border border-border bg-surface opacity-0 focus-visible:opacity-100 group-hover:opacity-100 aria-pressed:opacity-100 aria-pressed:bg-primary aria-pressed:text-primary-foreground"><CheckIcon className="size-3.5" /></button> : null}
-                <BoardItem card={{ ...card(task), idle: idleDays(task, statuses) }}
+                <BoardItem card={{ ...card(task), owner: lane ? undefined : card(task).owner, idle: idleDays(task, statuses) }}
                       selected={ticked?.has(task.id)}
                       onOpen={() => (onTick ? onTick(task.id) : onOpen(task))}
                       className={cn(onMove && 'cursor-grab active:cursor-grabbing', 'focus-within:ring-1 focus-within:ring-primary', placeholder?.id === task.id && 'border-dashed opacity-40')}
-                      ownerSlot={ownerSlot?.(task)} statusSlot={onMove ? <StatusMenu task={task} statuses={statuses} onPick={(id) => onMove(task, id)} /> : undefined}
+                      ownerSlot={lane && ownerSlot ? <span className="sr-only">{ownerSlot(task)}</span> : ownerSlot?.(task)} statusSlot={onMove ? <StatusMenu task={task} statuses={statuses} onPick={(id) => onMove(task, id)} /> : undefined}
                     />
                   </div>
                 ))}
@@ -268,7 +270,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
         return lane ? (
           <div key={lane.id} className="flex flex-col gap-2 border-t border-border pt-2 first:border-t-0">
             {lane.header(folded, () => flip(lane.id))}
-            {cells ? <div className="flex flex-col gap-3 sm:flex-row">{cells}</div> : null}
+            {cells ? <div className="flex flex-col gap-3 sm:flex-row">{line ? <p className="px-1 text-xs text-muted-foreground sm:hidden">{line}</p> : null}{cells}</div> : null}
           </div>
         ) : cells;
       })}

@@ -1,0 +1,12 @@
+{
+  "window": {"start": "2026-12-01", "end": "2026-12-31", "today": "2026-12-15"},
+  "cases": [
+    {"name": "dated with estimate counts the estimate", "tasks": [{"due": "2026-12-20", "estimate": 3, "category": "unstarted"}], "points": 3},
+    {"name": "dated without estimate counts 1", "tasks": [{"due": "2026-12-20", "estimate": null, "category": "unstarted"}], "points": 1},
+    {"name": "dated with estimate 0 counts 0", "tasks": [{"due": "2026-12-20", "estimate": 0, "category": "started"}], "points": 0},
+    {"name": "undated started counts the estimate", "tasks": [{"due": null, "estimate": 4, "category": "started"}], "points": 4},
+    {"name": "undated started without estimate counts 1", "tasks": [{"due": null, "estimate": null, "category": "started"}], "points": 1},
+    {"name": "undated not started counts 0", "tasks": [{"due": null, "estimate": 5, "category": "unstarted"}, {"due": null, "estimate": 2, "category": "backlog"}], "points": 0},
+    {"name": "mixed", "tasks": [{"due": "2026-12-04", "estimate": 2, "category": "unstarted"}, {"due": null, "estimate": 3, "category": "started"}, {"due": null, "estimate": 9, "category": "unstarted"}, {"due": "2026-12-30", "estimate": null, "category": "started"}], "points": 6}
+  ]
+}

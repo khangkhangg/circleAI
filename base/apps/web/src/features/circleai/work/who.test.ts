@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
-import { matchesWho, parseWho } from './who'
+import { matchesWho, parseWho, whoChipText } from './who'
 
 const task = (id: string, assignee_ids: string[]) => ({ id, assignee_ids }) as TaskRecord
 
@@ -14,5 +14,12 @@ describe('who filter', () => {
     expect(matchesWho(task('a', ['u1']), who)).toBe(true)
     expect(matchesWho(task('b', []), who)).toBe(true)
     expect(matchesWho(task('c', ['u2']), who)).toBe(false)
+  })
+})
+
+describe('who chip text', () => {
+  it('names the people, not how many', () => {
+    expect(whoChipText(['Role Admin', 'Role Owner'])).toBe('Role A., Role O.')
+    expect(whoChipText(['Tomas'])).toBe('Tomas')
   })
 })

@@ -92,11 +92,10 @@ test('Group by Owner lists each person with a workload line', async () => {
   expect(screen.getByText('Late one')).toBeTruthy()
 })
 
-test('the Display panel offers Group by', async () => {
+test('the List toolbar offers Group by', async () => {
   answer([task()])
   page('/projects/p1/work', <WorkPage />, '/projects/:projectId/work')
-  await userEvent.click(await screen.findByRole('button', { name: 'Display' }))
-  expect(await screen.findByText('Group by')).toBeTruthy()
+  expect(await screen.findByRole('button', { name: /Group by/ })).toBeTruthy()
 })
 
 test('a deep panel breadcrumb collapses its middle into a menu and keeps the actions visible', async () => {
