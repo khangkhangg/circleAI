@@ -12,7 +12,7 @@ afterEach(() => {
 test('blank means the default and untouched people are not saved', async () => {
   const bodies: string[] = []
   globalThis.fetch = (async (_i: RequestInfo | URL, init?: RequestInit) => {
-    bodies.push(String(init?.body))
+    if (init?.body) bodies.push(String(init.body))
     return Response.json({ saved: 1 })
   }) as unknown as typeof fetch
   const members = [
