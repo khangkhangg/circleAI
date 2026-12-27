@@ -1,11 +1,13 @@
 """The portfolio (the page named "Projects") and Insights. Rules in code only, so both read the same with the AI off."""
+import threading
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 
 from .notes import Refused, rows
-from . import closeout, quality
+from . import closeout, objectives, quality
+from .db import connect
 from .objectives import QUIET_DAYS, amount, gone, is_admin, key_result, now, number, objectives_of, period_range, sees
 from .work import audit
 
@@ -13,7 +15,9 @@ DUE_SOON_DAYS = 14
 MAX_PROJECTS = 50  # D181: Projects and Insights read the 50 most recently active
 WORK_SECONDS = 10
 HEADER_SECONDS = 60  # a project past the 50 rows only feeds the header counts
-_WORK = {}  # shortcut: per process, a repeat shows a change after 10 s, replace with a shared cache for several processes
+HEADER_STALE_SECONDS = 300  # a header copy older than 60 s is still shown for 5 minutes while a background read renews it
+_WORK = {}
+_RENEWING = set()  # (workspace, person) with a background read running  # shortcut: per process, a repeat shows a change after 10 s, replace with a shared cache for several processes
 FLAGS = 3  # late and blocked tasks named on a row, the rest are only counted
 PEOPLE = 6  # the lead and the busiest task owners on a row
 
@@ -59,6 +63,30 @@ def milestone_line(base, project_id, milestone, tasks, today):
             "total": len(own), "state": state, "proposed": proposed[0] if proposed else None}
 
 
+def renew(base, ids, head):
+    """Reads the projects of an old header copy again behind the answer, so the next visit is instant."""
+    if head in _RENEWING:
+        return
+    _RENEWING.add(head)
+    path = base.db.execute("PRAGMA database_list").fetchone()[2]
+
+    def run():
+        db = connect(path) if path else base.db  # the request's own connection is closed when it ends
+        try:
+            fresh = objectives.Base(db, base.reader, base.orbit, base.base)
+            fresh.prefetch(ids)
+            now = time.monotonic()
+            for i in ids:
+                _WORK[head + (i,)] = (now, fresh.work(i))
+        except Exception:  # shortcut: a failed renewal keeps the old copy until it is too old, retried on the next visit
+            pass
+        finally:
+            _RENEWING.discard(head)
+            if path:
+                db.close()
+    threading.Thread(target=run, daemon=True).start()
+
+
 def project_rows(base, period, today, only=None, archived=False, meta=None):
     db, reader = base.db, base.reader
     start, end = period_range(period)
@@ -78,16 +106,24 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
     now = time.monotonic()
     who = (base.orbit, reader.workspace_id, reader.user_id)
     # the row keys hold a per-request orbit, so they never hit; the header-only keys use the url prefix so they do
+    old, used = [], set()
     rowed, head = {p["id"] for p in shown}, (base.base, reader.workspace_id, reader.user_id)
     key = lambda i: (who if i in rowed else head) + (i,)
     for i in ids:
         hit = _WORK.get(key(i))
-        if hit and now - hit[0] < (WORK_SECONDS if i in rowed else HEADER_SECONDS):
+        age = now - hit[0] if hit else None
+        if hit and age < (WORK_SECONDS if i in rowed else HEADER_STALE_SECONDS):
             base.cache[i] = hit[1]
+            used.add(i)
+            if age >= HEADER_SECONDS:
+                old.append(i)
     base.prefetch(ids)
+    if old:
+        renew(base, old, head)
     def look(project):
         tasks, milestones = base.work(project["id"])
-        _WORK[key(project["id"])] = (now, (tasks, milestones))
+        if project["id"] not in used:  # a copy that was used keeps its own age
+            _WORK[key(project["id"])] = (now, (tasks, milestones))
         own = kept.get(project["id"], {})
         due = max((m["target_at"][:10] for m in milestones if m.get("target_at")), default=None)
         done = sum(1 for t in tasks if t["done"])
@@ -155,7 +191,9 @@ def portfolio(base, period, today=None, only=None, archived=False):
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
     more = {}
-    found, objectives = project_rows(base, period, today, only, archived, more)
+    found, objectives = project_rows(base, period, today, only, archived, None if only else more)
+    if only:  # one project asked for (the panel): the other projects are not read, the counts are for it alone
+        more = {"total_projects": len(found), "truncated": False, "counts": {"total": len(found), **{k: sum(r["state"] == k for r in found) for k in ("on_track", "at_risk", "done")}}}
     passed, total = gone(period, today)
     valued = [r for r in found if r["value"] is not None and r["cost"] is not None]
     value, cost = sum(r["value"] for r in valued), sum(r["cost"] for r in valued)

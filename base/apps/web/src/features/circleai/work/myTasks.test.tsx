@@ -1,5 +1,5 @@
-import { afterEach, expect, mock, test } from 'bun:test'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, render, screen } from '@testing-library/react'
 import { MyTasks } from './MyTasks'
 import { ProjectSquare } from '../components/ProjectSquare'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
@@ -76,15 +76,12 @@ test('my tasks tabs show no counts while the tasks load', async () => {
   expect(box.querySelectorAll('[role="tab"] .tabular-nums').length).toBe(0)
 })
 
-test('the tick completes a task from its row without opening it (UE06)', async () => {
+test('a row has one status control and no checkbox', async () => {
   quiet()
-  const onStatus = mock((_task: unknown, _id: string) => {})
-  const onOpen = mock(() => {})
-  const withDone = [...statuses, { id: 'done', name: 'Done', category: 'completed', projectId: 'p1' }, { id: 'todo', name: 'To do', category: 'unstarted', projectId: 'p1' }]
+  const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted', projectId: 'p1' }]
   renderWithWorkspace(
-    <MyTasks records={[task('a', 2)] as never} statuses={withDone as never} projects={[{ id: 'p1', name: 'Meridian' }] as never} milestones={[]} onOpen={onOpen} onStatus={onStatus} onNew={() => {}} />,
+    <MyTasks records={[task('a', 2)] as never} statuses={statuses as never} projects={[{ id: 'p1', name: 'Meridian' }] as never} milestones={[]} onOpen={() => {}} onStatus={() => {}} onNew={() => {}} />,
   )
-  fireEvent.click(await screen.findByRole('checkbox', { name: 'Mark Task a done' }))
-  expect(onStatus.mock.calls[0]?.[1]).toBe('done')
-  expect(onOpen).not.toHaveBeenCalled()
+  expect(await screen.findByRole('button', { name: /Status: / })).toBeTruthy()
+  expect(screen.queryByRole('checkbox')).toBeNull()
 })

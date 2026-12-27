@@ -14,10 +14,11 @@ const reply = (status: number, body: object) => {
   renderWithWorkspace(<MyLoadCard workspaceId="workspace-1" />)
 }
 
-test('while the call is pending a skeleton holds the place', () => {
+test('while the call is pending nothing holds the place', () => {
   globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch
   const { container } = renderWithWorkspace(<MyLoadCard workspaceId="workspace-1" />)
-  expect(container.querySelector('[data-slot="skeleton"]')).toBeTruthy()
+  expect(container.querySelector('[data-slot="skeleton"]')).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Your load' })).toBeNull()
 })
 
 test('a failed load shows a retry row, not nothing', async () => {

@@ -26,7 +26,7 @@ export interface Settings { unit: Unit; default_week: number; set: string[]; cap
 const key = (workspaceId: string, ...rest: unknown[]) => ['circleai', 'workload', workspaceId, ...rest]
 const query = (values: Record<string, string>) => new URLSearchParams(Object.entries(values).filter(([, v]) => v)).toString()
 
-export const useWorkload = (workspaceId: string, params: { period: Range; from: string; project_id: string; team: string; rev?: string },enabled = true) =>
+export const useWorkload = (workspaceId: string, params: { period: Range; from: string; project_id: string; team: string; rev?: string; touched?: string },enabled = true) =>
   // rev stays out of the key: a new rev would fetch before the PATCH lands, and the invalidation after it fetches again
   useQuery({ queryKey: key(workspaceId, 'team', { ...params, rev: '' }), enabled, retry: false, placeholderData: keepPreviousData, queryFn: () => ai<Team>(`${workspaceId}/workload?${query(params)}`) })
 

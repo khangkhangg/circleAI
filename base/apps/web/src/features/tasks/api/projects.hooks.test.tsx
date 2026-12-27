@@ -7,7 +7,7 @@ import type { ProjectPermissions, ProjectRecord, WorkspaceRecord } from '@orbit/
 import { workspacesQueryOptions } from '@/features/workspaces/api'
 import { canIn } from '@/features/workspaces/permissions'
 import { testWorkspace } from '@/test/workspace'
-import { useCreateProject, useTrashedProject, useUpdateProject } from './projects'
+import { useCreateProject, useProjectAudience, useTrashedProject, useUpdateProject } from './projects'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })
@@ -101,4 +101,17 @@ test('an unreadable project id ends in an error state after one request and does
   await waitFor(() => expect(result.current.isError).toBe(true))
   expect(calls).toBe(1)
   expect(result.current.data).toBeUndefined()
+})
+
+test('on a private project the audience is its members plus owners and admins, never other members or guests', () => {
+  const people = [
+    { id: 'o', role: 'Owner' }, { id: 'a', role: 'Admin' }, { id: 'm1', role: 'Member' },
+    { id: 'm2', role: 'Member' }, { id: 'g', role: 'Guest' },
+  ]
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client.setQueryData(queryKeys.projectMembers('workspace-1', 'project-1'), [{ user_id: 'm1' }])
+  const ids = (record: ProjectRecord) => renderHook(() => useProjectAudience('workspace-1', record, people), { wrapper: withClient(client) }).result.current.map((person) => person.id)
+
+  expect(ids({ ...project, private: true })).toEqual(['o', 'a', 'm1'])
+  expect(ids({ ...project, private: false })).toEqual(['o', 'a', 'm1', 'm2', 'g'])
 })

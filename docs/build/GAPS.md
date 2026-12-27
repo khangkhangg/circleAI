@@ -7208,3 +7208,58 @@ Still failing: N10-04 (strip takes 15 s or more after a points edit, even though
 | UL18 | BUILT-UNSEEN | `doc-title` utility in `index.css` (28px, 24px under 900px), used by `DocEditor.tsx`. Test `docTitleGap.test.ts` |
 | S3-03 | BUILT-UNSEEN | `DocTree.tsx` teamspace name `min-w-20`, Default badge shrinks. Test `docTitleGap.test.ts` |
 | S3-13 | BUILT-UNSEEN | `TasksPage.tsx` loading shows an h1 and skeleton rows, not the Loading tasks empty state. Test `TasksPage.test.tsx` |
+
+## Neo UX pass 28 Dec
+
+Build: bundle `index-BJcitNCY.js` on the Pi, via tunnel `localhost:5275`. All pictures by Neo at 1440x900, in `docs/build/shots-pi/2026-12-28-ux/`. Pi load was 1.31 before the run. Not tested: 1024 and 390 widths, Playwright hover and touch, the board picture comparison.
+
+| Row | Status | Picture | Reason | Fix |
+|---|---|---|---|---|
+| UJ1-UJ6 objective title click | PASS | `02-title-click-collapsed.png` | Clicking the title collapses or expands the group in 0.67 s. No hang. The earlier time out was Pi load or the tester. The title does not open Details. | none |
+| UJ Details click | PASS | `04-objective-details.png` | "..." menu, Details, panel in 0.9 s. | none |
+| Objectives, Actual numbers alignment | FAIL | `01-objectives-list.png` | Actual column cells are 92 px wide. Numbers are centred ("99.7" ends 666, "0" ends 698), so digits do not line up. "No value yet" sits 68 px further right on rows with no target (ends 766) than on rows with one (ends 698). | Right-align Actual with tabular digits and give every row the same cell width. |
+| Objectives, selected row band with panel open | FAIL | `03-kr-panel-band.png` | Band `bg-selected` spans x 284 to 886 but the table and row lines run to 966, so the "..." button sits outside the band (80 px short). | Make the band as wide as the row (`w-full` on the row grid). |
+| My tasks, empty grey band above tabs | FAIL | `05-mytasks-skeleton-band.png`, `06-mytasks-load-strip.png` | The band is the "Your load" strip skeleton (`animate-pulse`, 48 px). It stays 13 s on a cold load, then the strip shows. List rows load in 1.4 s, so the band looks like a bug for 12 s. | Fetch the load strip faster, or hide the band until data is ready. |
+| My tasks, checkbox and status circle | FAIL | `06-mytasks-load-strip.png` | Each row has two controls side by side: a square checkbox ("Mark ... done") at x 302 and a round status button at x 348. They look like the same control. | Keep one control. Status circle with a done state is enough. |
+| UH16 Timeline click | PASS | `07-timeline-c-key.png` | Work, Timeline: click 0.61 s, view drawn 0.70 s. | none |
+| UG11 New task with `c` | PASS | `07-timeline-c-key.png` | `c` focuses the "New task" input on Work. No dialog. Not tested on My tasks. | none |
+| Insights first load | FAIL (slow) | `08-insights.png` | Skeleton gone after 10.05 s on a cold load of `/insights`. | Same cause as the workload refetch on the Pi: load the page data before the strip. |
+
+Real app bugs: Actual alignment, selected band width, My tasks 13 s skeleton, two controls per row, Insights 10 s. Tester limits: the earlier Objectives time outs did not reproduce.
+
+## Playwright verify 0b875c6 (28 Dec)
+
+Pi build 0b875c6, owner role, 1440 unless noted. Pictures in `docs/build/shots-pi/2026-12-28-verify/`. Specs: `zz-verify-0b875c6`, `zz-verify-panel2`, `zz-verify-r3b`, `zz-verify-r3c`.
+
+| Row | Status | Measured |
+|---|---|---|
+| N10-04 | FAIL (better) | Strip changed 8.3 s after a points edit (limit 3 s, was 15-16 s) |
+| Insights first load | PASS | Real content after 7.8 s and 7.0 s (was over 60 s) |
+| Insights Link on a row saves | NOT TESTED | No Link row or picker option in this data |
+| Projects page load | FAIL | First 23.1 s, second 5.1 s with 375 projects (spec zz-verify-r3, `r3-projects-load1.png`) |
+| Project panel body | FAIL (slow) | Milestones row after 26.2 s on a new project |
+| PD04a chip after pick | PASS | 1.9 s at 1440, 6 ms at 390 |
+| PD04b key result rows fit | PASS at 1440, FAIL at 390 | At 390 the "Add an objective" div is 368 px in a 358 px panel |
+| PD04c one Open objectives link | PASS | 1 link at both widths |
+| PD04d key results block after pick | PASS | 6.5 s at 1440, 0.8 s at 390 (was 32 s) |
+| N4-16 | PASS | `?result=` in the URL, panel back after reload |
+| S3-01 | FAIL | Objective names at 390 wrap to 3-4 lines in an 80 px column (`r3-s3-01-objectives-390.png`) |
+| UG12 | PASS | Breadcrumb not cut at 390 |
+| UG19 | PASS | Item page reads "No labels" |
+| N12-05 | PASS | Who at x 1006, after Timeline at x 912 |
+| S3-02 | PASS | Card title 154 px wide, 3 lines at 390 |
+| UL18 | FAIL | Doc title at 390 is a 16 px textarea (not 24 px) |
+| S3-03 | PASS | "Documents" header 106 px wide, not cut |
+| S3-13 | PASS | Skeleton rows and h1 shown, no "Loading tasks" text |
+| N5-12 | PASS | Section titles 16 px, note title 20 px |
+| N5-09 | NOT TESTED | Inbox rows are not links, the test clicked a key result instead |
+| UG04 | PASS | Peek headings Description, Sub-tasks, Linked tasks are 14 px sentence case |
+| UG06 | PASS | Start row shows Shift+S |
+| UG09 | PASS | Due picker offers Today, Tomorrow, Next week, No date |
+| PD19 | FAIL | "..." menu lists Edit and Delete, but Enter in the edit box did not change the comment on the Pi. Delete not proven |
+| PD09 | NOT TESTED | The creator is always a person, so "No one yet" cannot show |
+| PD11 | FAIL | Open roadmap link never took focus in the test, no ring measured |
+| Rail name | FAIL | Link name is "My tasks328", not "My tasks, N open" |
+| Decisions | PASS | Meridian reads "Newest first, 3 shown" (no final period) |
+
+Leftover data: earlier runs may have left `PW test 2026-12-28 ...` projects (delete returned 400). Archive them.

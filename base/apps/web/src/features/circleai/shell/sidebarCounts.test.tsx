@@ -40,7 +40,7 @@ test('the collapsed rail shows the inbox and My tasks counts as numbers and keep
   expect(screen.getAllByText('3').length).toBe(2)
   expect(screen.getAllByText('12').length).toBe(2)
   expect(screen.getByRole('link', { name: /Inbox, 3/ })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /My tasks, 12 open/ })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: /My tasks, 12 open/ }).length).toBe(2)
 })
 
 test('the collapsed rail is 72 px wide', () => {

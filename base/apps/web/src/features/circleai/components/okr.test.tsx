@@ -134,3 +134,14 @@ test('the progress track keeps its width in a narrow row and the key result row 
   expect(KR_COLS).toContain('@max-xl:flex-wrap') // a narrow row stacks the state under the name
   expect(KR_COLS).not.toMatch(/(^|\s)flex-wrap/)
 })
+
+test('the Actual cell keeps a target slot so numbers line up with or without a target', () => {
+  const slot = (target: string) => {
+    const { container, unmount } = render(<KeyResultRow name="R" actual="9" target={target} percent={0} pace={0} owner="M" source="" note="" onEdit={() => {}} />)
+    const last = container.querySelector('[data-col="actual"]')!.lastElementChild!
+    unmount()
+    return last.className
+  }
+  expect(slot('10')).toContain('w-20')
+  expect(slot('')).toContain('w-20')
+})

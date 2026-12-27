@@ -128,7 +128,7 @@ export function Sidebar({ role, workspace, user, projects, loading, activeProjec
             {t('Inbox')}
             {inbox ? <span className="ml-auto rounded-full bg-danger-tint px-1.5 text-xs font-medium tabular-nums text-danger">{countText(inbox)}</span> : null}
           </Link>
-          <Link {...at('/my-tasks')}>
+          <Link {...at('/my-tasks')} aria-label={myTasks !== undefined ? t('My tasks, {n} open', { n: myTasks }) : undefined}>
             <TasksIcon />
             {t('My tasks')}
             {/* a total, not an alert: a plain grey number, shown at 0 too */}

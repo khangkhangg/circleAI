@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useCurrentUser } from '@/features/auth/api'
 import { t } from '@/features/circleai/i18n'
-import { Skeleton } from '@/components/ui/skeleton'
 import { ProgressBar } from '../components/labels'
 import { HelpRequestDialog } from './HelpRequestDialog'
 import { unitWord, useWeekLoad } from './hooks'
@@ -16,7 +15,7 @@ export function MyLoadCard({ workspaceId, overdue }: { workspaceId: string; over
   const load = useWeekLoad(workspaceId)
   const [asking, setAsking] = useState(false)
   const mine = load.data?.members?.find((member) => member.user.id === me)
-  if (load.isPending) return <Skeleton className="mx-6 mt-4 h-12" />
+  if (load.isPending) return null // no placeholder band: the cold read can take seconds and rows show first
   if (load.isError || !load.data)
     return (
       <section aria-label={t('Your load')} className="mx-6 mt-4 flex flex-wrap items-center gap-3 rounded-md border border-border px-3 py-2 text-sm text-muted-foreground">

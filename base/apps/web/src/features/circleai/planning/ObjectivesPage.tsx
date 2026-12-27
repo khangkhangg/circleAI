@@ -277,7 +277,7 @@ export function ObjectivesPage() {
               <div aria-hidden className="flex items-center gap-2 bg-sunken @max-xl:hidden">
               <div data-head className={cn(KR_COLS, 'min-w-0 flex-1 px-2 py-1 text-sm font-medium text-muted-foreground')}>
                 <span data-col="name" className="pl-6">{t('Key result')}</span>
-                <span data-col="actual" className="text-right">{t('Actual')}</span>
+                <span data-col="actual" className="pr-20 text-right">{t('Actual')}</span>
                 <span data-col="progress" className="hidden @4xl:block">{t('Progress')}</span>
                 <span data-col="state">{t('State')}</span>
                 <span data-col="setby" className="hidden @3xl:block">{t('Set by')}</span>
@@ -291,11 +291,11 @@ export function ObjectivesPage() {
                   <div className="group flex items-center gap-2 border-b border-border hover:bg-sunken [--row-h:43px] touch:[--row-h:47px]">
                   <div className="min-w-0 flex-1 *:border-b-0"><h2 className="contents"><GroupHeader heading={false} wrap name={item.name} open={!closedRows.includes(item.id)}
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
-                    icon={<TargetIcon />}
-                    meta={<span className="flex min-w-0 items-center gap-3 text-sm text-muted-foreground">{data.objectives.some((other) => other.level !== item.level) ? <LevelChip level={item.level} /> : null}
+                    icon={<TargetIcon className="@max-md:hidden" />}
+                    meta={<span className="flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-muted-foreground">{data.objectives.some((other) => other.level !== item.level) ? <LevelChip level={item.level} /> : null}
                       {item.visible === 'admins' ? <StatusBadge kind="private">{t('Owners and admins')}</StatusBadge> : null}
-                      <span>{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : t('No key results yet')}</span>
-                      <span className="truncate">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
+                      <span className="whitespace-nowrap">{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : t('No key results yet')}</span>
+                      <span className="truncate @max-md:hidden">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
                     </span>} /></h2></div>
                   <span data-col="owner" className="w-14 shrink-0"><Avatar name={item.owner.name ?? 'Former member'} /></span>
                   {data.can_edit ? <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" data-add-kr aria-label={t('Add to {name}', { name: item.name })} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => {
@@ -310,7 +310,7 @@ export function ObjectivesPage() {
                   ] as [string, () => void][] : data.closed && admin ? [[t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
                   </div>
                   {closedRows.includes(item.id) ? null : (expanded.includes(item.id) ? item.key_results.filter(shown) : item.key_results.filter(shown).slice(0, ROWS_SHOWN)).map((result) => (
-                    <div key={result.id} data-result={result.id} data-cursor={cursor === result.id ? '' : undefined} className={`group flex items-center gap-2 border-b border-border hover:bg-sunken text-sm [--row-h:35px] touch:[--row-h:47px]${cursor === result.id ? ' bg-selected shadow-bar' : ''}`}>
+                    <div key={result.id} data-result={result.id} data-cursor={cursor === result.id ? '' : undefined} className={`group flex items-center gap-2 border-b border-border hover:bg-sunken text-sm [--row-h:35px] touch:[--row-h:47px]${cursor === result.id || picked.result === result.id || ticked.includes(result.id) ? ' bg-selected shadow-bar' : ''}`}>
                     <KeyResultRow className="min-w-0 flex-1 border-b-0" name={result.name} tag={result.tag ? TAG[result.tag] : undefined}
                       actual={unsourced(result) ? t('Pick source') : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
@@ -321,7 +321,7 @@ export function ObjectivesPage() {
                       targetValue={result.target === null ? '' : String(result.target)}
                       onEditTarget={data.can_edit ? () => setTypingTarget(result.id) : undefined}
                       onCancelTarget={() => setTypingTarget(undefined)}
-                      onSaveTarget={(value) => { setTypingTarget(undefined); if (parseNumber(value) !== null && parseNumber(value) !== result.target) save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body: { target: plain(value) } }) }} selected={picked.result === result.id || ticked.includes(result.id)}
+                      onSaveTarget={(value) => { setTypingTarget(undefined); if (parseNumber(value) !== null && parseNumber(value) !== result.target) save.mutate({ path: `key-results/${result.id}`, method: 'PATCH', body: { target: plain(value) } }) }} 
                       onEdit={result.can_type ? () => setTyping(result.id) : unsourced(result) && data.can_edit ? () => setPicked({ result: result.id }) : undefined}
                       onSave={(value) => checkIn(result, value)} onCancel={() => setTyping(undefined)}
                       onOpen={() => setPicked({ result: result.id })} />

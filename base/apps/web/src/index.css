@@ -1095,12 +1095,13 @@ html[lang='vi'] .proj-cols { --proj-rank: 4rem; }
 /* Vietnamese rank labels are longer */
 html[lang='vi'] .rank-col { width: 3.5rem; }
 
-/* The doc title is 28px, and 24px under 900px wide whatever the root font size is. */
+/* The doc title is 28px, and 24px under 900px wide whatever the root font size is.
+   !important because the Textarea's `touch:text-lg` (16px) is a later utility and won on phones. */
 @utility doc-title {
-  font-size: 28px;
+  font-size: 28px !important;
   line-height: 1.25;
   @media (width < 900px) {
-    font-size: 24px;
+    font-size: 24px !important;
   }
 }
 

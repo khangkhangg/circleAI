@@ -9,7 +9,7 @@ test('the page title sits 8 px above the first heading', async () => {
 test('the page title is 24 px on a phone and wraps to two lines', async () => {
   const source = await Bun.file(new URL('./DocEditor.tsx', import.meta.url)).text()
   expect(source).toContain('doc-title')
-  expect(await Bun.file(new URL('../../../index.css', import.meta.url)).text()).toContain('font-size: 24px;')
+  expect(await Bun.file(new URL('../../../index.css', import.meta.url)).text()).toContain('font-size: 24px !important;')
   expect(source).toContain('<Textarea')
   expect(source).not.toContain('max-[899px]:text-xl!')
 })

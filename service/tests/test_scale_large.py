@@ -34,6 +34,7 @@ BUDGETS = {
     "workload rebalance": (260, 3.0, 1.0),
     "gate one project": (40, 1.0, 0.5),
     "gate workspace": (3100, 8.0, 1.0),
+    "portfolio one project": (20, 1.0, 0.5),
     "insights page": (960, 3.0, 1.0),
     "inbox": (4, 1.0, 1.0),
     "inbox applied": (80, 1.0, 1.0),
@@ -218,11 +219,17 @@ class ScaleLarge(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM quality_snapshots").fetchone()[0], PROJECTS)
         self.assertEqual(PROJECTS * PER_PROJECT, 100000)
         self.request("workload week", "workload?period=week")
+        # a points edit in one project: only that project is read again, the other 199 keep their copy
+        self.fake.calls.clear()
+        status, _ = self.fetch("workload?period=week&rev=7&touched=p5")
+        self.assertEqual(status, 200)
+        self.assertLessEqual(sum(self.fake.calls.values()), 12, "workload after a points edit")
         self.request("workload quarter", "workload?period=quarter")
         self.request("workload team", "workload?period=month&team=t1")
         self.request("workload rebalance", "workload/rebalance?period=sprint")
         self.request("gate one project", "projects/p5/release")
         self.request("gate workspace", "portfolio?period=2026-Q4")
+        self.request("portfolio one project", "portfolio?period=2026-Q4&project=p7")
         self.request("insights page", "insights?period=2026-Q4")
         self.request("inbox", "inbox")
         self.request("inbox applied", "inbox?tab=applied")

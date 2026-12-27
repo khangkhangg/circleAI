@@ -326,3 +326,13 @@ test('a failed edit can be sent again and the field shows the stored value', asy
   await edit()
   await waitFor(() => expect(calls.filter((call) => call.startsWith('PATCH')).length).toBe(2))
 })
+
+test('the picked key result band covers the whole row, menu button included', async () => {
+  show('/objectives?period=2026-Q4&result=kr1')
+  const row = await waitFor(() => {
+    const el = document.querySelector('[data-result="kr1"]')
+    expect(el).toBeTruthy()
+    return el!
+  })
+  expect(row.className).toContain('bg-selected')
+})

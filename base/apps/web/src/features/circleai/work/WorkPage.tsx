@@ -295,7 +295,7 @@ export function WorkPage() {
   const rev = String(Array.from(work.all.map((task) => `${task.id}${task.assignee_ids}${task.estimate}${task.due_at}${task.status_id}`).join()).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) | 0, 0))
   // numbers cover this project, as on Home; a manager can widen them to every project
   const loadScope = !projectId || (manager && wide) ? 'all' : 'project'
-  const load = useWorkload(work.workspace.id, { period: 'week', from: '', project_id: loadScope === 'all' ? '' : projectId, team: '', rev }, !guest)
+  const load = useWorkload(work.workspace.id, { period: 'week', from: '', project_id: loadScope === 'all' ? '' : projectId, team: '', rev, touched: projectId }, !guest)
   const loads = new Map((load.data?.members ?? []).map((member) => [member.user.id, loadOf(member)]))
   const whoName = (id: string) => (id === NO_OWNER ? t('Unassigned') : work.members.find((member) => member.id === id)?.name ?? '')
   const openCount = (id: string) => work.all.filter((task) => !work.featureIds.has(task.id) && statusOf(task, work.statuses) !== 'done' && (id === NO_OWNER ? !task.assignee_ids?.length : task.assignee_ids?.includes(id))).length

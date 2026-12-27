@@ -31,6 +31,7 @@ from .work import ai_tasks, features, mark, unmark
 SAMPLE = Path(__file__).parent.parent / "sample" / "meeting.json"
 
 
+REV_COPY_SECONDS = 120
 BASE_COPY_SECONDS = 3  # a planning page may reuse what the base app said to the same person a moment ago
 ORBIT_TIMEOUT = 10  # seconds a call to the base app may take, so a slow base app answers 504 and is never waited on for a minute
 ORBIT_WRITE_TIMEOUT = 25  # a write may wait the base app's 5 s database lock plus its retries
@@ -503,9 +504,12 @@ class Handler(BaseHTTPRequestHandler):
         if reader.role == "guest":
             raise Refused(403, "You cannot see this page.")
         db = self.db()
-        if self.query.get("rev"):  # the page saw a task change, so the 3 s copy of the tasks is old
-            objectives.forget(reader)
-        base = objectives.Base(db, reader, self.orbit, self.base, ttl=BASE_COPY_SECONDS)
+        rev, touched = self.query.get("rev"), self.query.get("touched") or ""
+        touched = touched if re.fullmatch(r"[\w-]{1,64}", touched) else None
+        if rev:  # the page saw a task change: drop the copy of that project (all of them when it is not named)
+            objectives.forget(reader, touched)
+        # shortcut: with the project named, other projects' copies up to 2 min old are used, so a base app edit made elsewhere shows within 2 min
+        base = objectives.Base(db, reader, self.orbit, self.base, ttl=REV_COPY_SECONDS if rev and touched else BASE_COPY_SECONDS)
         body = self.json_body() if method in ("POST", "PUT") else {}  # a JSON body on every write, which a form on another site cannot send
         match (method, path.split("/")):
             case ("GET", ["workload"]):

@@ -67,18 +67,22 @@ def paged(orbit, path):
         cursor = page.get("next_cursor") and "&cursor=" + quote(page["next_cursor"])
 
 
+KEEP_SECONDS = 120  # the longest a copy is ever reused (api.REV_COPY_SECONDS), so a short-lived read cannot prune it
 LOADING_LOCK = threading.Lock()
 LOADING = {}
 FETCHED = {}  # what the base app said, by workspace, person and path, for a few seconds
 
 
-def forget(reader):
-    """Drop this person's copy of the base app, after a write that goes through our routes."""
+def forget(reader, project_id=None):
+    """Drop this person's copy of the base app, after a write that goes through our routes.
+    With a project_id only that project's reads go, so the other projects keep their copy."""
+    mine = lambda k: k[:2] == (reader.workspace_id, reader.user_id) and (
+        project_id is None or f"/projects/{project_id}/" in k[2] or k[2].split("project_id=")[-1].split("&")[0] == project_id)
     with LOADING_LOCK:
-        for key in [k for k in FETCHED if k[:2] == (reader.workspace_id, reader.user_id)]:
+        for key in [k for k in FETCHED if mine(k)]:
             FETCHED.pop(key, None)
         # a read still running began before the write, so nobody may share or keep its answer
-        for key in [k for k in LOADING if k[:2] == (reader.workspace_id, reader.user_id)]:
+        for key in [k for k in LOADING if mine(k)]:
             LOADING.pop(key, None)
 
 
@@ -131,7 +135,7 @@ class Base:
                 with LOADING_LOCK:
                     now = time.monotonic()
                     if len(FETCHED) > 300:
-                        for old in [k for k, (at, _) in FETCHED.items() if now - at >= self.ttl]:
+                        for old in [k for k, (at, _) in FETCHED.items() if now - at >= KEEP_SECONDS]:
                             FETCHED.pop(old, None)
                     if LOADING.get(key) is mine:
                         FETCHED[key] = (now, found)

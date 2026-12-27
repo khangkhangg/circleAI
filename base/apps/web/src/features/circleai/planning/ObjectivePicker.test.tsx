@@ -70,7 +70,7 @@ test('arrow Down and Enter pick a row', () => {
 test('a chosen objective keeps its full name in a title and the picker has a readable width', () => {
   setup(['o1'])
   expect(screen.getByText('Grow revenue').getAttribute('title')).toBe('Grow revenue')
-  expect(document.querySelector('.min-w-64')).not.toBeNull()
+  expect(document.querySelector('.w-full.min-w-0')).not.toBeNull()
 })
 
 test('a long objective name wraps in a list that grows to 28rem instead of cutting', () => {
