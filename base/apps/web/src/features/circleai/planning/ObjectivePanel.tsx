@@ -339,7 +339,7 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
                 selected={objective.project_ids}
                 onSelect={(id) => change({ project_ids: objective.project_ids.includes(id) ? objective.project_ids.filter((x) => x !== id) : [...objective.project_ids, id] })}
                 trigger={(
-                  <button type="button" className="inline-flex h-6 touch:min-h-11 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-hover hover:text-foreground">
+                  <button type="button" className="inline-flex h-8 touch:min-h-11 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-hover hover:text-foreground">
                     <PlusIcon className="size-3" />
                     {t('Link')}
                   </button>

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { cn } from 'cn'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -198,7 +198,14 @@ function Loaded({ bar, data }: { bar: ReactNode; data: NonNullable<ReturnType<ty
   const projects = useProjects(workspace.id).data
   const phone = useWidthBelow(768)
   const sheet = useWidthBelow(1100)
-  const [picked, setPicked] = useState<string | null>()
+  // R4-14: the open ticket lives in the address (?ticket=), so a reload keeps it; null is "closed on purpose"
+  const [params, setParams] = useSearchParams()
+  const [closed, setClosed] = useState(false)
+  const picked = params.get('ticket') ?? (closed ? null : undefined)
+  const setPicked = (id: string | null) => {
+    setClosed(id === null)
+    setParams((old) => { if (id) old.set('ticket', id); else old.delete('ticket'); return old }, { replace: true })
+  }
   const { waiting, decided, can_decide: canDecide } = data
   const all = [...waiting, ...decided]
   // the first ticket is open until another is picked or the panel is closed

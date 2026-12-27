@@ -219,7 +219,7 @@ export function WorkloadPage() {
                       <div className={`flex min-w-0 items-center gap-2 ${MEMBER_COL}`}>
                         <Avatar name={m.user.name} />
                         <span className="flex min-w-0 flex-col">
-                          <button type="button" data-member={m.user.id} onClick={() => open(m.user.id)} title={m.user.name} className={`min-h-control truncate text-left font-medium hover:underline ${focusRing}`}>{m.user.name}</button>
+                          <button type="button" data-member={m.user.id} onClick={() => open(m.user.id)} title={m.user.name} className={`touch:min-h-control truncate text-left font-medium hover:underline ${focusRing}`}>{m.user.name}</button>
                           <span className="truncate text-xs text-muted-foreground @max-2xl:hidden">{roleOf(m.user.id)}</span>
                         </span>
                       </div>

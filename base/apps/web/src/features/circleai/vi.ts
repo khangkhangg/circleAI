@@ -4045,7 +4045,6 @@ export const vi: Record<string, string> = {
   'Nightly copies of the service database. Orbit’s own data needs its own backup, see the docs.': 'Bản sao hằng đêm của cơ sở dữ liệu dịch vụ. Orbit có bản sao riêng cho dữ liệu của nó, xem tài liệu.',
   'Not verified': 'Chưa xác minh',
   'Run restore test': 'Chạy thử khôi phục',
-  'Backups are off. Set CIRCLEAI_BACKUP_DIR on the server to turn them on.': 'Sao lưu đang tắt. Đặt CIRCLEAI_BACKUP_DIR trên máy chủ để bật.',
   'Restore test passed at {time}': 'Thử khôi phục thành công lúc {time}',
   'Restore test failed at {time}: {check}': 'Thử khôi phục thất bại lúc {time}: {check}',
   'The restore test could not run. Try again.': 'Không chạy được thử khôi phục. Hãy thử lại.',
@@ -4681,4 +4680,7 @@ export const vi: Record<string, string> = {
   'Newest first, {length} shown.': 'Mới nhất trước, hiện {length}.',
   'My tasks, {n} open': 'Việc của tôi, {n} đang mở',
   'No one yet': 'Chưa có ai',
+  'Backups are off. Ask whoever runs the server to turn them on. No copies are made until then.': 'Sao lưu đang tắt. Hãy nhờ người quản lý máy chủ bật lên. Đến lúc đó sẽ không có bản sao nào được tạo.',
+  'Choose logo': 'Chọn logo',
+  'Change logo': 'Đổi logo',
 }

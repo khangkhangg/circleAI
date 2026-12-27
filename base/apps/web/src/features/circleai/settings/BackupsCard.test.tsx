@@ -51,6 +51,7 @@ test('member sees nothing and fetches nothing', () => {
 test('404 shows the off state', async () => {
   show('owner', 404)
   expect(await screen.findByText(/Backups are off/)).toBeTruthy()
+  expect(screen.queryByText(/CIRCLEAI_BACKUP_DIR/)).toBeNull()
 })
 
 test('drill failure shows a plain message', async () => {

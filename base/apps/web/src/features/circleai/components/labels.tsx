@@ -34,7 +34,7 @@ export function StatusBadge({ kind, children, strong }: { kind: BadgeKind; child
 }
 
 export function AiBadge({ children = 'AI' }: { children?: ReactNode }) {
-  return <span className="inline-flex shrink-0 items-center rounded-md border border-control-edge px-1.5 text-2xs font-medium text-muted-foreground">{children}</span>
+  return <span className="inline-flex shrink-0 items-center rounded-md border border-control-edge px-1.5 text-xs font-medium text-muted-foreground">{children}</span>
 }
 
 export function ProgressBar({ done, total, className = 'w-30', count = true, fill, plain }: { done: number; total: number; className?: string; count?: boolean; fill?: boolean; plain?: boolean }) {
@@ -60,7 +60,7 @@ export function StepMarker({ step, steps, title }: { step: number; steps: number
 
 export interface Choice { id: string; label: string; className?: string }
 
-const chip = cn('inline-flex h-control items-center gap-1.5 rounded-md border px-3 text-sm font-medium', focusRing)
+const chip = cn('inline-flex h-control max-sm:min-h-11 items-center gap-1.5 rounded-md border px-3 text-sm font-medium', focusRing)
 
 export function FilterChips({ chips, value, onChange, mine, onMine }: { chips: Choice[]; value: string; onChange?: (id: string) => void; mine?: boolean; onMine?: (mine: boolean) => void }) {
   return (

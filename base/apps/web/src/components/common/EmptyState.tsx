@@ -7,18 +7,19 @@ interface EmptyStateProps {
   title: string
   description?: string
   action?: ReactNode
+  h1?: boolean
   size?: 'sm' | 'base'
 }
 
 /** App empty state: an icon tile, title, description, optional actions. */
-export function EmptyState({ icon: Icon, title, description, action, size = 'base' }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, title, description, action, size = 'base', h1 }: EmptyStateProps) {
   return (
     <Empty className={cn('animate-appear', size === 'sm' ? 'min-h-44 p-4' : 'min-h-80')}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Icon className={size === 'sm' ? 'size-4.5' : 'size-5'} />
         </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
+        {h1 ? <h1 className="font-heading text-sm font-medium tracking-tight">{title}</h1> : <EmptyTitle>{title}</EmptyTitle>}
         {description ? <EmptyDescription>{description}</EmptyDescription> : null}
       </EmptyHeader>
       {action ? <EmptyContent>{action}</EmptyContent> : null}

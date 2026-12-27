@@ -26,6 +26,7 @@ test('the rows are 36 and 44 px tall including the border, 48 on touch', () => {
   expect(source).toContain('[--row-h:43px] touch:[--row-h:47px]')
 })
 
-test('the main column is the container, so the page reflows when the side panel narrows it', () => {
-  expect(source).toContain('data-objectives-main className="@container flex')
+test('the page is the container, so the columns stay when the side panel opens', () => {
+  expect(source).toContain('<div className="@container flex min-h-0 min-w-0 flex-1">')
+  expect(source).not.toContain('data-objectives-main className="@container')
 })

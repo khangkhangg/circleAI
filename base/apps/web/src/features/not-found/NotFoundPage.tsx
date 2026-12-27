@@ -10,7 +10,7 @@ export function NotFoundPage() {
     <div className="flex flex-1 items-center justify-center p-6">
       <EmptyState
         icon={LinkBroken}
-        title="Page not found"
+        title="Page not found" h1
         description={`There is no page at ${pathname}. The link may be old or mistyped.`}
         action={<Link to="/" className={buttonVariants({ variant: 'outline' })}>Go to home</Link>}
       />

@@ -700,7 +700,7 @@ export function DocTree({
                         <span className="min-w-20 truncate">{teamspace.name}</span>
                         {teamspace.is_default && teamspaces.length > 1 ? (
                           <span
-                            className="min-w-0 truncate rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
+                            className="min-w-14 truncate rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
                             title="New pages go to this teamspace by default. Move another teamspace to the top to change it."
                           >
                             Default
@@ -887,11 +887,11 @@ function TeamspaceProject({ project }: { project: { name: string; color: string 
   if (!project) return null
   return (
     <span
-      className="inline-flex min-w-0 shrink items-center gap-1 rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
+      className="inline-flex min-w-12 shrink items-center gap-1 rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
       title={`Docs of the project ${project.name}`}
     >
       <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: project.color }} aria-hidden="true" />
-      <span className="truncate">{project.name}</span>
+      <span className="truncate" title={project.name}>{project.name}</span>
     </span>
   )
 }

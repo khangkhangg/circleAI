@@ -12,10 +12,11 @@ export function UnderlineTabs({ label, tabs, value, onChange, kind = 'tab', clas
 }) {
   const isTab = kind === 'tab'
   return (
-    <div role={isTab ? 'tablist' : 'group'} aria-label={label} className={cn('flex max-w-full gap-4 overflow-x-auto', className)}>
+    <div role={isTab ? 'tablist' : 'group'} aria-label={label} className={cn('flex max-w-full gap-4 overflow-x-auto no-scrollbar', className)}>
       {tabs.map(([id, name]) => (
         <button
           key={id}
+          ref={(el) => { if (id === value) el?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }) }}
           type="button"
           role={isTab ? 'tab' : undefined}
           aria-selected={isTab ? id === value : undefined}

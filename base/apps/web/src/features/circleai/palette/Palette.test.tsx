@@ -89,6 +89,8 @@ test('typing "inb" puts the Inbox page group before a project switch (UE04)', as
   fireEvent.change(await screen.findByLabelText('Search'), { target: { value: 'inb' } })
   const options = await screen.findAllByRole('option')
   expect(options[0]!.textContent).toContain('Inbox')
+  // R4-22: G A goes to Activity, so the Inbox row shows no key
+  expect(options[0]!.textContent).not.toContain('G')
 })
 
 test('Switch to rows are capped at 5 with a count and sit below Tasks and pages (N7-14)', async () => {

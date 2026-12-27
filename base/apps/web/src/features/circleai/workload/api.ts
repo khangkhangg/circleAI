@@ -1,4 +1,4 @@
-import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { plainFailure } from '../components/failure'
 import { ai } from '../work/api'
@@ -26,9 +26,14 @@ export interface Settings { unit: Unit; default_week: number; set: string[]; cap
 const key = (workspaceId: string, ...rest: unknown[]) => ['circleai', 'workload', workspaceId, ...rest]
 const query = (values: Record<string, string>) => new URLSearchParams(Object.entries(values).filter(([, v]) => v)).toString()
 
-export const useWorkload = (workspaceId: string, params: { period: Range; from: string; project_id: string; team: string; rev?: string; touched?: string },enabled = true) =>
+export const useWorkload = (workspaceId: string, params: { period: Range; from: string; project_id: string; team: string; rev?: string; touched?: string }, enabled = true) => {
+  const client = useQueryClient()
   // rev stays out of the key: a new rev would fetch before the PATCH lands, and the invalidation after it fetches again
-  useQuery({ queryKey: key(workspaceId, 'team', { ...params, rev: '' }), enabled, retry: false, placeholderData: keepPreviousData, queryFn: () => ai<Team>(`${workspaceId}/workload?${query(params)}`) })
+  return useQuery({ queryKey: key(workspaceId, 'team', { ...params, rev: '' }), enabled, retry: false,
+    // UF20: the week strip reads the same endpoint, so its rows stand in until this read lands
+    placeholderData: (previous) => previous ?? (params.period === 'week' && !params.from && !params.rev && !params.touched
+      ? client.getQueryData<Team>(key(workspaceId, 'week', params.team, params.project_id)) : undefined), queryFn: () => ai<Team>(`${workspaceId}/workload?${query(params)}`) })
+}
 
 export const useWorkloadMember = (workspaceId: string, userId: string, params: { period: Range; from: string; project_id: string; filter: string }) =>
   useQuery({ queryKey: key(workspaceId, 'member', userId, params), retry: false, queryFn: () => ai<MemberDetail>(`${workspaceId}/workload/member/${userId}?${query(params)}`) })

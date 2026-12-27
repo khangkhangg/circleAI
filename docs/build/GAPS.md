@@ -7263,3 +7263,66 @@ Pi build 0b875c6, owner role, 1440 unless noted. Pictures in `docs/build/shots-p
 | Decisions | PASS | Meridian reads "Newest first, 3 shown" (no final period) |
 
 Leftover data: earlier runs may have left `PW test 2026-12-28 ...` projects (delete returned 400). Archive them.
+
+## Neo sweep 28 Dec (round 4)
+
+Build on the Pi: `c1ec9f7`, CircleAI v0.6.0 (read on /settings, `shots-pi/2026-12-28-round4/08-settings-1440.png`). Tool: Neo through `localhost:5275`, as owner Maya Okafor. Pi load 2.3 before the run. Pictures are in `docs/build/shots-pi/2026-12-28-round4/`. Width 1440 unless the row says otherwise. Skipped on purpose: ids already in the earlier sweeps, and rows that need a second member, a model key, a microphone or mail. No data was created or deleted. Neo clicks on tab links were blocked by its overlay, so I opened those pages by address.
+
+| Id | Verdict | Picture and reason | Fix |
+| --- | --- | --- | --- |
+| UI07 | PASS | `03-kr-menu-1440.png` key result "..." menu holds Copy link and a red Delete key result (rgb 180,35,24). No Archive item. Delete wraps to 2 lines (48 px against 32) | none |
+| UI09 | PASS | `02-kr-panel-1440.png` after Close the address is `/objectives`, no stale `?result=`; Esc in the open menu leaves the panel open | none |
+| UI12 | PASS | `01-objectives-1440.png` header "13 of 76 key results" and the filter "All key results 76" agree | none |
+| UI13 | FAIL | `16-objective-panel-1440.png` opening a panel shifted layout by 0.80 (limit 0.1): the list drops its Progress and Set by columns and reflows | keep the columns, or fix the list width before the panel opens |
+| UI17 | PASS | `16-objective-panel-1440.png` panel section heads (Details, Key results, Linked work) measure 14 px weight 600, title 20 px 600 | none |
+| UJ1 | PASS | `16-objective-panel-1440.png` objective panel is 439 px wide in the shared shell, address `?objective=<id>` | none |
+| UJ2 | PASS | same picture, title is a borderless input (border 0 px) | none |
+| UJ3 | PASS | same picture, Period, Owner, Visible to, Level controls have 0 px borders | none |
+| UJ4 | PASS | same picture, ring "0%" plus "0 of 2 key results on track" and an On track chip | none |
+| UJ5 | PARTLY | same picture, "No project linked" sentence is clear, but the Link button is 55 x 24 px, under the 32 px control size | raise Link to 32 px |
+| UJ6 | PASS | same picture, footer bar "Add a key result" with a C key hint, pinned at the panel bottom | none |
+| UJ7 | PASS | same picture, Comment button 82 x 32 sits under Linked work | none |
+| R4-01 | FAIL | `02-kr-panel-1440.png` with a panel open, "Training done for 100% of pilot staff" is cut and touches "No value yet" with no gap (text ends at x 515, next column starts at 515) | truncate with an ellipsis and keep a 12 px gap |
+| UH13 | PASS | `05-checkin-390.png` check-in page: no sideways scroll (390 of 390), Close 44 x 44, value box 48, Add 48 | none |
+| R4-02 | FAIL | `05-checkin-390.png` the "My OKRs" crumb is 57 x 20 px; the three status circles are 48 x 48 but carry colour only, no visible words | crumb 44 px high, add words or a tooltip to the circles |
+| UH11 | NOT TESTED | the Check in button on My OKRs is a link to the full page `/check-in`, not a panel; I did not click it (Neo click blocked) | decide: page or panel |
+| UK04 | PASS | `06-chat-1440.png` every chat control measures 32 x 32 (header 5, composer 5) | none |
+| UK05 | NOT TESTED | needs hover; truncated channel names ("ux-test-intake-12-17-14-...") have no `title` attribute | check with Playwright |
+| UG18 | PASS | `06-chat-1440.png` emoji button name is "Add emoji" | none |
+| R4-03 | PASS | `06-chat-1440.png` all 10 icon buttons in chat header and composer have an accessible name | none |
+| UL20 | PASS | `07-docs-1440.png` durations in use are 0.12 s, 0.17 s, 0.2 s; no 150 ms class. 0.17 s is off the scale in C03 | map 0.17 s to a token |
+| UL19 | PASS | `07-docs-1440.png` font sizes 12, 13, 14, 16, 20, 28; no 10 px text | none |
+| R4-04 | FAIL | `07-docs-1440.png` the General teamspace row shows chips "D..." and "Meridi..." (53 px wide), no `title`, so the project name cannot be read | show a full name on hover or drop the chips |
+| UM07 | PASS | `10-members-390.png` member name buttons are 44 px high, Manage 64 x 44 | none |
+| UM11 | PASS | `11-palette-1440.png` palette input 55 px, focus in the input, 3 Recent rows, panel 640 px | none |
+| UM12 | PASS | `12-shortcuts-1440.png` "?" opens the shortcuts dialog (768 px), every key listed once, search box focused | none |
+| R4-05 | PASS | `10-members-390.png` Members at 390: no sideways scroll, all targets 44 px, Email column dropped | none |
+| R4-06 | FAIL | `08-settings-1440.png` General shows a raw browser file box ("Choose File No file chosen") and tells the owner to "Set CIRCLEAI_BACKUP_DIR on the server" | style the file input, and say "Ask your admin to turn on backups" |
+| R4-07 | INFO | `08-settings-1440.png` build line reads "CircleAI v0.6.0 · c1ec9f7" | none |
+| UF12 | PARTLY | `14-workload-1024.png` member rows are 68 px, name and role stack on 2 lines with a 30 px gap, no sideways scroll (764 of 764) | tighten the gap to 4 px |
+| UF13 | PASS | `13-workload-390-loading.png` at 390 the filters fold into one Filters button 67 x 44; I did not open the sheet | none |
+| UF20 | FAIL | `13-workload-390-loading.png` Workload showed skeleton rows for 15.2 s at 1024 before real rows (9 s wait plus 6.2 s) | cache or lazy load the week data |
+| R4-08 | PASS | `15-projects-1440.png` header "378 projects. 314 on track." counts all projects, with "Showing 50 of 378" (owner ruling) | none |
+| R4-09 | FAIL | `15-projects-1440.png` the filter badge says "All projects 50" while the header says 378 | badge must show 378 |
+| R4-10 | FAIL | `15-projects-1440.png` Projects took 11.1 s until "Showing 50 of 378" appeared | server page of 50 |
+| UG11 | PASS | `18-newtask-1440.png` pressing C on My tasks opens the New task dialog (672 px) with focus in Task title | none |
+| UG10 | PASS | `18-newtask-1440.png` "Create more" shows Ctrl+Shift+Enter | none |
+| R4-11 | PASS | after Esc the dialog is gone within 1 s (still in the page at 0.5 s, exit animation) | none |
+| R4-12 | PASS | `19-mytasks-1440.png` My tasks header "328 open" equals the sidebar 328; Inbox "To decide 170" equals the sidebar 170 | none |
+| UM08 | PASS | `21-ticket-sheet-390.png` a ticket opens as a full screen sheet 390 x 844, Back 64 x 44, buttons 44 px, no sideways scroll | none |
+| R4-13 | FAIL | `20-inbox-tickets-390.png` at 390 the active "Tickets 63" tab is cut off ("Ti") because the tab strip did not scroll to it; a grey scrollbar shows under the tabs | scroll the active tab into view |
+| R4-14 | FAIL | `21-ticket-sheet-390.png` the open ticket is not in the address (still `/inbox?tab=tickets`), so a reload loses it | add `?ticket=<id>` |
+| UM09 | NOT TESTED | all 63 tickets are severity low, so no blocker row to check the tint | needs a blocker ticket |
+| R4-15 | PASS | `22-notes-390.png` Notes at 390: no sideways scroll, no control under 40 px, sizes 12, 13, 14, 20 | none |
+| R4-16 | FAIL | `23-activity-390.png` Activity tabs All, Unread, Mentions are 28 px high | 44 px at 390 |
+| R4-17 | FAIL | `23-activity-390.png` Activity uses 11 px text (the scale starts at 12) | 12 px |
+| R4-18 | FAIL | `23-activity-390.png` 41 rows read "You were assigned a task" and the line below does not name the task | put the task title in the row |
+| R4-19 | PASS | `25-views-390.png` empty Views reads "No views yet" with one New view button; the "Tasks" crumb link is 20 px high | crumb 44 px |
+| R4-20 | PASS | `24-decisions-390.png` Decisions at 390: no sideways scroll, h1 20 px, 3 filters, active tab in view | none |
+| R4-21 | FAIL | `17-notfound-1440.png` "Page not found" is plain text, there is no h1 on the page | make it an h1 |
+| R4-22 | FAIL | `11-palette-1440.png` the palette lists Inbox as "G then A", but `12-shortcuts-1440.png` says G A is "Go to activity" | one shortcut, one label |
+| R4-23 | FAIL | `20-inbox-tickets-390.png`, `24-decisions-390.png`, `13-workload-390-loading.png` the module tab strip draws a grey horizontal scrollbar under the tabs at 390 | hide the bar, keep the scroll |
+
+Counts: 52 rows. PASS 30, FAIL 16, PARTLY 2, NOT TESTED 3, INFO 1.
+
+Could not test: hover rows (UK05), a blocker ticket (UM09), the check-in panel (UH11, the button is a page link), touch drag, a second member. UF13 was measured closed only. Neo tab-link clicks were blocked by its overlay, so those were opened by address.

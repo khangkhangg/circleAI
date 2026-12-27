@@ -70,5 +70,5 @@ test('at 1024 the list keeps a readable name column and the panel column is held
 test('on a phone the check-in name does not claim a 12 rem row, and each confidence dot has a word', () => {
   const page = source('./CheckInPage.tsx')
   expect(page).toContain('basis-48 max-sm:basis-auto')
-  expect(page).toContain('<span className="sr-only">{CONFIDENCE[id]}</span>')
+  expect(page).toContain('<span className="text-xs">{CONFIDENCE[id]}</span>')
 })

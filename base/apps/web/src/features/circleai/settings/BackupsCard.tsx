@@ -37,7 +37,7 @@ export function BackupsCard() {
   return (
     <SettingsCard title={t('Backups')} description={t('Nightly copies of the service database. Orbit’s own data needs its own backup, see the docs.')}>
       {list.data === null ? (
-        <p className="text-sm text-muted-foreground">{t('Backups are off. Set CIRCLEAI_BACKUP_DIR on the server to turn them on.')}</p>
+        <p className="text-sm text-muted-foreground">{t('Backups are off. Ask whoever runs the server to turn them on. No copies are made until then.')}</p>
       ) : (
         <div className="flex flex-col gap-3">
           <ul className="flex flex-col gap-2">

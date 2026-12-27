@@ -94,10 +94,10 @@ function CheckInCard({ result, added, onAdded, onUndone }: {
                 title={CONFIDENCE[id]}
                   aria-pressed={confidence === id}
                 onClick={() => setConfidence(confidence === id ? '' : id)}
-                className={cn('inline-flex h-control w-control items-center justify-center max-sm:h-row max-sm:w-row', tone, confidence === id && 'bg-hover')}
+                className={cn('inline-flex h-control items-center justify-center gap-1.5 px-2 max-sm:h-row', tone, confidence === id && 'bg-hover')}
               >
                 <span className={cn('size-4 rounded-full border-2 border-current', confidence === id ? 'bg-current' : 'bg-transparent')} />
-                  <span className="sr-only">{CONFIDENCE[id]}</span>
+                  <span className="text-xs">{CONFIDENCE[id]}</span>
               </button>
             ))}
           </div>
@@ -166,7 +166,7 @@ export function CheckInPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:fixed max-sm:inset-0 max-sm:z-50 max-sm:bg-background">
       <header className="flex min-h-14 flex-wrap items-center gap-3 border-b border-border px-6">
-        <Link to="/my-okrs" className="text-sm text-muted-foreground hover:underline">{t('My OKRs')}</Link>
+        <Link to="/my-okrs" className="inline-flex items-center text-sm text-muted-foreground hover:underline max-sm:min-h-11">{t('My OKRs')}</Link>
         <h1 className="text-base font-semibold">{t('Check-in')}</h1>
         <span className="ml-auto text-sm tabular-nums text-muted-foreground">{t('{n1} of {n2} added', { n1: done, n2: mine.length })}</span>
         <Link to="/my-okrs" aria-label={t('Close')} className="inline-flex size-9 max-sm:size-11 items-center justify-center rounded-md hover:bg-hover sm:hidden"><CloseIcon className="size-4" /></Link>

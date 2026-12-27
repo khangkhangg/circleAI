@@ -219,12 +219,12 @@ export function ObjectivesPage() {
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1">
+    <div className="@container flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PageHeader page="objectives" insights={insights?.problems.length} action={data.can_edit
           ? data.ended ? <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
-        <div data-objectives-main className="@container flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-3">
+        <div data-objectives-main className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <section aria-label={t('Where the period stands')} className="flex min-w-0 flex-1 items-baseline gap-x-4 basis-xl">
             <h1 className="shrink-0 text-xl font-semibold">
@@ -273,7 +273,7 @@ export function ObjectivesPage() {
             <EmptyState title={t('No objectives for {n1}', { n1: periodName(period) })} sentence={t('An objective says what you want to reach. Its key results are the numbers that show it.')}
               action={data.can_edit ? <Button onClick={() => setAdding(true)}>{t('New objective')}</Button> : undefined} />
           ) : (
-            <div className="@container flex flex-col">
+            <div className="flex flex-col">
               <div aria-hidden className="flex items-center gap-2 bg-sunken @max-xl:hidden">
               <div data-head className={cn(KR_COLS, 'min-w-0 flex-1 px-2 py-1 text-sm font-medium text-muted-foreground')}>
                 <span data-col="name" className="pl-6">{t('Key result')}</span>

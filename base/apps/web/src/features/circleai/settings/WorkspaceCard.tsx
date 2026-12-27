@@ -1,5 +1,5 @@
 import { plainFailure } from '@/features/circleai/components/failure'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { SettingsCard } from '@/components/common/SettingsCard'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
@@ -10,6 +10,7 @@ import { useSave, useSettings, type Workspace } from './api'
 import { t } from '@/features/circleai/i18n'
 
 function Form({ saved }: { saved: Workspace }) {
+  const picker = useRef<HTMLInputElement>(null)
   const [logo, setLogo] = useState(saved.logo)
   const [licence, setLicence] = useState(saved.licence)
   const [limit, setLimit] = useState(String(saved.max_upload_mb ?? 1024))
@@ -25,7 +26,7 @@ function Form({ saved }: { saved: Workspace }) {
       <Field><FieldLabel htmlFor="workspace-logo">{t('Logo (PNG, JPEG or WebP, up to 256 KB)')}</FieldLabel>
         <div className="flex items-center gap-2">
           {logo ? <img src={logo} alt={t('Logo')} className="size-control rounded-md object-contain" /> : null}
-          <Input id="workspace-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => pick(event.target.files?.[0])} />
+          <Input ref={picker} id="workspace-logo" type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={(event) => pick(event.target.files?.[0])} /><Button type="button" variant="outline" onClick={() => picker.current?.click()}>{logo ? t('Change logo') : t('Choose logo')}</Button>
           {logo ? <Button type="button" variant="ghost" onClick={() => setLogo(null)}>{t('Remove')}</Button> : null}
         </div>
       </Field>

@@ -168,7 +168,7 @@ export function ProjectsPage() {
           </section>
           <Button variant="outline" className="self-start sm:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button>
           <div className={cn('flex-wrap items-center gap-2 sm:flex', filtersOpen ? 'flex' : 'hidden')}>
-            <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All projects {length}', { length: data.projects.length })], ['risk', t('At risk {length}', { length: data.projects.filter((row) => row.state === 'at_risk').length })], ['none', t('No objective {length}', { length: data.projects.filter((row) => !row.serves.length).length })]]} />
+            <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All projects {length}', { length: data.counts?.total ?? data.projects.length })], ['risk', t('At risk {length}', { length: data.projects.filter((row) => row.state === 'at_risk').length })], ['none', t('No objective {length}', { length: data.projects.filter((row) => !row.serves.length).length })]]} />
             <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={Boolean(me) && people.includes(me!)} onCheckedChange={(on) => me && setPeople(on ? [...people, me] : people.filter((id) => id !== me))} />{t('Mine')}</label>
                 <div className="flex min-h-control items-center gap-2 text-sm"><span>{t('Owner')}</span><PeopleFilter people={peopleOn(data.projects)} picked={people} onChange={setPeople} /></div>
             {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t('By objective')}</label> : null}

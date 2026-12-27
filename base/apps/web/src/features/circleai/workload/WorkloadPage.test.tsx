@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { stall, WorkloadPage } from './WorkloadPage'
 
@@ -174,4 +175,12 @@ test('N7-15 the date line names its scope and a project that is not listed never
   cleanup()
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
   expect(await screen.findByText(/ to .*, All projects$/)).toBeTruthy()
+})
+
+test('UF20: rows the week strip already loaded show at once while the page read is still out', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client.setQueryData(['circleai', 'workload', 'workspace-1', 'week', '', ''], { unit: 'points', period: 'week', from: '2026-12-01', to: '2026-12-07', members: [member('maya', 'Maya Okafor', 4)] })
+  globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload', client })
+  expect(await screen.findByText('Maya Okafor')).toBeTruthy()
 })

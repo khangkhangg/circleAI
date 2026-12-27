@@ -16,7 +16,7 @@ const row = {
   typed_by: null, typed_at: null, can_value: true, mine: false, milestones: [], flags: [], people: [], link_blocked: 3, archived: false,
 }
 
-function show(archivedRows: unknown[] = []) {
+function show(archivedRows: unknown[] = [], total?: number) {
   const calls: string[] = []
   const gate: { release?: () => void } = {}
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -28,7 +28,7 @@ function show(archivedRows: unknown[] = []) {
     if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
     if (/\/portfolio/.test(url.pathname)) {
       const projects = url.searchParams.get('archived') === '1' ? archivedRows : [row]
-      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects, counts: { total: projects.length, on_track: projects.length, at_risk: 0, done: 0 }, objectives: [], on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } })
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects, counts: { total: total ?? projects.length, on_track: projects.length, at_risk: 0, done: 0 }, objectives: [], on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } })
     }
     return Response.json({ items: [], next_cursor: null, comments: [] })
   }) as typeof fetch
@@ -110,4 +110,10 @@ test('N7-01 the header and each row share one grid template, and names stay on o
   expect(mods(row)).toEqual(mods(header))
   expect(name.className).toContain('truncate')
   expect(name.className).not.toContain('wrap-break-word')
+})
+
+test('R4-09: the All projects badge counts every project, like the header', async () => {
+  show([], 378)
+  expect(await screen.findByRole('combobox', { name: 'View' })).toBeTruthy()
+  expect(screen.getByRole('combobox', { name: 'View' }).textContent).toContain('All projects 378')
 })

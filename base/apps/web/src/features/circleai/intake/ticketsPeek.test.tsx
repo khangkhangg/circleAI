@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { useLocation } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
 import { TicketsTab } from './TicketsTab'
@@ -77,4 +78,19 @@ test('a long title wraps to 2 lines and keeps the full text in its title', async
   const heading = await screen.findByRole('heading', { name: long })
   expect(heading.getAttribute('title')).toBe(long)
   expect(heading.className).toContain('line-clamp-2')
+})
+
+function Where() {
+  return <p data-testid="where">{useLocation().search}</p>
+}
+
+test('R4-14: the open ticket is in the address, and a reload with it opens that ticket', async () => {
+  widthIs(1024)
+  serve({ ...list, '/intake/tickets/b': detail })
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /><Where /></ShortcutProvider>, { path: '/inbox?tab=tickets&ticket=b' })
+  expect(await screen.findByText('It spins.')).toBeTruthy()
+  fireEvent.click(await screen.findByRole('button', { name: 'Close panel' }))
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('?tab=tickets'))
+  fireEvent.click(await screen.findByText('Title REQ-2'))
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('?tab=tickets&ticket=b'))
 })

@@ -48,7 +48,7 @@ export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
 
 /** The Objectives columns. The header, the objective rows and the key result rows use one template, so each column has one x. */
 export const KR_COLS =
-  'kr-cols flex items-center gap-x-2 @max-xl:flex-wrap @xl:grid @xl:grid-cols-(--kr-columns) @xl:gap-3'
+  'kr-cols flex items-center gap-x-3 @max-xl:flex-wrap @xl:grid @xl:grid-cols-(--kr-columns) @xl:gap-3'
 
 /** C71: the Actual cell of a typed result turns into a number field. */
 export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, badgeText, source, owner, note, editing, onEdit, editingTarget, targetValue, onEditTarget, onSaveTarget, onCancelTarget, onSave, onCancel, onOpen, selected, className }: { name: string; tag?: string; actual: string; target?: string; percent?: number; pace?: number; badge?: BadgeKind; badgeText?: string; source?: ReactNode; owner: string; note?: string; editing?: boolean; onEdit?: () => void; editingTarget?: boolean; targetValue?: string; onEditTarget?: () => void; onSaveTarget?: (value: string) => void; onCancelTarget?: () => void; onSave?: (value: string) => void; onCancel?: () => void; onOpen?: () => void; selected?: boolean; className?: string }) {

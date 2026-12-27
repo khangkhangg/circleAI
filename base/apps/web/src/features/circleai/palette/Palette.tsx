@@ -135,7 +135,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
       { id: 'new-note', icon: <DocIcon />, title: t('New note'), onSelect: run(() => project && !teamspace ? sayNoDocSpace(project.id, navigate) : void createPage.mutateAsync(teamspace ? { teamspace_id: teamspace.id } : {}).then((page) => navigate(`/docs/${page.id}`))) },
     ]) },
     { heading: t('Go to'), items: matching([
-      { id: 'inbox', icon: <InboxIcon />, title: t('Inbox'), keys: keyOf('nav.inbox'), onSelect: go('/inbox', { id: 'inbox', title: t('Inbox') }) },
+      { id: 'inbox', icon: <InboxIcon />, title: t('Inbox'), onSelect: go('/inbox', { id: 'inbox', title: t('Inbox') }) },
       { id: 'my-tasks', icon: <TasksIcon />, title: t('My tasks'), keys: keyOf('nav.mine'), onSelect: go('/my-tasks', { id: 'my-tasks', title: t('My tasks') }) },
       ...(workspace.role === 'guest' ? [] : [{ id: 'projects', icon: <ProgressIcon />, title: t('Projects') }, { id: 'objectives', icon: <DoneIcon />, title: t('Objectives') }, { id: 'insights', icon: <WarnIcon />, title: t('Insights') }].map((page) => ({ ...page, onSelect: go(`/${page.id}`) }))),
       ...(project ? projectLinks(workspace.role, project.id).map((link) => ({ id: link.to, icon: <DocIcon />, title: link.label, meta: project.name, onSelect: go(link.to) })) : []),
