@@ -33,10 +33,10 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
   const views = { all: () => true, overdue: (task: TaskRecord) => !!dayOf(task) && dayOf(task) < today, today: (task: TaskRecord) => dayOf(task) === today, upcoming: (task: TaskRecord) => dayOf(task) > today }
   const late = open.filter((task) => views.overdue(task)).length
   // Undo puts the task back where it was, because the row leaves the list when it is done.
-  const pick = (task: TaskRecord, statusId: string) => {
+  const pick = (task: TaskRecord, statusId: string, picked?: TaskStatusDef) => {
     const before = task.status_id
     onStatus(task, statusId)
-    if (statuses.find((status) => status.id === statusId)?.category === 'completed') undoToast(t('Marked {n1} done', { n1: task.title }), () => onStatus(task, before))
+    if ((picked ?? statuses.find((status) => status.id === statusId))?.category === 'completed') undoToast(t('Marked {n1} done', { n1: task.title }), () => onStatus(task, before))
   }
 
   const shown = open.filter(views[view])
@@ -76,7 +76,7 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
                 return (
                   <div key={task.id} role="row" data-task-id={task.id} tabIndex={-1} onClick={() => onOpen(task.id)} className={`box-content flex pl-3 min-h-row cursor-pointer items-center gap-3 border-b border-border px-2 outline-none hover:bg-hover focus-visible:shadow-focus`}>
                     
-                  <StatusMenu task={task} statuses={statuses.filter((status) => status.projectId === task.project_id)} onPick={(statusId) => pick(task, statusId)} />
+                  <StatusMenu task={task} statuses={statuses} onPick={(statusId, status) => pick(task, statusId, status)} />
                     <span className="flex min-w-0 flex-1 flex-col justify-center py-1 pl-3"><span className="flex min-w-0 items-center gap-2">
                       <button type="button" className={`truncate rounded-sm text-left max-md:whitespace-normal ${focusRing}`}>{task.title}</button>
                       {state === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span><span className="flex items-center gap-1.5 text-sm text-muted-foreground"><ProjectSquare id={task.project_id} /><span className="truncate">{projects.find((project) => project.id === task.project_id)?.name}</span></span>

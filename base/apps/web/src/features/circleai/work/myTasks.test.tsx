@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MyTasks } from './MyTasks'
 import { ProjectSquare } from '../components/ProjectSquare'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
@@ -84,4 +85,24 @@ test('a row has one status control and no checkbox', async () => {
   )
   expect(await screen.findByRole('button', { name: /Status: / })).toBeTruthy()
   expect(screen.queryByRole('checkbox')).toBeNull()
+})
+
+// A row whose project is not in the page's status list still gets a menu with items.
+const statusMenu = async (known: unknown[]) => {
+  const rec = (id: string, name: string, category: string) => ({ id, project_id: 'p9', name, description: null, color: '#888888', category, position: 1, version: 1 })
+  globalThis.fetch = (async () => Response.json({ items: [rec('s1', 'Todo', 'unstarted'), rec('s2', 'Done', 'completed')], next_cursor: null })) as unknown as typeof fetch
+  renderWithWorkspace(<MyTasks records={[{ ...task('a', 2), project_id: 'p9' }] as never} statuses={known as never} projects={[{ id: 'p9', name: 'New' }] as never} milestones={[]} onOpen={() => {}} onStatus={() => {}} onNew={() => {}} />)
+  await userEvent.click(await screen.findByRole('button', { name: /Status: / }))
+}
+
+test('the status menu loads the statuses of a project the page did not load', async () => {
+  await statusMenu([])
+  expect(await screen.findByRole('menuitem', { name: 'Done' })).toBeTruthy()
+  expect(screen.getAllByRole('menuitem').length).toBe(2)
+})
+
+test('the status menu uses the statuses the page already has', async () => {
+  await statusMenu([{ id: 'x', name: 'Backlog', category: 'unstarted', projectId: 'p9', position: 1, version: 1 }])
+  expect(await screen.findByRole('menuitem', { name: 'Backlog' })).toBeTruthy()
+  expect(screen.getAllByRole('menuitem').length).toBe(1)
 })

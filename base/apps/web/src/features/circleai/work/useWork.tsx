@@ -187,7 +187,24 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
 }
 
 /** C43: the status button opens the project's statuses. */
-export function StatusMenu({ task, statuses, onPick }: { task: TaskRecord; statuses: TaskStatusDef[]; onPick: (statusId: string) => void }) {
+/** Rows whose project statuses are not in the page's list (the list reads only the first projects) load them when the menu opens. */
+function StatusItems({ task, statuses, onPick }: { task: TaskRecord; statuses: TaskStatusDef[]; onPick: (statusId: string, status: TaskStatusDef) => void }) {
+  const { workspace } = useWorkspace()
+  const known = statuses.filter((status) => status.projectId === task.project_id)
+  const loaded = useProjectStatuses(workspace.id, known.length ? undefined : task.project_id)
+  const list = known.length ? known : loaded.data ?? []
+  if (list.length) return sortStatuses(list).map((status) => <DropdownMenuItem key={status.id} onClick={() => onPick(status.id, status)}>{displayKitName(status.name)}</DropdownMenuItem>)
+  if (loaded.isPending) return <DropdownMenuItem disabled>{t('Loading')}</DropdownMenuItem>
+  return (
+    <>
+      <DropdownMenuItem disabled>{t('Could not load the statuses.')}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={(event) => { event.preventDefault(); void loaded.refetch() }}>{t('Retry')}</DropdownMenuItem>
+      {[t('To do'), t('In progress'), t('Done')].map((name) => <DropdownMenuItem key={name} disabled>{name}</DropdownMenuItem>)}
+    </>
+  )
+}
+
+export function StatusMenu({ task, statuses, onPick }: { task: TaskRecord; statuses: TaskStatusDef[]; onPick: (statusId: string, status: TaskStatusDef) => void }) {
   const current = statuses.find((status) => status.id === task.status_id)
   const blocked = statusOf(task, statuses) === 'blocked'
   return (
@@ -196,7 +213,7 @@ export function StatusMenu({ task, statuses, onPick }: { task: TaskRecord; statu
         {blocked ? <BlockedIcon /> : statusIcon(current?.category as Parameters<typeof statusIcon>[0], current?.name)}
       </DropdownMenuTrigger>
       <DropdownMenuContent onClick={(event) => event.stopPropagation()}>
-        {sortStatuses(statuses).map((status) => <DropdownMenuItem key={status.id} onClick={() => onPick(status.id)}>{displayKitName(status.name)}</DropdownMenuItem>)}
+        <StatusItems task={task} statuses={statuses} onPick={onPick} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -289,7 +289,7 @@ export function ObjectivesPage() {
               {objectives.map((item) => (
                 <section key={item.id} aria-label={item.name} data-objective={item.id} className="mt-4 first-of-type:mt-0">
                   <div className="group flex items-center gap-2 border-b border-border hover:bg-sunken [--row-h:43px] touch:[--row-h:47px]">
-                  <div className="min-w-0 flex-1 *:border-b-0"><h2 className="contents"><GroupHeader heading={false} wrap name={item.name} open={!closedRows.includes(item.id)}
+                  <div className="min-w-0 flex-1 *:*:border-b-0"><h2 className="contents"><GroupHeader heading={false} wrap name={item.name} open={!closedRows.includes(item.id)}
                     onToggle={() => setClosedRows((ids) => ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])}
                     icon={<TargetIcon className="@max-md:hidden" />}
                     meta={<span className="flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-muted-foreground">{data.objectives.some((other) => other.level !== item.level) ? <LevelChip level={item.level} /> : null}

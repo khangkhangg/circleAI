@@ -4683,4 +4683,5 @@ export const vi: Record<string, string> = {
   'Backups are off. Ask whoever runs the server to turn them on. No copies are made until then.': 'Sao lưu đang tắt. Hãy nhờ người quản lý máy chủ bật lên. Đến lúc đó sẽ không có bản sao nào được tạo.',
   'Choose logo': 'Chọn logo',
   'Change logo': 'Đổi logo',
+  'Could not load the statuses.': 'Không tải được các trạng thái.',
 }

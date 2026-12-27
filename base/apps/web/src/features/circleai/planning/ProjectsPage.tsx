@@ -64,7 +64,7 @@ export function ProjectsPage() {
   const [sort, setSort] = useState<SortKey>('rank')
   const [picked, setPicked] = useState(params.get('project') ?? undefined)
   // a link to a project past the loaded rows asks the server for that one project
-  const single = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}&project=${picked}${archived ? '&archived=1' : ''}`, Boolean(picked && found.data))
+  const single = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}&project=${picked}${archived ? '&archived=1' : ''}`, Boolean(picked))
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE) === '1')
   const [layout, setLayout] = useState(() => localStorage.getItem(LAYOUT) ?? 'list')
   const [zoomed, setZoom] = useState<Zoom>()
@@ -113,10 +113,11 @@ export function ProjectsPage() {
   // Archive and Undo change the list at once; the server's list catches up after
   const data = found.data && { ...found.data, projects: [...found.data.projects.filter((row) => !archiveRemoval.hidden.has(viewKey(row))), ...[...archiveRemoval.ghosts.values()].filter((row) => Boolean(row.archived) === archived)] }
   if (!data) {
+    const early = single.data?.projects.find((row) => row.id === picked)
     return (
       <div className="flex min-h-0 min-w-0 flex-1">
         <PageLoading title={t('Projects')} />
-        {picked && layout !== 'timeline' ? panelFrame(<ProjectPanelPending onClose={() => setPicked(undefined)} />) : null}
+        {picked && layout !== 'timeline' ? panelFrame(early && single.data ? <ProjectPanel key={early.id} onArchive={archiveProject} row={early} data={single.data} period={period} hidden={hidden} admin={single.data.can_rank} ids={[]} onPick={setPicked} onClose={() => setPicked(undefined)} /> : <ProjectPanelPending onClose={() => setPicked(undefined)} />) : null}
       </div>
     )
   }

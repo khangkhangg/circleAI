@@ -145,3 +145,19 @@ test('the Actual cell keeps a target slot so numbers line up with or without a t
   expect(slot('10')).toContain('w-20')
   expect(slot('')).toContain('w-20')
 })
+
+test('the Actual number ends at one x: no minimum width, right aligned, unit in its own slot', () => {
+  const cell = (actual: string, onEdit?: () => void) => {
+    const box = render(<KeyResultRow name="k" owner="Me" actual={actual} onEdit={onEdit} />).container.querySelector('[data-col="actual"]')!
+    cleanup()
+    return box
+  }
+  const editable = cell('99.7%', () => {})
+  const button = editable.querySelector('button')!
+  expect(button.className).toContain('min-w-0')
+  expect(button.className).toContain('justify-end')
+  expect(button.textContent).toBe('99.7')
+  expect(editable.children[1].textContent).toBe('%')
+  expect(cell('18').children[1].textContent).toBe('')
+  expect(cell('18').querySelector('span')!.className).toContain('px-1')
+})

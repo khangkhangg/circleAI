@@ -7326,3 +7326,25 @@ Build on the Pi: `c1ec9f7`, CircleAI v0.6.0 (read on /settings, `shots-pi/2026-1
 Counts: 52 rows. PASS 30, FAIL 16, PARTLY 2, NOT TESTED 3, INFO 1.
 
 Could not test: hover rows (UK05), a blocker ticket (UM09), the check-in panel (UH11, the button is a page link), touch drag, a second member. UF13 was measured closed only. Neo tab-link clicks were blocked by its overlay, so those were opened by address.
+
+## Playwright verify c1ec9f7 (28 Dec)
+
+Pi build c1ec9f7 (bundle index-POs1CVfv.js), owner role, 1440 unless noted. Pictures in `docs/build/shots-pi/2026-12-28-verify2/`. Specs: `zz-verify-c1ec9f7`, `zz-verify-pload`, `zz-verify-f4`, `zz-verify-i7`. Pi load stayed under 3.
+
+| Row | Status | Measured |
+|---|---|---|
+| N10-04 points | PASS | Strip changed 1.6 s on a fresh load, 0.4 s on the second edit, 1.2 s after 3 min idle (limit 3 s, was 8.3 s) |
+| Projects page load | PASS (first), NOTE (second) | Header "398 projects ... Showing 50 of 398" after 6.4 s first, 5.9 s second (was 23.1 s and 5.1 s). The second load is not faster, so the 60 s cache does not show. Counts cover all 398 |
+| Project panel body, new project | FAIL (slow) | Milestones row after 29.0 s (was 26 s), picture 03 |
+| PD04b at 390 | PASS | Panel 358 px, no overflow, long key result name cuts with an ellipsis, right edge 374 of 390 (picture 04) |
+| S3-01 at 390 | PASS | "Verify test objective" wraps to 2 lines in about 140 px (picture 05) |
+| UL18 doc title at 390 | PASS | 24 px |
+| Rail My tasks | PASS | "My tasks, 328 open" |
+| Objectives Actual column | FAIL | Cell boxes end at x 696 on every row, but the numbers do not: 18 and 0 end at 612, 99.7 at 596, 3 at 585 (picture 08) |
+| Objectives selected band | PASS | Selected key result row ends at 976 like all rows. The line under an objective header still stops at 831 |
+| My tasks loading | PASS | Frame at 250 ms is blank with the title, no grey band (09a). One status circle per row (09b) |
+| My tasks Done and undo toast | FAIL | Clicking the status circle on a task in a new project opens a menu 128 x 8 px with no items, so Done and the toast could not be tried (09c) |
+| PD11 Open roadmap focus | PASS | Tab reaches the link, ring is a 2 px light gap plus a 4 px rgb(47,86,200) shadow |
+| PD19 comment edit, delete | PASS | Edit opens a box with "Enter to save", Enter saves, Delete removes it |
+
+Test data (`PW test 2026-12-28 ...`) was archived or deleted, including three leftover docs from earlier runs.

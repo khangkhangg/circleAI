@@ -41,6 +41,18 @@ test('the list shows blocked by links quietly', async () => {
   expect(await screen.findByText('Blocked by links: 3')).toBeTruthy()
 })
 
+test('a link to one project opens its panel while the whole list is still loading', async () => {
+  const portfolio = (projects: unknown[]) => Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects, counts: { total: 1, on_track: 1, at_risk: 0, done: 0 }, objectives: [], on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null } })
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
+    if (/\/portfolio/.test(url.pathname)) return url.searchParams.get('project') ? portfolio([{ ...row, id: 'p9', name: 'Late arrival' }]) : new Promise<Response>(() => {})
+    return Response.json({ items: [], next_cursor: null, comments: [] })
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects?project=p9' })
+  expect((await screen.findAllByText(/Late arrival/)).length).toBeGreaterThan(0)
+})
+
 test('Archive hides the row at once, with an Undo that sends it back', async () => {
   const { calls } = show()
   await userEvent.setup().click((await screen.findAllByText('Meridian'))[0])
