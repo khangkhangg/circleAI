@@ -5,12 +5,12 @@ import { Avatar } from '../components/labels'
 import { ChevronDownIcon } from '../shell/icons'
 import { standing, unitLabel, type Unit } from '../workload/model'
 import { headCount } from './BoardView'
-import { shortName, standingWord } from './LoadStrip'
+import { shortName, standingWord, Uncounted } from './LoadStrip'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Shortcut } from '@/shortcuts/Shortcut'
 
-type Load = { load: number; capacity: number }
+type Load = { load: number; capacity: number; uncounted?: number }
 
 /** The lane for tasks nobody owns; every other lane id is a member id. */
 export const NO_OWNER = 'none'
@@ -55,6 +55,7 @@ export function LaneHeader({ name, tasks, load, unit, numbers, folded, onToggle 
       {name ? <Avatar name={name} tint /> : <span className="inline-flex size-6 shrink-0 rounded-full border border-dashed border-control-edge" />}
       <span className="font-medium">{name ?? t('No owner')}</span>
       <span className="tabular-nums text-muted-foreground">{load && state ? (numbers ? t('{load} of {cap} {unit}', { load: load.load, cap: load.capacity, unit: unitLabel(unit) }) : standingWord(state)) : headCount(tasks)}</span>
+      {numbers ? <Uncounted n={load?.uncounted} /> : null}
       {numbers && state === 'free' ? <span className="text-xs text-muted-foreground">{standingWord(state)}</span> : null}
       {load && state === 'over' && numbers ? <span className="rounded-md bg-danger-tint px-1.5 text-xs font-medium text-danger">{t('Over by {n}', { n: load.load - load.capacity })}</span> : null}
       {load && numbers ? <span data-testid="lane-bar" className="hidden w-40 shrink-0 sm:block"><LoadBar {...load} /></span> : null}

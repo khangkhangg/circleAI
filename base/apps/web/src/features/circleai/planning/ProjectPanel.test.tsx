@@ -19,12 +19,12 @@ function Where() {
   return <output data-testid="where">{useLocation().search}</output>
 }
 
-function show(canRank: boolean, search = '?project=p1', over: object = {}) {
+function show(canRank: boolean, search = '?project=p1', over: object = {}, objectives: object[] = []) {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
     if (/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
     if (/portfolio/.test(url.pathname)) {
-      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: canRank, projects: [{ ...row, ...over }], counts: { total: 1, on_track: 1, at_risk: 0, done: 0 }, objectives: [], on_track: 0, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null }, truncated: false, total_projects: 1 })
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: canRank, projects: [{ ...row, ...over }], counts: { total: 1, on_track: 1, at_risk: 0, done: 0 }, objectives, on_track: 0, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null }, truncated: false, total_projects: 1 })
     }
     return Response.json({ items: [], next_cursor: null, comments: [] })
   }) as typeof fetch
@@ -121,3 +121,22 @@ test('N7-16 the admin title is 24 px and Add an objective is an inline row, not 
   expect(add.textContent).toContain('Add an objective')
   expect(add.parentElement!.className).not.toContain('border')
 })
+
+test('a picked objective shows as a chip before the server answers', async () => {
+  show(true, '?project=p1', { can_value: true }, [{ id: 'o1', name: 'Ship it', results: 2, period: '2026-Q4', key_results: [] }])
+  const real = globalThis.fetch
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
+    (init?.method ?? (input instanceof Request ? input.method : 'GET')) === 'PATCH' ? new Promise(() => {}) : real(input, init)) as typeof fetch
+  fireEvent.click(await screen.findByRole('combobox', { name: /Add (an )?objective/ }))
+  fireEvent.click(await screen.findByRole('option', { name: /Ship it/ }))
+  expect(await screen.findByRole('button', { name: /Remove Ship it/ })).toBeTruthy()
+})
+
+test('the objectives a project serves share one Open objectives link under a Key results heading', async () => {
+  const goal = (id: string) => ({ id, name: `Goal ${id}`, results: 1, on_track: 0, period: '2026-Q4', key_results: [] })
+  show(true, '?project=p1', { can_value: true, serves: [{ id: 'o1', name: 'Goal o1', period: '2026-Q4', key_results: [] }, { id: 'o2', name: 'Goal o2', period: '2026-Q4', key_results: [] }] }, [goal('o1'), goal('o2')])
+  expect(await screen.findAllByRole('link', { name: 'Open objectives' })).toHaveLength(1)
+  expect(screen.queryAllByRole('link', { name: 'Open objective' })).toHaveLength(0)
+  expect(screen.getByRole('heading', { name: 'Key results' })).toBeTruthy()
+})
+

@@ -4674,4 +4674,8 @@ export const vi: Record<string, string> = {
   'all projects': 'tất cả dự án',
   'this project': 'dự án này',
   '{open} open, {overdue} overdue, {points}': '{open} đang mở, {overdue} quá hạn, {points}',
+  "{name} can't see this project. Add them to the project first.": '{name} chưa thấy được dự án này. Hãy thêm họ vào dự án trước.',
+  '+{n} not counted': '+{n} chưa tính',
+  'Not counted in the load yet: no date and not started.': 'Chưa tính vào tải: chưa có ngày và chưa bắt đầu.',
+  'Open objectives': 'Mở các mục tiêu',
 }

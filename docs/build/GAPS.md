@@ -6795,3 +6795,109 @@ Answer as a team member. I can see who owns what (lanes, cards with avatar and s
 Counts (12 rows: N11-01 to N11-08, N10-04, N10-06, N10-08, N10-11): 8 passed (N11-01 to N11-06, N10-04, N10-06), 1 failed (N10-08 partly), 3 not tested (N11-07, N11-08, N10-11). New findings: N12-01 to N12-09. Code that contradicts a principle: the Group by menu not closing (N12-01).
 
 Playwright admin and member checks on a886072 (27 Dec): 10 rows run, 8 FIXED (seen) (N10-08, N11-08, N12-01, N12-02, N12-03, N12-04, N12-07, N10-03 admin counting), 1 still Fail (N10-04: a points edit in the peek takes 6.0 s, a reassign takes 1.9 s), 2 not tested because the Pi load stayed above 3 for an hour (N11-07 drag caption names, N10-03 member1 strip and picker: spec `zz-pw15-d` is written). New finding: the List group header counts undated Todo and Backlog tasks as 1 pt, the strip counts 0 (Maya 13 vs 12, Role Admin 5 vs 4). Pictures in docs/build/shots-pi/2026-12-27-pw15/.
+
+## Display panel select hunt 27 Dec
+
+Tool: Neo (1440 wide; clicks sent as DOM clicks because Neo's overlay covers every control). Account: Maya Okafor (the signed-in tab). Pictures: `docs/build/shots-pi/2026-12-27-display/`.
+
+Which controls fail: Completed tasks and Group by in the Display panel. They look like dropdowns (chevron, 32 px tall, 187 px wide) but are plain buttons. No menu or listbox opens (0 `[role=menu]`/`[role=listbox]` on every click). Each click only cycles to the next value. Completed tasks goes Past week, Past month, None, All, Past week, so a user cannot pick "All" in one step. Group by flips Milestone and Owner, so no third value can ever be chosen.
+
+What works: the panel stays open, the URL updates (`done=month|none|all`, `group=owner`), the board regroups on Owner. Show empty groups switch and Owner/Due/Sub-tasks chips were not clicked. Settings were restored (Past week, Milestone). The same Group by behaviour on List and Timeline (`group=owner` in URL).
+
+Root cause: `DisplayPanel` in `base/apps/web/src/features/circleai/components/work.tsx` draws every row as `MenuButton` (`labels.tsx`), a button with a chevron, and `WorkPage.tsx` passes `onRow` that cycles the value. There is no menu. Not a z-index or covering fault: the popover is z-50 and the select is not involved. Commit b43b3a8 removed the Group by row, but the Completed tasks row still has the fault.
+
+Fix (worktree `.claude/worktrees/display-select-fix`, uncommitted): a row may carry `options` and `onPick`; then it renders a `DropdownMenu` with one item per value. `WorkPage.tsx` passes `COMPLETED` and `setCompleted`. Test added in `components/components.test.tsx`, 6 pass.
+
+Not tested: keyboard Enter/Space/arrows, real mouse pointerdown (panel closing on first press), 1024 and 390 widths (viewport change did not show in the screenshot), member account via `run.sh role`, Playwright, Filter and Who selects, console and network capture.
+
+## Pi disk cleanup 27 Dec
+
+Free space went from 1.5 GB (98% used) to 11 GB (82% used) on /dev/mmcblk0p2. `/ai/health` says ok on the app port 5281 after the clean (port 5275 is not bound on the Pi itself).
+
+What filled the disk: `/home/khang/circleai-data` held 9.3 GB, of which 8.0 GB was 111 old `orbit.before-<sha>` binaries (79 MB each, one per deploy). The deploy script copies the Orbit binary there before every update and never removes the copies.
+
+Deleted (all CircleAI deploy leftovers):
+- 109 `orbit.before-<sha>` files, 8.0 GB. Kept the 2 newest (`b43b3a8`, `a886072`) plus `batch1`, `batch2` and `u06`, which are hand-made names.
+- `apt-get clean` ran, and `journalctl --vacuum-time=7d` freed 0 B. Together with the above, free space reached 11 GB.
+- Nothing in /tmp was old enough to matter (4.9 MB total).
+
+Needs the owner's yes (not touched):
+- `circleai-data/circleai.sqlite-wal.before-*`, 110 files, 656 MB, and `circleai.sqlite.before-*`, 101 files, 229 MB. They are database copies from earlier deploys, so they were left alone.
+- `/home/khang/db_backups` 4.1 GB (backups).
+- `/home/khang/.cache/ms-playwright` 961 MB (browser binaries, safe to re-download but used by e2e tests), `.npm` 430 MB, `.rustup` 491 MB, `pm-test` 601 MB, `edge` 641 MB, `vietnam-emr-venv` 751 MB, `rent-worker` 1.3 GB, `Projects` 1.1 GB, `apps` 937 MB. These belong to other apps.
+- `/var/log` 1.3 GB (journal 1.1 GB, all newer than 7 days).
+
+Fix to stop it coming back: make `deploy.sh` keep only the newest 2 `orbit.before-*` copies after each deploy.
+
+## Assign error hunt 27 Dec
+
+Page: Pi app via tunnel, project 01a27ded, Work board. Specs: `e2e/playwright/zz-assign-err.spec.js` (REST=1 skips the picker loop). Pictures: `docs/build/shots-pi/2026-12-27-assignerr/`. Test tasks `PW test 2026-12-27 assign A..E` were all deleted (0 left, checked).
+
+Could not reproduce a server or web error as owner. These worked, with a toast, no console error and no 4xx/5xx, and the task owner checked through the API:
+- Card picker to another member, to self, to No owner, on tasks with and without due date, with and without estimate, and in Done (closed).
+- A key on a hovered card.
+- Task panel Owner field (no toast there, owner saved).
+- Direct PATCH of assignee_ids (200).
+
+Not proven: bulk bar "Assign to" and drag to an owner lane. Runs hit `ERR_CONNECTION_REFUSED` on localhost:5275 (tunnel dropped, Pi load 12 to 40), and the UI then shows "Your changes are safe. Could not reach the server. Check your connection." with Try again. Drag also needs the lane on screen; my simulated drag did nothing, which I take as a test problem.
+
+Only failure on screen: the connection banner above, when the tunnel or Pi is down. That is not an assign bug.
+
+Unverified candidate: `core_write.go` `validateAssigneesSeeProject` answers 400 `assignee_ids` when the person cannot see the project. The picker lists all workspace members (`useTeamMembers` in useWork.tsx), not project members, so on a restricted project picking someone without access should fail with the failure toast. Also `workload.py set_estimate` returns 403 "Only an owner, an admin or the assignee sets the estimate" for a non-admin who sets points. Both need a restricted project or a member login to confirm.
+
+## Assign error hunt round 2 27 Dec
+Playwright only, Pi tunnel. Spec: `e2e/playwright/zz-assign-err2.spec.js` (run `sh e2e/playwright/run.sh role member1 zz-assign-err2`).
+- Owner, drag to an owner lane and bulk Assign to (`zz-who-drag`): both work, no toast, owner saved.
+- Cause found: project 01a27ded cannot be opened by member1. Every project call as member1 returns 404 (statuses, milestones, fields, features, trash). An owner creating a task with member1 as assignee gets 422 `validation_failed`, detail `assignee_ids` (`validateAssigneesSeeProject`). The picker still lists member1 because `useTeamMembers` lists all workspace members.
+- Member1 flows (card picker, bulk, points, Who filter, group by owner, double assign and undo) could not be tested: the board never loads for that role, so each step timed out. No member2, guest or private project run was done (the `/api/circleai/projects` create route is 404; the real route is not known).
+- Not fixed: no client call tells which members see a project, so the picker cannot filter yet. Needs a server field or endpoint for project viewers, then `useWork` members filtered by it.
+- Not checked: non-admin estimate 403 toast from the Points control, restricted-project toast text through the UI. Pictures: none kept.
+
+## Load number hunt 27 Dec
+
+Page: Pi app via tunnel, Work board. Spec: `e2e/playwright/zz-loadnum.spec.js` (Pi load 7 at start). No pictures taken.
+
+Result: the number is right and refreshes within 0.5 to 1.5 s of an assign. It is not a refresh bug. Four tasks to Role A., strip read at 0.5, 1.5, 3 and 10 s, and `GET /ai/workload` read the same way:
+- Dated Todo, no estimate: 0/10 to 1/10 (1 point by default).
+- Undated Todo: stays 1/10 (counts 0 by design, `_counted` in `workload.py`).
+- Undated In progress: 2/10.
+- Dated, estimate 3: 5/10.
+The owner's screenshot (Todo cards with an owner, strip 0/10) is the started-only rule. An undated Todo or Backlog task counts 0 until it is started or gets a date.
+Odd: the first assign of the first run showed 0 for 3 s, then 1 (cold page on a busy Pi). One re-run did not repeat it. Each assign also sends 3 identical `GET /ai/workload` calls (waste, not wrong).
+Not tested: A key, drag to lane, bulk bar and task panel Owner (all call `work.patch` in code, except ItemPage which goes through `set`).
+Smallest UI answer if wanted: a tooltip on the strip pill, "N tasks, M not counted yet: no date and not started".
+
+
+## Project panel objective and design 27 Dec
+
+Tested 2026-12-27 on the Pi (build b43b3a8) at 1440, 1280, 1024 and 390 wide. Pictures were taken with Playwright (Neo clicks land on its overlay, so Neo was used only to read sizes and clean up): `docs/build/shots-pi/2026-12-27-projpanel/`. Test data `UX test 2026-12-27 project` and `UX test 2026-12-27 obj` were deleted afterwards.
+
+### Part A. The picker bug
+
+Root cause. `ProjectPanel.tsx` drew the picked objective only from `row.serves`, which comes from the portfolio refetch. After a click the PATCH on `projects/{id}/serves` answered in about 3 s, but the portfolio GET that confirms it took about 26 s on the Pi (354 projects). For those 26 s the checkbox stayed empty and no chip appeared, so it looks like picking does not work. A second click sends the same value again.
+
+Repro (1440, owner, `pick-1440-after.png`): open Serves, type, click the row, wait 1.5 s: the row is still unchecked and Serves still says "Add an objective". The same click on a later run at 390 had finished (`pick-390-after.png`). Measured: click at 0 s, chip at 26.9 s (check mark and chip appear together). The list opens inside the panel at all four widths (the "list below the panel at the left edge" in the owner's picture was not reproduced) and the click is not covered, so only the delay explains it. No 4xx on the PATCH. Console showed only the usual 404 on `/projects/new/...`.
+
+Not reproduced: the list clipped, covered, or closed on pointer down. Not checked: the owner's exact window size, and the member1 role.
+
+### Fix (in the worktree, not deployed)
+
+`ProjectPanel.tsx` keeps the picked ids in state (`pendingServes`, keyed on the served ids so it drops when the server catches up and on error), like `pendingLead`. Test `a picked objective shows as a chip before the server answers` in `ProjectPanel.test.tsx` (14 pass).
+
+### Part B. Design audit of the panel (against DESIGN-SYSTEM.md, C3 and Part B)
+
+| # | Finding | Measured | Sev |
+| --- | --- | --- | --- |
+| 1 | "Final finding" heading is 16/600, rule is 14 | `16px/600` | medium |
+| 2 | KR rows in Final finding are cut at the right edge ("Partly m...", "Not sta...") because the row grid keeps the date and bar columns in a 440 px panel | status chips end past the panel edge in `Final finding` | high |
+| 3 | Serves label is not aligned with its first chip, and "Add an objective" sits 10 px right of the chips | label y 288, chip y 256, chip x 1129, add x 1139 | medium |
+| 4 | "Open objective" link repeats once per objective and is 20 px tall (touch rule 44) | 93 by 20 px | medium |
+| 5 | Objective result lines sit under Serves with no heading, so it reads as a second list | no heading | low |
+| 6 | Add-a-check-in links repeat 4 times in a block, 20 px tall | 93 by 20 px | medium |
+| 7 | No feedback on pick while saving (fixed above) | 26 s | high |
+| 8 | Sizes in the panel are 11 to 16 only, weights 400/500/600, one accent: matches the scale | yes | pass |
+| 9 | Comment box is 382 px wide with a hint | 382 px | pass |
+
+Order of sections (properties, Serves, Final finding, Milestones, comments) matches C3 except Final finding sits above Milestones. Not tested: focus states by keyboard, dark theme, member1 role, 390 full page of the panel.
+
+Suggested fixes: make the KR row in a panel use the narrow row (hide date and bar, as the `narrow-list` variant does), use PANEL_HEADING for Final finding, align the Serves label to the first chip, and show "Open objective" once as a menu item.

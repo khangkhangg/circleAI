@@ -85,7 +85,7 @@ test('the count of feature and milestone rows is right aligned in a fixed cell',
 test('Final finding and Scope headers use the shared section head with no extra gap', async () => {
   const finding = await read('../planning/FinalFinding.tsx')
   const scope = await read('./ScopeSection.tsx')
-  expect(finding).toContain('<div className={SECTION_HEAD}><SectionTitle>')
+  expect(finding).toContain('<div className={SECTION_HEAD}><SectionTitle')
   expect(finding).not.toContain('flex flex-col gap-2')
   expect(scope).toContain("cn(SECTION_HEAD, 'flex-wrap')")
 })

@@ -55,6 +55,10 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
   const [confirmDelete, setConfirmDelete] = useState(false)
   // the new lead shows at once; a refused save puts the old one back
   const [pendingLead, setPendingLead] = useState<{ from?: string; id: string }>()
+  // the chip shows at once: the portfolio refetch that confirms it can take many seconds
+  const [pendingServes, setPendingServes] = useState<{ from: string; ids: string[] }>()
+  const servedIds = row.serves.map((item) => item.id)
+  const served = pendingServes && pendingServes.from === servedIds.join() ? pendingServes.ids : servedIds
   const leadId = pendingLead && pendingLead.from === row.lead?.id ? pendingLead.id : (row.lead?.id ?? '')
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['circleai'] })
   const openLink = (to: string) => () => void navigate(to)
@@ -138,22 +142,27 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
           {record?.private && row.people.length ? <PropertyRow className="min-h-control!" label={t('Access')} readOnly renderEditor={() => null}>{tn(row.people.length, '{n1} person', '{n1} people', { n1: row.people.length })}</PropertyRow> : null}{row.meeting ? <PropertyRow className="min-h-control" label={t('Last meeting')} readOnly renderEditor={() => null}>{row.meeting.title}, {day(row.meeting.at)}</PropertyRow> : null}
         </section>
         <section className="flex shrink-0 flex-col gap-1">
-          <PropertyRow className="min-h-control!" label={t('Serves')} readOnly renderEditor={() => null}><ObjectivePicker
+          <PropertyRow className="min-h-control! items-start" label={t('Serves')} readOnly renderEditor={() => null}><ObjectivePicker
             disabled={!row.can_value}
-            selected={row.serves.map((item) => item.id)}
+            selected={served}
             options={objectiveOptions(data, row, me, period)}
-            onChange={(ids) => save.mutate({ path: `projects/${row.id}/serves`, method: 'PATCH', body: { period, objective_ids: ids } })}
+            onChange={(ids) => {
+                setPendingServes({ from: servedIds.join(), ids })
+                save.mutate({ path: `projects/${row.id}/serves`, method: 'PATCH', body: { period, objective_ids: ids } }, { onError: () => setPendingServes(undefined) })
+              }}
           /></PropertyRow>
+          {row.serves.length ? <h3 className={PANEL_HEADING}>{t('Key results')}</h3> : null}
           {row.serves.map((item) => {
             const goal = data.objectives.find((objective) => objective.id === item.id)
             return (
               <div key={item.id} className="flex flex-col gap-1 text-sm">
                 <p className="font-medium">{item.name}{goal ? <span className="font-normal text-muted-foreground"> {t('{n1} of {n2} key results on track', { n1: goal.on_track, n2: goal.results })}</span> : null}</p>
                 <ResultRows results={item.key_results} />
-                <Link to={`/objectives?period=${period}`} className="self-start text-primary underline">{t('Open objective')}</Link>
+                
               </div>
             )
           })}
+          {row.serves.length ? <Link to={`/objectives?period=${period}`} className="self-start text-primary underline touch:inline-flex touch:min-h-11 touch:items-center">{t('Open objectives')}</Link> : null}
         </section>
         {row.proposal ? (
           <section className="flex shrink-0 flex-col gap-1">
@@ -179,7 +188,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
             {row.flags_total > (row.flags?.length ?? 0) ? <p className="text-sm text-muted-foreground">{t('and {more} more', { more: row.flags_total - row.flags.length })}</p> : null}
           </section>
         ) : null}
-        <FinalFinding finding={row.finding} projectId={row.id} period={period} />
+        <FinalFinding finding={row.finding} projectId={row.id} period={period} panel />
         <section className="flex shrink-0 flex-col gap-1">
             <PropertyRow className="min-h-control!" label={t('Milestones')} readOnly renderEditor={() => null}><span className="flex min-w-0 items-center gap-2"><span className="truncate">{next ? tn(row.milestones.length, '{n1} milestone, next {name}, {date}', '{n1} milestones, next {name}, {date}', { n1: row.milestones.length, name: next.name, date: day(next.due ?? '') }) : tn(row.milestones.length, '{n1} milestone, none left', '{n1} milestones, none left', { n1: row.milestones.length })}</span><Link to={`/projects/${row.id}/roadmap`} className="shrink-0 text-primary underline">{t('Open roadmap')}</Link></span></PropertyRow>{row.proposal ? <div className="pt-1"><Button variant="outline" render={<Link to={`/inbox/${row.proposal.id}`} />} nativeButton={false}>{t('Review proposed date')}</Button></div> : null}
         </section>

@@ -80,3 +80,18 @@ test('a Who row names its scope for hover and screen readers and stays one line'
   expect(screen.getByText('all projects').className).toContain('sr-only')
   expect(whoHint('3 open', '', 'project')).toBe('3 open')
 })
+
+test('a person with tasks that add no load yet gets a quiet note after the number, with the reason on hover', () => {
+  const people = [{ ...person('p', 'Priya Nair', 13), uncounted: 2 }, { ...person('t', 'Tomas Silva', 6), uncounted: 0 }, person('h', 'Hana Kimura', 9)]
+  render(<LoadStrip members={people} unit="points" numbers onPick={() => {}} />)
+  const note = screen.getByText('+2 not counted')
+  expect(note.getAttribute('title')).toBe('Not counted in the load yet: no date and not started.')
+  expect(note.className).toContain('truncate')
+  expect(screen.getAllByText(/not counted/)).toHaveLength(1)
+})
+
+test('the Who row hint carries the same note after the load', () => {
+  render(<div>{whoHint('3 open', ' · 2/10', 'project', 4)}</div>)
+  expect(screen.getByText('+4 not counted')).toBeTruthy()
+  expect(render(<div>{whoHint('3 open', ' · 2/10', 'project', 0)}</div>).container.textContent).not.toContain('not counted')
+})

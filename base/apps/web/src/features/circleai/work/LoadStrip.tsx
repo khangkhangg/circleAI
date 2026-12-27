@@ -27,13 +27,14 @@ export function LoadStrip({ members, unit, numbers, me, active = new Set(), onPi
         {(['project', 'all'] as const).map((one) => <button key={one} type="button" aria-pressed={scope === one} onClick={() => onScope(one)} className={cn('min-h-control max-sm:min-h-11 rounded-full px-2 focus-visible:outline-2 focus-visible:outline-accent', scope === one ? 'bg-hover font-medium' : 'text-muted-foreground')}>{one === 'all' ? t('All projects') : t('This project')}</button>)}
       </div> : null}
       <div aria-busy={loading || undefined} className={cn('flex min-w-0 gap-2 overflow-x-auto', loading && 'opacity-60')}>
-        {members.map(({ user, load, capacity, band }) => {
+        {members.map(({ user, load, capacity, band, uncounted }) => {
           const { state, text } = loadText({ user, load, capacity, band }, numbers, me)
           return (
             <button key={user.id} type="button" aria-pressed={active.has(user.id)} aria-label={`${user.name}, ${text} ${unit === 'hours' ? t('hours') : t('points')}`} onClick={() => onPick(user.id)} className={cn('inline-flex min-h-control max-sm:min-h-11 shrink-0 items-center gap-2 rounded-full border border-border py-0 pl-1.5 pr-2.5 text-sm hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent', active.has(user.id) && 'border-foreground')}>
               <Avatar name={user.name} tint />
               <span className="font-medium">{firsts.filter((first) => first === user.name.split(' ')[0]).length > 1 ? shortName(user.name) : user.name.split(' ')[0]}</span>
               <span className={cn('tabular-nums', state === 'over' ? 'font-semibold text-danger' : 'text-muted-foreground')}>{text}</span>
+              <Uncounted n={uncounted} />
             </button>
           )
         })}
@@ -42,10 +43,15 @@ export function LoadStrip({ members, unit, numbers, me, active = new Set(), onPi
   )
 }
 
+/** Open tasks with no date that are not started add no load yet; a quiet note says so after the number. */
+export function Uncounted({ n }: { n?: number }) {
+  return n ? <span className="max-w-24 shrink truncate text-xs text-muted-foreground" title={t('Not counted in the load yet: no date and not started.')}>{t('+{n} not counted', { n })}</span> : null
+}
+
 /** The Who row hint: open count, then the load word, which names its scope for hover and screen readers. */
-export function whoHint(open: string, text: string, scope: 'project' | 'all') {
+export function whoHint(open: string, text: string, scope: 'project' | 'all', uncounted?: number) {
   const word = scope === 'all' ? t('all projects') : t('this project')
-  return text ? <>{open}<span title={word}>{text}<span className="sr-only"> {word}</span></span></> : open
+  return text ? <>{open}<span title={word}>{text}<span className="sr-only"> {word}</span></span>{uncounted ? <> <Uncounted n={uncounted} /></> : null}</> : open
 }
 
 /** First name and the first letter of the last, so two people called Role do not look alike. */

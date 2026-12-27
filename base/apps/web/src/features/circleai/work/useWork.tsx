@@ -9,7 +9,7 @@ import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { sortStatuses } from '@/features/tasks/taskMeta'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
-import { useProjects, useProjectStatuses } from '@/features/tasks/api/projects'
+import { useProjectAudience, useProjectMembers, useProjects, useProjectStatuses } from '@/features/tasks/api/projects'
 import { useMilestones } from '@/features/tasks/api/milestones'
 import { isTaskVersionConflict } from '@/features/tasks/api/conflicts'
 import { useCreateTask, useDeleteTask, useTasks, useUpdateTask } from '@/features/tasks/api/tasks'
@@ -41,6 +41,12 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
   const statuses = useProjectStatuses(workspace.id, projectId || undefined)
   const milestones = useMilestones(workspace.id, projectId || undefined)
   const members = useTeamMembers(workspace.id)
+  // Who the server accepts as an assignee: people who can see the project (it answers 422 to anyone else).
+  const current = projects.data?.find((item) => item.id === projectId)
+  const audience = useProjectAudience(workspace.id, current, members.data ?? [])
+  const listed = useProjectMembers(workspace.id, projectId, current?.private === true).data
+  // While the project's people load or fail to load, keep the whole workspace so a picker is never narrower than the truth.
+  const assignable = current?.private && !listed ? members.data ?? [] : audience
   const features = useFeatures(workspace.id, projectId)
   const create = useCreateTask(workspace.id)
   const labels = useLabels(workspace.id, board)
@@ -73,7 +79,11 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     saving.current.set(task.id, save.then((record) => record.version))
     saving.current.get(task.id)?.catch(() => {})
     const result = save.catch((error) => {
-      if (!silent && !isTaskVersionConflict(error)) failToast(error, () => void patch(task, body).catch(() => {}))
+      if (!silent && !isTaskVersionConflict(error)) {
+        const person = (error as { status?: number }).status === 422 && body.assignee_ids?.length ? nameOf({ assignee_ids: body.assignee_ids } as TaskRecord) : ''
+        if (person) toast.error(t("{name} can't see this project. Add them to the project first.", { name: person }))
+        else failToast(error, () => void patch(task, body).catch(() => {}))
+      }
       throw error
     })
     void result.then(refreshQuality, () => {})
@@ -152,7 +162,7 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     all,
     statuses: statusList,
     milestones: milestones.data ?? [],
-    members: members.data ?? [],
+    members: members.data ?? [], assignable,
     project: projects.data?.find((item) => item.id === projectId),
     featureIds: new Set(features.data?.features ?? []),
     aiIds: new Set(features.data?.ai ?? []),

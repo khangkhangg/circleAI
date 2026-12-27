@@ -8,11 +8,11 @@ export interface Objectives { total: number; on_track: number; at_risk: number; 
 export interface Person { id: string; name: string }
 export interface MemberLoad {
   band?: Band
-  user: Person; capacity: number; load: number; done: number; overdue: number; blocked: number
+  user: Person; capacity: number; load: number; done: number; overdue: number; blocked: number; uncounted?: number
   features_done: number; objectives: Objectives; trend: { from: string; load: number; done: number }[]
 }
 /** One row of a project's load: numbers for yourself and for leads, only a band for a teammate. */
-export type LoadEntry = Pick<MemberLoad, 'user' | 'band'> & Partial<Pick<MemberLoad, 'load' | 'capacity'>>
+export type LoadEntry = Pick<MemberLoad, 'user' | 'band'> & Partial<Pick<MemberLoad, 'load' | 'capacity' | 'uncounted'>>
 export interface Team { truncated?: boolean; total_projects?: number; left_out?: string[]; unit: Unit; period: Range; from: string; to: string; members: MemberLoad[] }
 export interface WorkTask { id: string; title: string; project_id: string; due: string; points: number; blocked: boolean; version: number | null }
 export interface KeyResultRow { objective: { name: string }; id: string; name: string; percent: number | null; state: string; reason: string | null }

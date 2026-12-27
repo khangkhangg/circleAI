@@ -167,6 +167,8 @@ def _measure(tasks, user_id, start, end, today):
     done = [t for t in mine if t["done"] and s <= t["finished"] <= e]
     return {"load": sum(t["points"] for t in counted), "done": sum(t["points"] for t in done),
             "overdue": sum(1 for t in open_ if t["due"] and t["due"] < t0), "blocked": sum(1 for t in open_ if t["is_blocked"]),
+            # open tasks with no date that are not started add no load yet, so the page can say so
+            "uncounted": sum(1 for t in open_ if not t["due"] and not t["started"]),
             "features_done": sum(1 for t in done if t["feature"])}, done
 
 

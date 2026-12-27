@@ -205,7 +205,7 @@ export function ChangeReceipt({ title, from, to, later, by, told, notChanged, on
   )
 }
 
-export interface DisplayRow { label: string; value: string; note?: string; disabled?: boolean; direction?: boolean }
+export interface DisplayRow { label: string; value: string; note?: string; disabled?: boolean; direction?: boolean; options?: [string, string][]; onPick?: (id: string) => void }
 
 /** C50: 320 px under the Display button. */
 export function DisplayPanel({ rows, emptyGroups, onEmptyGroups, properties, onRow, onProperty }: { rows: DisplayRow[]; emptyGroups: boolean; onEmptyGroups?: (on: boolean) => void; properties: [string, boolean][]; onRow?: (label: string) => void; onProperty?: (name: string) => void }) {
@@ -214,7 +214,14 @@ export function DisplayPanel({ rows, emptyGroups, onEmptyGroups, properties, onR
       {rows.map((row) => (
         <div key={row.label} className="flex flex-wrap items-center gap-x-3">
           <span className="w-24 shrink-0 text-muted-foreground">{t(row.label)}</span>
-          <MenuButton aria-label={t(row.label)} disabled={row.disabled} onClick={() => onRow?.(row.label)} className={cn('min-w-0 flex-1', row.disabled && 'text-disabled')}>{row.value}</MenuButton>
+          {row.options ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<MenuButton aria-label={t(row.label)} className="min-w-0 flex-1">{row.value}</MenuButton>} />
+              <DropdownMenuContent align="start">
+                {row.options.map(([id, name]) => <DropdownMenuItem key={id} onClick={() => row.onPick?.(id)}>{name}</DropdownMenuItem>)}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : <MenuButton aria-label={t(row.label)} disabled={row.disabled} onClick={() => onRow?.(row.label)} className={cn('min-w-0 flex-1', row.disabled && 'text-disabled')}>{row.value}</MenuButton>}
           {row.direction ? <Button variant="ghost" size="icon" aria-label={t('Direction')}>&darr;</Button> : null}
           {row.note ? <span className="w-full pl-27 text-muted-foreground">{row.note}</span> : null}
         </div>

@@ -55,7 +55,7 @@ export function PropertyRow({
 
   return (
     <div className={cn('flex min-h-row items-center gap-2', className)}>
-      <span id={labelId} className="w-(--panel-label) shrink-0 text-sm text-muted-foreground">{label}</span>
+      <span id={labelId} className="flex min-h-control w-(--panel-label) shrink-0 items-center text-sm text-muted-foreground">{label}</span>
       <div className="relative min-w-0 flex-1">
         {readOnly ? (
           // plain text, not a disabled button: no tab stop, hover fill or dimming; the group name is the label

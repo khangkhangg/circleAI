@@ -74,6 +74,11 @@ class WorkloadTest(unittest.TestCase):
         base = self.base(tasks=[task("a", "maya", None, 3), task("b", "maya", None)])
         self.assertEqual(self.team(base, period="week")["members"][0]["load"], 0)
 
+    def test_uncounted_is_the_open_undated_tasks_not_started(self):
+        base = self.base(tasks=[task("a", "maya", None), task("b", "maya", None, 2), task("c", "maya", None, started=True), task("d", "maya", None, done=True), task("e", "maya", "2026-12-04", 3), task("f", "priya", None)])
+        found = {m["user"]["id"]: m for m in self.team(base, period="week")["members"]}
+        self.assertEqual((found["maya"]["load"], found["maya"]["uncounted"], found["priya"]["uncounted"]), (4, 2, 1))
+
     def test_capacity_scales_with_period_and_unit(self):
         base = self.base()
         self.assertEqual(self.team(base, period="quarter")["members"][0]["capacity"], 130)

@@ -35,3 +35,12 @@ test('the upload area hands over a dropped file', () => {
   fireEvent.drop(view.container.querySelector('label')!, { dataTransfer: { files: [new File(['a'], 'sync.m4a')] } })
   expect(files).toEqual(['sync.m4a'])
 })
+
+test('a Display row with options opens a menu and picks that value, not the next one', async () => {
+  const { DisplayPanel } = await import('./work')
+  const picked: string[] = []
+  render(<DisplayPanel rows={[{ label: 'Completed tasks', value: 'Past week', options: [['all', 'All'], ['none', 'None']], onPick: (id) => picked.push(id) }]} emptyGroups={false} properties={[]} />)
+  fireEvent.click(screen.getByLabelText('Completed tasks'))
+  fireEvent.click(await screen.findByText('None'))
+  expect(picked).toEqual(['none'])
+})

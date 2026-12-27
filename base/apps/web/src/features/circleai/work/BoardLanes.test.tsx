@@ -34,6 +34,15 @@ test('lane header says over by and folds', () => {
   expect(toggle).toHaveBeenCalled()
 })
 
+test('lane header notes the tasks that add no load yet only when there are some and numbers are shown', () => {
+  const { rerender } = render(<LaneHeader name="Priya Nair" tasks={[]} load={{ load: 3, capacity: 10, uncounted: 2 }} unit="points" numbers folded={false} onToggle={() => {}} />)
+  expect(screen.getByText('+2 not counted').getAttribute('title')).toContain('Not counted in the load yet')
+  rerender(<LaneHeader name="Priya Nair" tasks={[]} load={{ load: 3, capacity: 10, uncounted: 0 }} unit="points" numbers folded={false} onToggle={() => {}} />)
+  expect(screen.queryByText(/not counted/)).toBeNull()
+  rerender(<LaneHeader name="Priya Nair" tasks={[]} load={{ load: 3, capacity: 10, uncounted: 2 }} unit="points" numbers={false} folded={false} onToggle={() => {}} />)
+  expect(screen.queryByText(/not counted/)).toBeNull()
+})
+
 test('lanes hold their own cards and a drop in a lane re-assigns', () => {
   const moves: unknown[][] = []
   const lanes = [NO_OWNER, 't'].map((id) => ({ id, header: () => <h3>{`lane ${id}`}</h3> }))
