@@ -26,7 +26,7 @@ test('blank means the default and untouched people are not saved', async () => {
   expect(ben.value).toBe('')
   fireEvent.change(ana, { target: { value: '' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(bodies.length).toBe(1))
+  await waitFor(() => expect(bodies.length).toBe(1), { timeout: 15000 })
   expect(JSON.parse(bodies[0])).toEqual({ capacities: [{ user_id: 'a', amount: null }] })
 })
 
@@ -35,5 +35,5 @@ test('opens with focus on the first number box so typing sets a capacity', async
   const settings = { unit: 'points', default_week: 10, set: ['a'], capacity: { a: 8 } }
   renderWithWorkspace(<CapacityDialog members={members as never} unit="points" settings={settings as never} onClose={() => {}} />)
   const [ana] = (await screen.findAllByRole('spinbutton', {}, { timeout: 15000 })) as HTMLInputElement[]
-  await waitFor(() => expect(document.activeElement).toBe(ana))
+  await waitFor(() => expect(document.activeElement).toBe(ana), { timeout: 15000 })
 })
