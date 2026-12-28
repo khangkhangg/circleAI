@@ -7727,3 +7727,11 @@ Pi build read from the /settings footer: sha `b427388`, bundle `index-BNcCGqhG.j
 | 6c | Chat header 1440, title not cut | PASS | title 244 / 244 wide, scrollWidth 244, not cut, header 920 wide, doc 1440 / 1440 (`06-chat-1440.png`) |
 
 Not tested: Playwright cannot show the real scrollbar, so 2a and 2b are measured class and computed-style checks only. Data: pages `PW test 2026-12-28 v9 ...` deleted (2, status 204), project `PW test 2026-12-28 v9 mp` archived after its tasks were deleted (status 200). Two earlier create calls failed with 400, so nothing was left from them.
+
+## Playwright verify c07604f (28 Dec)
+
+Rank beyond 50 FAIL: panel for "Meridian patient portal" (`?project=<id>`) has no Rank row (Details: Feeds, Why it matters, Value, Cost only).
+Service is fixed: the one-project read returns rank 2, total_projects 374, and the page fetches it (200). The 50-row list read also arrives (total 374, no Meridian row).
+Cause is in the web app: `ProjectsPage.tsx` passes the 50-row list as `data` once it loads, and `ProjectPanel.tsx` line 213 needs `data.projects.some(p => p.id === row.id)`, so the row is hidden. Pass `single.data` when the project is not in the list.
+The crash did not repeat: 0 console errors, 0 page errors, 29 MB heap, spec passed in 3.1 min, so it was the test browser (long run with many pages), not the app.
+No data made, no commit. Shots: `docs/build/shots-pi/2026-12-28-verify9/03-panel-rank-beyond50.png`.

@@ -20,12 +20,12 @@ function Where() {
   return <output data-testid="where">{useLocation().search}</output>
 }
 
-function show(canRank: boolean, search = '?project=p1', over: object = {}, objectives: object[] = []) {
+function show(canRank: boolean, search = '?project=p1', over: object = {}, objectives: object[] = [], total = 1) {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
     if (/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
     if (/portfolio/.test(url.pathname)) {
-      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: canRank, projects: [{ ...row, ...over }], counts: { total: 1, on_track: 1, at_risk: 0, done: 0 }, objectives, on_track: 0, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null }, truncated: false, total_projects: 1 })
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: canRank, projects: [{ ...row, ...over }], counts: { total: 1, on_track: 1, at_risk: 0, done: 0 }, objectives, on_track: 0, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null }, truncated: false, total_projects: total })
     }
     return Response.json({ items: [], next_cursor: null, comments: [] })
   }) as typeof fetch
@@ -55,6 +55,12 @@ test('picking a row writes it to the address and closing removes it', async () =
   await waitFor(() => expect(screen.getByTestId('where').textContent).toContain('project=p1'))
   fireEvent.click(screen.getAllByRole('button', { name: 'Close panel' }).at(-1)!)
   await waitFor(() => expect(screen.getByTestId('where').textContent).not.toContain('project='))
+})
+
+test('the panel shows the rank among all projects', async () => {
+  show(true, '?project=p1', { rank: 2, can_value: true }, [], 374)
+  expect(await screen.findByText(/2 of 374/)).toBeTruthy()
+  cleanup()
 })
 
 test('a project with no tasks says so instead of On track', async () => {
