@@ -154,6 +154,13 @@ test('Open roadmap shows the focus ring and is 44 px high on touch', async () =>
   expect(link.className).toContain('touch:min-h-11')
 })
 
+test('the milestone line wraps, so Open roadmap never cuts it', async () => {
+  show(true)
+  const line = await screen.findByText(/^1 milestone, next Beta/)
+  expect(line.className).not.toContain('truncate')
+  expect(line.parentElement?.className).toContain('flex-wrap')
+})
+
 test('one milestone reads in the singular', async () => {
   show(true, '?project=p1')
   expect(await screen.findByText(/^1 milestone, next Beta/)).toBeTruthy()

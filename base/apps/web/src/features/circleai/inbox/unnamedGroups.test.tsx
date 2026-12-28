@@ -16,7 +16,8 @@ test('notes that still need speaker names sit under their project header', async
     return Response.json({ items: [], next_cursor: null })
   }) as typeof fetch
   renderWithWorkspace(<InboxPage />, { path: '/inbox?tab=decide' })
-  expect(await screen.findByText(/Kickoff/)).toBeTruthy()
+  expect((await screen.findByText(/Kickoff/)).className).toContain('truncate')
+  expect(screen.getByRole('tablist').className).toContain('no-scrollbar')
   expect(await screen.findByRole('heading', { name: 'Atlas' })).toBeTruthy()
 }, 30_000)
 

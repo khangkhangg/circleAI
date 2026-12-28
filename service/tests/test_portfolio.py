@@ -236,6 +236,10 @@ class Portfolio(unittest.TestCase):
         self.assertEqual(sorted(o["name"] for o in found["objectives"]), ["Mine", "Other"])
         self.assertIn("percent", found["projects"][0]["serves"][0]["key_results"][0])
 
+    def test_one_project_read_keeps_its_place_in_the_order(self):
+        found = portfolio.portfolio(self.base(), "2026-Q4", DEC3, only="p2")
+        self.assertEqual(found["projects"][0]["rank"], 2)
+
     def test_archive_hides_a_project_and_only_its_lead_or_an_admin_can_undo_it(self):
         portfolio.set_archived(self.base(), "p1", {"archived": True})
         self.assertEqual([r["id"] for r in self.rows()], ["p2"])

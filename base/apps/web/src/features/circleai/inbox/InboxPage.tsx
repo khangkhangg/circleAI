@@ -209,15 +209,13 @@ function ToDecide({ bar }: { bar: ReactNode }) {
   const noteRows = (pid: string) => unnamed.filter((note) => (note.project_id ?? '') === pid).map((note, index, all) => index === 5 && !moreNotes ? (
     <button key="more" type="button" onClick={() => setMoreNotes(true)} className={cn('min-h-8 touch:min-h-control pl-8 pr-3 text-left text-sm text-muted-foreground hover:underline', focusRing)}>{t('Show {n} more', { n: all.length - 5 })}</button>
   ) : index > 5 && !moreNotes ? null : (
-    <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('flex min-h-8 touch:min-h-control w-full items-center gap-3 truncate pl-8 pr-3 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}>
-            {t('Name')} {note.voices} {t('speakers:')} {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}
-          </button>
+    <button key={note.note_id} type="button" onClick={() => navigate(`/notes/${note.note_id}`)} className={cn('flex min-h-8 touch:min-h-control w-full items-center gap-3 pl-8 pr-3 text-left text-sm text-muted-foreground hover:bg-hover', focusRing)}><span className="min-w-0 truncate">{t('Name')} {note.voices} {t('speakers:')} {note.title}, {note.drafts} {note.drafts === 1 ? t('draft waits') : t('drafts wait')}</span></button>
   ))
   const rowProjects = new Set(rows.map((item) => item.project_id ?? ''))
   const unnamedOnly = [...new Set(unnamed.map((note) => note.project_id ?? ''))].filter((pid) => !rowProjects.has(pid)).sort((a, b) => projectName(a).localeCompare(projectName(b)))
   return (
     <div className="flex min-h-0 flex-1">
-      <div id="inbox-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6">
+      <div id="inbox-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto px-6 pb-6">
         {bar}
         {help.requests.map((request) => <HelpInboxRow key={request.id} workspaceId={workspace.id} request={request} />)}
         <HelpNotices workspaceId={workspace.id} notices={help.notices} />

@@ -7607,3 +7607,98 @@ Findings
 - B is not an nginx or tunnel gap. The tunnel adds about 0.21 s of connect and about 0.05 s more, and the service adds only 42 to 59 ms on top of its counted reads. The first group above also showed the direct call being faster only because it landed inside the 3 s copy cache, so it had no Server-Timing header.
 - The 4.5 s was not reproduced at load 1.2 to 2.6, so the cause is not proven. In `service/circleai/api.py`, `route()` runs 2 uncounted base calls (`/api/v1/workspaces` and `/api/v1/auth/me`) whenever the sign-in cache is older than 60 s. In `orbit()`, a `database is locked` answer is retried after 0.3 s, then 0.5, 1 and 2 s, and also not counted. That path can take about 4 s under load, which fits 4.49 s. Not changed.
 - Data left from earlier runs: about 50 `PW test 2026-12-2x` projects, not mine. Mine (`v7 mytasks`) was archived by hand because the spec's cleanup returned 400 on it.
+
+## Playwright verify a61b872 (28 Dec)
+
+Pi bundle `index-CAM9gjTV.js`, /settings footer sha `a61b872`. The first load was the spec's own sign-in, there was no separate throwaway load. Pictures in `docs/build/shots-pi/2026-12-28-verify8/`. Spec `e2e/playwright/zz-verify-a61b872.spec.js` (ONLY=chat,regress).
+
+| Row | Check | Status | Measured |
+|---|---|---|---|
+| 1 | N4-19 at 1440 (`09-chat-1440.png`) | PASS | header 920, title 244/244, search 224, no overflow, doc 1440/1440 |
+| 2 | N4-19 at 1300 | PASS | header 780, title 244/244, search 224, no overflow |
+| 3 | N4-19 at 1200 (`09-chat-1200.png`) | FAIL | header 680 (over 660), title cut 228/244 and shows an ellipsis in the picture, search 184 (narrower than 224 but not enough), no overflow |
+| 4 | N4-19 at 1100 | PASS | header 580, title 244/244, search is a 44 px icon, no overflow |
+| 5 | N4-19 at 1024 | PASS (allowed) | header 504, title cut 218/244, search is a 44 px icon, no overflow |
+| 6 | N4-19 at 900 | PASS | header 568, title 244/244, search icon, no overflow |
+| 7 | N4-19 at 768 | PASS | header 696, title 244/244, search 224, no overflow |
+| 8 | N4-19 at 390 | PASS (allowed) | header 390, title cut 170/244, search icon, no overflow |
+| 9 | Sideways overflow, all 8 widths | PASS | document scrollWidth equals viewport at every width, no element right edge past the viewport, actions stay inside the header |
+| 10 | Objectives Actual numbers end at one x | PASS | right edge 632 in all rows after selecting a row |
+| 11 | Objectives selected band reaches the end | NOT TESTED | `selRight` is null, the spec cannot find the band (same as before) |
+| 12 | My tasks status menu has Done | PASS | toast `Marked PW test 2026-12-28 v8 mine A done` with Undo |
+
+Finding: the 660 px rule is not met at 1200. The header is 680 px, the search box shrank to 184 px, and the title is still cut by 16 px (228 of 244). The title row needs 244 px, so the search box should shrink further (about 168 px or less) or become an icon in this band. The 660 to 700 px risk did not show up: at 768 (header 696) nothing overflowed.
+
+Cleanup: only my `PW test 2026-12-28 v8` data. The spec's cleanup returned 200 for the project archive and 400 for the doc page, so I deleted the page by hand (204, list shows 0 left). The project is not in the active list (0 active). Older `PW test 2026-12-2x` data was left alone.
+
+
+## Neo sweep 28 Dec (round 5)
+
+Pi build a61b872 (/settings footer reads "CircleAI v0.6.0 · a61b872"). Tool: Neo through `localhost:5275`, owner Maya Okafor, 1440 wide unless noted (390 and 1024 where the row says so). Pi load 0.2 to 2.5 the whole run, one agent. Pictures are in `docs/build/shots-pi/2026-12-28-neo4/` (file name in each row). Rows are BUILT-UNSEEN rows that no Playwright verify had covered. Own data: one doc `UX test 2026-12-28 doc`, moved to trash. Hover, touch and a second member were not tried.
+
+| Id | Verdict | Measured | Picture |
+| --- | --- | --- | --- |
+| UI01 | PASS | C on a key result panel focuses the "Type a number" box, no New task dialog | 12-kr-c-key-1440 |
+| UI02 | PASS | Details has a "Due date" row, reads "No date" (a set date was not seen) | 11-kr-panel-1440 |
+| UI03 | PASS | value 28 px / 600, ring 58%, "38% behind" chip, "Expected 96% today" | 14-kr-withvalue-1440 |
+| UI04 | PASS | crumb reads "Objectives / <objective> / Key result" | 14-kr-withvalue-1440 |
+| UI05 | PARTLY | status chip, owner and quarter sit on one line; due and tag chips not seen (none set) | 14-kr-withvalue-1440 |
+| UI06 | PASS | 3 check-in rows, 32 px, one line each ("Maya Okafor: 58 / +23 / Wed 16 Dec") | 14-kr-withvalue-1440 |
+| UI15 | PASS | ArrowRight moved On track, At risk, Off track; ArrowLeft went back | 13-kr-confidence-1440 |
+| UH12 | NOT TESTED | only 3 check-ins exist, "Show all" needs 4 or more | |
+| Check-in number box | PASS | border 0.67 px rgb(133,133,127), 32 px high, placeholder "Type a number" | 13-kr-confidence-1440 |
+| UI18 | NOT TESTED | no read-only role available | |
+| UL01 | PASS | Version history opens in the shared 440 px panel (Ctrl+Shift+H) | 22-docs-history-1440 |
+| UL02 | PASS | with Comments open, Ctrl+Shift+H leaves only Version history | 24-docs-history-after-comments-1440 |
+| UL03 | PASS | Esc closes the panel and focus returns to "Page options" | 22-docs-history-1440 |
+| UL08 | PASS | empty Comments reads "Select text in the page and press Ctrl+Alt+M to comment" | 23-docs-comments-1440 |
+| UL09 | PARTLY | "@" list has 24 px avatars; it opens under the caret. The composer position (above) was not tried | 28-docs-mention-1440 |
+| UL10 | PASS | "Move to" and "Export" in the page menu are submenus (aria-haspopup menu) | 21-docs-menu-1440 |
+| UL15 | PASS | new page shows 5 chips (PRD, Test plan, Bug report, User story, Meeting notes) plus "More templates". The chips vanish as soon as a title is typed | 25-docs-newpage-1440 |
+| UL17 | PASS | "New from template" opens a dialog "Templates", search field has 0 px border, focused | 27-docs-templatepicker-1440 |
+| UF08 | PASS | Workload h1 20 px / 600 | 30-workload-1440 |
+| UF01 | PASS | load bars draw a grey to-do part and a brown over-capacity part, legend under the table | 30-workload-1440 |
+| N5-08 | PASS | legend lists To do, Blocked, Over capacity, Done; cells read "114 of 10 pts" | 30-workload-1440 |
+| N2-07 | PASS | member panel rows keep a one-line title (20 px) and one date column | 31-workload-member-1440 |
+| UF10 | PASS | all 17 date cells in Overdue and This week sit at x 1129 | 31-workload-member-1440 |
+| UF16 | PASS | Esc closes the member panel and focus returns to the member name button | 32-workload-esc-1440 |
+| UF20 | PASS | 1 skeleton region at 0.4 s after the tab switch; real rows came after 17 s (slow) | 33-workload-loading-1440 |
+| UF09 | NOT TESTED | no Team select on the page (only Project and Sort); workspace may have no teams | 30-workload-1440 |
+| N5-05 | PASS | clicking a "Time to check in" row opens no panel and keeps /inbox; "Show 32 more" and "Show 5 more" cap each group at 5 | 40-inbox-1440 |
+| N5-09 | PASS | Notes rows 40 px at 1440 and 48 px at 390 (was 60 and 59). Inbox rows are 1 line at 1440 and 2 lines at 390 | 46-notes-1440 |
+| N5-02 | PASS | "Add context" focuses the Entry box; Section is the shared select button | 45-context-add-1440 |
+| N5-04 | PASS | empty Context shows one sentence and one "Add context" button | 44-context-1440 |
+| N5-10 | PASS | Voice memos tab gives `/notes?type=voice_memo`, the tab stays selected after reload | 47-notes-voice-reload-1440 |
+| Notes narrow (first row of the 26 Dec table) | PASS | at 390 no When or People columns, no sideways scroll (390 of 390) | 48-notes-390 |
+| N5-07 | PASS | Shift+/ opens "Keyboard shortcuts" (768 px) with "On this page" keys | 63-shortcuts-1440 |
+| PD09 | PASS | People block shows "No one yet" on a project with no members | 51-project-panel-1440 |
+| PD15 | PASS | "Details" is a 32 px button with a chevron, aria-expanded true then false | 51-project-panel-1440 |
+| PD17 | PASS | a deep link shows 4 skeleton parts at 0.35 s | 52-project-deeplink-early-1440 |
+| N6-03 | NOT TESTED | panel reads "0 milestones, none left"; no project with 1 milestone was used | 51-project-panel-1440 |
+| UD10 | PASS | panel Close button at x 981 to 1025 at 1024 wide (1 px past the edge, page scroll 1024 of 1024) | 61-panel-close-1024 |
+| UA01 | PASS | at 390 the panel is a full screen sheet with a Back button at the top left | 61-panel-close-390 |
+| UE07 | FAIL | Workload rows draw "..." at rest on all 4 rows (opacity 1). Objectives rows hide it (opacity 0). No `data-row-menu` attribute exists on any page tried | 30-workload-1440 |
+
+Counts: 40 rows. PASS 33, PARTLY 2 (UI05, UL09), FAIL 1 (UE07), NOT TESTED 4 (UH12, UI18, UF09, N6-03).
+
+New findings (no id yet):
+
+- Inbox at 390 (`49-inbox-390.png`): the tab strip draws a grey scrollbar under the tabs and a second horizontal scrollbar sits at the bottom of the list. The row "Name 3 speakers: PW seed note unconfirmed sp" is cut with no ellipsis. Playwright marked R4-23 PASS because its browser hides scrollbars, so this is a gap in that test.
+- Project panel Details: Rank reads "1 of 374" while the list row and the panel header say 6 (`51-project-panel-1440.png`). One of the two ranks is wrong or they mean different things.
+- Project panel at 390: "0 milestones, none l..." is cut next to "Open roadmap" (`61-panel-close-390.png`).
+- Docs new page: "Start with a template" chips disappear once a title is typed, so a person who names the page first loses them.
+- Workload cold open took 17 s to rows at Pi load under 2 (`33-workload-loading-1440.png`); skeleton shows meanwhile.
+
+Could not test: hover rows, touch, drag, a second member, a model key, UH12 and UI18 (need data), the sidebar rail (N2-03: Enter on "Collapse sidebar" did not collapse it in Neo, not judged), UD06 (no Quality block on the project used).
+
+## Round 5 Neo findings (28 Dec)
+
+From the Neo sweep on the live Pi (`docs/build/shots-pi/2026-12-28-neo4/`).
+
+| Id | What changed | Status |
+|---|---|---|
+| UE07 | Workload: the member row "..." menu now carries `data-row-menu`, so it hides at rest and shows on row hover, focus and always on touch, like the Objectives rows (`WorkloadPage.tsx`). Test reads the attribute, no hover render | BUILT-UNSEEN |
+| N5-20 | Inbox at 390: tab strip has `no-scrollbar`; the "Name N speakers" note row text sits in a `min-w-0 truncate` span so it ends in an ellipsis; the To decide list has `overflow-x-hidden`. The wide child that drew the second scrollbar was not found by reading the code, so the list clip is a guard. Tests read class names, no render at 390 | BUILT-UNSEEN |
+| N5-21 | Project panel Details rank: a one-project read (`only=`) gave rank `len(found) + 1`, always 1. `portfolio.py` now takes the rank from the project's place in the whole order, as the list does. The total (374) already came from the list data. Python test fails first, then passes | BUILT-UNSEEN |
+| N5-22 | Project panel at 390: the Milestones line wraps and Open roadmap drops to its own line when short of room (no `truncate`, `flex-wrap`). Test reads class names | BUILT-UNSEEN |
+| N5-23 | Docs new page: Start with a template chips go once you type a title | not changed: `DocEditor.tsx` dismisses them on the first key press on the first key press in the page (`onKeyDownCapture`), so a typed title ends them. Neither DESIGN-SYSTEM.md nor the Docs and Templates specs say they stay until the body has content |

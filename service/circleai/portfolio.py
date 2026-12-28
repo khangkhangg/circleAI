@@ -94,7 +94,9 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
     kept, objectives = stored(base), goals(base, period, today, only)
     found = []
     # one project's page reads only that project from the base app
-    shown = [p for p in ranked(base, kept) if p["id"] == only or (not only and bool(kept.get(p["id"], {}).get("archived_at")) == archived)]
+    order = [p for p in ranked(base, kept) if bool(kept.get(p["id"], {}).get("archived_at")) == archived]
+    places = {p["id"]: i for i, p in enumerate(order, 1)}  # a one-project read keeps its place in the whole order
+    shown = [p for p in ranked(base, kept) if p["id"] == only or (not only and p["id"] in places)]
     total = len(shown)
     everyone = shown
     if not only and total > MAX_PROJECTS:
@@ -165,7 +167,7 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
         moves = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind = 'date_change' AND p.state IN ('applied', 'accepted')", (base.reader.workspace_id, project["id"])).fetchone()[0]
         link_blocked, late_links = base.links(project["id"], today)
         other_waiting = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind != 'date_change' AND p.state = 'proposed'", (base.reader.workspace_id, project["id"])).fetchone()[0]
-        row = {"id": project["id"], "name": project["name"], "archived": bool(kept.get(project["id"], {}).get("archived_at")), "rank": len(found) + 1, "done": done, "total": len(tasks),
+        row = {"id": project["id"], "name": project["name"], "archived": bool(kept.get(project["id"], {}).get("archived_at")), "rank": places.get(project["id"], 1), "done": done, "total": len(tasks),
                "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
                "serves": [{"id": o["id"], "name": o["name"], "state": "at_risk" if any(k["state"] == "at_risk" for k in o["key_results"]) else "on_track", "key_results": [{"id": k["id"], "name": k["name"], "state": k["state"], "percent": k["percent"],

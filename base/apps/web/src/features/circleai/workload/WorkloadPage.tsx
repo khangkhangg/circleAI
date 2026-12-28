@@ -73,7 +73,7 @@ function Legend() {
 function RowMenu({ name, onPanel, onCapacity, onRebalance }: { name: string, onPanel: () => void, onCapacity: () => void, onRebalance: () => void }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="absolute right-2 top-2 @2xl:static" aria-label={`${t('More')}, ${name}`} />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="absolute right-2 top-2 @2xl:static" aria-label={`${t('More')}, ${name}`} data-row-menu />}>
         <MoreIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

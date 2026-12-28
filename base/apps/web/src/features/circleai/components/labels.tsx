@@ -107,7 +107,7 @@ export function useScrollActive<T extends HTMLElement>(value: string) {
 export function Tabs({ tabs, value, onChange }: { tabs: Choice[]; value: string; onChange?: (id: string) => void }) {
   const list = useScrollActive<HTMLDivElement>(value)
   return (
-    <div ref={list} role="tablist" className="flex max-w-full min-w-0 scroll-px-4 gap-2 overflow-x-auto border-b border-border pe-4">
+    <div ref={list} role="tablist" className="flex max-w-full min-w-0 scroll-px-4 gap-2 overflow-x-auto no-scrollbar border-b border-border pe-4">
       {tabs.map((tab) => (
         <button key={tab.id} type="button" role="tab" aria-selected={tab.id === value} onClick={() => onChange?.(tab.id)} className={cn('h-control shrink-0 whitespace-nowrap border-b-2 px-2 text-base font-medium touch:min-h-11', focusRing, tab.id === value ? 'border-foreground' : 'border-transparent text-muted-foreground hover:bg-hover', tab.className)}>{t(tab.label)}</button>
       ))}

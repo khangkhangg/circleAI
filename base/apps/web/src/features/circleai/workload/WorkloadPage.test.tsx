@@ -115,6 +115,12 @@ test('the row menu rebalances only that person', async () => {
   expect(await screen.findByText(/Nothing can move: the open tasks/)).toBeTruthy()
 })
 
+test('the row menu button hides at rest like the Objectives rows do', async () => {
+  answer([member('maya', 'Maya Okafor', 12)])
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  expect((await screen.findByRole('button', { name: 'More, Maya Okafor' })).hasAttribute('data-row-menu')).toBe(true)
+})
+
 test('Rebalance with no suggestions says nobody is over capacity', async () => {
   answer(two, ['maya', 'priya'], (url) => /workload\/rebalance\?/.test(url) ? { suggestions: [] } : undefined)
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
