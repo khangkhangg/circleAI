@@ -7580,3 +7580,30 @@ Findings
 - Repeat reads dropped as expected: statuses 0 and milestones 0 on the second and third Projects list reads, statuses 0 on the second and third workload reads. Tasks are still read each time (63 calls on the list, 213 on workload week), and they now dominate (7 to 8 s on the list, 26 s on workload after the 60 s wait).
 - The first Projects list read costs 1099 calls because the workspace now has 363 projects (it had about 60 when the 190-call figure was taken). Not comparable with the earlier first load.
 - The one-project read shows 150 ms of counted reads against 4.49 s curl at a load of about 3.8. Not explained.
+
+## Playwright verify 00a3dbc (28 Dec)
+
+Pi bundle `index-C24l9ku6.js`, /settings footer sha `00a3dbc`. Pi load 1.2 to 2.6 (load 4.65 right after the restart). Pictures are in `docs/build/shots-pi/2026-12-28-verify7/`. Spec `e2e/playwright/zz-verify-00a3dbc.spec.js`.
+
+| Row | Check | Status | Measured | Pi load |
+|---|---|---|---|---|
+| 1 | A. N4-19 chat header at 1440 (`09-chat-1440.png`) | PASS | header 920, title 244/244 not cut, search box 224 | 2.36 to 1.94 |
+| 2 | N4-19 at 1200 (`09-chat-1200.png`) | FAIL | header 680, title cut 244/228, search box 184 (already narrower than 224) | same |
+| 3 | N4-19 at 1024 (`09-chat-1024.png`) | PASS | header 504, title cut 244/218, search is the 44 px icon | same |
+| 4 | N4-19 at 390 (`09-chat-390.png`) | PASS | header 390, title cut 244/170, search is the 44 px icon, no right edge past 390, page scroll 390/390 | same |
+| 5 | B. portfolio `period=2026-Q4&project=<id>` through tunnel, 5 x 10 s apart | INFO | curl total 0.550, 0.630, 0.532, 0.686, 0.602 s; connect 0.21 s each; Server-Timing total 264, 293, 265, 301, 289 ms | 1.38 to 1.24 |
+| 6 | B. same call directly on the Pi (127.0.0.1:8787), cold copy cache | INFO | curl total 0.302, 0.292, 0.367, 0.385, 0.331 s; connect 0.7 ms; Server-Timing total 254, 250, 318, 326, 286 ms | 1.68 to 1.28 |
+| 7 | B. direct call after 65 s idle (sign-in cache expired) x3 | INFO | curl total 0.317, 0.362, 0.342 s against Server-Timing 271, 319, 290 ms | 1.16 to 2.58 |
+| 8 | B. the 4.5 s curl against 150 ms Server-Timing | NOT TESTED | not reproduced, nothing above 0.69 s in 18 calls | |
+| 9 | C. Objectives Actual numbers end at one x (`08-objectives-selected.png`) | PASS | Actual right edge 632 in all 3 rows, same after selecting a row | 1.64 to 2.01 |
+| 10 | C. Objectives selected band reaches the end | NOT TESTED | the spec cannot find the selected band, `selRight` is null, so its FAIL is the spec's | same |
+| 11 | C. My tasks status menu has Done and the undo toast (`09c-done-toast.png`) | PASS | toast "Marked PW test 2026-12-28 v7 mine A done" with Undo | same |
+| 12 | C. Docs chip at 1440 (`01-docs-1440.png`) | PASS | "Meridian patient portal" in full, scroll 139 = client 139, chip 199 x 32 | same |
+| 13 | C. Docs chip at 390 (`01-docs-390.png`) | PASS | chip 148 x 16, name in full, 330 wide, no truncation. The spec says FAIL only because it wants the text to wrap, and it does not need to. | same |
+
+Findings
+
+- N4-19 still fails at 1200. The search box shrinks to 184, but the title row stays at 228 and needs 244. At 1024 and 390 the search is an icon and the title still truncates, which the brief allows.
+- B is not an nginx or tunnel gap. The tunnel adds about 0.21 s of connect and about 0.05 s more, and the service adds only 42 to 59 ms on top of its counted reads. The first group above also showed the direct call being faster only because it landed inside the 3 s copy cache, so it had no Server-Timing header.
+- The 4.5 s was not reproduced at load 1.2 to 2.6, so the cause is not proven. In `service/circleai/api.py`, `route()` runs 2 uncounted base calls (`/api/v1/workspaces` and `/api/v1/auth/me`) whenever the sign-in cache is older than 60 s. In `orbit()`, a `database is locked` answer is retried after 0.3 s, then 0.5, 1 and 2 s, and also not counted. That path can take about 4 s under load, which fits 4.49 s. Not changed.
+- Data left from earlier runs: about 50 `PW test 2026-12-2x` projects, not mine. Mine (`v7 mytasks`) was archived by hand because the spec's cleanup returned 400 on it.
