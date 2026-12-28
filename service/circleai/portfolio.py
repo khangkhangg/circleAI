@@ -104,7 +104,7 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
         keep = {p["id"] for p in newest}
         shown = [p for p in shown if p["id"] in keep]
     if meta is not None:
-        meta.update(total_projects=total, truncated=len(shown) < total)
+        meta.update(total_projects=len(order) if only else total, truncated=len(shown) < total)
     ids = [p["id"] for p in (everyone if meta is not None else shown)]
     now = time.monotonic()
     who = (base.orbit, reader.workspace_id, reader.user_id)
@@ -194,9 +194,9 @@ def portfolio(base, period, today=None, only=None, archived=False):
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
     more = {}
-    found, objectives = project_rows(base, period, today, only, archived, None if only else more)
+    found, objectives = project_rows(base, period, today, only, archived, more)
     if only:  # one project asked for (the panel): the other projects are not read, the counts are for it alone
-        more = {"total_projects": len(found), "truncated": False, "counts": {"total": len(found), **{k: sum(r["state"] == k for r in found) for k in ("on_track", "at_risk", "done")}}}
+        more = {"total_projects": more.get("total_projects", len(found)), "truncated": False, "counts": {"total": len(found), **{k: sum(r["state"] == k for r in found) for k in ("on_track", "at_risk", "done")}}}
     passed, total = gone(period, today)
     valued = [r for r in found if r["value"] is not None and r["cost"] is not None]
     value, cost = sum(r["value"] for r in valued), sum(r["cost"] for r in valued)

@@ -7702,3 +7702,28 @@ From the Neo sweep on the live Pi (`docs/build/shots-pi/2026-12-28-neo4/`).
 | N5-21 | Project panel Details rank: a one-project read (`only=`) gave rank `len(found) + 1`, always 1. `portfolio.py` now takes the rank from the project's place in the whole order, as the list does. The total (374) already came from the list data. Python test fails first, then passes | BUILT-UNSEEN |
 | N5-22 | Project panel at 390: the Milestones line wraps and Open roadmap drops to its own line when short of room (no `truncate`, `flex-wrap`). Test reads class names | BUILT-UNSEEN |
 | N5-23 | Docs new page: Start with a template chips go once you type a title | not changed: `DocEditor.tsx` dismisses them on the first key press on the first key press in the page (`onKeyDownCapture`), so a typed title ends them. Neither DESIGN-SYSTEM.md nor the Docs and Templates specs say they stay until the body has content |
+
+## Playwright verify b427388 (28 Dec)
+
+Pi build read from the /settings footer: sha `b427388`, bundle `index-BNcCGqhG.js`. Orbit had restarted a minute before, so a throwaway load (Objectives and Settings) ran first. Pi load (1 min) 2.44 before, 0.43 before the second run, 1.61 after the last run. Spec `e2e/playwright/zz-verify-b427388.spec.js` (run with `ONLY=<ue07|inbox|rank|panel390|docs|regress>`), pictures in `docs/build/shots-pi/2026-12-28-verify9/`. Playwright hides scrollbars, so scroll checks are measured (scrollWidth, clientWidth, overflow-x, scrollbar-width, `no-scrollbar` class).
+
+| Id | What | Status | Numbers |
+|---|---|---|---|
+| 0 | Deploy sha | PASS | `b427388`, `index-BNcCGqhG.js` (`00-settings.png`) |
+| 1 UE07 | Workload "..." menu buttons | PASS | 4 rows, rest opacity 0 on all 4, hover opacity 1 on all 4, Tab focus opacity 1 (reached after 4 Tab presses from the member button), hasTouch context opacity 1 on all 4 (`01-workload-rest/hover/focus/touch-1440.png`) |
+| 1 compare | Objectives rows | INFO | Selector `More for ...` buttons (92, they include key result rows, they have no `data-row-menu`): rest 0, focus 1, touch 1 on all 92. Hover read 0, 1, 0, 0 on the first 4, so that hover probe is not trusted (it may have hit key result rows); not a verdict |
+| 2a | Inbox 390 tab strip scrollbar | PASS | tablist has `no-scrollbar`, computed scrollbar-width none, scrollWidth 546 vs clientWidth 342 (it scrolls sideways, bar hidden) |
+| 2b | Sideways scroll containers on Inbox | PASS | only the tab strip (`DIV.flex ... overflow-x-auto no-scrollbar`, 546/342, scrollbar-width none) |
+| 2c | Document sideways scroll | PASS | 390 / 390 (body 390) |
+| 2d | "Name 3 speakers ... unconfirmed speakers" note | PASS | text span: text-overflow ellipsis, white-space nowrap, overflow hidden, scrollWidth 426 > clientWidth 298 (cut, with ellipsis) (`02-inbox-390.png`) |
+| 3 first row | Rank, list row vs panel | PASS | list row `Rank 325`, panel Details `325 of 374`, panel header `1 of 50` (position in the list, not a rank) |
+| 3 sixth row | Rank, list row vs panel | PASS | list row `Rank 330`, Details `330 of 374`, header `6 of 50` |
+| 3 beyond row 50 | Rank via `?project=<id>` | FAIL | project "Meridian patient portal": the one-project read returns rank 2 but total_projects 1. The panel shows no Rank row at all (no "Rank N of M" text), because the row only shows when the total is above 1. Expected "Rank 2 of 374" (`03-panel-rank-beyond50.png`). No list row exists to compare, because the list loads only the 50 most recently updated projects |
+| 3 note | List order | INFO | Row 1 shows rank 325, not 1: the list holds the 50 newest projects numbered by place in the whole order of 374 ("Showing 50 of 374 projects"), so "first row" is not rank 1 |
+| 4 | Project panel 390, Milestones line | PASS | Meridian: text "5 milestones, next M1 Discovery, Fri 6 Nov" wraps to 2 lines (rect 128,660 to 366,700), "Open roadmap" on its own line below at 128,700 to 219,744 (91 x 44), inside the 390 viewport and the row (16,660 to 374,744), no clipping parent, doc scroll 390 / 390 (`04-panel-390-meridian.png`). A project with 0 milestones also fits: link 128,356 to 219,400 (`04-panel-390-325.png`, earlier run) |
+| 5 | Docs new page template chips | INFO | Before typing: "Start with a template" visible, 6 buttons (PRD, Test plan, Bug report, User story, Meeting notes, More templates). After typing the title `PW test 2026-12-28 v9 tpl` (key presses in the title box): still visible, same 6 buttons. Expected hidden after the first key: not met when the keys go into the title (`05-docs-new-before/after.png`). Typing in the body was not tried |
+| 6a | Objectives Actual column ends at one x | PASS | Actual right edge 760 on all 70 rows |
+| 6b | My tasks status menu has Done, undo toast | PASS | options Backlog, Todo, In Progress, Done, Cancelled, Duplicate; toast "Marked ... Done" with Undo (`06-mytasks-done-toast.png`) |
+| 6c | Chat header 1440, title not cut | PASS | title 244 / 244 wide, scrollWidth 244, not cut, header 920 wide, doc 1440 / 1440 (`06-chat-1440.png`) |
+
+Not tested: Playwright cannot show the real scrollbar, so 2a and 2b are measured class and computed-style checks only. Data: pages `PW test 2026-12-28 v9 ...` deleted (2, status 204), project `PW test 2026-12-28 v9 mp` archived after its tasks were deleted (status 200). Two earlier create calls failed with 400, so nothing was left from them.
