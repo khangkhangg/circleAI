@@ -66,7 +66,7 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
   return (
     <PaneHeader data-slot="conversation-header" data-searching={searching || undefined} className="group/header @container/header max-[899px]:gap-1 max-[899px]:px-2">
       <ChatBackLink className="group-data-searching/header:hidden" />
-      <div className="flex min-w-48 flex-1 items-center gap-2 group-data-searching/header:hidden">
+      <div className="flex min-w-48 flex-auto items-center gap-2 group-data-searching/header:hidden">
         {/* a DM with one person (or with yourself): the avatar and the name open that profile */}
         <ProfileTrigger userId={dmPerson?.id} name={dmPerson?.name ?? title} kind="avatar" tabIndex={-1} className="flex shrink-0">
           <ConversationIcon conversation={conversation} people={people} currentUserId={currentUserId} size={20} group="stack" filled />
@@ -98,7 +98,7 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
       <form
         role="search"
         data-searching={searching || undefined}
-        className="mr-2 min-w-32 shrink @max-[620px]/header:mr-0 @max-[620px]/header:flex-1 @max-[620px]/header:[&:not([data-searching])]:hidden"
+        className="mr-2 min-w-32 shrink-3 @max-[620px]/header:mr-0 @max-[620px]/header:flex-1 @max-[620px]/header:[&:not([data-searching])]:hidden"
         onSubmit={(event) => {
           event.preventDefault()
           const text = String(new FormData(event.currentTarget).get('q') ?? '').trim()

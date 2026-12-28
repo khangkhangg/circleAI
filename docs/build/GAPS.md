@@ -7544,3 +7544,39 @@ Not done:
 - Orbit has no multi-project task list. `GET /tasks` takes one `project_id`. `POST /tasks/query` can filter `project in [...]` with 100 rows a page, but a workspace-wide read pages through every task, which may be slower than 50 parallel reads. Needs a live measurement before use.
 - `GET /api/v1/workspaces/{ws}/statuses` returns all projects' statuses in one call (up to 5,000 rows) but is marked undocumented in `base/server/internal/tasks/routes_meta.go`, so the service does not use it. Owner decision.
 - Workload scan: ranking the 200 scanned projects by a cached task count would change which 50 projects appear, so it is an owner decision, not done.
+
+
+## Playwright verify 16dd3b5 (28 Dec)
+
+Pi build 16dd3b5 (`/settings` footer reads `16dd3b5`, bundle `index-1ndmzeUZ.js`), owner login. Spec `zz-verify-16dd3b5.spec.js` (ONLY=chat, projects, panel, workload, regress), reused from `zz-verify-5d84131` and `zz-verify-c1ec9f7`. Server-Timing curls came from a shell script with the token in a variable only. Pi 1-minute load is written next to each number (before to after); a number is judged only when the load stayed at or under 5. Pictures are in `docs/build/shots-pi/2026-12-28-verify6/`. Own data was named `PW test 2026-12-28 v6 ...`; projects archived and tasks deleted at the end (plus 4 leftover debug tasks deleted by hand).
+
+| Row | Check | Status | Measured | Pi load |
+|---|---|---|---|---|
+| 1 | A. N4-19 chat header at 1440 | PASS | header 920, title 244/244 not cut, search 224 | 0.63 to 0.70 (whole group A) |
+| 2 | N4-19 at 1200 | FAIL | header 680, title 188 cut (scroll 244 vs client 188), search box still 224 wide | same |
+| 3 | N4-19 at 1024 | FAIL | header 504, title 218 cut (244/218), search collapsed to the 44 px icon, display none | same |
+| 4 | N4-19 at 390 | FAIL | header 390, title 170 cut (244/170), search is the 44 px icon, no element right edge beyond 390, page scroll 390/390 | same |
+| 5 | B. portfolio?period=2026-Q4, first | INFO | curl 17.21 s; members 1, projects 6, statuses 363 (15.4 s), milestones 363 (29.8 s), tasks 366 (52.0 s), total 97475 ms, 1099 calls | 0.37 to 1.69 |
+| 6 | portfolio second (10 s later) | INFO | curl 3.99 s; members 1, projects 6, tasks 63 (8.0 s), statuses 0, milestones 0, total 8175 ms, 70 calls | 1.57 to 1.69 |
+| 7 | portfolio third (60 s later) | INFO | curl 3.70 s; members 2, projects 8, tasks 63 (7.4 s), statuses 0, milestones 0, total 7702 ms, 73 calls | 1.35 to 2.20 |
+| 8 | portfolio `&project=<id>` | INFO | curl 4.49 s; Server-Timing total only 150.8 ms, 8 calls (members 1, projects 6, statuses 1), no tasks or milestones lines. About 4.3 s is outside the counted reads. | 3.71 to 3.97 |
+| 9 | workload?period=week, first | NOT JUDGED | curl 19.46 s; members 1, projects 6, statuses 28, tasks 213 (25.1 s), total 26265 ms, 248 calls | 3.90 to 5.11 (above 5 after) |
+| 10 | workload second (10 s later) | INFO | curl 0.49 s; members 1, projects 6, no tasks or statuses calls, total 228 ms, 7 calls | 4.81 to 4.81 |
+| 11 | workload third (60 s later) | INFO | curl 8.04 s; members 1, projects 6, tasks 213 (26.3 s), statuses 0, total 26485 ms, 220 calls | 2.77 to 3.11 |
+| 12 | C. Projects page first load | INFO | "Showing 50 of 363 projects" at 5.31 s (`11-projects-first.png`) | 0.90 to 2.02 |
+| 13 | Projects page second load (10 s later) | INFO | 4.81 s (`11-projects-second.png`) | same |
+| 14 | Project panel Milestones row, new project, run 1 / 2 / 3 | INFO | 1.38 s, 2.51 s, 2.62 s after navigation start; row reads "0 milestones, none left" (`12-panel-ms-1..3.png`) | 2.52 to 4.11 |
+| 15 | Workload member rows, cold open | INFO | 4 rows at 9.95 s (`13-workload-cold.png`) | 2.36 to 3.22 |
+| 16 | Workload member rows, second open (10 s later) | INFO | 4 rows at 1.40 s (`13-workload-second.png`) | same |
+| 17 | D. Objectives Actual numbers end at one x | PASS | right edge 632 in all 3 rows, same after selecting a row (`08-objectives-selected.png`) | 1.28 to 3.18 |
+| 18 | Objectives selected band reaches the end | NOT TESTED | the test could not find the selected band by aria-selected, picture shows the row selected | same |
+| 19 | My tasks status menu has Done and the undo toast | PASS | toast "Marked PW test 2026-12-28 v6 mine A done" with Undo (`09c-done-toast.png`). Needed two spec fixes first: the status button is `Status: <name>` inside `[role=row]`, and tasks need `status_id` and `due_at` | same |
+| 20 | Docs teamspace chip at 1440 | PASS | "Meridian patient portal" in full, scroll 139 = client 139, chip 199 x 32 (`01-docs-1440.png`) | same |
+| 21 | Docs teamspace chip at 390 | PASS | chip 148 x 16 in full next to "General" on one line, row 330 wide, no truncation (`01-docs-390.png`). The spec's own check says FAIL only because nothing wrapped, which was not needed | same |
+
+Findings
+
+- N4-19 still fails at 1200, 1024 and 390. The title row is `min-w-48` (192 px) with `flex-1`, so it only gets leftover space and never goes above 192 px, while the title needs 244 px. At 1200 the search box stays 224 px wide and does not shrink first. At 1024 and 390 the search is already an icon and the title is still cut. Passing needs the title row min width at least 244 px (or the title `shrink-0` up to a cap) before the search box gives up space.
+- Repeat reads dropped as expected: statuses 0 and milestones 0 on the second and third Projects list reads, statuses 0 on the second and third workload reads. Tasks are still read each time (63 calls on the list, 213 on workload week), and they now dominate (7 to 8 s on the list, 26 s on workload after the 60 s wait).
+- The first Projects list read costs 1099 calls because the workspace now has 363 projects (it had about 60 when the 190-call figure was taken). Not comparable with the earlier first load.
+- The one-project read shows 150 ms of counted reads against 4.49 s curl at a load of about 3.8. Not explained.

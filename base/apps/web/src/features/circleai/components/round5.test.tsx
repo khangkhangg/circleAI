@@ -59,7 +59,7 @@ test('the shared tab trigger and the Docs teamspace chip keep a size', () => {
 
 test('in the chat header the search box shrinks before the title is cut', () => {
   const header = src('../../chat/components/ConversationHeader.tsx')
-  expect(header).toContain('mr-2 min-w-32 shrink')
+  expect(header).toContain('mr-2 min-w-32 shrink-3')
   expect(header).toContain('w-56 max-w-full border-0')
 })
 
