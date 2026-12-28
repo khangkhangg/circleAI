@@ -43,7 +43,7 @@ const Label = ({ from, to, mid, end, ground, children }: { from: number; to: num
     </div>
   </foreignObject>
 )
-const Owner = ({ name }: { name?: string }) => (name ? <span className="inline-flex items-center gap-1 text-2xs text-muted-foreground"><Avatar name={name} />{shortName(name)}</span> : null)
+const Owner = ({ name }: { name?: string }) => (name ? <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Avatar name={name} />{shortName(name)}</span> : null)
 const Waiting = ({ reason }: { reason: string }) => <span className="flex min-w-0 items-center gap-1 font-medium text-destructive"><BlockedIcon className="size-3 shrink-0" /><span className="truncate">{reason}</span></span>
 
 /** Roadmap-default-1440 and Work-timeline-1440: a Gantt chart of milestones, features and tasks. */

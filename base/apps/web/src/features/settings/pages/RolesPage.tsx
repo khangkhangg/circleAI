@@ -133,7 +133,7 @@ function ProjectAccessCard({ workspaceId, projectScoped, projects }: { workspace
     <SettingsCard
       title={t('Project access')}
       description={t('Members who hold a permission in a single project directly, for example the creator of a project, who manages it until you revoke this.')}
-      actions={<Button type="button" disabled={!ready} onClick={() => setEditing('new')}>{t('Add access')}</Button>}
+      actions={<Button type="button" variant="outline" disabled={!ready} onClick={() => setEditing('new')}>{t('Add access')}</Button>}
       flush
     >
       <div className="flex flex-col divide-y">

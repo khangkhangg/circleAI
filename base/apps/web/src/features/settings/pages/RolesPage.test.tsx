@@ -169,6 +169,9 @@ test('adding project access sends the member, the project and the ticked permiss
   const view = renderPage('admin')
 
   await waitFor(() => expect((view.getByRole('button', { name: 'Add access' }) as HTMLButtonElement).disabled).toBe(false))
+  // one solid button per screen: Add role leads, Add access is the quiet one
+  expect(view.getByRole('button', { name: 'Add access' }).className).not.toContain('bg-primary')
+  expect(view.getByRole('button', { name: 'Add role' }).className).toContain('bg-primary')
   fireEvent.click(view.getByRole('button', { name: 'Add access' }))
   const dialog = await view.findByRole('dialog')
   await userEvent.click(within(dialog).getByRole('combobox', { name: 'Member' }))

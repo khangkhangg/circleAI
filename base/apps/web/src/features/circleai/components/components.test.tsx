@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SpeakerField, UploadArea } from './more'
 import { ProgressBar, StatusBadge } from './labels'
+import { ClockIcon } from '../shell/icons'
 import { RecordingBar, Skeleton } from './states'
 
 test('a full progress bar is green and a badge has its word', () => {
@@ -44,3 +45,10 @@ test('a Display row with options opens a menu and picks that value, not the next
   fireEvent.click(await screen.findByText('None'))
   expect(picked).toEqual(['none'])
 })
+
+test('the Proposed badge shows a clock, not the quote mark that the quote chip uses', () => {
+  const badge = render(<StatusBadge kind="proposed" />).container.querySelector('svg')!
+  const clock = render(<ClockIcon />).container.querySelector('svg')!
+  expect(badge.innerHTML).toBe(clock.innerHTML)
+})
+

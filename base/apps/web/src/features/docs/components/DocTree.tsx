@@ -671,7 +671,7 @@ export function DocTree({
                       else headerRefs.current.delete(teamspace.id)
                     }}
                     className={cn(
-                      'h-8 px-1.5 text-[0.8125rem] font-medium text-sidebar-foreground data-[dragging]:opacity-60',
+                      'min-h-8 px-1.5 text-[0.8125rem] font-medium text-sidebar-foreground data-[dragging]:opacity-60',
                       // Before/after line while another teamspace is dragged over this one.
                       "data-[reorder=before]:before:absolute data-[reorder=before]:before:inset-x-1.5 data-[reorder=before]:before:-top-px data-[reorder=before]:before:h-0.5 data-[reorder=before]:before:rounded-[1px] data-[reorder=before]:before:bg-primary data-[reorder=before]:before:content-['']",
                       "data-[reorder=after]:after:absolute data-[reorder=after]:after:inset-x-1.5 data-[reorder=after]:after:-bottom-px data-[reorder=after]:after:h-0.5 data-[reorder=after]:after:rounded-[1px] data-[reorder=after]:after:bg-primary data-[reorder=after]:after:content-['']",
@@ -696,7 +696,7 @@ export function DocTree({
                     {renamingId === teamspace.id ? (
                       <RenameInput value={teamspace.name} onCommit={(value) => commitRename(teamspace, value)} onCancel={() => setRenamingId(null)} />
                     ) : (
-                      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5">
                         <span className="min-w-20 truncate">{teamspace.name}</span>
                         {teamspace.is_default && teamspaces.length > 1 ? (
                           <span
@@ -887,7 +887,7 @@ function TeamspaceProject({ project }: { project: { name: string; color: string 
   if (!project) return null
   return (
     <span
-      className="inline-flex min-w-22 shrink items-center gap-1 rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
+      className="inline-flex max-w-full min-w-22 shrink items-center gap-1 rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
       title={`Docs of the project ${project.name}`}
     >
       <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: project.color }} aria-hidden="true" />

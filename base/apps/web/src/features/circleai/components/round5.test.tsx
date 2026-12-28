@@ -54,5 +54,12 @@ test('no count badge is drawn at 11 px', () => {
 test('the shared tab trigger and the Docs teamspace chip keep a size', () => {
   const tabs = src('../../../components/ui/tabs.tsx')
   expect(tabs).toContain('max-sm:min-h-11 touch:min-h-11')
-  expect(src('../../docs/components/DocTree.tsx')).toContain('inline-flex min-w-22 shrink')
+  expect(src('../../docs/components/DocTree.tsx')).toContain('inline-flex max-w-full min-w-22 shrink')
 })
+
+test('in the chat header the search box shrinks before the title is cut', () => {
+  const header = src('../../chat/components/ConversationHeader.tsx')
+  expect(header).toContain('mr-2 min-w-24 shrink')
+  expect(header).toContain('w-56 max-w-full border-0')
+})
+

@@ -13,7 +13,7 @@ import { useTaskReferences } from '@/features/tasks/taskReferences'
 import { useMembers } from '@/features/workspaces/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
-import { DocIcon, DoneIcon, InboxIcon, PlusIcon, ProgressIcon, QuoteIcon, TargetIcon, TasksIcon, WarnIcon } from '../shell/icons'
+import { CopyIcon, DocIcon, DoneIcon, InboxIcon, PlusIcon, ProgressIcon, QuoteIcon, TargetIcon, TasksIcon, UploadIcon, WarnIcon } from '../shell/icons'
 import { projectLinks } from '../shell/model'
 import { statusIcon } from '../shell/statusIcon'
 import { useClip } from '../notes/useClip'
@@ -113,7 +113,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
 
   const here = project ?? undefined
   const pageActions: PaletteItem[] = [
-    { id: 'copy-link', icon: <DocIcon />, title: t('Copy link'), meta: t('This page'), onSelect: run(() => {
+    { id: 'copy-link', icon: <CopyIcon />, title: t('Copy link'), meta: t('This page'), onSelect: run(() => {
       void navigator.clipboard.writeText(window.location.href).then(() => toast(t('Link copied')), () => toast.error(t('Could not copy the link.')))
     }) },
     { id: 'reduce-motion', icon: <WarnIcon />, title: readMotion() === 'on' ? t('Follow system motion') : t('Reduce motion'), onSelect: run(() => setMotion(readMotion() === 'on' ? 'system' : 'on')) },
@@ -131,7 +131,7 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
       : []),
     { heading: t('Actions'), items: matching([
       { id: 'new-task', icon: <PlusIcon />, title: t('New task'), keys: keyOf('task.create'), onSelect: run(onNewTask) },
-      ...(workspace.role === 'guest' ? [] : [{ id: 'upload', icon: <DocIcon />, title: t('Upload a recording'), onSelect: go('/notes/upload') }]),
+      ...(workspace.role === 'guest' ? [] : [{ id: 'upload', icon: <UploadIcon />, title: t('Upload a recording'), onSelect: go('/notes/upload') }]),
       { id: 'new-note', icon: <DocIcon />, title: t('New note'), onSelect: run(() => project && !teamspace ? sayNoDocSpace(project.id, navigate) : void createPage.mutateAsync(teamspace ? { teamspace_id: teamspace.id } : {}).then((page) => navigate(`/docs/${page.id}`))) },
     ]) },
     { heading: t('Go to'), items: matching([

@@ -98,7 +98,7 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
       <form
         role="search"
         data-searching={searching || undefined}
-        className="mr-2 shrink-0 @max-[620px]/header:mr-0 @max-[620px]/header:flex-1 @max-[620px]/header:[&:not([data-searching])]:hidden"
+        className="mr-2 min-w-24 shrink @max-[620px]/header:mr-0 @max-[620px]/header:flex-1 @max-[620px]/header:[&:not([data-searching])]:hidden"
         onSubmit={(event) => {
           event.preventDefault()
           const text = String(new FormData(event.currentTarget).get('q') ?? '').trim()
@@ -106,7 +106,7 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
           else if (query) navigation.closePane()
         }}
       >
-        <InputGroup className="w-56 border-0 bg-secondary/40 @max-[620px]/header:w-full dark:bg-secondary/40">
+        <InputGroup className="w-56 max-w-full border-0 bg-secondary/40 @max-[620px]/header:w-full dark:bg-secondary/40">
           <InputGroupAddon>
             <Search4 />
           </InputGroupAddon>

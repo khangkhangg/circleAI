@@ -609,3 +609,26 @@ test('"Change icon" picks an emoji; "Remove" returns to the default glyph', asyn
   await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH')).toHaveLength(2))
   expect(calls.filter((call) => call.method === 'PATCH')[1]).toMatchObject({ path: '/teamspaces/t3', body: { expected_version: 1, icon: null } })
 })
+
+test('a long project chip wraps under the teamspace name instead of being cut', async () => {
+  const { view } = setup({
+    handler: (call) => {
+      if (call.path === '/teamspaces') return Response.json({ items: [{ ...teamspace('t1', 'General', 0), project_id: 'p1' }, teamspace('t2', 'Design', 1)] })
+      if (call.path === '/projects') return Response.json({ items: [{ id: 'p1', name: 'Meridian patient portal', color: '#2F56C8' }] })
+    },
+  })
+  const chip = await view.findByTitle('Docs of the project Meridian patient portal')
+  expect(chip.className).toContain('max-w-full')
+  expect(chip.parentElement!.className).toContain('flex-wrap')
+})
+
+test('the row menu copies the page link', async () => {
+  const written: string[] = []
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => void written.push(text) } })
+  const { view } = setup({})
+  await view.findByText('Roadmap')
+  await userEvent.click(within(pageRow(view, 'roadmap')).getByRole('button', { name: /^Page options/ }))
+  await userEvent.click(await view.findByRole('menuitem', { name: 'Copy link' }))
+  await waitFor(() => expect(written).toEqual([`${window.location.origin}/docs/roadmap`]))
+})
+

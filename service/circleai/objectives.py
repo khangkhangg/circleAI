@@ -86,12 +86,17 @@ def forget(reader, project_id=None):
             LOADING.pop(key, None)
 
 
+MADE = threading.local()  # .bases: the bases a request thread made, for api.server_timing
+
+
 class Base:
     """What the base app lets this reader see, read once per request."""
 
     def __init__(self, db, reader, orbit, base, ttl=0, milestones=True):
         self.db, self.reader, self.base, self.ttl, self.milestones = db, reader, base, ttl, milestones
-        self.spent, self.raw, self.lock = {}, {}, threading.Lock()  # spent: what the base app cost this request, by kind
+        self.spent, self.raw, self.lock = {}, {}, threading.Lock()
+        if hasattr(MADE, "bases"):  # only a request thread that api.handle_route opened one
+            MADE.bases.append(self)  # spent: what the base app cost this request, by kind
         self.orbit = self.timed(orbit)
         with ThreadPoolExecutor(1) as pool:
             # the two reads are independent, so they go out together

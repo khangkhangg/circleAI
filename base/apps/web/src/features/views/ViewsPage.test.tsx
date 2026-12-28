@@ -26,6 +26,7 @@ test('the header places views under Tasks and links back', () => {
   const { view } = renderWithProviders(<ViewsPage />, { views: [] })
   const crumbs = view.getByRole('navigation', { name: 'Breadcrumb' })
   expect(within(crumbs).getByRole('link', { name: 'Tasks' }).getAttribute('href')).toBe('/tasks')
+  expect(within(crumbs).getByRole('link', { name: 'Tasks' }).className).toContain('touch:min-h-11')
   expect(within(crumbs).getByRole('heading', { name: 'Views' })).toBeTruthy()
 })
 

@@ -24,3 +24,13 @@ test('a project crumb keeps room to be read in a narrow peek', () => {
   )
   expect(screen.getByText('PWSIM-12 project').parentElement!.className).toContain('min-w-20')
 })
+
+test('a crumb link is 44 px high on touch screens', () => {
+  render(
+    <MemoryRouter>
+      <Breadcrumb items={[{ label: 'My OKRs', to: '/okrs' }, { label: 'Check in' }]} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByRole('link', { name: 'My OKRs' }).className).toContain('touch:min-h-11')
+})
+

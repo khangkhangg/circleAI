@@ -197,3 +197,10 @@ test('owners show an avatar and a short name that tells two people apart', () =>
   expect(text).toContain('Role O.')
   expect(text).toContain('Role T.')
 })
+
+test('the owner name is 12 px, not 11', () => {
+  const box = draw([task('a', '2026-12-20')], { info: () => ({ status: 'todo', owner: 'Role Member One' }) })
+  const name = [...box.querySelectorAll('span')].find((span) => span.textContent?.endsWith('Role O.') && span.className.includes('inline-flex'))!
+  expect(name.className).toContain('text-xs')
+  expect(name.className).not.toContain('text-2xs')
+})

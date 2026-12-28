@@ -3,6 +3,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { testWorkspace } from '@/test/workspace'
 import { Palette } from './Palette'
+import { CopyIcon } from '../shell/icons'
+import { render } from '@testing-library/react'
 import { rememberRecent } from './recent'
 
 const realFetch = globalThis.fetch
@@ -109,3 +111,11 @@ test('page actions join Actions, never a page group such as Objectives, and the 
   expect(source).toContain("addTo(t('Actions'), matching(pageActions))")
   expect(view).toMatch(/<Command\.Input[^>]*className="[^"]*\bh-full\b/)
 })
+
+test('Copy link has its own copy icon, not the page icon', async () => {
+  open()
+  const row = (await screen.findByText('Copy link')).closest('[role=option]')!
+  const copy = render(<CopyIcon />).container.querySelector('svg')!
+  expect(row.querySelector('svg')!.innerHTML).toBe(copy.innerHTML)
+})
+

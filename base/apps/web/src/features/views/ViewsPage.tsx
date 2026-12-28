@@ -69,7 +69,7 @@ export function ViewsPage() {
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 max-[899px]:h-auto max-[899px]:min-h-11 max-[899px]:flex-wrap max-[899px]:px-2 max-[899px]:py-1.5">
         {/* views are a Tasks feature: the header says so and leads back */}
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 pl-1 text-[0.8125rem]">
-          <Link to="/tasks" className="font-medium text-muted-foreground transition-colors hover:text-foreground">Tasks</Link>
+          <Link to="/tasks" className="font-medium text-muted-foreground transition-colors hover:text-foreground touch:min-h-11 touch:leading-11">Tasks</Link>
           <span aria-hidden="true" className="text-muted-foreground/70 select-none">/</span>
           <h1 className="text-xl font-semibold text-foreground">Views</h1>
         </nav>

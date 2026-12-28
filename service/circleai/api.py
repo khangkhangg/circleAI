@@ -41,6 +41,19 @@ def orbit_timeout(method):
     return ORBIT_TIMEOUT if method == "GET" else ORBIT_WRITE_TIMEOUT
 
 
+def server_timing():
+    """One metric per kind of base read this request made, as `kind;dur=ms;desc="N calls"`, and the total."""
+    spent = {}
+    for base in objectives.MADE.__dict__.pop("bases", []):
+        for kind, (count, seconds) in base.spent.items():
+            old = spent.get(kind, (0, 0.0))
+            spent[kind] = (old[0] + count, old[1] + seconds)
+    if not spent:
+        return ""
+    metrics = [f'{k};dur={s * 1000:.1f};desc="{c} calls"' for k, (c, s) in spent.items()]
+    return ", ".join(metrics + [f'total;dur={sum(s for _, s in spent.values()) * 1000:.1f};desc="{sum(c for c, _ in spent.values())} calls"'])
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 60  # seconds: a client that stops sending or reading is dropped
     def log_message(self, format, *args):
@@ -65,6 +78,7 @@ class Handler(BaseHTTPRequestHandler):
         self.handle_route("DELETE")
 
     def handle_route(self, method):
+        objectives.MADE.bases = []
         if method == "GET" and self.path == "/ai/health":
             return self.send(200, {"ok": True})
         url = urllib.parse.urlsplit(self.path)
@@ -1006,6 +1020,8 @@ class Handler(BaseHTTPRequestHandler):
         if len(data) > 1024 and "gzip" in self.headers.get("Accept-Encoding", ""):
             data, headers = gzip.compress(data, 3), {**headers, "Content-Encoding": "gzip", "Vary": "Accept-Encoding"}  # a planning page is 100 KB of repeated words
         self.send_response(status)
+        if getattr(self, "command", "") == "GET" and (timing := server_timing()):
+            self.send_header("Server-Timing", timing)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(data)))

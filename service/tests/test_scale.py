@@ -171,6 +171,16 @@ class Scale(unittest.TestCase):
         self.within("ask search, again", "/projects/p1/search?q=gateway", 12, 0.5)
 
 
+    def test_a_read_page_says_where_its_time_went_in_server_timing(self):
+        self.addCleanup(objectives.FETCHED.clear)  # its reads must not warm the copies other tests count
+        request = urllib.request.Request(self.root + "/portfolio?period=2026-Q4", headers={"Cookie": "session=maya"})
+        with urllib.request.urlopen(request) as response:
+            header = response.headers["Server-Timing"]
+        self.assertRegex(header, r"tasks;dur=[\d.]+;desc=\"\d+ calls\"")
+        self.assertRegex(header, r"total;dur=[\d.]+")
+        self.assertNotIn("Hotel", header)
+
+
 class SlowOrDown(unittest.TestCase):
     def call(self, base_url):
         httpd = server(base_url, 0)

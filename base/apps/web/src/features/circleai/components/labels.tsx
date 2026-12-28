@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { cn } from 'cn'
 import { Switch } from '@/components/ui/switch'
 import { focusRing } from '../shell/Sidebar'
-import { BlockedIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DoneIcon, LockIcon, ProgressIcon, QuoteIcon, SpinnerIcon, TodoIcon, UndoIcon, WarnIcon } from '../shell/icons'
+import { BlockedIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DoneIcon, LockIcon, ProgressIcon, ClockIcon, SpinnerIcon, TodoIcon, UndoIcon, WarnIcon } from '../shell/icons'
 import { t, lazy } from '@/features/circleai/i18n'
 
 /** Two people can share initials, so a tinted avatar also gets a colour taken from the full name. */
@@ -21,7 +21,7 @@ const BADGES = lazy(() => ({
   blocked: [t('Blocked'), BlockedIcon, 'text-destructive'], overdue: [t('Overdue'), WarnIcon, 'text-destructive'],
   'at-risk': [t('At risk'), WarnIcon, 'bg-warn-tint text-warn'], 'on-track': [t('On track'), DoneIcon, 'text-ok'],
   started: [t('Started'), ProgressIcon, plain], 'not-started': [t('Not started'), TodoIcon, plain],
-  proposed: [t('Proposed'), QuoteIcon, 'text-warn'], draft: [t('Draft, waiting for names'), TodoIcon, plain],
+  proposed: [t('Proposed'), ClockIcon, 'text-warn'], draft: [t('Draft, waiting for names'), TodoIcon, plain],
   accepted: [t('Accepted'), CheckIcon, plain], declined: [t('Declined'), CloseIcon, plain], undone: [t('Undone'), UndoIcon, plain],
   new: [t('New'), null, 'bg-selected text-primary'], private: [t('Private'), LockIcon, plain], processing: [t('Processing'), SpinnerIcon, plain],
 } as const))
@@ -123,7 +123,7 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string; cla
         // The current page gets its own line on a phone, so two long titles do not each shrink to 11 letters.
         <span key={item.label} className={cn('flex items-center gap-2', index === shown.length - 1 ? 'min-w-0' : 'min-w-20', index === shown.length - 1 && index > 0 && 'max-sm:basis-full')}>
           {index ? <ChevronRightIcon className="size-3 text-muted-foreground" /> : null}
-          {item.to ? <Link to={item.to} className={cn('truncate rounded-sm text-muted-foreground hover:bg-hover', focusRing, item.className)}>{t(item.label)}</Link> : <span aria-current="page" className="line-clamp-2 break-words">{t(item.label)}</span>}
+          {item.to ? <Link to={item.to} className={cn('truncate rounded-sm text-muted-foreground hover:bg-hover touch:min-h-11 touch:leading-11', focusRing, item.className)}>{t(item.label)}</Link> : <span aria-current="page" className="line-clamp-2 break-words">{t(item.label)}</span>}
         </span>
       ))}
     </nav>

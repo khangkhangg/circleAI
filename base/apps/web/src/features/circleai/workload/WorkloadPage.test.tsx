@@ -45,6 +45,13 @@ const grow = (url: string) => /workload\/objectives/.test(url)
 const suggestion = { from_user: 'maya', to_user: 'priya', task_ids: ['t1'], points: 2, from_before: 12, from_after: 10, to_before: 4, to_after: 6, reason: 'Maya Okafor is over capacity.' }
 const two = [member('maya', 'Maya Okafor', 12), member('priya', 'Priya Nair', 4)]
 
+test('on touch screens the role sits 4 px under the name, not under the 44 px tap box', async () => {
+  answer([member('maya', 'Maya Okafor', 12)])
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  const name = (await screen.findAllByText('Maya Okafor')).find((node) => node.hasAttribute('data-member'))!
+  expect(name.nextElementSibling!.className).toContain('touch:-mt-2')
+})
+
 test('the Objectives tab lists each member with no Nudge button', async () => {
   answer([member('maya', 'Maya Okafor', 12)], ['maya'], grow)
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })

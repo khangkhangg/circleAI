@@ -1,6 +1,9 @@
-import { ChevronRight, Copy, MoreH as Ellipsis, DocumentText as FileText, Grid, Star, Trash as Trash2 } from 'reicon-react'
+import { ChevronRight, Copy, Link2, MoreH as Ellipsis, DocumentText as FileText, Grid, Star, Trash as Trash2 } from 'reicon-react'
 import type { PageKind, PageSummary } from '@orbit/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
+import { writeClipboard } from '@/lib/clipboard'
+import { toast } from 'sonner'
+import { t } from '@/features/circleai/i18n'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Emoji } from '@/components/common/Emoji'
 import { useDocPageActions } from '@/features/docs/pageActions'
@@ -168,6 +171,10 @@ export function DocTreeItem({
                   {favorite ? 'Remove from favorites' : 'Add to favorites'}
                 </DropdownMenuItem>
               ) : null}
+              <DropdownMenuItem onClick={() => void writeClipboard(`${window.location.origin}/docs/${page.id}`).then(() => toast.success(t('Link copied.')), () => toast.error(t('Could not copy the link.')))}>
+                <Link2 className="size-[14px]" />
+                {t('Copy link')}
+              </DropdownMenuItem>
               {actions ? (
                 <DropdownMenuItem onClick={() => actions.duplicate(page.id, false)}>
                   <Copy className="size-[14px]" />

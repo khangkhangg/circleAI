@@ -7420,3 +7420,67 @@ Still slow:
 - The first whole list after a service restart reads every project once.
 - The whole list took 26 s even with warm header copies, so the 50 rows (flags and link reads per row) cost more than the call count suggests. The service already times each kind of base read (`Base.spent`) but never reports it. Sending it as a `Server-Timing` header is the next step to see where the time goes.
 - After-change numbers were not measured, because nothing was deployed to the Pi.
+
+## Playwright verify 49b17fc (28 Dec)
+
+Pi build 49b17fc (`/settings` footer reads `49b17fc`, bundle `index-BX9hYVuf.js`), owner role, 1440 unless noted. Pi 1-minute load was 8 to 13 during the runs, so timings are pessimistic. Pictures are in `docs/build/shots-pi/2026-12-28-verify4/`. Specs: `zz-verify-49b17fc` (layout) and `zz-verify-49b17fc-t` (timing, status menu). Own data `PW test 2026-12-28 49b ...` was archived or deleted.
+
+| Row | Check | Status | Measured |
+|---|---|---|---|
+| 1 | R4-01 key result title gap, panel open, 1440 | PASS | 69 rows, smallest gap 9 px. `02-kr-panel-1440.png` |
+| 2 | R4-01 gap at 1024 | PASS | smallest gap 9 px. `02-kr-panel-1024.png` |
+| 3 | R4-01 at 390 | PASS | title and value are on separate lines in all 69 rows, nothing overlaps. `02-kr-panel-390.png` |
+| 4 | R4-01 "Set by" vs "Owner" header | PASS | with the panel open the Set by column is hidden (Owner x 944-985 at 1440, 716-757 at 1024, 16-57 at 390). With no panel at 1440: Set by x 1060-1252, Owner x 1264-1328, no overlap |
+| 5 | R4-13 Inbox active tab at 390 | PASS | To decide 24-132, Assigned 140-240, Mentions 248-326, Tickets 264-350, Applied by AI 224-350, all inside 0-390. `20-inbox-tab*-390.png` |
+| 6 | R4-16 Activity tabs at 390 | PASS | All 71 x 44, Unread 101 x 44, Mentions 105 x 44. `23-activity-390.png` |
+| 7 | R4-17 count badge font | PASS | 6 badges at 1440 Activity, 5 at 1440 Inbox, 4 at 390 Activity, 8 at 390 dock and home: all 12 px, none under 12 |
+| 8 | R4-04 Docs teamspace chip | FAIL | "Meridian patient portal" chip is 88 px wide, text scrollWidth 130 vs clientWidth 70 px, ellipsis on, so it reads "Meridian ...". `07-docs-1440.png` |
+| 9 | Objectives Actual numbers end at one x | PASS | 67 number or "No value yet" cells end at x 656 or 655 (1 px, sub-pixel). "Pick source" cells end at 655. `08-objectives.png` |
+| 10 | My tasks status menu | PASS | new and older project both list Backlog, Todo, In Progress, Done, Cancelled, Duplicate. Done shows "Marked ... done" with Undo. `09c-status-menu-*.png` |
+
+Timings (seconds, Pi load at the time):
+
+| Timing | Seconds | Pi load |
+|---|---|---|
+| Projects page, first load | 29.6 | 8.0 to 11.8 |
+| Projects page, second load | 36.1 | 12.2 to 12.8 |
+| Project panel Milestones row, new project, run 1 | 1.6 | 12.4 |
+| Same, run 2 | 1.3 | 12.4 |
+| Same, run 3 | 13.5 | 12.4 to 12.8 |
+| Workload member rows after opening the tab, first | 33.0 | 10.5 to 13.1 |
+| Workload member rows, second open | 0.6 | 12.9 |
+
+Pi 1-minute load before the runs: 9.34 (`ssh khang@100.93.230.9 uptime`).
+
+## Round 5 server timing (28 Dec)
+
+Every `/ai/` GET that reads through the base app now answers with a `Server-Timing` header. It has one metric per kind of read (`tasks`, `statuses`, `milestones`, `members`, `projects`, `other`) and a `total`. Each shows `dur` in ms and the number of calls in `desc`. Reads served from the short copy cache are not counted, so a fast page may have no header.
+
+1. Log in: `POST /api/v1/auth/login` returns `session_token`. Keep it in a shell variable, never paste it into notes.
+2. Read the header through the tunnel:
+
+   `curl -s -D - -o /dev/null -H "Cookie: orbit_session_dev=$TOKEN" "http://localhost:5275/ai/workspaces/<ws>/portfolio?period=2026-Q4" | grep -i server-timing`
+
+3. Example: `tasks;dur=412.0;desc="9 calls", projects;dur=31.2;desc="1 calls", total;dur=443.2;desc="10 calls"`. The kind with the biggest `dur` is where the page waits. Many calls with a small `dur` each means too many reads, one big `dur` means one slow read.
+
+## Round 5 gaps builder (28 Dec)
+
+| Id | What changed | Status |
+|---|---|---|
+| R4-04 | Docs teamspace row: name, Default chip and project chip wrap on narrow sidebars (`flex-wrap`, row is `min-h-8`), project chip has `max-w-full` so a long name gets the whole line | BUILT-UNSEEN |
+| N4-05 | Timeline owner name next to the avatar is 12 px (was 11 px) | BUILT-UNSEEN |
+| R4-19 | Crumb links are 44 px high on touch: shared `Breadcrumb` and the Views "Tasks" crumb | BUILT-UNSEEN |
+| UF12 | Workload member row: on touch the role line sits 4 px under the name (was 30 px, under the 44 px tap box) | BUILT-UNSEEN |
+| N7-22 | Proposed badge uses the clock icon (the quote icon stays on the quote chip); palette "Copy link" uses the copy icon and "Upload a recording" the upload icon | BUILT-UNSEEN |
+| N7-23 | Settings Roles: "Add access" is an outline button, "Add role" stays the one solid button | BUILT-UNSEEN |
+| N5-13 | Docs tree row menu has Copy link (copies `/docs/<id>`, same toasts as the editor menu) | BUILT-UNSEEN |
+| N4-19 | Chat header: the search box shrinks (`min-w-24 shrink`) before the title is cut. Test reads the source text, no render test | BUILT-UNSEEN |
+
+Skipped, with reason:
+
+- UI13: columns narrow because the panel is a flex sibling; overlaying it is not a small change (same as the Round 5 layout fixes note).
+- R4-18: the row text comes from the notice record; the task title is only in the body when the server sends it, so the fix is on the server side or needs a task lookup.
+- R4-02, UK05, N4-07, N4-08, N4-14, N9-03, Part B findings 1 and 6, UL20: already done in code when read (confidence words, `Tip` on chat rows, idle chip after 14 days, `pageTitle` strips `#`, `PanelCrumb`, `total_projects` rank, 14 px Final finding heading, `touch:min-h-11` on check-in links, 170 ms is the base token). Need a Pi check, not a build.
+- N9-01 and N8-04 (Workload project picker searches only loaded projects), N10-11, UF20, R4-10 and the other read speed rows: need a server paging or cache decision, not a small web change.
+- UG14, UG15, UL11, UF21, N5-09, N4-01, N4-02, N4-17: need a Pi measure first, a design call, or a change larger than a small safe one.
+- G09, N4-09, N7-11, UE14 to UE17: owner decision.

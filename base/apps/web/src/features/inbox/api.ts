@@ -226,5 +226,5 @@ export function notificationCopy(notification: NotificationRecord, pageTitle?: s
     return { title: 'You were mentioned', body: taskTitle ? `Someone mentioned you in the description${onTask}.` : 'Someone mentioned you in a task description.' }
   }
   const by = actorName ? `${actorName} assigned you ` : 'You were assigned '
-  return { title: 'You were assigned a task', body: taskTitle ? `${by}"${taskTitle}".` : actorName ? `${actorName} assigned a task to you.` : 'A task was assigned to you.' }
+  return { title: 'You were assigned a task', body: taskTitle ? `${by}"${taskTitle}".` : `${by}a task you can no longer open.` }
 }

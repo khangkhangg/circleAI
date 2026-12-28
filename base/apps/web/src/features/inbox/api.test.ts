@@ -62,3 +62,10 @@ test('a chat report opens the reports page and names the reporter', () => {
   expect(notificationCopy(report, undefined, 'Ada')).toEqual({ title: 'Ada reported a chat message', body: 'Open the reports to see the message.' })
   expect(isMention(report)).toBe(false)
 })
+
+test('an assigned task with no name says the task can no longer be opened', () => {
+  const task = { ...base, kind: 'task_assigned' } as NotificationRecord
+  expect(notificationCopy(task, undefined, 'Ada').body).toBe('Ada assigned you a task you can no longer open.')
+  expect(notificationCopy(task).body).toBe('You were assigned a task you can no longer open.')
+  expect(notificationCopy(task, undefined, 'Ada', 'Fix it').body).toBe('Ada assigned you "Fix it".')
+})
