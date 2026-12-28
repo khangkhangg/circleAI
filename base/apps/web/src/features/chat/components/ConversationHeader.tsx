@@ -66,12 +66,12 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
   return (
     <PaneHeader data-slot="conversation-header" data-searching={searching || undefined} className="group/header @container/header max-[899px]:gap-1 max-[899px]:px-2">
       <ChatBackLink className="group-data-searching/header:hidden" />
-      <div className="flex min-w-0 flex-1 items-center gap-2 group-data-searching/header:hidden">
+      <div className="flex min-w-48 flex-1 items-center gap-2 group-data-searching/header:hidden">
         {/* a DM with one person (or with yourself): the avatar and the name open that profile */}
         <ProfileTrigger userId={dmPerson?.id} name={dmPerson?.name ?? title} kind="avatar" tabIndex={-1} className="flex shrink-0">
           <ConversationIcon conversation={conversation} people={people} currentUserId={currentUserId} size={20} group="stack" filled />
         </ProfileTrigger>
-        <PaneTitle page render={<h1 />} className="max-w-[60%] shrink-0">
+        <PaneTitle page render={<h1 />} className="min-w-0 shrink">
           <ProfileTrigger userId={dmPerson?.id} name={dmPerson?.name ?? title} className="max-w-full truncate align-bottom">
             {title}
           </ProfileTrigger>
@@ -85,7 +85,7 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
         ) : null}
         {channel && conversation.topic ? (
           <Tooltip>
-            <TooltipTrigger render={<span tabIndex={0} className="min-w-0 truncate rounded-sm text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 @max-[620px]/header:hidden" />}>
+            <TooltipTrigger render={<span tabIndex={0} className="min-w-0 shrink-3 truncate rounded-sm text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 @max-[620px]/header:hidden" />}>
               {conversation.topic}
             </TooltipTrigger>
             <TooltipContent side="bottom" align="start" className="max-w-sm whitespace-pre-wrap">
@@ -98,7 +98,7 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
       <form
         role="search"
         data-searching={searching || undefined}
-        className="mr-2 min-w-24 shrink @max-[620px]/header:mr-0 @max-[620px]/header:flex-1 @max-[620px]/header:[&:not([data-searching])]:hidden"
+        className="mr-2 min-w-32 shrink @max-[620px]/header:mr-0 @max-[620px]/header:flex-1 @max-[620px]/header:[&:not([data-searching])]:hidden"
         onSubmit={(event) => {
           event.preventDefault()
           const text = String(new FormData(event.currentTarget).get('q') ?? '').trim()

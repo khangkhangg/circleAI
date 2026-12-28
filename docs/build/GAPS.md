@@ -7484,3 +7484,63 @@ Skipped, with reason:
 - N9-01 and N8-04 (Workload project picker searches only loaded projects), N10-11, UF20, R4-10 and the other read speed rows: need a server paging or cache decision, not a small web change.
 - UG14, UG15, UL11, UF21, N5-09, N4-01, N4-02, N4-17: need a Pi measure first, a design call, or a change larger than a small safe one.
 - G09, N4-09, N7-11, UE14 to UE17: owner decision.
+
+
+## Playwright verify 5d84131 (28 Dec)
+
+Pi build 5d84131 (`/settings` footer reads `5d84131`, bundle `index-D1CPiNLJ.js`), owner role. Pi 1-minute load was 9 to 12 during the runs, so no timing is judged. The local tunnel on port 5275 dropped twice and the spec now retries. Pictures are in `docs/build/shots-pi/2026-12-28-verify5/`. Spec: `zz-verify-5d84131.spec.js`. No test data was created, so nothing needed archiving.
+
+| Row | Check | Status | Measured |
+|---|---|---|---|
+| 1 | R4-04 Docs chip at 1440 | PASS | "Meridian patient portal" scrollWidth 139 = clientWidth 139, chip 199 x 32 px, row 259 px wide. `01-docs-1440.png` |
+| 2 | R4-04 Docs chip at 390 | PASS | scrollWidth 130 = clientWidth 130, no ellipsis on the text, chip 148 x 16 px, row 330 px wide, chip sits next to "General" on one line because it fits, so no wrap was needed. `01-docs-390.png` |
+| 3 | R4-19 crumb links at 390, Objectives | PASS | the 7 section links (Projects, Objectives, Alignment, My OKRs, Insights, Decisions, Workload) are all 44 px high. `02-crumb-objectives-390.png` |
+| 4 | R4-19 at 390, Projects | PASS | same section links 44 px high plus "New project" 44 px. The first Projects picture was a loading skeleton, the second wait of 25 s shows the strip. `02-crumb-projects-390.png` |
+| 5 | R4-19 at 390, Views (Tasks crumb) | PASS | "Tasks" 36 x 44 px. `02-crumb-views-390.png` |
+| 6 | N4-05 Timeline owner font | PASS | 12 of 12 measured owner cells have 12 px computed font size. `03-timeline-1440.png` |
+| 7 | UF12 Workload role line at 390 | NOT TESTED | at 390 the role line is display none (`@max-2xl:hidden`), so it has no gap to measure. `04-workload-390.png` |
+| 8 | UF12 on touch at 800 wide (extra) | PASS | with touch emulation (pointer coarse) the role line shows, with margin-top -8 px, padding-top 0, inside the 44 px tap box: it ends 8 px above the button bottom, which is 4 px under the 20 px name text. The tap box is 44 px. `04b-workload-touch-800.png` |
+| 9 | N7-22 Proposed badge | PASS | on Inbox the badge holds an svg (clock, circle plus hands path `M12 4a8 8 0 100 16 8 8 0 000-1`). `05-proposed-_inbox.png` |
+| 10 | N7-22 palette icons | PASS | "Copy link" row has a copy icon (rect plus path), "Upload a recording" row has an upload icon (arrow up over a line). `06-palette-copy.png`, `06-palette-upload.png` |
+| 11 | N7-23 Settings Roles buttons | PASS | "Add access" is an outline (white fill, 1 px border), "Add role" is the one solid blue button (`rgb(47, 86, 200)`). `07-roles-1440.png` |
+| 12 | N5-13 Docs row menu Copy link | PASS | the menu has "Copy link"; after the click the clipboard holds `http://localhost:5275/docs/<id>` and the toast reads "Link copied.". `08-docs-menu.png`, `08b-docs-copied.png` |
+| 13 | N4-19 chat header at 1024 | FAIL | channel `ux-test-intake-12-17-14-17`: header 504 px, search box hidden (width 0, collapsed to the icon), title cut to "ux-test-intak..." at 148 px with free room between the title and the icons. `09-chat-1024.png` |
+| 14 | N4-19 chat header at 390 | FAIL | search is the icon, title is cut to "ux-test-int..." at 119 px with free room before the icons. `09-chat-390.png` |
+| 15 | N4-19 chat header at 1200 (extra) | FAIL | header 680 px, search box stays 224 px wide (does not shrink), title cut to "ux-test-inta..." at 130 px. `09-chat-1200.png` |
+| 16 | N4-19 chat header at 1440 (extra) | PASS | header 920 px, search 224 px, title 244 px, not cut. `09-chat-1440.png` |
+| 17 | R4-18 Activity rows | PASS | 25 rows read "<Name> assigned you a task you can no longer open." (the title above them stays "You were assigned a task"), 41 rows in All, 0 rows with the old text. `10-activity-1440.png` |
+
+### Server-Timing (curl through the tunnel, one at a time, 10 s apart, owner login, token kept in a shell variable)
+
+| Request | Server-Timing header | curl total | Pi load |
+|---|---|---|---|
+| `portfolio?period=2026-Q4` (Projects page list) | `projects;dur=464.7;desc="6 calls", members;dur=63.0;desc="1 calls", statuses;dur=16438.8;desc="60 calls", milestones;dur=18038.6;desc="60 calls", tasks;dur=33409.5;desc="63 calls", total;dur=68414.6;desc="190 calls"` | 21.6 s | 9.9 |
+| `portfolio?period=2026-Q4&project=<id>` | `members;dur=101.6;desc="1 calls", projects;dur=547.0;desc="6 calls", milestones;dur=47.6;desc="1 calls", statuses;dur=67.8;desc="1 calls", tasks;dur=340.6;desc="1 calls", total;dur=1104.7;desc="10 calls"` | 1.39 s | 11.2 |
+| `workload?period=week` | `members;dur=16.7;desc="1 calls", projects;dur=153.2;desc="6 calls", statuses;dur=12269.1;desc="210 calls", tasks;dur=45410.9;desc="213 calls", total;dur=57849.9;desc="430 calls"` | 14.1 s | 10.2 |
+
+The `dur` values add up to more than the curl time because the reads run in parallel threads. Many small calls dominate, not one slow read: tasks, then statuses, on the list (63 tasks and 60 statuses plus 60 milestones calls) and on the workload week (213 tasks and 210 statuses calls). The one-project read is fast (190 calls fall to 10).
+
+## Round 5 chat header (28 Dec)
+
+N4-19 failed on the Pi: the title row had `min-w-0` and the title had `max-w-[60%]`, so the title was capped at 60% of its row and the free 40% stayed empty, and the search box never shrank because the title row grows from a 0 basis and so never causes an overflow. Fix: the title row has `min-w-48` (12 rem) and `flex-1`, the title has `min-w-0 shrink` with no cap, the topic shrinks first (`shrink-3`), the search form is `min-w-32 shrink` (8 rem) and the actions stay `shrink-0`. Test reads the class structure in `ConversationHeader.test.ts`.
+
+| Id | What changed | Status |
+|---|---|---|
+| N4-19 | Chat header: title keeps 12 rem first, search shrinks to 8 rem next, then the icon; actions never shrink. Source-structure test, no browser measure | BUILT-UNSEEN |
+
+## Round 5 read counts (28 Dec)
+
+Done: statuses and milestones of a project are read once and kept 10 minutes in the copy cache (`objectives.KEEP_SECONDS`). A write through the service to that project drops every person's copy of them. Tasks are still read each time (3 s copy).
+
+| Scale test request (1,000 projects, fake Orbit) | Calls before | Calls after |
+|---|---|---|
+| Gate workspace, repeated after the task copy expired | 154 | 54 |
+| Every cold request (the test empties the cache first) | unchanged | unchanged |
+
+Expected on the Pi, not measured there: whole Projects list 190 reads becomes about 70 on repeat loads, workload week 430 becomes about 220.
+
+Not done:
+- Statuses and milestones edited in the base app web UI show up in Insights and Projects up to 10 minutes late, because the base app does not bump the project `version` for them, so there is no revision to watch.
+- Orbit has no multi-project task list. `GET /tasks` takes one `project_id`. `POST /tasks/query` can filter `project in [...]` with 100 rows a page, but a workspace-wide read pages through every task, which may be slower than 50 parallel reads. Needs a live measurement before use.
+- `GET /api/v1/workspaces/{ws}/statuses` returns all projects' statuses in one call (up to 5,000 rows) but is marked undocumented in `base/server/internal/tasks/routes_meta.go`, so the service does not use it. Owner decision.
+- Workload scan: ranking the 200 scanned projects by a cached task count would change which 50 projects appear, so it is an owner decision, not done.

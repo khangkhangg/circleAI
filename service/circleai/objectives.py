@@ -67,7 +67,7 @@ def paged(orbit, path):
         cursor = page.get("next_cursor") and "&cursor=" + quote(page["next_cursor"])
 
 
-KEEP_SECONDS = 120  # the longest a copy is ever reused (api.REV_COPY_SECONDS), so a short-lived read cannot prune it
+KEEP_SECONDS = 600  # statuses and milestones change rarely, so their copies live this long; other reads live 3 to 120 s
 LOADING_LOCK = threading.Lock()
 LOADING = {}
 FETCHED = {}  # what the base app said, by workspace, person and path, for a few seconds
@@ -79,7 +79,8 @@ def forget(reader, project_id=None):
     mine = lambda k: k[:2] == (reader.workspace_id, reader.user_id) and (
         project_id is None or f"/projects/{project_id}/" in k[2] or k[2].split("project_id=")[-1].split("&")[0] == project_id)
     with LOADING_LOCK:
-        for key in [k for k in FETCHED if mine(k)]:
+        # statuses and milestones are shared by everyone, so a write drops every person's copy of them
+        for key in [k for k in FETCHED if mine(k) or (project_id and k[0] == reader.workspace_id and f"/projects/{project_id}/" in k[2] and k[2].endswith(("/statuses", "/milestones")))]:
             FETCHED.pop(key, None)
         # a read still running began before the write, so nobody may share or keep its answer
         for key in [k for k in LOADING if mine(k)]:
@@ -119,15 +120,16 @@ class Base:
                     self.spent[kind] = (count + 1, seconds + time.perf_counter() - started)
         return call
 
-    def read(self, path, once=False):
+    def read(self, path, once=False, keep=0):
         """Every page of a list from the base app. With a time to live, the same person in the same workspace reuses a copy for a few seconds, and pages asking at the same moment wait for one read."""
-        if not self.ttl:
+        ttl = self.ttl and (keep or self.ttl)  # keep: how long a copy of this kind of read may live
+        if not ttl:
             return list(self.orbit(path)["items"]) if once else list(paged(self.orbit, path))
         key = (self.reader.workspace_id, self.reader.user_id, path)
         while True:
             with LOADING_LOCK:
                 hit = FETCHED.get(key)
-                if hit and time.monotonic() - hit[0] < self.ttl:
+                if hit and time.monotonic() - hit[0] < ttl:
                     return hit[1]
                 other = LOADING.get(key)
                 if other is None:
@@ -168,8 +170,8 @@ class Base:
         path = f"{self.base}/projects/{project_id}"
         with ThreadPoolExecutor(2) as pool:
             # statuses and milestones do not depend on the task pages
-            statuses = pool.submit(self.read, f"{path}/statuses", True)
-            milestones = pool.submit(self.read, f"{path}/milestones", True) if self.milestones else None
+            statuses = pool.submit(self.read, f"{path}/statuses", True, KEEP_SECONDS)
+            milestones = pool.submit(self.read, f"{path}/milestones", True, KEEP_SECONDS) if self.milestones else None
             found = self.read(f"{self.base}/tasks?project_id={project_id}")
             return found, {s["id"]: s for s in statuses.result()}, milestones.result() if milestones else []
 

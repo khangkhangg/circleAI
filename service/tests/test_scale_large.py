@@ -224,6 +224,16 @@ class ScaleLarge(unittest.TestCase):
         status, _ = self.fetch("workload?period=week&rev=7&touched=p5")
         self.assertEqual(status, 200)
         self.assertLessEqual(sum(self.fake.calls.values()), 12, "workload after a points edit")
+        # the task copies are old now but the status copies live 10 min: only the tasks are read again
+        for key, (at, found) in list(objectives.FETCHED.items()):
+            if not key[2].endswith("/statuses"):
+                objectives.FETCHED[key] = (at - 60, found)
+        workload._TEAM.clear()
+        self.fake.calls.clear()
+        self.fetch("workload?period=week")
+        self.assertEqual(self.fake.calls["/api/v1/workspaces/w1/projects/{id}/statuses"], 0)
+        self.assertGreater(self.fake.calls["/api/v1/workspaces/w1/tasks"], 0)
+
         self.request("workload quarter", "workload?period=quarter")
         self.request("workload team", "workload?period=month&team=t1")
         self.request("workload rebalance", "workload/rebalance?period=sprint")
