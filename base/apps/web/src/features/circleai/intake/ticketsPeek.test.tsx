@@ -94,3 +94,13 @@ test('R4-14: the open ticket is in the address, and a reload with it opens that 
   fireEvent.click(await screen.findByText('Title REQ-2'))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('?tab=tickets&ticket=b'))
 })
+
+test('the ticket panel has an Expand panel button that widens the sheet', async () => {
+  widthIs(1440)
+  serve({ ...list, '/intake/tickets/a': { ...detail, id: 'a', code: 'REQ-1', title: 'Title REQ-1' } })
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>, { path: '/inbox' })
+  const sheet = (await screen.findByRole('heading', { name: 'Title REQ-1' })).closest('.w-panel')
+  expect(sheet?.className).not.toContain('xl:w-2/3')
+  fireEvent.click(await screen.findByRole('button', { name: 'Expand panel' }))
+  expect(sheet?.className).toContain('xl:w-2/3')
+})

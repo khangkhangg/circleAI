@@ -1,0 +1,20 @@
+// Build acb713c. Context Add entry: Esc empty, Esc with text, second Esc.
+const { area, R, S, go, shot, focusInfo } = require('./zz-pw9-lib')
+area('j-escctx', ['admin'], async (p, role) => {
+  p.setDefaultTimeout(15000)
+  await go(p, `/projects/${S.pid}/context`, 2500)
+  const add = p.getByRole('button', { name: /Add context/ }).first()
+  await add.click(); await p.waitForTimeout(1000)
+  await p.keyboard.press('Escape'); await p.waitForTimeout(900)
+  R(role, 'Esc empty closes', (await p.locator('[role=dialog]').count()) === 0 ? 'pass' : 'fail', await focusInfo(p))
+  await add.click(); await p.waitForTimeout(1000)
+  const ta = p.locator('[role=dialog] textarea, [role=dialog] [contenteditable=true], [role=dialog] input[type=text]').first()
+  await ta.fill('PW test 2026-12-26 entry'); await p.waitForTimeout(400)
+  await p.keyboard.press('Escape'); await p.waitForTimeout(900)
+  R(role, 'Esc with text', 'info', 'dialogs=' + (await p.locator('[role=dialog]').count()) + ' ' + (await p.locator('[role=dialog]').allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 200))
+  await p.keyboard.press('Escape'); await p.waitForTimeout(900)
+  await shot(p, 'j-esc-second')
+  R(role, 'second Esc', 'info', 'dialogs=' + (await p.locator('[role=dialog]').count()) + ' focus=' + await focusInfo(p))
+  const disc = p.getByRole('button', { name: 'Discard' }).first()
+  if (await disc.count()) { await disc.click(); await p.waitForTimeout(900); R(role, 'Discard closes and returns focus', (await p.locator('[role=dialog]').count()) === 0 ? 'pass' : 'fail', await focusInfo(p)) }
+})

@@ -224,7 +224,7 @@ export function ObjectivesPage() {
         <PageHeader page="objectives" insights={insights?.problems.length} action={data.can_edit
           ? data.ended ? <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
-        <div data-objectives-main className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-3">
+        <div data-objectives-main className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden px-6 pb-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <section aria-label={t('Where the period stands')} className="flex min-w-0 flex-1 items-baseline gap-x-4 basis-xl">
             <h1 className="shrink-0 text-xl font-semibold">

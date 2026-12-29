@@ -1,0 +1,187 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Key result panel, default and empty, 1440</title><link rel="stylesheet" href="fa/css/all.min.css"><style>*{box-sizing:border-box}body{margin:0;background:#FCFCFA}
+:root{--bg:#FCFCFA;--surface:#fff;--sunken:#F5F5F2;--hover:#EEEEEA;--sel:#EAF0FD;--text:#1B1B18;--t2:#5C5C56;--off:#8E8E88;--bd:#E4E4DF;--bds:#85857F;--acc:#2F56C8;--ok:#1E7445;--okt:#E6F3EB;--warn:#8A5300;--warnt:#FBF0DC;--dg:#B42318;--dgt:#FCE9E7;
+--dur-fast:120ms;--dur-base:170ms;--dur-slow:250ms;--ease-out:cubic-bezier(.2,.75,.25,1)}
+.f{font-family:Inter,system-ui,sans-serif;color:var(--text);font-size:14px;line-height:20px;font-variant-numeric:tabular-nums;position:relative}
+.fa-solid,.fa-regular{font-size:13px;width:16px;text-align:center;flex:none}
+.cap{font-size:12px;line-height:16px;color:var(--t2)}
+.cap b{color:var(--text);font-weight:600}
+h1.bt{font-size:20px;line-height:28px;font-weight:600;margin:0}
+.lane{display:flex;gap:24px;padding:24px;align-items:flex-start}
+.note{width:360px;flex:none;font-size:13px;line-height:20px;color:var(--t2)}
+.note h2{font-size:14px;line-height:20px;color:var(--text);margin:16px 0 4px;font-weight:600}
+.note h2:first-child{margin-top:0}
+.note code{font-size:12px;background:var(--sunken);border-radius:4px;padding:0 4px;color:var(--text)}
+.note ul{margin:0;padding-left:16px}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:99px;background:var(--text);color:#fff;font-size:12px;font-weight:600;margin-bottom:8px}
+/* panel */
+.pn{width:440px;flex:none;height:880px;background:var(--surface);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(27,27,24,.12);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.pn.ph{width:390px;height:780px;border-radius:0}
+.ph-h{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--bd);font-size:13px;color:var(--t2)}
+.ph-h .crumb{display:flex;gap:6px;align-items:center;min-width:0;white-space:nowrap;flex:1;overflow:hidden}
+.ph-h .crumb span:nth-child(3){overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.ph-h .crumb span:first-child{color:var(--off)}
+.ph-h .crumb b{font-weight:500;color:var(--text)}
+.ph-h .sp{display:none}
+.ib{width:32px;height:32px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--t2);background:transparent;border:0;transition:background var(--dur-base) var(--ease-out)}
+.ib:hover,.ib.h{background:var(--hover);color:var(--text)}
+.ph .ib{width:44px;height:44px}
+.saved{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;color:var(--ok);font-weight:500}
+.saved .fa-solid{font-size:11px;width:12px}
+.body{flex:1;min-height:0;overflow:hidden;padding:20px 20px 16px;display:flex;flex-direction:column;gap:20px}
+.ttl{margin:-4px -8px 0;padding:4px 8px;border-radius:6px;font-size:20px;line-height:28px;font-weight:600;border:1px solid transparent;transition:background var(--dur-base) var(--ease-out)}
+.ttl.h{background:var(--hover)}
+.ttl.fo{background:var(--surface);border-color:var(--bds);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--acc)}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:6px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .fa-solid{font-size:11px;width:12px}
+.chip.warn{background:var(--warnt);color:var(--warn)}.chip.ok{background:var(--okt);color:var(--ok)}.chip.dg{background:var(--dgt);color:var(--dg)}.chip.nt{background:var(--sunken);color:var(--t2);border:1px solid var(--bd)}
+.av{width:24px;height:24px;border-radius:99px;background:var(--hover);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--t2);flex:none}
+/* progress header */
+.prog{display:flex;gap:16px;align-items:center;background:var(--sunken);border-radius:10px;padding:16px}
+.ring{width:64px;height:64px;flex:none;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--t2)}
+.big{font-size:28px;line-height:36px;font-weight:600;letter-spacing:-.01em}
+.big small{font-size:14px;line-height:20px;font-weight:400;color:var(--t2);margin-left:4px;letter-spacing:0}
+.spark{flex:none;width:96px;height:32px}
+.bar{height:8px;border-radius:99px;background:var(--hover);position:relative;margin-top:8px}
+.bar i{display:block;height:8px;border-radius:99px;background:var(--acc)}
+.bar u{position:absolute;top:-3px;width:2px;height:14px;background:var(--text);text-decoration:none;border-radius:1px}
+/* properties */
+.sec{display:flex;flex-direction:column;gap:4px}
+.sech{font-size:12px;line-height:16px;font-weight:600;color:var(--t2);padding:0 0 4px;display:flex;align-items:center;gap:8px}
+.sech .n{font-weight:500;color:var(--off)}
+.sech .r{margin-left:auto}
+.pr{display:flex;align-items:center;min-height:32px;gap:8px}
+.ph .pr{min-height:44px}
+.pr>.l{width:96px;flex:none;font-size:13px;color:var(--t2)}
+.pv{flex:1;min-width:0;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px;margin:0 -8px 0 0;border-radius:6px;font-size:13px;line-height:20px;border:1px solid transparent;transition:background var(--dur-base) var(--ease-out)}
+.ph .pv{height:44px}
+.pv .cv{margin-left:auto;color:var(--off);font-size:11px;opacity:0}
+.pv.h{background:var(--hover)}.pv.h .cv{opacity:1}
+.pv.fo{background:var(--surface);border-color:var(--bds);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--acc)}
+.pv.er{border-color:var(--dg);background:var(--dgt)}
+.pv .ph{color:var(--off)}
+.dot{width:8px;height:8px;border-radius:99px;flex:none}
+.d-ok{background:var(--ok)}.d-w{background:var(--warn)}.d-dg{background:var(--dg)}
+.errm{font-size:12px;line-height:16px;color:var(--dg);margin:2px 0 0 104px}
+/* popover */
+.pop{position:absolute;background:var(--surface);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(27,27,24,.12);padding:4px;width:200px;z-index:3}
+.pop .o{height:32px;border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:13px}
+.pop .o.h{background:var(--hover)}
+.pop .o .fa-solid.k{margin-left:auto;color:var(--acc)}
+.pop hr{border:0;border-top:1px solid var(--bd);margin:4px -4px}
+.pop .o.dg{color:var(--dg)}
+/* activity */
+.tl{display:flex;flex-direction:column}
+.ev{display:flex;gap:12px;position:relative;padding-bottom:16px}
+.ev:last-child{padding-bottom:0}
+.ev:before{content:"";position:absolute;left:11px;top:24px;bottom:0;width:1px;background:var(--bd)}
+.ev:last-child:before{display:none}
+.ev .nd{width:24px;height:24px;border-radius:99px;background:var(--surface);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;flex:none;position:relative;z-index:1}
+.ev .tx{flex:1;min-width:0;font-size:13px;line-height:20px}
+.ev .tx .t{display:flex;gap:8px;align-items:center}
+.ev .tx .t b{font-weight:600}
+.ev .tx .t span.tm{margin-left:auto;font-size:12px;color:var(--off)}
+.q{margin-top:4px;color:var(--t2);padding-left:8px;border-left:2px solid var(--bd)}
+/* linked */
+.lk{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 8px;margin:0 -8px;border-radius:6px;font-size:13px;transition:background var(--dur-base) var(--ease-out)}
+.ph .lk{min-height:48px}
+.lk.h{background:var(--hover)}
+.lk .k{width:64px;flex:none;color:var(--off);font-size:12px}
+.lk .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk .mb{width:48px;height:4px;border-radius:99px;background:var(--hover);flex:none}
+.lk .mb i{display:block;height:4px;border-radius:99px;background:var(--ok)}
+.lk .ct{width:36px;text-align:right;color:var(--t2);font-size:12px;flex:none}
+/* composer */
+.cmp{flex:none;border-top:1px solid var(--bd);background:var(--surface);padding:12px 20px 16px}
+.ph .cmp{padding:12px 16px calc(16px + 8px)}
+.cmp .pill{height:40px;border-radius:10px;background:var(--sunken);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--off);font-size:13px}
+.ph .cmp .pill{height:44px}
+.cmp .card{border:1px solid var(--bds);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:12px;background:var(--surface);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--acc)}
+.num{display:flex;align-items:center;gap:8px}
+.in{height:32px;border:1px solid var(--bds);border-radius:6px;background:#fff;display:flex;align-items:center;padding:0 8px;font-size:14px;gap:4px}
+.ph .in{height:44px}
+.in b{font-weight:600}.in i{font-style:normal;color:var(--off);font-size:13px}
+.num .hint{font-size:12px;color:var(--t2);line-height:16px}
+.ta{min-height:56px;border:1px solid var(--bd);border-radius:6px;padding:8px;font-size:13px;line-height:20px;color:var(--off)}
+.sc{position:relative;display:flex;background:var(--sunken);border-radius:8px;padding:2px;height:36px}
+.ph .sc{height:48px}
+.sc button{flex:1;position:relative;z-index:1;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font:500 13px Inter,system-ui,sans-serif;color:var(--t2);border-radius:6px}
+.sc button.on{color:var(--text)}
+.sc .ind{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3);background:#fff;border-radius:6px;box-shadow:0 1px 2px rgba(27,27,24,.12),0 0 0 1px var(--bd);transition:transform var(--dur-base) var(--ease-out)}
+.sc.i1 .ind{transform:translateX(100%)}.sc.i2 .ind{transform:translateX(200%)}
+.act{display:flex;align-items:center;gap:8px}
+.act .kb{font-size:12px;color:var(--off);margin-right:auto;display:flex;gap:4px;align-items:center}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 4px;border:1px solid var(--bd);border-radius:4px;font-size:12px;line-height:16px;color:var(--t2);background:var(--surface)}
+.btn{height:32px;padding:0 12px;border:1px solid var(--bds);border-radius:6px;background:#fff;color:var(--text);font:500 14px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ph .btn{height:44px}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.q{border-color:transparent;background:transparent;color:var(--t2)}
+.btn.dis{background:var(--hover);border-color:transparent;color:var(--off)}
+/* misc */
+.empty{border:1px dashed var(--bds);border-radius:10px;padding:16px;text-align:center;color:var(--t2);font-size:13px;line-height:20px}
+.empty b{display:block;color:var(--text);font-size:14px;font-weight:600;margin-bottom:2px}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--text);color:#fff;border-radius:10px;min-height:40px;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;font-size:13px;box-shadow:0 8px 24px rgba(27,27,24,.12);white-space:nowrap}
+.toast u{text-decoration:none;background:#fff;color:var(--text);border-radius:6px;height:28px;padding:0 10px;display:inline-flex;align-items:center;font-weight:500}
+.scrim{position:absolute;inset:0;background:rgba(27,27,24,.32)}
+.callout{position:absolute;width:20px;height:20px;border-radius:99px;background:var(--acc);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;z-index:5;box-shadow:0 0 0 2px #fff}
+.ol{margin:0;padding:0;list-style:none}
+.ol li{display:flex;gap:8px;margin-bottom:4px}
+.ol li i{flex:none;width:20px;height:20px;border-radius:99px;background:var(--acc);color:#fff;font-size:11px;font-weight:600;font-style:normal;display:flex;align-items:center;justify-content:center;margin-top:0}
+table.t{border-collapse:collapse;font-size:12px;line-height:16px;width:100%}
+table.t th{text-align:left;font-weight:600;color:var(--t2);padding:8px;border-bottom:1px solid var(--bd)}
+table.t td{padding:8px;border-bottom:1px solid var(--bd);vertical-align:top}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}.f{width:1440px;height:1200px;background:var(--bg)}</style></head><body>
+<div class="f"><div class="lane">
+<div><div class="tag">Default, with data</div>
+<div class="pn" style="height:1080px">
+<div class="ph-h" style="position:relative"><span class="callout" style="left:calc(50% - 10px);top:0px">1</span><div class="crumb"><span>Objectives</span><i class="fa-solid fa-angle-right" style="color:var(--off);font-size:11px;width:10px"></i><span>Make booking easy</span><i class="fa-solid fa-angle-right" style="color:var(--off);font-size:11px;width:10px"></i><b>Key result</b></div><span class="sp"></span><button class="ib " aria-label="Expand panel"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></button><button class="ib " aria-label="More"><i class="fa-solid fa-ellipsis"></i></button><button class="ib" aria-label="Close panel"><i class="fa-solid fa-xmark"></i></button></div>
+<div class="body"><div style="position:relative"><span class="callout" style="left:-20px;top:6px">2</span><div class="ttl ">Bookings made online</div><div class="meta"><span class="chip warn"><i class="fa-solid fa-triangle-exclamation"></i>At risk</span><span class="chip nt">Stretch</span><span class="chip nt"><i class="fa-regular fa-calendar"></i>Due 31 Mar</span><span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--t2)"><span class="av">DR</span>Daniel Reyes</span></div></div><div class="prog" style="position:relative"><span class="callout" style="left:-20px;top:calc(50% - 10px)">3</span><div class="ring"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--hover)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="134.8 163.4"/><line x1="55" y1="32" x2="63" y2="32" stroke="var(--text)" stroke-width="2" stroke-linecap="round" transform="rotate(324 32 32)"/></svg><div class="c">83%</div></div><div style="flex:1;min-width:0"><div class="big">33%<small>of 40% target</small></div><div class="cap" style="margin-top:2px"><span class="chip warn" style="height:20px;padding:0 6px;margin-right:4px">3 points behind</span>Expected 36% today</div></div><svg class="spark" viewBox="0 0 96 32" aria-label="Last 5 check-ins"><polyline points="2,28 25,21.5 48,15 71,8.5 94,4" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="94" cy="4" r="3" fill="var(--acc)"/></svg></div><div class="sec" style="position:relative"><span class="callout" style="left:-20px;top:-2px">4</span><div class="sech">Details</div>
+<div class="pr"><span class="l">Owner</span><div class="pv "><span class="av" style="width:20px;height:20px;font-size:10px">DR</span>Daniel Reyes<i class="fa-solid fa-angle-down cv"></i></div></div>
+<div class="pr"><span class="l">Due date</span><div class="pv ">31 Mar 2027<i class="fa-regular fa-calendar cv"></i></div></div>
+<div class="pr"><span class="l">Tag</span><div class="pv ">Stretch<i class="fa-solid fa-angle-down cv"></i></div></div>
+<div class="pr"><span class="l">Target</span><div class="pv ">40%</div></div>
+<div class="pr"><span class="l">Start</span><div class="pv">0%</div></div>
+<div class="pr"><span class="l">Unit</span><div class="pv">Percent<i class="fa-solid fa-angle-down cv"></i></div></div>
+<div class="pr"><span class="l">How it is set</span><div class="pv">Typed by owner<i class="fa-solid fa-angle-down cv"></i></div></div>
+</div><div class="sec" style="position:relative"><span class="callout" style="left:-20px;top:-2px">5</span><div class="sech">Work that moves this<span class="n">3</span><span class="r btn q" style="height:24px;padding:0 6px;font-size:12px;gap:4px"><i class="fa-solid fa-plus" style="font-size:11px;width:12px"></i>Link</span></div>
+<div class="lk "><span class="k">Project</span><span class="nm">Meridian patient portal</span><span class="mb"><i style="width:60%"></i></span><span class="ct">9/15</span></div>
+<div class="lk"><span class="k">Milestone</span><span class="nm">Online booking beta</span><span class="mb"><i style="width:100%"></i></span><span class="ct">6/6</span></div>
+<div class="lk"><span class="k">Feature</span><span class="nm">Clinic calendar sync</span><span class="mb"><i style="width:25%"></i></span><span class="ct">1/4</span></div>
+</div><div class="sec" style="position:relative"><span class="callout" style="left:-20px;top:-2px">6</span><div class="sech">Check-ins<span class="n">3</span></div><div class="tl">
+<div class="ev"><span class="nd"><span class="dot d-w"></span></span><div class="tx"><div class="t"><b>33%</b><span class="chip warn" style="height:20px;padding:0 6px">+2</span>At risk<span class="tm">Fri 18 Dec</span></div><div class="cap">Maya Okafor, for Daniel Reyes</div><div class="q">We are at 33 percent since the phone line closed.</div></div></div>
+<div class="ev"><span class="nd"><span class="dot d-ok"></span></span><div class="tx"><div class="t"><b>31%</b><span class="chip ok" style="height:20px;padding:0 6px">+3</span>On track<span class="tm">Wed 16 Dec</span></div><div class="cap">Daniel Reyes</div></div></div>
+<div class="ev"><span class="nd"><span class="dot d-ok"></span></span><div class="tx"><div class="t"><b>28%</b><span class="chip nt" style="height:20px;padding:0 6px">first</span>On track<span class="tm">Mon 14 Dec</span></div><div class="cap">Daniel Reyes</div></div></div>
+</div></div></div>
+<div class="cmp" style="position:relative"><span class="callout" style="left:-20px;top:calc(50% - 10px)">7</span><div class="pill"><i class="fa-solid fa-pen"></i>Add a check-in<span class="sp" style="flex:1"></span><span class="kbd">C</span></div></div></div></div>
+<div><div class="tag">Empty, not started</div>
+<div class="pn" style="height:1080px">
+<div class="ph-h" style="position:relative"><div class="crumb"><span>Objectives</span><i class="fa-solid fa-angle-right" style="color:var(--off);font-size:11px;width:10px"></i><span>Make booking easy</span><i class="fa-solid fa-angle-right" style="color:var(--off);font-size:11px;width:10px"></i><b>Key result</b></div><span class="sp"></span><button class="ib " aria-label="Expand panel"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></button><button class="ib " aria-label="More"><i class="fa-solid fa-ellipsis"></i></button><button class="ib" aria-label="Close panel"><i class="fa-solid fa-xmark"></i></button></div>
+<div class="body"><div style="position:relative"><div class="ttl ">Bookings made online</div><div class="meta"><span class="chip nt"><i class="fa-regular fa-circle"></i>Not started</span><span class="chip nt"><i class="fa-regular fa-calendar"></i>Due 31 Mar</span><span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--t2)"><span class="av">DR</span>Daniel Reyes</span></div></div><div class="prog"><div class="ring"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--hover)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 163.4"/></svg><div class="c">0%</div></div><div style="flex:1;min-width:0"><div class="big" style="color:var(--off)">0%<small>of 40% target</small></div><div class="cap" style="margin-top:2px">No check-ins yet. The first value starts the pace line.</div></div></div><div class="sec" style="position:relative"><div class="sech">Details</div>
+<div class="pr"><span class="l">Owner</span><div class="pv "><span class="av" style="width:20px;height:20px;font-size:10px">DR</span>Daniel Reyes<i class="fa-solid fa-angle-down cv"></i></div></div>
+<div class="pr"><span class="l">Due date</span><div class="pv ">31 Mar 2027<i class="fa-regular fa-calendar cv"></i></div></div>
+<div class="pr"><span class="l">Tag</span><div class="pv ">Stretch<i class="fa-solid fa-angle-down cv"></i></div></div>
+<div class="pr"><span class="l">Target</span><div class="pv ">40%</div></div>
+<div class="pr"><span class="l">Start</span><div class="pv">0%</div></div>
+<div class="pr"><span class="l">Unit</span><div class="pv">Percent<i class="fa-solid fa-angle-down cv"></i></div></div>
+<div class="pr"><span class="l">How it is set</span><div class="pv">Typed by owner<i class="fa-solid fa-angle-down cv"></i></div></div>
+</div><div class="sec"><div class="sech">Work that moves this</div><div class="empty"><b>Nothing linked yet</b>Link a project, milestone or feature and its tasks move this number.<div style="margin-top:12px"><span class="btn"><i class="fa-solid fa-link"></i>Link work</span></div></div></div><div class="sec"><div class="sech">Check-ins</div><div class="empty"><b>No check-ins yet</b>Add the first value below. Each one shows here with who entered it and how sure they were.</div></div></div>
+<div class="cmp" style="position:relative"><div class="pill"><i class="fa-solid fa-pen"></i>Add a check-in<span class="sp" style="flex:1"></span><span class="kbd">C</span></div></div></div></div>
+<div class="note">
+<h2>What changed</h2>
+<ul class="ol">
+<li><i>1</i><span>Header: breadcrumb, expand, More menu (Delete lives here), close. 56 px, sticky.</span></li>
+<li><i>2</i><span>Title is the name. Plain text, becomes an input on hover or focus. 20/28 semibold, 2 lines max.</span></li>
+<li><i>3</i><span>Progress header: ring with pace tick, 28/36 value, sentence about pace, sparkline of the last 5 check-ins. It replaces the thin bar and the grey pace line.</span></li>
+<li><i>4</i><span>Details: 32 px rows, label 96 px, no borders. Hover shows <code>--hover</code>, focus shows the 2 px accent ring.</span></li>
+<li><i>5</i><span>Work that moves this: 40 px rows, kind, name, mini bar and done/total.</span></li>
+<li><i>6</i><span>Check-ins: a timeline with who, when, change, how sure and the note. Newest first.</span></li>
+<li><i>7</i><span>Composer pinned at the bottom as one line. It opens in place, see the edit board.</span></li>
+</ul>
+<h2>Tokens used</h2>
+<p style="margin:0">Panel 440 px, radius 10, <code>--shadow-float</code>. Text 12, 13, 14, 20, 28. Rows 32 and 40. Chips 24 px. Space on the 4 px grid. Every colour is an existing board token.</p>
+<h2>Gone from the old panel</h2>
+<p style="margin:0">Bordered inputs in the Edit section, the Edit heading, the Delete link at the bottom, the full-width blue button, the 3-button toolbar for confidence.</p>
+</div>
+</div></div></body></html>

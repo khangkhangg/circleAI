@@ -1,0 +1,185 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Key result panel motion, 1440</title><link rel="stylesheet" href="fa/css/all.min.css"><style>*{box-sizing:border-box}body{margin:0;background:#FCFCFA}
+:root{--bg:#FCFCFA;--surface:#fff;--sunken:#F5F5F2;--hover:#EEEEEA;--sel:#EAF0FD;--text:#1B1B18;--t2:#5C5C56;--off:#8E8E88;--bd:#E4E4DF;--bds:#85857F;--acc:#2F56C8;--ok:#1E7445;--okt:#E6F3EB;--warn:#8A5300;--warnt:#FBF0DC;--dg:#B42318;--dgt:#FCE9E7;
+--dur-fast:120ms;--dur-base:170ms;--dur-slow:250ms;--ease-out:cubic-bezier(.2,.75,.25,1)}
+.f{font-family:Inter,system-ui,sans-serif;color:var(--text);font-size:14px;line-height:20px;font-variant-numeric:tabular-nums;position:relative}
+.fa-solid,.fa-regular{font-size:13px;width:16px;text-align:center;flex:none}
+.cap{font-size:12px;line-height:16px;color:var(--t2)}
+.cap b{color:var(--text);font-weight:600}
+h1.bt{font-size:20px;line-height:28px;font-weight:600;margin:0}
+.lane{display:flex;gap:24px;padding:24px;align-items:flex-start}
+.note{width:360px;flex:none;font-size:13px;line-height:20px;color:var(--t2)}
+.note h2{font-size:14px;line-height:20px;color:var(--text);margin:16px 0 4px;font-weight:600}
+.note h2:first-child{margin-top:0}
+.note code{font-size:12px;background:var(--sunken);border-radius:4px;padding:0 4px;color:var(--text)}
+.note ul{margin:0;padding-left:16px}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:99px;background:var(--text);color:#fff;font-size:12px;font-weight:600;margin-bottom:8px}
+/* panel */
+.pn{width:440px;flex:none;height:880px;background:var(--surface);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(27,27,24,.12);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.pn.ph{width:390px;height:780px;border-radius:0}
+.ph-h{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--bd);font-size:13px;color:var(--t2)}
+.ph-h .crumb{display:flex;gap:6px;align-items:center;min-width:0;white-space:nowrap;flex:1;overflow:hidden}
+.ph-h .crumb span:nth-child(3){overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.ph-h .crumb span:first-child{color:var(--off)}
+.ph-h .crumb b{font-weight:500;color:var(--text)}
+.ph-h .sp{display:none}
+.ib{width:32px;height:32px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--t2);background:transparent;border:0;transition:background var(--dur-base) var(--ease-out)}
+.ib:hover,.ib.h{background:var(--hover);color:var(--text)}
+.ph .ib{width:44px;height:44px}
+.saved{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;color:var(--ok);font-weight:500}
+.saved .fa-solid{font-size:11px;width:12px}
+.body{flex:1;min-height:0;overflow:hidden;padding:20px 20px 16px;display:flex;flex-direction:column;gap:20px}
+.ttl{margin:-4px -8px 0;padding:4px 8px;border-radius:6px;font-size:20px;line-height:28px;font-weight:600;border:1px solid transparent;transition:background var(--dur-base) var(--ease-out)}
+.ttl.h{background:var(--hover)}
+.ttl.fo{background:var(--surface);border-color:var(--bds);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--acc)}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:6px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .fa-solid{font-size:11px;width:12px}
+.chip.warn{background:var(--warnt);color:var(--warn)}.chip.ok{background:var(--okt);color:var(--ok)}.chip.dg{background:var(--dgt);color:var(--dg)}.chip.nt{background:var(--sunken);color:var(--t2);border:1px solid var(--bd)}
+.av{width:24px;height:24px;border-radius:99px;background:var(--hover);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--t2);flex:none}
+/* progress header */
+.prog{display:flex;gap:16px;align-items:center;background:var(--sunken);border-radius:10px;padding:16px}
+.ring{width:64px;height:64px;flex:none;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--t2)}
+.big{font-size:28px;line-height:36px;font-weight:600;letter-spacing:-.01em}
+.big small{font-size:14px;line-height:20px;font-weight:400;color:var(--t2);margin-left:4px;letter-spacing:0}
+.spark{flex:none;width:96px;height:32px}
+.bar{height:8px;border-radius:99px;background:var(--hover);position:relative;margin-top:8px}
+.bar i{display:block;height:8px;border-radius:99px;background:var(--acc)}
+.bar u{position:absolute;top:-3px;width:2px;height:14px;background:var(--text);text-decoration:none;border-radius:1px}
+/* properties */
+.sec{display:flex;flex-direction:column;gap:4px}
+.sech{font-size:12px;line-height:16px;font-weight:600;color:var(--t2);padding:0 0 4px;display:flex;align-items:center;gap:8px}
+.sech .n{font-weight:500;color:var(--off)}
+.sech .r{margin-left:auto}
+.pr{display:flex;align-items:center;min-height:32px;gap:8px}
+.ph .pr{min-height:44px}
+.pr>.l{width:96px;flex:none;font-size:13px;color:var(--t2)}
+.pv{flex:1;min-width:0;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px;margin:0 -8px 0 0;border-radius:6px;font-size:13px;line-height:20px;border:1px solid transparent;transition:background var(--dur-base) var(--ease-out)}
+.ph .pv{height:44px}
+.pv .cv{margin-left:auto;color:var(--off);font-size:11px;opacity:0}
+.pv.h{background:var(--hover)}.pv.h .cv{opacity:1}
+.pv.fo{background:var(--surface);border-color:var(--bds);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--acc)}
+.pv.er{border-color:var(--dg);background:var(--dgt)}
+.pv .ph{color:var(--off)}
+.dot{width:8px;height:8px;border-radius:99px;flex:none}
+.d-ok{background:var(--ok)}.d-w{background:var(--warn)}.d-dg{background:var(--dg)}
+.errm{font-size:12px;line-height:16px;color:var(--dg);margin:2px 0 0 104px}
+/* popover */
+.pop{position:absolute;background:var(--surface);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(27,27,24,.12);padding:4px;width:200px;z-index:3}
+.pop .o{height:32px;border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:13px}
+.pop .o.h{background:var(--hover)}
+.pop .o .fa-solid.k{margin-left:auto;color:var(--acc)}
+.pop hr{border:0;border-top:1px solid var(--bd);margin:4px -4px}
+.pop .o.dg{color:var(--dg)}
+/* activity */
+.tl{display:flex;flex-direction:column}
+.ev{display:flex;gap:12px;position:relative;padding-bottom:16px}
+.ev:last-child{padding-bottom:0}
+.ev:before{content:"";position:absolute;left:11px;top:24px;bottom:0;width:1px;background:var(--bd)}
+.ev:last-child:before{display:none}
+.ev .nd{width:24px;height:24px;border-radius:99px;background:var(--surface);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;flex:none;position:relative;z-index:1}
+.ev .tx{flex:1;min-width:0;font-size:13px;line-height:20px}
+.ev .tx .t{display:flex;gap:8px;align-items:center}
+.ev .tx .t b{font-weight:600}
+.ev .tx .t span.tm{margin-left:auto;font-size:12px;color:var(--off)}
+.q{margin-top:4px;color:var(--t2);padding-left:8px;border-left:2px solid var(--bd)}
+/* linked */
+.lk{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 8px;margin:0 -8px;border-radius:6px;font-size:13px;transition:background var(--dur-base) var(--ease-out)}
+.ph .lk{min-height:48px}
+.lk.h{background:var(--hover)}
+.lk .k{width:64px;flex:none;color:var(--off);font-size:12px}
+.lk .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk .mb{width:48px;height:4px;border-radius:99px;background:var(--hover);flex:none}
+.lk .mb i{display:block;height:4px;border-radius:99px;background:var(--ok)}
+.lk .ct{width:36px;text-align:right;color:var(--t2);font-size:12px;flex:none}
+/* composer */
+.cmp{flex:none;border-top:1px solid var(--bd);background:var(--surface);padding:12px 20px 16px}
+.ph .cmp{padding:12px 16px calc(16px + 8px)}
+.cmp .pill{height:40px;border-radius:10px;background:var(--sunken);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--off);font-size:13px}
+.ph .cmp .pill{height:44px}
+.cmp .card{border:1px solid var(--bds);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:12px;background:var(--surface);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--acc)}
+.num{display:flex;align-items:center;gap:8px}
+.in{height:32px;border:1px solid var(--bds);border-radius:6px;background:#fff;display:flex;align-items:center;padding:0 8px;font-size:14px;gap:4px}
+.ph .in{height:44px}
+.in b{font-weight:600}.in i{font-style:normal;color:var(--off);font-size:13px}
+.num .hint{font-size:12px;color:var(--t2);line-height:16px}
+.ta{min-height:56px;border:1px solid var(--bd);border-radius:6px;padding:8px;font-size:13px;line-height:20px;color:var(--off)}
+.sc{position:relative;display:flex;background:var(--sunken);border-radius:8px;padding:2px;height:36px}
+.ph .sc{height:48px}
+.sc button{flex:1;position:relative;z-index:1;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font:500 13px Inter,system-ui,sans-serif;color:var(--t2);border-radius:6px}
+.sc button.on{color:var(--text)}
+.sc .ind{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3);background:#fff;border-radius:6px;box-shadow:0 1px 2px rgba(27,27,24,.12),0 0 0 1px var(--bd);transition:transform var(--dur-base) var(--ease-out)}
+.sc.i1 .ind{transform:translateX(100%)}.sc.i2 .ind{transform:translateX(200%)}
+.act{display:flex;align-items:center;gap:8px}
+.act .kb{font-size:12px;color:var(--off);margin-right:auto;display:flex;gap:4px;align-items:center}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 4px;border:1px solid var(--bd);border-radius:4px;font-size:12px;line-height:16px;color:var(--t2);background:var(--surface)}
+.btn{height:32px;padding:0 12px;border:1px solid var(--bds);border-radius:6px;background:#fff;color:var(--text);font:500 14px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ph .btn{height:44px}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.q{border-color:transparent;background:transparent;color:var(--t2)}
+.btn.dis{background:var(--hover);border-color:transparent;color:var(--off)}
+/* misc */
+.empty{border:1px dashed var(--bds);border-radius:10px;padding:16px;text-align:center;color:var(--t2);font-size:13px;line-height:20px}
+.empty b{display:block;color:var(--text);font-size:14px;font-weight:600;margin-bottom:2px}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--text);color:#fff;border-radius:10px;min-height:40px;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;font-size:13px;box-shadow:0 8px 24px rgba(27,27,24,.12);white-space:nowrap}
+.toast u{text-decoration:none;background:#fff;color:var(--text);border-radius:6px;height:28px;padding:0 10px;display:inline-flex;align-items:center;font-weight:500}
+.scrim{position:absolute;inset:0;background:rgba(27,27,24,.32)}
+.callout{position:absolute;width:20px;height:20px;border-radius:99px;background:var(--acc);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;z-index:5;box-shadow:0 0 0 2px #fff}
+.ol{margin:0;padding:0;list-style:none}
+.ol li{display:flex;gap:8px;margin-bottom:4px}
+.ol li i{flex:none;width:20px;height:20px;border-radius:99px;background:var(--acc);color:#fff;font-size:11px;font-weight:600;font-style:normal;display:flex;align-items:center;justify-content:center;margin-top:0}
+table.t{border-collapse:collapse;font-size:12px;line-height:16px;width:100%}
+table.t th{text-align:left;font-weight:600;color:var(--t2);padding:8px;border-bottom:1px solid var(--bd)}
+table.t td{padding:8px;border-bottom:1px solid var(--bd);vertical-align:top}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.f{width:1440px;height:1180px;background:var(--bg);padding:24px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.cd{background:var(--surface);border:1px solid var(--bd);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:248px}
+.cd h3{margin:0;font-size:14px;line-height:20px;font-weight:600}
+.cd .sp2{font-size:12px;line-height:16px;color:var(--t2)}
+.stage{height:132px;background:var(--sunken);border-radius:8px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.spec{display:flex;gap:8px;flex-wrap:wrap}
+.spec span{font-size:12px;line-height:16px;background:var(--sunken);border:1px solid var(--bd);border-radius:4px;padding:2px 6px;color:var(--text)}
+@keyframes loop-enter{0%,8%{opacity:0;transform:translateX(16px)}20%,70%{opacity:1;transform:translateX(0)}82%,100%{opacity:0;transform:translateX(8px)}}
+.m1{width:150px;height:104px;background:#fff;border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(27,27,24,.12);animation:loop-enter 3s linear infinite;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m1 i{display:block;height:8px;border-radius:4px;background:var(--hover)}
+.m1 .e{animation:none}
+@keyframes seg{0%,28%{transform:translateX(0)}33%,61%{transform:translateX(100%)}66%,94%{transform:translateX(200%)}100%{transform:translateX(0)}}
+.m2 .ind{animation:seg 3.6s infinite;transition:none;animation-timing-function:cubic-bezier(.2,.75,.25,1)}
+.m2{width:280px}
+@property --n{syntax:"<integer>";initial-value:33;inherits:false}
+@keyframes cnt{0%,25%{--n:33}35%,75%{--n:34}85%,100%{--n:33}}
+.m3{--n:33;animation:cnt 3s infinite;animation-timing-function:cubic-bezier(.2,.75,.25,1);counter-reset:n var(--n);font-size:28px;line-height:36px;font-weight:600}
+.m3:before{content:counter(n)"%"}
+@keyframes comp{0%,15%{height:40px}30%,75%{height:164px}90%,100%{height:40px}}
+@keyframes compin{0%,24%{opacity:0}38%,75%{opacity:1}85%,100%{opacity:0}}
+.m4{width:260px;border:1px solid var(--bds);border-radius:10px;background:#fff;overflow:hidden;animation:comp 4s infinite;animation-timing-function:cubic-bezier(.2,.75,.25,1);padding:0 12px}
+.m4 .r{height:38px;display:flex;align-items:center;gap:8px;color:var(--off);font-size:13px}
+.m4 .x{opacity:0;animation:compin 4s infinite;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+@keyframes tick{0%,10%{opacity:0;transform:scale(.8)}18%,70%{opacity:1;transform:scale(1)}80%,100%{opacity:0;transform:scale(1)}}
+@keyframes rowin{0%,14%{opacity:0;transform:translateY(5px)}28%,70%{opacity:1;transform:translateY(0)}80%,100%{opacity:0;transform:translateY(0)}}
+.m5 .ok{width:28px;height:28px;border-radius:99px;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;animation:tick 3s infinite;animation-timing-function:ease-out}
+.m5 .row{margin-left:12px;animation:rowin 3s infinite;animation-timing-function:cubic-bezier(.2,.75,.25,1);font-size:13px;display:flex;gap:8px;align-items:center}
+@keyframes press{0%,30%{transform:scale(1);background:var(--hover)}40%,55%{transform:scale(.965);background:var(--hover)}70%,100%{transform:scale(1);background:transparent}}
+.m6{width:200px;height:32px;border-radius:6px;display:flex;align-items:center;padding:0 8px;font-size:13px;animation:press 2.4s infinite;animation-timing-function:cubic-bezier(.2,.75,.25,1)}
+</style></head><body><div class="f">
+<h1 class="bt" style="margin-bottom:4px">Key result panel motion</h1>
+<p class="cap" style="margin:0 0 16px;max-width:880px">Every demo loops. Durations use the tokens already in index.css: <b>--dur-fast 120 ms</b>, <b>--dur-base 170 ms</b>, <b>--dur-slow 250 ms</b>, curve <b>--ease-out cubic-bezier(.2,.75,.25,1)</b>. Walbox uses the same 170 ms and the same curve for every control, so we match it, we do not invent a new feel. With prefers-reduced-motion every demo stops and the end state shows at once.</p>
+<div class="g">
+<div class="cd"><h3>1. Panel enter and exit</h3><div class="stage"><div class="m1"><i style="width:70%"></i><i></i><i style="width:50%"></i><i></i></div></div><div class="spec"><span>enter 170 ms</span><span>opacity 0 to 1</span><span>translateX 16 px to 0</span><span>exit 120 ms</span><span>exit 8 px</span></div><div class="sp2">Today the key result panel has no enter motion. <code>animate-panel-enter</code> exists and Projects and Work already use it. Exit is new and shorter than enter, because leaving should feel quicker than arriving. Walbox sheet: backdrop fade 200 ms ease-out. On phone the sheet slides up 100% to 0 in 250 ms.</div></div>
+<div class="cd"><h3>2. Confidence indicator slide</h3><div class="stage"><div class="sc m2"><span class="ind"></span><button class="on"><span class="dot d-ok"></span>On track</button><button><span class="dot d-w"></span>At risk</button><button><span class="dot d-dg"></span>Off track</button></div></div><div class="spec"><span>170 ms</span><span>ease-out</span><span>transform only</span><span>dot scale 1 to 1.25 at 120 ms</span></div><div class="sp2">One white thumb slides between three equal cells. Text colour changes with the thumb. Arrow keys move it, Home and End jump. Today the three buttons just swap a background with no travel.</div></div>
+<div class="cd"><h3>3. Number count</h3><div class="stage"><div class="m3"></div></div><div class="spec"><span>250 ms</span><span>ease-out</span><span>integers only</span><span>tabular numerals</span></div><div class="sp2">When a check-in saves, the big value counts from the old number to the new one. Ring arc and sparkline end point move in the same 250 ms. Under reduced motion the number just changes.</div></div>
+<div class="cd"><h3>4. Composer expand</h3><div class="stage" style="align-items:flex-start;padding-top:12px"><div class="m4"><div class="r"><i class="fa-solid fa-pen"></i>Add a check-in</div><div class="x"><div class="in" style="width:96px"><b>34</b><i>%</i></div><div class="ta" style="min-height:36px;padding:4px 8px">Note</div></div></div></div><div class="spec"><span>height 200 ms</span><span>ease-out</span><span>content fades in after 60 ms</span><span>collapse 120 ms</span></div><div class="sp2">The one-line pill grows in place to the card. Focus moves to the value field when the height settles. Escape collapses it and keeps the typed text for the next open.</div></div>
+<div class="cd"><h3>5. Success tick and new row</h3><div class="stage"><div class="m5" style="display:flex;align-items:center"><span class="ok"><i class="fa-solid fa-check"></i></span><span class="row"><b>34%</b>On track<span class="cap">just now</span></span></div></div><div class="spec"><span>tick 180 ms</span><span>opacity .55 to 1</span><span>scale .8 to 1</span><span>row 220 ms</span><span>up 5 px</span></div><div class="sp2">Same <code>walbox-tick</code> and <code>walbox-appear</code> values Walbox uses for a checked box and a new row. Header shows Saved for 2 s. A short toast is not needed because the new row is the proof.</div></div>
+<div class="cd"><h3>6. Hover and press</h3><div class="stage"><div class="m6"><span>Due date</span></div></div><div class="spec"><span>hover 170 ms</span><span>press 75 ms</span><span>scale .965</span><span>focus ring no animation</span></div><div class="sp2">Property rows, links and buttons share one rule: colour, background, border and shadow change over 170 ms. A press shrinks to .965 for 75 ms. The focus ring appears instantly, because a delayed ring looks like lag to keyboard users.</div></div>
+</div>
+<h2 style="font-size:14px;line-height:20px;margin:24px 0 8px">Measured against Walbox (walbox.teasted.com, task details sheet)</h2>
+<table class="t"><tr><th>Part</th><th>Walbox, measured</th><th>Our key result panel today</th><th>Proposal</th></tr>
+<tr><td>Controls: hover, focus, press</td><td>170 ms, cubic-bezier(.2,.75,.25,1) on colour, background, border, shadow, opacity, scale. Press 75 ms, scale .965</td><td>Buttons use the global rule. Bordered inputs have no hover state, no row hover</td><td>Same values on property rows, links, segmented cells</td></tr>
+<tr><td>Sheet backdrop</td><td>200 ms ease-out fade. Dismiss 120 ms</td><td>None on this panel, it sits beside the list</td><td>Beside the list: panel-enter 170 ms. Phone: scrim fade 200 ms</td></tr>
+<tr><td>New list row</td><td>220 ms, up 5 px (walbox-appear)</td><td>History rows appear with no motion</td><td>New check-in row 220 ms, up 5 px</td></tr>
+<tr><td>Check mark</td><td>180 ms ease-out, opacity .55 and scale .8 to 1</td><td>Button label changes to Saving, then back</td><td>Tick on Add check-in, Saved in header</td></tr>
+<tr><td>Reduced motion</td><td>All of the above sit inside prefers-reduced-motion: no-preference</td><td>Global reduce-motion rule exists in index.css</td><td>Keep. Every new rule goes under the same media query</td></tr>
+<tr><td>Not seen on Walbox</td><td colspan="3">Number count and the sliding segmented thumb. I did not find either on the screens I opened (task sheet, status popover). These two are our proposals, kept inside 250 ms.</td></tr></table>
+</div></body></html>

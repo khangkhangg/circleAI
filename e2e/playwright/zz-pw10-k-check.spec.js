@@ -1,0 +1,10 @@
+const { test, signInAs } = require('./helpers')
+test.use({ storageState: { cookies: [], origins: [] } })
+test('check', async ({ browser }) => {
+  test.setTimeout(200000)
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: { cookies: [], origins: [] } }); const p = await ctx.newPage(); await signInAs(p, 'owner')
+  await p.goto('http://localhost:5275/my-tasks'); await p.waitForFunction(() => /open,/.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(2000)
+  const t = p.getByText('Hotel PMS', { exact: true })
+  console.log('M FOUND', await t.count(), (await p.locator('main').first().innerText()).replace(/\s+/g, ' ').slice(0, 60))
+  await p.screenshot({ path: 'C:/Projects/CircleAI/docs/build/shots-pi/2026-12-26-pw10/check-hotel-pms-task.png' })
+})

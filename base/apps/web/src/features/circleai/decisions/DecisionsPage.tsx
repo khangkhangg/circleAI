@@ -2,7 +2,7 @@ import { plainFailure } from '@/features/circleai/components/failure'
 import { HeaderActions } from '../shell/HeaderActions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type ReactNode } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { RichText } from '../components/RichText'
 import { Button } from '@/components/ui/button'
 import { PanelShell } from '@/components/ui/PanelShell'
@@ -65,7 +65,10 @@ export function DecisionsPage() {
   const found = useQuery({ queryKey: ['circleai', 'decisions', path], queryFn: () => ai<{ decisions: Decision[]; ai_off: boolean }>(path), retry: false, enabled: known && !off.includes('decisions') })
   const projects = useProjects(workspace.id).data ?? []
   const members = useTeamMembers(workspace.id).data ?? []
-  const [picked, setPicked] = useState<string>()
+  // R6-3: the open decision lives in the address (?decision=), so a reload keeps it
+  const [params, setParams] = useSearchParams()
+  const picked = params.get('decision') ?? undefined
+  const setPicked = (id?: string) => setParams((old) => { if (id) old.set('decision', id); else old.delete('decision'); return old }, { replace: true })
   const [closed, setClosed] = useState<string[]>([])
   const [adding, setAdding] = useState(false)
   const closeAdd = () => { setAdding(false); setTimeout(() => document.querySelector<HTMLElement>('[data-add-decision]')?.focus(), 0) }

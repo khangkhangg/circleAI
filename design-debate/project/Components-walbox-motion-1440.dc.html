@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Components, Walbox motion, desktop 1440</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+body{margin:0}
+.pg{width:1440px;box-sizing:border-box;padding:24px;display:flex;flex-direction:column;gap:20px;font:400 14px/20px Inter,system-ui,sans-serif;background:#FCFCFA;color:#1B1B18}
+.pg h1{margin:0;font:600 28px/36px Inter,system-ui,sans-serif}
+.sub{font-size:13px;color:#5C5C56}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{border:1px solid #E4E4DF;border-radius:10px;background:#fff;display:flex;flex-direction:column}
+.card>header{padding:10px 14px;border-bottom:1px solid #E4E4DF;display:flex;justify-content:space-between;align-items:baseline}
+.card>header b{font-weight:600}
+.card>header span{font-size:12px;line-height:16px;color:#5C5C56}
+.demo{padding:14px;height:150px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:#FCFCFA;border-bottom:1px solid #E4E4DF}
+.note{padding:10px 14px;font-size:13px;line-height:20px;color:#5C5C56}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{text-align:left;padding:6px 14px;border-top:1px solid #E4E4DF}
+th{font-weight:600;border-top:0;background:#FCFCFA}
+.num{font-variant-numeric:tabular-nums}
+/* tokens proposed */
+:root{--dur-press:75ms;--dur-fast:120ms;--dur-base:170ms;--dur-slow:220ms;--ease-out:cubic-bezier(.2,.75,.25,1);--ease-strong:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
+/* 1 press */
+.pb{height:35px;padding:0 14px;border-radius:999px;border:1px solid #E8E8E3;background:#fff;font:500 13px/1 Inter,sans-serif;transition:scale var(--dur-press) var(--ease-out),background-color var(--dur-base) var(--ease-out)}
+.pb:hover{background:#F2F2F4}.pb:active{scale:.965}
+/* 2 popover */
+.pw{position:relative;width:200px;height:120px}
+.pw .pop{position:absolute;top:44px;left:0;width:190px;box-sizing:border-box;padding:6px;border:1px solid #EBEBE6;border-radius:12px;background:#fff;box-shadow:0 12px 32px -8px rgba(0,0,0,.12),0 2px 6px -2px rgba(0,0,0,.04);transform-origin:top left;animation:pop 3.6s var(--ease-out) infinite}
+.pop div{height:32px;padding:0 10px;border-radius:8px;display:flex;align-items:center;font-size:13px}
+@keyframes pop{0%,8%{opacity:0;transform:scale(.96) translateY(-4px)}14%,80%{opacity:1;transform:none}88%,100%{opacity:0;transform:scale(.98)}}
+/* 3 sheet */
+.sh{position:absolute;top:0;right:0;bottom:0;width:150px;background:#fff;border-left:1px solid #EBEBE6;animation:sheet 3.6s var(--ease-drawer) infinite;padding:12px;box-sizing:border-box;font-size:12px}
+.sc{position:absolute;inset:0;background:rgba(20,21,26,.28);animation:scr 3.6s linear infinite}
+@keyframes sheet{0%,8%{transform:translateX(16px);opacity:0}16%,80%{transform:none;opacity:1}90%,100%{transform:translateX(16px);opacity:0}}
+@keyframes scr{0%,8%{opacity:0}16%,80%{opacity:1}90%,100%{opacity:0}}
+/* 4 list appear */
+.li{display:flex;flex-direction:column;width:220px}
+.li div{height:30px;border-bottom:1px solid #F0F0EE;display:flex;align-items:center;font-size:13px;animation:app 3.6s var(--ease-out) infinite backwards}
+.li div:nth-child(2){animation-delay:40ms}.li div:nth-child(3){animation-delay:80ms}.li div:nth-child(4){animation-delay:120ms}
+@keyframes app{0%,6%{opacity:0;translate:0 5px}16%,86%{opacity:1;translate:0}94%,100%{opacity:0}}
+/* 5 sliding segmented */
+.sg{position:relative;display:inline-grid;grid-template-columns:repeat(3,76px);padding:3px;background:#EBEBED;border-radius:999px}
+.sg input{position:absolute;opacity:0;pointer-events:none}
+.sg label{position:relative;z-index:1;height:30px;display:flex;align-items:center;justify-content:center;font:500 13px/1 Inter,sans-serif;color:#5C5E69;cursor:pointer;transition:color var(--dur-base) var(--ease-out)}
+.sg i{position:absolute;top:3px;left:3px;width:76px;height:30px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06);transition:transform 220ms var(--ease-strong)}
+.sg input:nth-of-type(2):checked~i{transform:translateX(76px)}.sg input:nth-of-type(3):checked~i{transform:translateX(152px)}
+.sg input:checked+label{color:#14151A}
+/* 6 tick */
+.tk{width:18px;height:18px;border-radius:6px;background:#14151A;display:grid;place-items:center;color:#fff;font-size:10px}
+.tk i{animation:tick 3.6s var(--ease-out) infinite}
+@keyframes tick{0%,10%{opacity:.55;scale:.8}16%,100%{opacity:1;scale:1}}
+/* 7 number stepper */
+.ns{display:inline-flex;height:35px;border:1px solid #E8E8E3;border-radius:999px;align-items:center;background:#fff;overflow:hidden}
+.ns b{width:34px;display:grid;place-items:center;color:#5C5E69;font-size:12px}
+.ns span{width:44px;text-align:center;font:500 13px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;height:18px;overflow:hidden}
+.ns span em{display:block;font-style:normal;animation:roll 3.6s var(--ease-strong) infinite}
+@keyframes roll{0%,20%{transform:translateY(0)}30%,70%{transform:translateY(-18px)}80%,100%{transform:translateY(0)}}
+/* 8 toast */
+.ts{padding:10px 10px 10px 14px;min-height:44px;box-sizing:border-box;background:#14151A;color:#fff;border-radius:12px;display:flex;gap:12px;align-items:center;font:500 13px/18px Inter,sans-serif;animation:toast 3.6s var(--ease-out) infinite}
+.ts u{text-decoration:none;background:#fff;color:#14151A;border-radius:99px;padding:4px 10px;font-size:12px}
+@keyframes toast{0%,8%{opacity:0;transform:translateY(12px)}16%,80%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateY(6px)}}
+/* 9 skeleton */
+.sk{width:220px;height:12px;border-radius:6px;background:#F2F2F4;position:relative;overflow:hidden;margin:6px 0}
+.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:glint 1.4s ease-in-out infinite}
+@keyframes glint{to{transform:translateX(100%)}}
+.bar{height:6px;width:220px;border-radius:99px;background:#E8E8EB;overflow:hidden}
+.bar i{display:block;height:100%;width:62%;background:#14151A;border-radius:99px;transform-origin:left;animation:fill 3.6s var(--ease-strong) infinite}
+@keyframes fill{0%{transform:scaleX(.1)}30%,100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="pg">
+<div style="display:flex;flex-direction:column;gap:4px"><h1>Components, Walbox motion</h1>
+<span class="sub">Each demo loops every 3.6 s. Values are the ones measured on Walbox, plus three it lacks that the Key result panel needs (sliding indicator, number roll, bar fill). Reduced motion stops all of it.</span></div>
+<div class="grid">
+
+<section class="card"><header><b>Press and hover</b><span>every button, tab, chip</span></header><div class="demo"><button class="pb">Hover and press me</button></div><div class="note">Scale 0.965 in 75 ms, hover colour in 170 ms. Ours does this on Button only. Add it to icon buttons, menu rows, tabs and chips.</div></section>
+
+<section class="card"><header><b>Popover and menu</b><span>43 + 78 files</span></header><div class="demo"><div class="pw"><button class="pb">Status</button><div class="pop"><div>Not started</div><div style="background:#F2F2F4">In progress</div><div>Done</div></div></div></div><div class="note">Opens in 150 ms from the trigger corner, scale 0.96 and 4 px drop. Closes in 100 ms. Ours already has this. Gap is only the shell look.</div></section>
+
+<section class="card"><header><b>Side panel</b><span>all detail panels</span></header><div class="demo" style="padding:0"><div class="sc"></div><div class="sh"><b>Key result</b><br>Cut p95 load time</div></div><div class="note">Slides 16 px, fades, scrim fades over 220 ms on the drawer curve. Ours task panel slides 16 px in 170 ms with no scrim of its own. SideSheet has a 200 ms scrim fade.</div></section>
+
+<section class="card"><header><b>List appear</b><span>rows, cards, empty states</span></header><div class="demo"><div class="li"><div>Fix webhook retries</div><div>Update brand color tokens</div><div>Finalize payment QA</div><div>Sync design icon set</div></div></div><div class="note">220 ms, rises 5 px, 40 ms stagger. Ours has appear (170 ms, 5 px) but no stagger.</div></section>
+
+<section class="card"><header><b>Segmented control, sliding</b><span>new component</span></header><div class="demo"><div class="sg"><input type="radio" name="s" id="s1" checked><label for="s1">Board</label><input type="radio" name="s" id="s2"><label for="s2">List</label><input type="radio" name="s" id="s3"><label for="s3">Table</label><i></i></div></div><div class="note">Click to slide. 220 ms on the strong ease-out. One thumb moves instead of two fades. Same method for the Tabs underline.</div></section>
+
+<section class="card"><header><b>Checkbox tick</b><span>38 files</span></header><div class="demo"><span class="tk"><i class="fa-solid fa-check"></i></span></div><div class="note">Opacity 0.55 to 1 and scale 0.8 to 1 in 170 ms. Ours already has animate-tick.</div></section>
+
+<section class="card"><header><b>Number input stepper</b><span>new, for key result values</span></header><div class="demo"><div class="ns"><b><i class="fa-solid fa-minus"></i></b><span><em>42<br>43</em></span><b><i class="fa-solid fa-plus"></i></b></div></div><div class="note">Digits roll 18 px in 200 ms with tabular figures, so the width never jumps. Needed for target and current value.</div></section>
+
+<section class="card"><header><b>Toast with action</b><span>sonner, all screens</span></header><div class="demo"><div class="ts">Check-in saved<u>Undo</u></div></div><div class="note">Rises 12 px and fades in 170 ms, leaves in 100 ms. Pill action button.</div></section>
+
+<section class="card"><header><b>Skeleton shimmer and progress fill</b><span>15 files, ProgressBar</span></header><div class="demo" style="flex-direction:column;align-items:flex-start;padding-left:80px"><div class="sk"></div><div class="sk" style="width:150px"></div><div class="bar"><i></i></div></div><div class="note">Glint sweep 1.4 s replaces the pulse. The bar grows from the left with a scale, not a width change, so it stays on the GPU.</div></section>
+
+</div>
+<section class="card"><header><b>Motion tokens, proposed</b><span>add beside --dur-fast, --dur-base, --dur-slow in index.css</span></header>
+<table><tr><th>Token</th><th>Value</th><th>Used for</th><th>Today</th></tr>
+<tr><td>--dur-press</td><td class="num">75 ms</td><td>press scale 0.965</td><td>missing</td></tr>
+<tr><td>--dur-fast</td><td class="num">120 ms</td><td>chip enter, popover close</td><td>120 ms, exists</td></tr>
+<tr><td>--dur-base</td><td class="num">170 ms</td><td>hover colour, tick, popover open, panel enter</td><td>170 ms, exists</td></tr>
+<tr><td>--dur-slow</td><td class="num">220 ms</td><td>drawer, list appear, sliding thumb</td><td>250 ms</td></tr>
+<tr><td>--ease-out</td><td class="num">cubic-bezier(.2,.75,.25,1)</td><td>all enter and hover</td><td>exists</td></tr>
+<tr><td>--ease-strong</td><td class="num">cubic-bezier(.23,1,.32,1)</td><td>thumb, bar fill, number roll</td><td>used inline in 5 keyframes</td></tr>
+<tr><td>--ease-drawer</td><td class="num">cubic-bezier(.32,.72,0,1)</td><td>side panel, sheet</td><td>exists</td></tr>
+<tr><td>Reduced motion</td><td class="num">animation and transition none</td><td>Settings, Reduce motion, and the system flag</td><td>exists, global</td></tr></table></section>
+</div>
+</x-dc>
+</body>
+</html>

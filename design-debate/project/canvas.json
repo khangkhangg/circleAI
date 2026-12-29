@@ -28,6 +28,46 @@
   }
  ],
  "boards": {
+  "Context-entry-panel-1440.dc.html": {
+   "x": 7184,
+   "y": 59779,
+   "w": 1440,
+   "h": 1620,
+   "title": "Context, entry panel",
+   "page": "screens"
+  },
+  "Note-speakers-panel-1440.dc.html": {
+   "x": 1520,
+   "y": 71800,
+   "w": 1440,
+   "h": 2474,
+   "title": "Note speakers panel",
+   "page": "screens"
+  },
+  "Sidebar-main-1440.dc.html": {
+   "x": 0,
+   "y": 70487,
+   "w": 1440,
+   "h": 1080,
+   "title": "Sidebar, before and after",
+   "page": "screens"
+  },
+  "Sidebar-account-menu-1440.dc.html": {
+   "x": 1520,
+   "y": 70487,
+   "w": 1440,
+   "h": 1000,
+   "title": "Sidebar, account menu",
+   "page": "screens"
+  },
+  "Sidebar-main-390.dc.html": {
+   "x": 3040,
+   "y": 70487,
+   "w": 1310,
+   "h": 960,
+   "title": "Sidebar, phone 390 (3 states)",
+   "page": "screens"
+  },
   "Main.dc.html": {
    "x": 0,
    "y": 0,
@@ -2092,14 +2132,6 @@
    "title": "Context, empty",
    "page": "screens"
   },
-  "Context-entry-panel-1440.dc.html": {
-   "x": 7184,
-   "y": 59779,
-   "w": 1440,
-   "h": 1620,
-   "title": "Context, entry panel",
-   "page": "screens"
-  },
   "Context-proposed-1440.dc.html": {
    "x": 8704,
    "y": 59779,
@@ -2891,7 +2923,316 @@
    "h": 1024,
    "title": "Project work list, iPad portrait",
    "page": "screens"
-  }
+  },
+  "Workload-capacity-1440.dc.html": {
+   "x": 0,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-drill-1440.dc.html": {
+   "x": 1520,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-help-dialog-1440.dc.html": {
+   "x": 3040,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Priya, desktop",
+   "page": "screens"
+  },
+  "Workload-help-inbox-1440.dc.html": {
+   "x": 4560,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Tomás, desktop",
+   "page": "screens"
+  },
+  "Workload-home-block-1440.dc.html": {
+   "x": 6080,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-member-390.dc.html": {
+   "x": 7600,
+   "y": 69227,
+   "w": 390,
+   "h": 844,
+   "title": "Workload, Hana, phone",
+   "page": "screens"
+  },
+  "Workload-member-delivery-1440.dc.html": {
+   "x": 8070,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-member-objectives-1440.dc.html": {
+   "x": 9590,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-member-panel-1024.dc.html": {
+   "x": 11110,
+   "y": 69227,
+   "w": 1024,
+   "h": 960,
+   "title": "Insights, Hana, iPad",
+   "page": "screens"
+  },
+  "Workload-member-panel-1440.dc.html": {
+   "x": 12214,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-mine-1440.dc.html": {
+   "x": 13734,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Priya, desktop",
+   "page": "screens"
+  },
+  "Workload-mine-390.dc.html": {
+   "x": 15254,
+   "y": 69227,
+   "w": 390,
+   "h": 844,
+   "title": "My tasks, Hana, phone",
+   "page": "screens"
+  },
+  "Workload-objectives-1440.dc.html": {
+   "x": 15724,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-rebalance-1440.dc.html": {
+   "x": 17244,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-settings-1440.dc.html": {
+   "x": 18764,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-state-empty-1440.dc.html": {
+   "x": 20284,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-state-guest-1440.dc.html": {
+   "x": 21804,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Lukas, guest, desktop",
+   "page": "screens"
+  },
+  "Workload-state-loading-1440.dc.html": {
+   "x": 23324,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-state-nocap-1440.dc.html": {
+   "x": 24844,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-team-1024.dc.html": {
+   "x": 26364,
+   "y": 69227,
+   "w": 1024,
+   "h": 960,
+   "title": "Insights, Hana, iPad",
+   "page": "screens"
+  },
+  "Workload-team-1440.dc.html": {
+   "x": 27468,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-team-390.dc.html": {
+   "x": 28988,
+   "y": 69227,
+   "w": 390,
+   "h": 844,
+   "title": "Workload, Hana, phone",
+   "page": "screens"
+  },
+  "Workload-team-hours-1440.dc.html": {
+   "x": 29458,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-team-quarter-1440.dc.html": {
+   "x": 30978,
+   "y": 69227,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-gap-strain-1440.dc.html": {
+   "x": 0,
+   "y": 70600,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload gap G01, Strain signals, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-gap-timeoff-1440.dc.html": {
+   "x": 1520,
+   "y": 70600,
+   "w": 1440,
+   "h": 960,
+   "title": "Workload gap G02, Capacity and time off, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-gap-assign-1440.dc.html": {
+   "x": 3040,
+   "y": 70600,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload gap G03 and G06, Assign picker and bulk bar, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-gap-board-1440.dc.html": {
+   "x": 4560,
+   "y": 70600,
+   "w": 1440,
+   "h": 900,
+   "title": "Workload gap G04, Board by owner, Hana, desktop",
+   "page": "screens"
+  },
+  "Workload-gap-myweek-1440.dc.html": {
+   "x": 6080,
+   "y": 70600,
+   "w": 1440,
+   "h": 940,
+   "title": "Workload gap G05 and G07, My week and digests, Hana, desktop",
+   "page": "screens"
+  },
+  "Projects-private-create-1440.dc.html": {
+   "x": 0,
+   "y": 76500,
+   "w": 1440,
+   "h": 1706,
+   "title": "New project, Private",
+   "page": "screens"
+  },
+  "Projects-members-access-1440.dc.html": {
+   "x": 1540,
+   "y": 76500,
+   "w": 1440,
+   "h": 1595,
+   "title": "Members and access, transfer",
+   "page": "screens"
+  },
+  "Projects-done-1440.dc.html": {
+   "x": 3080,
+   "y": 76500,
+   "w": 1440,
+   "h": 1368,
+   "title": "Set Done",
+   "page": "screens"
+  },
+  "Projects-portfolio-1440.dc.html": {
+   "x": 4620,
+   "y": 76500,
+   "w": 1440,
+   "h": 1727,
+   "title": "Portfolio for management",
+   "page": "screens"
+  },
+  "Projects-private-states-1440.dc.html": {
+   "x": 0,
+   "y": 78367,
+   "w": 1440,
+   "h": 1487,
+   "title": "Private project states",
+   "page": "screens"
+  },
+  "Projects-private-390.dc.html": {
+   "x": 1540,
+   "y": 78367,
+   "w": 390,
+   "h": 3325,
+   "title": "Private and Done, phone",
+   "page": "screens"
+  },
+  "Projects-header-1440.dc.html": {
+    "x": 0,
+    "y": 82300,
+    "w": 1440,
+    "h": 2006,
+    "title": "Projects header, today and proposed",
+    "page": "screens"
+  },
+  "Projects-header-states-1440.dc.html": {
+    "x": 1540,
+    "y": 82300,
+    "w": 1440,
+    "h": 1056,
+    "title": "Projects header states",
+    "page": "screens"
+  },
+  "Projects-header-390.dc.html": {
+    "x": 3080,
+    "y": 82300,
+    "w": 390,
+    "h": 1814,
+    "title": "Projects header, phone",
+    "page": "screens"
+  },
+    "Projects-panel-1440.dc.html": { "x": 0, "y": 83000, "w": 1440, "h": 1560, "title": "Projects panel, today and proposed", "page": "screens" },
+    "Projects-panel-states-1440.dc.html": { "x": 1540, "y": 83000, "w": 1440, "h": 1420, "title": "Projects panel states", "page": "screens" },
+    "Projects-panel-390.dc.html": { "x": 3080, "y": 83000, "w": 390, "h": 1240, "title": "Projects panel, phone", "page": "screens" },
+    "Projects-header-simple-1440.dc.html": { "x": 0, "y": 85000, "w": 1440, "h": 1780, "title": "Projects header, simplified", "page": "screens" },
+    "Projects-header-simple-390.dc.html": { "x": 1540, "y": 85000, "w": 390, "h": 1000, "title": "Projects header, simplified, phone", "page": "screens" }
  },
  "order": [
   "Main.dc.html",
@@ -3251,8 +3592,48 @@
   "Work-board-blocked-reason-1440.dc.html",
   "Work-board-drag-1440.dc.html",
   "Work-board-dropped-1440.dc.html",
-  "Work-portrait-768.dc.html"
- ],
+  "Work-portrait-768.dc.html",
+  "Workload-capacity-1440.dc.html",
+  "Workload-drill-1440.dc.html",
+  "Workload-help-dialog-1440.dc.html",
+  "Workload-help-inbox-1440.dc.html",
+  "Workload-home-block-1440.dc.html",
+  "Workload-member-390.dc.html",
+  "Workload-member-delivery-1440.dc.html",
+  "Workload-member-objectives-1440.dc.html",
+  "Workload-member-panel-1024.dc.html",
+  "Workload-member-panel-1440.dc.html",
+  "Workload-mine-1440.dc.html",
+  "Workload-mine-390.dc.html",
+  "Workload-objectives-1440.dc.html",
+  "Workload-rebalance-1440.dc.html",
+  "Workload-settings-1440.dc.html",
+  "Workload-state-empty-1440.dc.html",
+  "Workload-state-guest-1440.dc.html",
+  "Workload-state-loading-1440.dc.html",
+  "Workload-state-nocap-1440.dc.html",
+  "Workload-team-1024.dc.html",
+  "Workload-team-1440.dc.html",
+  "Workload-team-390.dc.html",
+  "Workload-team-hours-1440.dc.html",
+  "Workload-team-quarter-1440.dc.html",
+  "Projects-private-create-1440.dc.html",
+  "Projects-members-access-1440.dc.html",
+  "Projects-done-1440.dc.html",
+  "Projects-portfolio-1440.dc.html",
+  "Projects-private-states-1440.dc.html",
+  "Projects-private-390.dc.html",
+  "Projects-header-1440.dc.html",
+  "Projects-header-states-1440.dc.html",
+  "Projects-header-390.dc.html",
+  "t-projects-private",
+    "Projects-panel-1440.dc.html",
+    "Projects-panel-states-1440.dc.html",
+    "Projects-panel-390.dc.html",
+    "Projects-header-simple-1440.dc.html",
+    "Projects-header-simple-390.dc.html",
+    "t-projects-simple"
+  ],
  "notes": {
   "t-personas": {
    "x": 0,
@@ -3453,7 +3834,38 @@
    "kind": "title1",
    "maxW": 10144,
    "page": "screens"
-  }
- },
+  },
+  "workload-row": {
+   "x": 0,
+   "y": 68927,
+   "text": "Workload: team, member, objectives, help",
+   "kind": "title1",
+   "maxW": 32498,
+   "page": "screens"
+  },
+  "t-projects-private": {
+   "x": 0,
+   "y": 76200,
+   "text": "Projects: private, owner, Done and portfolio",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "screens"
+  },
+  "t-projects-simple": { "x": 0, "y": 82900, "text": "Projects: panel rebuild and simple header (owner rulings 26 Dec)", "kind": "title1", "maxW": 6000, "page": "screens" },
+    "t-projects-header": {
+    "x": 0,
+    "y": 82000,
+    "text": "REPLACED 26 Dec by Projects-header-simple. Projects page header: summary, health, tabs",
+    "kind": "title1",
+    "maxW": 6000,
+    "page": "screens"
+  },
+"t-board-assign": { "x": 0, "y": 83700, "text": "Work board: who has what, re-assign, load", "kind": "title1", "maxW": 6000, "page": "screens" },
+"Board-assign-1440.dc.html": { "x": 0, "y": 84000, "w": 1440, "h": 900, "title": "Board assign, default, desktop 1440", "page": "screens" },
+"Board-assign-lanes-1440.dc.html": { "x": 1520, "y": 84000, "w": 1440, "h": 900, "title": "Board assign, lanes by person, desktop 1440", "page": "screens" },
+"Board-assign-picker-1440.dc.html": { "x": 3040, "y": 84000, "w": 1440, "h": 900, "title": "Board assign, picker, bulk bar and Undo, desktop 1440", "page": "screens" },
+"Board-assign-states-1440.dc.html": { "x": 4560, "y": 84000, "w": 1440, "h": 1100, "title": "Board assign, states, desktop 1440", "page": "screens" },
+"Board-assign-390.dc.html": { "x": 0, "y": 85200, "w": 1310, "h": 960, "title": "Board assign, phone 390 (3 states)", "page": "screens" }
+},
  "designSystems": []
 }

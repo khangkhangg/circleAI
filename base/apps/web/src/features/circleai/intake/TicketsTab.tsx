@@ -86,6 +86,7 @@ function Panel({ id, all, canDecide, phone, onClose, onOpen, onDecided }: {
   const decide = useDecideTicket(workspace.id)
   const [reply, setReply] = useState('')
   const [pickOpen, setPickOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const data = ticket.data
   const duplicateId = data?.duplicate_of_id
   const milestone = useMilestones(workspace.id, data?.project_id).data?.find((item) => item.id === data?.milestone_id)
@@ -110,8 +111,8 @@ function Panel({ id, all, canDecide, phone, onClose, onOpen, onDecided }: {
   // the header chip is gone, so Severity shows once, in its row
   const answers = (data?.answers ?? []).filter((answer) => ![t('Severity').toLowerCase(), 'severity'].includes(answer.label.toLowerCase()))
   return (
-    <div className={SHEET}>
-      <PanelShell label={t('Ticket')} crumb={data?.code} phone={phone} className="w-full" onClose={onClose}>
+    <div className={`${SHEET} ${expanded ? 'xl:w-2/3' : ''}`}>
+      <PanelShell label={t('Ticket')} crumb={data?.code} phone={phone} className="w-full" onClose={onClose} onExpand={() => setExpanded(!expanded)}>
         {ticket.isError ? <LoadFailure error={ticket.error} onRetry={() => void ticket.refetch()} /> : !data ? <Skeleton rows={3} /> : (
           <>
             <h2 title={data.title} className="line-clamp-2 break-words text-xl font-semibold">{data.title}</h2>

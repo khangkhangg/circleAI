@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Panels-system-overview-1440</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>body{margin:0}.p{font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:20px;color:#1B1B18;box-sizing:border-box}.p *{box-sizing:border-box}.nw{white-space:nowrap}
+.r{display:flex;align-items:center}.g4{gap:4px}.g8{gap:8px}.g12{gap:12px}.fl{flex:1;min-width:0}
+.m{font-size:12px;line-height:16px;color:#5C5C56}.s{font-size:13px;line-height:20px;color:#5C5C56}.n{font-variant-numeric:tabular-nums}
+.k{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border:1px solid #E4E4DF;border-bottom-width:2px;border-radius:3px;background:#fff;font-size:11px;line-height:16px;color:#5C5C56}
+.ch{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:6px;background:#F5F5F2;font-size:12px;line-height:16px;color:#5C5C56;white-space:nowrap}
+.cr{background:#FDECEA;color:#B42318}.cw{background:#FFF3DC;color:#8A5300}.co{background:#E6F4EC;color:#1E7445}.ca{background:#EAF0FD;color:#2F56C8}
+.av{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:#E4E4DF;color:#1B1B18;font-size:11px;line-height:16px;font-weight:500;flex:none;border:2px solid #fff}
+.bt{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid #E4E4DF;border-radius:6px;background:#fff;font:500 13px/20px Inter,system-ui,sans-serif;color:#1B1B18;white-space:nowrap}
+.pr{background:#2F56C8;border-color:#2F56C8;color:#fff}.gh{border-color:transparent;background:transparent;color:#5C5C56}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;color:#5C5C56}
+.row{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:6px}.hv{background:#EEEEEA}
+.sel{background:#EAF0FD}.sec{font-size:13px;line-height:20px;font-weight:500;color:#5C5C56}
+.fl2{background:#fff;border:1px solid #E4E4DF;border-radius:10px;box-shadow:0 8px 24px rgba(27,27,24,.12)}
+.sk{background:linear-gradient(90deg,#F5F5F2,#EEEEEA,#F5F5F2);border-radius:6px;height:12px}
+.ann{font-size:12px;line-height:16px;color:#2F56C8;font-weight:500}</style>
+</helmet>
+<style>
+.p{font-size:13px;line-height:20px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.cd{border:1px solid #E4E4DF;border-radius:10px;background:#fff;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.cd h3{margin:0;font:600 14px/20px Inter,system-ui,sans-serif}
+.sp{border:1px solid #E4E4DF;border-radius:6px;background:#FCFCFA;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:96px}
+.fr{font-size:12px;line-height:16px;color:#5C5C56}
+.tg{display:inline-flex;height:20px;align-items:center;padding:0 6px;border-radius:3px;background:#F5F5F2;font-size:11px;color:#5C5C56;margin-right:4px}
+.bar{height:8px;border-radius:999px;background:#EEEEEA;overflow:hidden;display:flex;gap:2px}
+.bar i{display:block;height:8px;background:#2F56C8}
+.dk{background:#1B1B18;color:#fff;border-radius:10px;padding:0 12px;height:40px;display:flex;align-items:center;gap:12px;font-size:13px}
+.dk .k{border-color:#5C5C56;color:#E4E4DF}
+.lab{width:96px;color:#5C5C56;font-size:13px}
+</style>
+<div class="p" style="width:1440px;min-height:1920px;background:#FCFCFA;position:relative;overflow:hidden"><div style="padding:24px 32px">
+<div class="r g12" style="margin-bottom:4px"><b style="font:600 28px/36px Inter,system-ui,sans-serif">Panels, system overview</b><span class="s">One merged set. 16 components, 4 reviewers, no component drawn twice.</span></div>
+<div class="fr" style="margin-bottom:16px">Tokens: 4 px grid, radius 6 and 10, 120, 200 and 320 ms, one floating shadow. No new colour. One new size: the 52 px two-line row, waiting for an owner ruling.</div>
+<div class="g">
+
+<div class="cd"><h3>1. Property row and list</h3><div class="fr">Replaces: work property list, settings row, doc property strip, inline editable fields</div>
+<div class="sp"><div class="row hv"><span class="lab">Status</span><span class="ch cw">In progress</span><span class="fl"></span><span class="k">S</span></div><div class="row"><span class="lab">Owner</span><span class="av" style="width:20px;height:20px">TS</span><span>Tomas Silva</span><span class="fl"></span><span class="k">A</span></div><div class="row"><span class="lab">Due</span><span class="n">Fri 18 Dec</span><span class="fl"></span><span class="k">Shift D</span></div></div>
+<div class="fr">Row 32 px (44 touch), label 96 px, value right, key shows on hover and focus, hidden on touch. Settings variant: 48 px with a hint line and the control at right. Doc strip: same rows, wrapped in a row. States: rest, hover, focus, editing, saving, error.</div>
+<div><span class="tg">work</span><span class="tg">shell</span><span class="tg">docs</span><span class="tg">planning</span></div></div>
+
+<div class="cd"><h3>2. Command list</h3><div class="fr">Replaces: command picker, palette sections, slash menu, panel actions</div>
+<div class="sp"><div class="row" style="border:1px solid #E4E4DF;background:#fff"><span class="s n">Find an owner</span></div><div class="sec">Recent</div><div class="row hv"><span class="av" style="width:20px;height:20px">TS</span><span>Tomas Silva</span><span class="fl"></span><span class="ch ca">6 of 10 pts</span></div><div class="row"><span class="av" style="width:20px;height:20px">AM</span><span>Aiko Mori</span><span class="fl"></span><span class="ch cr">11 of 10 pts</span></div></div>
+<div class="fr">One list built on the existing command component. Popover 280 px for pickers, 640 px for the palette, 560 px for the slash menu with a preview pane. Rows 32 px. Groups: Recent, Go to, Do, This task. States: empty, loading, no match.</div>
+<div><span class="tg">work</span><span class="tg">shell</span><span class="tg">docs</span><span class="tg">planning</span></div></div>
+
+<div class="cd"><h3>3. Split pane and Sheet</h3><div class="fr">Replaces: fixed 440 px panel, drawer with tabs, pinned dialog footer, list-detail pane</div>
+<div class="sp" style="flex-direction:row;gap:0;padding:0;overflow:hidden"><div style="flex:1;padding:10px"><div class="sk" style="width:80%;margin-bottom:6px"></div><div class="sk" style="width:60%"></div></div><div style="width:4px;background:#2F56C8"></div><div style="width:150px;padding:10px;background:#fff"><div class="r g8" style="margin-bottom:6px"><b>Progress</b><span class="s">History</span></div><div class="bt pr" style="width:100%;justify-content:center">Add check-in</div></div></div>
+<div class="fr">Panel width 360 to 640 px by dragging the edge, pin keeps it open. Tabs under the title, footer pinned with one primary on the right. At 390 it is a full-height sheet with 44 px controls. Slide 16 px in 200 ms.</div>
+<div><span class="tg">work</span><span class="tg">planning</span><span class="tg">shell</span></div></div>
+
+<div class="cd"><h3>4. Feed row</h3><div class="fr">Replaces: activity feed, comment thread card, version row, bell rows</div>
+<div class="sp"><div class="sec">Today</div><div class="r g8 s"><span class="av" style="width:20px;height:20px">DR</span><span>Daniel changed status to Done</span><span class="fl"></span><span class="n">2 m</span></div><div class="r g8" style="align-items:flex-start"><span class="av" style="width:20px;height:20px">MO</span><div style="background:#F5F5F2;border-radius:10px;padding:6px 10px">Can we ship Friday?</div></div></div>
+<div class="fr">Events are one line, bubbles only for words. Filter chips: All, Comments, Changes. Day groups. A comment on text shows a quote line and a number marker. A version row adds word count and Show changes.</div>
+<div><span class="tg">work</span><span class="tg">docs</span><span class="tg">shell</span></div></div>
+
+<div class="cd"><h3>5. Floating bar</h3><div class="fr">Replaces: select bar, settings save bar</div>
+<div class="dk"><b>3 selected</b><span>Status</span><span>Owner</span><span>Due</span><span class="fl"></span><span class="k">Esc</span></div>
+<div class="dk"><span>Unsaved changes</span><span class="fl"></span><span>Discard</span><b>Save</b></div>
+<div class="fr">Fill uses the text ink, the one floating shadow, 40 px high, role toolbar. It shows only while rows are ticked or a form is dirty. After a batch it hands over to a toast with Undo.</div>
+<div><span class="tg">work</span><span class="tg">shell</span></div></div>
+
+<div class="cd"><h3>6. Avatar and stack</h3><div class="fr">Replaces: bare circles on cards, presence dot, people on project card</div>
+<div class="sp"><div class="r"><span class="av">TS</span><span class="av" style="margin-left:-6px">AM</span><span class="av" style="margin-left:-6px">DR</span><span class="av" style="margin-left:-6px;background:#EEEEEA">+3</span></div></div>
+<div class="fr">24 px, initials 11 px (allowed by the design system), 2 px white ring, overlap 6 px, up to 3 then +n. Presence dot 8 px with an icon label for screen readers. Full name in the tooltip.</div>
+<div><span class="tg">work</span><span class="tg">planning</span><span class="tg">shell</span></div></div>
+
+<div class="cd"><h3>7. Skeleton and optimistic row</h3><div class="fr">Replaces: blank wait, rows that wait for the server</div>
+<div class="sp"><div class="sk" style="width:90%"></div><div class="sk" style="width:70%"></div><div class="row" style="opacity:.6"><span class="s">MER-16 New task</span><span class="fl"></span><span class="m">Saving</span></div></div>
+<div class="fr">Shell first, skeleton after 150 ms, pulse 1.5 s. A new row shows within 100 ms in a pending look and a failure removes it with a toast that says Try again.</div>
+<div><span class="tg">work</span><span class="tg">shell</span></div></div>
+
+<div class="cd"><h3>8. Toast stack</h3><div class="fr">Replaces: single toast, three separate undo patterns</div>
+<div class="dk" style="background:#fff;color:#1B1B18;border:1px solid #E4E4DF;box-shadow:0 8px 24px rgba(27,27,24,.12)"><span>3 tasks moved to Done</span><span class="fl"></span><b style="color:#2F56C8">Undo</b></div>
+<div class="fr">Stack of 3, 6 s, Undo or Try again at right, plain words. Three levels of confirmation: Undo toast, confirm dialog, typed-name confirm for deletes that cannot be undone.</div>
+<div><span class="tg">work</span><span class="tg">shell</span></div></div>
+
+<div class="cd"><h3>9. Pane header</h3><div class="fr">Replaces: back arrow plus breadcrumb</div>
+<div class="sp" style="min-height:0"><div class="r g8 s"><span>Meridian</span><span>/</span><span>M2</span><span>/</span><b style="color:#1B1B18">MER-12</b><span class="fl"></span><span class="n">2 of 9</span><span class="ib" style="width:24px;height:24px">J</span><span class="ib" style="width:24px;height:24px">K</span></div></div>
+<div class="fr">56 px. Breadcrumb, copy link, pin, N of M with J and K, More menu, Close (44 px on touch). Title 24 px clamped to 2 lines.</div>
+<div><span class="tg">work</span><span class="tg">planning</span></div></div>
+
+<div class="cd"><h3>10. Kbd</h3><div class="fr">Replaces: key hint, keycap, shortcut hint</div>
+<div class="sp" style="min-height:0"><div class="r g8"><span class="k">C</span><span class="k">Ctrl</span><span class="k">K</span><span class="s">New task</span></div></div>
+<div class="fr">20 px box, 12 px text, radius 3. Hidden on touch. One look for menus, tooltips, buttons and the help list. Every shown key must work.</div>
+<div><span class="tg">work</span><span class="tg">shell</span><span class="tg">docs</span></div></div>
+
+<div class="cd"><h3>11. Stat tile</h3><div class="fr">Replaces: plain quality tiles, project card numbers</div>
+<div class="sp"><div class="m">Pass rate</div><div class="r g8"><b style="font:600 20px/28px Inter">71%</b><span class="ch ce co" style="background:#E6F4EA;color:#1E7445">+10</span></div><svg width="120" height="24" viewBox="0 0 120 24" fill="none" stroke="#2F56C8" stroke-width="1.75"><path d="M0 18 L20 14 L40 16 L60 9 L80 11 L100 5 L120 4"/></svg></div>
+<div class="fr">Label 12 px, value 20 px, delta chip with icon and word, sparkline from data. Empty: one line, no big box.</div>
+<div><span class="tg">planning</span><span class="tg">work</span></div></div>
+
+<div class="cd"><h3>12. Progress ring and segmented bar</h3><div class="fr">Replaces: single bars, week and check bars</div>
+<div class="sp"><div class="bar"><i style="width:30%"></i><i style="width:20%;background:#8A5300"></i><i style="width:12%;background:#85857F"></i></div><div class="bar" style="margin-top:4px"><i style="width:72%"></i></div><div class="fr">18 of 33, pace 72 percent</div></div>
+<div class="fr">Extends the existing progress component with segments and a pace marker. Bar is the text ink, never green. Pace calculation is proposed, not in code.</div>
+<div><span class="tg">planning</span><span class="tg">work</span></div></div>
+
+<div class="cd"><h3>13. Status pill with why</h3><div class="fr">Replaces: bare state chips</div>
+<div class="sp" style="min-height:0"><div class="r g8"><span class="ch cw">At risk</span><span class="s">Behind pace by 5 tasks</span></div></div>
+<div class="fr">Chip keeps icon and word. Click opens a popover with the reason and the figure behind it. One chip look on every screen.</div>
+<div><span class="tg">planning</span></div></div>
+
+<div class="cd"><h3>14. Step list</h3><div class="fr">Replaces: check row with detail, sign-off steps</div>
+<div class="sp"><div class="row"><span class="ch co">Done</span><span>Tests pass</span><span class="fl"></span><span class="m">Open</span></div><div class="row"><span class="ch cw">Waiting</span><span>Sign-off, Maya Okafor</span></div></div>
+<div class="fr">Row 40 px, state chip left, detail unfolds in 200 ms. Used for release checks and sign-off. Record go with open checks asks for a reason.</div>
+<div><span class="tg">planning</span></div></div>
+
+<div class="cd"><h3>15. Empty state and first run</h3><div class="fr">Replaces: grey circle, blank tab, setup page</div>
+<div class="sp" style="align-items:center;text-align:center"><span class="s">No tasks yet. Add one below, or press C.</span><span class="bt pr">New task</span></div>
+<div class="fr">Extends the existing empty component: one sentence, one primary, one key. First-run card shows 5 steps with a ring and folds to one sidebar row.</div>
+<div><span class="tg">shell</span><span class="tg">planning</span></div></div>
+
+<div class="cd"><h3>16. Docs only</h3><div class="fr">Not shared, built on parts above</div>
+<div class="sp"><div>Selection toolbar: Bold, Link, Comment, Ask AI (a floating bar, 36 px)</div><div>Block handle: shows on hover, focus and touch</div><div>Template card: thumbnail, name, category</div><div>Review card: proposal, quote proof, A, E, R keys</div></div>
+<div class="fr">Each uses Kbd, Avatar and the floating bar look. No other component is introduced.</div>
+<div><span class="tg">docs</span></div></div>
+
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1920}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

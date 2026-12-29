@@ -102,7 +102,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
         <>
           {place >= 0 ? (
             <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground">
-              {t('{n1} of {n2}', { n1: place + 1, n2: ids.length })}
+              {t('Project {n1} of {n2}', { n1: place + 1, n2: ids.length })}
             </span>
           ) : null}
           <Button variant="ghost" size="icon" className={cn(PRESS, phone && 'size-11')} aria-label={t('Previous project')} disabled={place < 1} onClick={() => step(-1)}><ChevronUpIcon /></Button><Button variant="ghost" size="icon" className={cn(PRESS, phone && 'size-11')} aria-label={t('Next project')} disabled={place < 0 || place >= ids.length - 1} onClick={() => step(1)}><ChevronDownIcon /></Button><Button variant="ghost" size="icon" className={cn(PRESS, phone && 'size-11')} aria-label={t('Copy link')} onClick={copy}><CopyIcon /></Button>

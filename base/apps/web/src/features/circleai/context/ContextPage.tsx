@@ -60,6 +60,7 @@ export function ContextPage() {
   const project = useProjects(workspace.id).data?.find((item) => item.id === projectId)
   const [params] = useSearchParams()
   const [picked, setPicked] = useState<string | undefined>(params.get('open') ?? undefined)
+  const [expanded, setExpanded] = useState(false)
   const [closed, setClosed] = useState<string[]>([])
   const [editing, setEditing] = useState<{ id?: string; text: string; json?: unknown[] | null; section?: string }>()
   useRailWhile(Boolean(picked))
@@ -127,7 +128,7 @@ export function ContextPage() {
           <div className="flex flex-col">
             {SECTIONS.map(([id, name, about]) => (
               <section key={id} aria-label={name}>
-                <h2 className="text-base"><GroupHeader heading={false} wrap name={name} meta={about} open={!closed.includes(id)} onToggle={() => setClosed((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))} /></h2>
+                <h2 className="text-base"><GroupHeader heading={false} wrap name={name} meta={about} open={!closed.includes(id)} onAdd={canEdit ? () => setEditing({ text: '', section: id }) : undefined} onToggle={() => setClosed((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))} /></h2>
                 {(closed.includes(id) ? [] : entries.filter((item) => item.section === id)).map((item) => {
                   const text = item.versions[0]?.text
                   const term = id === 'glossary' ? text.indexOf(':') + 1 : 0
@@ -144,7 +145,7 @@ export function ContextPage() {
                   )
                 })}
                 {!closed.includes(id) && !entries.some((item) => item.section === id) ? (
-                  <div className="flex min-h-row items-center gap-3 px-3 text-sm text-muted-foreground">{t('Nothing in {name} yet', { name })}{canEdit ? <Button variant="link" size="sm" aria-label={t('Add to {name}', { name })} onClick={() => setEditing({ text: '', section: id })}>{t('Add')}</Button> : null}</div>
+                  <div className="flex min-h-row items-center gap-3 px-3 text-sm text-muted-foreground">{t('Nothing in {name} yet', { name })}</div>
                 ) : null}
               </section>
             ))}
@@ -156,9 +157,10 @@ export function ContextPage() {
         ) : <EmptyState art title={t('Nothing to remember yet')} sentence={t('Context is what the team agreed about this project: add a note.')} action={add} />}
       </div>
       {open ? (
-        <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>
+        <div className={`flex min-h-0 flex-col bg-surface ${PANEL} ${expanded ? 'xl:w-2/3' : ''}`}>
           <PanelShell
             label={t('Context entry')}
+            onExpand={() => setExpanded(!expanded)}
             phone={phone}
             crumb={<span className="truncate text-sm text-muted-foreground">{project?.name ?? ''} / {t('Context')}</span>}
             onClose={closePicked}

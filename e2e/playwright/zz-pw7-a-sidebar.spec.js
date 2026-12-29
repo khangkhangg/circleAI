@@ -1,0 +1,17 @@
+const { area, R, go, shot, body } = require('./zz-pw7-lib')
+area('a-sidebar', ['admin', 'member1', 'guest'], async (p, role) => {
+  await go(p, '/inbox')
+  await shot(p, `a-side-${role}`)
+  const links = await p.evaluate(() => [...document.querySelectorAll('aside a, nav a')].filter((e) => e.offsetParent).map((a) => a.getAttribute('href') + '=' + a.textContent.trim().replace(/\s+/g, ' ').slice(0, 24)))
+  const btns = await p.evaluate(() => [...document.querySelectorAll('aside button, nav button')].filter((e) => e.offsetParent).map((b) => (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 24)).filter(Boolean))
+  R(role, 'Sidebar items', 'info', links.concat(btns).join(' | '))
+  const all = (await body(p))
+  const has = (re) => re.test(all) || re.test(btns.join(' '))
+  const guest = role === 'guest'
+  const bad = ['Switch workspace', 'Invite', 'Settings'].filter((s) => new RegExp(s, 'i').test(links.concat(btns).join(' ')))
+  if (guest) R(role, 'Guest has no Switch workspace, Invite, Settings', bad.length ? 'fail' : 'pass', 'found=' + bad.join(','))
+  else R(role, 'Switch workspace and Settings reachable', has(/Switch workspace|Harbor|Settings/i) ? 'pass' : 'fail', 'workspace menu text present')
+  R(role, 'Collapse sidebar button', (await p.getByRole('button', { name: 'Collapse sidebar' }).count()) ? 'pass' : 'fail', '')
+  const badge = await p.evaluate(() => [...document.querySelectorAll('aside a[href="/inbox"], aside a[href="/my-tasks"]')].map((a) => a.textContent.trim()).join(' | '))
+  R(role, 'Inbox and My tasks badges', 'info', badge)
+})

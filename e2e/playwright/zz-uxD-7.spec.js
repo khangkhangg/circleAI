@@ -1,0 +1,16 @@
+// Tester D step 7: no-go record, coverage page, past decisions.
+const { test } = require('@playwright/test')
+const { PID, B, rec, api, shot, go, mainText } = require('./zz-uxD-lib')
+const path = require('path'), os = require('os')
+test.setTimeout(1_200_000)
+test('no-go and coverage', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: path.join(os.tmpdir(), 'circleai-pw', 'state.json') })
+  const o = await ctx.newPage(); await go(o, `/projects/${PID}/release`)
+  await o.getByRole('link', { name: 'Open coverage' }).click(); await o.waitForTimeout(5000)
+  console.log('COVURL', o.url()); await shot(o, '70-coverage-1440'); console.log('COVTEXT', (await mainText(o)).slice(0, 1500))
+  await go(o, `/projects/${PID}/release`)
+  await o.getByRole('button', { name: 'Record no-go' }).first().click(); await o.waitForTimeout(2500)
+  await shot(o, '71-record-nogo-1440')
+  const dlg = await o.locator('[role=dialog]').allInnerTexts(); console.log('NOGODLG', JSON.stringify(dlg.map((x) => x.replace(/\s+/g, ' ').slice(0, 800))))
+  console.log('TEXTAFTER', (await mainText(o)).slice(-900))
+})

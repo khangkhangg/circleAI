@@ -1,0 +1,16 @@
+// Tester D step 10: record go, past decisions, then change scope after sign-off.
+const { test } = require('@playwright/test')
+const { PID, rec, shot, go, mainText, shots3 } = require('./zz-uxD-lib')
+test.setTimeout(1_200_000)
+test('record go and scope change', async ({ page: o }) => {
+  await o.setViewportSize({ width: 1440, height: 900 })
+  await go(o, `/projects/${PID}/release`)
+  await o.getByRole('button', { name: 'Record go' }).click(); await o.waitForTimeout(3500)
+  const dlg = await o.locator('[role=dialog]').allInnerTexts(); console.log('GODLG', JSON.stringify(dlg.map((x) => x.replace(/\s+/g, ' ').slice(0, 600))))
+  await shot(o, '90-record-go-1440')
+  const t = await mainText(o); console.log('AFTERGO', t.slice(0, 500)); console.log('TAIL', t.slice(t.indexOf('Go or no-go')).slice(0, 800))
+  await shots3(o, '91-release-green')
+  await go(o, `/projects/${PID}/decisions`); await shot(o, '92-decisions-1440'); console.log('DEC', (await mainText(o)).slice(0, 900))
+  await go(o, `/projects/${PID}/scope`); await shot(o, '93-scope-1440'); console.log('SCOPE', (await mainText(o)).slice(0, 700))
+  console.log('SCOPEBTN', JSON.stringify(await o.evaluate(() => [...document.querySelectorAll('main button, main input, main textarea, main [contenteditable]')].map((b) => [b.tagName, (b.innerText || b.placeholder || b.getAttribute('aria-label') || '').trim().slice(0, 40)]))))
+})

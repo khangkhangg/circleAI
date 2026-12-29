@@ -93,7 +93,7 @@ test('the lead picker can clear the lead', async () => {
 
 test('the header names the project and its place in the list', async () => {
   show(true)
-  expect(await screen.findByText('1 of 1')).toBeTruthy()
+  expect(await screen.findByText('Project 1 of 1')).toBeTruthy()
 })
 
 test('a done project says so and stays editable', async () => {

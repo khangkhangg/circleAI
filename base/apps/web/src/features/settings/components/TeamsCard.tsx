@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { confirmAction } from '@/components/common/confirmAction'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { SettingsCard } from '@/components/common/SettingsCard'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,9 @@ export function TeamsCard() {
             <SearchPicker multiple label={t('Members')} placeholder={t('Search members')} emptyText={t('No match')} options={options} selected={team.member_ids}
               onSelect={(id) => save.mutate({ path: `teams/${team.id}`, method: 'PATCH', body: { member_ids: team.member_ids.includes(id) ? team.member_ids.filter((x) => x !== id) : [...team.member_ids, id] } })}
               trigger={<Button type="button" variant="outline" size="sm">{tn(team.member_ids.length, '{count} member', '{count} members')}</Button>} />
-            <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => save.mutate({ path: `teams/${team.id}`, method: 'DELETE', body: {} })}>{t('Delete team')}</Button>
+            <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={async () => {
+              if (await confirmAction({ title: t('Delete {n1}?', { n1: team.name }), description: t('The members stay in the workspace.'), confirmLabel: t('Delete team'), danger: true })) save.mutate({ path: `teams/${team.id}`, method: 'DELETE', body: {} })
+            }}>{t('Delete team')}</Button>
           </div>
         ))}
         <form className="flex flex-wrap items-center gap-2 pt-3" onSubmit={(event) => { event.preventDefault(); if (name.trim()) { save.mutate({ path: 'teams', body: { name: name.trim() } }); setName('') } }}>

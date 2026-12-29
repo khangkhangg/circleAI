@@ -37,6 +37,12 @@ test('a decision row says what followed and opens its panel', async () => {
   expect(screen.getByRole('button', { name: 'Close panel' })).toBeTruthy()
 })
 
+test('a reload with ?decision= in the address keeps the decision panel open', async () => {
+  answer([[/\/decisions$/, { decisions: [decision], ai_off: false }]])
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/decisions" element={<DecisionsPage />} /></Routes>, { path: '/projects/p1/decisions?decision=d1' })
+  expect(await screen.findByRole('button', { name: 'Close panel' })).toBeTruthy()
+})
+
 test('a quoted why with audio offers 10 seconds and the project filter counts projects', async () => {
   const quoted = { ...decision, meeting: { id: 'n1', title: 'Weekly sync', met_on: null, created_at: '2026-12-01T10:00:00Z' }, quote_at: 12.5, audio: true }
   const plain = { ...quoted, id: 'd2', audio: false, quote_at: null }

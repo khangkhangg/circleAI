@@ -1,0 +1,10 @@
+const { test, signInAs } = require('./helpers')
+test.use({ storageState: { cookies: [], origins: [] } })
+test('build commit', async ({ page }) => {
+  test.setTimeout(300_000)
+  await signInAs(page, 'admin')
+  await page.goto('/settings', { timeout: 120000 })
+  await page.waitForTimeout(4000)
+  const t = await page.locator('body').innerText()
+  console.log('COMMIT', JSON.stringify(t.split('\n').filter((l) => /build|commit|version|[0-9a-f]{7}/i.test(l)).slice(-6)))
+})

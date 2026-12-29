@@ -28,3 +28,7 @@ test('title keeps 12 rem first, search shrinks to 8 rem next, actions never shri
 test('the topic gives way before the title does', () => {
   expect(classOf('<span tabIndex={0} className="min-w-0 shrink-3')).toContain('truncate')
 })
+
+test('search box is 160 px wide in a header under 760 px so the title keeps its 244 px at 1200', () => {
+  expect(classOf('<InputGroup className="w-56')).toContain('@max-[760px]/header:w-40')
+})

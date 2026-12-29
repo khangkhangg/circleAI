@@ -1,0 +1,12 @@
+const { area, R, S, N, go, shot, body } = require('./zz-pw7-lib')
+area('e-points', ['member1', 'admin'], async (p, role) => {
+  await go(p, `/projects/${S.pid}/work?view=list`)
+  await p.getByText(N('task one')).first().click().catch(() => {})
+  await p.waitForTimeout(2500)
+  await shot(p, `e-task-panel-${role}`)
+  const u = new URL(p.url())
+  const t = await body(p)
+  const pts = await p.evaluate(() => { const e = [...document.querySelectorAll('[role=dialog] *, aside *, main *')].find((x) => x.children.length === 0 && /^points$/i.test(x.textContent.trim())); return e ? (e.parentElement.innerText || '').replace(/\s+/g, ' ').slice(0, 60) : null })
+  R(role, 'Points row on the task panel', pts ? 'pass' : 'fail', `url=${u.pathname}${u.search} row=${pts}`)
+  R(role, 'Panel shows estimate 3', /Points\D{0,12}3|3 ?(pts|points)/i.test(t) ? 'pass' : 'info', t.slice(0, 160))
+})

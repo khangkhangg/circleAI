@@ -69,7 +69,7 @@ export function MemberPanel({ user, isSelf, onRole, onRemove, onClose }: {
           {t('Open workload')}
         </Link>
         {user.can.remove && !isSelf ? (
-          <Button variant="ghost" className="self-start text-destructive" onClick={onRemove}>
+          <Button variant="ghost" className="-ml-3 self-start text-destructive" onClick={onRemove}>
             {t('Remove member')}
           </Button>
         ) : null}

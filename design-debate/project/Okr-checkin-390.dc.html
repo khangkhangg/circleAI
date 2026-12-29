@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>OKR board</title><style>
+*{box-sizing:border-box}body{margin:0;background:#FCFCFA}
+:root{--bg:#FCFCFA;--surface:#fff;--sunken:#F5F5F2;--hover:#EEEEEA;--sel:#EAF0FD;--text:#1B1B18;--t2:#5C5C56;--off:#8E8E88;--bd:#E4E4DF;--bds:#85857F;--acc:#2F56C8;--ok:#1E7445;--okt:#E6F3EB;--warn:#8A5300;--warnt:#FBF0DC;--dg:#B42318;--dgt:#FCE9E7}
+.f{font-family:Inter,system-ui,sans-serif;color:var(--text);font-size:14px;line-height:20px;display:flex;overflow:hidden;position:relative;background:var(--bg);font-variant-numeric:tabular-nums}
+.side{width:260px;flex:none;background:#F5F5F2;border-right:1px solid var(--bd);display:flex;flex-direction:column;padding-bottom:8px}
+.side .ws{height:56px;display:flex;align-items:center;padding:0 16px;font-weight:600;gap:8px}
+.nav{height:32px;margin:0 8px;padding:0 8px;border-radius:6px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2)}
+.nav.on{background:var(--sel);box-shadow:inset 2px 0 0 var(--acc);color:var(--text);font-weight:600}.nav b{margin-left:auto;font-weight:400}
+.btn{height:32px;padding:0 12px;border:1px solid var(--bds);border-radius:6px;background:#fff;color:var(--text);font:500 14px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}.btn.q{border-color:transparent;background:transparent;color:var(--t2)}.btn.s{height:28px;font-size:13px;padding:0 8px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:56px;flex:none;display:flex;align-items:center;gap:24px;padding:0 24px;border-bottom:1px solid var(--bd)}
+.top a{color:var(--t2);font-size:14px;height:56px;display:flex;align-items:center}.top a.on{color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--text)}
+.top .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.pg{padding:24px;flex:1;min-height:0;overflow:hidden}
+h1{font-size:20px;line-height:28px;margin:0;font-weight:600}h2{font-size:16px;line-height:24px;margin:0;font-weight:600}
+.m{color:var(--t2);font-size:13px}.x{color:var(--t2);font-size:12px;line-height:16px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap}
+.ok{background:var(--okt);color:var(--ok)}.warn{background:var(--warnt);color:var(--warn)}.dg{background:var(--dgt);color:var(--dg)}.nt{background:var(--sunken);color:var(--t2)}.lv{background:var(--sunken);color:var(--t2);border:1px solid var(--bd)}
+.bar{position:relative;height:6px;border-radius:99px;background:var(--hover)}.bar i{display:block;height:6px;border-radius:99px;background:var(--text)}.bar u{position:absolute;top:-3px;width:2px;height:12px;background:var(--bds)}
+.av{width:24px;height:24px;border-radius:99px;background:var(--hover);font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;color:var(--t2);flex:none}
+.row{display:flex;align-items:center;gap:12px;min-height:40px;border-bottom:1px solid var(--bd)}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px}
+.seg{display:inline-flex;border:1px solid var(--bds);border-radius:6px;overflow:hidden}.seg span{height:32px;padding:0 12px;display:flex;align-items:center;font-size:13px;font-weight:500;background:#fff}.seg span.on{background:var(--hover);font-weight:600}.seg span+span{border-left:1px solid var(--bds)}
+.in{height:32px;border:1px solid var(--bds);border-radius:6px;background:#fff;padding:0 8px;display:inline-flex;align-items:center;font-size:14px}
+.th{font-size:12px;color:var(--t2);font-weight:500}
+.sp{flex:1}.g8{display:flex;gap:8px;align-items:center}.col{display:flex;flex-direction:column}
+.pop{position:absolute;background:#fff;border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.num{font-weight:600}
+.ghost{width:32px;height:32px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--t2)}
+</style></head><body><div class="f" style="width:390px;height:844px;flex-direction:column"><div style="height:56px;display:flex;align-items:center;padding:0 8px 0 16px;gap:8px;border-bottom:1px solid var(--bd);flex:none"><b style="font-weight:600">Check in</b><span class="m">1 of 3</span><span class="sp"></span><span class="ghost" style="width:44px;height:44px" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div><div style="padding:16px;overflow:hidden;flex:1">
+<b style="font-weight:600">Bookings made online</b><div class="x" style="margin:4px 0 16px">Last 31% on 16 Dec. Target 40%.</div>
+<div class="g8" style="align-items:flex-end"><div style="width:140px"><div class="x" style="margin-bottom:4px">Value</div><div class="in" style="height:44px;width:100%;font-size:16px;justify-content:space-between"><span>33</span><span class="m">%</span></div></div><div style="flex:1"><div class="x" style="margin-bottom:4px">Date</div><div class="in" style="height:44px;width:100%;font-size:16px">Mon 21 Dec</div></div></div>
+<div class="x" style="margin:16px 0 4px">How sure are you?</div><div class="seg" style="width:100%"><span class="" style="flex:1;justify-content:center;height:44px">On track</span><span class="on" style="flex:1;justify-content:center;height:44px">At risk</span><span class="" style="flex:1;justify-content:center;height:44px">Off track</span></div>
+<div class="x" style="margin:16px 0 4px">Note, optional</div><div class="in" style="height:88px;width:100%;align-items:flex-start;padding-top:12px;color:var(--off);font-size:16px">What changed?</div>
+<div class="card" style="padding:16px;margin-top:16px"><div class="x"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M5 8h5v5H7l-2 3zM14 8h5v5h-3l-2 3z"/></svg> Daniel, Mon 21 Dec 00:12</div><div class="m" style="margin-top:4px">"We are at 33 percent since the phone line closed."</div><div class="g8" style="margin-top:16px"><div class="btn" style="height:44px">Use 33</div><div class="btn q" style="height:44px">Ignore</div></div></div></div>
+<div style="padding:12px 16px;border-top:1px solid var(--bd);flex:none" class="g8"><div class="btn p" style="height:44px;flex:1;justify-content:center">Add check-in</div></div></div></body></html>

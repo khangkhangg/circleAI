@@ -117,5 +117,15 @@ test('a section with no entries says so and offers Add', async () => {
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/context" element={<ContextPage />} /></Routes>, { path: '/projects/p1/context' })
   for (const name of ['Rules', 'Guardrails', 'Policies', 'Glossary']) expect(await screen.findByText(`Nothing in ${name} yet`)).toBeTruthy()
   expect(screen.getAllByRole('button', { name: 'Add context' }).length).toBe(1)
-  for (const name of ['Rules', 'Guardrails', 'Policies', 'Glossary']) expect(screen.getByRole('button', { name: `Add to ${name}` })).toBeTruthy()
+  for (const name of ['Rules', 'Guardrails', 'Policies', 'Glossary']) expect(screen.getByRole('button', { name: `Add to ${name}` }).closest('h2')).toBeTruthy()
+})
+
+test('the entry panel has an Expand panel button that widens it', async () => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => Response.json(String(input).includes('/context') ? context : { items: [], next_cursor: null })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/context" element={<ContextPage />} /></Routes>, { path: '/projects/p1/context' })
+  fireEvent.click(await screen.findByText(/a point/))
+  const panel = (await screen.findByRole('button', { name: 'Expand panel' })).closest('.w-panel')
+  expect(panel?.className).not.toContain('xl:w-2/3')
+  fireEvent.click(screen.getByRole('button', { name: 'Expand panel' }))
+  expect(panel?.className).toContain('xl:w-2/3')
 })

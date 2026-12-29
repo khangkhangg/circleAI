@@ -1,0 +1,40 @@
+const { test, expect } = require('./helpers')
+const path = require('path'), fs = require('fs')
+const OUT = path.resolve(__dirname, '../../docs/build/shots-pi/2026-12-26-pw4')
+const R = (k, v) => console.log('R', k, JSON.stringify(v))
+const shot = (p, n) => p.screenshot({ path: path.join(OUT, n + '.png') })
+test.use({ viewport: { width: 1440, height: 900 } })
+const go = async (p, u, ms = 3500) => { await p.goto(u, { waitUntil: 'load' }); await p.waitForTimeout(ms) }
+const focusInfo = (p) => p.evaluate(() => { const a = document.activeElement; return a.tagName + ':' + (a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 50) })
+
+test('workload objectives headers', async ({ page }) => {
+  await go(page, '/workload', 500)
+  await page.getByRole('tab', { name: 'Objectives' }).or(page.getByText('Objectives', { exact: true }).last()).first().click({ timeout: 45000 })
+  await page.getByText('Features done').first().waitFor({ timeout: 40000 }).catch(() => {}); await shot(page, 'workload-objectives')
+  const t = await page.locator('main').innerText()
+  R('wl-obj', { featuresDone: /Features done/.test(t), trend: /Trend/.test(t), head: t.replace(/\s+/g, ' ').slice(0, 200) })
+  expect.soft(/Features done/.test(t) && /Trend/.test(t)).toBe(true)
+})
+
+const panelEsc = (name, url, opener) => test('panel Esc: ' + name, async ({ page }) => {
+  await go(page, url, 5000)
+  const el = await opener(page); await el.waitFor({ timeout: 30000 })
+  const label = ((await el.getAttribute('aria-label')) || (await el.textContent()) || '').trim().slice(0, 40)
+  await el.click(); await page.waitForTimeout(1500); await shot(page, 'panel-' + name)
+  const closeBtn = await page.getByRole('button', { name: 'Close panel' }).count()
+  await page.keyboard.press('Escape'); await page.waitForTimeout(900)
+  const after = await page.getByRole('button', { name: 'Close panel' }).count(), f = await focusInfo(page)
+  R('esc-' + name, { opener: label, panelOpened: closeBtn, panelAfterEsc: after, focus: f })
+  expect.soft(closeBtn, 'panel opened').toBeGreaterThan(0); expect.soft(after, 'closed by Esc').toBe(0)
+  expect.soft(f.length > 0 && !f.startsWith('BODY'), 'focus returned, got ' + f).toBe(true)
+})
+panelEsc('task', '/my-tasks', (p) => p.locator('main [role=row] button').filter({ hasText: /PW sim/ }).first())
+panelEsc('objective', '/objectives', (p) => p.locator('main button').filter({ hasText: /Verify test objective|PW seed objective/ }).first())
+panelEsc('decision', '/decisions', (p) => p.locator('main [role=row] button, main li button, main [role=row]').first())
+panelEsc('inbox', '/inbox', (p) => p.locator('main button').filter({ hasText: /Time to check in/ }).first())
+
+test('docs titles without ## marks', async ({ page }) => {
+  await go(page, '/docs', 5000); await shot(page, 'docs-titles')
+  const rows = await page.evaluate(() => [...document.querySelectorAll('aside a, nav a, main a')].map((a) => a.textContent.trim()).filter((t) => /^#|#{2}/.test(t)).slice(0, 8))
+  R('docs-marks', rows); expect.soft(rows, 'titles with # marks').toEqual([])
+})

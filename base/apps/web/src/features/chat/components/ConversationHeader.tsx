@@ -106,7 +106,7 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
           else if (query) navigation.closePane()
         }}
       >
-        <InputGroup className="w-56 max-w-full border-0 bg-secondary/40 @max-[620px]/header:w-full dark:bg-secondary/40">
+        <InputGroup className="w-56 @max-[760px]/header:w-40 max-w-full border-0 bg-secondary/40 @max-[620px]/header:w-full dark:bg-secondary/40">
           <InputGroupAddon>
             <Search4 />
           </InputGroupAddon>

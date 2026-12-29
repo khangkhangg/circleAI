@@ -21,7 +21,7 @@ module.exports = defineConfig({
   reporter: [['list']],
   use: {
     launchOptions,
-    baseURL: 'http://localhost:5275',
+    baseURL: process.env.PW_BASE || 'http://localhost:5275',
     storageState: path.join(tmp, 'state.json'),
     viewport: { width: 1440, height: 900 },
     actionTimeout: 120_000,

@@ -7735,3 +7735,62 @@ Service is fixed: the one-project read returns rank 2, total_projects 374, and t
 Cause is in the web app: `ProjectsPage.tsx` passes the 50-row list as `data` once it loads, and `ProjectPanel.tsx` line 213 needs `data.projects.some(p => p.id === row.id)`, so the row is hidden. Pass `single.data` when the project is not in the list.
 The crash did not repeat: 0 console errors, 0 page errors, 29 MB heap, spec passed in 3.1 min, so it was the test browser (long run with many pages), not the app.
 No data made, no commit. Shots: `docs/build/shots-pi/2026-12-28-verify9/03-panel-rank-beyond50.png`.
+
+## Playwright verify 344825b (28 Dec)
+
+Rank beyond 50 PASS: `/projects?project=<id>` for "Meridian patient portal" (not in the 50 listed rows) shows the Details row "Rank 2 of 374" (Details is open by default there).
+Console errors 0, page errors 0, one case run alone (19 s), the spec was temporary and is deleted.
+No data made, no commit. Shot: `docs/build/shots-pi/2026-12-28-verify9/04-panel-rank-344825b.png` (taken after a Details toggle, so it shows Details closed).
+
+## Neo sweep round 6 (29 Dec)
+
+Pi build 344825b (/settings footer reads "CircleAI v0.6.0 · 344825b"). Tool: Neo through `localhost:5275`, owner Maya Okafor, 1440 wide unless the row says 390 or 1024. Pi load 0.4 at the start, one agent. Pictures are in `docs/build/shots-pi/2026-12-29-neo6/` (file name in each row). Rows are BUILT-UNSEEN rows that no earlier Neo or Playwright sweep named. Own data: objective `UX test 2026-12-29 objective` with one key result and 5 check-ins, doc `UX test 2026-12-29 doc` with a table and a comment, team `UX test 2026-12-29 team`. All three were deleted (objective and key result show an Undo toast, the doc went to trash, the team went at once with no toast). No email sent. Hover, drag and touch were not tried.
+
+| Id | Verdict | Measured | Picture |
+| --- | --- | --- | --- |
+| UG02 | PASS | `--animate-panel-enter` is `.17s` with the `--ease-out` curve `cubic-bezier(.2,.75,.25,1)`; `--dur-base` is .17s | 05-kr-panel-UH03-UH07-1440 |
+| UH03 | PASS | `--animate-appear` and panel enter are both .17s, one curve | 05-kr-panel-UH03-UH07-1440 |
+| UH05 | PASS | "Delete key result" is red in the panel menu; 0 dialogs; toast `Deleted key result "..."` with Undo; row gone | 06-kr-menu-delete-UH05-1440, 11-kr-deleted-undo-UH05-1440 |
+| UH07 | PASS | panel title is 2 lines (56 px, 28 px line) with an ellipsis; the list row title is 1 line, 20 px, `truncate`, 238 px wide | 05-kr-panel-UH03-UH07-1440, 04-kr-list-fullwidth-UH07-1440 |
+| UH12 | PASS | with 5 check-ins the panel shows 3 rows and a "Show all 5" button; one click shows 5 | 08-checkins-5-UH12-1440, 09-checkins-showall-UH12-1440 |
+| UH15 | PASS | milestone panel from the Roadmap is 440 px wide: ring 100%, "20 of 20 tasks done", date, status, project, Linked work 20, "Open on Work" | 17-milestone-panel-UH15-1440 |
+| UH17 | NOT TESTED | the row text names no check; the project list row opens the project page, not a panel | 18-project-home-rank-322-of-1-1440 |
+| UH18 | PASS | decision peek opens in a 440 px shell at x 1000 with crumb, "..." menu, Close, "Saves as you type", State, Project, What followed | 13-decision-peek-UH18-1440 |
+| UH20 | PASS | a deep link to a key result shows 6 skeleton blocks at 0.12 to 0.36 s and a shaped panel skeleton (header, value card, 7 bars) at 0.25 s; check-in rows came at 0.5 s | 10-kr-skeleton-UH20-1440 |
+| UL04 | PASS | comment Delete (key Del) shows "Thread deleted" with Undo, no dialog | 28-docs-comment-delete-undo-UL04-UL05-1440 |
+| UL05 | PASS | 0 dialogs on resolve, reopen and delete (3 actions) | 28-docs-comment-delete-undo-UL04-UL05-1440 |
+| UL06 | PASS | Comments panel is 440 px; "Open 1 / Resolved 0" is a `radiogroup` (segmented control) | 24-docs-comments-panel-UL06-1440 |
+| UL07 | PASS | Resolve gives "Thread resolved" with Undo; Reopen gives "Thread reopened" with Undo | 25-docs-resolve-undo-UL07-1440, 26-docs-resolved-tab-1440 |
+| UL12 | PARTLY | CSS gives `.bn-table-handle` 24 px, 44 px on touch; the grips show only on hover so row and column delete with Undo was not tried | 21-docs-table-UL13-1440 |
+| UL13 | PASS | `.tableWrapper` has `overflow-x: auto`; at 390 the table scrolls inside the wrapper, page scroll 390 of 390 | 29-docs-title-UL18-390 |
+| UL14 | PASS | the "/" menu is 360 px high (`max-height 360px`, 900 px window), `overflow-y auto`, content 2332 px | 20-docs-slash-menu-UL14-1440 |
+| UL16 | PASS | at 390 "New from template" opens a dialog named "Templates" as a bottom sheet: x 0, y 512, 390 x 332, with a search box | 30-docs-template-sheet-UL16-390 |
+| UL18 | PASS | phone page title is 24 px / 700 | 29-docs-title-UL18-390 |
+| UL19 | PASS | text sizes on the page: 12, 13, 16, 20, 28 px, none at 10 px | 21-docs-table-UL13-1440 |
+| UL20 | PASS | transition durations on the page: 0.12, 0.17, 0.2 s and 0, none at 0.15 s | 21-docs-table-UL13-1440 |
+| UM06 | PASS | in Inbox j, j, k moved the row highlight, Enter opened the Proposal panel | 37-inbox-keys-UM06-1440 |
+| UM07 | PASS | at 390 the 5 member name buttons are 44 px high (`min-height 44px`) | 31-members-UM07-390 |
+| UM08 | PASS | at 390 a ticket opens a full screen sheet 390 x 844 with Back; page scroll 390 of 390 | 40-tickets-sheet-UM08-390 |
+| UM09 | NOT TESTED | all 63 tickets are low or high, none is a blocker; high rows have no tint | 38-tickets-1440 |
+| UM12 | PASS | Shift+/ opens a dialog named "Keyboard shortcuts", 768 px, search input named "Search shortcuts", 49 keys listed | 36-shortcuts-UM12-1440 |
+| UM20 | PASS | focused bell has a 2 px solid outline; the popover is a `dialog` named "Activity", 380 px wide | 34-activity-focus-UM20-1440, 35-activity-popover-UM20-1440 |
+| UM21 | PASS | member panel is 440 px at x 1000, crumb "Members", title 20 px, Close button | 33-member-panel-UM21-1440 |
+| UG08 | PASS | a full page load of a feature showed no "No labels" in 25 frames (3.75 s); skeleton 3 then 1 then 0, labels at 2.3 s | 43-feature-fullpage-UG13-1440 |
+| UG13 | PASS | feature full page: page scroll 1440 of 1440 and 1024 of 1024 | 43-feature-fullpage-UG13-1440 |
+| UF09 | PASS | with a team in Settings the Workload page gets a "Team" select next to Project; picking the team sets `?team=` and, 8 s later, shows "Nothing matches" with Clear filters (the team has 0 members) | 45-workload-team-select-UF09-1440, 46-workload-nothing-matches-UF09-1440 |
+| UI18 | NOT TESTED | needs a read-only role; Neo has only the owner session | |
+| N6-03 | NOT TESTED | no project with exactly 1 milestone was made | |
+
+Counts: 32 rows. PASS 27, PARTLY 1 (UL12), FAIL 0, NOT TESTED 4 (UH17, UM09, UI18, N6-03).
+
+New findings (no id yet):
+
+- Project Home, "Objectives and value": the Value row reads "Rank 322 of 1" on `PW test 2026-12-27 vfy panel b`, while the list counts 374 projects (`18-project-home-rank-322-of-1-1440.png`). The 344825b fix for "of the whole count" did not reach this page.
+- Settings > Members: "Delete team" removed the team at once, with no dialog and no Undo toast seen (`47-team-deleted-no-undo-1440.png`). Other deletes in this sweep (key result, objective, comment) give an Undo toast.
+- Workload: after choosing a team the old 4 rows stayed on screen for about 5 s before "Nothing matches" appeared, and the cold page took 12 s to show rows (`45-workload-team-select-UF09-1440.png`).
+- Objectives list with the panel open: the page draws a sideways scrollbar at the bottom of the list, and the key result title is cut to 120 px (`03-kr-panel-narrow-title-UH07-1440.png`).
+- Roadmap with the milestone panel open: task labels on the hatched bars are cut on the left ("W sim Write the acceptance test", `17-milestone-panel-UH15-1440.png`).
+- Feature panel and page: the label "Last open tas..." is cut, and a feature with 5 of 6 tasks done reads Status "Done" (`42-feature-peek-1440.png`).
+- Member panel: "Remove member" is indented 12 px past the other text (x 1029 against 1017, `33-member-panel-UM21-1440.png`).
+- Decision peek does not add `?decision=` to the URL, so a reload loses it (`13-decision-peek-UH18-1440.png`).
+- Neo note: clicks with the mouse are blocked by the Neo overlay on this build; DOM clicks, focus plus Enter, and keyboard worked. Typing lost letters twice ("Frst").

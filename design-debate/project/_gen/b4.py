@@ -1,0 +1,21 @@
+from gen_wlgaps import *
+def seg(a):
+    return '<span style="display:inline-flex;height:32px;border:1px solid #85857F;border-radius:6px;overflow:hidden">'+''.join('<span style="padding:0 12px;font-size:14px;font-weight:500;line-height:30px;background:%s">%s</span>'%('#EEEEEA' if x==a else '#fff',x) for x in ['List','Board','Timeline'])+'</span>'
+def sel(t): return '<span style="display:inline-flex;align-items:center;gap:8px;height:32px;box-sizing:border-box;padding:0 12px;border:1px solid #85857F;border-radius:6px;background:#fff;font-size:14px;font-weight:500">%s<span style="color:%s">&#9662;</span></span>'%(t,MUT)
+def card_(t,pts,due,odue=False,o=None,drag=False):
+    return '<div style="border:1px solid %s;border-radius:8px;background:#fff;padding:8px 12px;%s"><div style="font-size:14px;line-height:20px">%s</div><div style="display:flex;align-items:center;gap:8px;padding-top:8px">%s%s<span style="flex:1"></span>%s</div></div>'%(LINE if not drag else BLUE,'box-shadow:0 8px 24px rgba(27,27,24,.16);' if drag else '',t,chip('%d pts'%pts),chip('Overdue','r') if odue else '<span style="font-size:12px;color:%s">%s</span>'%(MUT,due),av(o) if o else '')
+def lane(n,role,load,cap,cols,hl=None):
+    k='r' if load>cap else ('a' if load>=cap*.8 else 'g')
+    lab={'r':chip('Over by %d'%(load-cap),'r'),'a':chip('Near capacity','a'),'g':chip('%d%% free'%round((cap-load)/cap*100),'g')}[k]
+    head='<div style="display:flex;align-items:center;gap:12px;height:44px;padding:0 4px">%s<span style="font-size:14px;font-weight:600">%s</span><span style="font-size:12px;color:%s">%s</span><span style="width:160px;display:flex">%s</span><span style="font-size:13px;font-variant-numeric:tabular-nums"><b style="font-weight:500">%d</b> <span style="color:%s">of %d pts</span></span>%s</div>'%(av(n),n,MUT,role,bar(min(load,cap)*.3,min(load,cap)*.7,max(0,load-cap),cap),load,MUT,cap,lab)
+    cells=''.join('<div style="display:flex;flex-direction:column;gap:8px;min-width:0;padding:8px;background:%s;border-radius:8px;min-height:60px">%s</div>'%(TINT if hl==i else '#F5F5F2',c) for i,c in enumerate(cols))
+    return head+'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">%s</div>'%cells
+colh='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:28px;align-items:center;font-size:12px;font-weight:500;color:%s"><span style="padding-left:8px">Todo 9</span><span style="padding-left:8px">In Progress 7</span><span style="padding-left:8px">Done 14</span></div>'%MUT
+drop='<div style="border:1.5px dashed %s;border-radius:8px;background:#fff;padding:8px 12px;font-size:12px;line-height:16px;color:%s">Drop to give to Tomas Silva<br>Tomas 6 to 9 of 10 pts. Priya 13 to 10.</div>'%(BLUE,BLUE)
+lanes=(lane('Priya Nair','Engineer',13,10,[card_('Build it: Rate plans',3,'Fri 8 Jan')+card_('Review and fix: Rate plans',2,'Fri 8 Jan'),card_('Seasonal rates',1,'',True)+card_('Write the test plan',2,'Tue 5 Jan'),card_('Booking search',3,'Done')])
+ +lane('Tomas Silva','Engineer',6,10,[card_('Overbooking guard',2,'Thu 7 Jan')+drop,card_('Rate plans docs',3,'Mon 11 Jan'),card_('Billing and invoices',1,'Done')],0)
+ +lane('Hana Kimura','Operations',3,10,[card_('Launch checklist',2,'Wed 13 Jan'),'',card_('Glossary',1,'Done')]))
+drag='<div style="position:absolute;left:420px;top:334px;width:290px;z-index:4">'+card_('Update the docs: Rate plans',2,'Sat 9 Jan',False,'Priya Nair',True)+'</div>'
+body=('<div style="padding-top:16px;display:flex;align-items:center"><h1 style="margin:0;font-size:20px;line-height:28px;font-weight:600">Work</h1></div><div style="display:flex;gap:8px;align-items:center;padding:12px 0">'+seg('Board')+sel('Group by: Owner')+sel('Show: Points')+'<span style="flex:1"></span>'+btn('Filter')+btn('Display')+btn('Select')+'</div>'
+ +colh+lanes+drag+note('Proposal G04. Group by Owner turns the board into one lane per person, each with its load bar, so dragging a card across lanes is re-assigning and the drop area says what happens to both loads. Cards gain points and the owner. Group by Status stays the default. Points can be turned off in Display.'))
+write('Workload-gap-board-1440.dc.html',body,900,with_tabs=False,header=proj_header('Work',btn('New task',True)))

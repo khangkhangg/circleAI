@@ -1,0 +1,18 @@
+// Tester D step 5: Release page, build field, ticks with Undo, measurements.
+const { test } = require('@playwright/test')
+const { PID, B, rec, api, shot, go, mainText, shots3 } = require('./zz-uxD-lib')
+const path = require('path'), os = require('os')
+test.setTimeout(900_000)
+test('release page', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: path.join(os.tmpdir(), 'circleai-pw', 'state.json') })
+  const o = await ctx.newPage(); await go(o, `/projects/${PID}/release`)
+  const ctl = await o.evaluate(() => [...document.querySelectorAll('main button, main input, main a, main [role=button]')].map((e) => [e.tagName, (e.getAttribute('aria-label') || e.innerText || e.placeholder || '').trim().slice(0, 40), e.placeholder || '', Math.round(e.getBoundingClientRect().height), Math.round(e.getBoundingClientRect().width)]))
+  console.log('CTL', JSON.stringify(ctl))
+  const m = await o.evaluate(() => { const cs = (e) => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight] }; const h = document.querySelector('main h1'); const hs = [...document.querySelectorAll('main h2, main h3')].map((e) => [e.innerText.slice(0, 30), ...cs(e), Math.round(e.getBoundingClientRect().x)]); return { h1: h && [h.innerText, ...cs(h), Math.round(h.getBoundingClientRect().x), Math.round(h.getBoundingClientRect().y)], hs, sw: [document.documentElement.scrollWidth, document.documentElement.clientWidth] } })
+  console.log('MEAS', JSON.stringify(m))
+  const inp = o.getByPlaceholder(/example/i).first()
+  console.log('PH', await inp.count(), await inp.getAttribute('aria-label').catch(() => ''))
+  await inp.click(); await shot(o, '50-release-build-focus-1440')
+  await inp.fill('118'); await inp.press('Enter'); await o.waitForTimeout(5000)
+  await shot(o, '51-release-build118-1440'); console.log('TEXT', (await mainText(o)).slice(0, 1800))
+})

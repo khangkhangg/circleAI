@@ -1,0 +1,22 @@
+// Build 1c8150a. Context: Add entry textarea three times (N5 crash), Esc closes Add dialog and returns focus, empty sections.
+const { area, R, S, go, shot, body, focusInfo } = require('./zz-pw9-lib')
+area('f-context', ['admin'], async (p, role) => {
+  p.setDefaultTimeout(15000)
+  await go(p, `/projects/${S.pid}/context`, 2500)
+  await shot(p, 'f-context')
+  const t = await body(p)
+  R(role, 'N5-04 empty sections', 'info', (t.match(/Nothing yet/g) || []).length + ' x "Nothing yet"; ' + t.replace(/\s+/g, ' ').slice(0, 160))
+  const add = p.getByRole('button', { name: /Add context/ }).first()
+  if (!(await add.count())) return R(role, 'Context Add dialog', 'not tested', 'no Add context button')
+  await add.click(); await p.waitForTimeout(1200); await shot(p, 'f-add-dialog')
+  await p.keyboard.press('Escape'); await p.waitForTimeout(900)
+  const f0 = await focusInfo(p)
+  R(role, 'N5-02 Esc on the empty Add dialog closes it, focus on Add context', /Add context/.test(f0) && !(await p.locator('[role=dialog]').count()) ? 'pass' : 'fail', f0)
+  await add.click(); await p.waitForTimeout(1000)
+  const ta = p.locator('[role=dialog] textarea, [role=dialog] [contenteditable=true], [role=dialog] input[type=text]').first()
+  try { for (let i = 1; i <= 3; i++) { await ta.focus(); await ta.fill(`PW test 2026-12-26 entry ${i}`); await p.waitForTimeout(400) } } catch (e) { R(role, "Crash: fill error", "fail", e.message.split("\n").slice(0, 6).join(" | ")) }
+  R(role, 'Crash: filling Add entry textarea 3 times', (await ta.evaluate((e) => e.value ?? e.textContent)).endsWith('3') ? 'pass' : 'fail', await ta.evaluate((e) => e.value ?? e.textContent))
+  await p.keyboard.press('Escape'); await p.waitForTimeout(900)
+  await shot(p, 'f-after-esc'); const f = await focusInfo(p)
+  R(role, 'N5-02 Esc with typed text and returns focus to Add context', /Add context/.test(f) && !(await p.locator('[role=dialog] textarea, [role=dialog] [contenteditable=true], [role=dialog] input[type=text]').first().count()) ? 'pass' : 'fail', f)
+}, { width: 1440, height: 900 })

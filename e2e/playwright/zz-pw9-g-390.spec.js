@@ -1,0 +1,30 @@
+// Build 1c8150a. 390 px: task panel with long values, Members profile buttons, Year tab, template picker sheet.
+const { area, R, S, N, api, go, shot, body } = require('./zz-pw9-lib')
+area('g-390', ['admin'], async (p, role) => {
+  p.setDefaultTimeout(15000)
+  const LONG = N('task ') + 'averyveryverylongunbrokenwordaverylongunbrokenword'.repeat(2)
+  const st = (await api(p, 'GET', `${S.B}/projects/${S.pid}/statuses`)).j
+  const t = await api(p, 'POST', `${S.B}/tasks`, { project_id: S.pid, status_id: (st.items || st)[0].id, title: LONG })
+  if (t.j && t.j.id) S.tasks.push(t.j.id)
+  await go(p, `/projects/${S.pid}/work?view=list`, 2500)
+  await p.getByText(LONG.slice(0, 40)).first().click().catch(() => {}); await p.waitForTimeout(2000); await shot(p, 'g-task-long')
+  const o = await p.evaluate(() => { const bad = [...document.querySelectorAll('[role=dialog] *, aside *, main *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 }).slice(0, 4).map((e) => (e.tagName + ' ' + (e.textContent || '').trim().slice(0, 24))); return { bad, sw: document.documentElement.scrollWidth - innerWidth } })
+  R(role, 'UG01 task panel: long title does not push past the edge', o.bad.length || o.sw > 1 ? 'fail' : 'pass', JSON.stringify(o))
+  await p.keyboard.press('Escape')
+  await go(p, '/settings/members', 2500); await shot(p, 'g-members')
+  const prof = await p.evaluate(() => [...document.querySelectorAll('button, a')].filter((e) => /profile/i.test((e.getAttribute('aria-label') || '') + e.textContent) && e.getBoundingClientRect().width > 0).map((e) => `${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`))
+  R(role, 'N6-15 Members Open profile at least 44 px', prof.length ? (prof.every((x) => { const [a, b] = x.split('x'); return +a >= 44 && +b >= 44 }) ? 'pass' : 'fail') : 'not tested', prof.slice(0, 6).join(' '))
+  await go(p, '/workload', 2500)
+  const yr = p.getByText('Year', { exact: true }).first()
+  if (await yr.count()) { const b = await yr.boundingBox(); R(role, 'Workload Year control at least 44 wide', b.width >= 44 && b.height >= 44 ? 'pass' : 'fail', `${Math.round(b.width)}x${Math.round(b.height)}`); await shot(p, 'g-workload') } else R(role, 'Workload Year control', 'not tested', 'no Year text at 390; see g-workload.png')
+  await shot(p, 'g-workload')
+  const d = await api(p, 'POST', `${S.B}/pages`, { title: N('tpl') })
+  if (d.j && d.j.id) {
+    await p.goto(`http://localhost:5275/docs/${d.j.id}`, { waitUntil: 'load', timeout: 120000 }); await p.waitForTimeout(4000)
+    await p.getByRole('button', { name: /More templates/ }).click().catch(() => {}); await p.waitForTimeout(1200); await shot(p, 'g-template-picker')
+    const bx = await p.locator('[role=dialog]').first().boundingBox().catch(() => null)
+    R(role, 'UG16 template picker is a bottom sheet at 390', bx ? (bx.y + bx.height >= 844 - 4 && bx.width >= 380 ? 'pass' : 'fail') : 'not tested', JSON.stringify(bx))
+    await p.keyboard.press('Escape')
+    await api(p, 'DELETE', `${S.B}/pages/${d.j.id}`)
+  }
+}, { width: 390, height: 844 })
