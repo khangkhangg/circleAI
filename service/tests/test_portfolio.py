@@ -262,3 +262,10 @@ class Portfolio(unittest.TestCase):
         self.assertEqual((len(data["projects"]), data["total_projects"]), (portfolio.MAX_PROJECTS, 260))
         self.assertEqual(data["counts"], {"total": 260, "on_track": 260, "at_risk": 0, "done": 0})
 
+    def test_a_pass_rate_drop_with_no_build_reads_without_a_build_number(self):
+        from unittest import mock
+        found = {"tracking": True, "bugs": {"open": 0, "old": 0, "oldest_days": None, "by_severity": {}}, "attention": [],
+                 "tests": {"found": True, "pass_rate": 50, "build": None, "blocked": 0, "blocked_list": [], "previous": {"rate": 90, "build": None}}}
+        with mock.patch.object(portfolio.quality, "counts", return_value=found):
+            rows = portfolio.insights(self.base(HANA), "2026-Q4", DEC3)["problems"]
+        self.assertEqual(next(r["detail"] for r in rows if r["key"] == "quality:drop:p1"), "From 90% to 50%.")

@@ -274,7 +274,7 @@ export function ObjectivesPage() {
               action={data.can_edit ? <Button onClick={() => setAdding(true)}>{t('New objective')}</Button> : undefined} />
           ) : (
             <div className="flex flex-col">
-              <div aria-hidden className="flex items-center gap-2 bg-sunken @max-xl:hidden">
+              <div aria-hidden className="flex items-center gap-2 bg-sunken @max-2xl:hidden">
               <div data-head className={cn(KR_COLS, 'min-w-0 flex-1 px-2 py-1 text-sm font-medium text-muted-foreground')}>
                 <span data-col="name" className="min-w-0 truncate pl-6">{t('Key result')}</span>
                 <span data-col="actual" className="min-w-0 truncate pr-20 text-right">{t('Actual')}</span>

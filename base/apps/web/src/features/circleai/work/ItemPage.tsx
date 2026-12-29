@@ -466,7 +466,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           <span className="whitespace-nowrap text-sm tabular-nums">{t('{done} of {total} tasks done', { done: feature.done, total: feature.total })}</span>
         </span>
       </PropRow>
-      {fact(t('Last open task due'), shortDate(lastDue) || t('No date'))}
+      {fact(t('Last due'), shortDate(lastDue) || t('No date'))}
     </>
   ) : null
   const properties = (

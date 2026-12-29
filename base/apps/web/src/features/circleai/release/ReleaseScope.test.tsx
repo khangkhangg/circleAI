@@ -78,3 +78,16 @@ test('Edit scope opens a dialog that previews the count and saves with Save scop
   fireEvent.click(await screen.findByRole('button', { name: 'Save and clear sign-offs' }))
   await waitFor(() => expect(puts.some((body) => body.includes('"milestone_ids":[]'))).toBe(true))
 })
+
+/** RJ17 and RJ18: at 390 the picker is a full width list and the scope dialog scrolls with a stacked Save. */
+test('the picker is a full width list and the scope dialog fits the phone', async () => {
+  serve({ releases: [{ id: 'r1', name: 'v1.4', launch_date: null, status: 'planned', label: null, milestone_ids: ['m1'] }], task_counts: { m1: 3 }, task_total: 5 })
+  fireEvent.click(await screen.findByRole('button', { name: 'Release' }))
+  expect((await screen.findByRole('menu')).className).toContain('phone-menu')
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit scope' }))
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog.className).toMatch(/max-h-\[calc/)
+  expect(dialog.className).toContain('overflow-y-auto')
+  expect(within(dialog).getByRole('button', { name: 'Save scope' }).parentElement!.className).toContain('flex-col-reverse')
+})

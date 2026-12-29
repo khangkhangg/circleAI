@@ -9,7 +9,7 @@ afterEach(cleanup)
 
 test('key result columns keep a 12 px gap in the panel and the grid', () => {
   expect(KR_COLS).toContain('gap-x-3')
-  expect(KR_COLS).toContain('@xl:gap-3')
+  expect(KR_COLS).toContain('@2xl:gap-3')
 })
 
 test('the tab strip hides its scrollbar and scrolls the active tab into view', () => {

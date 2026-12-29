@@ -288,3 +288,78 @@ The docs name these. I did not check the Pi.
 - N7-20 (Context empty sections in the body, not header) is probably closed by the same S2 pass as N5-04, but no section names it. It stays OPEN.
 - DF4, UG17, N10-03, N8-07, UK12, UM14, UF32: no new evidence, left as they were.
 - WG10 and G10 were passed in S2 but G10 was already FIXED and WG10's old status is not stated; no change counted.
+
+## 30 Dec update
+
+Docs-only pass. GAPS.md status cells were edited, nothing was committed, the Pi was not touched. I read GAPS.md from line 7611 to the end (Playwright verify a61b872 to Playwright verify 31eda0b). Rule kept: FIXED only with a Pi PASS (numbers or a picture) in a section. A code read stays BUILT-UNSEEN, a Pi FAIL moves to OPEN or PARTLY.
+
+Newest build checked on the Pi: 31eda0b (29 Dec). Evidence sections after Va6: Neo sweep round 5 (7635), Round 5 Neo findings (7694), Playwright verify b427388 (7706), c07604f (7731), 344825b (7739), Neo sweep round 6 (7745), Playwright verify 31eda0b (7798).
+
+### 30 Dec counts
+
+| Status | 28 Dec | Net change | 30 Dec |
+| --- | --- | --- | --- |
+| FIXED (seen on the Pi) | 371 or more (floor) | +30 | 401 or more (floor) |
+| BUILT-UNSEEN | up to 407 | -22 | up to 385 |
+| PARTLY | 80 | +1 | 81 |
+| OPEN | 92 | +2 | 94 |
+| UNKNOWN | 147 | 0 | 147 |
+| WONT-FIX or by design | 18 | +1 | 19 |
+| INFO | 11 | 0 | 11 |
+| Total | 1,126 | +12 | 1,138 |
+
+How the change was made:
+
+- 12 new rows: N5-20, N5-21, N5-22, N5-23 (Round 5 Neo findings) and R6-01 to R6-08 (Neo round 6 findings with no id). New rows by status: FIXED 7 (N5-20, N5-21, N5-22, R6-01, R6-02, R6-03, R6-07), OPEN 4 (R6-04, R6-05, R6-06, R6-08), WONT-FIX 1 (N5-23).
+- Old rows to FIXED (23): 19 from BUILT-UNSEEN, UE07 from BUILT-UNSEEN, N4-19 from PARTLY, N7-20 and f99695f 17 from OPEN.
+- Old rows from BUILT-UNSEEN to PARTLY (2): UL09, UL12.
+- FIXED and BUILT-UNSEEN stay a floor and a ceiling, as on 28 Dec. The GAPS.md status cell of 5 more rows (UG16, UH05, UL14, UM06, N5-12) also changed from BUILT-UNSEEN to FIXED, but their 26 Dec rows already said FIXED (seen), so the counts do not move for them.
+- Status cells in GAPS.md now match the 28 Dec file for rows that were already counted (UL01 to UL10, UF01 to UF16, UG04 to UG19, UH01 to UH16, UI01 to UI18, UJ1 to UJ7, UM05 to UM21, R4-01, R4-04, R4-13, R4-16, R4-17, R4-19, N4-05, N4-16, N5-13, N7-22, N7-23, S3-01 to S3-03, S3-13, UF13, UI07 More menu, Objectives Actual alignment): no count change.
+
+### Owner decision
+
+N5-23 (Docs new page template chips): WONT-FIX, kept by the owner decision of 29 Dec. The chips stay visible after typing. b427388 saw them stay when the keys go into the title, so the code that dismisses them on the first key press in the body is the open question for the builder, not a gap.
+
+### Rows promoted to FIXED since 28 Dec (Pi PASS)
+
+| Row | Evidence |
+| --- | --- |
+| UE07 | b427388 (7713): 4 rows, rest opacity 0, hover 1, focus 1, touch 1 |
+| N5-20 | b427388 (7715 to 7718): `no-scrollbar`, one scroll container, 390 of 390, note ends in an ellipsis |
+| N5-21 | b427388 (7719, 7720) rank 325 and 330 equal list; c07604f FAIL beyond 50; 344825b PASS "Rank 2 of 374"; 31eda0b "Rank 330 of 374" |
+| N5-22 | b427388 (7723): 2 line Milestones text, Open roadmap 91 x 44 inside 390 |
+| N4-19 | 31eda0b (7802): 1200 header 680, title 244 of 244, search 160; 1440 and 390 and 1024 as allowed |
+| N7-20, f99695f 17 | 31eda0b (7803, 7804): empty Context sections show "Nothing in <section> yet" with an "Add to <section>" button; Context entry panel grows 440 to 787 px and the ticket panel 439 to 786 px. Judged from the row text; the N7-20 row has no status cell in GAPS.md |
+| UG02, UH03, UH05, UH07, UH12, UH15, UH18, UH20 | Neo round 6 (7751 to 7759) |
+| UG08, UG13 | Neo round 6 (7778, 7779) |
+| UI06, UI15 | Neo round 5 (7646, 7647) |
+| UL04, UL05, UL07, UL13 | Neo round 6 (7760, 7761, 7763, 7765) |
+| UL15, UL17 | Neo round 5 (7657, 7658) |
+| UM20, UM21 | Neo round 6 (7776, 7777) |
+| R6-01, R6-02, R6-03, R6-07 | 31eda0b items 2, 7, 6, 8 (see GAPS.md "Round 6 findings, rows (30 Dec)") |
+
+Round 5 and round 6 also gave a second PASS to rows that were already FIXED.
+
+### Rows that moved or stayed short of FIXED
+
+| Row | Status | Evidence |
+| --- | --- | --- |
+| UL09, UL12 | BUILT-UNSEEN to PARTLY | Round 5 and round 6: avatars 24 px and the 44 px touch grip CSS pass; composer position and row or column delete with Undo not tried |
+| UF20 | PARTLY | Round 5: skeleton at 0.4 s but rows after 17 s (limit 3 s) |
+| UI13 | PARTLY | Layout shift 0 but the list columns still narrow; round 6 adds R6-05 (sideways bar, title cut to 120 px) |
+| N5-09 | PARTLY | Notes rows 40 and 48 px PASS in round 5; Inbox with a panel open not measured again |
+| UF12 | PARTLY | Touch gap 4 px built, 390 role line hidden, not measured |
+| PD09, PD11, PD15, PD17, PD19 | FIXED (inside the shared row, GAPS.md line 7195) | PD09 "No one yet", PD15 chevron, PD17 4 skeleton parts in round 5; PD11 and PD19 in Vc1 (already FIXED on 28 Dec) |
+| PD10, PD12 | BUILT-UNSEEN | Saved tick not seen, 44 px at 390 not measured |
+| UF09 | FIXED | Round 6: Team select on Workload (a 5 s lag is R6-04) |
+| UH17, UM09, UI18 (round 6), N6-03, UH12 (round 5) | NOT TESTED in the round named | UH17 text has no check, UM09 has no blocker ticket, UI18 needs a read-only role, N6-03 needs a project with 1 milestone |
+
+Note on the PD rows: PD09, PD15 and PD17 sit in the shared row at line 7195 and are not in the 19 rows above, so I left them out of the arithmetic. The FIXED floor may be 3 higher and the BUILT-UNSEEN ceiling 3 lower.
+
+### Known failures closed since 28 Dec
+
+N4-19 (chat header at 1200 px, 31eda0b PASS), N5-21 (rank beyond row 50, 344825b PASS), UE07 (Workload "..." at rest, b427388 PASS), R6-01, R6-02, R6-03, R6-07.
+
+### Known failures still open
+
+R6-04 (Workload team switch lag 5 s, cold load 12 s), R6-05, R6-06, R6-08, UF20 (rows at 17 s), UI13, R4-10, R4-18, UJ and Section 4 timing rows not re-measured, and every row in section 3 that this update does not name.

@@ -5997,22 +5997,22 @@ Not seen on the Pi. Status comes from reading the code and the test names in the
 
 | Row | Status | Where, or why not |
 | --- | --- | --- |
-| UF01 | BUILT-UNSEEN, 26 Dec | `LoadBar.tsx`, tests "22 of 10 gets a coloured to-do segment" and legend |
+| UF01 | FIXED (Pi PASS, line 7660), was BUILT-UNSEEN, 26 Dec | `LoadBar.tsx`, tests "22 of 10 gets a coloured to-do segment" and legend |
 | UF02 | FIXED (seen) 26 Dec 535a795; was OPEN, 27 Dec, cause not in code | Home (`TeamLoadBlock`) and Workload both call `GET /workload?period=week[&project_id=][&team=]` and both show `load / capacity`, rounded the same way (`share` in `workload/model.ts`), so the web formulas do not differ. The service counts open tasks with a due date inside the week, and when the week holds today it also counts every overdue open task (`_counted` in `service/circleai/workload.py`), so a large overdue pile shows as 1130% on Home and not on a week that holds no today. Not changed, needs Pi data. Run as an admin with the session cookie in `c.txt`, with W = workspace id and P = project id: `for q in "period=week&project_id=P" "period=week" "period=week&from=2026-12-14&project_id=P"; do curl -s -b c.txt "https://<pi>/api/circleai/W/workload?$q" | python -c "import sys,json;d=json.load(sys.stdin);print(d['from'],d['to'],[(m['user']['name'],m['load'],m['capacity'],m['overdue']) for m in d['members']])"; done`. If Maya's load is 113 only in the first line and `overdue` explains the gap, Home should show overdue points apart from the week (owner call), not one percentage. Do not change either formula before that |
 | UF03 | OWNER | Question 14: should Rebalance look past the visible range |
 | UF04 | BUILT-UNSEEN, 26 Dec | `RebalanceDialog.test.tsx` "Accept refetches the numbers before the Undo toast" |
 | UF06 | BUILT-UNSEEN, 26 Dec | `RebalanceDialog.tsx` before and after per person, test "shows before and after" |
 | UF07 | OWNER | Judgement against the board, no rule to build |
-| UF08 | BUILT-UNSEEN, 26 Dec | `WorkloadPage.tsx` h1 is `text-xl` with `PageHeader` |
-| UF09 | BUILT-UNSEEN, 26 Dec | `UnderlineTabs` plus Team select, test "Team select that filters" |
-| UF10 | BUILT-UNSEEN, 26 Dec | Test "overdue and this week rows share one grid" |
+| UF08 | FIXED (Pi PASS, line 7659), was BUILT-UNSEEN, 26 Dec | `WorkloadPage.tsx` h1 is `text-xl` with `PageHeader` |
+| UF09 | FIXED (Pi PASS, line 7780), was BUILT-UNSEEN, 26 Dec | `UnderlineTabs` plus Team select, test "Team select that filters" |
+| UF10 | FIXED (Pi PASS, line 7663), was BUILT-UNSEEN, 26 Dec | Test "overdue and this week rows share one grid" |
 | UF11 | OWNER | Judgement against the board |
 | UF12 | PARTLY | Rows stack in two lines below the 672 px container by design. One line at 1024 with the panel open needs a Pi measure first. Not changed |
-| UF13 | PARTLY | Filters in one sheet at 390 is a layout change that needs a Pi measure first. Not changed |
+| UF13 | FIXED (Pi PASS, S4 28 Dec: 390 Filters button 67 x 44), was PARTLY | Filters in one sheet at 390 is a layout change that needs a Pi measure first. Not changed |
 | UF14 | FIXED (seen) 26 Dec 535a795; was BUILT-UNSEEN, 26 Dec | `MemberPanel.tsx` `line-clamp-2` titles, dates as words |
 | UF15 | FIXED (seen) 26 Dec 535a795; was BUILT-UNSEEN, 26 Dec | Estimate inputs borderless, Move to is in the row menu |
-| UF16 | BUILT-UNSEEN, 26 Dec | Test "Escape closes the member panel back onto its row" |
-| UF20 | BUILT-UNSEEN, 26 Dec | `MyLoadCard.tsx` already returned a skeleton while pending, test "while the call is pending a skeleton holds the place" added |
+| UF16 | FIXED (Pi PASS, line 7664), was BUILT-UNSEEN, 26 Dec | Test "Escape closes the member panel back onto its row" |
+| UF20 | PARTLY, was BUILT-UNSEEN, 26 Dec | `MyLoadCard.tsx` already returned a skeleton while pending, test "while the call is pending a skeleton holds the place" added |
 | UF21 | OPEN | Help dialog sorts by no due date, needs a ruling on the recipient role text |
 | UF23 | BUILT-UNSEEN, 26 Dec | `HelpInboxRow.tsx` |
 | UF24 | OWNER | Which date is "launch" (Home or Release page) |
@@ -6024,45 +6024,45 @@ Not seen on the Pi. Status comes from reading the code and the test names in the
 | UF31 | BUILT-UNSEEN, 26 Dec | `ReleasePage.tsx` skips `stampDays` for the `serious` check, test "a task title with a date in the Sev check stays as typed" |
 | UF32 | PARTLY, built 26 Dec | Build input lost its `h-8` so it takes the 44 px control height on touch, label wraps. Width at 390 not measured |
 | UG01 | BUILT-UNSEEN, 26 Dec | `PROP_VALUE` has `min-w-0 max-w-full`. Not measured on the Pi |
-| UG02 | BUILT-UNSEEN, 26 Dec | `index.css` `panel-enter` uses `--dur-base` and `--ease-out` |
-| UG03 | BUILT-UNSEEN, 26 Dec | `PanelShell.test.tsx` Esc and focus |
-| UG04 | BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` one 14 px heading per block |
-| UG05 | BUILT-UNSEEN, 26 Dec | `subtaskRow.test.tsx`, "Enter to add" hint in `vi.ts` |
-| UG06 | BUILT-UNSEEN, 26 Dec | Start is Shift+S and Feature is Shift+F (free in `commands.ts`), both with hints and pickers, `panelFixes.test.ts` |
-| UG07 | BUILT-UNSEEN, 26 Dec | `ItemPage.tsx` copy link and "N of M" on the full page crumb |
-| UG08 | BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` UG08 |
-| UG09 | BUILT-UNSEEN, 26 Dec | Due picker has Today, Tomorrow, Next week, No date |
-| UG10 | BUILT-UNSEEN, 26 Dec | `NewTaskDialog.tsx` has Create more with its key |
-| UG11 | BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` UG11 |
-| UG12 | BUILT-UNSEEN, 26 Dec | `breadcrumb.test.tsx` wraps to 2 lines |
-| UG13 | BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` UG13 |
+| UG02 | FIXED (Pi PASS, line 7751), was BUILT-UNSEEN, 26 Dec | `index.css` `panel-enter` uses `--dur-base` and `--ease-out` |
+| UG03 | FIXED (Pi PASS, line 7119), was BUILT-UNSEEN, 26 Dec | `PanelShell.test.tsx` Esc and focus |
+| UG04 | FIXED (Pi PASS, line 7256), was BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` one 14 px heading per block |
+| UG05 | FIXED (Pi PASS, line 6949), was BUILT-UNSEEN, 26 Dec | `subtaskRow.test.tsx`, "Enter to add" hint in `vi.ts` |
+| UG06 | FIXED (Pi PASS, line 7257), was BUILT-UNSEEN, 26 Dec | Start is Shift+S and Feature is Shift+F (free in `commands.ts`), both with hints and pickers, `panelFixes.test.ts` |
+| UG07 | FIXED (Pi PASS, line 7120), was BUILT-UNSEEN, 26 Dec | `ItemPage.tsx` copy link and "N of M" on the full page crumb |
+| UG08 | FIXED (Pi PASS, line 7778), was BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` UG08 |
+| UG09 | FIXED (Pi PASS, line 7258), was BUILT-UNSEEN, 26 Dec | Due picker has Today, Tomorrow, Next week, No date |
+| UG10 | FIXED (Pi PASS, line 7309), was BUILT-UNSEEN, 26 Dec | `NewTaskDialog.tsx` has Create more with its key |
+| UG11 | FIXED (Pi PASS, line 7308), was BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` UG11 |
+| UG12 | FIXED (Pi PASS, line 7247), was BUILT-UNSEEN, 26 Dec | `breadcrumb.test.tsx` wraps to 2 lines |
+| UG13 | FIXED (Pi PASS, line 7779), was BUILT-UNSEEN, 26 Dec | `panelFixes.test.ts` UG13 |
 | UG14 | PARTLY | Needs a Pi re-read of the feature panel. Not changed |
 | UG15 | OPEN | Columns already drop by container width in `index.css`, the 700 px case needs a Pi measure first |
-| UG16 | BUILT-UNSEEN, 26 Dec | `MyTasks.tsx` opens through `onOpen`, same peek as Work |
+| UG16 | FIXED (Pi PASS, line 6948), was BUILT-UNSEEN, 26 Dec | `MyTasks.tsx` opens through `onOpen`, same peek as Work |
 | UG17 | BUILT-UNSEEN, 26 Dec | `WorkComment.tsx` Edit and Delete with Undo |
-| UG18 | BUILT-UNSEEN, 26 Dec | Emoji button has the name "Add emoji" |
-| UG19 | BUILT-UNSEEN, 26 Dec | `ItemPage.tsx` label row draws `ColorDot` and the name |
+| UG18 | FIXED (Pi PASS, line 7291), was BUILT-UNSEEN, 26 Dec | Emoji button has the name "Add emoji" |
+| UG19 | FIXED (Pi PASS, line 7248), was BUILT-UNSEEN, 26 Dec | `ItemPage.tsx` label row draws `ColorDot` and the name |
 | UG20 | OWNER | Needs a ruling on what shows when the project has no quality fields. Not changed |
 | UG21 | OWNER | Question 34: may a plain member delete a task made by someone else |
-| UH01 | BUILT-UNSEEN, 26 Dec | `KeyResultPanel.tsx` on `PanelShell`, borderless fields |
-| UH02 | BUILT-UNSEEN, 26 Dec | Shared shell header and 440 px width |
-| UH03 | BUILT-UNSEEN, 26 Dec | `animate-appear` and panel motion tokens |
+| UH01 | FIXED (Pi PASS, line 6938), was BUILT-UNSEEN, 26 Dec | `KeyResultPanel.tsx` on `PanelShell`, borderless fields |
+| UH02 | FIXED (Pi PASS, line 6939), was BUILT-UNSEEN, 26 Dec | Shared shell header and 440 px width |
+| UH03 | FIXED (Pi PASS, line 7752), was BUILT-UNSEEN, 26 Dec | `animate-appear` and panel motion tokens |
 | UH04 | FIXED (seen) 26 Dec 535a795; was PARTLY | Needs the Pi to see the pinned pill. Not changed |
-| UH05 | BUILT-UNSEEN, 26 Dec | Destructive "Delete key result" with Undo toast |
+| UH05 | FIXED (Pi PASS, line 7753), was BUILT-UNSEEN, 26 Dec | Destructive "Delete key result" with Undo toast |
 | UH06 | FIXED (seen) | Passed on the Pi |
-| UH07 | BUILT-UNSEEN, 26 Dec | Test "the title clamps to two lines", `ResultRows.tsx` truncate |
-| UH08 | BUILT-UNSEEN, 26 Dec | Test "at phone width the panel has Back and 44 px controls" |
+| UH07 | FIXED (Pi PASS, line 7754), was BUILT-UNSEEN, 26 Dec | Test "the title clamps to two lines", `ResultRows.tsx` truncate |
+| UH08 | FIXED (Pi PASS, line 6940), was BUILT-UNSEEN, 26 Dec | Test "at phone width the panel has Back and 44 px controls" |
 | UH09 | BUILT-UNSEEN, 26 Dec | Row buttons carry `touch:opacity-100`, now asserted in that test |
 | UH11 | BUILT-UNSEEN, 26 Dec | Tests "a new objective opens its panel at once" |
-| UH12 | BUILT-UNSEEN, 26 Dec | `CheckInPage.tsx` shows 3 check-ins then "Show all" |
-| UH13 | BUILT-UNSEEN, 26 Dec | Check-in page on the shared panel parts, Back at 390 |
-| UH14 | BUILT-UNSEEN, 26 Dec | `MyOkrsPage.tsx` counts from the rows (test "on-track count is read from the rows") |
-| UH15 | BUILT-UNSEEN, 26 Dec | Milestone panel, `zz-milestone-panel` passed on e16e1fa |
-| UH16 | BUILT-UNSEEN, 26 Dec | Timeline task opens the task side peek |
+| UH12 | FIXED (Pi PASS, line 7755), was BUILT-UNSEEN, 26 Dec | `CheckInPage.tsx` shows 3 check-ins then "Show all" |
+| UH13 | FIXED (Pi PASS, line 7286), was BUILT-UNSEEN, 26 Dec | Check-in page on the shared panel parts, Back at 390 |
+| UH14 | FIXED (Pi PASS, line 6947), was BUILT-UNSEEN, 26 Dec | `MyOkrsPage.tsx` counts from the rows (test "on-track count is read from the rows") |
+| UH15 | FIXED (Pi PASS, line 7756), was BUILT-UNSEEN, 26 Dec | Milestone panel, `zz-milestone-panel` passed on e16e1fa |
+| UH16 | FIXED (Pi PASS, line 7224), was BUILT-UNSEEN, 26 Dec | Timeline task opens the task side peek |
 | UH17 | BUILT-UNSEEN, 26 Dec | `ProjectPanel.tsx` (c3cc713) |
-| UH18 | BUILT-UNSEEN, 26 Dec | Decision peek, `zz-decision-peek` passed on e16e1fa |
+| UH18 | FIXED (Pi PASS, line 7758), was BUILT-UNSEEN, 26 Dec | Decision peek, `zz-decision-peek` passed on e16e1fa |
 | UH19 | DEVICE | Alignment review and cycle pickers timed out on the Pi, needs a live run |
-| UH20 | BUILT-UNSEEN, 26 Dec | `CheckInSkeleton` in `CheckInPage.tsx` |
+| UH20 | FIXED (Pi PASS, line 7759), was BUILT-UNSEEN, 26 Dec | `CheckInSkeleton` in `CheckInPage.tsx` |
 | WG01, WG02 | OPEN (26 Dec 535a795: WG02 PASS seen, WG01 FAIL 108 against 6) | Overdue 20 against 9 and badge 220 against 213 depend on Pi data and the Workload query cap |
 
 Checks run: `bunx tsc -b` clean, `bun test src/features/circleai/work` 314 pass 0 fail. No service change, so no unittest run.
@@ -6073,31 +6073,31 @@ Checked against the code and tests in the working tree. Nothing seen on the Pi, 
 
 | Row | Status 26 Dec | Proof |
 | --- | --- | --- |
-| UI01 C key | BUILT-UNSEEN | `KeyResultPanel.test.tsx` "C opens the check-in composer, not the New task dialog" |
-| UI02 Due row | BUILT-UNSEEN | same file, "due date reads like the other property rows" |
-| UI03 Progress card | BUILT-UNSEEN | same file, 28 px value, pace chip, sparkline |
-| UI04 Breadcrumb | BUILT-UNSEEN | same file, crumb names objective and Key result |
-| UI05 Status line | BUILT-UNSEEN (built today) | `KeyResultPanel.test.tsx` UI05, tag and due chips |
-| UI06 Check-in rows | BUILT-UNSEEN | same file, one line, note in tooltip |
-| UI07 More menu | PARTLY: Copy link and red Delete BUILT-UNSEEN, Archive GO | Archive needs a base app change |
+| UI01 C key | FIXED (Pi PASS, line 7641) | `KeyResultPanel.test.tsx` "C opens the check-in composer, not the New task dialog" |
+| UI02 Due row | FIXED (Pi PASS, line 7642) | same file, "due date reads like the other property rows" |
+| UI03 Progress card | FIXED (Pi PASS, line 7643) | same file, 28 px value, pace chip, sparkline |
+| UI04 Breadcrumb | FIXED (Pi PASS, line 7644) | same file, crumb names objective and Key result |
+| UI05 Status line | FIXED (Pi PASS, line 7109) (built today) | `KeyResultPanel.test.tsx` UI05, tag and due chips |
+| UI06 Check-in rows | FIXED (Pi PASS, line 7646) | same file, one line, note in tooltip |
+| UI07 More menu | FIXED (Pi PASS, S4 28 Dec: Copy link and red Delete; Archive left out by design), was PARTLY | Archive needs a base app change |
 | UI08 Delete toast look | OWNER | One global toast (`ui/sonner.tsx`, bottom right card). The board draws a dark centred pill. Change it for the whole app or keep it |
-| UI09 Close keeps `?result=` | BUILT-UNSEEN | `objectivesCap.test.tsx` UI09 |
+| UI09 Close keeps `?result=` | FIXED (Pi PASS, line 7274) | `objectivesCap.test.tsx` UI09 |
 | UI10 Failed save, Try again | BUILT-UNSEEN | `planning/api.ts` toast action, `objectivesPolish.test.tsx` "failed edit can be sent again" |
 | UI11 Comma as decimal | OWNER | An English "1,5" is refused on purpose |
-| UI12 Four different counts | BUILT-UNSEEN | counts by id: `FinalFinding.test.tsx`, `CheckInPage.test.tsx`, `myKeyResults.test.ts` |
-| UI13 Layout shift with panel | BUILT-UNSEEN | `ObjectivesPage.tsx` keeps the panel column from first paint, `PANEL` lies over the list below the breakpoint |
+| UI12 Four different counts | FIXED (Pi PASS, line 7275) | counts by id: `FinalFinding.test.tsx`, `CheckInPage.test.tsx`, `myKeyResults.test.ts` |
+| UI13 Layout shift with panel | PARTLY | `ObjectivesPage.tsx` keeps the panel column from first paint, `PANEL` lies over the list below the breakpoint |
 | UI14 Panel skeleton | BUILT-UNSEEN | `objectivesPolish.test.tsx` "shows the panel skeleton" |
-| UI15 Confidence labels | BUILT-UNSEEN | `KeyResultPanel.test.tsx` "arrow keys move through the confidence control" |
-| UI16 C hint on touch | BUILT-UNSEEN | `KeyResultPanel.test.tsx` "C hint is hidden on touch" |
+| UI15 Confidence labels | FIXED (Pi PASS, line 7647) | `KeyResultPanel.test.tsx` "arrow keys move through the confidence control" |
+| UI16 C hint on touch | FIXED (Pi PASS, line 6946) | `KeyResultPanel.test.tsx` "C hint is hidden on touch" |
 | UI17 Section head size | OWNER | 12 px or 14 px, rule undecided |
-| UI18 Read-only not faded | BUILT-UNSEEN | `KeyResultPanel.test.tsx` same test as UI16 |
-| UJ1 Objective header | BUILT-UNSEEN | `ObjectivePanel.test.tsx` "uses the shared shell: expand, close" |
-| UJ2 Title | BUILT-UNSEEN | same test, borderless title |
-| UJ3 Properties | BUILT-UNSEEN | `ObjectivePanel.tsx` ChoiceRow and PropertyRow, same test |
-| UJ4 Progress | BUILT-UNSEEN | `ObjectivePanel.test.tsx` "on-track count is read from the rows" |
-| UJ5 Projects | BUILT-UNSEEN | `ObjectivePanel.test.tsx` "linking a project goes through the Link picker" |
-| UJ6 Footer | BUILT-UNSEEN | `ObjectivePanel.test.tsx` add pill, `objectiveDelete.test.tsx` Delete in More |
-| UJ7 Feedback | BUILT-UNSEEN | `ObjectivePanel.test.tsx` status chip, C key |
+| UI18 Read-only not faded | FIXED (Pi PASS, line 7111) | `KeyResultPanel.test.tsx` same test as UI16 |
+| UJ1 Objective header | FIXED (Pi PASS, line 7278) | `ObjectivePanel.test.tsx` "uses the shared shell: expand, close" |
+| UJ2 Title | FIXED (Pi PASS, line 7279) | same test, borderless title |
+| UJ3 Properties | FIXED (Pi PASS, line 7280) | `ObjectivePanel.tsx` ChoiceRow and PropertyRow, same test |
+| UJ4 Progress | FIXED (Pi PASS, line 7281) | `ObjectivePanel.test.tsx` "on-track count is read from the rows" |
+| UJ5 Projects | FIXED (Pi PASS, line 7372) | `ObjectivePanel.test.tsx` "linking a project goes through the Link picker" |
+| UJ6 Footer | FIXED (Pi PASS, line 7283) | `ObjectivePanel.test.tsx` add pill, `objectiveDelete.test.tsx` Delete in More |
+| UJ7 Feedback | FIXED (Pi PASS, line 7284) | `ObjectivePanel.test.tsx` status chip, C key |
 | UK01 to UK03 | BUILT-UNSEEN | commit proof, no Pi check |
 | UK04 Hover toolbar 32 px | WONT-FIX (by design) | matches the 32 px control size |
 | UK05 Channel name tooltip | BUILT-UNSEEN | `ConversationRow.tsx` wraps the name in `Tip` |
@@ -6111,26 +6111,26 @@ Read the code and tests of 95 rows. Nothing was seen on the Pi, so no row is FIX
 
 | Row | Status, 26 Dec | Proof or reason |
 | --- | --- | --- |
-| UL01 | BUILT-UNSEEN | Version history is on PanelShell (`docs/components/PageHistoryPane.tsx`:170) |
-| UL02 | BUILT-UNSEEN | `DocEditor.tsx` openHistory and openComments close the other panel |
-| UL03 | BUILT-UNSEEN | PanelShell Escape guard, `components/panelShellGuard.test.tsx` |
-| UL04 | BUILT-UNSEEN | `comments/ThreadCard.tsx` delete with Undo toast (Neo 2c4b02a already saw "Thread deleted" with Undo) |
-| UL05 | BUILT-UNSEEN | no `confirm()` left in `features/docs` |
-| UL06 | BUILT-UNSEEN | `CommentsPanel.tsx` uses PanelShell and SegmentedControl |
-| UL07 | BUILT-UNSEEN | ThreadCard `undoToast` on Resolve and Reopen |
-| UL08 | BUILT-UNSEEN | CommentsPanel empty text names the key |
-| UL09 | BUILT-UNSEEN | `MentionPicker.tsx` listbox with active row fill, 24 px avatar rows; placement above the composer not read |
-| UL10 | BUILT-UNSEEN | "Move to" is a DropdownMenuSub (`DocEditor.tsx`:1107) |
+| UL01 | FIXED (Pi PASS, line 7651) | Version history is on PanelShell (`docs/components/PageHistoryPane.tsx`:170) |
+| UL02 | FIXED (Pi PASS, line 7652) | `DocEditor.tsx` openHistory and openComments close the other panel |
+| UL03 | FIXED (Pi PASS, line 7653) | PanelShell Escape guard, `components/panelShellGuard.test.tsx` |
+| UL04 | FIXED (Pi PASS, line 7760) | `comments/ThreadCard.tsx` delete with Undo toast (Neo 2c4b02a already saw "Thread deleted" with Undo) |
+| UL05 | FIXED (Pi PASS, line 7761) | no `confirm()` left in `features/docs` |
+| UL06 | FIXED (Pi PASS, line 7762) | `CommentsPanel.tsx` uses PanelShell and SegmentedControl |
+| UL07 | FIXED (Pi PASS, line 7763) | ThreadCard `undoToast` on Resolve and Reopen |
+| UL08 | FIXED (Pi PASS, line 7654) | CommentsPanel empty text names the key |
+| UL09 | PARTLY | `MentionPicker.tsx` listbox with active row fill, 24 px avatar rows; placement above the composer not read |
+| UL10 | FIXED (Pi PASS, line 7656) | "Move to" is a DropdownMenuSub (`DocEditor.tsx`:1107) |
 | UL11 | PARTLY | row and column delete toasts built; one icon style for all three menus not checked, needs a Pi look |
-| UL12 | BUILT-UNSEEN | grips 24 px (`index.css`:531), border token (:523), row and column delete Undo toast (`editor/menuComponents.tsx`) |
-| UL13 | BUILT-UNSEEN | `.tableWrapper` scrolls sideways (`index.css`:519, DF3) |
-| UL14 | BUILT-UNSEEN 26 Dec | `.bn-suggestion-menu` in `index.css` caps at `min(22.5rem, 60dvh)` and scrolls; no unit test, needs a Pi look |
-| UL15 | BUILT-UNSEEN | TemplateChips cap at 5 plus "More templates" (`docs/templates/TemplatePicker.tsx`), rubric allows 5 |
-| UL16 | BUILT-UNSEEN | TemplatePicker is the shared SearchPicker with label "Templates"; bottom sheet at 390 needs a Pi look |
-| UL17 | BUILT-UNSEEN | same SearchPicker, plain field |
+| UL12 | PARTLY | grips 24 px (`index.css`:531), border token (:523), row and column delete Undo toast (`editor/menuComponents.tsx`) |
+| UL13 | FIXED (Pi PASS, line 7765) | `.tableWrapper` scrolls sideways (`index.css`:519, DF3) |
+| UL14 | FIXED (Pi PASS, line 7766) 26 Dec | `.bn-suggestion-menu` in `index.css` caps at `min(22.5rem, 60dvh)` and scrolls; no unit test, needs a Pi look |
+| UL15 | FIXED (Pi PASS, line 7657) | TemplateChips cap at 5 plus "More templates" (`docs/templates/TemplatePicker.tsx`), rubric allows 5 |
+| UL16 | FIXED (Pi PASS, line 7767) | TemplatePicker is the shared SearchPicker with label "Templates"; bottom sheet at 390 needs a Pi look |
+| UL17 | FIXED (Pi PASS, line 7658) | same SearchPicker, plain field |
 | UL18 | BUILT-NEW 26 Dec | phone title is 24 px, test `docs/components/docTitleGap.test.ts`, edit `DocEditor.tsx` |
-| UL19 | BUILT-UNSEEN | no 10 px text class left in `features/docs` |
-| UL20 | BUILT-UNSEEN | no `duration-150` left in `features/docs` |
+| UL19 | FIXED (Pi PASS, line 7769) | no 10 px text class left in `features/docs` |
+| UL20 | FIXED (Pi PASS, line 7770) | no `duration-150` left in `features/docs` |
 | UL21 | BUILT-UNSEEN | already listed as built in "Implemented 26 Dec (docs, chat, settings)" |
 | UL22 | GO / OWNER / DEVICE | needs a Pi doc that has saved versions; the empty state has no action by design |
 | UL23 | GO / OWNER / DEVICE | the inline style comes from a library at run time, no `style={{` found in docs code, needs the Pi console |
@@ -6139,14 +6139,14 @@ Read the code and tests of 95 rows. Nothing was seen on the Pi, so no row is FIX
 | UM02 | BUILT-UNSEEN | same note |
 | UM03 | BUILT-UNSEEN | `chat/components/messages/useMessageActions.ts` deferred delete with Undo toast "Message deleted" |
 | UM04 | BUILT-UNSEEN | planning note above |
-| UM05 | BUILT-UNSEEN | `planning/KeyResultProgress.tsx`:89 says "% behind" with the percent sign |
-| UM06 | BUILT-UNSEEN | `InboxPage.tsx` wires inbox.down, inbox.up, inbox.select, inbox.open (`inbox/keys.test.tsx`) |
-| UM07 | BUILT-UNSEEN | option rows 44 px done; Members name button has `touch:min-h-control` | `MembersPage.test.tsx` "UM07: the member name button is a 44 px target on touch" |
-| UM08 | BUILT-UNSEEN | `intake/TicketsTab.tsx` on PanelShell, sheet below 1100 px, full screen on phone |
+| UM05 | FIXED (Pi PASS, line 7112) | `planning/KeyResultProgress.tsx`:89 says "% behind" with the percent sign |
+| UM06 | FIXED (Pi PASS, line 7771) | `InboxPage.tsx` wires inbox.down, inbox.up, inbox.select, inbox.open (`inbox/keys.test.tsx`) |
+| UM07 | FIXED (Pi PASS, line 7772) | option rows 44 px done; Members name button has `touch:min-h-control` | `MembersPage.test.tsx` "UM07: the member name button is a 44 px target on touch" |
+| UM08 | FIXED (Pi PASS, line 7773) | `intake/TicketsTab.tsx` on PanelShell, sheet below 1100 px, full screen on phone |
 | UM09 | BUILT-UNSEEN | only a blocker gets a tint (`TicketsTab.tsx`:28) |
 | UM10 | FIXED (seen) 26 Dec 1c8150a | already built, `shell/phoneBarRail.test.tsx` |
 | UM11 | FIXED (seen) 26 Dec 535a795; was PARTLY | Recent dedupe (`palette/recent.ts`) and focus return built; 26 px input height not checked |
-| UM12 | BUILT-UNSEEN | `shortcuts/ShortcutHelpDialog.tsx` has aria-label and lists a shared key once |
+| UM12 | FIXED (Pi PASS, line 7775) | `shortcuts/ShortcutHelpDialog.tsx` has aria-label and lists a shared key once |
 | UM13 | BUILT-UNSEEN | "Implemented 26 Dec (docs, chat, settings, privacy, i18n)" |
 | UM14 | PARTLY | unnamed inputs done (N4-11); task-field and import 9 to 10 px controls not checked |
 | UM15 | BY DESIGN | `DESIGN-SYSTEM.md` line 75 says the Walbox tokens 75, 120, 170, 250 ms replace 120, 200, 320 |
@@ -6154,8 +6154,8 @@ Read the code and tests of 95 rows. Nothing was seen on the Pi, so no row is FIX
 | UM17 | BUILT-UNSEEN | `planning/panelTitleAttr.ts` and its test |
 | UM18 | BUILT-UNSEEN | thread Close built (second pass note) |
 | UM19 | INFO | works as designed |
-| UM20 | BUILT-UNSEEN | `app/shell/ActivityBell.tsx` 2 px outline, popover aria-label "Activity" |
-| UM21 | BUILT-UNSEEN | `settings/components/MemberPanel.tsx` is on PanelShell |
+| UM20 | FIXED (Pi PASS, line 7776) | `app/shell/ActivityBell.tsx` 2 px outline, popover aria-label "Activity" |
+| UM21 | FIXED (Pi PASS, line 7777) | `settings/components/MemberPanel.tsx` is on PanelShell |
 | UM22 | BUILT-UNSEEN | read-only state shows plain rows (`KeyResultPanel.tsx`:590); the Due row was not read line by line |
 | 191/228/180 Home paints late | BUILT-UNSEEN | section skeletons in `home/HomePage.tsx`; timing needs the Pi |
 | 240/227 Serves toggle | BUILT-UNSEEN | chosen option cannot be unlinked by a second click, `home/servesPick.test.ts` |
@@ -6197,13 +6197,13 @@ Read the code and tests of 95 rows. Nothing was seen on the Pi, so no row is FIX
 | UD06 Open Quality report | BUILT-UNSEEN | link reads "Open Release" (`home/QualityBlock.tsx`) |
 | UD15 Sev chip width | BUILT-UNSEEN | rows share the milestone grid columns |
 | UD20 coverage tile | BUILT-UNSEEN 26 Dec | `home/QualityBlock.tsx` has a Requirement coverage tile of its own, 5 tiles at md |
-| UG16 My tasks opens peek | BUILT-UNSEEN | opens the task panel on the project Work page (`?task=`) | `TasksPage.test.tsx` "a My tasks row opens the side peek, not the full page" |
-| UH15 Roadmap panel | BUILT-UNSEEN | `?milestone=` opens MilestonePanel, zz-milestone-panel 10 pass on e16e1fa |
-| UH16 Timeline Today pill | BUILT-UNSEEN | the pill rides the left edge when scrolled past today | `TimelineView.test.tsx` "UH16: the Today pill never clips at the left edge" |
-| UH18 Decisions panel | BUILT-UNSEEN | `decisions/DecisionEdit.tsx`, zz-decision-peek 7 pass on e16e1fa |
+| UG16 My tasks opens peek | FIXED (Pi PASS, line 6948) | opens the task panel on the project Work page (`?task=`) | `TasksPage.test.tsx` "a My tasks row opens the side peek, not the full page" |
+| UH15 Roadmap panel | FIXED (Pi PASS, line 7756) | `?milestone=` opens MilestonePanel, zz-milestone-panel 10 pass on e16e1fa |
+| UH16 Timeline Today pill | FIXED (Pi PASS, line 7224) | the pill rides the left edge when scrolled past today | `TimelineView.test.tsx` "UH16: the Today pill never clips at the left edge" |
+| UH18 Decisions panel | FIXED (Pi PASS, line 7758) | `decisions/DecisionEdit.tsx`, zz-decision-peek 7 pass on e16e1fa |
 | WG01 overdue 20 against 9 | GO / OWNER / DEVICE | same rule in code, only Pi data shows the gap |
 | N4-10 Slipping date column | BUILT-UNSEEN | shared grid columns |
-| N5-07 "?" key list | BUILT-UNSEEN | `shortcuts/ShortcutHelpDialog.tsx` |
+| N5-07 "?" key list | FIXED (Pi PASS, line 7673) | `shortcuts/ShortcutHelpDialog.tsx` |
 | UF24 two launch dates | OWNER | which date is launch |
 | RK01, NF21 | INFO | already pass or built |
 
@@ -6991,14 +6991,14 @@ Not yet seen on the Pi. Unit tests only.
 
 | Id | Status | Change |
 |---|---|---|
-| N5-12 | BUILT-UNSEEN, 27 Dec | `NotePage.tsx` section titles use SECTION_TITLE (16 px); test `NotePage.test.tsx` |
-| N5-09 | BUILT-UNSEEN, 27 Dec | `InboxPage.tsx` proposal row title is one truncated line; test in `keys.test.tsx` |
-| UG04 | BUILT-UNSEEN, 27 Dec | `SectionTitle.tsx` PANEL_HEADING is `text-base` (14 px); tests `panelFixes.test.ts`, `KeyResultPanel.test.tsx`, `FinalFinding.test.tsx` |
-| UG09 | BUILT-UNSEEN, 27 Dec | New task Due picker: shared `DatePicker` `quick` adds Today, Tomorrow, No date; test `DatePicker.test.tsx` |
-| UG06 | BUILT-UNSEEN, 27 Dec | `ItemPage.tsx` Start row has `keyHint` Shift+S; test `panelFixes.test.ts` |
-| Check-in number box | BUILT-UNSEEN, 27 Dec | `KeyResultPanel.tsx` input has `border-input bg-background` and a placeholder |
+| N5-12 | FIXED (Pi PASS, line 7254), was BUILT-UNSEEN, 27 Dec | `NotePage.tsx` section titles use SECTION_TITLE (16 px); test `NotePage.test.tsx` |
+| N5-09 | PARTLY, was BUILT-UNSEEN, 27 Dec | `InboxPage.tsx` proposal row title is one truncated line; test in `keys.test.tsx` |
+| UG04 | FIXED (Pi PASS, line 7256), was BUILT-UNSEEN, 27 Dec | `SectionTitle.tsx` PANEL_HEADING is `text-base` (14 px); tests `panelFixes.test.ts`, `KeyResultPanel.test.tsx`, `FinalFinding.test.tsx` |
+| UG09 | FIXED (Pi PASS, line 7258), was BUILT-UNSEEN, 27 Dec | New task Due picker: shared `DatePicker` `quick` adds Today, Tomorrow, No date; test `DatePicker.test.tsx` |
+| UG06 | FIXED (Pi PASS, line 7257), was BUILT-UNSEEN, 27 Dec | `ItemPage.tsx` Start row has `keyHint` Shift+S; test `panelFixes.test.ts` |
+| Check-in number box | FIXED (Pi PASS, line 7649), was BUILT-UNSEEN, 27 Dec | `KeyResultPanel.tsx` input has `border-input bg-background` and a placeholder |
 | Note page Due/Edit shift | BUILT-UNSEEN, 27 Dec | `DueCell.tsx` date has fixed `w-16` so Edit stays put; no test |
-| Objectives Actual alignment, selected band edge, My tasks grey band | OPEN | code already right-aligns Actual; the other two need the picture to find the cause |
+| Objectives Actual alignment, selected band edge, My tasks grey band | FIXED (Pi PASS: Vc1 band ends 976, Va6 / b427388 Actual right edge at one x), was OPEN | code already right-aligns Actual; the other two need the picture to find the cause |
 
 
 ## Code-read settlement 27 Dec
@@ -7192,22 +7192,22 @@ Still failing: N10-04 (strip takes 15 s or more after a points edit, even though
 
 | UD06 Open Quality report | BUILT-UNSEEN | link reads "Open Release" (`home/QualityBlock.tsx`, test `QualityBlock.test.tsx`) |
 | N6-03 | Projects panel | C29 | `neo-projects-panel-row-1613.png` | low | Reads "1 milestones, next ...". Details is open with no count (board shows a count). Use a singular form. BUILT-UNSEEN 27 Dec: the panel reads "1 milestone, next ...", test in `ProjectPanel.test.tsx`. | none |
-| PD09, PD10, PD11, PD12, PD15, PD17, PD19 | Project panel review (`PROJECT-PANEL-review.md`) | BUILT-UNSEEN | 27 Dec: People block always shown ("No one yet"), roadmap and objective links and picker trigger take the focus ring, 44 px on touch, comments have an Edit and Delete menu for the author (new PATCH and DELETE `comments/{kind}/{id}/{comment}`), PD10 Saved tick, PD15 chevron and PD17 skeleton were already built and now have tests. PD13 (phone header) not touched. |
+| PD09, PD10, PD11, PD12, PD15, PD17, PD19 | Project panel review (`PROJECT-PANEL-review.md`) | PD09, PD11, PD15, PD17, PD19 FIXED (Pi PASS, lines 7674, 7347, 7675, 7676, 7348); PD10, PD12 BUILT-UNSEEN | 27 Dec: People block always shown ("No one yet"), roadmap and objective links and picker trigger take the focus ring, 44 px on touch, comments have an Edit and Delete menu for the author (new PATCH and DELETE `comments/{kind}/{id}/{comment}`), PD10 Saved tick, PD15 chevron and PD17 skeleton were already built and now have tests. PD13 (phone header) not touched. |
 
 
 ## Round 3 fixes, 27 Dec (BUILT-UNSEEN, nothing seen on the Pi)
 
 | Row | Status | Change |
 |---|---|---|
-| N4-16 | BUILT-UNSEEN | `ObjectivesPage.tsx` `setPicked` writes `?result=` / `?objective=` to the address, so a reload keeps the panel. Test `panelLinks.test.tsx` |
-| S3-01 | BUILT-UNSEEN | Objective group header passes `wrap`, so the name wraps instead of being cut. Test `panelLinks.test.tsx` |
-| UG12 | BUILT-UNSEEN | `Breadcrumb` crumbs before the last keep `min-w-20`. Test `breadcrumb.test.tsx` |
-| UG19 | BUILT-UNSEEN | `ItemPage.tsx` shows "No labels" at once when the task has no label ids, no skeleton pill. Test `work/toolbarOrder.test.ts` |
-| N12-05 | BUILT-UNSEEN | `WorkPage.tsx` Who picker moved after the view switcher. Test `work/toolbarOrder.test.ts` |
-| S3-02 | BUILT-UNSEEN | `lists.tsx` clamped phone title uses `touch:my-3`, not padding that showed a third line. Test `components/taskTitleClamp.test.ts` |
-| UL18 | BUILT-UNSEEN | `doc-title` utility in `index.css` (28px, 24px under 900px), used by `DocEditor.tsx`. Test `docTitleGap.test.ts` |
-| S3-03 | BUILT-UNSEEN | `DocTree.tsx` teamspace name `min-w-20`, Default badge shrinks. Test `docTitleGap.test.ts` |
-| S3-13 | BUILT-UNSEEN | `TasksPage.tsx` loading shows an h1 and skeleton rows, not the Loading tasks empty state. Test `TasksPage.test.tsx` |
+| N4-16 | FIXED (Pi PASS, line 7245) | `ObjectivesPage.tsx` `setPicked` writes `?result=` / `?objective=` to the address, so a reload keeps the panel. Test `panelLinks.test.tsx` |
+| S3-01 | FIXED (Pi PASS, line 7340) | Objective group header passes `wrap`, so the name wraps instead of being cut. Test `panelLinks.test.tsx` |
+| UG12 | FIXED (Pi PASS, line 7247) | `Breadcrumb` crumbs before the last keep `min-w-20`. Test `breadcrumb.test.tsx` |
+| UG19 | FIXED (Pi PASS, line 7248) | `ItemPage.tsx` shows "No labels" at once when the task has no label ids, no skeleton pill. Test `work/toolbarOrder.test.ts` |
+| N12-05 | FIXED (Pi PASS, line 7249) | `WorkPage.tsx` Who picker moved after the view switcher. Test `work/toolbarOrder.test.ts` |
+| S3-02 | FIXED (Pi PASS, line 7250) | `lists.tsx` clamped phone title uses `touch:my-3`, not padding that showed a third line. Test `components/taskTitleClamp.test.ts` |
+| UL18 | FIXED (Pi PASS, line 7768) | `doc-title` utility in `index.css` (28px, 24px under 900px), used by `DocEditor.tsx`. Test `docTitleGap.test.ts` |
+| S3-03 | FIXED (Pi PASS, line 7252) | `DocTree.tsx` teamspace name `min-w-20`, Default badge shrinks. Test `docTitleGap.test.ts` |
+| S3-13 | FIXED (Pi PASS, line 7253) | `TasksPage.tsx` loading shows an h1 and skeleton rows, not the Loading tasks empty state. Test `TasksPage.test.tsx` |
 
 ## Neo UX pass 28 Dec
 
@@ -7383,11 +7383,11 @@ Counts: PASS 15 (incl. UI13), PARTIAL 1, FAIL 7 (rows 1, R4-01 at 1440, R4-13, R
 
 | Id | What changed | Status |
 |---|---|---|
-| R4-01 | Objectives columns: Actual track 11.5rem (was 9.5 to 10), Owner track 4rem, Actual cell and value button cut inside their slot, header cells truncate instead of overlapping | BUILT-UNSEEN |
-| R4-13 | Shared tab strips (Inbox `Tabs`, `UnderlineTabs`) get `min-w-0 max-w-full`, end padding and `scroll-px-4`, and scroll the active tab into view in an effect after render | BUILT-UNSEEN |
-| R4-16 | Shared `TabsList` and `TabsTrigger` are 44 px on phones and touch; `FilterChips` also gets `touch:min-h-control` | BUILT-UNSEEN |
-| R4-17 | Every `h-4 min-w-4` count badge uses `text-xs` (12 px), not `text-2xs` | BUILT-UNSEEN |
-| R4-04 | Docs teamspace project chip has `min-w-22` (5.5 rem), keeps truncate and title | BUILT-UNSEEN |
+| R4-01 | Objectives columns: Actual track 11.5rem (was 9.5 to 10), Owner track 4rem, Actual cell and value button cut inside their slot, header cells truncate instead of overlapping | FIXED (Pi PASS: V49) |
+| R4-13 | Shared tab strips (Inbox `Tabs`, `UnderlineTabs`) get `min-w-0 max-w-full`, end padding and `scroll-px-4`, and scroll the active tab into view in an effect after render | FIXED (Pi PASS: V49) |
+| R4-16 | Shared `TabsList` and `TabsTrigger` are 44 px on phones and touch; `FilterChips` also gets `touch:min-h-control` | FIXED (Pi PASS: V49) |
+| R4-17 | Every `h-4 min-w-4` count badge uses `text-xs` (12 px), not `text-2xs` | FIXED (Pi PASS: V49) |
+| R4-04 | Docs teamspace project chip has `min-w-22` (5.5 rem), keeps truncate and title | FIXED (Pi PASS: V5d) |
 | UI13 | Skipped: columns narrow because the panel is a flex sibling; overlaying it is not a small change | NOT DONE |
 
 ## Round 5 read speed (28 Dec)
@@ -7467,14 +7467,14 @@ Every `/ai/` GET that reads through the base app now answers with a `Server-Timi
 
 | Id | What changed | Status |
 |---|---|---|
-| R4-04 | Docs teamspace row: name, Default chip and project chip wrap on narrow sidebars (`flex-wrap`, row is `min-h-8`), project chip has `max-w-full` so a long name gets the whole line | BUILT-UNSEEN |
-| N4-05 | Timeline owner name next to the avatar is 12 px (was 11 px) | BUILT-UNSEEN |
-| R4-19 | Crumb links are 44 px high on touch: shared `Breadcrumb` and the Views "Tasks" crumb | BUILT-UNSEEN |
-| UF12 | Workload member row: on touch the role line sits 4 px under the name (was 30 px, under the 44 px tap box) | BUILT-UNSEEN |
-| N7-22 | Proposed badge uses the clock icon (the quote icon stays on the quote chip); palette "Copy link" uses the copy icon and "Upload a recording" the upload icon | BUILT-UNSEEN |
-| N7-23 | Settings Roles: "Add access" is an outline button, "Add role" stays the one solid button | BUILT-UNSEEN |
-| N5-13 | Docs tree row menu has Copy link (copies `/docs/<id>`, same toasts as the editor menu) | BUILT-UNSEEN |
-| N4-19 | Chat header: the search box shrinks (`min-w-24 shrink`) before the title is cut. Test reads the source text, no render test | BUILT-UNSEEN |
+| R4-04 | Docs teamspace row: name, Default chip and project chip wrap on narrow sidebars (`flex-wrap`, row is `min-h-8`), project chip has `max-w-full` so a long name gets the whole line | FIXED (Pi PASS: V5d) |
+| N4-05 | Timeline owner name next to the avatar is 12 px (was 11 px) | FIXED (Pi PASS: V5d) |
+| R4-19 | Crumb links are 44 px high on touch: shared `Breadcrumb` and the Views "Tasks" crumb | FIXED (Pi PASS: V5d) |
+| UF12 | Workload member row: on touch the role line sits 4 px under the name (was 30 px, under the 44 px tap box) | PARTLY (V5d: touch 800 px gap 4 px PASS, 390 not measurable) |
+| N7-22 | Proposed badge uses the clock icon (the quote icon stays on the quote chip); palette "Copy link" uses the copy icon and "Upload a recording" the upload icon | FIXED (Pi PASS: V5d) |
+| N7-23 | Settings Roles: "Add access" is an outline button, "Add role" stays the one solid button | FIXED (Pi PASS: V5d) |
+| N5-13 | Docs tree row menu has Copy link (copies `/docs/<id>`, same toasts as the editor menu) | FIXED (Pi PASS: V5d) |
+| N4-19 | Chat header: the search box shrinks (`min-w-24 shrink`) before the title is cut. Test reads the source text, no render test | FIXED (Pi PASS: Va6 FAIL at 1200, 31eda0b PASS 29 Dec) |
 
 Skipped, with reason:
 
@@ -7526,7 +7526,7 @@ N4-19 failed on the Pi: the title row had `min-w-0` and the title had `max-w-[60
 
 | Id | What changed | Status |
 |---|---|---|
-| N4-19 | Chat header: title keeps 12 rem first, search shrinks to 8 rem next, then the icon; actions never shrink. Source-structure test, no browser measure | BUILT-UNSEEN |
+| N4-19 | Chat header: title keeps 12 rem first, search shrinks to 8 rem next, then the icon; actions never shrink. Source-structure test, no browser measure | FIXED (Pi PASS: 31eda0b PASS 29 Dec at 1200, 1440, 1024, 390) |
 
 ## Round 5 read counts (28 Dec)
 
@@ -7697,11 +7697,11 @@ From the Neo sweep on the live Pi (`docs/build/shots-pi/2026-12-28-neo4/`).
 
 | Id | What changed | Status |
 |---|---|---|
-| UE07 | Workload: the member row "..." menu now carries `data-row-menu`, so it hides at rest and shows on row hover, focus and always on touch, like the Objectives rows (`WorkloadPage.tsx`). Test reads the attribute, no hover render | BUILT-UNSEEN |
-| N5-20 | Inbox at 390: tab strip has `no-scrollbar`; the "Name N speakers" note row text sits in a `min-w-0 truncate` span so it ends in an ellipsis; the To decide list has `overflow-x-hidden`. The wide child that drew the second scrollbar was not found by reading the code, so the list clip is a guard. Tests read class names, no render at 390 | BUILT-UNSEEN |
-| N5-21 | Project panel Details rank: a one-project read (`only=`) gave rank `len(found) + 1`, always 1. `portfolio.py` now takes the rank from the project's place in the whole order, as the list does. The total (374) already came from the list data. Python test fails first, then passes | BUILT-UNSEEN |
-| N5-22 | Project panel at 390: the Milestones line wraps and Open roadmap drops to its own line when short of room (no `truncate`, `flex-wrap`). Test reads class names | BUILT-UNSEEN |
-| N5-23 | Docs new page: Start with a template chips go once you type a title | not changed: `DocEditor.tsx` dismisses them on the first key press on the first key press in the page (`onKeyDownCapture`), so a typed title ends them. Neither DESIGN-SYSTEM.md nor the Docs and Templates specs say they stay until the body has content |
+| UE07 | Workload: the member row "..." menu now carries `data-row-menu`, so it hides at rest and shows on row hover, focus and always on touch, like the Objectives rows (`WorkloadPage.tsx`). Test reads the attribute, no hover render | FIXED (Pi PASS: b427388 PASS 28 Dec) |
+| N5-20 | Inbox at 390: tab strip has `no-scrollbar`; the "Name N speakers" note row text sits in a `min-w-0 truncate` span so it ends in an ellipsis; the To decide list has `overflow-x-hidden`. The wide child that drew the second scrollbar was not found by reading the code, so the list clip is a guard. Tests read class names, no render at 390 | FIXED (Pi PASS: b427388 PASS 28 Dec) |
+| N5-21 | Project panel Details rank: a one-project read (`only=`) gave rank `len(found) + 1`, always 1. `portfolio.py` now takes the rank from the project's place in the whole order, as the list does. The total (374) already came from the list data. Python test fails first, then passes | FIXED (Pi PASS: b427388 and 344825b PASS, 31eda0b PASS 29 Dec) |
+| N5-22 | Project panel at 390: the Milestones line wraps and Open roadmap drops to its own line when short of room (no `truncate`, `flex-wrap`). Test reads class names | FIXED (Pi PASS: b427388 PASS 28 Dec) |
+| N5-23 | Docs new page: Start with a template chips go once you type a title | WONT-FIX (kept by owner decision 29 Dec: the chips stay visible after typing; b427388 saw them stay when the keys go into the title). Was: not changed: `DocEditor.tsx` dismisses them on the first key press on the first key press in the page (`onKeyDownCapture`), so a typed title ends them. Neither DESIGN-SYSTEM.md nor the Docs and Templates specs say they stay until the body has content |
 
 ## Playwright verify b427388 (28 Dec)
 
@@ -7794,3 +7794,96 @@ New findings (no id yet):
 - Member panel: "Remove member" is indented 12 px past the other text (x 1029 against 1017, `33-member-panel-UM21-1440.png`).
 - Decision peek does not add `?decision=` to the URL, so a reload loses it (`13-decision-peek-UH18-1440.png`).
 - Neo note: clicks with the mouse are blocked by the Neo overlay on this build; DOM clicks, focus plus Enter, and keyboard worked. Typing lost letters twice ("Frst").
+
+## Playwright verify 31eda0b (29 Dec)
+
+- 1 PASS: Project panel header reads "Project 6 of 50" (N of the 50 rows listed, which the up and down arrows walk); Details Rank row reads "Rank 330 of 374". A project outside the 50 rows (Meridian) has no N of M header and Rank "2 of 374".
+- 2 PASS: Project Home for Meridian patient portal (beyond row 50) shows "Rank 2 of 374", not "of 1".
+- 3 PASS: Chat header at 1200 (header 680 px) title 244 of 244, not cut, search box 160 px. At 1440 (header 920) title 244 of 244, search 224. At 1024 (header 504) title 218 of 244 cut, search hidden. At 390 title 170 of 244 cut, no search. No page sideways scroll at any width.
+- 4 PASS: Context entry panel has "Expand panel" and grows 440 to 787 px at 1440; ticket panel (Inbox, Tickets) grows 439 to 786 px. Button label stays "Expand panel" after expanding.
+- 5 PASS: Empty Context sections (Rules, Guardrails, Policies, Glossary) show "Nothing in <section> yet" and a plus button named "Add to <section>".
+- 6 PASS: Opening a decision from the list adds `?decision=<id>`, reload keeps the peek open, closing removes it, and a direct `?decision=<id>` link opens the peek.
+- 7 PASS: Delete team asks "Delete PW test 2026-12-29 team?" first, Cancel keeps the team, confirm removes it (0 left). Only the test team was touched.
+- 8 PASS: Remove member text left edge x 1018 against 1017 for the title, email, Role and Open workload (was 12 px off in b427388); 1 px is text rounding.
+
+Pictures: docs/build/shots-pi/2026-12-29-verify10/
+
+## Round 6 findings, rows (30 Dec)
+
+Rows for the findings of Neo sweep round 6 that had no id, with the status after Playwright verify 31eda0b (29 Dec). Status rule: FIXED only with a Pi PASS.
+
+| Id | Finding | Status | Evidence |
+|---|---|---|---|
+| R6-01 | Project Home "Rank 322 of 1" while the list counts 374 | FIXED | 31eda0b item 2 PASS: Project Home for Meridian (beyond row 50) shows "Rank 2 of 374" |
+| R6-02 | Settings > Members "Delete team" removes the team with no dialog and no Undo | FIXED | 31eda0b item 7 PASS: asks "Delete PW test 2026-12-29 team?" first, Cancel keeps it, confirm removes it |
+| R6-03 | Decision peek does not add `?decision=` to the URL | FIXED | 31eda0b item 6 PASS: list click adds `?decision=<id>`, reload keeps the peek, close removes it, direct link opens it |
+| R6-04 | Workload: old rows stay about 5 s after a team is chosen, cold page 12 s to rows | OPEN | Neo round 6 29 Dec; no fix and no later measure (28 Dec: cold 9.95 to 17 s) |
+| R6-05 | Objectives list with the panel open: sideways scrollbar, key result title cut to 120 px | OPEN | Neo round 6 29 Dec; no fix and no Pi re-check (related to UI13, PARTLY) |
+| R6-06 | Roadmap with the milestone panel open: task labels on the hatched bars cut on the left | OPEN | Neo round 6 29 Dec; no fix and no Pi re-check |
+| R6-07 | Member panel: "Remove member" indented 12 px past the other text | FIXED | 31eda0b item 8 PASS: left edge x 1018 against 1017 (1 px is text rounding) |
+| R6-08 | Feature panel: label "Last open tas..." cut, 5 of 6 tasks done reads Status "Done" | OPEN | Neo round 6 29 Dec (not in the owner list for this update, added so the round 6 list is complete); no fix and no Pi re-check |
+
+
+## Neo sweep round 7 (30 Dec)
+
+Pi build 31eda0b (/settings footer reads "CircleAI v0.6.0 · 31eda0b"). Tool: Neo, owner Maya Okafor only, 1440 wide unless the row says 1024 or 390. Pi load 0.5 at the start; it rose to 6.9 from other work, so I stopped for about 8 minutes until it fell under 5 (4.0). Pictures are in `docs/build/shots-pi/2026-12-30-neo7/`. Rows are BUILT-UNSEEN rows that no earlier Neo or Playwright section judged and that round 6 did not name. Own data: project `UX test 2026-12-30 blank` (with one task `UX test 2026-12-30 task`) and doc `UX test 2026-12-30 doc`. The project was deleted (toast has no Undo) and the doc went to trash. No email sent. Hover, drag and touch were not tried.
+
+| Id | Verdict | Measured | Picture |
+|---|---|---|---|
+| PD06 | PASS | Project panel Dates reads "No due date" with a lock, no input; "Open roadmap" link beside "0 milestones, none left" | 04-panel-blank-1440 |
+| PD07 | PASS | "..." menu has 5 rows of 32 px: Open project O, Project settings S, Copy link C, Archive A, Delete (red); each has an icon, 4 show a key | 05-panel-menu-1440 |
+| PD08 | PASS | Panel title is an input, 24 px / 600, 32 px high, x 1017 | 04-panel-blank-1440 |
+| PD12 | NOT TESTED | "Open roadmap" link is 91 x 20 px at 1440; the 44 px touch size needs a touch device | 04-panel-blank-1440 |
+| PD14 | PASS | Project with no tasks says "No tasks yet" in place of a progress bar | 04-panel-blank-1440 |
+| PD16 | PASS | Objective picker is a 448 x 332 dialog with a search box and 8 rows, each name left and "Q4 2026, N key results" right; nothing cut, no sideways scroll (448/448) | 07-objective-picker-1440 |
+| PD18 | PASS | Archive closes the panel, the URL goes from `?project=<id>` to `/projects`, the list drops 50 to 49 shown, toast "Archived" with Undo | 06-after-archive-1440 |
+| UB04 | FAIL | Doc header shows "Saved" with a green dot at all times: sampled at 0, 0.3, 1.5, 4.5 and 12.5 s after typing, opacity 1 each time; it is not hidden at rest and "Saving..." was not seen | 12-doc-typed-1440 |
+| N4-08 | FAIL | Docs tree: "GoalOne system for rooms" has no "##" any more, but "Untitled" rows use the same colour rgb(27,27,24) and weight 500 as titled rows (muted grey missing); 20 plus Untitled rows in the tree | 11-docs-newpage-1440 |
+| UF01 | PASS | Workload load bar is 8 px high: to-do segment rgb(92,92,86) 20 px, over-capacity segment rgb(138,83,0) 204 px, capacity tick, legend To do / Blocked / Over capacity / Done | 14-workload-1440 |
+| UF03 | PASS | Rebalance dialog (4 of 4 over capacity) ends with "Nothing can move: the tasks of people over capacity are due within a day." and only Close; skeleton for about 30 s first | 16-rebalance-result-1440 |
+| UF12 | PASS | At 1024 each member row is 60 px (was 188 to 200) and one line; with the member panel open the list is 306 px wide and rows 63 px, still one line, but names are cut ("Role Memb...") | 17-workload-1024, 18-workload-1024-panel |
+| UF20 | NOT TESTED | Member My tasks load card needs a member session; Neo has only the owner | none |
+| UI13 | FAIL | At 1024 opening a key result panel shifts layout by 0.363 (limit 0.05, the sidebar folds to a 72 px rail); list is about 520 px, names show 14 to 17 letters, but the State column is clipped ("At", "N") and the tab strip scrolls sideways | 20-objectives-1024-panel |
+| N4-14 | FAIL | At 390 the task panel title is a 16 px / 600 textarea (spec 24 px); crumb shows "U.. / UXTES9-1", key whole; no sideways scroll (390/390) | 25-task-panel-390 |
+| N4-07 | PASS | Board of PW sim Hotel PMS, 8 cards in Backlog, Todo and In Progress: 0 "No updates in N days" chips (cards show red Overdue instead); fresh task shows none. The 14 day case was not seen | 26-work-board-hotel-1440 |
+| PW31 | PASS | Tab titles: /check-in "Check-in · CircleAI", /alignment "Alignment · CircleAI", also Insights, Decisions, My OKRs, Objectives. See finding 1 | 27-checkin-1440 |
+| PW36 | PASS | /check-in at 1024: "New value" input 112 x 44 px; the 7th input reached with Tab shows a 2 px blue ring; the first has it on load | 29-checkin-tab-1024 |
+| NF48 | PASS | /check-in at 390 is a full page: crumb, "0 of 45 added", close X, 332 x 48 px Add per row, no sideways scroll (390/390) | 30-checkin-390 |
+| UE12 | PASS | Phone bottom bar at 390 holds 5 items of 78 x 56 px: Inbox 171, Projects, My tasks 327, Docs, More | 31-inbox-390 |
+| N5-03 | FAIL | /insights skeleton is list shaped (heading bar and 3 groups of 2 rows), but content took more than 45 s at Pi load 5 to 6 and no Retry showed in that time (spec: Retry after 10 s) | 33-insights-loaded-1440 |
+| N5-15 | PASS | Privacy and AI models each hold 2 unnamed inputs, all 1 x 1 px, aria-hidden, tabindex -1 (hidden form inputs, not reachable); General has 1 named input | 34-settings-privacy-1440 |
+| UM14 | PASS | At 390 /settings/features, /task-fields and /import: 18, 9 and 9 controls, 0 under 44 px, no sideways scroll (390/390) | 38-settings-import-390, 38-settings-features-390, 38-settings-task-fields-390 |
+| NF11 | NOT TESTED | No language switch found in Settings General, Account Profile or Appearance (3 pages looked at); it may live elsewhere | 36-account-settings-1440, 37-appearance-1440 |
+| H10 | NOT TESTED | Roadmap row menu is hover only (rows expose only "Open M1 ..." and the name); Neo cannot hover | 39-roadmap-1440 |
+| N12-03 | PASS | Work Timeline (Meridian) has the load strip "This project, load this week": Maya 21/10, Role A. 0/10, Role O. 0/10, Role T. 0/10, plus a "Group by" control | 41-work-timeline-1440 |
+| UH16 | PASS | Clicking a Timeline task opens the peek at x 1000 with crumb "Meridian patient portal / MER-31", title 24 px / 600, borderless property rows, sub-tasks, linked tasks, comments; `?task=` in the URL | 42-timeline-task-peek-1440 |
+| WB09 | PASS | Timeline has a blue "30 Dec" today pill at x 947, hatched overdue fill and forecast ("26d") on rows; the hover card was not tried | 41-work-timeline-1440 |
+| N8-08 | PASS | Quarter view milestone labels are 14 to 67 px apart (min 14, no overlap); 2 of 5 are cut with an ellipsis ("M2 Design s...", "M4 Records ...") | 43-timeline-milestone-labels-1440 |
+| N2-03 | PASS | Collapsed rail at 1024 keeps the open order (Inbox, My tasks, Projects, Objectives, Insights, Chat, Docs, Views, then pinned tiles); Inbox shows 171 and My tasks 327 badges | 20-objectives-1024-panel |
+
+Counts: 30 rows. PASS 21, FAIL 5 (UB04, N4-08, UI13, N4-14, N5-03), NOT TESTED 4 (PD12, UF20, NF11, H10).
+
+New findings (no id yet):
+
+1. `/workload` tab title is only "CircleAI" 2.5 s after load while the other pages name themselves; the doc page title is "Docs · CircleAI", not the doc name.
+2. Project delete from the panel menu shows a confirm dialog, then a toast `Deleted "..."` with no Undo; archive and doc trash do give Undo.
+3. Workload Rebalance shows its skeleton for about 30 s, check-in took 18 s and Insights over 45 s to fill; the Pi was at load 5 to 7 from other agents.
+4. Settings Import buttons ("Import from Notion" and 6 more) have no border or fill at 390, so they read as plain text on white (38-settings-import-390).
+5. Project panel Rank read "1 of 377" for the brand new project after an archive and Undo, where it read "375 of 375" before; not rechecked.
+
+## Pi measures for blocked rows (30 Dec)
+
+Build 31eda0b on the Pi, one browser, owner login. Spec `e2e/playwright/zz-measure-rows.spec.js`, pictures in `docs/build/shots-pi/2026-12-30-measure/`. No test data was made, so nothing needed deleting.
+
+| Row | Result | Numbers | Cause (read-only) |
+|---|---|---|---|
+| N4-01 | PASS | At 390 the Objectives rows stack: name 222 px wide and not cut, chip right edge 108 to 136 px (viewport 390), More button at 322 to 366 px, no overlap, page not wider than 390. `n4-01-objectives-390.png` | none |
+| N4-02 | FAIL at 1024, PASS at 1613 | 1613 with panel (left 1190): Due 741-969, Progress 969-1149, all left of the panel, names whole. 1024 with panel (left 640, 368 wide): Due 592-820 and Progress 820-1000 lie under the panel, Owner column 0 wide. No note says they are hidden. `n4-02-work-panel-1024.png`, `n4-02-work-panel-1613.png` | `WorkPage.tsx:211` `usePanelMode() === 'overlay'` at 1024, so the panel floats over a full-width `.work-list` (`index.css:793`, `container: work / inline-size`) and the `@container work (width < 48rem)` rules never trip. Fix: shrink the list when the panel opens, or hide Due and Progress in overlay mode |
+| N4-17 | PASS | 1440 with panel: Progress column present (644-788), filter row on one line, title one line. 1024 with panel: Progress 456-560 still there. Key result names do cut with an ellipsis at 1440 ("Tasks done in a ..."). `n4-17-objectives-panel-1440.png` | none for the row |
+| N4-20 | PASS for the key, FAIL for the hint | Quiet Pi, list ready 1.9 s, first `C` press 6 s later opened the New task row at once (focus on input). Row shows "Template" and "Add" but no "Create more" hint (C10). `n4-20-after-c-first.png` | Hint missing: quick-create row in `WorkPage.tsx` (`Add` button near line 120) has no "Create more" control |
+| UK12 | PARTIAL | Arrival motion PASS: pane fades 0 to 1 and slides 16 px to 0 in about 190 ms. Header border is transparent at rest (`rgba(0,0,0,0)`, 1 px). Border after scroll NOT measured: the thread fit its pane even at 420 px height, so it could not scroll. Thread is not inside a `PanelShell` (no panel slot). Reaction buttons exist but are 0 x 0 until hover. Error and offline picture not tested. `uk12-thread-open.png` | By design `ThreadView.tsx` keeps `ThreadHeader.tsx:74` (border-transparent until `scrolled`). Needs a thread of 20+ replies to finish |
+| UF20 | PARTIAL | Warm click on the Workload tab: rows at 111, 181 and 226 ms (PASS). Cold direct load of `/workload`: skeleton at 1.4 s, team rows at 17.4 s (FAIL). Member My tasks, cold: skeleton at 0.1 s, "Your load" at 17.3 s. The skeleton holds the place in both. Slowest single calls were only 1.1 to 2.1 s each (`tasks/query`, `projects?limit=100&cursor`, `pages`, `teamspaces`, `notifications`, `project-order`) | Not one slow call. The shell fires many calls at once on a cold load and the Workload call queues behind them; check the paged `projects` loop and `pages` first |
+| UF12 | PASS (note) | 1024 with member panel: list 316 px, rows 64 px, one name line plus the Over chip (role line hidden); no panel 716 px and 60 px rows; 1440 with panel 692 px and 48 px. Two names show as "Role Member..." and look the same. Title wraps to 2 lines and filters to 3 rows. `uf12-workload-1024-panel.png` | Name truncation in the Team load row (`WorkloadPage`, `w-28` name span) |
+| N5-09 | PARTIAL | Members 40 px at 1440, 48 at 390 (PASS). Notes 40 and 48 (PASS). Inbox To decide: speakers rows 32 px, nudge rows 40 px at 1440; 44 and 48 at 390 (PASS). Tickets with panel at 1440: 40 px (PASS). Tickets at 390: about 85 px, 3 lines (FAIL). Assigned cards with panel at 1440: 65 px, 2 lines, no wrap (FAIL against 40, by design of the card). The proposal row that opens `/inbox/:proposalId` could not be reached: speakers rows open a note and nudge rows open an objective | Tickets phone: `intake/TicketsTab.tsx:48` `phone && 'flex-wrap py-2'` and `:51` title `order-first w-full` |
+
+Not done: UK12 scroll border and error and offline pictures need a long thread; N5-09 proposal-panel rows need a proposal in the data.

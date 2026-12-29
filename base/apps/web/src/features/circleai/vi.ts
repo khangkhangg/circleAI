@@ -4686,4 +4686,5 @@ export const vi: Record<string, string> = {
   'Could not load the statuses.': 'Không tải được các trạng thái.',
   'Project {n1} of {n2}': 'Dự án {n1} trên {n2}',
   'The members stay in the workspace.': 'Các thành viên vẫn ở lại không gian làm việc.',
+  'Last due': 'Hạn cuối',
 }

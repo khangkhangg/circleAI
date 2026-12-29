@@ -1108,3 +1108,10 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
 @utility load-row-grid {
   grid-template-columns: minmax(0, 1fr) auto;
 }
+
+/* A menu that is a full width list on the phone (RJ17). !important beats the anchor width the menu sets itself. */
+@utility phone-menu {
+  @media (width < 640px) {
+    width: calc(100vw - 2rem) !important;
+  }
+}

@@ -104,7 +104,7 @@ test('a feature page offers no Feature field', async () => {
     [/\/tasks\?/, { items: [task('f', 'Booking form')], next_cursor: null }],
   ])
   renderWithWorkspace(<Routes><Route path="/work/:projectId/:taskId" element={<ItemPage />} /></Routes>, { path: '/work/p1/f' })
-  await screen.findByText('Last open task due')
+  await screen.findByText('Last due')
   expect(screen.queryByText('Feature')).toBeNull()
 })
 

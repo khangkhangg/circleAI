@@ -10,7 +10,7 @@ export function SidePanel({ label, crumb, children, footer, phone, onClose, onOp
   return (
     <section aria-label={t(label)} className={cn('flex h-full min-h-0 min-w-0 max-w-full flex-col overflow-x-hidden bg-surface', className)}>
       <header className={cn('flex h-header shrink-0 items-center gap-2 border-b px-4 text-muted-foreground', scrollBorder && !scrolled ? 'border-transparent' : 'border-border')}>
-        {phone ? <Button variant="ghost" onClick={onClose}>{t('Back')}</Button> : <span className="flex min-w-16 flex-1 items-center gap-1 overflow-hidden text-sm">{crumb ?? <span className="shrink-0 whitespace-nowrap">{t(label)}</span>}</span>}
+        {phone ? <Button variant="ghost" onClick={onClose}>{t('Back')}</Button> : null}<span className="flex min-w-16 flex-1 items-center gap-1 overflow-hidden text-sm">{crumb ?? <span className="shrink-0 whitespace-nowrap">{t(label)}</span>}</span>
         {actions ?? (
           <>
             <Button variant="ghost" className="ml-auto" onClick={onOpen}><ExternalIcon />{t('Open full page')}</Button>

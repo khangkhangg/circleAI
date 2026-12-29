@@ -74,7 +74,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
             {current ? current.name : t('No release yet')}
             {current ? <span className="text-xs text-muted-foreground">{t(STATUS[current.status])}</span> : null}
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="min-w-60">
+          <DropdownMenuContent className="min-w-60 phone-menu">
             {records.map((r) => (
               <DropdownMenuItem key={r.id} onClick={() => { setPicked(null); setLabel(null); onSelect(r.id) }}>
                 <span className="flex-1">{r.name}</span>
