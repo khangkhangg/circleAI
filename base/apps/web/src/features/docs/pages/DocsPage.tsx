@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 import { startingMarkdown, titleFor } from '@/features/docs/templates/pendingTemplate'
 import { setUpTemplate } from '@/features/docs/templates/risks'
 import { t } from '@/features/circleai/i18n'
+import { useProjectTitle } from '@/app/shell/useDocumentTitle'
 import { TemplateChips } from '@/features/docs/templates/TemplatePicker'
 import type { DocTemplate } from '@/features/docs/templates/templates'
 import { Spinner } from '@/components/ui/spinner'
@@ -74,6 +75,7 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
   const [gone, setGone] = useState<{ id: string; key: string } | null>(null)
   const leaving = gone !== null && gone.id === pageId && gone.key === location.key
   const page = usePage(workspace.id, view === 'page' && !leaving ? pageId : undefined)
+  useProjectTitle(page.data ? pageTitle(page.data) : undefined)
   const createPage = useCreatePage(workspace.id)
   const trashPage = useTrashPage(workspace.id)
   const restore = useRestorePage(workspace.id)

@@ -7,7 +7,7 @@ export function pageName(pathname: string) {
   const parts = pathname.split('/').filter(Boolean)
   const key = parts[0] === 'projects' && parts[2] ? parts[2] : parts[0]
   const names: Record<string, string> = {
-    inbox: t('Inbox'), 'my-tasks': t('My tasks'), tasks: t('Tasks'), work: t('Work'), notes: t('Notes'), docs: t('Docs'), objectives: t('Objectives'), 'my-okrs': t('My OKRs'),
+    inbox: t('Inbox'), 'my-tasks': t('My tasks'), tasks: t('Tasks'), work: t('Work'), workload: t('Workload'), notes: t('Notes'), docs: t('Docs'), objectives: t('Objectives'), 'my-okrs': t('My OKRs'),
     roadmap: t('Roadmap'), decisions: t('Decisions'), release: t('Release'), activity: t('Activity'), projects: t('Projects'), templates: t('Templates'), 'check-in': t('Check-in'), alignment: t('Alignment'), home: t('Home'), scope: t('Scope'), memory: t('Memory'),
     context: t('Context'), 'tasks-trash': t('Trash'), views: t('Views'), chat: t('Chat'), mail: t('Mail'),
     profile: t('Profile'), security: t('Security'), notifications: t('Notifications'),
@@ -36,7 +36,7 @@ export function useProjectTitle(name: string | undefined) {
 export function useDocumentTitle() {
   const { pathname } = useLocation()
   useEffect(() => {
-    const name = pathname.endsWith('/home') && homeName ? homeName : pageName(pathname)
+    const name = homeName ? homeName : pageName(pathname)
     document.title = name ? `${name} · CircleAI` : 'CircleAI'
   }, [pathname])
 }

@@ -203,6 +203,13 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   const [icon, setIcon] = useState(page.icon)
   const [cover, setCover] = useState<Cover>({ url: page.cover_url, position: page.cover_position })
   const [saveState, setSaveState] = useState<AutosaveState>({ status: 'idle', conflict: null, error: null })
+  const [savedFlash, setSavedFlash] = useState(false)
+  useEffect(() => {
+    if (saveState.status !== 'saved') return
+    setSavedFlash(true)
+    const id = setTimeout(() => setSavedFlash(false), 2000)
+    return () => clearTimeout(id)
+  }, [saveState.status])
   const [coverPanelOpen, setCoverPanelOpen] = useState(false)
   const [iconPickerOpen, setIconPickerOpen] = useState(false)
   const [addIconOpen, setAddIconOpen] = useState(false)
@@ -781,7 +788,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
           ? 'Saving…'
           : collabStatusLabel({ ...collab.state, status: syncStatus })
   // A healthy sync needs no label. "Live" only repeated the edit time next to it.
-  const showStatus = true
+  const showStatus = statusLabel !== 'Live' || savedFlash
   const statusTitle =
     syncStatus === 'offline'
       ? 'Your edits are kept in this tab and sync when the connection is back.'

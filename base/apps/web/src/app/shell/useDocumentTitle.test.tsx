@@ -49,3 +49,7 @@ test('a project Home takes the project name, then CircleAI, and gives it back wh
   view.rerender(<MemoryRouter initialEntries={['/projects/abc/home']}><Probe /></MemoryRouter>)
   expect(document.title).not.toContain('Meridian')
 })
+
+test('the workload page is named Workload', () => {
+  expect(titleAt('/workload')).toBe('Workload · CircleAI')
+})

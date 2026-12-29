@@ -499,7 +499,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   )
   const title = (
     <h1 className="min-w-0 max-w-full font-semibold">
-      <textarea aria-label={t('Title')} key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none max-h-16 overflow-y-auto field-sizing-content rounded-md bg-transparent outline-none hover:bg-hover focus-visible:shadow-focus" onKeyDown={(event) => {
+      <textarea data-keep-font-size aria-label={t('Title')} key={task.title} defaultValue={task.title} readOnly={guest} rows={1} className="w-full resize-none max-h-16 overflow-y-auto field-sizing-content rounded-md bg-transparent outline-none hover:bg-hover focus-visible:shadow-focus" onKeyDown={(event) => {
             if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() }
             // Esc puts the old title back and leaves the field; the blur then sees no change and saves nothing
             if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); event.currentTarget.value = task.title; event.currentTarget.blur() }

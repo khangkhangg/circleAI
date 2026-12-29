@@ -1,5 +1,5 @@
 import { projectFlags } from './projectFlags'
-import { useDeleteProject, useUpdateProject, useProjects } from '@/features/tasks/api/projects'
+import { useDeleteProject, useRestoreProject, useUpdateProject, useProjects } from '@/features/tasks/api/projects'
 import { ResultRows } from './ResultRows'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
@@ -50,6 +50,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
   const phone = useIsPhone()
   const renameProject = useUpdateProject(workspace.id, row.id)
   const deleteProject = useDeleteProject(workspace.id)
+  const restoreProject = useRestoreProject(workspace.id)
   const record = useProjects(workspace.id).data?.find((project) => project.id === row.id)
   const [details, setDetails] = useState(row.can_value)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -65,7 +66,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
   const link = copyLink(`/projects?project=${row.id}`)
   const copy = () => { link(); toast.success(t('Link copied')) }
   const remove = () => deleteProject.mutateAsync({ projectId: row.id, version: record?.version ?? 0 })
-    .then(() => { toast.success(t('Deleted "{title}"', { title: row.name })); void refresh(); onClose() })
+    .then(() => { toast.success(t('Deleted "{title}"', { title: row.name }), { action: { label: t('Undo'), onClick: () => restoreProject.mutate({ projectId: row.id, version: (record?.version ?? 0) + 1 }, { onSuccess: () => void refresh() }) } }); void refresh(); onClose() })
     .catch((error: Error) => toast.error(plainFailure(error)))
   const next = row.milestones.find((milestone) => milestone.state !== 'done' && milestone.due)
   const items = [

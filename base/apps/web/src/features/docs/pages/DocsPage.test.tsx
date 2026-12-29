@@ -634,7 +634,7 @@ test('content is live: a read-only preview until the first sync, then the live e
   const editorSection = view.container.querySelector('section:last-of-type') as HTMLElement
   await waitFor(() => expect(editorSection.textContent).toContain('Shared text'))
   expect(collabStatus(view).dataset.collabStatus).toBe('live')
-  expect(collabStatus(view).textContent).toBe('Saved')
+  expect(collabStatus(view).textContent).toBe('')
 
   act(() => collab.last().provider.replace(text('Edited elsewhere')))
   await waitFor(() => expect(editorSection.textContent).toContain('Edited elsewhere'))
@@ -650,7 +650,7 @@ test('offline: "Connecting…" then "Offline", beforeunload warns only with unsy
   const { view, collab } = setup('/docs/first', pageRoutes(), 'owner', { content: () => text('Body') })
   await editorMounted(view)
   await waitFor(() => expect(collabStatus(view).dataset.collabStatus).toBe('live'))
-  expect(collabStatus(view).textContent).toBe('Saved')
+  expect(collabStatus(view).textContent).toBe('')
   const provider = collab.last().provider
 
   act(() => provider.drop(1006))
@@ -665,7 +665,7 @@ test('offline: "Connecting…" then "Offline", beforeunload warns only with unsy
 
   act(() => provider.connectAndSync())
   await waitFor(() => expect(collabStatus(view).dataset.collabStatus).toBe('live'))
-  expect(collabStatus(view).textContent).toBe('Saved')
+  expect(collabStatus(view).textContent).toBe('')
   expect(beforeUnloadBlocked()).toBeFalse()
 })
 
@@ -728,7 +728,7 @@ test('4409 (document reset) refetches the page and reconnects with the new epoch
   expect(collab.connections[0].provider.destroyed).toBeTrue()
   await waitFor(() => expect(editorSection.textContent).toContain('After reset'))
   expect(collabStatus(view).dataset.collabStatus).toBe('live')
-  expect(collabStatus(view).textContent).toBe('Saved')
+  expect(collabStatus(view).textContent).toBe('')
   expect(location(view)).toBe('/docs/first')
 })
 
@@ -760,7 +760,7 @@ test('4413 shows a sync notice, stops editing, and "Reload page" opens a fresh d
   fireEvent.click(within(notice).getByRole('button', { name: 'Reload page' }))
   await waitFor(() => expect(collab.connections).toHaveLength(2))
   await waitFor(() => expect(collabStatus(view).dataset.collabStatus).toBe('live'))
-  expect(collabStatus(view).textContent).toBe('Saved')
+  expect(collabStatus(view).textContent).toBe('')
   await waitForAbsence(() => view.queryByRole('alert'))
 })
 

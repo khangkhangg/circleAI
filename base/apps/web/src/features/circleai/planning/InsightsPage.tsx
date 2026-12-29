@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ai } from '../work/api'
 import { plainFailure } from '@/features/circleai/components/failure'
 import { MoreIcon } from '../shell/icons'
@@ -29,7 +29,13 @@ function InsightsFrame({ children }: { children: ReactNode }) {
 }
 
 /** A headline bar, then the 3 sections the page really has, each with a title and a few rows. */
-function InsightsSkeleton() {
+function InsightsSkeleton({ onRetry }: { onRetry: () => void }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 10_000)
+    return () => clearTimeout(timer)
+  }, [])
+  if (slow) return <EmptyState title={t('This is taking longer than usual.')} action={<Button onClick={onRetry}>{t('Try again')}</Button>} />
   return (
     <div role="status" aria-busy="true" aria-label={t('Loading')} className="flex flex-col gap-6">
       <div aria-hidden className="h-7 w-full max-w-md rounded-md bg-hover" />
@@ -59,7 +65,7 @@ export function InsightsPage() {
   const save = useSave(workspace.id)
   if (found.isError) return <InsightsFrame><Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner></InsightsFrame>
   const data = found.data
-  if (!data) return <InsightsFrame><InsightsSkeleton /></InsightsFrame>
+  if (!data) return <InsightsFrame><InsightsSkeleton onRetry={() => void found.refetch()} /></InsightsFrame>
 
   const open = (row: Insight) => void navigate(row.result_id ? `/objectives?period=${period}&result=${row.result_id}` : row.objective_id ? `/objectives?period=${period}` : `/projects?period=${period}&project=${row.project_id}`)
   // one project's page, read when a row is linked: the page must not load every project's work
