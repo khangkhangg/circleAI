@@ -431,6 +431,8 @@ test('below 1100 px the task panel floats over the list instead of squeezing it'
     renderWithWorkspace(<ShortcutProvider><Routes><Route path="/projects/:projectId/work" element={<WorkPage />} /></Routes></ShortcutProvider>, { path: '/projects/p1/work?task=t' })
     await screen.findByRole('button', { name: 'Close panel' })
     await waitFor(() => expect(screen.getByRole('button', { name: 'Close panel' }).closest('.fixed')?.className).toContain('z-30'))
+      // the list leaves the panel's width free, so Due and Progress are not under it
+      expect(document.querySelector('.work-list')?.className).toContain('pr-panel')
   } finally {
     window.innerWidth = width
   }

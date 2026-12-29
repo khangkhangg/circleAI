@@ -23,3 +23,9 @@ test('Enter adds the task and keeps the row open, empty and focused; Esc closes'
   await userEvent.keyboard('{Escape}')
   expect(closed).toBe(1)
 })
+
+test('the open row says Enter creates more', async () => {
+  globalThis.fetch = (async () => Response.json({ items: [], next_cursor: null })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<AddRow start label="New task" onAdd={() => {}} />} /></Routes>, { path: '/projects/p1/work' })
+  expect(await screen.findByText(/create more/i)).toBeTruthy()
+})

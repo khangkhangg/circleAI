@@ -69,6 +69,15 @@ test('on a phone the peek is a full screen sheet, the first ticket stays closed 
   expect(screen.queryByText('It spins.')).toBeNull()
 })
 
+test('on a phone a ticket row is one line, the title cuts with an ellipsis', async () => {
+  widthIs(390)
+  serve({ ...list, '/intake/tickets/b': { ...detail, title: 'A very long ticket title that will not fit on one line of the panel' } })
+  renderWithWorkspace(<ShortcutProvider><TicketsTab bar={null} /></ShortcutProvider>)
+  const row = (await screen.findByText('Title REQ-2')).closest('button')!
+  expect(row.className).not.toContain('flex-wrap')
+  expect(screen.getByText('Title REQ-2').className).toContain('truncate')
+})
+
 test('a long title wraps to 2 lines and keeps the full text in its title', async () => {
   widthIs(1024)
   const long = 'A very long ticket title that will not fit on one line of the panel'

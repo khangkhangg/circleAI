@@ -4687,4 +4687,5 @@ export const vi: Record<string, string> = {
   'Project {n1} of {n2}': 'Dự án {n1} trên {n2}',
   'The members stay in the workspace.': 'Các thành viên vẫn ở lại không gian làm việc.',
   'Last due': 'Hạn cuối',
+  'Enter to create more': 'Enter để tạo thêm',
 }

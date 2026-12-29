@@ -118,6 +118,7 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
         </DropdownMenu>
       ) : null}
       <Button type="submit" variant="outline">{t('Add')}</Button>
+        <span className="text-xs text-muted-foreground">{t('Enter to create more')}</span>
     </form>
   )
 }
@@ -505,7 +506,7 @@ export function WorkPage() {
   return (
     <LoadScopeContext.Provider value={loadScope}>
     <div className="flex min-h-0 min-w-0 flex-1">
-    <div className="work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8">
+    <div className={cn('work-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-8', picked && overlay && 'pr-panel')}>
       <div className="pt-6"><PageTitle>{t('Work')}</PageTitle></div>
         {milestoneId ? <div className="flex items-center gap-1 py-2 text-sm text-muted-foreground"><span>{t('Milestone: {name}', { name: milestoneName ?? '...' })}</span><Button variant="ghost" size="icon" aria-label={t('Clear milestone')} onClick={() => setParams((old) => { old.delete('milestone'); return old })}><CloseIcon /></Button></div> : null}
           {hiddenLine ? <p className="flex items-center gap-1 text-sm text-muted-foreground"><span>{hiddenLine}</span><Button variant="ghost" size="sm" onClick={() => setCompleted('all')}>{t('Show all')}</Button></p> : null}

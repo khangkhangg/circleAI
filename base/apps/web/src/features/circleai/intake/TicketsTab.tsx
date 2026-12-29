@@ -45,13 +45,13 @@ function Row({ ticket, selected, phone, narrow, onPick }: { ticket: Ticket; sele
       id={`ticket-${ticket.id}`}
       aria-current={selected}
       onClick={onPick}
-      className={cn('flex min-h-row w-full items-center gap-x-3 gap-y-1 border-b border-border px-3 text-left text-sm', phone && 'flex-wrap py-2', selected ? 'bg-selected shadow-bar' : 'hover:bg-hover')}
+      className={cn('flex min-h-row w-full items-center gap-x-3 gap-y-1 border-b border-border px-3 text-left text-sm',  selected ? 'bg-selected shadow-bar' : 'hover:bg-hover')}
     >
-      <span className="w-16 shrink-0 text-muted-foreground">{ticket.code}</span>
-      <span className={cn('min-w-0 truncate font-medium', phone ? 'order-first w-full' : 'flex-1')}>{ticket.title}</span>
+      {phone ? null : <span className="w-16 shrink-0 text-muted-foreground">{ticket.code}</span>}
+      <span className={cn('min-w-0 truncate font-medium', 'flex-1')}>{ticket.title}</span>
       {phone ? severity : <span className="w-24 shrink-0">{severity}</span>}
-      <span className={chip}>{KIND()[ticket.kind]}</span>
-      {ticket.status === 'new' ? null : <span className={chip}>{STATE()[ticket.status]}</span>}
+      {phone ? null : <span className={chip}>{KIND()[ticket.kind]}</span>}
+      {phone || ticket.status === 'new' ? null : <span className={chip}>{STATE()[ticket.status]}</span>}
       {narrow ? null : (
         <>
           <span className="w-36 shrink-0 truncate text-muted-foreground">{ticket.guest ? t('{name}, guest', { name: ticket.from }) : ticket.from}</span>
