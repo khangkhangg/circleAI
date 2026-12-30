@@ -35,7 +35,11 @@ func TestTrashDeleteAndRestore(t *testing.T) {
 		if status, _ := e.outsider.call("DELETE", parent+"?expected_version=3", ""); status != 404 {
 			t.Errorf("outsider: %d", status)
 		}
-		if status, resp := e.member.call("DELETE", parent+"?expected_version=3", ""); status != http.StatusNoContent {
+		// A member who did not create the task may not delete it; its creator (the owner) may.
+		if status, resp := e.member.call("DELETE", parent+"?expected_version=3", ""); status != http.StatusForbidden {
+			t.Fatalf("member delete: %d %v", status, resp)
+		}
+		if status, resp := e.owner.call("DELETE", parent+"?expected_version=3", ""); status != http.StatusNoContent {
 			t.Fatalf("delete: %d %v", status, resp)
 		}
 		if n := e.count(t, "SELECT COUNT(*) FROM tasks WHERE id IN ($1, $2) AND deleted_at IS NOT NULL AND version = 4",

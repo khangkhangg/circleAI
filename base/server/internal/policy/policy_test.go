@@ -165,6 +165,26 @@ func TestNamesRoundTrip(t *testing.T) {
 	}
 }
 
+func TestCanDeleteTask(t *testing.T) {
+	creator := actor(Member)
+	for _, c := range []struct {
+		name    string
+		who     Actor
+		creator *id.ID
+		want    bool
+	}{
+		{"creator", creator, ptr(creator.UserID), true},
+		{"other member", actor(Member), ptr(creator.UserID), false},
+		{"admin", actor(Admin), ptr(creator.UserID), true},
+		{"owner", actor(Owner), ptr(creator.UserID), true},
+		{"guest", actor(Guest), ptr(creator.UserID), false},
+		{"member, service task", creator, nil, false},
+		{"admin, service task", actor(Admin), nil, true},
+	} {
+		check(t, "deletes task: "+c.name, c.who.CanDeleteTask(c.creator), c.want)
+	}
+}
+
 func TestRecordRules(t *testing.T) {
 	author, other, admin := actor(Member), actor(Member), actor(Admin)
 	project := id.New()

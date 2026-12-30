@@ -110,6 +110,12 @@ func (a Actor) CanDeleteChatMessage(authorID id.ID) bool {
 	return a.UserID == authorID || a.Can(ChatManage)
 }
 
+// CanDeleteTask: a task is deleted (moved to the trash) only by its creator, an admin or the owner.
+// creatorID is nil for a task a service account made, so then only an admin or the owner may.
+func (a Actor) CanDeleteTask(creatorID *id.ID) bool {
+	return (creatorID != nil && *creatorID == a.UserID) || a.Role == Owner || a.Role == Admin
+}
+
 // CanPurgePage: a private page is visible to its owner alone, so whoever sees one may delete it forever.
 func (a Actor) CanPurgePage(private bool) bool { return private || a.Can(PagesPurge) }
 

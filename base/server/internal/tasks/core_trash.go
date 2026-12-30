@@ -46,6 +46,9 @@ func (s *Store) deleteTask(ctx context.Context, workspaceID, taskID, actorID id.
 	if err != nil {
 		return err
 	}
+	if !actor.CanDeleteTask(current.CreatorID) {
+		return ErrForbidden
+	}
 	if err := s.trashInTx(ctx, tx, workspaceID, actorID, &current, expectedVersion, requestID, now); err != nil {
 		return err
 	}
@@ -97,6 +100,9 @@ func (s *Store) purgeTask(ctx context.Context, workspaceID, taskID, actorID id.I
 	case expectedVersion == nil:
 		return ErrTaskNotTrashed
 	default:
+		if !actor.CanDeleteTask(task.CreatorID) {
+			return ErrForbidden
+		}
 		if err := s.trashInTx(ctx, tx, workspaceID, actorID, &task, *expectedVersion, requestID, now); err != nil {
 			return err
 		}
