@@ -1,5 +1,6 @@
 import { plainFailure } from '@/features/circleai/components/failure'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { confirmAction } from '@/components/common/confirmAction'
 import { SettingsCard } from '@/components/common/SettingsCard'
 import { Button } from '@/components/ui/button'
@@ -40,7 +41,8 @@ export function ProviderCard({ part, saved }: { part: 'language' | 'speech'; sav
   }
   return (
     <SettingsCard title={part === 'speech' ? t('Speech to text') : t('Language model')}>
-      <form className="flex max-w-md flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void submit() }}>
+      {part === 'speech' ? <p className="mb-3 text-sm text-muted-foreground">{t('Speech to text now has its own page:')} <Link className="underline" to="/settings/voice">{t('Voice to text')}</Link>.</p> : null}
+        <form className="flex max-w-md flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void submit() }}>
         <Field><FieldLabel htmlFor={`${part}-provider`}>{t('Provider')}</FieldLabel>
           <Select items={CHOICES[part].map((value) => ({ value, label: NAMES[value] }))} value={provider} onValueChange={(next) => { setProvider(String(next)); setKey(''); if (next !== saved.provider) { setModel(''); setEmbedding('') } }}>
             <SelectTrigger id={`${part}-provider`}><SelectValue /></SelectTrigger>

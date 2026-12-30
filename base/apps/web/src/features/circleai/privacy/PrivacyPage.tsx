@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -113,6 +113,7 @@ export function PrivacyPage() {
           <thead className="bg-sunken"><tr className="border-b border-border text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">{t('Data')}</th><th className="font-medium">{t('Kept or sent to')}</th><th className="hidden font-medium @3xl:table-cell">{t('Leaves this server')}</th></tr></thead>
           <tbody>{data.map(([name, place, leaves]) => <tr key={name} className="border-b border-border"><td className="px-3 py-2 font-medium">{name}</td><td className="pr-3">{place}<span className="block text-muted-foreground @3xl:hidden">{t('Leaves this server: {leaves}', { leaves })}</span></td><td className="hidden @3xl:table-cell"><span className="flex items-center gap-2">{leaves === 'No' ? <CheckIcon className="text-ok" /> : leaves.startsWith('Yes') ? <WarnIcon className="text-warn" /> : <TodoIcon />}{leaves}</span></td></tr>)}</tbody>
         </table></div>
+        <p className="text-sm text-muted-foreground">{t('Where speech becomes text is set on')} <Link className="underline" to="/settings/voice">{t('Voice to text')}</Link>.</p>
       </section>
       {summary?.licence ? <section className="flex flex-col gap-2"><h2 className="text-lg font-semibold">{t('Licence')}</h2><p className="whitespace-pre-wrap">{summary.licence}</p></section> : null}
       {admin ? (

@@ -1,5 +1,6 @@
 import { useContext, type ComponentType } from 'react'
-import { ArchiveBox, Flag, UserBlock, Brush, Card, Chart, ClipboardText, CloudConnection, Cpu, SecurityUser, Driver, Key, Keyboard, Link2, Lock, Login, Notification as Bell, Setting2 as Settings, ShieldTick as ShieldCheck, SmileCircle, Sms as Mail, Sticker, Danger as TriangleAlert, DocumentDownload, Import, User, People as Users, Global, Routing, DirectInbox, Tag, SmsTracking, Send2, ShieldCross, UserTag, TaskSquare, Monitor } from 'reicon-react'
+import { ArchiveBox, Flag, UserBlock, Brush, Card, Chart, ClipboardText, CloudConnection, Cpu, SecurityUser, Driver, Key, Keyboard, Link2, Lock, Login, Notification as Bell, Setting2 as Settings,
+  Microphone2 as Microphone, ShieldTick as ShieldCheck, SmileCircle, Sms as Mail, Sticker, Danger as TriangleAlert, DocumentDownload, Import, User, People as Users, Global, Routing, DirectInbox, Tag, SmsTracking, Send2, ShieldCross, UserTag, TaskSquare, Monitor } from 'reicon-react'
 import type { Permission } from '@orbit/api/generated/types.gen'
 import { RobotIcon } from '@/components/common/icons/RobotIcon'
 import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
@@ -45,6 +46,7 @@ const AREAS: Record<SettingsAreaName, SettingsArea> = {
           { to: '/settings', label: 'General', icon: Settings, end: true },
         { to: '/settings/privacy', label: 'Privacy and data', icon: Lock },
           { to: '/settings/ai', label: 'AI models', icon: Cpu, permission: 'workspace.update' },
+          { to: '/settings/voice', label: 'Voice to text', icon: Microphone },
           { to: '/settings/email', label: 'Email', icon: Mail, permission: 'workspace.update' },
         { to: '/settings/templates', label: 'Templates', icon: ClipboardText },
         { to: '/settings/features', label: 'Features', icon: ShieldCheck, permission: 'workspace.update' },

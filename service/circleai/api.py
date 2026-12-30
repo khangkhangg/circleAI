@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .dates import local_date, today as local_today
-from . import backup, calendar_feed, quality, releases, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates, workload
+from . import backup, calendar_feed, quality, releases, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates, voice, workload
 from .db import connect
 from . import csv_import
 from .extract import sample_extractor
@@ -753,6 +753,14 @@ class Handler(BaseHTTPRequestHandler):
                 return providers.configure(db, reader, body, user.get("root") is True)
             case ("POST", "ai/test"):
                 return providers.test(db, reader, body.get("part"))
+            case ("GET", "voice"):
+                return voice.view(db, reader)
+            case ("PUT", "voice"):
+                return voice.change(db, reader, body, user.get("root") is True)
+            case ("POST", "voice/test"):
+                return voice.test(db, reader)
+            case ("POST", "voice/download"):
+                return voice.download(reader)
             case ("GET", "email"):
                 return mail.view(db, reader)
             case ("PUT", "email"):

@@ -10,7 +10,7 @@ export interface Workspace {
   export_by?: 'nobody' | 'owner' | 'admins'; ffmpeg?: boolean; audio_kept?: number
 }
 
-export function useSettings<T>(what: 'ai' | 'email' | 'workspace') {
+export function useSettings<T>(what: 'ai' | 'email' | 'voice' | 'workspace') {
   const { workspace } = useWorkspace()
   return useQuery({ queryKey: ['circleai', 'settings', workspace.id, what], queryFn: () => ai<T>(`${workspace.id}/settings/${what}`), retry: false })
 }

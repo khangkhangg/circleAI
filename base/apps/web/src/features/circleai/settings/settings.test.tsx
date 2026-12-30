@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
 import { ProviderCard } from './AiSettingsPage'
 
@@ -9,7 +10,7 @@ afterEach(cleanup)
 const show = (provider: string, part: 'speech' | 'language' = 'speech') => render(
   <QueryClientProvider client={new QueryClient()}>
     <WorkspaceContext.Provider value={{ workspace: { id: 'w1', role: 'owner' } } as never}>
-      <ProviderCard part={part} saved={{ provider, base_url: 'http://127.0.0.1:9000/v1', model: 'm', has_key: true, remote: false, name: provider }} />
+      <MemoryRouter><ProviderCard part={part} saved={{ provider, base_url: 'http://127.0.0.1:9000/v1', model: 'm', has_key: true, remote: false, name: provider }} /></MemoryRouter>
     </WorkspaceContext.Provider>
   </QueryClientProvider>,
 )

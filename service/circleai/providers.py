@@ -18,8 +18,10 @@ from .transcript import load
 
 # name, address, default language model, default speech model (None: no speech service)
 # shortcut: model names are not checked against the providers, the admin can type another one
+# the 4o transcribe models stop on 26 Feb 2027; the admin can pick another one
+OPENAI_SPEECH = os.environ.get("CIRCLEAI_OPENAI_SPEECH", "gpt-transcribe")
 CLOUD = {
-    "openai": ("OpenAI", "https://api.openai.com/v1", "gpt-4o-mini", "gpt-4o-transcribe-diarize"),
+    "openai": ("OpenAI", "https://api.openai.com/v1", "gpt-4o-mini", OPENAI_SPEECH),
     "deepseek": ("DeepSeek", "https://api.deepseek.com/v1", "deepseek-chat", None),
     "gemini": ("Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash",
                "gemini-2.5-flash"),
@@ -27,6 +29,7 @@ CLOUD = {
     "openrouter": ("OpenRouter", "https://openrouter.ai/api/v1", "", None),
 }
 PARTS = ("language", "speech")
+SPOKEN = {"en": "English", "vi": "Vietnamese"}
 MAX_REPLY = 20 * 1024 * 1024
 # the providers that also turn text into numbers for search by meaning; the rest search by words
 EMBEDDING = {"openai": "text-embedding-3-small", "gemini": "gemini-embedding-001"}
@@ -183,16 +186,18 @@ def embed(config, texts):
         raise notes.Refused(502, f"{name_of(config)} sent a reply that cannot be read.") from None
 
 
-def _transcription(config, suffix, audio, timeout):
+def _transcription(config, suffix, audio, timeout, language=None):
     """The provider's own reply, a dict that should hold "segments" or "text"."""
     if config["provider"] == "gemini":
-        ask = ('Transcribe this recording. Reply with only JSON: {"segments": '
+        ask = ('Transcribe this recording' + (f', spoken in {SPOKEN[language]}' if language else '') + '. Reply with only JSON: {"segments": '
                '[{"speaker": "A", "start": 0.0, "end": 0.0, "text": ""}]} with times in seconds.')
         sound = {"data": base64.b64encode(audio).decode(), "format": suffix}
         return _chat(config, [{"type": "text", "text": ask}, {"type": "input_audio", "input_audio": sound}], timeout)
     fields = {"model": config["model"], "response_format": "verbose_json"}
     if "diarize" in config["model"]:
         fields |= {"response_format": "diarized_json", "chunking_strategy": "auto"}
+    if language and "diarize" not in config["model"]:
+        fields["language"] = language
     edge = uuid.uuid4().hex
     head = "".join(f'--{edge}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'
                    for key, value in fields.items())
@@ -203,14 +208,14 @@ def _transcription(config, suffix, audio, timeout):
 
 
 class Speech:
-    def __init__(self, config):
-        self.config, self.name = config, name_of(config)
+    def __init__(self, config, language=None):
+        self.config, self.name, self.language = config, name_of(config), language
 
     def transcribe(self, audio):
         path = Path(audio)
         suffix = re.sub(r"[^a-z0-9]", "", path.suffix.lower()) or "wav"
         # shortcut: the whole file goes in 1 request, split it when a provider's size limit is hit
-        reply = _transcription(self.config, suffix, path.read_bytes(), 1800)
+        reply = _transcription(self.config, suffix, path.read_bytes(), 1800, self.language)
         try:
             found = reply.get("segments") or [{"start": 0, "end": 0, "text": reply.get("text")}]
             voices, lines = {}, []
@@ -260,9 +265,17 @@ class Blocked:
                                  "so no transcript was made.")
 
 
+def spoken(db, workspace_id, user_id):
+    """The language to send to the speech model for this person's note, None when it should guess."""
+    row = db.execute("SELECT data FROM voice_prefs WHERE workspace_id = ? AND user_id = ?", (workspace_id, user_id)).fetchone()
+    mine = json.loads(row[0]) if row else {}
+    value = mine.get("language") or settings.get(db, workspace_id).get("voice", {}).get("language", "auto")
+    return None if value == "auto" else value
+
+
 def for_note(db, note_id, transcriber, extractor):
     """The models this note's workspace chose, else the built-in samples passed in."""
-    workspace, project = db.execute("SELECT workspace_id, project_id FROM notes WHERE id = ?", (note_id,)).fetchone()
+    workspace, project, owner = db.execute("SELECT workspace_id, project_id, created_by FROM notes WHERE id = ?", (note_id,)).fetchone()
     stored = settings.get(db, workspace)
     speech, language = stored.get("speech"), stored.get("language")
     if not speech:
@@ -271,7 +284,7 @@ def for_note(db, note_id, transcriber, extractor):
                      (workspace, project)).fetchone()
     if off and is_remote(speech["base_url"]):
         return Blocked(), extractor
-    return Speech(speech), Language(language).extract if language else extractor
+    return Speech(speech, spoken(db, workspace, owner)), Language(language).extract if language else extractor
 
 
 def test(db, reader, part):

@@ -41,6 +41,7 @@ const UploadPage = lazyPage(() => import('@/features/circleai/notes/UploadPage')
 const ItemPage = lazyPage(() => import('@/features/circleai/work/ItemPage'), 'ItemPage')
 const PrivacyPage = lazyPage(() => import('@/features/circleai/privacy/PrivacyPage'), 'PrivacyPage')
 const AiSettingsPage = lazyPage(() => import('@/features/circleai/settings/AiSettingsPage'), 'AiSettingsPage')
+const VoiceSettingsPage = lazyPage(() => import('@/features/circleai/settings/VoiceSettingsPage'), 'VoiceSettingsPage')
 const EmailSettingsPage = lazyPage(() => import('@/features/circleai/settings/EmailSettingsPage'), 'EmailSettingsPage')
 const HomePage = lazyPage(() => import('@/features/circleai/home/HomePage'), 'HomePage')
 const ScopePage = lazyPage(() => import('@/features/circleai/home/ScopePage'), 'ScopePage')
@@ -317,6 +318,7 @@ export default function App() {
                   <Route path="general" element={<GeneralPage />} />
                   <Route path="privacy" element={<PrivacyPage />} />
                   <Route path="ai" element={<AiSettingsPage />} />
+            <Route path="voice" element={<VoiceSettingsPage />} />
 <Route path="models" element={<Navigate to="/settings/ai" replace />} />
                   <Route path="email" element={<EmailSettingsPage />} />
                   {/* labels belong to a project now: each project's settings has them */}

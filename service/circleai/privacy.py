@@ -11,7 +11,7 @@ from .work import audit
 
 # what each audit action reads as; {} is the note it touched
 WORDS = {
-    "settings.ai": "Changed the AI models", "settings.mail": "Changed the email settings",
+    "settings.ai": "Changed the AI models", "settings.mail": "Changed the email settings", "settings.voice": "Changed the voice to text settings",
     "settings.workspace": "Changed the workspace settings",
     "note.create": "Added the recording of {}", "note.delete": "Deleted {}", "note.names": "Names confirmed in {}", "note.this_is_me": "Named their own voice in {}",
     "note.type": "Changed the type of {}", "note.line": "Corrected a speaker in {}",
